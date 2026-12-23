@@ -114,7 +114,6 @@ export function readMaterialTextureSources(
   });
   function visitMaterial(material: THREE.Material): void {
     if (isMeshStandardMaterial(material)) pbr = true;
-    observe("subsurface-lut", material.userData.autoMovieSubsurfaceTexture);
     if (
       (isMeshStandardMaterial(material) ||
         isMeshPhongMaterial(material) ||

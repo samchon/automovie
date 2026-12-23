@@ -2,13 +2,13 @@ import { AutoMovieFilmPass } from "@automovie/film";
 import * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseStage } from "../../scene/lighting/AutoMovieRenderFilmResponseStage";
-import { drawWithStrands } from "../strand-coverage/drawWithStrands";
 import { applyFilmMediumPass } from "../volumetric-lighting/applyFilmMediumPass";
 import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import type { IFilmResponseStagePrior } from "./IFilmResponseStagePrior";
 import type { IFilmTargets } from "./IFilmTargets";
 import { collectFilmOverlays } from "./collectFilmOverlays";
+import { drawBeautyScene } from "./drawBeautyScene";
 import { drawFilmGlare } from "./drawFilmGlare";
 import { freeFilmOverlayLayer } from "./freeFilmOverlayLayer";
 import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
@@ -36,7 +36,7 @@ export function drawFilmResponseStage(
       throw new Error(
         `At ${props.seconds} s the scene carries a medium, which needs the film's optics to draw`,
       );
-    drawWithStrands(scene, (): void => renderer.render(scene, camera));
+    drawBeautyScene(renderer, scene, camera);
     return;
   }
   const targets: IFilmTargets = prepareFilmResponseTargets(
@@ -65,7 +65,7 @@ export function drawFilmResponseStage(
       renderer.autoClear = true;
       if (props.accumulated !== true) {
         renderer.setRenderTarget(targets.linear);
-        drawWithStrands(scene, (): void => renderer.render(scene, camera));
+        drawBeautyScene(renderer, scene, camera);
         applyFilmMediumPass(stage.medium, {
           ...props,
           linear: targets.linear,

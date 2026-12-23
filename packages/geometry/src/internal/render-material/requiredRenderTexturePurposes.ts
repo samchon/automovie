@@ -7,10 +7,9 @@ import type {
 /**
  * List the built-in lookup textures the used materials and lights reach.
  *
- * A subsurface radius builds its table even at zero. An overlay normal needs
- * the flat fallback only without a base or detail normal map. Rectangular area
- * lights need their two tables only when a physically based surface is
- * reachable.
+ * An overlay normal needs the flat fallback only without a base or detail normal
+ * map. Rectangular area lights need their two tables only when a physically
+ * based surface is reachable.
  */
 export function requiredRenderTexturePurposes(
   props: IAutoMovieRequiredMaterialTexturePurposes.IProps,
@@ -18,7 +17,6 @@ export function requiredRenderTexturePurposes(
   const purposes: Set<AutoMovieBuiltinTexturePurpose> =
     new Set<AutoMovieBuiltinTexturePurpose>();
   for (const material of props.materials) {
-    if (material.subsurfaceRadius !== undefined) purposes.add("subsurface-lut");
     if (
       (material.normalTexture === null ||
         material.normalTexture === undefined) &&

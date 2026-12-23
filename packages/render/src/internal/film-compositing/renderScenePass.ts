@@ -13,9 +13,9 @@ import { resetSceneShadowTargets } from "../environment-lighting/resetSceneShado
 import { applyRenderMode } from "../render-modes/applyRenderMode";
 import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetirement";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
-import { drawWithStrands } from "../strand-coverage/drawWithStrands";
 import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
 import type { IRenderScenePassImplementationPriorShadows } from "./IRenderScenePassImplementationPriorShadows";
+import { drawBeautyScene } from "./drawBeautyScene";
 
 /**
  * Draw a scene sample under reversible environment and material-pass owners. A
@@ -80,7 +80,7 @@ export function renderScenePass(
     if (shadowTargetsChanged) retireShadowTargets();
     mode = applyRenderMode(scene, pass);
     if (pass === "beauty")
-      drawWithStrands(scene, (): void => renderer.render(scene, camera));
+      drawBeautyScene(renderer, scene, camera);
     else renderer.render(scene, camera);
   } catch (error) {
     failures.push(error);

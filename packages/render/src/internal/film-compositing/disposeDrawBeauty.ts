@@ -1,3 +1,4 @@
+import { disposeSubsurfaceStage } from "../subsurface-scattering/disposeSubsurfaceStage";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import { disposeBeautyDisplay } from "./disposeBeautyDisplay";
 import { disposeFilmIndirectStage } from "./disposeFilmIndirectStage";
@@ -10,4 +11,5 @@ export function disposeDrawBeauty(beauty: IDrawBeauty): void {
   disposeBeautyDisplay(beauty.display);
   disposeFilmIndirectStage(beauty.indirect);
   disposeTransitionDisplays(beauty.displays);
+  disposeSubsurfaceStage(beauty.renderer);
 }

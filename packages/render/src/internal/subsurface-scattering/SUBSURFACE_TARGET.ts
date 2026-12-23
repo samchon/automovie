@@ -1,2 +1,2 @@
-/** The direct diffuse line of three's physical lighting model that subsurface shading replaces. */
-export const SUBSURFACE_TARGET = "reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );" as const;
+/** The line of three's physical program that sums a fragment's diffuse light. */
+export const SUBSURFACE_TARGET = "vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;" as const;
