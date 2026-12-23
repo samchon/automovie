@@ -1,17 +1,21 @@
 import type { IAutoMovieFog } from "@automovie/interface";
 
 /**
- * Share of light that passes the fog up to a depth along the camera's axis.
+ * Share of light that passes the fog up to a point.
  *
- * @todo `IAutoMovieFog` declares the density of this squared law, and the
- * renderer draws it. Once it declares absorption and scattering per metre, both
- * use `exp(-(absorption + scattering) * length)` along the ray.
+ * A medium follows Beer and Lambert along the ray. A fog that declares only its
+ * density follows the squared law over the depth along the camera's axis.
+ *
+ * @param depthMeters Depth of the point along the camera's axis.
+ * @param lengthMeters Distance of the point from the camera. Omitted, the depth.
  */
 export function sceneFogTransmittance(
   fog: IAutoMovieFog | null | undefined,
   depthMeters: number,
+  lengthMeters: number = Math.abs(depthMeters),
 ): number {
   if (fog === null || fog === undefined) return 1;
+  if (fog.medium) return Math.exp(-(fog.medium.absorption + fog.medium.scattering) * lengthMeters);
   const opticalDepth: number = fog.density * depthMeters;
   return Math.exp(-(opticalDepth * opticalDepth));
 }
