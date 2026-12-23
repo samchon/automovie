@@ -98,7 +98,7 @@ function stairs(): readonly MotionFixture[] {
         stairs: climb,
         coupling: {
           kind: "holdingPhone", prop: "phone", side: "right", at: Terrain.PHONE_PLACE, carriage: Terrain.STAIR_BEARINGS.phone,
-          looks: Terrain.STAIR_LOOKS, ahead: 0.8,
+          looks: Terrain.STAIR_LOOKS, tread: { type: "site", entity: "stairs", site: "step3" },
         },
       }),
     }),

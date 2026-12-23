@@ -11,6 +11,7 @@ const STAIRS = {
 } as const;
 
 const operations = (play: IAutoMovieMotionHumanPlay) => Object.values(play.binding?.groups ?? {}).flat();
+const tread = (n: number) => ({ type: "site", entity: "stairs", site: `step${n}` }) as const;
 
 test("the stride over a hazard has the take-off sole before it and the landing sole beyond it", () => {
   const play = Terrain.avoidPuddleOrDebris({ ...Terrain.LEAP_OVER, hazard: "puddle", to: TO, span: 0.6 });
@@ -77,12 +78,13 @@ test("the looks on the stairs go to the screen and to the treads and never overl
     stairs: STAIRS,
     coupling: {
       kind: "holdingPhone", prop: "phone", side: "right", at: Terrain.PHONE_PLACE, carriage: Terrain.STAIR_BEARINGS.phone,
-      looks: Terrain.STAIR_LOOKS, ahead: 0.8,
+      looks: [...Terrain.STAIR_LOOKS, { ...Terrain.STAIR_LOOKS[1], name: "checkOn", tread: tread(4) }], tread: tread(3),
     },
   });
   const looks = operations(play).flatMap((part) => part.type === "lookAt" ? [part.props] : []);
   assert.deepEqual(looks.map(({ start, end }) => [start, end]), [
-    ["read", "readLeave"], ["check", "checkLeave"], ["readOn", "readOnLeave"],
+    ["read", "readLeave"], ["check", "checkLeave"], ["readOn", "readOnLeave"], ["checkOn", "checkOnLeave"],
   ]);
-  assert.deepEqual(looks.map(({ target }) => target.type), ["site", "proportional", "site"]);
+  const screen = { type: "site", entity: "phone", site: "screen" };
+  assert.deepEqual(looks.map(({ target }) => target), [screen, tread(3), screen, tread(4)]);
 });

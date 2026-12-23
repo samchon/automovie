@@ -2,6 +2,7 @@ import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovi
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMotionFeatureCase } from "../feature/IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "../feature/IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "../feature/IMotionFeaturePromise";
 import { actPromises } from "./actPromises";
 
@@ -42,6 +43,11 @@ export namespace gaitPromises {
     return { ...stretch(walk, seconds), minimum: metresPerSecond * seconds };
   }
 
+  /** In the middle of the way the hips go on slower than a fifteenth below a speed. */
+  export function lags(walk: IWalk, metresPerSecond: number, seconds: number): IMotionFeaturePromise {
+    return { ...stretch(walk, seconds), minimum: Tolerance.FILM_SITE, maximum: metresPerSecond * seconds * 14 / 15 };
+  }
+
   /** At every second of two steps a foot is on the floor, as in every walk. */
   export function keepsFloor({ at = (event) => event, subject = "a" }: Omit<IWalk, "along"> = {}): IMotionFeaturePromise {
     return {
@@ -59,6 +65,32 @@ export namespace gaitPromises {
         instants: [2, 3].map((n) => ({ type: "share", from: at(`footfall${n}`), to: at(`footfall${n + 1}`), share: 0.9 })),
       },
     };
+  }
+
+  /**
+   * A point stays off a rectangle of the floor: no point that lies `apart` metres from the
+   * next one along its edge comes closer to the walker than reaches the gap between them,
+   * so nobody crosses the edge.
+   */
+  export function goesRound(
+    point: IMotionFeaturePoint, middle: IFloor, half: IFloor, apart: number, during: IMotionFeatureCase.Span,
+  ): readonly IMotionFeaturePromise[] {
+    const columns: number = Math.ceil(2 * half.x / apart), rows: number = Math.ceil(2 * half.z / apart);
+    const edge: IFloor[] = [];
+    for (let i = 0; i <= columns; ++i)
+      for (let k = 0; k <= rows; ++k)
+        if (i === 0 || i === columns || k === 0 || k === rows) edge.push({
+          x: middle.x + half.x * (2 * i / columns - 1), z: middle.z + half.z * (2 * k / rows - 1),
+        });
+    return edge.map(({ x, z }) => ({
+      type: "apart", a: point, b: actPromises.world(x, 0, z), on: "floor", during, minimum: apart / 2,
+    }));
+  }
+
+  /** A place on the floor, or half the size of a rectangle on it, metres. */
+  export interface IFloor {
+    x: number;
+    z: number;
   }
 
   function stretch(

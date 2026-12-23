@@ -10,6 +10,7 @@ import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/han
 import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanTerrain as Terrain } from "../../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
 import { actPromises as See } from "../internal/actPromises";
+import { gaitPromises } from "../internal/gaitPromises";
 import { socialActCase } from "../internal/socialActCase";
 import {
   actingApart, actingAt, actingCase, actingDuring, actingEvent, actingMoves, actingOrder, actingPast, actingShows,
@@ -215,31 +216,52 @@ function puddles(): readonly IMotionFeatureCase[] {
     footprint: [{ x: -half, z: -along }, { x: half, z: -along }, { x: half, z: along }, { x: -half, z: along }],
   }), at(0, 0, z));
   const target = world(0, 0, 3.6);
-  return [
-    workCase({
-      name: "hazard-leap-over", props: [puddle(1.1, 0.4, 0.25)],
-      play: Terrain.avoidPuddleOrDebris({ ...Terrain.LEAP_OVER, hazard: "puddle", to: target, span: 0.5 }),
+  // From the floor before the water, or at the end of a walk up to it.
+  const leaps = [false, true].flatMap((walking) => SIDES.map((lead): IMotionFeatureCase => {
+    const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+    const middle: number = walking ? 3.1 : 1.1;
+    const half: number = 0.25;
+    const sole = (side: AutoMovieHumanSide) => region(side === "left" ? "soleLeft" : "soleRight");
+    // The middle of a sole stays half a foot away from the water it does not touch.
+    const dry = { minimum: 0.5, per: { measures: ["footLength"] } } as const;
+    return workCase({
+      name: `hazard-leap-over-${lead}${walking ? "-after-walk" : ""}`, props: [puddle(middle, 0.4, half)],
+      before: walking ? [AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 2 } })] : [],
+      play: Terrain.avoidPuddleOrDebris({ ...Terrain.LEAP_OVER, lead, hazard: "puddle", to: world(0, 0, middle + 2.5), span: 2 * half }),
       promises: [
         actingOrder("adjusted", "planted", "crossed", "followed", "arrived"),
-        // Neither sole is over the water while it bears.
-        { type: "past", point: { type: "world", point: { x: 0, y: 0, z: 0.85 } }, of: region("soleLeft"), along: AHEAD, during: actingAt("planted"), minimum: 0 },
-        { type: "past", point: region("soleRight"), of: { type: "world", point: { x: 0, y: 0, z: 1.35 } }, along: AHEAD, during: actingAt("crossed"), minimum: 0 },
+        {
+          type: "past", point: See.world(0, 0, middle - half), of: sole(other), along: AHEAD, during: actingAt("planted"), ...dry,
+        },
+        {
+          type: "past", point: See.world(0, 0, middle - half), of: sole(lead), along: AHEAD, during: actingAt("adjusted", "planted"), ...dry,
+        },
+        ...([[lead, "crossed"], [other, "followed"], [lead, "arrived"]] as const).map(([side, landed]): IMotionFeaturePromise => ({
+          type: "past", point: sole(side), of: See.world(0, 0, middle + half), along: AHEAD, during: actingAt(landed), ...dry,
+        })),
+        // The foot is above the water halfway over it.
+        { type: "height", bones: [`${lead}Foot`], during: See.at(See.between("planted", "crossed", 0.5)), minimum: 0.05 },
+        // The eyes are on the water before the stride.
+        ...See.watches("a", See.siteOf("puddle", "center"), See.at(See.between("adjusted", "planted", 0.5))),
         { type: "end", base: "standing" },
       ],
-    }),
+    });
+  }));
+  return [
+    ...leaps,
     ...(["sidestepLeft", "sidestepRight"] as const).map((strategy) => workCase({
       name: `hazard-${strategy === "sidestepLeft" ? "sidestep-left" : "sidestep-right"}`, props: [puddle(1.8, 0.3, 0.3)],
       play: Terrain.avoidPuddleOrDebris({ strategy, hazard: "puddle", gap: 0.1, width: 0.6, route: { target }, carriage: Terrain.SIDESTEP }),
       promises: [
         actingOrder("carried", "glanceHeld", "carriedEnd"),
+        ...(["soleLeft", "soleRight"] as const).flatMap((sole) =>
+          gaitPromises.goesRound(region(sole), { x: 0, z: 1.8 }, { x: 0.3, z: 0.3 }, 0.15, actingDuring("start", "end"))),
+        // It passes on the side that is asked for.
         {
-          type: "apart", a: { type: "world", point: { x: 0, y: 0, z: 1.8 } }, b: region("soleLeft"),
-          during: actingDuring("start", "end"), minimum: 0.3,
+          type: "past", point: See.joint("a", "hips"), of: See.world(0, 0, 0), along: strategy === "sidestepLeft" ? X : { x: -1, y: 0, z: 0 },
+          during: See.at(See.between("start", "end", 0.5)), minimum: 0.3,
         },
-        {
-          type: "apart", a: { type: "world", point: { x: 0, y: 0, z: 1.8 } }, b: region("soleRight"),
-          during: actingDuring("start", "end"), minimum: 0.3,
-        },
+        ...See.watches("a", See.siteOf("puddle", "center"), See.at("glanceHeld")),
         actingMoves("sternum", "start", "end", { minimum: 3 }),
       ],
     })),
@@ -247,17 +269,27 @@ function puddles(): readonly IMotionFeatureCase[] {
 }
 
 function stairs(): readonly IMotionFeatureCase[] {
-  const flight = fixture("stairs", AutoMovieArchetypeStairs.create({
-    location: LOCATION, id: "stairs", steps: 4, tread: 0.28, riser: 0.17, mass: 40, rail: "both", occupancy: "under50",
-  }, 1), at(0, 0, 0.2));
+  const treads: number = 4, riser: number = 0.17, tread: number = 0.28;
+  const model = AutoMovieArchetypeStairs.create({
+    location: LOCATION, id: "stairs", steps: treads, tread, riser, mass: 40, rail: "both", occupancy: "under50",
+  }, 1);
+  // The person stands before the first nosing, on the floor or on the landing.
+  const nosing: number = 0.2;
+  const flight = fixture("stairs", model, at(0, 0, nosing));
+  const descent = fixture("stairs", model, at(0, -treads * riser, nosing + (treads - 1) * tread, 180));
   const climb = {
-    count: 4, riser: 0.17, tread: 0.28, direction: "up", on: "stairs",
+    count: treads, riser, tread, direction: "up", on: "stairs",
     steps: { period: 0.85, swing: 0.6, settle: 0.5, clearance: 0.03, edge: 0.02 },
   } as const;
-  const up: IMotionFeaturePromise = {
-    type: "travel", measure: "height", point: { type: "joint", bone: "hips" },
-    from: actingEvent("start"), to: actingEvent("end"), minimum: 0.6,
-  };
+  const goes = (way: 1 | -1): IMotionFeaturePromise => ({
+    type: "travel", measure: "height", point: { type: "joint", bone: "hips" }, from: actingEvent("start"), to: actingEvent("end"),
+    minimum: way * treads * riser - Tolerance.FILM_SITE, maximum: way * treads * riser + Tolerance.FILM_SITE,
+  });
+  const up = goes(1), down = goes(-1);
+  const boxHeight: number = 0.28;
+  const box = loose("box", AutoMovieArchetypeBox.create({
+    location: LOCATION, id: "box", width: 0.34, height: boxHeight, depth: 0.28, mass: 6, sideHandles: true,
+  }), at(0, 1, 0.45));
   return [
     workCase({
       name: "hazard-stairs-handrail", props: [flight],
@@ -267,10 +299,36 @@ function stairs(): readonly IMotionFeatureCase[] {
       promises: [up, { type: "contact", part: "leftHand", with: "stairs", open: true, during: actingDuring("carried", "carriedEnd") }],
     }),
     workCase({
+      name: "hazard-stairs-handrail-down", props: [descent],
+      play: Terrain.stairsWithHandrailOrLoad({
+        stairs: { ...climb, direction: "down" },
+        // The bar on the model's left is on the right of somebody who comes down.
+        coupling: { kind: "handrail", rail: { hand: "right", point: "leftRail" }, carriage: Terrain.STAIR_BEARINGS.handrail },
+      }),
+      promises: [down, { type: "contact", part: "rightHand", with: "stairs", open: true, during: actingDuring("carried", "carriedEnd") }],
+    }),
+    workCase({
+      name: "hazard-stairs-box-down", props: [descent, box],
+      before: SIDES.map((side) => AutoMovieMotionHumanHandling.pickUp({
+        prop: "box", handle: side, hand: side, lift: 0, reach: 0.4,
+      })),
+      play: Terrain.stairsWithHandrailOrLoad({
+        stairs: { ...climb, direction: "down" },
+        coupling: {
+          kind: "carriedBox", performer: "a", prop: "box", leftSite: "left", rightSite: "right", at: Terrain.BOX_PLACE,
+          carriage: Terrain.STAIR_BEARINGS.boxDown,
+        },
+      }),
+      promises: [
+        down, gripsOn("left", "box", "left", "carried", "carriedEnd"), gripsOn("right", "box", "right", "carried", "carriedEnd"),
+        level("box"),
+        // The body leans back against the load.
+        See.past(See.joint("a", "hips"), See.joint("a", "neck"), AHEAD, See.at("carried")),
+      ],
+    }),
+    workCase({
       name: "hazard-stairs-box",
-      props: [flight, loose("box", AutoMovieArchetypeBox.create({
-        location: LOCATION, id: "box", width: 0.34, height: 0.28, depth: 0.28, mass: 6, sideHandles: true,
-      }), at(0, 1, 0.45))],
+      props: [flight, box],
       before: SIDES.map((side) => AutoMovieMotionHumanHandling.pickUp({
         prop: "box", handle: side, hand: side, lift: 0, reach: 0.4,
       })),
@@ -284,6 +342,12 @@ function stairs(): readonly IMotionFeatureCase[] {
       promises: [
         up, gripsOn("left", "box", "left", "carried", "carriedEnd"), gripsOn("right", "box", "right", "carried", "carriedEnd"),
         { type: "past", point: siteAt("box", "left"), of: siteAt("box", "right"), along: { x: 1, y: 0, z: 0 }, during: actingDuring("carried", "carriedEnd"), minimum: 0.2 },
+        level("box"),
+        // Its underside stays above the highest tread, so it strikes none of them.
+        {
+          type: "past", point: siteAt("box", "left"), of: siteAt("stairs", `step${treads}`), along: See.UP,
+          during: actingDuring("carried", "carriedEnd"), minimum: boxHeight,
+        },
       ],
     }),
     workCase({
@@ -293,14 +357,24 @@ function stairs(): readonly IMotionFeatureCase[] {
         stairs: climb,
         coupling: {
           kind: "holdingPhone", prop: "phone", side: "right", at: Terrain.PHONE_PLACE, carriage: Terrain.STAIR_BEARINGS.phone,
-          looks: Terrain.STAIR_LOOKS, ahead: 0.8,
+          looks: Terrain.STAIR_LOOKS, tread: { type: "site", entity: "stairs", site: "step3" },
         },
       }),
       promises: [
         up, actingOrder("carried", "readHeld", "checkHeld", "readOnHeld", "carriedEnd"),
         gripsOn("right", "phone", "grip", "carried", "carriedEnd"),
+        ...See.watches("a", siteAt("phone", "screen"), actingAt("readHeld", "readOnHeld")),
+        ...See.watches("a", siteAt("stairs", "step3"), actingAt("checkHeld")),
         { type: "aim", bone: "head", at: siteAt("phone", "screen"), during: actingAt("readHeld", "readOnHeld"), maximum: 25 },
       ],
     }),
   ];
+}
+
+/** Both grips of a box carried between two hands stay at one height. */
+function level(prop: string): IMotionFeaturePromise {
+  return {
+    type: "past", point: siteAt(prop, "left"), of: siteAt(prop, "right"), along: See.UP,
+    during: actingDuring("carried", "carriedEnd"), minimum: -Tolerance.FILM_SITE, maximum: Tolerance.FILM_SITE,
+  };
 }

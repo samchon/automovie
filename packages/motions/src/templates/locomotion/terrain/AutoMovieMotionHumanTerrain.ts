@@ -46,7 +46,13 @@ export namespace AutoMovieMotionHumanTerrain {
     via?: readonly IAutoMovieVector3[];
   }
 
-  /** Keep wind, water and deformable ground on the compiler's locomotion request. */
+  /**
+   * Walk through water or sand, or against the wind, each of which the compiler lets slow
+   * or lean the walk.
+   *
+   * @todo Waits for a walk that leans against a wind, which the compiler refuses as a
+   *   medium. Then this declaration plays with it as it stands.
+   */
   export function mediumWalk({ to, via, ...p }: IMediumWalk): IAutoMovieMotionHumanPlay {
     const walk = Step.prepareLocomote({ ...p, mode: "walk", path: [...(via ?? []), to] });
     return play("mediumWalk", walk.operation, {
@@ -237,13 +243,16 @@ export namespace AutoMovieMotionHumanTerrain {
     /** What is looked at in turn. */
     looks: readonly IStairLook[];
 
-    /** Leg lengths ahead of the hips of the tread that is looked at. */
-    ahead: number;
+    /** The tread that a look at the `treads` rests on, such as the site `step3` of the stairs. */
+    tread: IAutoMovieMotionFrameTarget;
   }
 
-  /** A look on the way, at the screen or at the treads to come. */
+  /** A look on the way, at the screen or at a tread to come. */
   export type IStairLook = Omit<ICarriage.IMoment, "gaze" | "hands" | "strokes"> & {
     at: "screen" | "treads";
+
+    /** Another tread for this look than the one of the coupling. */
+    tread?: IAutoMovieMotionFrameTarget;
   };
 
   /**
@@ -298,16 +307,10 @@ export namespace AutoMovieMotionHumanTerrain {
     });
   }
 
-  function glances({ prop, looks, ahead }: IWithPhone): readonly ICarriage.IMoment[] {
-    return looks.map(({ at, ...look }): ICarriage.IMoment => ({
+  function glances({ prop, looks, tread }: IWithPhone): readonly ICarriage.IMoment[] {
+    return looks.map(({ at, tread: other = tread, ...look }): ICarriage.IMoment => ({
       ...look,
-      gaze: {
-        recruit: "head",
-        target: at === "screen" ? { type: "site", entity: prop, site: "screen" } : {
-          type: "proportional", of: { type: "link", link: "hips" }, axes: "heading",
-          y: { shares: { hipHeight: -1 } }, z: { shares: { hipHeight: ahead } },
-        },
-      },
+      gaze: { recruit: "head", target: at === "screen" ? { type: "site", entity: prop, site: "screen" } : other },
     }));
   }
 
