@@ -6,9 +6,7 @@ import type { PolygonTrackDetailLevel } from "./PolygonTrackDetailLevel";
  * Choose an individually performed actor's detail level from its projected
  * pixel height at shot preparation.
  *
- * Follows Unreal Skeletal Mesh LOD bone reduction and Update Rate
- * Optimization: the detail level is fixed once at shot preparation rather than
- * popping per frame.
+ * The level is fixed once at shot preparation rather than popping per frame.
  */
 export function selectPolygonTrackDetailLevel(
   projectedPixels: number,
