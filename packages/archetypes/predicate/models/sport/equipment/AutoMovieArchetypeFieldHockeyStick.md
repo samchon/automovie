@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The hook is made of a straight head, an upturned block for the toe and a round heel, under a straight shaft. It turns up in one square step where the real head is bent in a curve.
+The head is a J of two quarter turns round one centre, from the heel to the ground and up to the toe, each of six flat steps. Heel and shaft carry the same section on: flat in front, straight at the edges and narrower behind. The shaft tapers into a round handle whose front lies in the face's plane. The toe points to `-X`, as a right-handed stick's must. The stick is straight along its length, which the Rules allow as they allow a bow of 25 mm.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A quarter of the head is placed behind the shaft as an authored share. Weight is the author's, held under the rule's 737 grams by a limit and not by adjusting a part.
+Head and shaft are placed by one sum: the bend's outer side continues the shaft's side. The rest is stated or in `REFERENCE`, with its source or marked as authored. The edges take half of the depth and the back's flat half of the breadth until the author states them. The Rules' ring is a limit on the widest way across the section, and no part is made smaller to pass it.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A case stands the stick 1.05 m tall with its head on the floor.
+`strikingCases.ts` stands the stick 1.05 m tall with its head on the floor, and measures a second one with a long hook: where heel, toe and handle end and that one plane holds the whole face. Three rows refuse a head too broad, a section that misses the ring and a head too short to bend. They are written and have not run.
 
-- satisfied: true
+- satisfied: false

@@ -5,10 +5,12 @@ import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 /** Canonical producer and authoring contract for CricketBat. */
 export namespace AutoMovieArchetypeCricketBat {
   /**
-   * A cricket bat with a flat blade and two-hand handle grip.
+   * A cricket bat with a rounded face, a spine that swells down the back and a
+   * two-hand handle.
    *
-   * The bat stands on its toe with the handle along +Y and the blade face
-   * toward +Z.
+   * The bat stands on its toe with the handle along +Y over the origin and the
+   * blade's face toward +Z. The face bows back between its toe and its shoulders.
+   * Without a stated size it is the longest and broadest bat the Laws allow.
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
@@ -28,15 +30,30 @@ export namespace AutoMovieArchetypeCricketBat {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "depth" | "head" | "length" | "mass" | "width";
+  export type Dimension =
+    | "bow"
+    | "camber"
+    | "crown"
+    | "depth"
+    | "edge"
+    | "handleDiameter"
+    | "head"
+    | "length"
+    | "mass"
+    | "ridge"
+    | "shoulder"
+    | "shoulderDepth"
+    | "swell"
+    | "toeDepth"
+    | "width";
 
   /**
    * The affordance ids:
    *
-   * - `blade`: the middle of the blade's flat `+Z` face, where a stroke meets the
-   *   ball. Its `+Y` points out of the face along `+Z` and its `+X` across the
-   *   blade along the model's `+X`. The contact is the blade's width across and
-   *   the blade's length (`head`) from toe to shoulder.
+   * - `blade`: the face half way up the blade, where a stroke meets the ball. Its
+   *   `+Y` points out of the face along `+Z` and its `+X` across the blade along
+   *   the model's `+X`. The contact is the blade's width across and the blade's
+   *   length (`head`) from toe to handle.
    * - `grip`: the whole round handle from the blade's shoulder to the handle's
    *   top, held by both hands. Its frame sits on the handle's axis at the run's
    *   middle, with `+X` up the handle and `+Y` toward `+Z`, the face's side.
@@ -44,9 +61,14 @@ export namespace AutoMovieArchetypeCricketBat {
    */
   export type Affordance = "blade" | "grip";
 
-  /** The identifier and overrides; the blade's length follows from the bat's. */
-  export type IParams = { location: IAutoMovieCompilerLocation; mass: number; handleDiameter: number; } & Pick<
-    AutoMovieArchetypeStick.IMeasurements,
-    "id" | "length" | "width" | "depth" | "mass"
-  >;
+  /**
+   * The identifier, the measured weight and handle, and any size stated in place
+   * of its reference. The blade is 48% of the bat's length, its spine 15% and the
+   * face's flat middle half of its width, where the author states none of them.
+   */
+  export type IParams = {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    handleDiameter: number;
+  } & Pick<AutoMovieArchetypeStick.IMeasurements, "id" | Dimension>;
 }

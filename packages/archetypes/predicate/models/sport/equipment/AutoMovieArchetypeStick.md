@@ -2,29 +2,29 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A table maps each kind of stick to the family that declares it, and this function only looks the kind up. It adds no part, place or weight.
+A table maps each kind of stick to the family that declares it, and this function only looks the kind up. Every part, place and weight is the family's.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-What the author wrote reaches the chosen family unchanged, seed included. There is no figure here that could be wrong.
+What the author wrote reaches the chosen family unchanged, seed included. The sizes a family takes where the author is silent can be read here by kind, in `REFERENCE` and `BANDS`.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A unit test asks for the same stick here and from its own family and expects the same body, then refuses an oversized dimension. An ice hockey stick made this way is also a named case.
+`AutoMovieArchetypeStick.test.ts` asks for the same stick here and from its own family and expects the same body, then refuses an oversized dimension. An ice hockey stick made this way is also a named case. The families have changed since these last ran.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/sport/equipment/AutoMovieArchetypeStick.ts#AutoMovieArchetypeStick.IProducers.iceHockey
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The ice hockey stick's function is given by this key. It declares two bars at a right angle and leaves the lie to the player's tilt.
+The ice hockey stick's function is given by this key. It declares a curved blade, a moulded heel and a shaft that leans by the lie.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -34,7 +34,7 @@ The function is stored as it is. A length or a blade is first read inside it.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The stick test takes this kind from its family and from the selector and expects one body.
+`AutoMovieArchetypeStick.test.ts` reads this entry and expects the ice hockey stick's own function. The test is written and has not run.
 
 - satisfied: false
 
@@ -42,9 +42,9 @@ The stick test takes this kind from its family and from the selector and expects
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Field hockey's stick with its squared hook is declared by the function stored here.
+Field hockey's stick, with its head bent into a J, is declared by the function stored here.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -54,7 +54,7 @@ The rule's largest weight is a limit in that family. The table neither knows nor
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A field hockey stick is one of the four that the stick test makes twice and compares.
+`AutoMovieArchetypeStick.test.ts` compares this entry with the field hockey stick's own function. The test is written and has not run.
 
 - satisfied: false
 
@@ -62,9 +62,9 @@ A field hockey stick is one of the four that the stick test makes twice and comp
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-By this key an author gets the crosse, rim, shaft and stiff pocket strings, under the crosse's own parameters.
+By this key an author gets the crosse, with its rim, its shaft and a pocket of taut strings or of a measured limp mesh, under the crosse's own parameters.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -74,7 +74,7 @@ Rim bars and strings are laid by the crosse's family. The key stands for the fun
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The stick test finds the crosse from its family the same as the saved lacrosse stick.
+The entry is compared with the crosse's own function in `AutoMovieArchetypeStick.test.ts`. The test is written and has not run.
 
 - satisfied: false
 
@@ -82,9 +82,9 @@ The stick test finds the crosse from its family the same as the saved lacrosse s
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The cricket bat is filed among the sticks, and this is its family's function, with the blade's face declared flat.
+The cricket bat is filed among the sticks, and this is its family's function, which declares the blade's rounded face, edges and spine.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -94,6 +94,6 @@ Handle and blade share the length only within the bat's declaration.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The stick test puts the bat's family beside the selector, and a sport case measures the largest legal bat.
+`AutoMovieArchetypeStick.test.ts` expects the bat's own function here. The test is written and has not run.
 
 - satisfied: false

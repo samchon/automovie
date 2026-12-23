@@ -22,6 +22,8 @@ import { AutoMovieArchetypeStageStockBowProp } from "../../models/weapons/AutoMo
 import { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { STICK_SIXES_SOURCE } from "../../internal/sport-implements/STICK_SIXES_SOURCE";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { refusalCases } from "./internal/refusalCases";
@@ -43,6 +45,27 @@ const thinFlag = (
     thickness: 0.0008,
     lengths: 4,
     fold: 120,
+    ...changes,
+  });
+
+/** Authored values: no mesh was measured. */
+const MESH = {
+  fabric: { bending: 2e-5, warp: 4000, weft: 3000 },
+  source: "Authored for this test.",
+} as const;
+
+/** A men's crosse with a deeper pocket than its reference. */
+const deepCrosse = (
+  changes: Partial<AutoMovieArchetypeLacrosseCrosse.IParams> = {},
+) =>
+  AutoMovieArchetypeLacrosseCrosse.create({
+    location: { file: "src/executable/cases/carriedCases.ts", line: 60, column: 3 },
+    mass: 0.35,
+    length: 1,
+    head: 0.26,
+    width: 0.16,
+    depth: 0.026,
+    pocketDepth: 0.05,
     ...changes,
   });
 
@@ -126,6 +149,39 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "carried-lacrosse-crosse-deep-pocket": {
+    create: () => deepCrosse(),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      partReaches("shaft", "y", "max", 1),
+      partReaches("mesh-3", "z", "min", -0.05, 2e-3),
+      // A ball at the head's middle lies its radius under it, and as far before the
+      // pocket's floor as strings of this slope hold it.
+      ...placedAt("pocket", { x: 0, y: 0.09815, z: -0.011535 }, 1e-5),
+    ],
+  },
+  "carried-lacrosse-crosse-limp-mesh": {
+    create: () => deepCrosse({ mesh: MESH }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      partReaches("pocket-mesh", "z", "min", -0.05),
+      partReaches("pocket-mesh", "z", "max", 0),
+      ...placedAt("lace0", { x: 0, y: 0.26, z: 0 }),
+      ...placedAt("lace3", { x: 0.087, y: 0.1335, z: 0 }),
+    ],
+  },
+  ...refusalCases(deepCrosse, {
+    "carried-lacrosse-crosse-too-narrow": [
+      { width: 0.14 },
+      `Value outside ${STICK_SIXES_SOURCE}`,
+    ],
+    "carried-lacrosse-crosse-swallows-ball": [
+      { pocketDepth: 0.12 },
+      "World Lacrosse Sixes Rule 2.2.1M, the top of a ball in the pocket not below the sidewall",
+    ],
+  }),
   "carried-lariat": {
     create: () => AutoMovieArchetypeLariat.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 71, column: 19 },  ...SPORT_INPUTS.lariat, loop: 1.6, spoke: 1.2, turns: 3 }, 2),
     promises: [

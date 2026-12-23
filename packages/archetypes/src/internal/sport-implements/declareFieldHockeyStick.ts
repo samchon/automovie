@@ -1,27 +1,92 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelElement,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
 import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
-/** A round shaft on a round heel, with a flat head and its upturned toe. */
+type Dimension = AutoMovieArchetypeStick.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/**
+ * A level section whose flat face lies at the front, with straight edges and a
+ * back that narrows behind them.
+ */
+const section = (
+  y: Bind,
+  width: Bind,
+  depth: Bind,
+  edge: Bind,
+  ridge: Bind,
+): Node<IAutoMovieVector3>[] => [
+  { x: scaled(-0.5, ridge), y, z: scaled(-1, depth) },
+  { x: scaled(0.5, ridge), y, z: scaled(-1, depth) },
+  { x: scaled(0.5, width), y, z: scaled(-1, edge) },
+  { x: scaled(0.5, width), y, z: 0 },
+  { x: scaled(-0.5, width), y, z: 0 },
+  { x: scaled(-0.5, width), y, z: scaled(-1, edge) },
+];
+
+/**
+ * A stick flat at the front and rounded behind, whose head is bent into a J: a
+ * quarter turn from the heel to the floor and another up to the toe. The shaft
+ * narrows from the head to a round grip that lies flush with the face.
+ */
 export function declareFieldHockeyStick(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeStick.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeFieldHockeyStick.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFieldHockeyStick.Affordance,
-  AutoMovieArchetypeStick.Dimension
+  Dimension
 > {
-  const length = { dimension: "length" } as const;
-  const head = { dimension: "head" } as const;
-  const width = { dimension: "width" } as const;
-  const mass = { dimension: "mass" } as const;
   const color: string = "#2b5797";
-  const half = ({ operator: "*", left: width, right: 0.5 } as const);
-  const rise = ({ operator: "*", left: head, right: 0.5 } as const);
-  const handle = ({ operator: "+", left: length, right: { operator: "*", left: head, right: -1 } } as const);
+  const length = quantity<Dimension>("length");
+  const head = quantity<Dimension>("head");
+  const width = quantity<Dimension>("width");
+  const depth = quantity<Dimension>("depth");
+  const edge = quantity<Dimension>("edge");
+  const ridge = quantity<Dimension>("ridge");
+  const grip = quantity<Dimension>("handleDiameter");
+  const toeLength = quantity<Dimension>("toeLength");
+  const bend = scaled(0.5, toeLength);
+  const foot = difference(length, quantity<Dimension>("gripLength"));
+  /** How much narrower the back is than the face, on either side. */
+  const fall = scaled(0.5, difference(width, ridge));
+  /** The middle of the bend, whose outer side runs up into the shaft's. */
+  const middle = difference(scaled(0.5, width), bend);
+  const inner = difference(bend, width);
+  const quarter = (
+    id: string,
+    from: number,
+  ): Node<IAutoMovieModelElement> => ({
+    id,
+    color,
+    shape: {
+      type: "tube",
+      stations: [
+        {
+          y: scaled(-1, depth),
+          outer: difference(bend, fall),
+          inner: sum(inner, fall),
+        },
+        { y: scaled(-1, edge), outer: bend, inner },
+        { y: 0, outer: bend, inner },
+      ],
+      segments: 6,
+      arc: { from, to: from + 90 },
+    },
+  });
+  const broad = (y: Bind): Node<IAutoMovieVector3>[] =>
+    section(y, width, depth, edge, ridge);
   return {
     type: "model",
     location: params.location,
@@ -29,58 +94,53 @@ export function declareFieldHockeyStick(
     name: "field hockey stick",
     draw,
     parts: [
-      {
-        id: "head",
-        color,
-        shape: {
-          type: "box",
-          width: params.toeLength,
-          height: half,
-          depth: width,
-        },
-      },
-      {
-        id: "toe",
-        color,
-        shape: {
-          type: "box",
-          width: half,
-          height: rise,
-          depth: width,
-        },
-      },
+      quarter("head", 0),
+      quarter("toe", 90),
       {
         id: "heel",
         color,
-        shape: {
-          type: "strut",
-          radius: half,
-          // Up from the head's top on the shaft's line.
-          from: { part: "head", align: { x: { share: 0.25 }, y: "max" } },
-          to: { part: null, offset: { y: head } },
-        },
+        shape: { type: "loft", outer: [broad(bend), broad(head)] },
       },
       {
         id: "shaft",
         color,
         shape: {
+          type: "loft",
+          outer: [
+            broad(head),
+            section(foot, grip, grip, scaled(0.5, grip), scaled(0.5, grip)),
+          ],
+        },
+      },
+      {
+        id: "handle",
+        color: "#1d1d1d",
+        shape: {
           type: "strut",
-          radius: half,
-          from: { part: "heel", align: { y: "max" } },
-          to: { part: null, offset: { y: length } },
+          radius: scaled(0.5, grip),
+          from: { part: null, offset: { y: foot, z: scaled(-0.5, grip) } },
+          to: { part: null, offset: { y: length, z: scaled(-0.5, grip) } },
         },
       },
     ],
     connections: [
-      {
-        // A quarter of the head lies behind the shaft's line.
-        parent: { part: null, offset: { x: -params.toeLength / 4 } },
-        child: { part: "head", align: { x: "min", y: "min" } },
-      },
-      {
-        parent: { part: "head", align: { x: "max", y: "min" } },
-        child: { part: "toe", align: { x: "max", y: "min" } },
-      },
+      ...["head", "toe"].map(
+        (part): Node<IAutoMovieModelConnection> => ({
+          // The bend's axis runs out of the face, its first quarter at the heel.
+          parent: {
+            part: null,
+            offset: { x: middle, y: bend },
+            turn: { x: 90 },
+          },
+          child: { part },
+        }),
+      ),
+      ...["heel", "shaft"].map(
+        (part): Node<IAutoMovieModelConnection> => ({
+          parent: { part: null },
+          child: { part },
+        }),
+      ),
     ],
     sites: [
       {
@@ -88,30 +148,40 @@ export function declareFieldHockeyStick(
         kind: "handle",
         symmetry: "round",
         at: {
-          part: "shaft",
-          axes: "model",
+          part: null,
+          offset: {
+            y: scaled(0.5, sum(length, head)),
+            z: scaled(-0.5, grip),
+          },
           facing: {
             out: { x: 0, y: 0, z: 1 },
             along: { x: 0, y: 1, z: 0 },
           },
         },
         grip: "two-hand",
-        aperture: width,
-        length: handle,
+        aperture: grip,
+        length: difference(length, head),
       },
       {
         id: "blade",
         kind: "surface",
         direction: "normal",
         at: {
-          part: "head",
-          align: { z: "max" },
-          facing: { out: { x: 0, y: 0, z: 1 } },
+          part: null,
+          offset: { x: middle, y: scaled(0.5, width) },
+          facing: {
+            out: { x: 0, y: 0, z: 1 },
+            along: { x: -1, y: 0, z: 0 },
+          },
         },
-        width: params.toeLength,
-        depth: head,
+        width: toeLength,
+        depth: width,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "wood" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "wood",
+    },
   };
 }

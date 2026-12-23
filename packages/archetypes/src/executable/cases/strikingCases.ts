@@ -17,6 +17,10 @@ import { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieA
 import { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
 import { GOLF_CLUB_RANDA_SOURCE } from "../../internal/sport-implements/GOLF_CLUB_RANDA_SOURCE";
+import { STICK_FIH_SOURCE } from "../../internal/sport-implements/STICK_FIH_SOURCE";
+import { STICK_IIHF_SOURCE } from "../../internal/sport-implements/STICK_IIHF_SOURCE";
+import { STICK_MCC_SOURCE } from "../../internal/sport-implements/STICK_MCC_SOURCE";
+import type { IArchetypePromise } from "./IArchetypePromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -28,6 +32,93 @@ import { refusalCases } from "./internal/refusalCases";
 const INCH: number = 0.0254;
 
 const FILE: string = "src/executable/cases/strikingCases.ts";
+
+/** What an ice hockey stick of the rule's greatest sizes and an ordinary lie keeps. */
+const ICE_STICK_PROMISES: readonly IArchetypePromise[] = [
+  {
+    name: "the stick is the rule's 1.63 m from its heel to its end",
+    read: {
+      type: "distance",
+      from: { at: {} },
+      // The grip's middle lies half of the bare shaft below its end.
+      to: { site: "grip", offset: { x: (1.63 - 0.08) / 2 } },
+    },
+    equals: 1.63,
+    within: 1e-9,
+  },
+  {
+    name: "the blade reaches 0.32 m from the heel to the toe",
+    read: {
+      type: "distance",
+      from: { at: {} },
+      to: { parts: ["blade"], align: { x: "max" } },
+      along: "x",
+    },
+    // The toe's end stands a little askew, as the blade curves 3 cm forward.
+    equals: 0.32,
+    within: 3e-3,
+  },
+  RESTING_PROMISE,
+];
+
+/** A youth's bat, narrower than the Laws allow. */
+const youthBat = (changes: Partial<AutoMovieArchetypeCricketBat.IParams> = {}) =>
+  AutoMovieArchetypeCricketBat.create({
+    location: { file: FILE, line: 34, column: 3 },
+    mass: 0.9,
+    length: 0.8,
+    head: 0.5,
+    width: 0.1,
+    depth: 0.055,
+    edge: 0.03,
+    swell: 0.18,
+    toeDepth: 0.03,
+    shoulder: 0.04,
+    shoulderDepth: 0.03,
+    camber: 0.003,
+    crown: 0.04,
+    ridge: 0.012,
+    bow: 0.01,
+    handleDiameter: 0.028,
+    ...changes,
+  });
+
+/** A short field hockey stick with a long hook. */
+const hookedStick = (
+  changes: Partial<AutoMovieArchetypeFieldHockeyStick.IParams> = {},
+) =>
+  AutoMovieArchetypeFieldHockeyStick.create({
+    location: { file: FILE, line: 56, column: 3 },
+    mass: 0.52,
+    length: 0.92,
+    head: 0.09,
+    width: 0.045,
+    depth: 0.022,
+    toeLength: 0.12,
+    handleDiameter: 0.032,
+    gripLength: 0.25,
+    ...changes,
+  });
+
+/** A right shooter's straight stick, whose shaft stands square to its blade. */
+const uprightStick = (
+  changes: Partial<AutoMovieArchetypeIceHockeyStick.IParams> = {},
+) =>
+  AutoMovieArchetypeIceHockeyStick.create({
+    location: { file: FILE, line: 72, column: 3 },
+    mass: 0.45,
+    hand: "right",
+    length: 1.45,
+    reach: 0.29,
+    head: 0.06,
+    width: 0.028,
+    depth: 0.02,
+    curve: 0,
+    lie: 90,
+    neck: 0.07,
+    bladeThickness: 0.012,
+    ...changes,
+  });
 
 /** A left-handed player's short iron with a stated lie. */
 const leftIron = (changes: Partial<AutoMovieArchetypeGolfClub.IParams> = {}) =>
@@ -105,6 +196,36 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "sport-cricket-bat-youth": {
+    create: () => youthBat(),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      partReaches("handle", "y", "min", 0.5),
+      partReaches("handle", "y", "max", 0.8),
+      partReaches("handle", "x", "center", 0),
+      partReaches("handle", "z", "center", 0),
+      partReaches("blade", "x", "max", 0.05),
+      // The toe's face lies ahead of the swell's by the bow, whose spine stands
+      // the blade's thickness behind it.
+      partReaches("blade", "z", "max", 0.015),
+      partReaches("blade", "z", "min", 0.015 - 0.01 - 0.055),
+    ],
+  },
+  ...refusalCases(youthBat, {
+    "sport-cricket-bat-too-long": [
+      { length: 0.97 },
+      `Value outside ${STICK_MCC_SOURCE}`,
+    ],
+    "sport-cricket-bat-handle-too-long": [
+      { head: 0.35 },
+      "MCC Law 5, a handle at most 52% of the bat's length",
+    ],
+    "sport-cricket-bat-without-spine": [
+      { edge: 0.04, depth: 0.035 },
+      "The spine stands behind the edges.",
+    ],
+  }),
   "sport-cricket-wicket": {
     create: () => AutoMovieArchetypeCricketWicket.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 42, column: 19 },  ...SPORT_INPUTS.cricketWicket,  }, 4),
     promises: [
@@ -238,6 +359,41 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "sport-field-hockey-stick-hooked": {
+    create: () => hookedStick(),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      // The heel's side runs on into the shaft's, and the toe ends its length away.
+      partReaches("head", "x", "max", 0.0225),
+      partReaches("heel", "x", "max", 0.0225),
+      partReaches("toe", "x", "min", 0.0225 - 0.12),
+      partReaches("toe", "y", "max", 0.06),
+      partReaches("toe", "y", "min", 0),
+      // The face is one plane from the toe to the top.
+      ...["head", "toe", "heel", "shaft", "handle"].map((part) =>
+        partReaches(part, "z", "max", 0),
+      ),
+      partReaches("toe", "z", "min", -0.022),
+      partReaches("handle", "z", "min", -0.032),
+      partReaches("handle", "y", "max", 0.92),
+      ...placedAt("blade", { x: 0.0225 - 0.06, y: 0.0225, z: 0 }),
+    ],
+  },
+  ...refusalCases(hookedStick, {
+    "sport-field-hockey-stick-too-broad": [
+      { width: 0.052 },
+      `Value outside ${STICK_FIH_SOURCE}`,
+    ],
+    "sport-field-hockey-stick-misses-ring": [
+      { width: 0.05, ridge: 0.05, depth: 0.02 },
+      `Value outside ${STICK_FIH_SOURCE}`,
+    ],
+    "sport-field-hockey-stick-without-hook": [
+      { toeLength: 0.08 },
+      "The head turns up round an opening.",
+    ],
+  }),
   "sport-golf-club-iron": {
     create: () => AutoMovieArchetypeGolfClub.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 112, column: 19 },  ...SPORT_INPUTS.iron, kind: "iron" }, 2),
     promises: [
@@ -392,20 +548,7 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "sport-stick-dispatch-ice-hockey": {
     create: () => AutoMovieArchetypeStick.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 166, column: 19 },  ...SPORT_INPUTS.iceHockey, kind: "iceHockey" }, 3),
-    promises: [
-      {
-        name: "the stick is the rule's 1.63 m long",
-        read: { type: "extent", along: "y" },
-        equals: 1.63,
-        within: 1e-9,
-      },
-      {
-        name: "the blade reaches 0.32 m forward from the heel",
-        read: { type: "extent", parts: ["blade"], along: "x" },
-        equals: 0.32,
-        within: 1e-9,
-      },
-    ],
+    promises: ICE_STICK_PROMISES,
   },
   "weapon-sword-longsword": {
     create: () =>
@@ -789,19 +932,30 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "sport-ice-hockey-stick": {
     create: () => AutoMovieArchetypeIceHockeyStick.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 419, column: 19 },  ...SPORT_INPUTS.iceHockey,  }, 3),
+    promises: ICE_STICK_PROMISES,
+  },
+  "sport-ice-hockey-stick-right-upright": {
+    create: () => uprightStick(),
     promises: [
-      {
-        name: "the stick is the rule's 1.63 m long",
-        read: { type: "extent", along: "y" },
-        equals: 1.63,
-        within: 1e-9,
-      },
-      {
-        name: "the blade reaches 0.32 m forward from the heel",
-        read: { type: "extent", parts: ["blade"], along: "x" },
-        equals: 0.32,
-        within: 1e-9,
-      },
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      partReaches("shaft", "y", "max", 1.45),
+      partReaches("shaft", "y", "min", 0.07),
+      partReaches("shaft", "x", "center", 0),
+      partReaches("blade", "x", "min", -0.29),
+      partReaches("blade", "x", "max", 0),
+      partReaches("blade", "z", "max", 0.006),
+      ...placedAt("blade", { x: -0.145, y: 0.03, z: 0.006 }),
     ],
   },
+  ...refusalCases(uprightStick, {
+    "sport-ice-hockey-stick-too-long": [
+      { length: 1.7 },
+      `Value outside ${STICK_IIHF_SOURCE}`,
+    ],
+    "sport-ice-hockey-stick-leans-over-its-blade": [
+      { lie: 80 },
+      "Value outside A shaft stands on the blade's heel or leans away from the toe.",
+    ],
+  }),
 };

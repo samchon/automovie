@@ -42,6 +42,15 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
+test("lists the function of each kind's own family", (): void => {
+  const { PRODUCERS } = AutoMovieArchetypeStick;
+  assert.equal(PRODUCERS.iceHockey, AutoMovieArchetypeIceHockeyStick.create);
+  assert.equal(PRODUCERS.fieldHockey, AutoMovieArchetypeFieldHockeyStick.create);
+  assert.equal(PRODUCERS.lacrosse, AutoMovieArchetypeLacrosseCrosse.create);
+  assert.equal(PRODUCERS.cricketBat, AutoMovieArchetypeCricketBat.create);
+  assert.deepEqual(Object.keys(PRODUCERS), [...AutoMovieArchetypeStick.KINDS]);
+});
+
 test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
     inspectArchetypeKindRefusals(AutoMovieArchetypeStick.BANDS, (kind, dimensions) =>
