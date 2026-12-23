@@ -62,6 +62,7 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
   test("A formation query reads a unit where its compiled runtime places it, and checks every present member against the ground under it", (): void => {
     const grounded: ReturnType<typeof AutoMovieGeometryPopulationRuntime.materializeCompiledFormation> =
       AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+        projectionRadii: new Map([[unit().model, 0.5]]),
         formation: unit(),
         surfaces: WORLD.surfaces,
       });
@@ -93,6 +94,7 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
     });
     const raised: ReturnType<typeof AutoMovieGeometryPopulationRuntime.materializeCompiledFormation> =
       AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+        projectionRadii: new Map([[raisedDesign.model, 0.5]]),
         formation: raisedDesign,
         surfaces: WORLD.surfaces,
       });
@@ -101,6 +103,7 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
     });
     const bogged: ReturnType<typeof AutoMovieGeometryPopulationRuntime.materializeCompiledFormation> =
       AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+        projectionRadii: new Map([[boggedDesign.model, 0.5]]),
         formation: boggedDesign,
         surfaces: WORLD.surfaces,
       });
@@ -389,6 +392,7 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
       'Formation "unit" is not fully materialized in every current participating shot';
     const other: ReturnType<typeof AutoMovieGeometryPopulationRuntime.materializeCompiledFormation> =
       AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+        projectionRadii: new Map([[unit().model, 0.5]]),
         formation: unit({ seed: 2 }),
         surfaces: WORLD.surfaces,
       });

@@ -114,6 +114,7 @@ export function productionSoundCompiled(): IAutoMovieCompiledShotSource {
     models: [],
     formations: [
       AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+        projectionRadii: new Map([["formation-model", 0.5]]),
         formation: {
           id: "formation",
           model: "formation-model",
@@ -134,6 +135,7 @@ export function productionSoundCompiled(): IAutoMovieCompiledShotSource {
     ],
     instanceSets: [
       AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+        projectionRadii: new Map([["instance-model", 0.5]]),
         instanceSet: {
           id: "instances",
           model: "instance-model",

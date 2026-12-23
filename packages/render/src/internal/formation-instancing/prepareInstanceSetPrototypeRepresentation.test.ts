@@ -19,6 +19,7 @@ import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetP
 describe("prepareInstanceSetPrototypeRepresentation", (): void => {
   const instanceSet: IAutoMovieCompiledInstanceSet =
     AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+      projectionRadii: new Map([["box", 0.5]]),
       instanceSet: {
         id: "crates",
         model: "box",

@@ -23,6 +23,7 @@ describe("buildInstancedInstanceSet", (): void => {
   /** Three red boxes two metres apart in one row, 10 m in front of the origin. */
   const compiled: IAutoMovieCompiledInstanceSet =
     AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+      projectionRadii: new Map([["box", 0.5]]),
       instanceSet: {
         id: "crates",
         model: "box",
@@ -67,6 +68,7 @@ describe("buildInstancedInstanceSet", (): void => {
     function add(order: IAutoMovieExplicitInstanceTransform[]): void {
       const instanceSet: IAutoMovieCompiledInstanceSet =
         AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+          projectionRadii: new Map([["box", 0.5]]),
           instanceSet: {
             id: "crates", model: "box", count: 2,
             anchor: { x: 0, y: 0, z: -10 }, facingDeg: 0, seed: 7,
@@ -228,6 +230,7 @@ describe("buildInstancedInstanceSet", (): void => {
     ];
     const instanceSet: IAutoMovieCompiledInstanceSet =
       AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+        projectionRadii: new Map([["box", 0.5]]),
         instanceSet: {
           id: "crates", model: "box", count: scales.length,
           anchor: compiled.anchor, facingDeg: 0, seed: 7,
@@ -285,6 +288,7 @@ describe("buildInstancedInstanceSet", (): void => {
       const scale: IAutoMovieVector3 = { x: 1, y: 1, z: -1 };
       const instanceSet: IAutoMovieCompiledInstanceSet =
         AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+          projectionRadii: new Map([["box", 0.5]]),
           instanceSet: {
             id: "crates", model: "box", count: 1,
             anchor: compiled.anchor, facingDeg: 0, seed: 7,
@@ -324,6 +328,7 @@ describe("buildInstancedInstanceSet", (): void => {
 
   test("uploads one vertex set per source across chunks and prototypes, matching direct flattening", (): void => {
     const twin: IAutoMovieCompiledInstanceSet = AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+      projectionRadii: new Map([["box", 0.5]]),
       instanceSet: {
         id: "crates",
         model: "box",
@@ -424,6 +429,7 @@ describe("buildInstancedInstanceSet", (): void => {
 
   test("keeps a changed mesh under the same part ID out of another source's buffers", (): void => {
     const twin: IAutoMovieCompiledInstanceSet = AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+      projectionRadii: new Map([["box", 0.5], ["wide-box", 0.5]]),
       instanceSet: {
         id: "crates",
         model: "box",

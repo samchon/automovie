@@ -130,6 +130,7 @@ function buildTrees(
     AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
       instanceSet: design,
       world: { routes: [] },
+      models,
     });
   return AutoMovieRenderInstanceSet.buildInstancedInstanceSet({
     instanceSet,

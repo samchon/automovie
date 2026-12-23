@@ -136,6 +136,7 @@ describe("AutoMovieFilmSound production density", (): void => {
     lateral: number,
   ): IAutoMovieCompiledFormation {
     return AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+      projectionRadii: new Map([[`${id}-model`, 0.5]]),
       formation: {
         id,
         model: `${id}-model`,
@@ -255,6 +256,7 @@ describe("AutoMovieFilmSound production density", (): void => {
       ],
       instanceSets: [
         AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+          projectionRadii: new Map([["crowd-model", 0.5]]),
           instanceSet: {
             id: "crowd",
             model: "crowd-model",
@@ -486,6 +488,7 @@ describe("AutoMovieFilmSound production spread", (): void => {
     z: number;
   }): IAutoMovieCompiledFormation {
     return AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
+      projectionRadii: new Map([[`${props.id}-model`, 0.5]]),
       formation: {
         id: props.id,
         model: `${props.id}-model`,

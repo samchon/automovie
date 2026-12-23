@@ -22,7 +22,10 @@ export namespace IAutoMovieMaterializeCompiledInstanceSetInventory {
      * name; empty when none are supplied.
      */
     models?: ReadonlyMap<string, IAutoMovieModel>;
-    /** Supplied root-centered radius estimate in metres keyed by model group id. */
+    /**
+     * Stated root-centered radius in metres keyed by model group id; a group
+     * without one is measured on its supplied model.
+     */
     projectionRadii?: ReadonlyMap<string, number>;
   }
 }

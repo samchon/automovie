@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 
 const base: IAutoMovieCompiledInstanceSet =
   AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet({
+    projectionRadii: new Map([["box", 0.5]]),
     instanceSet: {
       id: "fixtures", model: "box", count: 1, facingDeg: 0, seed: 7,
       anchor: { x: 0, y: 0, z: 0 },
