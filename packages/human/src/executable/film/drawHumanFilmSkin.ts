@@ -20,6 +20,7 @@ import type { IHumanAppearanceChoice } from "../capture/hair/IHumanAppearanceCho
 import type { IHumanAppearanceMount } from "../capture/hair/IHumanAppearanceMount";
 import { prepareHumanAppearanceMount } from "../capture/hair/prepareHumanAppearanceMount";
 import type { IHumanFilmFigure } from "./IHumanFilmFigure";
+import { seatHumanTeeth } from "./seatHumanTeeth";
 
 /**
  * Draw the person in the prepared skin with scalp hair, posed by the same sample as the
@@ -40,6 +41,7 @@ export async function drawHumanFilmSkin(
   );
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(prepared.model);
   const instance: IAutoMovieRenderModelInstance = template.instantiate(prepared.jointAxes, prepared.restFrames);
+  seatHumanTeeth(prepared.mouthMeshes, instance.model);
   const hair: IHumanAppearanceMount = prepareHumanAppearanceMount(prepared, instance);
   hair.apply(HAIR);
 
