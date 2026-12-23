@@ -1,0 +1,23 @@
+/** One moment comes no earlier than `least - giving * share` seconds after another. */
+export interface IMomentEdge {
+  /** Number of the set that it leaves. */
+  readonly from: number;
+
+  /** Number of the set that it presses later. */
+  readonly to: number;
+
+  /** Seconds between the first moments of the two sets. */
+  readonly least: number;
+
+  /** What it gives way for each unit of giving: 0 for a bound that never does. */
+  readonly share: number;
+
+  /** Number of the duration that asks for it, -1 for the begin of the staging. */
+  readonly duration: number;
+
+  /** Number of the moment from which it counts. */
+  readonly tail: number;
+
+  /** Number of the moment that it presses later. */
+  readonly head: number;
+}

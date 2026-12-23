@@ -1,10 +1,11 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedDuration,
   IAutoMovieResolvedMoment,
   IAutoMovieResolvedSchedule,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { solveMoments } from "../internal/moment-times/solveMoments";
 
 /** Give every moment its second. */
 export namespace AutoMovieKinematicsMomentTimes {
@@ -103,9 +104,6 @@ export namespace AutoMovieKinematicsMomentTimes {
    * The cost grows with the moments times the durations.
    */
   export function solve(props: IProps): IAutoMovieStagingResult<ITimes> {
-    // @todo Solve the bounds as differences of times, find a contradicting ring
-    // with its members, then draw the free times to the preferred durations.
-    // Everything after it needs seconds.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMomentTimes.solve", props);
+    return solveMoments(props);
   }
 }
