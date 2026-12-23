@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
+import { CELLO_BUILD } from "./CELLO_BUILD";
 import { CELLO_UNITS } from "./CELLO_UNITS";
 import { declareCelloBody } from "./declareCelloBody";
 import { declareCelloBow } from "./declareCelloBow";
@@ -35,6 +36,10 @@ export function createCelloArchetype(
   params: AutoMovieArchetypeCello.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCello.Affordance, Dimension> {
+  const { soundHole, bridge } = {
+    ...CELLO_BUILD,
+    ...(params.kind === "cello" ? params.build : undefined),
+  };
   const draw = authoredKindDraw<Dimension, AutoMovieArchetypeCello.Kind>(
     "cello",
     CELLO_UNITS,
@@ -58,10 +63,11 @@ export function createCelloArchetype(
         minimum: 0,
         reason: "Four strings fit over the neck.",
       },
-      // @todo The compiler cannot refuse sizes at which declared parts meet.
-      // A relation that keeps the bridge clear of the holes replaces this sum.
       {
-        terms: { waist: 0.3, stringSpacing: -3.75 },
+        terms: {
+          waist: soundHole.across - soundHole.width / 2,
+          stringSpacing: -bridge[0]!.wide / 2,
+        },
         minimum: 0,
         reason: "The bridge stands between the sound holes.",
       },

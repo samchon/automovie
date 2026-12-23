@@ -16,6 +16,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { roundedOutline } from "../device-parts/roundedOutline";
+import { CELLO_BUILD } from "./CELLO_BUILD";
 import { celloOutline } from "./celloOutline";
 
 type Dimension = AutoMovieArchetypeCello.Dimension;
@@ -29,12 +30,12 @@ const STRING = "#d8dbe0";
 /** Turns a round part's own `+Y` to the model's `-X`, so it lies across. */
 const ACROSS = { z: 90 } as const;
 
-/** Each string by its place across, in spacings from the middle. */
+/** Each string by its place across, in spacings from the middle, and its peg's side. */
 const STRINGS = [
-  { id: "string1", across: 1.5, peg: 0.32, side: 1 },
-  { id: "string2", across: 0.5, peg: 0.16, side: 1 },
-  { id: "string3", across: -0.5, peg: 0.08, side: -1 },
-  { id: "string4", across: -1.5, peg: 0.24, side: -1 },
+  { id: "string1", across: 1.5, side: 1 },
+  { id: "string2", across: 0.5, side: 1 },
+  { id: "string3", across: -0.5, side: -1 },
+  { id: "string4", across: -1.5, side: -1 },
 ] as const;
 
 /**
@@ -42,12 +43,21 @@ const STRINGS = [
  * highest string is on `+X`, the player's left. The strings run from the
  * tailpiece over the bridge and the nut to the pegs. The fingerboard and the
  * neck behind it lean back on one straight line, which runs from the nut to the
- * fingerboard's projection on the bridge.
+ * fingerboard's projection on the bridge. The pegs turn in the pegbox and the
+ * endpin slides up into the body.
  */
 export function declareCelloBody(
-  params: AutoMovieArchetypeCello.IParams,
+  params: AutoMovieArchetypeCello.ICelloParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCello.Affordance, Dimension> {
+  const { outline, soundHole, neck, bridge, tailpiece, ...build } = {
+    ...CELLO_BUILD,
+    ...params.build,
+  };
+  const strings = STRINGS.map((string, index) => ({
+    ...string,
+    peg: build.pegs.along[index]!,
+  }));
   const bodyLength = quantity<Dimension>("bodyLength");
   const waist = quantity<Dimension>("waist");
   const upperBout = quantity<Dimension>("upperBout");
@@ -71,10 +81,10 @@ export function declareCelloBody(
   const front = scaled(0.5, bodyDepth);
   /** A height off the belly, in bridge heights. */
   const off = (value: number) => sum(front, scaled(value, bridgeHeight));
-  const plate = scaled(0.05, bodyDepth);
+  const plate = scaled(build.plate, bodyDepth);
   const bridgeY = difference(up(1), bodyStop);
-  const stringRadius = scaled(0.08, stringSpacing);
-  const boardThickness = scaled(0.2, neckWidth);
+  const stringRadius = scaled(build.strings.thick / 2, stringSpacing);
+  const boardThickness = scaled(neck.board, neckWidth);
   const boardLength = quantity<Dimension>("boardLength");
   /** The board's face where it meets the nut. */
   const nutFoot = off(0.1);
@@ -91,7 +101,7 @@ export function declareCelloBody(
   const face = (below: ReturnType<typeof share>) =>
     sum<Dimension>(nutFoot, { operator: "*", left: lean, right: below });
   const onNeck = (value: number) => scaled(value, neckLength);
-  const neckHalf = scaled(0.3, neckWidth);
+  const neckHalf = scaled(neck.depth / 2, neckWidth);
   /** Middle of the neck behind the board, this far below the nut. */
   const neckZ = (below: ReturnType<typeof share>) =>
     difference(face(below), sum(boardThickness, neckHalf));
@@ -116,18 +126,24 @@ export function declareCelloBody(
     chamferedSection(
       "xy",
       z,
-      scaled(wide, stringSpacing),
-      scaled(thick, bridgeHeight),
-      scaled(0.3 * thick, bridgeHeight),
+      scaled(wide / 2, stringSpacing),
+      scaled(thick / 2, bridgeHeight),
+      scaled(0.15 * thick, bridgeHeight),
       { x: 0, other: bridgeY },
     );
+  // The strings lie in the bridge's upper edge.
+  const saddle = bridge[bridge.length - 1]!;
   const bridgeTop = difference(off(1), stringRadius);
-  const soundHole = (side: 1 | -1) =>
+  const { lower, upper } = tailpiece;
+  const opening = (side: 1 | -1) =>
     roundedOutline(
-      scaled(0.04, waist),
-      share(0.17),
-      scaled(0.018, waist),
-      { x: scaled(0.32 * side, waist), y: difference(bodyLength, bodyStop) },
+      scaled(soundHole.width, waist),
+      share(soundHole.length),
+      scaled(0.45 * soundHole.width, waist),
+      {
+        x: scaled(soundHole.across * side, waist),
+        y: difference(bodyLength, bodyStop),
+      },
     );
   const pegAt = (value: number, x: ReturnType<typeof share>) => ({
     x,
@@ -144,25 +160,34 @@ export function declareCelloBody(
     parts: [
       extrudedPart(
         "body",
-        celloOutline(size, 0.97),
+        celloOutline(size, outline, 0.97),
         scaled(0.9, bodyDepth),
         RIB,
-        [celloOutline(size, 0.94)],
+        [celloOutline(size, outline, 0.94)],
       ),
-      extrudedPart("back", celloOutline(size, 1), plate, VARNISH),
-      extrudedPart("belly", celloOutline(size, 1), plate, "#a34e1a", [
-        soundHole(1),
-        soundHole(-1),
-      ]),
+      extrudedPart("back", celloOutline(size, outline, 1), plate, VARNISH),
+      extrudedPart(
+        "belly",
+        celloOutline(size, outline, 1),
+        plate,
+        "#a34e1a",
+        [opening(1), opening(-1)],
+      ),
       rodPart(
         "endpin",
-        scaled(0.2, stringSpacing),
+        scaled(build.endpin.thick / 2, stringSpacing),
         {},
         { y: up(0.03) },
         STEEL,
         false,
       ),
-      roundPart("endButton", stringSpacing, share(0.03), EBONY),
+      roundPart(
+        "endButton",
+        stringSpacing,
+        share(0.03),
+        EBONY,
+        scaled(0.525 * build.endpin.thick, stringSpacing),
+      ),
       {
         id: "neckHeel",
         shape: {
@@ -208,7 +233,7 @@ export function declareCelloBody(
           outer: [
             level(
               difference(alongNeck(1), boardLength),
-              scaled(0.68, neckWidth),
+              scaled(neck.flare / 2, neckWidth),
               scaled(0.5, boardThickness),
               boardZ(scaled(1, boardLength)),
             ),
@@ -252,9 +277,10 @@ export function declareCelloBody(
         shape: {
           type: "loft",
           outer: [
-            upright(front, 3.75, 0.07),
-            upright(off(0.35), 2.6, 0.06),
-            upright(bridgeTop, 2, 0.03),
+            ...bridge
+              .slice(0, -1)
+              .map(({ up, wide, thick }) => upright(off(up), wide, thick)),
+            upright(bridgeTop, saddle.wide, saddle.thick),
           ],
         },
         color: "#d8b98a",
@@ -264,8 +290,14 @@ export function declareCelloBody(
         shape: {
           type: "loft",
           outer: [
-            level(up(0.05), scaled(1.1, stringSpacing), plate, off(0.15)),
-            level(up(0.3), scaled(2.2, stringSpacing), plate, off(0.42)),
+            ...[lower, upper].map((end) =>
+              level(
+                up(end.up),
+                scaled(end.wide / 2, stringSpacing),
+                plate,
+                off(end.off),
+              ),
+            ),
           ],
         },
         color: EBONY,
@@ -273,7 +305,7 @@ export function declareCelloBody(
       rodPart(
         "tailGut",
         scaled(1.5, stringRadius),
-        { y: up(0.06), z: off(0.15) },
+        { y: up(lower.up + 0.01), z: off(lower.off) },
         { y: up(-0.005), z: scaled(1.05, front) },
         EBONY,
         true,
@@ -286,9 +318,9 @@ export function declareCelloBody(
         EBONY,
         true,
       ),
-      ...STRINGS.flatMap(({ id, across, peg, side }) => {
+      ...strings.flatMap(({ id, across, peg, side }) => {
         const wide = scaled(across, stringSpacing);
-        const close = scaled(0.65 * across, stringSpacing);
+        const close = scaled(build.strings.nut * across, stringSpacing);
         const nutAt = { x: close, y: nutEnd, z: nutTop };
         const bridgeAt = { x: wide, y: bridgeY, z: off(1) };
         return [
@@ -296,7 +328,7 @@ export function declareCelloBody(
           rodPart<Dimension>(
             `${id}Tail`,
             stringRadius,
-            { x: wide, y: up(0.29), z: sum(off(0.42), plate) },
+            { x: wide, y: up(upper.up - 0.01), z: sum(off(upper.off), plate) },
             bridgeAt,
             STRING,
             false,
@@ -361,12 +393,43 @@ export function declareCelloBody(
         { y: "center" },
         ACROSS,
       ),
-      ...STRINGS.map(({ id, peg, side }) =>
+      ...strings.map(({ id, peg, side }) =>
         placeAt<Dimension>(
           `${id}PegHead`,
           pegAt(peg, scaled(1.4 * side, neckWidth)),
         ),
       ),
+    ],
+    joints: [
+      ...strings.map(({ id, peg, side }) => ({
+        // @todo No engine function winds a cord onto a part. Once one can, a turned
+        // peg draws its string and tunes it.
+        id: `${id}Peg` as const,
+        kind: "knob" as const,
+        at: {
+          part: null,
+          offset: pegAt(peg, scaled(0, neckWidth)),
+          facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: build.pegs.turn,
+        reverse: build.pegs.turn,
+        carries: [`${id}Peg`, `${id}PegHead`],
+        rides: null,
+      })),
+      {
+        // @todo No joint can hold another or itself. Once one can, a screw in the
+        // button holds the drawn pin.
+        id: "endpinDraw",
+        kind: "slider",
+        at: {
+          part: "endpin",
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: scaled(build.endpin.draw, endpinLength),
+        carries: ["endpin"],
+        rides: null,
+      },
     ],
     sites: [
       {
@@ -378,6 +441,7 @@ export function declareCelloBody(
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
+        rides: "endpinDraw",
       },
       ...(
         [
@@ -390,7 +454,7 @@ export function declareCelloBody(
         direction: "normal" as const,
         at: {
           part: "body",
-          offset: { x: scaled(0.5 * side, upperBout), y: share(0.79) },
+          offset: { x: scaled(0.5 * side, upperBout), y: share(1 - outline.upper) },
           facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         width: share(0.15),
@@ -443,8 +507,8 @@ export function declareCelloBody(
           offset: { y: bridgeY, z: bridgeTop },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: scaled(4, stringSpacing),
-        depth: scaled(0.06, bridgeHeight),
+        width: scaled(saddle.wide, stringSpacing),
+        depth: scaled(saddle.thick, bridgeHeight),
       },
       ...STRINGS.map(({ id }) => ({
         id,

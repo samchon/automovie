@@ -12,6 +12,7 @@ import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { CELLO_BOW_BUILD } from "./CELLO_BOW_BUILD";
 
 type Dimension = AutoMovieArchetypeCello.Dimension;
 
@@ -25,21 +26,22 @@ const ALONG = { z: -90 } as const;
  * behind the frog. The hair runs from the frog to the tip's head.
  */
 export function declareCelloBow(
-  params: AutoMovieArchetypeCello.IParams,
+  params: AutoMovieArchetypeCello.IBowParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCello.Affordance, Dimension> {
+  const build = { ...CELLO_BOW_BUILD, ...params.build };
   const length = quantity<Dimension>("length");
   const stickDiameter = quantity<Dimension>("stickDiameter");
   const hairDrop = quantity<Dimension>("hairDrop");
   const frogLength = quantity<Dimension>("frogLength");
   const front = scaled(0.5, length);
   const back = scaled(-0.5, length);
-  const screw = scaled(0.25, frogLength);
+  const screw = scaled(build.screw.length, frogLength);
   const frogX = sum(back, screw);
   const hairX = sum(frogX, frogLength);
-  const headWidth = scaled(1.2, stickDiameter);
+  const headWidth = scaled(build.head, stickDiameter);
   const hairLength = difference(difference(front, headWidth), hairX);
-  const thin = scaled(0.2, stickDiameter);
+  const thin = scaled(build.hair.thick, stickDiameter);
   const axisY = sum(hairDrop, scaled(0.5, stickDiameter));
   return {
     type: "model",
@@ -58,7 +60,7 @@ export function declareCelloBow(
             { y: 0, outer: scaled(0.5, stickDiameter) },
             {
               y: difference(length, screw),
-              outer: scaled(0.36, stickDiameter),
+              outer: scaled(build.taper / 2, stickDiameter),
             },
           ],
         },
@@ -67,8 +69,8 @@ export function declareCelloBow(
       roundPart("screw", scaled(0.45, stickDiameter), screw, "#b9bcc2"),
       roundPart(
         "winding",
-        scaled(0.58, stickDiameter),
-        scaled(1.5, frogLength),
+        scaled(build.winding.thick / 2, stickDiameter),
+        scaled(build.winding.length, frogLength),
         "#2b2b2e",
         scaled(0.48, stickDiameter),
       ),
@@ -76,7 +78,7 @@ export function declareCelloBow(
         "hair",
         hairLength,
         thin,
-        scaled(0.9, stickDiameter),
+        scaled(build.hair.wide, stickDiameter),
         "#e8e4d6",
       ),
       bevelledBlock(
@@ -103,6 +105,23 @@ export function declareCelloBow(
       placeAt("hair", { x: hairX }, { x: "min", y: "min" }),
       placeAt("frog", { x: frogX }, { x: "min", y: "min" }),
       placeAt("tipHead", { x: front }, { x: "max", y: "min" }),
+    ],
+    joints: [
+      {
+        // @todo No engine function tightens hair. Once one can, the screw draws the
+        // frog back and the hair straight.
+        id: "screwTurn",
+        kind: "knob",
+        at: {
+          part: "screw",
+          axes: "model",
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: build.screw.turn,
+        reverse: build.screw.turn,
+        carries: ["screw"],
+        rides: null,
+      },
     ],
     sites: [
       {

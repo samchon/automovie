@@ -6,6 +6,8 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 const { cello: C, bow: B } = AutoMovieArchetypeCello.REFERENCE;
 
@@ -79,6 +81,68 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
   "cello-short-neck": {
     create: () => instrument("cello", { neckLength: 0.15, boardLength: 0.45 }),
     promises: STRINGS.map(ringsFreely),
+  },
+  "cello-peg-turned": {
+    create: () => instrument("cello"),
+    state: travelEndState("string1Peg"),
+    promises: [travelPromise("string1Peg"), ringsFreely("string1")],
+  },
+  "cello-endpin-in": {
+    create: () => instrument("cello"),
+    state: travelEndState("endpinDraw"),
+    promises: [
+      ...placedAt("endpin", { y: 0.9 * C.endpinLength }),
+      partReaches("belly", "y", "max", C.endpinLength + C.bodyLength, 0.002),
+    ],
+  },
+  "cello-small": {
+    create: () =>
+      AutoMovieArchetypeCello.create({
+        location: { file: "src/executable/cases/celloCases.ts", line: 118, column: 7 },
+        kind: "cello",
+        bodyLength: 0.69,
+        lowerBout: 0.4,
+        waist: 0.21,
+        upperBout: 0.31,
+        bodyDepth: 0.11,
+        bodyStop: 0.365,
+        neckLength: 0.265,
+        neckWidth: 0.042,
+        endpinLength: 0.25,
+        boardLength: 0.53,
+        projection: 0.074,
+        bridgeHeight: 0.083,
+        stringSpacing: 0.0115,
+        mass: 3.2,
+        build: { soundHole: { across: 0.34, width: 0.05, length: 0.18 } },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("belly", "x", "max", 0.2, 0.002),
+      partReaches("belly", "y", "max", 0.94, 0.002),
+      partReaches("nut", "y", "min", 1.205),
+      ...STRINGS.map(ringsFreely),
+    ],
+  },
+  "cello-bow-short": {
+    create: () =>
+      AutoMovieArchetypeCello.create({
+        location: { file: "src/executable/cases/celloCases.ts", line: 147, column: 7 },
+        kind: "bow",
+        length: 0.66,
+        stickDiameter: 0.008,
+        hairDrop: 0.018,
+        frogLength: 0.05,
+        mass: 0.07,
+        build: { head: 1.5 },
+      }),
+    state: travelEndState("screwTurn"),
+    promises: [
+      RESTING_PROMISE,
+      travelPromise("screwTurn"),
+      ...placedAt("tip", { x: 0.33 }),
+      partReaches("hair", "x", "max", 0.318),
+    ],
   },
   "cello-bow": {
     create: () => instrument("bow"),

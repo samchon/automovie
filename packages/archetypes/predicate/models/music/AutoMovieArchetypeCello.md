@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-By kind this declares a cello on its endpin, with body, neck, bridge, pegs and four strings, or its bow. The author gives the sizes of the body, neck, fingerboard, bridge and bow and where the bridge stands. The fittings have no inputs of their own. Five constraints on the bouts, strings, bridge and frog are left for the compiler to test. The pegs and the endpin in `cello/declareCelloBody.ts` have no joints, so the cello can be neither tuned nor set to its player; a knob for each peg and a slider for the pin replace the fixed parts.
+By kind this declares a cello on its endpin, with body, neck, bridge, pegs and four strings, or its bow. Each peg turns and the endpin slides into the body. A turned peg does not tighten its string and the bow's screw not its hair, because no engine function winds a cord, and nothing holds the drawn pin, because no joint can hold itself. `declareCelloBody.ts` and `declareCelloBow.ts` mark the places. A string is a straight rod.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-`declareCelloBody.ts` fixes, as shares no author can set, the size and side of the sound holes from the waist and the body, the bridge's three widths from the string spacing, the tailpiece's size and place, the pegs' places along the pegbox, and the neck's thickness. They describe one cello's fittings; the repair is an input for each that differs between instruments. The fingerboard and neck lie on the straight line from the nut to the author's projection on the bridge, so they stay under the strings at any neck length. No playing law is implied: a string is a straight rod between bridge and nut. That the bridge stands between the sound holes is a sum of sizes in `createCelloArchetype.ts`, because a declaration cannot yet state that parts stay clear of one another. These sums belong to this model alone and leave when the compiler refuses the same sizes for any model.
+The author gives every outer measure. Outline, plates, sound holes, bridge, tailpiece, neck, strings, pegs and endpin, and the bow's screw, winding, hair and head, are inputs of the builds with authored defaults. The fingerboard and neck lie on the straight line from the nut to the author's projection on the bridge, so they stay under the strings at any neck length. Five constraints in `createCelloArchetype.ts` keep the bouts in order, the strings on the neck, the bridge between the sound holes and the frog short. They are particular to this model and leave when a general check refuses the same sizes; a relation cannot name a hole.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cello cases keep each string clear of the fingerboard, on a short neck too, and the bow's hair clear of its stick, with the two ends of the hair its length apart. `AutoMovieArchetypeCello.test.ts` refuses the other kind's measures and a waist wider than the upper bout.
+The cello cases keep each string clear of the fingerboard, on a short neck too, and the bow's hair clear of its stick, with the two ends of the hair its length apart. `AutoMovieArchetypeCello.test.ts` refuses the other kind's measures and a waist wider than the upper bout. The turned peg, the pushed-in pin, the turned screw, a smaller cello and a shorter bow have not run yet.
 
-- satisfied: true
+- satisfied: false
