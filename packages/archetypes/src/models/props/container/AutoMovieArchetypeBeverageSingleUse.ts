@@ -5,19 +5,23 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BEVERAGE_SINGLE_USE_BUILD } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_REFERENCE } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_REFERENCE";
 import { BEVERAGE_SINGLE_USE_UNITS } from "../../../internal/beverage-single-use/BEVERAGE_SINGLE_USE_UNITS";
 import { createBeverageCan } from "../../../internal/beverage-single-use/createBeverageCan";
 import { createTakeawayCup } from "../../../internal/beverage-single-use/createTakeawayCup";
+import { createTakeawayLid } from "../../../internal/beverage-single-use/createTakeawayLid";
 
-/** Declares a lidded takeaway cup and a drink can with a pull tab. */
+/** Declares a takeaway cup, its lid and a drink can with a pull tab. */
 export namespace AutoMovieArchetypeBeverageSingleUse {
   /**
    * Declare a disposable drink container standing on its base at Y zero.
    *
    * The `takeawayCup` kind is a hollow tapered paper cup with a heat sleeve and
    * a lid whose raised spout stands toward `+Z`; `straw` adds a straw through
-   * the lid. The `beverageCan` kind is a hollow, sealed can. Its opening lies
+   * the lid. With `lid: false` it stands open to be filled, and `takeawayLid` is
+   * the lid by itself, which a hand puts on: its skirt then reaches down over the
+   * cup's rim by the skirt's share of `lidHeight`. The `beverageCan` kind is a hollow, sealed can. Its opening lies
    * toward `+Z` and the finger end of its pull tab toward `-Z`; lifting the tab
    * folds the opening's flap down into the can.
    *
@@ -33,26 +37,34 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     AutoMovieArchetypeBeverageSingleUse.Affordance,
     AutoMovieArchetypeBeverageSingleUse.Dimension
   > {
-    return params.kind === "takeawayCup"
-      ? createTakeawayCup(params, seed)
-      : createBeverageCan(params, seed);
+    switch (params.kind) {
+      case "takeawayCup":
+        return createTakeawayCup(params, seed);
+      case "takeawayLid":
+        return createTakeawayLid(params, seed);
+      case "beverageCan":
+        return createBeverageCan(params, seed);
+    }
   }
 
   /**
-   * The two kinds of drink container:
+   * The kinds:
    *
-   * - `takeawayCup`: a lidded paper coffee cup with a heat sleeve.
+   * - `takeawayCup`: a paper coffee cup with a heat sleeve, lidded or open.
+   * - `takeawayLid`: the lid of such a cup by itself.
    * - `beverageCan`: an aluminium drink can.
    */
-  export type Kind = "takeawayCup" | "beverageCan";
+  export type Kind = "takeawayCup" | "takeawayLid" | "beverageCan";
 
   /**
    * Places and controls:
    *
-   * - `body`: the grip round the sleeve or the can.
-   * - `lip`: where the mouth drinks, facing up: the cup's spout or the can's rim
-   *   beside its opening.
+   * - `body`: the grip round the sleeve, the can or the lid's skirt.
+   * - `lip`: where the mouth drinks, facing up: the lid's spout, an open cup's
+   *   rim or the can's rim beside its opening.
    * - `lidRim`: the top of the lid or the can's rim, facing up.
+   * - `opening`: an open cup's mouth, level with its rim, where a drink is poured
+   *   in and the lid goes on.
    * - `strawTip`: a cup's straw end, present with a straw.
    * - `pullTab`: a can's tab, a hinge that lifts its finger end.
    * - `tabEdge`: the finger end of the tab, facing out along it.
@@ -62,6 +74,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     | "body"
     | "lip"
     | "lidRim"
+    | "opening"
     | "strawTip"
     | "pullTab"
     | "tabEdge"
@@ -78,6 +91,14 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     | "sleeveBase"
     | "sleeveHeight"
     | "sleeveThickness"
+    | "lidHeight"
+    | "sipDiameter"
+    | "mass";
+
+  /** The lid's measurements, metres except `mass` in kilograms. */
+  export type LidDimension =
+    | "rimDiameter"
+    | "wallThickness"
     | "lidHeight"
     | "sipDiameter"
     | "mass";
@@ -125,12 +146,55 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
   /** No kind has a measured range; every value is authored. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = { takeawayCup: {}, beverageCan: {} };
+  > = { takeawayCup: {}, takeawayLid: {}, beverageCan: {} };
+
+  /** What a cup's lid is made to, as shares of its height. */
+  export interface ILidBuild {
+    /** How far its skirt reaches down over the rim. */
+    skirt: number;
+
+    /** How far its spout stands up from its plate. */
+    spout: number;
+  }
+
+  /** What a can's end is made to. */
+  export interface ICanBuild {
+    /**
+     * The opening, as shares of the end's radius: its centre from the rivet, and
+     * its half sizes across and along.
+     */
+    mouth: {
+      centre: number;
+      across: number;
+      along: number;
+    };
+
+    /** Degrees the tab lifts. */
+    lift: number;
+
+    /** Degrees the flap has folded down when the tab is lifted whole. */
+    fold: number;
+  }
+
+  /** What each is made to where the author states nothing. */
+  export interface IBuilds {
+    /** A cup's lid. */
+    lid: ILidBuild;
+
+    /** A can. */
+    can: ICanBuild;
+  }
+
+  /** The build of a lid and of a can where the author states none. */
+  export const BUILD: Readonly<IBuilds> = BEVERAGE_SINGLE_USE_BUILD;
 
   /** One authored layout of each kind; no product was measured for it. */
   export interface IReference {
     /** One authored layout of the cup. */
     readonly takeawayCup: Readonly<Record<CupDimension, number>>;
+
+    /** One authored layout of the cup's lid by itself. */
+    readonly takeawayLid: Readonly<Record<LidDimension, number>>;
 
     /** One authored layout of the can. */
     readonly beverageCan: Readonly<Record<CanDimension, number>>;
@@ -151,11 +215,17 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     diameter: number;
   }
 
-  /** The cup's or the can's parameters. */
-  export type IParams = ICupParams | ICanParams;
+  /** The cup's, its lid's or the can's parameters. */
+  export type IParams = ICupParams | IOpenCupParams | ILidParams | ICanParams;
 
-  /** The takeaway cup's parameters. */
+  /** The parameters of a takeaway cup under its lid. */
   export interface ICupParams extends Record<CupDimension, number> {
+    /** The cup wears its lid. */
+    lid?: true;
+
+    /** What the lid is made to, over {@link BUILD}. */
+    build?: Partial<ILidBuild>;
+
     /** Selects the takeaway cup. */
     kind: "takeawayCup";
 
@@ -169,8 +239,53 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
     straw?: IStraw;
   }
 
+  /** The parameters of a takeaway cup without a lid. */
+  export interface IOpenCupParams extends Record<
+    Exclude<CupDimension, "lidHeight" | "sipDiameter">,
+    number
+  > {
+    /** The cup stands open. */
+    lid: false;
+
+    /** An open cup has no lid to build. */
+    build?: undefined;
+
+    /** Selects the takeaway cup. */
+    kind: "takeawayCup";
+
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `takeawayCup`. */
+    id?: string;
+
+    /** Stands a straw in the cup. Absent, the cup has none. */
+    straw?: IStraw;
+  }
+
+  /** The parameters of a takeaway cup's lid by itself. */
+  export interface ILidParams extends Record<LidDimension, number> {
+    /** Selects the lid. */
+    kind: "takeawayLid";
+
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `takeawayLid`. */
+    id?: string;
+
+    /** The straw its middle hole lets through. Absent, it has no such hole. */
+    strawDiameter?: number;
+
+    /** What the lid is made to, over {@link BUILD}. */
+    build?: Partial<ILidBuild>;
+  }
+
   /** The beverage can's parameters. */
   export interface ICanParams extends Record<CanDimension, number> {
+    /** What the can's end is made to, over {@link BUILD}. */
+    build?: Partial<ICanBuild>;
+
     /** Selects the beverage can. */
     kind: "beverageCan";
 

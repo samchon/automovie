@@ -48,6 +48,43 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
       { name: "the tab's finger end stands off the lid", read: { type: "distance", from: { parts: ["lid"], align: { y: "max" } }, to: { site: "tabEdge" }, along: "y" }, least: 0.01 },
     ],
   },
+  "beverage-single-use-open-cup": {
+    create: () => {
+      const { lidHeight: _lid, sipDiameter: _sip, ...cup } = R.takeawayCup;
+      return AutoMovieArchetypeBeverageSingleUse.create({ location: { file: "src/executable/cases/beverageSingleUseCases.ts", line: 15, column: 19 }, kind: "takeawayCup", lid: false, ...cup });
+    },
+    promises: [
+      RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "height"), facingPromise("lip", "y", 0),
+      { name: "a drink falls into the cup", read: { type: "crossings", from: { site: "opening", offset: { y: 0.05 } }, to: { site: "opening", offset: { y: -0.1 } } }, equals: 0 },
+      { name: "the mouth drinks from the rim", read: { type: "distance", from: { site: "lip" }, to: { parts: ["wall"], align: { y: "max" } }, along: "y" }, equals: 0, within: 1e-9 },
+    ],
+  },
+  "beverage-single-use-lid": {
+    create: () => AutoMovieArchetypeBeverageSingleUse.create({ location: { file: "src/executable/cases/beverageSingleUseCases.ts", line: 15, column: 19 }, kind: "takeawayLid", ...R.takeawayLid, strawDiameter: 0.006, build: { skirt: 0.5 } }),
+    promises: [
+      RESTING_PROMISE, MASS_PROMISE, facingPromise("lip", "y", 0),
+      { name: "the skirt covers the author's share of the lid's height", read: { type: "extent", parts: ["lidSkirt"], along: "y" }, equals: 0.006, within: 1e-9 },
+      { name: "the skirt fits round the rim of its cup", read: { type: "size", site: "body", of: "aperture" }, equals: 0.09 + 2 * 0.0012, within: 1e-9 },
+      { name: "a straw goes through the middle", read: { type: "crossings", from: { site: "lidRim", offset: { y: 0.02 } }, to: { site: "lidRim", offset: { y: -0.02 } } }, equals: 0 },
+    ],
+  },
+  "beverage-single-use-tall-cup": {
+    create: () => AutoMovieArchetypeBeverageSingleUse.create({ location: { file: "src/executable/cases/beverageSingleUseCases.ts", line: 15, column: 19 }, kind: "takeawayCup", rimDiameter: 0.09, upperDiameter: 0.08, lowerDiameter: 0.066, baseDiameter: 0.06, height: 0.16, wallThickness: 0.0015, sleeveBase: 0.045, sleeveHeight: 0.065, sleeveThickness: 0.003, lidHeight: 0.016, sipDiameter: 0.01, mass: 0.026, build: { skirt: 0.3, spout: 0.6 } }),
+    promises: [
+      RESTING_PROMISE, MASS_PROMISE,
+      { name: "the rim stands at the author's height", read: { type: "distance", from: { at: {} }, to: { parts: ["wall"], align: { y: "max" } }, along: "y" }, equals: 0.16, within: 1e-9 },
+      { name: "the spout rises the author's share above the lid", read: { type: "distance", from: { site: "lidRim" }, to: { site: "lip" }, along: "y" }, equals: 0.6 * 0.016, within: 1e-9 },
+    ],
+  },
+  "beverage-single-use-slim-can-open": {
+    create: () => AutoMovieArchetypeBeverageSingleUse.create({ location: { file: "src/executable/cases/beverageSingleUseCases.ts", line: 33, column: 19 }, kind: "beverageCan", diameter: 0.057, neckDiameter: 0.053, height: 0.146, shoulderHeight: 0.006, recessDepth: 0.005, wallThickness: 0.001, tabLength: 0.021, tabWidth: 0.012, tabThickness: 0.001, mass: 0.012, build: { mouth: { centre: 0.55, across: 0.36, along: 0.33 }, lift: 50, fold: 80 } }),
+    state: travelEndState("pullTab"),
+    promises: [
+      MASS_PROMISE, travelPromise("pullTab"), spanPromise("x", "diameter"),
+      { name: "the flap folds as far as its author says", read: { type: "travel", joint: "mouthFlap" }, equals: 80, within: 1e-9 },
+      { name: "the drink runs out through the author's opening", read: { type: "crossings", from: { at: { y: 0.09, z: 0.016 } }, to: { at: { y: 0.16, z: 0.016 } } }, equals: 0 },
+    ],
+  },
   "beverage-single-use-can-neck-wider-than-body": {
     create: () => AutoMovieArchetypeBeverageSingleUse.create({ location: { file: "src/executable/cases/beverageSingleUseCases.ts", line: 50, column: 19 }, kind: "beverageCan", ...R.beverageCan, neckDiameter: 0.066, diameter: 0.06 }, 1),
     refused: "The neck is no wider than the can.",

@@ -11,27 +11,30 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
+import { declareTakeawayLid } from "./declareTakeawayLid";
 
 type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
 type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const PAPER: string = "#e8e2d6";
 const SLEEVE: string = "#a9825a";
-const LID: string = "#2d2a28";
 
 /**
- * A hollow tapered paper cup in a heat sleeve. Its lid grips over the rim and
- * has a sip hole through a raised spout toward `+Z`, and beside it a hole for an
+ * A hollow tapered paper cup in a heat sleeve, open or under its lid, with an
  * optional straw that stands on the cup's floor.
  */
 export function createTakeawayCup(
-  params: AutoMovieArchetypeBeverageSingleUse.ICupParams,
+  params:
+    | AutoMovieArchetypeBeverageSingleUse.ICupParams
+    | AutoMovieArchetypeBeverageSingleUse.IOpenCupParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, straw, ...fixed } = params;
+  const { kind: _kind, location, id, straw, lid: _lid, build, ...fixed } = params;
+  const lidded: boolean = params.lid !== false;
+  const made = { ...BEVERAGE_SINGLE_USE_BUILD.lid, ...build };
   const rimRadius = scaled(0.5, quantity<Dimension>("rimDiameter"));
   const upperRadius = scaled(0.5, quantity<Dimension>("upperDiameter"));
   const lowerRadius = scaled(0.5, quantity<Dimension>("lowerDiameter"));
@@ -41,29 +44,19 @@ export function createTakeawayCup(
   const sleeve = quantity<Dimension>("sleeveThickness");
   const sleeveBase = quantity<Dimension>("sleeveBase");
   const sleeveHeight = quantity<Dimension>("sleeveHeight");
-  const lidHeight = quantity<Dimension>("lidHeight");
-  const sip = quantity<Dimension>("sipDiameter");
-  const sipRadius = scaled(0.5, sip);
   const strawRadius = scaled(0.5, quantity<Dimension>("strawDiameter"));
-  const lidRadius = difference<Dimension>(rimRadius, scaled(2, wall));
-  const lidWall = difference<Dimension>(lidHeight, wall);
-  const lidTop = sum<Dimension>(height, lidHeight);
-  const spoutPlace = difference<Dimension>(lidRadius, scaled(1.2, sip));
-  const spoutHeight = scaled(0.4, lidHeight);
+  const lid = lidded
+    ? declareTakeawayLid({
+        rim: height,
+        straw: straw !== undefined,
+        build: made,
+      })
+    : { parts: [], connections: [], sites: [], constraints: [] };
   const drawn: Partial<Record<Dimension, number>> = { ...fixed };
   if (straw !== undefined) {
     drawn.strawLength = straw.length;
     drawn.strawDiameter = straw.diameter;
   }
-  const circle = (y: Bind, radius: Bind, segments: number) => [
-    {
-      center: { x: 0, y },
-      radii: { x: radius, y: radius },
-      from: 0,
-      to: 360,
-      segments,
-    },
-  ];
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "bottom",
@@ -119,73 +112,7 @@ export function createTakeawayCup(
       color: SLEEVE,
       surface: "paper",
     },
-    {
-      id: "lidSkirt",
-      shape: {
-        type: "tube",
-        segments: 48,
-        stations: [
-          { y: 0, outer: sum(rimRadius, wall), inner: rimRadius },
-          {
-            y: scaled(0.4, lidHeight),
-            outer: sum(rimRadius, wall),
-            inner: rimRadius,
-          },
-        ],
-      },
-      color: LID,
-      surface: "plastic",
-    },
-    {
-      id: "lidWall",
-      shape: {
-        type: "tube",
-        segments: 48,
-        stations: [
-          {
-            y: 0,
-            outer: sum(rimRadius, wall),
-            inner: difference(rimRadius, wall),
-          },
-          {
-            y: lidWall,
-            outer: lidRadius,
-            inner: difference(lidRadius, scaled(2, wall)),
-          },
-        ],
-      },
-      color: LID,
-      surface: "plastic",
-    },
-    {
-      id: "lid",
-      shape: {
-        type: "extrusion",
-        outer: circle(0, lidRadius, 48),
-        holes: [
-          circle(scaled(-1, spoutPlace), sipRadius, 16),
-          ...(straw !== undefined
-            ? [circle(0, scaled(1.1, strawRadius), 12)]
-            : []),
-        ],
-        depth: wall,
-      },
-      color: LID,
-      surface: "plastic",
-    },
-    {
-      id: "spout",
-      shape: {
-        type: "tube",
-        segments: 24,
-        stations: [
-          { y: 0, outer: scaled(1.1, sip), inner: sipRadius },
-          { y: spoutHeight, outer: scaled(0.8, sip), inner: sipRadius },
-        ],
-      },
-      color: LID,
-      surface: "plastic",
-    },
+    ...lid.parts,
     ...(straw !== undefined
       ? [
           {
@@ -222,22 +149,7 @@ export function createTakeawayCup(
       parent: { part: null, offset: { y: sleeveBase } },
       child: { part: "sleeve", align: { y: "min" } },
     },
-    {
-      parent: { part: null, offset: { y: height } },
-      child: { part: "lidSkirt", align: { y: "max" } },
-    },
-    {
-      parent: { part: null, offset: { y: height } },
-      child: { part: "lidWall", align: { y: "min" } },
-    },
-    {
-      parent: { part: null, offset: { y: lidTop }, turn: { x: -90 } },
-      child: { part: "lid", align: { z: "max" } },
-    },
-    {
-      parent: { part: null, offset: { y: lidTop, z: spoutPlace } },
-      child: { part: "spout", align: { y: "min" } },
-    },
+    ...lid.connections,
     ...(straw !== undefined
       ? [
           {
@@ -264,22 +176,28 @@ export function createTakeawayCup(
       ),
       length: sleeveHeight,
     },
-    {
-      id: "lip",
-      kind: "surface",
-      direction: "normal",
-      at: { part: "spout", align: { y: "max" } },
-      width: scaled(1.6, sip),
-      depth: scaled(1.6, sip),
-    },
-    {
-      id: "lidRim",
-      kind: "surface",
-      direction: "normal",
-      at: { part: null, offset: { y: lidTop } },
-      width: scaled(2, lidRadius),
-      depth: scaled(2, lidRadius),
-    },
+    ...(lidded
+      ? lid.sites
+      : [
+          {
+            id: "lip",
+            kind: "surface",
+            direction: "normal",
+            at: {
+              part: null,
+              offset: { y: height, z: difference(rimRadius, scaled(0.5, wall)) },
+            },
+            width: scaled(0.5, rimRadius),
+            depth: wall,
+          } satisfies Node<IAutoMovieModelSite<Affordance>>,
+          {
+            id: "opening",
+            kind: "aperture",
+            at: { part: null, offset: { y: height } },
+            width: scaled(2, difference<Dimension>(rimRadius, wall)),
+            height: scaled(2, difference<Dimension>(rimRadius, wall)),
+          } satisfies Node<IAutoMovieModelSite<Affordance>>,
+        ]),
     ...(straw !== undefined
       ? [
           {
@@ -316,9 +234,13 @@ export function createTakeawayCup(
                 sleeveBase: "The sleeve starts above the base.",
                 sleeveHeight: "The sleeve has a positive height.",
                 sleeveThickness: "The sleeve has a positive thickness.",
-                lidHeight: "The lid rises above the rim.",
-                sipDiameter: "The sip hole is a positive size.",
-                mass: "The cup with its sleeve and lid has a positive mass.",
+                ...(lidded
+                  ? {
+                      lidHeight: "The lid rises above the rim.",
+                      sipDiameter: "The sip hole is a positive size.",
+                    }
+                  : {}),
+                mass: "The cup with what it wears has a positive mass.",
                 ...(straw !== undefined
                   ? {
                       strawLength: "The straw has a positive length.",
@@ -327,6 +249,7 @@ export function createTakeawayCup(
                   : {}),
               }),
             },
+            takeawayLid: {},
             beverageCan: {},
           },
         },
@@ -357,42 +280,31 @@ export function createTakeawayCup(
             height: 1,
             sleeveBase: -1,
             sleeveHeight: -1,
-            lidHeight: -0.4,
+            ...(lidded ? { lidHeight: -made.skirt } : {}),
           },
           minimum: 0,
-          reason: "The sleeve ends below the lid's skirt.",
+          reason: lidded
+            ? "The sleeve ends below the lid's skirt."
+            : "The sleeve ends below the rim.",
         },
         {
           terms: { baseDiameter: 1, wallThickness: -3 },
           minimum: 0,
           reason: "The base is wider than its two walls.",
         },
-        {
-          terms: { lidHeight: 1, wallThickness: -2 },
-          minimum: 0,
-          reason: "The lid's plate lies above the rim.",
-        },
-        {
-          terms: { rimDiameter: 0.5, wallThickness: -2, sipDiameter: -3 },
-          minimum: 0,
-          reason: "The drinking spout stands on the lid ahead of its middle.",
-        },
+        ...lid.constraints,
         ...(straw !== undefined
           ? [
               {
-                terms: { strawLength: 1, height: -1, lidHeight: -1 },
-                minimum: 0.02,
-                reason: "Lips close round the straw above the lid.",
-              },
-              {
                 terms: {
-                  rimDiameter: 0.5,
-                  wallThickness: -2,
-                  sipDiameter: -2.3,
-                  strawDiameter: -0.55,
+                  strawLength: 1,
+                  height: -1,
+                  ...(lidded ? { lidHeight: -1 } : {}),
                 },
-                minimum: 0,
-                reason: "The straw's hole lies clear of the spout.",
+                minimum: 0.02,
+                reason: lidded
+                  ? "Lips close round the straw above the lid."
+                  : "Lips close round the straw above the rim.",
               },
             ]
           : []),
