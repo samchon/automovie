@@ -23,16 +23,20 @@ import type { IExportAppearance } from "../admission/IExportAppearance";
 import type { IExportCatalog } from "../admission/IExportCatalog";
 import { exportError } from "../admission/exportError";
 import type { IGltfAsset } from "./IGltfAsset";
+import type { IGltfCoordinates } from "./IGltfCoordinates";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
 import type { IGltfGeometry } from "./IGltfGeometry";
-import type { IGltfMaterial } from "./IGltfMaterial";
 import type { IGltfMaterialExtensions } from "./IGltfMaterialExtensions";
 import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfRig } from "./IGltfRig";
-import type { IGltfTextureInfo } from "./IGltfTextureInfo";
+import type { IGltfSurface } from "./IGltfSurface";
+import type { IGltfTangents } from "./IGltfTangents";
+import type { IGltfUvMap } from "./IGltfUvMap";
 import { bindGltfSkin } from "./bindGltfSkin";
 import { isClosedGltfVolume } from "./isClosedGltfVolume";
 import { levelGltfTransform } from "./levelGltfTransform";
+import { mapGltfUvs } from "./mapGltfUvs";
+import { measureGltfFrameStretch } from "./measureGltfFrameStretch";
 import { measureLength3 } from "./measureLength3";
 import { placeGltfGeometry } from "./placeGltfGeometry";
 import { planGltfAttribute } from "./planGltfAttribute";
@@ -88,6 +92,7 @@ export function prepareGltfAsset(
     errors,
     request.target.extensions,
     catalog.appearances,
+    `scene.${request.target.format}`,
     evaluation.images,
   );
   const levelled: Map<IAutoMovieModel, IAutoMovieModelPart[]> = new Map();
@@ -275,70 +280,52 @@ export function prepareGltfAsset(
         streams = prepared;
         geometry.set(part.geometry, streams);
       }
-      const material: number = bindMaterial(
+      const surface: IGltfSurface | null = bindMaterial(
         model,
         part.material,
         streams.attributes.TEXCOORD_0 !== undefined,
       );
-      if (material < 0) continue;
-      const surface: IGltfMaterial = asset.materials[material]!;
-      const frame: boolean = surface.normalTexture !== undefined
-        || surface.extensions?.KHR_materials_anisotropy !== undefined;
-      if (
-        frame &&
-        (!uniform(transform) ||
-        !uniform(part.transform) ||
-        surface.normalTexture?.extensions)
-      )
-        return refuse(address, "A transformed tangent frame needs a separate surface conversion.");
+      if (surface === null) continue;
+      const material: number = surface.index;
+      const rounding: IAutoMovieExportObservation[] = [];
+      const sets: number[] = [];
+      for (const map of surface.coordinates) {
+        if (map === null) {
+          sets.push(streams.attributes.TEXCOORD_0!);
+          continue;
+        }
+        const set: IGltfCoordinates | IAutoMovieExportError = coordinate(
+          streams,
+          map,
+          address,
+        );
+        if ("domain" in set) {
+          errors.push(set);
+          return;
+        }
+        sets.push(set.accessor);
+        rounding.push(...set.evidence);
+      }
+      let frame: IGltfTangents | null = null;
+      if (surface.frame) {
+        const result: IGltfTangents | IAutoMovieExportError = tangent(
+          streams,
+          surface.frame.map,
+          address,
+        );
+        if ("domain" in result) {
+          errors.push(result);
+          return;
+        }
+        frame = result;
+      }
       let mesh: number | undefined = streams.meshes.get(material);
       if (mesh === undefined) {
-        if (frame && streams.tangent === undefined) {
-          if (
-            streams.positions.length / 3 >
-            (asset.buffer.limit -
-            asset.buffer.length) / 16
-          ) {
-            errors.push(
-              exportError(
-                "capacity",
-                address,
-                streams.positions.length / 3,
-                "Space for the tangent frame",
-                "Tangent vectors exceed the remaining output limit.",
-                "Increase the limit or narrow the selection.",
-              ),
-            );
-            return;
-          }
-          if (!streams.uvs)
-            return refuse(address, "A tangent frame requires texture coordinates.");
-          const frameResult: ReturnType<IAutoMovieCompilerModel["tangents"]> =
-            catalog.compiler().model.tangents({
-              positions: streams.positions,
-              normals: streams.normals,
-              uvs: streams.uvs,
-              indices: streams.source.indices,
-            });
-          if (!frameResult.success)
-            return refuse(address, frameResult.errors.map((finding) => finding.reason).join(" "));
-          const tangents: Float32Array = frameResult.value;
-          const tangent: number | IAutoMovieExportError = planGltfAttribute(
-            asset.buffer,
-            "TANGENT",
-            tangents,
-            tangents.length / 4,
-            address,
-          );
-          if (typeof tangent !== "number") {
-            errors.push(tangent);
-            return;
-          }
-          streams.tangent = tangent;
-        }
-        const attributes: Record<string, number> = frame
-          ? { ...streams.attributes, TANGENT: streams.tangent! }
-          : streams.attributes;
+        const attributes: Record<string, number> = { ...streams.attributes };
+        for (const [set, accessor] of sets.entries())
+          attributes[`TEXCOORD_${set}`] = accessor;
+        if (frame && frame.accessor !== null)
+          attributes.TANGENT = frame.accessor;
         mesh = asset.meshes.length;
         streams.meshes.set(material, mesh);
         asset.meshes.push([
@@ -350,7 +337,31 @@ export function prepareGltfAsset(
           },
         ]);
       }
-      preserve(location, "material", `/materials/${material}`);
+      const stretch: IAutoMovieExportOutcome["evidence"] =
+        frame === null
+          ? []
+          : frame.accessor === null
+            ? [
+                {
+                  type: "unknown",
+                  metric: "angle-rad",
+                  reason: `No frame is written, and a reader makes its own. ${frame.reason}`,
+                },
+              ]
+            : world && !(uniform(transform) && uniform(part.transform))
+              ? measureGltfFrameStretch(world, streams.normals, frame.values)
+              : [];
+      if (stretch.length)
+        outcomes.push({
+          source: location,
+          feature: "material",
+          status: "approximated",
+          destination: { file, pointer: `/materials/${material}` },
+          evidence: stretch,
+        });
+      else preserve(location, "material", `/materials/${material}`);
+      for (const outcome of surface.outcomes)
+        outcomes.push({ ...outcome, source: [...location, ...outcome.source] });
       if (streams.source.contact)
         outcomes.push({
           source: location, feature: "contact", destination: null, status: "unsupported",
@@ -363,38 +374,14 @@ export function prepareGltfAsset(
           evidence: [{ type: "unknown", metric: null,
             reason: "A glTF normal map has no per-vertex slope multiplier." }],
         });
-      const volume: IGltfMaterialExtensions["KHR_materials_volume"] = surface.extensions?.KHR_materials_volume;
+      const volume: IGltfMaterialExtensions["KHR_materials_volume"] =
+        asset.materials[material]!.extensions?.KHR_materials_volume;
       if (
         volume &&
         !(streams.closed ??=
         isClosedGltfVolume(streams.source, streams.positions))
       )
         return refuse(address, "A volume requires a closed, consistently wound manifold after narrowing.");
-      const thickness: IGltfTextureInfo | undefined = volume?.thicknessTexture;
-      if (thickness)
-        preserve([...location, "thicknessTexture"], "texture", `/textures/${thickness.index}`);
-      const shine: IGltfTextureInfo | undefined = surface.extensions?.KHR_materials_specular?.specularTexture;
-      if (shine)
-        preserve([...location, "specularIntensityTexture"], "texture", `/textures/${shine.index}`);
-      const direction: IGltfTextureInfo | undefined = surface.extensions?.KHR_materials_anisotropy?.anisotropyTexture;
-      if (direction)
-        preserve([...location, "anisotropy", "texture"], "texture", `/textures/${direction.index}`);
-      for (
-        const slot of
-        [
-          "baseColorTexture",
-          "metallicRoughnessTexture",
-          "normalTexture",
-          "occlusionTexture",
-          "emissiveTexture",
-        ] as const
-      ) {
-        const texture: IGltfTextureInfo | undefined = slot === "baseColorTexture" || slot === "metallicRoughnessTexture"
-          ? surface.pbrMetallicRoughness[slot]
-          : surface[slot];
-        if (texture !== undefined)
-          preserve([...location, slot], "texture", `/textures/${texture.index}`);
-      }
       let index: number;
       if (streams.morphs) {
         const targets: NonNullable<IAutoMovieMesh["targets"]> = streams.source.targets!;
@@ -440,8 +427,10 @@ export function prepareGltfAsset(
       const skin: IAutoMovieMeshSkin | IAutoMovieMeshPartSkin | undefined = streams.source.skin ??
         streams.source.partSkin;
       if (skin) {
-        if (part.attachedBone !== null || partJoints.has(part.id))
-          return refuse(address, "A skinned part cannot also act as a rigid joint or attachment.");
+        // A part that is a joint as well has a node already. Its surface gets another
+        // one, because glTF ignores the transform of a node with a skin.
+        if (part.attachedBone !== null)
+          return refuse(address, "A skin and an attachment would both place this part.");
         const binding: number | IAutoMovieExportError = bindGltfSkin(
           asset,
           rig,
@@ -534,7 +523,7 @@ export function prepareGltfAsset(
       // combination of the three world-space vertex errors. Its norm cannot
       // exceed the greatest vertex norm, and that vertex attains the bound.
       const changed: boolean = maximum > 0 ||
-        streams.evidence.some((
+        [...streams.evidence, ...rounding].some((
         entry: IAutoMovieExportObservation,
       ): boolean => entry.maximum > 0);
       outcomes.push({
@@ -554,15 +543,88 @@ export function prepareGltfAsset(
             bound: maximum,
           },
           ...streams.evidence,
+          ...rounding,
           ...noted(part.transform),
         ],
       });
     }
   }
 
+  /** The mapped coordinates of a mesh, written once for all materials. */
+  function coordinate(
+    streams: IGltfGeometry,
+    map: IGltfUvMap,
+    address: string,
+  ): IGltfCoordinates | IAutoMovieExportError {
+    const key: string = JSON.stringify(map);
+    const cached: IGltfCoordinates | undefined = streams.coordinates.get(key);
+    if (cached) return cached;
+    const evidence: IAutoMovieExportObservation[] = [];
+    const accessor: number | IAutoMovieExportError = planGltfAttribute(
+      asset.buffer,
+      "TEXCOORD_0",
+      mapGltfUvs(streams.source.uvs!, map),
+      streams.positions.length / 3,
+      address,
+      evidence,
+    );
+    if (typeof accessor !== "number") return accessor;
+    const set: IGltfCoordinates = { accessor, evidence };
+    streams.coordinates.set(key, set);
+    return set;
+  }
+
+  /** The tangents along the mapped picture, written once for all materials. */
+  function tangent(
+    streams: IGltfGeometry,
+    map: IGltfUvMap | null,
+    address: string,
+  ): IGltfTangents | IAutoMovieExportError {
+    const key: string = JSON.stringify(map);
+    const cached: IGltfTangents | undefined = streams.tangents.get(key);
+    if (cached) return cached;
+    const vertices: number = streams.positions.length / 3;
+    if (vertices > (asset.buffer.limit - asset.buffer.length) / 16)
+      return exportError(
+        "capacity",
+        address,
+        vertices,
+        "Space for the tangent frame",
+        "Tangent vectors exceed the remaining output limit.",
+        "Increase the limit or narrow the selection.",
+      );
+    const result: ReturnType<IAutoMovieCompilerModel["tangents"]> =
+      catalog.compiler().model.tangents({
+        positions: streams.positions,
+        normals: streams.normals,
+        uvs: map
+          ? Float32Array.from(mapGltfUvs(streams.source.uvs!, map))
+          : streams.uvs!,
+        indices: streams.source.indices,
+      });
+    let frame: IGltfTangents;
+    if (result.success) {
+      const accessor: number | IAutoMovieExportError = planGltfAttribute(
+        asset.buffer,
+        "TANGENT",
+        result.value,
+        vertices,
+        address,
+      );
+      if (typeof accessor !== "number") return accessor;
+      frame = { accessor, values: result.value };
+    } else
+      frame = {
+        accessor: null,
+        reason: result.errors.map((finding) => finding.reason).join(" "),
+      };
+    streams.tangents.set(key, frame);
+    return frame;
+  }
+
   function preserve(
     sourcePath: string[],
-    feature: "hierarchy" | "material" | "texture",
+    feature: "hierarchy" | "material",
     pointer: string,
     extra: readonly IAutoMovieExportUnknown[] = [],
   ): void {

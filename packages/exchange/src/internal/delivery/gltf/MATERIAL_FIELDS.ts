@@ -1,0 +1,84 @@
+import type {
+  IAutoMovieMaterial,
+  IAutoMovieMaterialOverlay,
+} from "@automovie/interface";
+
+import type { ExportFieldRules } from "../admission/ExportFieldRules";
+
+/**
+ * Losses of a material whatever the recipient supports.
+ *
+ * `null` stands for a member that glTF holds in its core or in an extension, and for
+ * the strength of a member that this table reports. `prepareGltfMaterial` reports the
+ * extensions that a recipient lacks.
+ *
+ * @reference glTF 2.0, section 5.19 "Material", https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#reference-material
+ */
+export const MATERIAL_FIELDS: ExportFieldRules<IAutoMovieMaterial> = {
+  id: null,
+  name: null,
+  baseColor: null,
+  metallic: null,
+  roughness: null,
+  emissive: null,
+  opacity: null,
+  baseColorTexture: null,
+  metallicRoughnessTexture: null,
+  normalTexture: null,
+  normalScale: null,
+  occlusionTexture: null,
+  occlusionStrength: null,
+  emissiveTexture: null,
+  doubleSided: null,
+  decal: {
+    feature: "material",
+    reason: "glTF has no depth offset, so a marking may flicker on its surface.",
+    path: ["decal"],
+    neutral: (value: boolean): boolean => !value,
+  },
+  alphaMode: null,
+  alphaCutoff: null,
+  transmission: null,
+  ior: null,
+  thickness: null,
+  volumeAttenuation: null,
+  thicknessTexture: null,
+  clearcoat: null,
+  anisotropy: null,
+  sheen: null,
+  specularIntensity: null,
+  specularIntensityTexture: null,
+  subsurfaceRadius: {
+    feature: "material",
+    reason: "glTF has no scattering below the surface.",
+    path: ["subsurfaceRadius"],
+    neutral: ({ r, g, b }: IAutoMovieMaterial.ISubsurfaceRadius): boolean =>
+      Math.max(r, g, b) === 0,
+  },
+  detailNormalTexture: {
+    feature: "material",
+    reason: "glTF has one normal map for a material.",
+    path: ["detailNormalTexture"],
+    neutral: (): boolean => false,
+  },
+  detailNormalScale: null,
+  overlays: {
+    feature: "material",
+    reason: "glTF has no layers over a surface.",
+    path: ["overlays"],
+    neutral: (layers: readonly IAutoMovieMaterialOverlay[]): boolean =>
+      layers.length === 0,
+  },
+  procedural: {
+    feature: "material",
+    reason: "glTF has no computed texture. The uniform color and roughness are written.",
+    path: ["procedural"],
+    neutral: (): boolean => false,
+  },
+  wear: {
+    feature: "material",
+    reason: "glTF has no wear by the distance to an edge.",
+    path: ["wear"],
+    neutral: (): boolean => false,
+  },
+};

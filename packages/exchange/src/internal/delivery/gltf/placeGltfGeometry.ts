@@ -81,7 +81,8 @@ export function placeGltfGeometry(
   return {
     ...geometry,
     meshes: new Map(),
-    tangent: undefined,
+    coordinates: new Map(),
+    tangents: new Map(),
     attributes: rebase(geometry.attributes),
     indices: geometry.indices === undefined
       ? undefined

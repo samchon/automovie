@@ -3,6 +3,7 @@ import { nclose } from "@automovie/config";
 
 import type {
   IAutoMovieExportError,
+  IAutoMovieExportOutcome,
   IAutoMovieImage,
   IAutoMovieMaterial,
   IAutoMovieModel,
@@ -17,6 +18,7 @@ import type { IExportAppearance } from "../admission/IExportAppearance";
 import type { IGltfImage } from "./IGltfImage";
 import type { IGltfMaterial } from "./IGltfMaterial";
 import type { IGltfSampler } from "./IGltfSampler";
+import type { IGltfSurface } from "./IGltfSurface";
 import type { IGltfTextureInfo } from "./IGltfTextureInfo";
 import type { IGltfAsset } from "./IGltfAsset";
 import { prepareGltfMaterial } from "./prepareGltfMaterial";
@@ -40,7 +42,14 @@ function surface(models: IAutoMovieModel[], extensions: string[] = []): ISurface
       materials: new Map(model.materials.map((entry: IAutoMovieMaterial): [string, IAutoMovieMaterial] => [entry.id, entry])),
       images: new Map(model.images?.map((entry: IAutoMovieImage): [string, IAutoMovieImage] => [entry.id, entry])),
     });
-  return { asset, errors, bind: prepareGltfMaterial(asset, new Map(), new Map(), errors, extensions, table) };
+  return { asset, errors, bind: prepareGltfMaterial(asset, new Map(), new Map(), errors, extensions, table, "scene.glb") };
+}
+
+/** Members that the material lost or changed, with the kind of the change. */
+function changes(surface: IGltfSurface): string[][] {
+  return surface.outcomes
+    .filter(({ status }: IAutoMovieExportOutcome): boolean => status !== "preserved")
+    .map(({ source, status }: IAutoMovieExportOutcome): string[] => [...source, status]);
 }
 
 /** The asset as a standalone document, so an independent reader sees only emitted JSON and images. */
@@ -97,9 +106,11 @@ function mapped(transform: IAutoMovieTextureReference.ITransform): IAutoMovieMod
 test("mirrored UVs keep scale before translation and require the mapping extension", (): void => {
   const model: IAutoMovieModel = mapped({ offset: { x: 0.5, y: 0.25 }, scale: { x: -2, y: 3 }, rotationDeg: 0 });
   const { asset, bind, errors }: ISurface = surface([model], ["KHR_texture_transform"]);
-  const index: number = bind(model, "mat-1", true);
+  const written: IGltfSurface = bind(model, "mat-1", true)!;
   assert.equal(errors.length, 0);
-  const texture: IGltfTextureInfo = asset.materials[index]!.pbrMetallicRoughness.baseColorTexture!;
+  assert.deepEqual(written.coordinates, [null]);
+  assert.deepEqual(changes(written), []);
+  const texture: IGltfTextureInfo = asset.materials[written.index]!.pbrMetallicRoughness.baseColorTexture!;
   const transform: NonNullable<IGltfTextureInfo["extensions"]>["KHR_texture_transform"] = texture.extensions!.KHR_texture_transform;
   assert.ok(asset.required.has("KHR_texture_transform"));
   // The offsets, probe and products are exact binary fractions.
@@ -107,7 +118,7 @@ test("mirrored UVs keep scale before translation and require the mapping extensi
   assert.equal(transform.offset[1]! + transform.scale[1]! * 0.25, 1);
   const sampler: IGltfSampler = asset.samplers[asset.textures[texture.index]!.sampler]!;
   assert.deepEqual(sampler, { wrapS: 33648, wrapT: 10497, minFilter: 9986, magFilter: 9728 });
-  assert.equal(bind(model, "mat-1", false), -1);
+  assert.equal(bind(model, "mat-1", false), null);
   assert.match(errors[0]!.reason, /UV/u);
 });
 
@@ -118,26 +129,31 @@ interface IMappingCase {
 }
 
 test.each([
-  { extensions: [], rotation: 0, scale: 1 },
-  { extensions: ["KHR_texture_transform"], rotation: 90, scale: 2 },
+  { extensions: [], rotation: 0, scale: 2 },
+  { extensions: ["KHR_texture_transform"], rotation: 45, scale: 2 },
   { extensions: ["KHR_texture_transform"], rotation: 0, scale: Number.MIN_VALUE },
-  { extensions: ["KHR_texture_transform"], rotation: 0, scale: Number.MAX_VALUE },
-])("rejects an unsupported or collapsed transform %# before image work", ({ extensions, rotation, scale }: IMappingCase): void => {
+])("moves a mapping without a written form into its own coordinates %#", ({ extensions, rotation, scale }: IMappingCase): void => {
   const model: IAutoMovieModel = mapped({ offset: { x: 1, y: 0 }, scale: { x: scale, y: 1 }, rotationDeg: rotation });
+  model.materials[0]!.occlusionTexture = "tile";
   const { asset, bind, errors }: ISurface = surface([model], extensions);
-  assert.equal(bind(model, "mat-1", true), -1);
-  assert.equal(asset.materials.length, 0);
-  assert.equal(errors.length, 1);
-  assert.equal(errors[0]!.value, "tile");
-  assert.equal(asset.images.length, 0);
-  assert.equal(asset.textures.length, 0);
+  const written: IGltfSurface = bind(model, "mat-1", true)!;
+  assert.equal(errors.length, 0);
+  assert.deepEqual(changes(written), [["baseColorTexture", "baked"]]);
+  assert.equal(asset.required.size, 0);
+  // The occlusion reads the source's own set, and each texture names its set.
+  const material: IGltfMaterial = asset.materials[written.index]!;
+  const color: IGltfTextureInfo = material.pbrMetallicRoughness.baseColorTexture!;
+  assert.equal(color.extensions, undefined);
+  assert.equal(written.coordinates.length, 2);
+  assert.equal(written.coordinates[material.occlusionTexture!.texCoord ?? 0], null);
+  assert.equal(written.coordinates[color.texCoord ?? 0]!.u0, 1);
 });
 
 test("reports malformed embedded data instead of throwing from the host decoder", (): void => {
   const model: IAutoMovieModel = mapped({ offset: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, rotationDeg: 0 });
   model.images![0]!.data = "%";
   const { asset, bind, errors }: ISurface = surface([model], ["KHR_texture_transform"]);
-  assert.equal(bind(model, "mat-1", true), -1);
+  assert.equal(bind(model, "mat-1", true), null);
   assert.equal(errors[0]!.kind, "binding");
   assert.equal(errors[0]!.value, "tile");
   assert.equal(asset.images.length, 0);
@@ -158,10 +174,10 @@ test("reuses admitted material IDs across models, reverse and repeated uses", ()
   const { bind, asset, errors }: ISurface = surface([model, other]);
   reads = 0;
   for (const id of [0, 95, 31, 95, 31, 0]) {
-    const index: number = bind(model, String(id), false);
+    const { index }: IGltfSurface = bind(model, String(id), false)!;
     assert.equal(asset.materials[index]!.pbrMetallicRoughness.metallicFactor, id / 128);
   }
-  const index: number = bind(other, "0", false);
+  const { index }: IGltfSurface = bind(other, "0", false)!;
   assert.equal(asset.materials[index]!.pbrMetallicRoughness.metallicFactor, 1);
   assert.equal(errors.length, 0);
   assert.equal(asset.materials.length, 4);
@@ -189,7 +205,7 @@ test.each<ICoverageCase>([
   const model: IAutoMovieModel = createExportModel();
   Object.assign(model.materials[0]!, { alphaMode: mode, opacity, alphaCutoff: cutoff });
   const { asset, bind, errors }: ISurface = surface([model]);
-  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", false)]!;
+  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", $1)!.index]!;
   assert.equal(errors.length, 0);
   assert.equal(material.alphaMode, alphaMode);
   assert.equal(material.alphaCutoff, alphaCutoff);
@@ -216,7 +232,7 @@ test.each<IInertCase>([
   const model: IAutoMovieModel = tiled();
   Object.assign(model.materials[0]!, lobe);
   const { asset, bind, errors }: ISurface = surface([model], extensions);
-  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", false)]!;
+  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", $1)!.index]!;
   assert.equal(errors.length, 0);
   assert.deepEqual(Object.keys(material.extensions ?? {}), extensions);
   assert.deepEqual([...asset.required], extensions);
@@ -225,7 +241,7 @@ test.each<IInertCase>([
   await validate(asset);
 });
 
-test("requires UVs and recipient support for each visible lobe", async (): Promise<void> => {
+test("requires UVs for each visible lobe and drops those the recipient lacks", async (): Promise<void> => {
   const model: IAutoMovieModel = tiled();
   Object.assign(model.materials[0]!, {
     transmission: 0.5, thickness: 0.25, thicknessTexture: "tile",
@@ -237,16 +253,23 @@ test("requires UVs and recipient support for each visible lobe", async (): Promi
     "KHR_materials_transmission", "KHR_materials_sheen", "KHR_materials_anisotropy", "KHR_materials_volume",
   ];
   const flat: ISurface = surface([model], names);
-  assert.equal(flat.bind(model, "mat-1", false), -1);
+  assert.equal(flat.bind(model, "mat-1", false), null);
   assert.match(flat.errors[0]!.reason, /UV/u);
   for (const name of names) {
     const partial: ISurface = surface([model], names.filter((entry: string): boolean => entry !== name));
-    assert.equal(partial.bind(model, "mat-1", true), -1);
-    assert.equal(partial.errors.length, 1);
-    assert.ok(partial.errors[0]!.reason.includes(name));
+    const written: IGltfSurface = partial.bind(model, "mat-1", true)!;
+    assert.equal(partial.errors.length, 0);
+    assert.ok(!Object.keys(partial.asset.materials[written.index]!.extensions!).includes(name));
+    const volume: string[][] = [["thickness", "unsupported"], ["thicknessTexture", "unsupported"], ["volumeAttenuation", "unsupported"]];
+    assert.deepEqual(changes(written), {
+      KHR_materials_transmission: [["transmission", "unsupported"], ...volume],
+      KHR_materials_sheen: [["sheen", "unsupported"]],
+      KHR_materials_anisotropy: [["anisotropy", "unsupported"]],
+      KHR_materials_volume: volume,
+    }[name]);
   }
   const { asset, bind, errors }: ISurface = surface([model], names);
-  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", true)]!;
+  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", $1)!.index]!;
   assert.equal(errors.length, 0);
   assert.deepEqual(new Set(asset.required), new Set(names));
   const volume: NonNullable<IGltfMaterial["extensions"]>["KHR_materials_volume"] = material.extensions!.KHR_materials_volume!;
@@ -257,17 +280,17 @@ test("requires UVs and recipient support for each visible lobe", async (): Promi
   await validate(asset);
 });
 
-test("requires UVs and recipient support for a specular map at the neutral strength", async (): Promise<void> => {
+test("requires UVs for a specular map at the neutral strength and drops it for a lesser recipient", async (): Promise<void> => {
   const model: IAutoMovieModel = tiled();
   model.materials[0]!.specularIntensityTexture = "tile";
   const flat: ISurface = surface([model], ["KHR_materials_specular"]);
-  assert.equal(flat.bind(model, "mat-1", false), -1);
+  assert.equal(flat.bind(model, "mat-1", false), null);
   assert.match(flat.errors[0]!.reason, /UV/u);
-  const refused: ISurface = surface([model]);
-  assert.equal(refused.bind(model, "mat-1", true), -1);
-  assert.ok(refused.errors[0]!.reason.includes("KHR_materials_specular"));
+  const lesser: ISurface = surface([model]);
+  assert.deepEqual(changes(lesser.bind(model, "mat-1", false)!), [["specularIntensityTexture", "unsupported"]]);
+  assert.equal(lesser.asset.images.length, 0);
   const { asset, bind, errors }: ISurface = surface([model], ["KHR_materials_specular"]);
-  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", true)]!;
+  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", $1)!.index]!;
   assert.equal(errors.length, 0);
   const specular: NonNullable<IGltfMaterial["extensions"]>["KHR_materials_specular"] = material.extensions!.KHR_materials_specular!;
   assert.equal(specular.specularFactor, 1);
@@ -276,13 +299,71 @@ test("requires UVs and recipient support for a specular map at the neutral stren
 });
 
 test("reports a refused material once for every part that cites it", (): void => {
-  const model: IAutoMovieModel = createExportModel();
-  model.materials[0]!.clearcoat = 0.5;
+  const model: IAutoMovieModel = tiled();
+  model.materials[0]!.baseColorTexture = { asset: "tile", texCoord: 1, colorSpace: "srgb" };
   const { asset, bind, errors }: ISurface = surface([model]);
-  assert.equal(bind(model, "mat-1", true), -1);
-  assert.equal(bind(model, "mat-1", true), -1);
+  assert.equal(bind(model, "mat-1", true), null);
+  assert.equal(bind(model, "mat-1", true), null);
   assert.equal(errors.length, 1);
-  assert.equal(errors[0]!.value, "mat-1");
-  assert.ok(errors[0]!.reason.includes("KHR_materials_clearcoat"));
+  assert.equal(errors[0]!.value, "tile");
   assert.equal(asset.materials.length, 0);
+});
+
+test("writes a person's skin and names what glTF cannot hold", async (): Promise<void> => {
+  const model: IAutoMovieModel = tiled();
+  Object.assign(model.materials[0]!, {
+    subsurfaceRadius: { r: 0.004, g: 0.001, b: 0.0005 }, decal: true, overlays: [], clearcoat: 0.5,
+    normalTexture: "tile", detailNormalTexture: "tile",
+  } satisfies Partial<IAutoMovieMaterial>);
+  const { asset, bind, errors }: ISurface = surface([model]);
+  const written: IGltfSurface = bind(model, "mat-1", true)!;
+  assert.equal(errors.length, 0);
+  assert.deepEqual(changes(written).map(([member]: string[]): string | undefined => member).sort(), [
+    "clearcoat", "decal", "detailNormalTexture", "subsurfaceRadius",
+  ]);
+  assert.equal(asset.materials[written.index]!.normalTexture!.index, 0);
+  await validate(asset);
+});
+
+test("a detail map without a normal map is the normal map", (): void => {
+  const model: IAutoMovieModel = tiled();
+  Object.assign(model.materials[0]!, { detailNormalTexture: "tile", detailNormalScale: 0.25 } satisfies Partial<IAutoMovieMaterial>);
+  const { asset, bind }: ISurface = surface([model]);
+  const written: IGltfSurface = bind(model, "mat-1", true)!;
+  assert.deepEqual(changes(written), []);
+  assert.deepEqual(written.frame, { map: null });
+  assert.equal(asset.materials[written.index]!.normalTexture!.scale, 0.25);
+});
+
+test("writes a channel that absorbs all light as the least normal number", async (): Promise<void> => {
+  const model: IAutoMovieModel = tiled();
+  Object.assign(model.materials[0]!, {
+    transmission: 1, thickness: 0.25, volumeAttenuation: { color: { ...BLACK, g: 0.5 }, distance: 0.125 },
+  } satisfies Partial<IAutoMovieMaterial>);
+  const { asset, bind }: ISurface = surface([model], ["KHR_materials_transmission", "KHR_materials_volume"]);
+  const written: IGltfSurface = bind(model, "mat-1", false)!;
+  assert.deepEqual(changes(written), [["volumeAttenuation", "approximated"]]);
+  assert.deepEqual(
+    asset.materials[written.index]!.extensions!.KHR_materials_volume!.attenuationColor,
+    [2 ** -126, 0.5, 2 ** -126],
+  );
+  await validate(asset);
+});
+
+test("shares a sampler between color and data unless one picture is both", (): void => {
+  const model: IAutoMovieModel = tiled();
+  model.images!.push({
+    id: "relief", mimeType: "image/png",
+    data: AutoMovieGeometryPicture.encodeAutoMoviePng({
+      width: 1, height: 1, channels: 4, pixels: Uint8Array.of(128, 128, 255, 255),
+    }),
+  });
+  Object.assign(model.materials[0]!, { baseColorTexture: "tile", normalTexture: "relief" });
+  const crate: ISurface = surface([model]);
+  crate.bind(model, "mat-1", true);
+  assert.deepEqual([crate.asset.samplers.length, crate.asset.textures.length], [1, 2]);
+  model.materials[0]!.normalTexture = "tile";
+  const both: ISurface = surface([model]);
+  both.bind(model, "mat-1", true);
+  assert.deepEqual([both.asset.samplers.length, both.asset.textures.length, both.asset.images.length], [2, 2, 1]);
 });

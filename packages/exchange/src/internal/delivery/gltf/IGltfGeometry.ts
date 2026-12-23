@@ -3,8 +3,10 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import type { IGltfCoordinates } from "./IGltfCoordinates";
 import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
 import type { IGltfMorphPlan } from "./IGltfMorphPlan";
+import type { IGltfTangents } from "./IGltfTangents";
 
 /** One realized attribute set may back meshes with different materials. */
 export interface IGltfGeometry {
@@ -21,8 +23,11 @@ export interface IGltfGeometry {
   /** The packed UV stream, when present. */
   readonly uvs: Float32Array | null;
 
-  /** Shared tangent accessor for surfaces that require a tangent frame. */
-  tangent?: number;
+  /** Mapped coordinate sets by their map, shared by the materials that name them. */
+  readonly coordinates: Map<string, IGltfCoordinates>;
+
+  /** Tangent frames by the map of the coordinates they follow. */
+  readonly tangents: Map<string, IGltfTangents>;
 
   /** Topology proof evaluated once if a volume consumes it. */
   closed?: boolean;

@@ -34,9 +34,9 @@ describe("geometry blocks in different documents", (): void => {
       const plan: ReturnType<typeof placeGltfGeometry> = placeGltfGeometry(output, source, 4, "triangle", cache);
       assert.ok("attributes" in plan && plan.morphs);
       assert.equal(plan.meshes.size, 0);
-      assert.equal(plan.tangent, undefined);
+      assert.equal(plan.tangents.size, 0);
       plan.meshes.set(1, 7);
-      plan.tangent = 27;
+      plan.tangents.set("null", { accessor: 27, values: new Float32Array() });
       const accessor: number = output === empty ? 0 : 1;
       const view: number = output === empty ? 0 : 2;
       const offset: number = output === empty ? 0 : 4;

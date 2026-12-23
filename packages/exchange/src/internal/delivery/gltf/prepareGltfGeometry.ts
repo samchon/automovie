@@ -133,6 +133,8 @@ export function prepareGltfGeometry(
     attributes,
     indices,
     meshes: new Map(),
+    coordinates: new Map(),
+    tangents: new Map(),
     exactPositions: stream.exactPositions === true,
     positions,
     influences,

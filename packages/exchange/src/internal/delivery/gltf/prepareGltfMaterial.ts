@@ -7,6 +7,7 @@ import {
 import type {
   AutoMovieTextureBinding,
   IAutoMovieExportError,
+  IAutoMovieExportOutcome,
   IAutoMovieExportResource,
   IAutoMovieImage,
   IAutoMovieMaterial,
@@ -16,13 +17,22 @@ import type {
 
 import type { IExportAppearance } from "../admission/IExportAppearance";
 import { exportError } from "../admission/exportError";
+import { reportExportFields } from "../admission/reportExportFields";
+import { GLTF_FILTERS } from "./GLTF_FILTERS";
+import { GLTF_WRAPS } from "./GLTF_WRAPS";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
 import type { IGltfImage } from "./IGltfImage";
 import type { IGltfMaterialExtensions } from "./IGltfMaterialExtensions";
 import type { IGltfPayload } from "./IGltfPayload";
 import type { IGltfSampler } from "./IGltfSampler";
+import type { IGltfSurface } from "./IGltfSurface";
 import type { IGltfTextureInfo } from "./IGltfTextureInfo";
+import type { IGltfTextureTransform } from "./IGltfTextureTransform";
+import type { IGltfUvMap } from "./IGltfUvMap";
+import { MATERIAL_FIELDS } from "./MATERIAL_FIELDS";
+import { readGltfUvMap } from "./readGltfUvMap";
+import { splitGltfUvMap } from "./splitGltfUvMap";
 
 /**
  * Bind each material once, keeping encoding and source texture orientation explicit.
@@ -33,8 +43,12 @@ import type { IGltfTextureInfo } from "./IGltfTextureInfo";
  * the source and glTF are both thin-walled, so the thickness map and
  * attenuation multiply a zero path. A specular map multiplies the specular
  * strength, so it is omitted at zero strength. An omitted lobe's texture needs no UVs and
- * loads no image. A refused material is reported once and stays refused for
- * every later part that cites it.
+ * loads no image.
+ *
+ * A member that glTF or the recipient cannot hold is reported and the rest of the
+ * material is written. A texture whose mapping the recipient cannot apply gets a
+ * coordinate set of its own with the mapping applied. Only a source that contradicts
+ * itself or an unusable image refuses the material, once for all parts that cite it.
  */
 export function prepareGltfMaterial(
   asset: IGltfAsset,
@@ -43,98 +57,150 @@ export function prepareGltfMaterial(
   errors: IAutoMovieExportError[],
   extensions: readonly string[],
   table: ReadonlyMap<IAutoMovieModel, IExportAppearance>,
+  file: string,
   payloads?: IGltfEvaluation["images"],
-): (model: IAutoMovieModel, id: string | null, hasUvs: boolean) => number {
-  const materials: Map<IAutoMovieMaterial | null, number> = new Map();
+): (
+  model: IAutoMovieModel,
+  id: string | null,
+  hasUvs: boolean,
+) => IGltfSurface | null {
+  const materials: Map<IAutoMovieMaterial | null, IGltfSurface | null> =
+    new Map();
   const images: Map<string, number[]> = new Map();
   const byId: Map<string, number> = new Map();
-  const samplers: Map<string, number> = new Map();
+  const samplers: Map<string, number[]> = new Map();
+  const spaces: Map<string, "linear" | "srgb"> = new Map();
+  const contents: Map<number, string> = new Map();
   const textures: Map<string, number> = new Map();
   const deferred: Map<number, number[]> = new Map();
   return function bind(
     model: IAutoMovieModel,
     id: string | null,
     hasUvs: boolean,
-  ): number {
+  ): IGltfSurface | null {
     const material: IAutoMovieMaterial | null = id === null
       ? null
       : table.get(model)!.materials.get(id)!;
-    const volume: boolean = (material?.transmission ??
-      0) > 0 &&
-      (material?.thickness ??
-      0) > 0;
-    const directed: boolean = (material?.anisotropy?.strength ?? 0) > 0;
-    const shine: AutoMovieTextureBinding | null | undefined =
-      material?.specularIntensity === 0
-        ? undefined
-        : material?.specularIntensityTexture;
-    if (!hasUvs && (material?.baseColorTexture || material?.metallicRoughnessTexture
-      || material?.emissiveTexture || material?.occlusionTexture || material?.normalTexture
-      || (volume && material?.thicknessTexture) || shine || directed))
-      return refuse(id, "The selected geometry has no UV coordinates.");
-    const cached: number | undefined = materials.get(material);
-    if (cached !== undefined) return cached;
-    const index: number = convert(model, id, material, volume, directed, shine);
-    materials.set(material, index);
-    return index;
+    let surface: IGltfSurface | null | undefined = materials.get(material);
+    if (surface === undefined) {
+      surface = convert(model, id, material);
+      materials.set(material, surface);
+    }
+    if (surface && !hasUvs && (surface.coordinates.length || surface.frame)) {
+      refuse(id, "The selected geometry has no UV coordinates.");
+      return null;
+    }
+    return surface;
   };
 
   function convert(
     model: IAutoMovieModel,
     id: string | null,
     material: IAutoMovieMaterial | null,
-    volume: boolean,
-    directed: boolean,
-    shine: AutoMovieTextureBinding | null | undefined,
-  ): number {
-    if (material && (material.detailNormalTexture
-      || material.subsurfaceRadius || material.procedural || material.wear
-      || material.overlays?.length))
-      return refuse(id, "Additional surface layers require a separate representation.");
+  ): IGltfSurface | null {
     const before: number = errors.length;
+    const coordinates: (IGltfUvMap | null)[] = [];
+    const outcomes: IAutoMovieExportOutcome[] = [];
     const lobes: IGltfMaterialExtensions = {};
-    if (material?.transmission)
-      lobes.KHR_materials_transmission =
-        { transmissionFactor: material.transmission };
-    if (material?.ior !== undefined && material.ior !== 1.5)
+    // Without a normal map the detail map is the normal map.
+    const alone: boolean =
+      !material?.normalTexture && !!material?.detailNormalTexture;
+    const relief: AutoMovieTextureBinding | null | undefined = alone
+      ? material?.detailNormalTexture
+      : material?.normalTexture;
+    if (material)
+      outcomes.push(
+        ...reportExportFields<IAutoMovieMaterial>(
+          alone ? { ...material, detailNormalTexture: null } : material,
+          MATERIAL_FIELDS,
+          [],
+        ),
+      );
+    if (
+      material?.transmission &&
+      carries(["KHR_materials_transmission"], ["transmission"])
+    )
+      lobes.KHR_materials_transmission = {
+        transmissionFactor: material.transmission,
+      };
+    // The neutral index of the extension.
+    if (
+      material?.ior !== undefined &&
+      material.ior !== 1.5 &&
+      carries(["KHR_materials_ior"], ["ior"])
+    )
       lobes.KHR_materials_ior = { ior: material.ior };
-    if (material?.clearcoat)
+    if (
+      material?.clearcoat &&
+      carries(["KHR_materials_clearcoat"], ["clearcoat"])
+    )
       lobes.KHR_materials_clearcoat = { clearcoatFactor: material.clearcoat };
     const specularFactor: number = material?.specularIntensity ?? 1;
-    if (specularFactor !== 1 || shine)
+    const shine: AutoMovieTextureBinding | null | undefined =
+      specularFactor === 0 ? undefined : material?.specularIntensityTexture;
+    if (
+      (specularFactor !== 1 || shine) &&
+      carries(
+        ["KHR_materials_specular"],
+        ["specularIntensity", "specularIntensityTexture"],
+      )
+    )
       lobes.KHR_materials_specular = {
         specularFactor,
-        specularTexture: bindTexture(model, shine, "linear"),
+        specularTexture: bindTexture(
+          ["specularIntensityTexture"],
+          shine,
+          "linear",
+        ),
       };
     const sheen: IAutoMovieMaterial.ISheen | undefined = material?.sheen;
-    if (sheen && Math.max(sheen.color.r, sheen.color.g, sheen.color.b) > 0)
+    if (
+      sheen &&
+      Math.max(sheen.color.r, sheen.color.g, sheen.color.b) > 0 &&
+      carries(["KHR_materials_sheen"], ["sheen"])
+    )
       lobes.KHR_materials_sheen = {
-        sheenColorFactor: [sheen.color.r, sheen.color.g, sheen.color.b], sheenRoughnessFactor: sheen.roughness,
+        sheenColorFactor: [sheen.color.r, sheen.color.g, sheen.color.b],
+        sheenRoughnessFactor: sheen.roughness,
       };
-    if (directed) {
-      const { strength, rotationDeg, texture } = material!.anisotropy!;
+    if (
+      material?.anisotropy &&
+      material.anisotropy.strength > 0 &&
+      carries(["KHR_materials_anisotropy"], ["anisotropy"])
+    ) {
+      const { strength, rotationDeg, texture } = material.anisotropy;
       lobes.KHR_materials_anisotropy = {
-        anisotropyStrength: strength, anisotropyRotation: rotationDeg * Math.PI / 180,
-        anisotropyTexture: bindTexture(model, texture, "linear"),
+        anisotropyStrength: strength,
+        anisotropyRotation: (rotationDeg * Math.PI) / 180,
+        anisotropyTexture: bindTexture(
+          ["anisotropy", "texture"],
+          texture,
+          "linear",
+        ),
       };
     }
-    if (volume) {
-      const color: IAutoMovieMaterial.IVolumeAttenuation["color"] | undefined = material!.volumeAttenuation?.color;
-      if (color && Math.min(color.r, color.g, color.b) === 0)
-        return refuse(id, "A fully absorbing channel requires a recipient with the source's zero-path rule.");
+    if (
+      material?.transmission &&
+      material.thickness &&
+      carries(
+        ["KHR_materials_volume", "KHR_materials_transmission"],
+        ["thickness", "thicknessTexture", "volumeAttenuation"],
+      )
+    )
       lobes.KHR_materials_volume = {
-        thicknessFactor: material!.thickness!,
-        thicknessTexture: bindTexture(model, material!.thicknessTexture, "linear"),
-        attenuationDistance: material!.volumeAttenuation?.distance,
-        attenuationColor: color ? [color.r, color.g, color.b] : undefined,
+        thicknessFactor: material.thickness,
+        thicknessTexture: bindTexture(
+          ["thicknessTexture"],
+          material.thicknessTexture,
+          "linear",
+        ),
+        attenuationDistance: material.volumeAttenuation?.distance,
+        attenuationColor:
+          material.volumeAttenuation &&
+          absorb(material.volumeAttenuation.color),
       };
-    }
     const required: string[] = Object.keys(lobes);
-    for (const name of required) {
-      if (!extensions.includes(name))
-        refuse(id, `The recipient does not support ${name}.`);
-      else asset.required.add(name);
-    }
+    for (const name of required) asset.required.add(name);
     const { baseColor, metallic, roughness } = material ??
       AutoMovieGeometryRenderMaterial.defaultMaterial();
     const opacity: number = material?.opacity ?? 1;
@@ -143,31 +209,31 @@ export function prepareGltfMaterial(
       : "opaque";
     const emission: IAutoMovieMaterial["emissive"] = material?.emissive ?? null;
     const normal: IGltfTextureInfo | undefined = bindTexture(
-      model,
-      material?.normalTexture,
+      alone ? ["detailNormalTexture"] : ["normalTexture"],
+      relief,
       "linear",
     );
     const occlusion: IGltfTextureInfo | undefined = bindTexture(
-      model,
+      ["occlusionTexture"],
       material?.occlusionTexture,
       "linear",
     );
     const emissive: IGltfTextureInfo | undefined = bindTexture(
-      model,
+      ["emissiveTexture"],
       material?.emissiveTexture,
       "srgb",
     );
     const baseColorTexture: IGltfTextureInfo | undefined = bindTexture(
-      model,
+      ["baseColorTexture"],
       material?.baseColorTexture,
       "srgb",
     );
     const metallicRoughnessTexture: IGltfTextureInfo | undefined = bindTexture(
-      model,
+      ["metallicRoughnessTexture"],
       material?.metallicRoughnessTexture,
       "linear",
     );
-    if (errors.length !== before) return -1;
+    if (errors.length !== before) return null;
     const index: number = asset.materials.length;
     asset.materials.push({
       extensions: required.length > 0 ? lobes : undefined,
@@ -192,82 +258,186 @@ export function prepareGltfMaterial(
           : undefined,
       emissiveTexture: emissive,
       normalTexture: normal
-        ? { ...normal, scale: material?.normalScale }
+        ? {
+            ...normal,
+            scale: alone
+              ? material?.detailNormalScale
+              : material?.normalScale,
+          }
         : undefined,
       occlusionTexture: occlusion
         ? { ...occlusion, strength: material?.occlusionStrength }
         : undefined,
     });
-    return index;
-  }
+    return {
+      index,
+      coordinates,
+      outcomes,
+      frame: relief
+        ? { map: readMap(relief) }
+        : lobes.KHR_materials_anisotropy
+          ? { map: null }
+          : null,
+    };
 
-  function bindTexture(
-    model: IAutoMovieModel,
-    input: AutoMovieTextureBinding | null | undefined,
-    space: "linear" | "srgb",
-  ): IGltfTextureInfo | undefined {
-    if (input === undefined || input === null) return undefined;
-    const binding: IAutoMovieTextureReference = AutoMovieGeometryRenderTexture.normalizeBinding(
-      input,
-      space,
-    );
-    const { asset: id, transform, sampler } = binding;
-    if (binding.texCoord !== 0 || binding.colorSpace !== space) {
-      refuse(
-        id,
-        "The binding requires UV0 and the color space of its glTF slot.",
+    /** Whether the recipient reads the extensions. If not, reports each member in use. */
+    function carries(
+      names: readonly (keyof IGltfMaterialExtensions)[],
+      members: readonly (keyof IAutoMovieMaterial)[],
+    ): boolean {
+      const missing: string | undefined = names.find(
+        (name: string): boolean => !extensions.includes(name),
       );
-      return undefined;
+      if (missing === undefined) return true;
+      for (const member of members)
+        if (material![member] !== undefined && material![member] !== null)
+          outcomes.push({
+            source: [member],
+            feature: "material",
+            status: "unsupported",
+            destination: null,
+            evidence: [
+              {
+                type: "unknown",
+                metric: null,
+                reason: `The recipient does not support ${missing}.`,
+              },
+            ],
+          });
+      return false;
     }
-    if (
-      transform &&
-      (transform.rotationDeg !== 0 ||
-      !extensions.includes("KHR_texture_transform"))
-    ) {
-      refuse(
-        id,
-        "This mapping requires a supported axis-aligned KHR_texture_transform.",
+
+    /**
+     * Attenuation color without a channel of zero, for which the extension's law
+     * has no value at zero depth.
+     *
+     * @reference KHR_materials_volume, "Attenuation", https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_volume
+     */
+    function absorb(color: IAutoMovieMaterial["baseColor"]): number[] {
+      // The smallest normal binary32 number survives every reader.
+      const least: number = 2 ** -126;
+      if (Math.min(color.r, color.g, color.b) < least)
+        outcomes.push({
+          source: ["volumeAttenuation"],
+          feature: "material",
+          status: "approximated",
+          destination: {
+            file,
+            pointer: `/materials/${asset.materials.length}`,
+          },
+          evidence: [
+            {
+              type: "unknown",
+              metric: null,
+              reason:
+                "A channel that absorbs all light is written as 2^-126, so parts far thinner than the attenuation distance let some of it through.",
+            },
+          ],
+        });
+      return [color.r, color.g, color.b].map((channel: number): number =>
+        Math.max(channel, least),
       );
-      return undefined;
     }
-    if (transform) {
-      const x: number = Math.fround(transform.scale.x);
-      const y: number = Math.fround(transform.scale.y);
-      // Detect binary32 conversion overflow or collapse in UV scale/offset.
-      if (x === 0 || y === 0 || Math.abs(x) === Infinity || Math.abs(y) === Infinity
-        || Math.abs(Math.fround(transform.offset.x)) === Infinity
-        || Math.abs(Math.fround(transform.offset.y)) === Infinity) {
+
+    function bindTexture(
+      member: readonly string[],
+      input: AutoMovieTextureBinding | null | undefined,
+      space: "linear" | "srgb",
+    ): IGltfTextureInfo | undefined {
+      if (input === undefined || input === null) return undefined;
+      const binding: IAutoMovieTextureReference =
+        AutoMovieGeometryRenderTexture.normalizeBinding(input, space);
+      // @todo `IAutoMovieMesh` holds one coordinate set. Once the interface gives it
+      //   more, the number goes to `coordinates` with the map.
+      if (binding.texCoord !== 0 || binding.colorSpace !== space) {
         refuse(
-          id,
-          "The UV transform collapses or overflows at shader precision.",
+          binding.asset,
+          "The binding requires UV0 and the color space of its glTF slot.",
         );
         return undefined;
       }
+      const map: IGltfUvMap | null = readMap(binding);
+      const written: IGltfTextureTransform | null =
+        map && extensions.includes("KHR_texture_transform")
+          ? splitGltfUvMap(map)
+          : null;
+      const baked: boolean = map !== null && written === null;
+      const index: number | undefined = sample(model, binding, space);
+      if (index === undefined) return undefined;
+      if (written) asset.required.add("KHR_texture_transform");
+      outcomes.push({
+        source: member,
+        feature: "texture",
+        status: baked ? "baked" : "preserved",
+        destination: { file, pointer: `/textures/${index}` },
+        evidence: [
+          {
+            type: "unknown",
+            metric: null,
+            reason: baked
+              ? "The mapping is applied to a coordinate set of its own."
+              : "No recipient measurement at this stage.",
+          },
+        ],
+      });
+      const set: number = coordinate(baked ? map : null);
+      return {
+        index,
+        texCoord: set === 0 ? undefined : set,
+        extensions: written ? { KHR_texture_transform: written } : undefined,
+      };
     }
+
+    function coordinate(map: IGltfUvMap | null): number {
+      const key: string = JSON.stringify(map);
+      const found: number = coordinates.findIndex(
+        (entry: IGltfUvMap | null): boolean => JSON.stringify(entry) === key,
+      );
+      return found < 0 ? coordinates.push(map) - 1 : found;
+    }
+  }
+
+  function readMap(input: AutoMovieTextureBinding): IGltfUvMap | null {
+    return typeof input === "string" || !input.transform
+      ? null
+      : readGltfUvMap(input.transform);
+  }
+
+  /** The texture entry of a picture with its filter, or nothing for a refused picture. */
+  function sample(
+    model: IAutoMovieModel,
+    { asset: id, sampler }: IAutoMovieTextureReference,
+    space: "linear" | "srgb",
+  ): number | undefined {
     const source: number = bindImage(model, id);
     if (source === -1) return undefined;
-    const filter: NonNullable<IAutoMovieTextureReference["sampler"]>["minFilter"] | undefined = sampler?.minFilter;
     const state: IGltfSampler = {
-      wrapS: wrap(sampler?.wrapS),
-      wrapT: wrap(sampler?.wrapT),
-      magFilter: sampler?.magFilter === "nearest" ? 9728 : 9729,
-      minFilter: filter === "nearest"
-        ? 9728
-        : filter === "linear"
-          ? 9729
-          : filter === "nearestMipmapLinear"
-            ? 9986
-            : 9987,
+      wrapS: GLTF_WRAPS[sampler?.wrapS ?? "clamp"],
+      wrapT: GLTF_WRAPS[sampler?.wrapT ?? "clamp"],
+      magFilter: GLTF_FILTERS.mag[sampler?.magFilter ?? "linear"],
+      minFilter: GLTF_FILTERS.min[sampler?.minFilter ?? "linearMipmapLinear"],
     };
-    // Three r187 caches textures by source and sampler, then assigns sRGB
-    // on the shared texture. Split identical filters across decode spaces.
-    const key: string = `${state.wrapS}:${state.wrapT}:${state.magFilter}:${state.minFilter}:${space}`;
-    let sampling: number | undefined = samplers.get(key);
-    if (sampling === undefined) {
-      sampling = asset.samplers.length;
-      samplers.set(key, sampling);
-      asset.samplers.push(state);
+    const key: string = `${state.wrapS}:${state.wrapT}:${state.magFilter}:${state.minFilter}`;
+    let equal: number[] | undefined = samplers.get(key);
+    if (equal === undefined) {
+      equal = [];
+      samplers.set(key, equal);
     }
+    // Three.js r187 keeps one texture for a picture with its sampler, and a texture
+    // has one color space. Only a picture that is read in both spaces with one filter
+    // gets a second sampler.
+    // @todo `IAutoMovieExportOptions.ITarget` needs a limit that states this fault of a
+    //   recipient. Then a file without the statement keeps one sampler here too.
+    const content: string = contents.get(source)!;
+    let sampling: number | undefined = equal.find(
+      (index: number): boolean =>
+        (spaces.get(`${content}/${index}`) ?? space) === space,
+    );
+    if (sampling === undefined) {
+      sampling = asset.samplers.push(state) - 1;
+      equal.push(sampling);
+    }
+    spaces.set(`${content}/${sampling}`, space);
     const pair: string = `${source}/${sampling}`;
     let index: number | undefined = textures.get(pair);
     if (index === undefined) {
@@ -276,23 +446,7 @@ export function prepareGltfMaterial(
       asset.textures.push({ source, sampler: sampling });
       if (source < 0) deferred.get(source)!.push(index);
     }
-    if (!transform) return { index };
-    asset.required.add("KHR_texture_transform");
-    return {
-      index,
-      extensions: {
-        KHR_texture_transform: {
-          offset: [transform.offset.x, transform.offset.y],
-          scale: [transform.scale.x, transform.scale.y],
-        },
-      },
-    };
-  }
-
-  function wrap(
-    mode: IAutoMovieTextureReference.ISampler["wrapS"] | undefined,
-  ): IGltfSampler["wrapS"] {
-    return mode === "repeat" ? 10497 : mode === "mirror" ? 33648 : 33071;
+    return index;
   }
 
   function bindImage(model: IAutoMovieModel, id: string): number {
@@ -314,6 +468,7 @@ export function prepareGltfMaterial(
       const bindings: number[] = [];
       deferred.set(handle, bindings);
       byId.set(id, handle);
+      contents.set(handle, record!.digest);
       pending.set(id, (bytes: Uint8Array<ArrayBuffer>): void => {
         const index: number = storeImage(id, mimeType, bytes, record!.digest);
         for (const binding of bindings) asset.textures[binding]!.source = index;
@@ -368,10 +523,11 @@ export function prepareGltfMaterial(
     candidates.push(index);
     images.set(digest, candidates);
     byId.set(id, index);
+    contents.set(index, digest);
     return index;
   }
 
-  function refuse(id: string | null, reason: string): number {
+  function refuse(id: string | null, reason: string): -1 {
     errors.push(
       exportError(
         "binding",
