@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The forearm guard is a single rigid tube with its wear socket, attached to one forearm and leaving out the elbow and the straps.
+A front and a back half enclose one forearm, and the back one swings from the arm's outer side. No strap closes them (`declareLimbGuard.ts`), which waits for a joint that a strap holds. The recorded arm defense's elbow is left out.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Side, plate and wearer come from the author. The producer adds the kind and leaves sizes to the armour family's record or declared fit.
+Side, plate, wearer and swing come from the author, and sizes from the record or the declared fit.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-An armour fit test shows that a right vambrace asks for forearm measures alone and attaches to the right lower arm. The costume case reads the recorded height, and an absent plate thickness is refused.
+An armour fit test shows that a right vambrace asks for forearm measures alone and attaches to the right lower arm, and an absent plate thickness is refused. A named case opens a left one to the end of its travel. That case has not run in CI.
 
-- satisfied: true
+- satisfied: false

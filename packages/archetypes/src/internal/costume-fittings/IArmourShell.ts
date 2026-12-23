@@ -2,6 +2,7 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
@@ -10,11 +11,16 @@ import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArc
 export interface IArmourShell {
   parts: readonly IArmourShell.Part[];
   connections: readonly IArmourShell.Connection[];
+  joints?: readonly IArmourShell.Joint[];
 }
 
 export namespace IArmourShell {
   export type Dimension = AutoMovieArchetypeArmour.Dimension;
   export type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
   export type Connection = IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>;
+  export type Joint = IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelJoint<AutoMovieArchetypeArmour.Affordance>,
+    Dimension
+  >;
   export type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 }

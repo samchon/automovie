@@ -7,10 +7,9 @@ import type {
 
 import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_BANDS } from "./ARMOUR_BANDS";
+import { ARMOUR_BUILD } from "./ARMOUR_BUILD";
 import { ARMOUR_MODELS } from "./ARMOUR_MODELS";
-import { ARMOUR_TORSO_COVER } from "./ARMOUR_TORSO_COVER";
 import { ARMOUR_UNITS } from "./ARMOUR_UNITS";
-import { HELMET_RIM } from "./HELMET_RIM";
 import type { IArmourShell } from "./IArmourShell";
 import { boneArmourArchetype } from "./boneArmourArchetype";
 import { declareBrimmedHelmet } from "./declareBrimmedHelmet";
@@ -19,6 +18,8 @@ import { declareHelmet } from "./declareHelmet";
 import { declareLimbGuard } from "./declareLimbGuard";
 import { declareTorsoArmour } from "./declareTorsoArmour";
 
+type Affordance = AutoMovieArchetypeArmour.Affordance;
+type Build = AutoMovieArchetypeArmour.IBuild;
 type Dimension = AutoMovieArchetypeArmour.Dimension;
 type Kind = AutoMovieArchetypeArmour.Kind;
 type Measure = Extract<Dimension, keyof IAutoMovieBodyMeasure>;
@@ -46,8 +47,9 @@ export function createWornArmour(
   kind: Kind,
   params: Params,
   seed?: number,
-): IAutoMovieModelDeclaration<"wear", Dimension> {
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { location, wearer, measure, model, id, frame, side, glance } = params;
+  const build: Build = { ...ARMOUR_BUILD, ...params.build };
   const fitted = wearer !== undefined || measure !== undefined;
   const names = fitted ? MEASURES[kind] : [];
   const helmet = kind === "openHelmet" || kind === "closedHelmet" || kind === "brimmedHelmet";
@@ -79,7 +81,7 @@ export function createWornArmour(
         width: params.width, height: params.height, depth: params.depth,
         mass: params.mass, thickness: params.thickness, pad: params.pad,
         ...(measure === undefined ? {} : Object.fromEntries(names.map((key) => [key, measure[key]]))),
-        ...(domed(kind) ? { rimAngle: HELMET_RIM } : {}),
+        ...(domed(kind) ? { rimAngle: build.rim } : {}),
       },
       ...(wearer === undefined ? {} : {
         wearer: Object.fromEntries(names.map((key) => [key, key])),
@@ -91,7 +93,7 @@ export function createWornArmour(
         ...(helmet && fitted ? { pad: LENGTH } : {}),
         ...(measure === undefined ? {} : Object.fromEntries(names.map((key) => [key, LENGTH]))),
       },
-      laws: dimensions(kind, fitted),
+      laws: dimensions(kind, fitted, build),
     },
     ...(wearer === undefined ? {} : {
       attachment: {
@@ -109,7 +111,7 @@ export function createWornArmour(
         },
       },
     }),
-    ...shell(kind, fitted),
+    ...shell(kind, fitted, build, side === "right"),
     sites: [{ id: "wear", kind: "socket", at: { part: null } }],
     physics: {
       mass: { dimension: "mass" }, material: "steel", rests: "steel",
@@ -123,7 +125,7 @@ function domed(kind: Kind): boolean {
   return kind === "openHelmet" || kind === "closedHelmet";
 }
 
-function dimensions(kind: Kind, fitted: boolean): Draw["laws"] {
+function dimensions(kind: Kind, fitted: boolean, build: Build): Draw["laws"] {
   const wall = { dimension: "thickness" } as const;
   const twice = { operator: "*", left: 2, right: wall } as const;
   const torso = {
@@ -131,7 +133,7 @@ function dimensions(kind: Kind, fitted: boolean): Draw["laws"] {
     depth: { operator: "+", left: { dimension: "chestDepth" }, right: twice },
   } as const;
   if (kind === "mail") {
-    const { neck, shoulder, arm, spread } = ARMOUR_TORSO_COVER;
+    const { neck, shoulder, arm, spread } = build.torso;
     return {
       ...(fitted ? torso : {}),
       sheetWidth: {
@@ -158,7 +160,7 @@ function dimensions(kind: Kind, fitted: boolean): Draw["laws"] {
   }
   if (!fitted)
     return domed(kind)
-      ? { crownRadius: { type: "dome-radius", height: "height", from: HELMET_RIM - 90, to: 90 } }
+      ? { crownRadius: { type: "dome-radius", height: "height", from: build.rim - 90, to: 90 } }
       : {};
   if (kind === "cuirass")
     return {
@@ -198,20 +200,25 @@ function dimensions(kind: Kind, fitted: boolean): Draw["laws"] {
   };
 }
 
-function shell(kind: Kind, fitted: boolean): IArmourShell {
+function shell(
+  kind: Kind,
+  fitted: boolean,
+  build: Build,
+  right: boolean,
+): IArmourShell {
   switch (kind) {
     case "openHelmet":
     case "closedHelmet":
-      return declareHelmet(fitted, kind === "closedHelmet");
+      return declareHelmet(fitted, kind === "closedHelmet", build);
     case "brimmedHelmet":
-      return declareBrimmedHelmet(fitted);
+      return declareBrimmedHelmet(fitted, build.crown);
     case "cuirass":
     case "mail":
-      return declareTorsoArmour(kind === "mail", fitted);
+      return declareTorsoArmour(kind === "mail", fitted, build);
     case "gauntlet":
-      return declareGauntlet(fitted);
+      return declareGauntlet(fitted, right, build.hand);
     case "vambrace":
     case "greave":
-      return declareLimbGuard(fitted);
+      return declareLimbGuard(fitted, right, build.opening.limb);
   }
 }

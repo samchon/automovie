@@ -1,21 +1,36 @@
-import { ARMOUR_PALM_SHARE } from "./ARMOUR_PALM_SHARE";
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import type { IArmourShell } from "./IArmourShell";
 import { armourSleeve } from "./armourSleeve";
 
-/** The cuff, back, mitten and thumb share a single wall gauge. */
-export function declareGauntlet(fitted: boolean): IArmourShell {
+/**
+ * The cuff, back, mitten and thumb share a single wall gauge. The mitten and the
+ * thumb bend toward the palm, `-X` on a left hand and `+X` on a right one.
+ *
+ * @todo No joint of a worn model follows its wearer's bone. Once one does,
+ *   `fingers` and `thumb` follow the bones of `GAUNTLET_FINGER_BONES`.
+ */
+export function declareGauntlet(
+  fitted: boolean,
+  right: boolean,
+  hand: AutoMovieArchetypeArmour.IHand,
+): IArmourShell {
   const height = { dimension: "height" } as const;
   const width = { dimension: "width" } as const;
   const depth = { dimension: "depth" } as const;
   const thickness = { dimension: "thickness" } as const;
   const share = (of: IArmourShell.Length, factor: number): IArmourShell.Length =>
     ({ operator: "*", left: factor, right: of });
-  const cuff = share(height, 1 / 3);
-  const fingers = share(height, 1 - ARMOUR_PALM_SHARE);
-  const palm = share(depth, 3 / 4);
-  const thumb = share(depth, 1 / 4);
-  const back = share(height, ARMOUR_PALM_SHARE - 1 / 3);
+  const cuff = share(height, hand.cuff);
+  const fingers = share(height, 1 - hand.palm);
+  const palm = share(depth, hand.depth);
+  const thumb = share(depth, 1 - hand.depth);
+  const back = share(height, hand.palm - hand.cuff);
+  const palmSide = right ? "max" : "min";
+  const facing = {
+    out: { x: 0, y: 0, z: right ? 1 : -1 },
+    along: { x: 1, y: 0, z: 0 },
+  };
   const short = (length: IArmourShell.Length): IArmourShell.Length =>
     ({ operator: "-", left: length, right: thickness });
   const halfWidth = share(width, 0.5);
@@ -39,7 +54,7 @@ export function declareGauntlet(fitted: boolean): IArmourShell {
         ...ARMOUR_PLATE,
         shape: { type: "box", width, height: thickness, depth: palm },
       },
-      box("thumb", halfWidth, short(cuff), thumb, thickness),
+      box("thumb", halfWidth, short(share(height, hand.thumb)), thumb, thickness),
       {
         id: "thumb-tip",
         ...ARMOUR_PLATE,
@@ -79,6 +94,23 @@ export function declareGauntlet(fitted: boolean): IArmourShell {
       {
         parent: { part: "thumb", align: { y: "min" } },
         child: { part: "thumb-tip", align: { y: "max" } },
+      },
+    ],
+    joints: [
+      {
+        id: "fingers",
+        kind: "hinge",
+        at: { part: "hand", align: { x: palmSide, y: "min" }, facing },
+        travel: hand.fingerBend,
+        carries: ["fingers", "fingertips"],
+      },
+      {
+        id: "thumb",
+        kind: "hinge",
+        at: { part: "thumb", align: { x: palmSide, y: "max" }, facing },
+        travel: hand.thumbBend,
+        carries: ["thumb", "thumb-tip"],
+        rides: null,
       },
     ],
   };

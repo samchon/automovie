@@ -21,6 +21,8 @@ import { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovi
 import { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
 import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
 import { refusalCases } from "./internal/refusalCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
@@ -565,6 +567,121 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-9,
       },
+    ],
+  },
+  "personal-armour-close-helmet": {
+    create: () =>
+      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 566, column: 19 }, kind: "closedHelmet", model: "met26508", thickness: 0.0015 }, 1),
+    promises: [
+      spans("x", "width"),
+      spans("y", "height"),
+      spans("z", "depth"),
+    ],
+  },
+  "personal-armour-close-helmet-raised": {
+    create: () =>
+      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 573, column: 19 }, kind: "closedHelmet", model: "met26508", thickness: 0.0015 }, 1),
+    state: travelEndState("visor"),
+    promises: [
+      travelPromise("visor"),
+    ],
+  },
+  "personal-armour-sallet-visor": {
+    create: () =>
+      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 580, column: 19 }, kind: "openHelmet", model: "met25388", thickness: 0.0015 }, 1),
+    promises: [
+      spans("x", "width"),
+      spans("y", "height"),
+      spans("z", "depth"),
+      partReaches("visor", "y", "min", -0.133479, 1e-6),
+    ],
+  },
+  "personal-armour-armet-own-rim": {
+    create: () =>
+      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 588, column: 19 }, kind: "closedHelmet", model: "met23232", thickness: 0.0015, build: { rim: 50, brow: -20 } }, 1),
+    promises: [
+      spans("x", "width"),
+      spans("y", "height"),
+      spans("z", "depth"),
+    ],
+  },
+  "personal-armour-cabasset-own-crown": {
+    create: () =>
+      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 595, column: 19 }, kind: "brimmedHelmet", model: "met26512", thickness: 0.0015, build: { crown: 0.4 } }, 1),
+    promises: [
+      spans("x", "width"),
+      spans("y", "height"),
+      spans("z", "depth"),
+      partReaches("bowl", "x", "max", 0.09524),
+    ],
+  },
+  "personal-armour-cuirass-open": {
+    create: () =>
+      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 603, column: 19 }, 
+        kind: "cuirass", model: "met23084", thickness: 0.002,
+        build: {
+          torso: { neck: 0.4, shoulder: 0.2, arm: 0.4, spread: 1 / 3 },
+          opening: { cuirass: 90, limb: 120 },
+        },
+      }, 1),
+    state: travelEndState("open"),
+    promises: [
+      travelPromise("open"),
+      partReaches("front", "z", "max", 0.4705),
+      partReaches("front", "y", "max", 0.1125),
+      partReaches("left", "y", "max", 0.0375),
+    ],
+  },
+  "personal-armour-gauntlet-closed": {
+    create: () =>
+      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 619, column: 19 }, 
+        kind: "gauntlet", model: "met23255", thickness: 0.0015, side: "right",
+        build: {
+          hand: {
+            cuff: 0.4, palm: 0.6, depth: 0.7, thumb: 0.3, fingerBend: 90, thumbBend: 50,
+          },
+        },
+      }, 1),
+    state: travelEndState({ fingers: "travel", thumb: "travel" }),
+    promises: [
+      travelPromise("fingers"),
+      travelPromise("thumb"),
+      partReaches("cuff", "y", "min", 0.0294),
+      ...placedAt("fingers", { x: 0.073, y: -0.0294 }),
+      partReaches("fingers", "y", "min", -0.1754),
+      partReaches("fingertips", "x", "max", 0.1906),
+    ],
+  },
+  "personal-armour-gauntlet-left": {
+    create: () =>
+      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 639, column: 19 }, kind: "gauntlet", model: "met23256", thickness: 0.0015 }, 1),
+    promises: [
+      spans("y", "height"),
+      ...placedAt("fingers", { x: -0.0635 }),
+      ...placedAt("thumb", { x: -0.03175 }),
+    ],
+  },
+  "personal-armour-greave-open": {
+    create: () =>
+      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 646, column: 19 }, 
+        kind: "greave", model: "met22970", thickness: 0.0015, side: "right",
+        build: { opening: { cuirass: 100, limb: 90 } },
+      }, 1),
+    state: travelEndState("open"),
+    promises: [
+      travelPromise("open"),
+      partReaches("guard-back", "z", "min", -0.127),
+      partReaches("guard-back", "x", "min", -0.1205),
+      partReaches("guard", "z", "max", 0.057),
+    ],
+  },
+  "personal-armour-vambrace-open": {
+    create: () =>
+      AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 659, column: 19 }, kind: "vambrace", model: "met24896", thickness: 0.0015 }, 1),
+    state: travelEndState("open"),
+    promises: [
+      travelPromise("open"),
+      ...placedAt("open", { x: 0.057, z: 0 }),
     ],
   },
   "personal-costume-cuirass": {

@@ -43,13 +43,16 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
    * The affordance id `wear`: the centre of the hand the gauntlet covers, an
    * unrotated socket at the model's origin with `+Y` along the hand, where the
    * piece rides the chosen hand's bone.
+   *
+   * `fingers` and `thumb` bend the mitten and the thumb toward the palm. A
+   * gauntlet has none of the family's other ids.
    */
-  export type Affordance = "wear";
+  export type Affordance = AutoMovieArchetypeArmour.Affordance;
 
   /** The model identity, dimensions and this form's catalogue choices. */
   export type IParams = Pick<
     AutoMovieArchetypeArmour.IParams,
-    "id" | "location" | "measure" | "frame" | "thickness" | "pad" | "depth" | "glance"
+    "id" | "location" | "measure" | "frame" | "thickness" | "pad" | "depth" | "glance" | "build"
   > &
     AutoMovieArchetypeArmour.ILimbWear & {
       /** A model from this form's catalogue. */

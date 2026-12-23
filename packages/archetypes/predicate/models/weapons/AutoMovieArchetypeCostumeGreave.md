@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-One closed shell for the shin is handed over, rigid and without hinge, buckle or knee piece.
+A front and a back half enclose the shin, and the back one swings from the leg's outer side. No strap closes them (`declareLimbGuard.ts`), which waits for a joint that a strap holds.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A greave's radius round a given wearer is the limb's measure plus the author's plate, written as a declared sum in the armour family. This producer only names the kind.
+Round a given wearer the radius is the limb's measure plus the author's plate, a declared sum. The swing is an input.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The fit test checks a greave round its limb and along the length it covers, through the armour family. A named costume case measures the unfitted one, and one without plate thickness is refused.
+The fit test checks a greave round its limb and along the length it covers, and one without plate thickness is refused. A named case opens a right greave by an author's own swing and reads where its back half ends. That case has not run in CI.
 
-- satisfied: true
+- satisfied: false

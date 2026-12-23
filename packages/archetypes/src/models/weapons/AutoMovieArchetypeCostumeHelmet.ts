@@ -36,8 +36,11 @@ export namespace AutoMovieArchetypeCostumeHelmet {
    * The affordance id `wear`: the centre of the head the helmet covers, an
    * unrotated socket at the model's origin with `+Y` up, where the piece rides
    * the wearer's head bone.
+   *
+   * `visor` raises the visor of a model that has one, `met25388` or `met26508`.
+   * No helmet has the family's other ids.
    */
-  export type Affordance = "wear";
+  export type Affordance = AutoMovieArchetypeArmour.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
   export const KINDS = COSTUME_HELMET_KINDS;
@@ -48,7 +51,7 @@ export namespace AutoMovieArchetypeCostumeHelmet {
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
     AutoMovieArchetypeArmour.IParams,
-    "id" | "location" | "measure" | "wearer" | "frame" | "side" | "thickness" | "pad" | "depth" | "glance"
+    "id" | "location" | "measure" | "wearer" | "frame" | "side" | "thickness" | "pad" | "depth" | "glance" | "build"
   > {
     /** The profile with the required outline. */
     kind: Kind;

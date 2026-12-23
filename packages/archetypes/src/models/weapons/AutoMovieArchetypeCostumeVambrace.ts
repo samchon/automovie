@@ -40,13 +40,16 @@ export namespace AutoMovieArchetypeCostumeVambrace {
    * The affordance id `wear`: the centre of the forearm the vambrace covers, an
    * unrotated socket at the model's origin with `+Y` up the forearm, where the
    * piece rides the forearm's bone.
+   *
+   * `open` swings the back half from the arm's outer side. A vambrace has none of
+   * the family's other ids.
    */
-  export type Affordance = "wear";
+  export type Affordance = AutoMovieArchetypeArmour.Affordance;
 
   /** The model identity, dimensions and this form's catalogue choices. */
   export type IParams = Pick<
     AutoMovieArchetypeArmour.IParams,
-    "id" | "location" | "measure" | "frame" | "thickness" | "pad" | "depth" | "glance"
+    "id" | "location" | "measure" | "frame" | "thickness" | "pad" | "depth" | "glance" | "build"
   > &
     AutoMovieArchetypeArmour.ILimbWear & {
       /** A model from this form's catalogue. */

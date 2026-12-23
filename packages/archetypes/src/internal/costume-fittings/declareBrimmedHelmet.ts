@@ -1,15 +1,23 @@
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import type { IArmourShell } from "./IArmourShell";
+import { armourPadding } from "./armourPadding";
 
-/** The fitted crown clears the padded head and keeps the record's brim depth. */
-export function declareBrimmedHelmet(fitted: boolean): IArmourShell {
+/**
+ * The fitted crown clears the padded head and keeps the record's brim depth.
+ *
+ * @param crown An unfitted crown's radius of the brim's breadth.
+ */
+export function declareBrimmedHelmet(
+  fitted: boolean,
+  crown: number,
+): IArmourShell {
   const thickness = { dimension: "thickness" } as const;
   const height = { dimension: "height" } as const;
   const width = { dimension: "width" } as const;
   const depth = { dimension: "depth" } as const;
   const ball = { dimension: "shellRadius" } as const;
   const bowl = (size: IArmourShell.Length): IArmourShell.Length =>
-    ({ operator: "*", left: 3 / 8, right: size });
+    ({ operator: "*", left: crown, right: size });
   const under = (radius: IArmourShell.Length): IArmourShell.Length =>
     ({ operator: "-", left: radius, right: thickness });
   const radii = fitted
@@ -32,6 +40,7 @@ export function declareBrimmedHelmet(fitted: boolean): IArmourShell {
           touch: fitted ? "face" : "vertex",
         },
       },
+      ...(fitted ? [armourPadding()] : []),
       {
         id: "brim",
         ...ARMOUR_PLATE,
@@ -78,6 +87,9 @@ export function declareBrimmedHelmet(fitted: boolean): IArmourShell {
               child: { part: "bowl", align: { y: "max" } },
             } as const,
           ]),
+      ...(fitted
+        ? [{ parent: { part: "bowl" }, child: { part: "padding" } }]
+        : []),
       {
         parent: { part: "bowl", align: { y: "min" } },
         child: { part: "brim", align: { y: "max" } },
