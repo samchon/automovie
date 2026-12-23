@@ -136,6 +136,7 @@ describe("the examples of a new production", (): void => {
       if (entry.type !== "play" || entry.shot.type !== "shot") return [];
       const { scene } = entry.shot;
       if (scene.type !== "scene") return [];
+      assert.ok("performance" in scene, `${scene.id} plays a performance`);
       const { performance } = scene;
       return performance?.type === "performance" ? [performance] : [];
     });
