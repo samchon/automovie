@@ -286,6 +286,10 @@ export function assertContourLoftBoundaryCore(): {
       AutoMovieGeometryCurve.tessellateContourLoft64({
         sections: prismSections,
         events: [],
+        intervals: [
+          { beforeMm: 0, afterMm: 3, groups: [{ before: [0], after: [0], supported: true, reason: null }] },
+          { beforeMm: 3, afterMm: 6, groups: [{ before: [0], after: [0], supported: true, reason: null }] },
+        ],
         chordToleranceMm: 0.25,
       });
     const triangles: O.Triangle[] = [];

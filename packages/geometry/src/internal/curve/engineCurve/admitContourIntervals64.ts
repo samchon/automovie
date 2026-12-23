@@ -13,8 +13,7 @@ export function admitContourIntervals64(
   props: IAutoMoviePlanContourSlabs64Props,
   sourceOrdinalBySlab?: Map<number, number>,
   slabs?: readonly (number | undefined)[],
-): Map<number, IAutoMovieContourLoft64.IInterval> | undefined {
-  if (props.intervals === undefined) return undefined;
+): Map<number, IAutoMovieContourLoft64.IInterval> {
   if (slabs === undefined) {
     const admitted: ReturnType<typeof admitContourBrackets64> = admitContourBrackets64(
       props.slices,

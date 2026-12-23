@@ -135,7 +135,7 @@ export function* emit(
     let chunk: IAutoMovieBicubicAtlasTessellation64.IChunk = fresh();
     function qualify(): void {
       chunk.diagnostics.push(
-        "Canonical position identity is separate from analytic normal fans; legacy edges share their first retained owner. Outward orientation, G1, immersion, embedding and original-source fidelity are unverified.",
+        "Canonical position identity is separate from analytic normal fans; edges known by their control ids share their first retained owner. Outward orientation, G1, immersion, embedding and original-source fidelity are unverified.",
       );
       if (chunk.counts.unresolvedVertexNormals)
         chunk.diagnostics.push(

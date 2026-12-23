@@ -27,6 +27,7 @@ describe("prepareContourDocument64", () => {
         terminal: [1, 2, 3],
       },
     ],
+    intervals: [],
   };
 
   test("drops an empty section at an admitted event and maps the event", () => {

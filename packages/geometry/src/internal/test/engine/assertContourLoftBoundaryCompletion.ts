@@ -52,6 +52,10 @@ export function assertContourLoftBoundaryCompletion(
     AutoMovieGeometryCurve.tessellateContourLoft64({
       sections: coneSections,
       events: extrema,
+      intervals: [
+        { beforeMm: 0, afterMm: 2, groups: [{ before: [], after: [0], supported: true, reason: null }] },
+        { beforeMm: 2, afterMm: 4, groups: [{ before: [0], after: [], supported: true, reason: null }] },
+      ],
       chordToleranceMm: 0.25,
     });
 
@@ -73,6 +77,10 @@ export function assertContourLoftBoundaryCompletion(
     AutoMovieGeometryCurve.tessellateContourLoft64({
       sections: coneSections,
       events: [],
+      intervals: [
+        { beforeMm: 0, afterMm: 2, groups: [{ before: [], after: [0], supported: false, reason: "open end" }] },
+        { beforeMm: 2, afterMm: 4, groups: [{ before: [0], after: [], supported: false, reason: "open end" }] },
+      ],
       chordToleranceMm: 0.25,
     });
 

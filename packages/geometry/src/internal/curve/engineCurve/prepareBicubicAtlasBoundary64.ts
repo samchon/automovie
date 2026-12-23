@@ -189,7 +189,7 @@ export function prepareBicubicAtlasBoundary64(
           start: use.reverse ? owner.end : owner.start,
           end: use.reverse ? owner.start : owner.end,
           normalFan: tuple,
-          legacy: tuple,
+          controls: tuple,
         },
       );
       if (distinct) {

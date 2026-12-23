@@ -89,8 +89,8 @@ export interface IAutoMovieLoftChain {
   /**
    * Original prepared scalar data with independent compatibility bindings. When
    * present it owns native point and derivative reads on its valid intervals;
-   * the reader rejects stale bindings. Omission leaves the legacy basis
-   * available.
+   * the reader rejects stale bindings. Omitted, the chain's own layers are its
+   * whole data.
    */
   nativeSource?: IAutoMovieLoftSectionSource.ISource;
 

@@ -9,7 +9,7 @@ type Interval = IAutoMovieContourLoft64.IInterval;
 // The function reads only slice heights, ring counts, intervals and event
 // brackets; three slices at 0, 10 and 20 mm carry 1, 2 and 1 loops.
 function props(
-  intervals: Interval[] | undefined,
+  intervals: Interval[],
   declaredEvents: { beforeMm: number; afterMm: number }[] = [],
 ): IAutoMoviePlanContourSlabs64Props {
   return {
@@ -22,9 +22,6 @@ function props(
 const MISSING = "Explicit contour interval is missing; no continuation is inferred";
 
 describe("admitContourIntervals64", () => {
-  test("returns nothing without explicit intervals", () => {
-    assert.equal(admitContourIntervals64(props(undefined)), undefined);
-  });
   test("keeps a declared group and marks an undeclared pair unprocessed", () => {
     const result = admitContourIntervals64(
       props([{ beforeMm: 0, afterMm: 10, groups: [{ before: [0], after: [0, 1], supported: true, reason: null }] }]),

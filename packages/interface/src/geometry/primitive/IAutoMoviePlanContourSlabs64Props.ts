@@ -25,17 +25,16 @@ export interface IAutoMoviePlanContourSlabs64Props {
   events: IAutoMoviePreparedContourEvent64[];
 
   /**
-   * Authored events retained after admission, aligned with events; explicit
-   * mode requires each bracket to address adjacent retained cuts.
+   * Authored events retained after admission, aligned with events. Each bracket
+   * addresses adjacent retained cuts.
    */
   declaredEvents: readonly IAutoMovieContourLoft64.IEvent[];
 
   /**
-   * Explicit adjacency when present, including an empty list. Missing/duplicate
-   * intervals then become unsupported work rather than inferred matches;
-   * undefined enables geometric same-winding correspondence.
+   * Adjacency of the retained cuts. A missing or repeated interval becomes
+   * unsupported work, never an inferred match.
    */
-  intervals?: readonly IAutoMovieContourLoft64.IInterval[];
+  intervals: readonly IAutoMovieContourLoft64.IInterval[];
 }
 
 /** Address types for saved contour slab planning. */

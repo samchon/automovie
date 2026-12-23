@@ -7,9 +7,8 @@ import type { AutoMovieVector3Tuple } from "../primitive/AutoMovieVector3Tuple";
  * chart. Coordinates and terminals are millimetres; the generated mesh uses
  * metres. Events name section-loop relationships, never source mesh addresses.
  * Sections must have increasing coordinates and use one consistent
- * cutting-plane orientation. Optional explicit intervals own ordinary
- * continuation; absent them, legacy intervals use nearest geometric
- * continuation. Declared events own every topology change. This representation
+ * cutting-plane orientation. Intervals own ordinary continuation and declared
+ * events own every topology change; nothing is matched by distance. This representation
  * neither identifies anatomical equations nor certifies a surface without
  * folds.
  */
@@ -24,11 +23,10 @@ export interface IAutoMovieContourLoft64 {
   events: readonly IAutoMovieContourLoft64.IEvent[];
 
   /**
-   * Optional complete adjacency partition. When supplied, every adjacent
-   * saved-section pair and every loop must occur exactly once; no nearest
-   * continuation fills missing relationships.
+   * Complete adjacency partition. Every adjacent saved-section pair and every
+   * loop occurs exactly once; a missing relationship stays an unsupported gap.
    */
-  intervals?: readonly IAutoMovieContourLoft64.IInterval[];
+  intervals: readonly IAutoMovieContourLoft64.IInterval[];
 
   /**
    * Explicitly measure strip-search elapsed time; omitted or false leaves

@@ -15,8 +15,8 @@ export interface IAutoMovieResolvedPhysicalVertices {
    * reads `x,y,z` with each axis rounded to integer nanometres while that index
    * is a safe integer. Larger magnitudes use `=<metre coordinate>` for that
    * axis: adjacent binary64 values there exceed a nanometre and cannot share a
-   * cell. The whole key is prefixed `legacy:` when the mesh declares explicit
-   * source points for other vertices.
+   * cell. The whole key is prefixed `position:` when the mesh declares
+   * explicit source points for other vertices.
    */
   labels: string[];
 

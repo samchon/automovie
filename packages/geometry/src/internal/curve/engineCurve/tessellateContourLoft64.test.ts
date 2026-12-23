@@ -121,7 +121,7 @@ describe("tessellateContourLoft64", () => {
     const invalid: IAutoMovieContourLoft64.IInterval = { beforeMm: 0, afterMm: 6, groups: [] };
     const result = realizeContourLoft64({
       ...prism,
-      intervals: [invalid, ...prism.intervals!],
+      intervals: [invalid, ...prism.intervals],
     });
 
     assert.ok(!result.success && result.value !== null);

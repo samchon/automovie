@@ -26,6 +26,7 @@ import type {
   IAutoMovieLocalHermiteStream64,
   IAutoMovieMeasureContourFace64,
   IAutoMovieMeasureCurveLength64,
+  IAutoMovieNearestContourIntervals64,
   IAutoMovieObservation,
   IAutoMoviePlanContourSlabs64Props,
   IAutoMoviePlanContourSlabs64Slab,
@@ -70,7 +71,7 @@ export namespace AutoMovieGeometryCurve {
    */
   export function admitContourIntervals64(
     props: IAutoMoviePlanContourSlabs64Props,
-  ): Map<number, IAutoMovieContourLoft64.IInterval> | undefined {
+  ): Map<number, IAutoMovieContourLoft64.IInterval> {
     return implementation.admitContourIntervals64(props);
   }
 
@@ -397,9 +398,19 @@ export namespace AutoMovieGeometryCurve {
   }
 
   /**
-   * Plan contour slabs from explicit incidence or the existing nearest legacy
-   * policy. Explicit mode uses exact event brackets and local loop ordinals.
-   * Missing or conflicting local partitions remain diagnosed gaps; independent
+   * Guess the continuation of section loops from their distance, as the
+   * intervals a contour loft takes. The caller owns the guess and may correct
+   * it before the loft reads it.
+   */
+  export function nearestContourIntervals64(
+    input: IAutoMovieNearestContourIntervals64,
+  ): IAutoMovieContourLoft64.IInterval[] {
+    return implementation.nearestContourIntervals64(input);
+  }
+
+  /**
+   * Plan contour slabs from the declared incidence, using exact event brackets
+   * and local loop ordinals. Missing or conflicting local partitions remain diagnosed gaps; independent
    * valid groups survive without rematching them. It supports ordinary
    * one-to-one strips and isolated regular simple events; sector order,
    * handles, critical clusters and injectivity are not inferred.
@@ -455,8 +466,8 @@ export namespace AutoMovieGeometryCurve {
   /**
    * Prepare declared canonical curves, coefficient identities and complete edge
    * uses. Matching four-ID tuples transport one explicit oriented interval to
-   * unbound incident sides. Their legacy render-normal owner remains separate
-   * from explicit normal fans. Every constructed coefficient is shared by its
+   * unbound incident sides. Their render-normal owner remains separate from
+   * explicit normal fans. Every constructed coefficient is shared by its
    * declared ID before tessellation; independently evaluated conflicting
    * assignments omit only incident patches. Exact positions validate existing
    * relations and never create identities. Equal restricted nets with different
@@ -754,7 +765,7 @@ export namespace AutoMovieGeometryCurve {
    * existing leaf once with its actual error estimate and
    * approximationQualified=false. A split parent is never retained with its
    * children. All retained leaves enter the same edge-request union, so coarse
-   * budget retention does not bypass boundary conformity. Legacy four-ID edges
+   * budget retention does not bypass boundary conformity. Four-ID edges
    * share the first retained incident patch's normal. Explicit canonical
    * bindings instead construct the edge coefficients before bounds, union exact
    * dyadic phase requests and alias hanging corners by declared endpoints.
@@ -773,7 +784,7 @@ export namespace AutoMovieGeometryCurve {
    * aliases. Conflicting classes omit only their incident patches with explicit
    * diagnostics. Consistent bindings construct the shared corner in every
    * incident chart before derivative bounds, including charts that retain an
-   * unbound side at that corner. Complete legacy edge tuples consume that same
+   * unbound side at that corner. Complete edge tuples consume that same
    * constructed edge, including reversal. Equivalent nets under different
    * authoritative intervals retain finite geometry with an explicit
    * inter-authority polygon-conformity limitation. Exact zero or nonfinite

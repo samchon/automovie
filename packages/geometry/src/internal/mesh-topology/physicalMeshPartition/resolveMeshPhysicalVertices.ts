@@ -9,10 +9,9 @@ import { firstOccurrences } from "./firstOccurrences";
 import { weldMeshVertices } from "./weldMeshVertices";
 
 /**
- * Resolve actual source-point aliases and current-position legacy vertices.
+ * Resolve actual source-point aliases, and the other vertices by position.
  * Source pairs are interned in first render occurrence order, independently
- * of ID magnitude or table order. Legacy labels use the existing nanometre
- * grid and never share an identity with an explicit source point. Each source
+ * of ID magnitude or table order. Position labels use the nanometre grid and never share an identity with an explicit source point. Each source
  * alias must agree on that same grid in the mesh's local metre frame.
  *
  * Omitted correspondence delegates exactly to position welding. Explicit
@@ -76,7 +75,7 @@ export function resolveMeshPhysicalVertices(
     if (source < 0) cellIdentities[cell] = labels.length;
     else sourceIdentities[source] = labels.length;
     labels.push(
-      source < 0 ? `legacy:${coordinates.labels[cell]}` : keys[source],
+      source < 0 ? `position:${coordinates.labels[cell]}` : keys[source],
     );
   }
   return { labels, vertices };

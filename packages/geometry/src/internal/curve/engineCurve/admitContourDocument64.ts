@@ -98,15 +98,13 @@ export function admitContourDocument64(
       }),
     ),
   };
-  if (input.intervals !== undefined) {
-    const brackets: ReturnType<typeof admitContourBrackets64> = admitContourBrackets64(
-      document.slices,
-      input.intervals,
-      input.events,
-    );
-    if (brackets.value !== null) document.intervalSlabs = brackets.value;
-    if (!brackets.success)
-      return { ...brackets, value: brackets.value === null ? null : document };
-  }
+  const brackets: ReturnType<typeof admitContourBrackets64> = admitContourBrackets64(
+    document.slices,
+    input.intervals,
+    input.events,
+  );
+  if (brackets.value !== null) document.intervalSlabs = brackets.value;
+  if (!brackets.success)
+    return { ...brackets, value: brackets.value === null ? null : document };
   return { success: true, value: document };
 }

@@ -22,7 +22,7 @@ const event: IAutoMovieContourLoft64.IEvent = {
 };
 
 function admit(events: IAutoMovieContourLoft64.IEvent[]) {
-  return admitContourEvents64({ sections, events, chordToleranceMm: 1 });
+  return admitContourEvents64({ sections, events, intervals: [], chordToleranceMm: 1 });
 }
 
 describe("admitContourEvents64", () => {

@@ -7,6 +7,7 @@ export type * from "./IAutoMovieContourLoftWork64";
 export type * from "./IAutoMovieCreateEllipticLoftAtlas";
 export type * from "./IAutoMovieFootprintRing";
 export type * from "./IAutoMovieLimitSubdivisionRing";
+export type * from "./IAutoMovieNearestContourIntervals64";
 export type * from "./IAutoMoviePlanContourSlabs64Ring";
 export type * from "./IAutoMoviePlanContourWalks64Ring";
 export type * from "./IAutoMoviePrepareContourBoundaries64Ring";

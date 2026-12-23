@@ -305,7 +305,7 @@ export function generateContourLoft64(
       function reportUnresolved(reason?: string): void {
       const interval: number | undefined = sourceOrdinalBySlab.get(plan.k);
       unresolved.push({
-          ...(interval !== undefined && input.intervals?.[interval]?.groups[groupIndex] !== undefined
+          ...(interval !== undefined && input.intervals[interval]?.groups[groupIndex] !== undefined
             ? { interval, group: groupIndex }
             : {}),
           beforeMm: document.slices[plan.k - 1]!.y,

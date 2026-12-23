@@ -10,7 +10,7 @@ describe("resolveMeshPhysicalVertices", () => {
     });
   });
 
-  test("interns source pairs by first render occurrence and keeps them apart from legacy cells", () => {
+  test("interns source pairs by first render occurrence and keeps them apart from cells known by position", () => {
     const resolved = resolveMeshPhysicalVertices({
       // Vertices 0 and 2 share one cell; vertex 3 shares that cell without a source.
       positions: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -24,7 +24,7 @@ describe("resolveMeshPhysicalVertices", () => {
       },
     });
     assert.deepEqual(resolved, {
-      labels: ['source:["cloth",9]', 'source:["cloth",2]', "legacy:0,0,0"],
+      labels: ['source:["cloth",9]', 'source:["cloth",2]', "position:0,0,0"],
       vertices: [0, 1, 0, 2],
     });
   });

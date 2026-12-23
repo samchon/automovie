@@ -100,9 +100,9 @@ export function bicubicAtlasVertex64(
         fanVertices.get(identity) ?? new Map();
       fanVertices.set(identity, fans);
       const fan: string =
-        declared.legacy === undefined
+        declared.controls === undefined
           ? `explicit:${declared.normalFan}`
-          : `legacy:${declared.legacy}`;
+          : `controls:${declared.controls}`;
       const shared: IAutoMovieBicubicAtlas64.IVertex | undefined = fans.get(
         fan,
       );

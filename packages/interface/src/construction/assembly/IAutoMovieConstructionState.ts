@@ -38,8 +38,7 @@ export namespace IAutoMovieConstructionState {
     blendSurfaces: IAutoMovieSolidSurface[];
 
     /**
-     * Actual retained profile families, in walk order; absent in legacy
-     * manually assembled states.
+     * Actual retained profile families, in walk order; absent, none.
      */
     profiles?: IAutoMoviePreparedConstructionProfile.IPrepared[];
 
@@ -136,7 +135,7 @@ export namespace IAutoMovieConstructionState {
     /** The blend surface list's length. */
     blendSurfaces: number;
 
-    /** Retained original profile count; zero in legacy states. */
+    /** Retained original profile count; zero when the state keeps none. */
     profiles: number;
 
     /** Actual collapsed-end record count. */

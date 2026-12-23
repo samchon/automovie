@@ -63,6 +63,7 @@ function saved(
     loft: {
       sections: stations.map((coordinateMm) => ({ coordinateMm, loops: [] })),
       events: [],
+      intervals: [],
       chordToleranceMm: input.chordToleranceMm,
     },
     reports,

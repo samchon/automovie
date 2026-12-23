@@ -49,7 +49,7 @@ export function appendMeshTopology(
   }
 
   // Coordinate collapse is independent of physical edge incidence.
-  // Legacy coordinates determine welding on every evaluation. Explicit aliases
+  // Coordinates determine welding on every evaluation. Explicit aliases
   // have already agreed on that grid, while separate contact points stay apart.
   // Coordinate-collapsed triangles remain redundant independently of identity.
   // Skip eager string label allocation; format coordinate labels lazily only
