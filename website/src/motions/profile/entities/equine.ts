@@ -4,6 +4,7 @@ import {
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeOx,
 } from "@automovie/archetypes";
+import { GALLERY_GAITS, playgroundLeggedMove } from "@automovie/gallery/compute";
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionLeggedFigure,
@@ -79,35 +80,6 @@ const TARGET: IAutoMovieMotionFrameTargetWorld = {
   },
 };
 
-function walkingTable(
-  kind: keyof typeof AutoMovieMotionQuadrupedGait.WALK | "horse",
-): AutoMovieMotionQuadrupedGait.ITable {
-  const reference = { horse: 1.6, dog: 0.55, cat: 0.25, camel: 1.85, ox: 1.2 };
-  const lag = {
-    horse: 0.25,
-    dog: 0.15,
-    cat: 0.206,
-    camel: 0.14293928555816957,
-    ox: 0.22450064886615764,
-  };
-  return AutoMovieMotionQuadrupedGait.walk({
-    reference: reference[kind],
-    scaling: "absolute",
-    rows: kind === "horse" ? AutoMovieMotionEquineGait.WALK : AutoMovieMotionQuadrupedGait.WALK[kind],
-    phases: {
-      leftFore: 0,
-      rightFore: 0.5,
-      leftHind: 1 - lag[kind],
-      rightHind: 0.5 - lag[kind],
-    },
-    bob: 0,
-    nod: { range: 0, timing: "support" },
-    lift: { fore: 0.04, hind: 0.04 },
-    fold: { fore: 45, hind: 30 },
-    follow: { fore: 0.3, hind: 0.3 },
-  });
-}
-
 function horseModel(id: string = "horse", kind: keyof typeof HORSE_SPECS = "horse") {
   return AutoMovieArchetypeHorse.create(
     { ...HORSE_SPECS[kind], id, location: profileEntityLocation },
@@ -117,7 +89,7 @@ function horseModel(id: string = "horse", kind: keyof typeof HORSE_SPECS = "hors
 
 function horseWalk(id: string = "horse", kind: keyof typeof HORSE_SPECS = "horse", length: number = 12) {
   const model = horseModel(id, kind);
-  const table = walkingTable("horse");
+  const table = playgroundLeggedMove.gaitTable(GALLERY_GAITS.equine);
   const speed: number = table.gaits.walk!.rows[0]!.speed;
   const route: IAutoMovieMotionTrajectory.ITrajectory = {
     start: { x: 0, z: 0, heading: 0 },
@@ -461,7 +433,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
       tempo: 0,
       location: profileEntityLocation,
     });
-    const cowTable = walkingTable("ox");
+    const cowTable = playgroundLeggedMove.gaitTable(GALLERY_GAITS.ox);
     const cowSpeed: number = cowTable.gaits.walk!.rows[0]!.speed;
     const cow: IAutoMovieMotionMovementLegged = AutoMovieMotionLegged.move({
       table: cowTable,
@@ -696,7 +668,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
       { ...AutoMovieArchetypeDog.REFERENCE, id: "dog", tempo: 0, location: profileEntityLocation },
       1,
     );
-    const table = walkingTable("dog");
+    const table = playgroundLeggedMove.gaitTable(GALLERY_GAITS.dog);
     const speed: number = table.gaits.walk!.rows[0]!.speed;
     return posed(
       AutoMovieMotionLegged.move({

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { GALLERY_ANIMALS, GALLERY_GAITS } from "../../scenes/data/GALLERY_ANIMALS";
+import { GALLERY_ANIMALS } from "../../scenes/data/GALLERY_ANIMALS";
+import { GALLERY_GAITS } from "../data/GALLERY_GAITS";
 import { SCENES } from "../../scenes/SCENES";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";

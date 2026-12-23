@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
-import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
+import { GALLERY_GAITS } from "../../playground/data/GALLERY_GAITS";
 import { SceneBuild } from "./SceneBuild";
 
 /** The pair enters at a walk, covers 3.6 m in 4.5 seconds, then takes one

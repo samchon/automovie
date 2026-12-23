@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { requireSceneResult } from "../../checks/requireSceneResult";
-import { GALLERY_GAITS } from "../../scenes/data/GALLERY_ANIMALS";
+import { GALLERY_GAITS } from "../data/GALLERY_GAITS";
 import { SceneBuild } from "../../scenes/data/SceneBuild";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundPerformance } from "./PlaygroundPerformance";

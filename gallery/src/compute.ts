@@ -3,6 +3,7 @@
  * Load on demand in the browser to keep motion and Human code out of the player.
  */
 export * from "./motions/package/MotionInventory";
+export * from "./playground/data/GALLERY_GAITS";
 export * from "./playground/data/PLAYGROUND_BODIES";
 export * from "./playground/package/PlaygroundBodies";
 export * from "./playground/package/PlaygroundChain";

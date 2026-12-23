@@ -1,4 +1,4 @@
-import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
+import { GALLERY_GAITS } from "../../playground/data/GALLERY_GAITS";
 import {
   AutoMovieArchetypeDoor,
   type AutoMovieArchetypeDoubleScull,
