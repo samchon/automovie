@@ -22,6 +22,8 @@ import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/ga
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanMechanism } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import type { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 
 type Operand = contactPlay.Operand;
@@ -37,19 +39,19 @@ export namespace AutoMovieMotionHumanMedical {
     withdraw: number;
   }
 
-  /** Where each check by hand touches and with which surface. */
+  /** Where each check by hand touches and with which surface; `paired` places have a left and a right one. */
   export const VITAL_SITES = {
-    radialPulse: { region: "wristLeft", surface: "middlePad" },
-    carotidPulse: { region: "neckLeft", surface: "middlePad" },
-    foreheadHand: { region: "forehead", surface: "handBack" },
+    radialPulse: { region: "wrist", paired: true, surface: "middlePad" },
+    carotidPulse: { region: "neck", paired: true, surface: "middlePad" },
+    foreheadHand: { region: "forehead", paired: false, surface: "handBack" },
   } as const satisfies Record<
-    string, { region: string; surface: IAutoMovieMotionHumanHand.Surface }
+    string, { region: string; paired: boolean; surface: IAutoMovieMotionHumanHand.Surface }
   >;
 
   /** What the check is made with. */
   export type VitalCheck =
-    /** The bare hand. */
-    | { mode: keyof typeof VITAL_SITES }
+    /** The bare hand, on the patient's own side `on` where the place has two; the left one when absent. */
+    | { mode: keyof typeof VITAL_SITES; on?: AutoMovieHumanSide }
     /** A held thermometer, its sensing site laid on the patient's region. */
     | { mode: "thermometer"; thermometer: { prop: string; site: string }; region: string };
 
@@ -75,8 +77,8 @@ export namespace AutoMovieMotionHumanMedical {
         } }]),
       );
     } else {
-      const { region, surface } = VITAL_SITES[props.mode];
-      target = place(region, patient);
+      const { region, paired, surface } = VITAL_SITES[props.mode];
+      target = place(paired ? sided(region, props.on ?? "left") : region, patient);
       parts.push(handGoal({
         side: hand, surface, align: "contact", touch: true, target, ...window,
       }));
@@ -156,7 +158,15 @@ export namespace AutoMovieMotionHumanMedical {
     forearmRight: "forearmRight",
   } as const;
 
-  /** Swab the site, bring the syringe to it and hold through the injection. */
+  /**
+   * Swab the site, bring the needle to it, push the plunger home and draw the needle off.
+   *
+   * @param props The syringe, the place, the push and the times.
+   * @returns The play. The tip is on the skin from `inject` to `relax`, and does not go in.
+   *
+   * @todo Waits for a held tool that passes into a body behind its place of contact. Then the
+   *   needle goes under the skin by its own length and out again.
+   */
   export function administerInjection(props: ITiming & {
     syringe: string;
     /** The needle end's site. */
@@ -164,7 +174,17 @@ export namespace AutoMovieMotionHumanMedical {
     patient: string;
     region: keyof typeof INJECTION_REGIONS;
     hand: AutoMovieHumanSide;
+    /** Seconds the needle stays, in which the plunger goes its whole way. */
     injectSeconds: number;
+    /** What the thumb pushes; the plunger stays when absent. */
+    plunger?: {
+      /** Its joint, such as `plunger`. */
+      articulation: string;
+      /** The place of the thumb on it, such as `plungerPad`. */
+      pad: string;
+      /** Metres the joint travels, negative where the joint counts the plunger drawn out. */
+      travel: number;
+    };
     /** Wipe the site with the other hand first; no swab when absent. */
     swab?: {
       /** Wipes there and back, and the seconds all of them take. */
@@ -176,7 +196,7 @@ export namespace AutoMovieMotionHumanMedical {
       clearSeconds: number;
     };
   }): IAutoMovieMotionHumanPlay {
-    const { syringe, hand, swab } = props;
+    const { syringe, hand, swab, plunger } = props;
     const target = place(INJECTION_REGIONS[props.region], props.patient);
     const parts: Operand[] = [
       carried(syringe, hand),
@@ -184,6 +204,21 @@ export namespace AutoMovieMotionHumanMedical {
         effector: { type: "held", prop: syringe, site: props.tip }, target, align: "contact",
       } }], swab === undefined ? {} : { start: "swabbed" }),
     ];
+    if (plunger !== undefined) {
+      const pad: IAutoMovieMotionFrameTarget = { type: "site", entity: syringe, site: plunger.pad };
+      parts.push(
+        AutoMovieMotionHumanMechanism.drive<string>({
+          prop: syringe, articulation: plunger.articulation,
+          keys: [{ time: "inject", travel: 0, stop: true }, { time: "relax", travel: plunger.travel, stop: true }],
+        }),
+        AutoMovieMotionHumanHand.sequence<string>({
+          side: hand, prop: syringe, back: "end",
+          keys: ["inject", "relax"].map((time) => ({
+            time, digits: [{ type: "contact" as const, digit: "thumbPad" as const, target: pad }], stop: true as const,
+          })),
+        }),
+      );
+    }
     if (swab !== undefined) {
       const from: IAutoMovieMotionHumanEffectorGoal = {
         effector: { type: "hand", side: other(hand), surface: "indexPad" },
@@ -230,7 +265,12 @@ export namespace AutoMovieMotionHumanMedical {
   export type Faint =
     /** To the seat and on to the back, and lie there. */
     | { kind: "faintDrop"; holdSeconds: number }
-    /** To the seat against a wall. */
+    /**
+     * To the seat, as before a wall.
+     *
+     * @todo Waits for a contact that slides along its surface while it bears. Then the back
+     *   rests on the wall from `drop` and slides down it.
+     */
     | { kind: "wallSlump" };
 
   /** A faint: the head swims, then the body goes down. */
