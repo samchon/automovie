@@ -1,70 +1,17 @@
 import { AutoMovieMotionHumanPace } from "@automovie/motions";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanExerciseKey,
-} from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanFloor,
-  AutoMovieMotionHumanSport,
-  AutoMovieMotionHumanWorkout,
-} from "@automovie/motions";
+import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type { AutoMovieMotionHumanSport, AutoMovieMotionHumanWorkout } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
 import { CATCHER_GLOVE } from "./CATCHER_GLOVE";
 import { SceneBuild } from "./SceneBuild";
 import { SceneExercise } from "./SceneExercise";
+import { SceneFloor } from "./SceneFloor";
 import { SceneTakes } from "./SceneTakes";
 import { racketReady, racketSplit } from "./sportAddress";
 import { cartwheel } from "./tumblingCourse";
 
 const { person, to }: typeof SceneBuild = SceneBuild;
-
-const HANDSTAND_FOLDED: IAutoMovieMotionHumanExerciseKey.IKey = {
-  pitch: 120,
-  roll: 0,
-  yaw: 0,
-  lift: 0,
-  joints: { leftUpperArm: [120, 0, 0], rightUpperArm: [120, 0, 0] },
-};
-
-const HANDSTAND_INVERTED: IAutoMovieMotionHumanExerciseKey.IKey = {
-  pitch: 180,
-  roll: 0,
-  yaw: 0,
-  lift: 0,
-  joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] },
-};
-
-const FLOOR_ROLL: AutoMovieMotionHumanFloor.IRoll = {
-  tuck: { trunk: { spine: [30, 0, 0], neck: 25 }, both: { hip: 110, knee: 125 } },
-  crouch: 0.8,
-  invert: 0.5,
-  land: 0.5,
-  rise: 1.0,
-};
-
-const SPRINT_START: Omit<
-  Extract<AutoMovieMotionHumanSport.ISprintStart, { drive?: never }>,
-  "hold" | "on"
-> = {
-  front: "left",
-  line: { type: "root" },
-  frontStep: 0.4,
-  rearStep: 0.4,
-  raise: 0.5,
-  marks: { trunk: { pitch: 60 } },
-  set: { trunk: { pitch: 40 } },
-  landmarks: {
-    frontHip: [{ bone: "leftUpperLeg" }],
-    frontKnee: [{ bone: "leftLowerLeg" }],
-    frontAnkle: [{ bone: "leftFoot" }],
-    frontShoulder: [{ bone: "leftUpperArm" }],
-    rearHip: [{ bone: "rightUpperLeg" }],
-    rearKnee: [{ bone: "rightLowerLeg" }],
-    rearAnkle: [{ bone: "rightFoot" }],
-  },
-};
 
 function plantedBeats(
   count: number,
@@ -405,7 +352,7 @@ const COURT: SceneBuild.Composition = scene("court", [
     { name: "splitStep", params: { split: racketSplit(), hand: "right" } },
     { name: "racket", params: readyRacket(1.35) },
     { name: "splitStep", params: { split: racketSplit(), hand: "right" } },
-    { name: "athletics", params: { ...SPRINT_START, hold: 2 } },
+    { name: "athletics", params: { ...SceneFloor.SPRINT_START, hold: 2 } },
   ]),
 ]);
 
@@ -415,10 +362,7 @@ const GYMNASTICS: SceneBuild.Composition = scene("gymnastics-floor", [
       name: "handstand",
       params: {
         hold: 1.5,
-        foldSeconds: 0.7,
-        invertSeconds: 1.0,
-        folded: HANDSTAND_FOLDED,
-        inverted: HANDSTAND_INVERTED,
+        ...SceneFloor.HANDSTAND,
       },
     },
     {
@@ -426,7 +370,7 @@ const GYMNASTICS: SceneBuild.Composition = scene("gymnastics-floor", [
       params: { ...cartwheel("right", -1, 0, 0), blend: 0.15 },
     },
     { name: "stand", params: { hold: 0.3 } },
-    { name: "forwardRoll", params: FLOOR_ROLL },
+    { name: "forwardRoll", params: SceneFloor.ROLL },
     {
       name: "kneel",
       params: {
@@ -442,16 +386,13 @@ const GYMNASTICS: SceneBuild.Composition = scene("gymnastics-floor", [
     },
   ]),
   person("vic", "m1", 1, 0, 0, [
-    { name: "forwardRoll", params: FLOOR_ROLL },
-    { name: "backwardRoll", params: FLOOR_ROLL },
+    { name: "forwardRoll", params: SceneFloor.ROLL },
+    { name: "backwardRoll", params: SceneFloor.ROLL },
     {
       name: "handstand",
       params: {
         hold: 1,
-        foldSeconds: 0.7,
-        invertSeconds: 1.0,
-        folded: HANDSTAND_FOLDED,
-        inverted: HANDSTAND_INVERTED,
+        ...SceneFloor.HANDSTAND,
       },
     },
     { name: "crawl", params: { count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 } },
