@@ -172,20 +172,13 @@ export function declareNavalGun(
           at: {
             part: truck.id,
             axes: "model",
-            facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+            facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
           },
           carries: [truck.id],
           rides: "recoil",
-          // Rolls back without slipping: one turn for each circumference.
-          follows: {
-            type: "ratio",
-            id: "recoil",
-            ratio: {
-              operator: "/",
-              left: -360 / Math.PI,
-              right: dim(truck.diameter),
-            },
-          },
+          // Rolls back without slipping: its rim goes the way of the recoil.
+          travel: { arc: dim("recoil"), radius: truck.radius },
+          follows: { type: "stroke", id: "recoil" },
         }),
       ),
       {

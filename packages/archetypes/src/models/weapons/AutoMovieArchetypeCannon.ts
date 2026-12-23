@@ -150,7 +150,7 @@ export namespace AutoMovieArchetypeCannon {
    * - `leftSpin`, `rightSpin`: the wheels' turns on the axle.
    * - `foreLeftSpin`, `foreRightSpin`, `hindLeftSpin`, `hindRightSpin`: a naval
    *   gun's trucks turning on their axles, a positive turn rolling them
-   *   forward; they follow the `recoil`.
+   *   back; they follow the `recoil`.
    */
   export type Affordance =
     | "muzzle"

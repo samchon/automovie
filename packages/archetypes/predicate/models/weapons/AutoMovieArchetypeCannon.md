@@ -8,7 +8,7 @@ Four pieces are declared: a field gun that elevates by its screw, recoils and tu
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Printed ordnance tables give the field gun and both mortars; recoil, truck diameters and the swivel gun's length and mass are the author's. Elevation follows the screw by a declared level relation and each naval truck follows the recoil by one turn for each circumference, so the compiler finds the positions. The naval carriage, the tube's thickness, the trunnions and the shares of mortar and swivel gun are constants of `stage-mechanisms/CANNON_PIECES_SIZES.ts` and `firearm-geometry/FIELD_GUN_SHARES.ts` that no parameter reaches; each becomes an input with a default.
+Printed ordnance tables give the field gun and both mortars; recoil, truck diameters and the swivel gun's length and mass are the author's. Elevation follows the screw by a declared level relation and each naval truck's rim goes the way of the recoil, so the compiler finds the positions. The naval carriage, the tube's thickness, the trunnions and the shares of mortar and swivel gun are constants of `stage-mechanisms/CANNON_PIECES_SIZES.ts` and `firearm-geometry/FIELD_GUN_SHARES.ts` that no parameter reaches; each becomes an input with a default.
 
 - satisfied: false
 

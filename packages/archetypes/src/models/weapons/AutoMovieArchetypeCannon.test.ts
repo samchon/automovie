@@ -102,7 +102,7 @@ test("stands every naval truck on the deck and rolls it back without slipping, a
       near(truck.low, 0, `${part} on the deck`);
       near(
         state[spin]![0]!,
-        (-360 * reference.recoil) / (Math.PI * diameter),
+        (360 * reference.recoil) / (Math.PI * diameter),
         `${part} rolls by the recoil`,
       );
     }
