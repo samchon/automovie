@@ -7,11 +7,13 @@ import {
 } from "@automovie/render";
 
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
+import { chooseInspectorPass } from "./chooseInspectorPass";
+import { showInspectorPass } from "./showInspectorPass";
 
 /**
- * Apply a request's inspection to the subject's scene with the marks of the
- * placed second and the kinds the subject declares, as the draw page applies
- * it. It throws what `applyInspection` refuses, leaving the scene as
+ * Apply a request's inspection to the subject's scene in one of its passes, with
+ * the marks of the placed second and the kinds the subject declares, as the draw
+ * page applies it. It throws what `applyInspection` refuses, leaving the scene as
  * it was, so the mount can keep or fall back to another request.
  */
 export function inspectInspectorRequest(
@@ -19,7 +21,10 @@ export function inspectInspectorRequest(
 ): IAutoMovieRenderInspectionHandle {
   return AutoMovieRenderInspection.apply({
     scene: props.instance.scene,
-    request: props.request.inspection,
+    request: showInspectorPass(
+      props.request.inspection,
+      props.pass ?? chooseInspectorPass(props.instance, props.request),
+    ),
     renderer: props.renderer,
     ...(props.marks === undefined ? {} : { marks: props.marks }),
     markKinds: props.instance.markKinds ?? [],
@@ -50,6 +55,9 @@ interface IInspectInspectorRequestProps {
    * The request whose inspection is applied.
    */
   request: IAutoMovieCapturePlanRequest;
+
+  /** The pass it is applied in, by default the one it is judged in. */
+  pass?: string;
 
   /**
    * The marks of the placed second; absent applies none.

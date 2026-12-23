@@ -50,16 +50,22 @@ export interface IAutoMovieViewerInspectorScene {
   sound(on: boolean): void;
 
   /**
-   * Write the camera of the last picture as a fixed view that draws the same
-   * picture.
+   * Write the camera a view was last drawn through as a fixed view that draws
+   * the same picture.
+   *
+   * @param view The text of one of the request's views, the first one drawn by
+   *   default.
    */
-  holdView(): IAutoMovieViewerInspectorScene.IViewResult;
+  holdView(view?: string): IAutoMovieViewerInspectorScene.IViewResult;
 
   /**
    * Write the fixed view that frames what the inspection leaves drawn, seen
-   * from the direction of the last picture.
+   * from the direction a view was last drawn from.
+   *
+   * @param view The text of one of the request's views, the first one drawn by
+   *   default.
    */
-  frameView(): IAutoMovieViewerInspectorScene.IViewResult;
+  frameView(view?: string): IAutoMovieViewerInspectorScene.IViewResult;
 
   /**
    * End the mount once.
@@ -242,6 +248,42 @@ export namespace IAutoMovieViewerInspectorScene {
     readonly message: string | null;
   }
 
+  /** Where the pictures of a request lie on the canvas. */
+  export interface IPictures {
+    /** One for each view and pass, a row for each view. */
+    readonly pictures: readonly IPicture[];
+
+    /**
+     * How many more pictures the request asks for than the host has room for. A
+     * host that shows its renderer's own canvas has room for one.
+     */
+    readonly missing: number;
+  }
+
+  /** One picture of the canvas, in CSS pixels from its upper left corner. */
+  export interface IPicture {
+    /** The view's text. */
+    readonly view: string;
+
+    /** Id of the pass. */
+    readonly pass: string;
+
+    /** Pixels from the canvas's left edge. */
+    readonly left: number;
+
+    /** Pixels from the canvas's top edge. */
+    readonly top: number;
+
+    /** Width of the picture. */
+    readonly width: number;
+
+    /** Height of the picture, without a caption. */
+    readonly height: number;
+
+    /** Why it could not be drawn while others were, or null. */
+    readonly error: string | null;
+  }
+
   /** With how many samples a picture is drawn. */
   export interface IPrecision {
     /**
@@ -261,7 +303,7 @@ export namespace IAutoMovieViewerInspectorScene {
     readonly moments: { readonly drawn: number; readonly of: number } | null;
   }
 
-  /** The labels of one paused picture, placed for the canvas as laid out. */
+  /** The labels of the paused pictures, placed for the canvas as laid out. */
   export interface ILabels {
     /** Each kept label with the box it is painted in. */
     labels: ILabel[];
@@ -339,11 +381,22 @@ export namespace IAutoMovieViewerInspectorScene {
     sampling?(active: boolean): void;
 
     /**
-     * Report picks in request order after each paused draw.
+     * Report picks in request order after each paused draw, every point through
+     * the first view of `views`, then through the next.
      *
      * An empty list clears the picks on playback or when no point is requested.
      */
-    picks?(picks: readonly IAutoMovieInspectionPick[], seconds: number): void;
+    picks?(
+      picks: readonly IAutoMovieInspectionPick[],
+      seconds: number,
+      views: readonly string[],
+    ): void;
+
+    /**
+     * Hear where the pictures of the request lie before they are first drawn,
+     * and on each change, as when one cannot be drawn.
+     */
+    pictures?(state: IPictures): void;
 
     /**
      * Hear the size the picture is drawn with before it is first drawn, and on

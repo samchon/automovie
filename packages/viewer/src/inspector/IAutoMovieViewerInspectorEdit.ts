@@ -6,7 +6,8 @@ import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
  *
  * `add` puts an item at the end unless an equal one is there, and `remove`
  * drops every equal item. Items are equal when their values are, member by
- * member. A chosen time replaces a named cue, and a chosen shade the passes.
+ * member. A chosen time replaces a named cue, a chosen shade the passes, and
+ * chosen passes the shade by their first.
  */
 export type IAutoMovieViewerInspectorEdit =
   | IAutoMovieViewerInspectorEdit.ISet

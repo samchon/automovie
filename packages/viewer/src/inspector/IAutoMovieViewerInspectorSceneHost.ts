@@ -62,7 +62,8 @@ export namespace IAutoMovieViewerInspectorSceneHost {
     /**
      * Where finished pictures are shown, for a renderer with a canvas of its
      * own. Without it the renderer's canvas is the one on the page, which shows
-     * every picture as it is drawn: one, and with one sample a side of a pixel.
+     * every picture as it is drawn: the first of the request alone, and with one
+     * sample a side of a pixel.
      */
     page?: IPage;
   }
@@ -126,5 +127,11 @@ export namespace IAutoMovieViewerInspectorSceneHost {
 
     /** Device pixels per CSS pixel. */
     pixelRatio: number;
+
+    /**
+     * Height the page's caption under a picture takes when it shows several, CSS
+     * pixels; 0 by default.
+     */
+    caption?: number;
   }
 }

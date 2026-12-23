@@ -33,7 +33,12 @@ export function createInspectorReport(
       ),
     sampling: (active): void =>
       store.publish(INSPECTOR_REPORTS.sampling, active),
-    picks: (picks): void => store.publish(INSPECTOR_REPORTS.picks, picks),
+    picks: (picks, _seconds, views): void => {
+      store.publish(INSPECTOR_REPORTS.pickedViews, views);
+      store.publish(INSPECTOR_REPORTS.picks, picks);
+    },
+    pictures: (state): void =>
+      store.publish(INSPECTOR_REPORTS.pictures, state),
     drawing: (size): void => store.publish(INSPECTOR_REPORTS.drawing, size),
     precision: (state): void =>
       store.publish(INSPECTOR_REPORTS.precision, state),

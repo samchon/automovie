@@ -14,6 +14,8 @@ export function createPanelContext(
     fps: null,
     dispatch: (): void => {},
     request: readInspectorAddress(request),
+    view: 0,
+    chooseView: (): void => {},
     facts,
     reports,
     commands: [],

@@ -43,7 +43,7 @@ describe("placeInspectorLabels", (): void => {
       },
       camera,
       raster,
-      shown: { ...shown, pixelRatio: 1 },
+      shown: { ...shown },
     });
   }
 
@@ -115,7 +115,7 @@ describe("placeInspectorLabels", (): void => {
         },
         camera: new THREE.PerspectiveCamera(),
         raster,
-        shown: { ...shown, pixelRatio: 1 },
+        shown: { ...shown },
       }).labels;
       const box: AutoMovieRenderPicture.ILabelBox = AutoMovieRenderPicture.labelBox(raster, "low", scale, low);
       assert.ok(label !== undefined);

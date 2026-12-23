@@ -62,6 +62,16 @@ describe("InspectorShadePanel", (): void => {
     assert.match(drawn, /<input type="checkbox" checked=""\/> arrows/u);
   });
 
+  test("edits one of the drawn passes, keeps the others and offers another", (): void => {
+    assert.doesNotMatch(page("shade=clay"), /aria-pressed/u);
+    const drawn: string = page("passes=clay,depth").replaceAll("<!-- -->", "");
+    assert.equal(drawn.match(/aria-pressed/gu)?.length, 2);
+    assert.match(drawn, /<option value="clay" selected="">/u);
+    assert.match(drawn, /<option value="depth" disabled="">/u);
+    assert.match(drawn, />add a shade</u);
+    assert.match(drawn, />remove [^<]+</u);
+  });
+
   test("shows the metres of a depth range only where the range reads them", (): void => {
     assert.match(page("shade=depth&depth=inverse:0.5,40"), /Black at \(m\)/u);
     assert.doesNotMatch(page("shade=depth&depth=relative"), /Black at/u);

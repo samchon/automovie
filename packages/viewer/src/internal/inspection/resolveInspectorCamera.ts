@@ -7,7 +7,7 @@ import {
 } from "@automovie/render";
 
 /**
- * The camera the inspector draws a placed second through: the request's view,
+ * The camera the inspector draws a placed second through: one of the request's views,
  * written as `text`, resolved against the subject's delivery camera and named
  * views at `seconds`, a named view with a focus framed on what the inspection
  * selects.
@@ -53,7 +53,7 @@ interface IResolveInspectorCameraProps {
   instance: Pick<IAutoMovieRenderDrawScene, "camera" | "views" | "width" | "height">;
 
   /**
-   * The view's text, the request's first view.
+   * The view's text.
    */
   text: string;
 

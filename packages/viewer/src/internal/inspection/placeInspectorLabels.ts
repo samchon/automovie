@@ -9,7 +9,7 @@ import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieV
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 
 /**
- * Place a paused picture's labels and convert them to CSS pixels of the canvas.
+ * Place a paused picture's labels and convert them to CSS pixels from its corner.
  *
  * The inspection places labels on the subject's raster, and the renderer gives
  * the box each is stamped in. Both scale by the ratio of the canvas's size to
@@ -87,7 +87,7 @@ interface IPlaceInspectorLabelsProps {
   raster: IPlaceInspectorLabelsPropsRaster;
 
   /**
-   * The canvas as laid out.
+   * The picture as laid out on the canvas.
    */
-  shown: IAutoMovieViewerInspectorSceneHost.ISize;
+  shown: Pick<IAutoMovieViewerInspectorSceneHost.ISize, "width" | "height">;
 }

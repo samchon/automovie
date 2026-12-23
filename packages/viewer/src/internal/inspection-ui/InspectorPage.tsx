@@ -71,6 +71,7 @@ export function InspectorPage(
     useInspectorReport(reports, INSPECTOR_REPORTS.facts);
   const [witnesses, showWitnesses] = useState<boolean>(true);
   const [refines, refine] = useState<boolean>(true);
+  const [chosenView, chooseView] = useState<number>(0);
   // The wish outlives the subject; what the sound does belongs to the mount.
   const [audible, setAudible] = useState<boolean>(false);
   const {
@@ -118,6 +119,7 @@ export function InspectorPage(
 
   // The scene lives as long as its subject; the effect reruns only then, so the request it captures is the one in force at mount.
   const { request }: typeof state = state;
+  const view: number = Math.min(chosenView, request.views.length - 1);
   const subject: IAutoMovieRenderDrawSubject | null =
     name === null ? null : props.subjects[name]!;
   useEffect((): (() => void) | undefined => {
@@ -180,14 +182,20 @@ export function InspectorPage(
         ? {}
         : {
             cameras: {
-              holdView: (): IAutoMovieViewerInspectorScene.IViewResult =>
-                scene.current?.holdView() ?? UNDRAWN_INSPECTOR_VIEW,
-              frameView: (): IAutoMovieViewerInspectorScene.IViewResult =>
-                scene.current?.frameView() ?? UNDRAWN_INSPECTOR_VIEW,
+              holdView: (
+                text?: string,
+              ): IAutoMovieViewerInspectorScene.IViewResult =>
+                scene.current?.holdView(text) ?? UNDRAWN_INSPECTOR_VIEW,
+              frameView: (
+                text?: string,
+              ): IAutoMovieViewerInspectorScene.IViewResult =>
+                scene.current?.frameView(text) ?? UNDRAWN_INSPECTOR_VIEW,
             },
           }),
       dispatch,
       request,
+      view,
+      chooseView,
       facts,
       reports,
       commands,
@@ -201,6 +209,7 @@ export function InspectorPage(
       playhead,
       facts,
       request,
+      view,
       reports,
       commands,
       captureOffers,
@@ -240,7 +249,7 @@ export function InspectorPage(
             context={context}
             expected={subject !== null}
           />
-          <InspectorPictureNotes reports={reports} />
+          <InspectorPictureNotes reports={reports} request={request} />
           {witnesses ? (
             <InspectorDiagnosticStatus reports={reports} fps={context.fps} />
           ) : null}

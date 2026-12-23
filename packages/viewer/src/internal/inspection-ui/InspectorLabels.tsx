@@ -11,7 +11,7 @@ import { useInspectorReport } from "./useInspectorReport";
  * The page's own font draws the names, since the stamp's font has only Latin
  * letters and digits. Its capitals are as high as the stamp's glyphs and each
  * name is as wide as the stamp writes it, so a label covers the same part of
- * the picture in both.
+ * the picture in both. Several pictures may label the same path.
  */
 export function InspectorLabels(props: IInspectorLabelsProps): JSX.Element {
   const { labels }: IAutoMovieViewerInspectorScene.ILabels = useInspectorReport(
@@ -29,8 +29,9 @@ export function InspectorLabels(props: IInspectorLabelsProps): JSX.Element {
           width,
           height,
           glyphs,
-        }: IAutoMovieViewerInspectorScene.ILabel): JSX.Element => (
-          <g key={path} role="img" aria-label={path || "(root)"}>
+        }: IAutoMovieViewerInspectorScene.ILabel,
+        index: number): JSX.Element => (
+          <g key={index} role="img" aria-label={path || "(root)"}>
             <rect x={left} y={top} width={width} height={height} />
             <text
               x={glyphs.left}

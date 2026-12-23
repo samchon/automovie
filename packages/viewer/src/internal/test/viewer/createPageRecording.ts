@@ -103,7 +103,7 @@ export namespace createPageRecording {
     readonly opened: readonly AutoMovieViewerDisplay.IDrawingExtent[];
 
     /** Every picture copied to the page. */
-    readonly placed: readonly IPlaced[];
+    readonly placed: IPlaced[];
   }
 
   /** One copied picture. */

@@ -57,6 +57,7 @@ export const INSPECTOR_STYLE: string = `
     display: block;
     inline-size: 100%;
     background: var(--am-canvas);
+    line-height: 1.5;
   }
   .automovie-inspector .am-canvas[data-empty] { block-size: 16em; }
   .automovie-inspector .am-loading {
@@ -80,6 +81,37 @@ export const INSPECTOR_STYLE: string = `
   }
   .automovie-inspector .am-labels rect { fill: #000; }
   .automovie-inspector .am-labels text { fill: #fff; }
+  .automovie-inspector .am-frame { position: absolute; pointer-events: none; }
+  .automovie-inspector .am-refused {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0.5em;
+    overflow: auto;
+    background: var(--am-canvas);
+    color: #ff7b72;
+    pointer-events: auto;
+  }
+  .automovie-inspector .am-caption {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    block-size: 1.5em;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: none;
+    color: #eee;
+    font-size: inherit;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .automovie-inspector [aria-pressed="true"] { font-weight: 600; }
   .automovie-inspector .am-pick {
     position: absolute;
     translate: -50% -50%;

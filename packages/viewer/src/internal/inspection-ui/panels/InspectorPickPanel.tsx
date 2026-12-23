@@ -1,4 +1,5 @@
-import type { JSX } from "react";
+import type { IAutoMovieInspectionPick } from "@automovie/interface";
+import { Fragment, type JSX } from "react";
 
 import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IInspectorPickEntry } from "../../inspection/IInspectorPickEntry";
@@ -9,20 +10,29 @@ import { useInspectorReport } from "../useInspectorReport";
 /**
  * List each point the request picks, by the number its marker shows on the
  * picture, with the surfaces under it nearest first, everything told of each,
- * and the meshes the pick could not read. A point no pick answers yet, as while
- * playing, says so.
+ * and the meshes the pick could not read. Several views each have a list of their
+ * own. A point no pick answers yet, as while playing, says so.
  */
 export function InspectorPickPanel(
   props: IInspectorPickPanelProps,
 ): JSX.Element {
   const { request, reports }: IAutoMovieViewerInspectorPanel.IContext =
     props.context;
-  const entries: IInspectorPickEntry[] = describeInspectorPicks(
-    request.inspection.pick,
-    useInspectorReport(reports, INSPECTOR_REPORTS.picks),
+  const picks: readonly IAutoMovieInspectionPick[] = useInspectorReport(
+    reports,
+    INSPECTOR_REPORTS.picks,
   );
-  return (
-    <section aria-label="Picked points">
+  const views: readonly string[] = useInspectorReport(
+    reports,
+    INSPECTOR_REPORTS.pickedViews,
+  );
+  const count: number = request.inspection.pick.length;
+  function list(order: number): JSX.Element {
+    const entries: IInspectorPickEntry[] = describeInspectorPicks(
+      request.inspection.pick,
+      picks.slice(order * count, (order + 1) * count),
+    );
+    return (
       <ol className="am-ordered">
         {entries.map(
           (entry: IInspectorPickEntry): JSX.Element => (
@@ -70,6 +80,20 @@ export function InspectorPickPanel(
           ),
         )}
       </ol>
+    );
+  }
+  return (
+    <section aria-label="Picked points">
+      {views.length < 2
+        ? list(0)
+        : views.map(
+            (view: string, order: number): JSX.Element => (
+              <Fragment key={view}>
+                <div>{view}</div>
+                {list(order)}
+              </Fragment>
+            ),
+          )}
     </section>
   );
 }

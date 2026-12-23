@@ -46,13 +46,16 @@ describe("inspector fixed views", (): void => {
   }
 
   function live(parts: string[]): {
-    viewed: IAutoMovieInspectionCamera;
+    viewed: ReadonlyMap<string, IAutoMovieInspectionCamera>;
     instance: IAutoMovieRenderDrawScene;
     inspection: IAutoMovieRenderInspectionHandle;
   } {
     const root: THREE.Scene = scene();
     return {
-      viewed,
+      viewed: new Map([
+        [viewed.view, viewed],
+        ["left", { ...viewed, view: "left", position: { x: -10, y: 0, z: 0 }, target: { x: 0, y: 0, z: 0 } }],
+      ]),
       instance: {
         scene: root,
         camera: new THREE.PerspectiveCamera(60, 1, 0.1, 100),
@@ -80,6 +83,21 @@ describe("inspector fixed views", (): void => {
   test("has no camera to keep or move before a picture is drawn", (): void => {
     assert.equal(holdInspectorView(undefined).success, false);
     assert.equal(frameInspectorView(undefined).success, false);
+    // One of several views may not have been drawn.
+    assert.equal(holdInspectorView(live([]), "top").success, false);
+  });
+
+  test("keeps and moves the camera of the view it is asked for", (): void => {
+    const held = holdInspectorView(live([]), "left");
+    if (!held.success) assert.fail(held.reason);
+    assert.equal(held.view, "-10,0,0:0,0,0");
+    const framed = frameInspectorView(live(["!near"]), "left");
+    if (!framed.success) assert.fail(framed.reason);
+    const view: IAutoMovieInspectionView =
+      AutoMovieRenderInspectionRequest.parseView(framed.view);
+    if (view.type !== "fixed") assert.fail(framed.view);
+    assert.deepEqual(view.target, { x: 0, y: 0, z: 0 });
+    assert.ok(view.position.x < 0 && Math.abs(view.position.z) < 1e-9);
   });
 
   test("keeps the film camera with its target at the depth of what is drawn", (): void => {

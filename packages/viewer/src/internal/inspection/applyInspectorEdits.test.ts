@@ -54,5 +54,10 @@ describe("applyInspectorEdits", (): void => {
       ]).passes,
       ["depth", "clay", "normal"],
     );
+    const changed: IAutoMovieCapturePlanRequest = applyInspectorEdits(cued, [
+      { type: "set", field: "passes", value: ["clay", "depth"] },
+    ]);
+    assert.equal(changed.inspection.shade, "clay");
+    assert.deepEqual(changed.passes, ["clay", "depth"]);
   });
 });

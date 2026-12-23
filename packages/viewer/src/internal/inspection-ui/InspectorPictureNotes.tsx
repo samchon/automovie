@@ -1,4 +1,7 @@
-import type { IAutoMovieInspectionDroppedLabel } from "@automovie/interface";
+import type {
+  IAutoMovieCapturePlanRequest,
+  IAutoMovieInspectionDroppedLabel,
+} from "@automovie/interface";
 import { AutoMovieRenderInspection } from "@automovie/render";
 import type { JSX } from "react";
 
@@ -6,12 +9,13 @@ import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDispla
 import type { IAutoMovieViewerInspectorReports } from "../../inspector/IAutoMovieViewerInspectorReports";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
+import { listUndrawnInspectorParts } from "../inspection/listUndrawnInspectorParts";
 import { useInspectorReport } from "./useInspectorReport";
 
 /**
- * What the picture does not show: detail the device cannot give, samples that are
- * still drawn, the other shots
- * of a transition, a trail that is still sampled, work of the scene that needs a
+ * What the pictures do not show: what only a capture of the request draws, detail
+ * the device cannot give, samples that are still drawn, the other shots of a
+ * transition, a trail that is still sampled, work of the scene that needs a
  * renderer the page lacks, and labels left out.
  */
 export function InspectorPictureNotes(
@@ -21,6 +25,14 @@ export function InspectorPictureNotes(
     useInspectorReport(props.reports, INSPECTOR_REPORTS.drawing);
   const precision: IAutoMovieViewerInspectorScene.IPrecision | null =
     useInspectorReport(props.reports, INSPECTOR_REPORTS.precision);
+  const { missing }: IAutoMovieViewerInspectorScene.IPictures =
+    useInspectorReport(props.reports, INSPECTOR_REPORTS.pictures);
+  const undrawn: string[] = [
+    ...(missing === 0
+      ? []
+      : [`${missing} more picture${missing === 1 ? "" : "s"}`]),
+    ...listUndrawnInspectorParts(props.request),
+  ];
   const labels: IAutoMovieViewerInspectorScene.ILabels = useInspectorReport(
     props.reports,
     INSPECTOR_REPORTS.labels,
@@ -39,6 +51,11 @@ export function InspectorPictureNotes(
   );
   return (
     <>
+      {undrawn.length === 0 ? null : (
+        <p role="status">
+          Drawn by a capture of this request only: {undrawn.join(", ")}.
+        </p>
+      )}
       {drawing === null || drawing.wanted === null ? null : (
         <p role="status">
           Drawn at {drawing.device.width} × {drawing.device.height} of{" "}
@@ -99,4 +116,7 @@ export function InspectorPictureNotes(
 interface IInspectorPictureNotesProps {
   /** The subject's reports. */
   readonly reports: IAutoMovieViewerInspectorReports;
+
+  /** The request in force. */
+  readonly request: IAutoMovieCapturePlanRequest;
 }

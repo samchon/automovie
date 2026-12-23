@@ -15,33 +15,49 @@ import type { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewe
 import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
 import { UNDRAWN_INSPECTOR_VIEW } from "../../inspection/UNDRAWN_INSPECTOR_VIEW";
+import { addInspectorView } from "../../inspection/addInspectorView";
 import { chooseInspectorView } from "../../inspection/chooseInspectorView";
 import { findInspectorViewOption } from "../../inspection/findInspectorViewOption";
 import { InspectorCommandButton } from "../InspectorCommandButton";
+import { InspectorEntryList } from "../InspectorEntryList";
 
 /**
  * View: the subject's camera, one of its own cameras, a fitted viewpoint with orthographic projection, following each second and a focus, or a fixed camera by coordinates, typed with any scale, up and clips its text carries.
  *
- * The panel shows the request's first view, the one the page draws. The list keeps the kinds apart, so a camera of the scene may have any name. A view the scene does not have stays listed as missing. Choosing the fixed camera keeps the picture: it writes the camera last drawn. Another viewpoint keeps how the last one was fitted. A fixed camera and a focus pattern are typed and dispatched when the field is left or Enter is pressed.
+ * The page draws every view of the request, and the panel edits one of them, the first until another is chosen; views are added and removed here too. The list keeps the kinds apart, so a camera of the scene may have any name. A view the scene does not have stays listed as missing. Choosing the fixed camera keeps the picture: it writes the camera last drawn. Another viewpoint keeps how the last one was fitted. A fixed camera and a focus pattern are typed and dispatched when the field is left or Enter is pressed.
  */
 export function InspectorViewPanel(
   props: IProps,
 ): JSX.Element {
-  const { request, facts, cameras, commands, dispatch }: typeof props.context =
-    props.context;
+  const {
+    request,
+    view: index,
+    chooseView,
+    facts,
+    cameras,
+    commands,
+    dispatch,
+  }: typeof props.context = props.context;
   const framing: AutoMovieViewerInspector.ICommand | undefined = commands.find(
     ({ id }: AutoMovieViewerInspector.ICommand): boolean => id === "view.frame",
   );
-  const text: string = request.views[0]!;
+  const text: string = request.views[index]!;
   const view: IAutoMovieInspectionView =
     AutoMovieRenderInspectionRequest.parseView(text);
   const [typed, setTyped] = useState<string | null>(null);
   const fit: RefObject<IFit> = useRef<IFit>(UNFITTED);
-  function write(next: string): void {
+  function list(views: string[]): void {
     dispatch({
       type: "edit",
-      edits: [{ type: "set", field: "views", value: [next] }],
+      edits: [{ type: "set", field: "views", value: views }],
     });
+  }
+  function write(next: string): void {
+    list(
+      request.views.map((other: string, order: number): string =>
+        order === index ? next : other,
+      ),
+    );
   }
   function send(next: IAutoMovieInspectionView): void {
     write(AutoMovieRenderInspectionRequest.formatView(next));
@@ -61,11 +77,16 @@ export function InspectorViewPanel(
     if (option.kind === "film") send({ type: "film" });
     else if (option.kind === "fixed") {
       const held: IAutoMovieViewerInspectorScene.IViewResult =
-        cameras?.holdView() ?? UNDRAWN_INSPECTOR_VIEW;
+        cameras?.holdView(text) ?? UNDRAWN_INSPECTOR_VIEW;
       if (held.success) write(held.view);
       else dispatch({ type: "refuse", error: held.reason });
     } else send(chooseInspectorView(options, option, fit.current));
   }
+  const added: string | null = addInspectorView(
+    options,
+    request.views,
+    view.type === "named" && !own ? view : UNFITTED,
+  );
   function commit(): void {
     if (typed === null) return;
     setTyped(null);
@@ -79,6 +100,31 @@ export function InspectorViewPanel(
   return (
     <fieldset>
       <legend>View</legend>
+      <InspectorEntryList
+        name="view"
+        entries={request.views}
+        chosen={index}
+        choose={(next: number): void => {
+          setTyped(null);
+          chooseView(next);
+        }}
+        add={
+          added === null
+            ? null
+            : (): void => {
+                setTyped(null);
+                list([...request.views, added]);
+                chooseView(request.views.length);
+              }
+        }
+        remove={(gone: number): void =>
+          list(
+            request.views.filter(
+              (_: string, order: number): boolean => order !== gone,
+            ),
+          )
+        }
+      />
       <select
         aria-label="View"
         value={chosen}

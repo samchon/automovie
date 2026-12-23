@@ -11,42 +11,56 @@ import {
 import type { IInspectorTransition } from "./IInspectorTransition";
 
 /**
- * Plan the picture at `seconds`, place, paint and hold every other layer of a
- * composited transition, and place the shown layer last. Resolves once the
- * shown layer is ready; a refused plan throws at once.
+ * Plan the pictures at `seconds`, place every other layer of a composited
+ * transition once, paint and hold it for each picture that mixes the layers, and
+ * place the shown layer last. Resolves once the shown layer is ready; a refused
+ * plan throws at once.
  *
  * With `sample` every layer of weight is placed and sampled by it, the shown one
  * on its own entry's clock too, so a moment before a hard cut shows the shot
  * after it.
+ *
+ * @param pictures The pictures drawn of this one placement.
+ * @param props The subject, the second and how a layer is placed.
  */
 export async function placeInspectorTransition<
   TRenderer extends AutoMovieRenderDrawFilm.IRenderer,
 >(
-  transition: IInspectorTransition<TRenderer>,
+  pictures: readonly IPlacedInspectorPicture<TRenderer>[],
   props: IPlaceInspectorTransitionProps<TRenderer>,
 ): Promise<void> {
   const { instance, seconds, compositor, sample }: typeof props = props;
   const plan: ReturnType<typeof AutoMovieRenderDraw.planPicture> =
     AutoMovieRenderDraw.planPicture(props.name, instance, seconds);
-  transition.filler = plan.filler;
-  transition.shown = plan.shown;
-  transition.composition =
-    compositor !== null &&
-    AutoMovieRenderDraw.blendsTransition(props.request, instance.passes)
-      ? AutoMovieRenderDraw.composeLayers(plan.layers, plan.shown)
+  const composition: AutoMovieRenderDraw.ILayerComposition | null =
+    compositor === null
+      ? null
+      : AutoMovieRenderDraw.composeLayers(plan.layers, plan.shown);
+  for (const { transition, request } of pictures) {
+    transition.filler = plan.filler;
+    transition.shown = plan.shown;
+    transition.composition = AutoMovieRenderDraw.blendsTransition(
+      request,
+      instance.passes,
+    )
+      ? composition
       : null;
-  transition.alone =
-    transition.composition === null &&
-    plan.shown !== null &&
-    plan.shown.weight < 1
-      ? plan.shown.shot
-      : null;
-  transition.compositor = compositor;
+    transition.alone =
+      transition.composition === null &&
+      plan.shown !== null &&
+      plan.shown.weight < 1
+        ? plan.shown.shot
+        : null;
+    transition.compositor = compositor;
+  }
   // A gap has no shot to place.
   if (plan.filler) return;
   // Only a compositor composes layers, so without one nothing is held.
+  const mixed: readonly IPlacedInspectorPicture<TRenderer>[] = pictures.filter(
+    ({ transition }): boolean => transition.composition !== null,
+  );
   const before: readonly AutoMovieRenderDraw.ICompositeLayer[] =
-    transition.composition?.beforeShown ?? [];
+    mixed.length === 0 ? [] : composition!.beforeShown;
   if (compositor !== null) {
     // Every held layer is painted under the pass alone.
     if (before.length !== 0) props.lift();
@@ -63,29 +77,46 @@ export async function placeInspectorTransition<
       // A mount disposed during the placement paints and holds nothing; the
       // subject's render-target work runs after the placement, as the draw
       // page runs it.
-      if (transition.disposed) return;
+      if (pictures.some(({ transition }): boolean => transition.disposed))
+        return;
       if (sample === undefined)
         AutoMovieRenderDraw.preparePlacedScene(instance, compositor, seconds);
-      props.paint();
-      transition.displays.hold(compositor, drawing.slot);
+      for (const { transition, paint } of mixed) {
+        paint();
+        transition.displays.hold(compositor, drawing.slot);
+      }
     }
   }
   // A shown layer without weight is placed for the records of the picture only.
   if (
     sample !== undefined &&
-    (transition.composition === null || transition.composition.shown !== null)
+    (mixed.length !== pictures.length || composition!.shown !== null)
   )
     await sample(plan.placed);
   else
     await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
       props.name,
       instance,
-      transition.shown,
+      plan.shown,
       seconds,
     );
 }
 
-/** What `placeInspectorTransition` places and paints. */
+/** One picture of a placement. */
+interface IPlacedInspectorPicture<
+  TRenderer extends AutoMovieRenderDrawFilm.IRenderer,
+> {
+  /** What the picture holds of the transition. */
+  readonly transition: IInspectorTransition<TRenderer>;
+
+  /** The inspection it is drawn with, in its pass. */
+  readonly request: IAutoMovieInspectionRequest;
+
+  /** Paint the placed scene onto the canvas as this picture shows it. */
+  readonly paint: () => void;
+}
+
+/** What `placeInspectorTransition` places. */
 interface IPlaceInspectorTransitionProps<TRenderer> {
   /**
    * The subject's name, which a refusal names.
@@ -96,11 +127,6 @@ interface IPlaceInspectorTransitionProps<TRenderer> {
    * The created subject.
    */
   instance: IAutoMovieRenderDrawScene<TRenderer>;
-
-  /**
-   * The inspection the picture is drawn with.
-   */
-  request: IAutoMovieInspectionRequest;
 
   /**
    * The renderer that composites, or null when there is none.
@@ -116,11 +142,6 @@ interface IPlaceInspectorTransitionProps<TRenderer> {
    * Put the scene back as placed, before the first held layer.
    */
   lift: () => void;
-
-  /**
-   * Paint the placed scene onto the canvas in the request's pass.
-   */
-  paint: () => void;
 
   /**
    * Place a layer at `seconds`, run the subject's drawing work and draw the

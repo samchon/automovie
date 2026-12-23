@@ -23,7 +23,8 @@ import type { IInspectorTransitionDisplays } from "./IInspectorTransitionDisplay
  * entry's clock, the outgoing shot in slot 0 and the live entry in slot 1,
  * running the subject's drawing work after each placement. A layer of weight 0
  * is neither painted nor held; when it is the shown layer, it is still placed
- * for the frame's records. `finishInspectorTransition`, in the mount's paint
+ * for the frame's records. Several pictures of one second share each placement
+ * and hold their own copies. `finishInspectorTransition`, in the mount's paint
  * after the shown layer's records, paints the shown layer when it has weight,
  * holds it, and composites the held layers by their weights through
  * `AutoMovieRenderTransitionDisplays`; a picture none of whose layers has

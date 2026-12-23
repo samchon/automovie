@@ -1,19 +1,21 @@
 import type { IAutoMovieInspectionPass } from "@automovie/interface";
 import { AutoMovieRenderPass } from "@automovie/render";
-import type { ChangeEvent, JSX } from "react";
+import { useState, type ChangeEvent, type JSX } from "react";
 
 import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import { messageOfInspectorError } from "../../inspection/messageOfInspectorError";
+import { InspectorEntryList } from "../InspectorEntryList";
 import { InspectorPassSetting } from "./InspectorPassSetting";
 
 /**
- * Shade and surface: the pass the picture is drawn in, its settings, whether
+ * Shade and surface: the passes every view is drawn in, their settings, whether
  * surfaces are drawn, and whether a paused picture has the delivery's samples.
  *
  * The passes and their settings are the subject's own descriptions, or the
- * built-in ones until a subject is ready. The page draws the request's first
- * pass, so the one shown is `passes[0]`; choosing another replaces every pass
- * with it. A pass the subject lacks stays listed while the request names it.
+ * built-in ones until a subject is ready. The page draws every pass of the
+ * request, and the panel edits one of them, the first until another is chosen;
+ * passes are added and removed here too. A pass the subject lacks stays listed
+ * while the request names it.
  */
 export function InspectorShadePanel(props: IProps): JSX.Element {
   const {
@@ -25,7 +27,16 @@ export function InspectorShadePanel(props: IProps): JSX.Element {
   }: typeof props.context = props.context;
   const passes: readonly IAutoMovieInspectionPass[] =
     facts?.passes ?? AutoMovieRenderPass.describe();
-  const id: string = request.passes[0]!;
+  const [chosen, choose] = useState<number>(0);
+  const index: number = Math.min(chosen, request.passes.length - 1);
+  const id: string = request.passes[index]!;
+  const added: IAutoMovieInspectionPass | undefined = passes.find(
+    (offered: IAutoMovieInspectionPass): boolean =>
+      !request.passes.includes(offered.id),
+  );
+  function list(value: string[]): void {
+    dispatch({ type: "edit", edits: [{ type: "set", field: "passes", value }] });
+  }
   const pass: IAutoMovieInspectionPass | undefined = passes.find(
     (offered: IAutoMovieInspectionPass): boolean => offered.id === id,
   );
@@ -57,17 +68,52 @@ export function InspectorShadePanel(props: IProps): JSX.Element {
   return (
     <fieldset>
       <legend>Shade</legend>
+      <InspectorEntryList
+        name="shade"
+        entries={request.passes.map(
+          (entry: string): string =>
+            passes.find(({ id: other }): boolean => other === entry)?.label ??
+            entry,
+        )}
+        chosen={index}
+        choose={choose}
+        add={
+          added === undefined
+            ? null
+            : (): void => {
+                list([...request.passes, added.id]);
+                choose(request.passes.length);
+              }
+        }
+        remove={(gone: number): void =>
+          list(
+            request.passes.filter(
+              (_: string, order: number): boolean => order !== gone,
+            ),
+          )
+        }
+      />
       <select
         aria-label="Shade"
         title={pass?.description}
         value={id}
         onChange={(event: ChangeEvent<HTMLSelectElement>): void =>
-          dispatch({ type: "shade", shade: event.target.value })
+          list(
+            request.passes.map((other: string, order: number): string =>
+              order === index ? event.target.value : other,
+            ),
+          )
         }
       >
         {passes.map(
           (offered: IAutoMovieInspectionPass): JSX.Element => (
-            <option key={offered.id} value={offered.id}>
+            <option
+              key={offered.id}
+              value={offered.id}
+              disabled={
+                offered.id !== id && request.passes.includes(offered.id)
+              }
+            >
               {offered.label}
             </option>
           ),

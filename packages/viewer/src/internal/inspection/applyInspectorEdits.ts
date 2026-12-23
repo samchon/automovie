@@ -8,8 +8,8 @@ import { equalsInspectorValue } from "./equalsInspectorValue";
  *
  * The request holds two pairs of fields for one thing. A cue is a way to choose
  * the time, so an edit of the sampling or the events drops it. The inspection's
- * shade is the first pass, so an edit of the shade replaces the passes. The
- * copy is not checked here.
+ * shade is the first pass, so an edit of the shade replaces the passes and an
+ * edit of the passes sets the shade. The copy is not checked here.
  */
 export function applyInspectorEdits(
   request: IAutoMovieCapturePlanRequest,
@@ -37,6 +37,9 @@ export function applyInspectorEdits(
     if (edit.field === "sampling" || edit.field === "events") delete next.cue;
     if (edit.field === "inspection.shade")
       next.passes = [next.inspection.shade];
+    const [first]: readonly string[] = next.passes;
+    if (edit.field === "passes" && first !== undefined)
+      next.inspection.shade = first;
   }
   return next;
 }

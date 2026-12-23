@@ -116,6 +116,10 @@ export namespace AutoMovieViewerInspector {
       IAutoMovieViewerInspectorScene,
       "holdView" | "frameView"
     >;
+    /** The request in force; absent where only the playhead is driven. */
+    readonly request?: IAutoMovieCapturePlanRequest;
+    /** Index of the request's view the commands change; the first by default. */
+    readonly view?: number;
     /** Edit the request. */
     readonly dispatch: (action: IAutoMovieViewerInspectorAction) => void;
   }

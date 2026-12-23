@@ -43,15 +43,27 @@ export const INSPECTOR_COMMANDS: readonly AutoMovieViewerInspector.ICommand[] =
       keys: [{ key: "f" }],
       refusal: ({ cameras }: IContext): string | null =>
         cameras === undefined ? "No subject is loaded." : null,
-      run: ({ cameras, dispatch }: IContext): void => {
+      run: ({ cameras, dispatch, request, view = 0 }: IContext): void => {
+        const views: readonly string[] = request?.views ?? [];
         const framed: IAutoMovieViewerInspectorScene.IViewResult | undefined =
-          cameras?.frameView();
+          cameras?.frameView(views[view]);
         if (framed === undefined) return;
         dispatch(
           framed.success
             ? {
                 type: "edit",
-                edits: [{ type: "set", field: "views", value: [framed.view] }],
+                edits: [
+                  {
+                    type: "set",
+                    field: "views",
+                    value:
+                      views.length === 0
+                        ? [framed.view]
+                        : views.map((text: string, index: number): string =>
+                            index === view ? framed.view : text,
+                          ),
+                  },
+                ],
               }
             : { type: "refuse", error: framed.reason },
         );

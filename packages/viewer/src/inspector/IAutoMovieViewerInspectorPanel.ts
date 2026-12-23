@@ -55,6 +55,12 @@ export namespace IAutoMovieViewerInspectorPanel {
     /** The request in force. */
     readonly request: IAutoMovieCapturePlanRequest;
 
+    /** Index of the request's view that the View panel and the commands change. */
+    readonly view: number;
+
+    /** Let them change another of the request's views. */
+    readonly chooseView: (index: number) => void;
+
     /** What is known of the subject, or null before it is ready. */
     readonly facts: IAutoMovieViewerInspectorScene.IFacts | null;
 

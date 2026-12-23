@@ -13,8 +13,8 @@ import type * as THREE from "three";
 import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
+import type { IInspectorCell } from "./IInspectorCell";
 import type { IInspectorStages } from "./IInspectorStages";
-import type { IInspectorTransition } from "./IInspectorTransition";
 
 /**
  * What an inspector mount holds once its subject is ready: the subject and the
@@ -39,29 +39,36 @@ export interface IInspectorLive {
   /** Where finished pictures are shown, or null for the renderer's own canvas. */
   page: IAutoMovieViewerInspectorSceneHost.IPage | null;
 
+  /** The size of the page in device pixels, a new object when it is laid out. */
+  sheet: AutoMovieViewerDisplay.IDrawingExtent | undefined;
+
   /** The size the page was opened with. */
   opened: AutoMovieViewerDisplay.IDrawingExtent | undefined;
+
+  /** The pictures on the canvas, a row for each view. */
+  cells: readonly IInspectorCell[];
+
+  /** The views and passes `cells` were laid out for, as text. */
+  asked: string | undefined;
+
+  /** How many pictures of the request the canvas has no room for. */
+  missing: number;
 
   /**
    * What the pictures are drawn through.
    */
   stages: IInspectorStages;
 
-  /**
-   * A transition's held outgoing shot.
-   */
-  transition: IInspectorTransition;
-
-  /** The camera for the shown picture and its inspection. */
-  resolveView: typeof AutoMovieRenderInspectionCamera.resolveView;
-
-  /** The camera for the transition layer held before the shown picture. */
-  resolveHeldView: typeof AutoMovieRenderInspectionCamera.resolveView;
+  /** The cameras of each view of the request, by its index there. */
+  readonly cameras: IInspectorViewCameras[];
 
   /**
    * The inspection applied to the subject's scene.
    */
   inspection: IAutoMovieRenderInspectionHandle;
+
+  /** The pass that inspection is in, or undefined when none is in force. */
+  inspected: string | undefined;
 
   /**
    * The request that inspection was applied from.
@@ -87,9 +94,10 @@ export interface IInspectorLive {
   drawn: AutoMovieViewerInspectorPlayhead.ISnapshot | undefined;
 
   /**
-   * The record of the camera the last picture was drawn through.
+   * The record of the camera each view was last drawn through, by the view's
+   * text, or undefined before a picture was drawn.
    */
-  viewed: IAutoMovieInspectionCamera | undefined;
+  viewed: ReadonlyMap<string, IAutoMovieInspectionCamera> | undefined;
 
   /**
    * The size of the host the renderer was last sized for.
@@ -97,15 +105,13 @@ export interface IInspectorLive {
   size: IAutoMovieViewerInspectorSceneHost.ISize | undefined;
 
   /**
-   * The size every picture is shown with, computed once per change of `size`.
+   * The size every picture is shown with, computed once per change of `size` or
+   * of the number of pictures.
    */
   drawing: AutoMovieViewerDisplay.IDrawingSize | undefined;
 
   /** The canvas drawn on, in device pixels. */
   raster: IInspectorRaster | undefined;
-
-  /** Whether the standing picture has the delivery's samples or is getting them. */
-  refined: boolean;
 
   /** The trails of the standing picture with their request, once sampled. */
   traced: IInspectorTraced | undefined;
@@ -141,6 +147,18 @@ export interface IInspectorLive {
    * Whether labels of a paused picture are on screen.
    */
   labelled: boolean;
+}
+
+/**
+ * The cameras of one view. A resolver updates its camera in place, so each
+ * purpose has its own.
+ */
+interface IInspectorViewCameras {
+  /** For the shown picture and its inspection. */
+  readonly shown: typeof AutoMovieRenderInspectionCamera.resolveView;
+
+  /** For a transition layer held before the shown picture. */
+  readonly held: typeof AutoMovieRenderInspectionCamera.resolveView;
 }
 
 /** The canvas drawn on. */

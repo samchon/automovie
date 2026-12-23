@@ -36,8 +36,15 @@ export function createInspectorCanvasHost(
       width: canvas.clientWidth,
       height: canvas.clientHeight,
       pixelRatio: view.devicePixelRatio,
+      caption: readLineHeight(view.getComputedStyle(canvas).lineHeight),
     }),
   };
+}
+
+/** A line height in CSS pixels, or 0 where the page's style states none. */
+function readLineHeight(text: string): number {
+  const height: number = Number.parseFloat(text);
+  return height > 0 ? height : 0;
 }
 
 /**

@@ -363,6 +363,144 @@ describe("scene mount samples of a paused picture", () => {
   });
 });
 
+describe("scene mount of several pictures", () => {
+  /** Mount two quads on a page and keep what is told of their pictures. */
+  async function mountSheet(address: string) {
+    const { host, clock, opened, placed }: createPageRecording.IRecording =
+      createPageRecording();
+    const instance = new InspectorMountRecording.Instance(
+      4,
+      new InspectorMountRecording.Subject(4),
+    );
+    const told: IAutoMovieViewerInspectorScene.IPictures[] = [];
+    const picked: [IAutoMovieInspectionPick[], readonly string[]][] = [];
+    const statuses: string[] = [];
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const report = Object.assign(new InspectorMountRecording.Report(), {
+      pictures: (state: IAutoMovieViewerInspectorScene.IPictures): void => {
+        told.push(state);
+      },
+      picks: (
+        picks: readonly IAutoMovieInspectionPick[],
+        _seconds: number,
+        views: readonly string[],
+      ): void => {
+        picked.push([[...picks], views]);
+      },
+      precision: ({ status }: IAutoMovieViewerInspectorScene.IPrecision): void => {
+        statuses.push(status);
+      },
+    });
+    const mounted: IAutoMovieViewerInspectorScene = mountInspectorScene({
+      ...{ name: "recorded", subject: { create: async () => instance } },
+      ...{ request: readInspectorAddress(address), playhead, host, report },
+    });
+    await clock.run(0);
+    instance.seeks.length = 0;
+    return { mounted, clock, opened, placed, instance, told, picked, statuses, playhead, report };
+  }
+
+  test("draws every view in every pass of one placement, and one picture alone again", async (): Promise<void> => {
+    const { mounted, clock, opened, placed, instance, told, playhead, report } =
+      await mountSheet("at=1&views=front;left;top&passes=clay,depth");
+    try {
+      await clock.run(16);
+      assert.deepEqual(report.errors, []);
+      assert.deepEqual(instance.seeks, [1]);
+      assert.deepEqual(opened, [{ width: 640, height: 360 }]);
+      // Three rows leave 358 / 3 px, so a picture of 16:9 is 212 x 119.
+      assert.deepEqual(new Set(placed.map(({ canvas }) => canvas)), new Set(["212x119"]));
+      assert.equal(new Set(placed.map(({ x, y }) => `${x} ${y}`)).size, 6);
+      const { pictures, missing } = told.at(-1)!;
+      assert.equal(missing, 0);
+      assert.deepEqual(
+        pictures.map(({ view, pass, error }) => [view, pass, error]),
+        ["front", "left", "top"].flatMap((view) =>
+          ["clay", "depth"].map((pass) => [view, pass, null]),
+        ),
+      );
+
+      // Every picture shows the second of its frame while playing.
+      placed.length = 0;
+      instance.seeks.length = 0;
+      playhead.play();
+      await clock.run(116);
+      assert.equal(instance.seeks.length, 1);
+      assert.equal(placed.length, 6);
+      playhead.pause();
+
+      placed.length = 0;
+      mounted.apply(readInspectorAddress("at=1&views=left&shade=depth"));
+      await clock.run(132);
+      assert.deepEqual(placed, [
+        { x: 0, y: 0, width: 640, height: 360, canvas: "640x360" },
+      ]);
+      assert.equal(opened.length, 2);
+      assert.equal(told.at(-1)!.pictures.length, 1);
+      assert.deepEqual(report.errors, []);
+      assert.deepEqual(report.refusals, []);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("tells why one picture is missing, draws the others and picks through their views", async (): Promise<void> => {
+    const { mounted, clock, placed, told, picked, report } = await mountSheet(
+      "at=1&views=front;roof;left&passes=clay,heat&pick=0.5:0.5",
+    );
+    try {
+      await clock.run(16);
+      assert.deepEqual(report.errors, []);
+      assert.deepEqual(report.refusals, []);
+      assert.equal(placed.length, 2);
+      const errors = told.at(-1)!.pictures.map(({ error }) => error);
+      assert.deepEqual(
+        errors.map((error) => error === null),
+        [true, false, false, false, true, false],
+      );
+      assert.match(errors[1]!, /heat/u);
+      assert.match(errors[2]!, /roof/u);
+      assert.equal(picked.length, 1);
+      assert.equal(picked[0]![0].length, 2);
+      assert.deepEqual(picked[0]![1], ["front", "left"]);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("fails with its reason when no picture can be drawn", async (): Promise<void> => {
+    const { mounted, clock, placed, report } = await mountSheet("at=1&views=roof;attic");
+    try {
+      await clock.run(16);
+      assert.equal(placed.length, 0);
+      assert.equal(report.errors.length, 1);
+      assert.match(report.errors[0]!, /roof/u);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("draws the paused pictures that average samples as delivered, one after another", async (): Promise<void> => {
+    const { mounted, clock, placed, statuses, report } = await mountSheet(
+      "at=1&views=front;left&passes=clay,beauty",
+    );
+    try {
+      for (const nowMs of [16, 32, 48, 64, 80]) await clock.run(nowMs);
+      assert.deepEqual(report.errors, []);
+      const [first, ...rest] = placed.map(({ canvas }) => canvas);
+      const [width, height] = first!.split("x").map(Number) as [number, number];
+      const fine: string = `${width * 2}x${height * 2}`;
+      assert.deepEqual(rest, [first, first, first, fine, fine]);
+      const places: string[] = placed.map(({ x, y }) => `${x} ${y}`);
+      assert.deepEqual(places.slice(4), places.slice(2, 4));
+      assert.equal(statuses.at(-1), "delivery");
+      assert.ok(statuses.slice(0, -1).every((status) => status === "preview"));
+    } finally {
+      mounted.dispose();
+    }
+  });
+});
+
 describe("scene mount cameras", () => {
   /**
    * A five-metre eye distance and a 2:1 raster give the origin a horizontal

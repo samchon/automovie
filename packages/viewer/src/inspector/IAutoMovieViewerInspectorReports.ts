@@ -54,8 +54,17 @@ export namespace IAutoMovieViewerInspectorReports {
     /** Whether a paused picture still waits for its trails. */
     readonly sampling: IKind<boolean>;
 
-    /** The picks of a paused picture in the request's order. */
+    /** Where the pictures of the request lie on the canvas. */
+    readonly pictures: IKind<IAutoMovieViewerInspectorScene.IPictures>;
+
+    /**
+     * The picks of the paused pictures: every point in the request's order
+     * through the first of `pickedViews`, then through the next.
+     */
     readonly picks: IKind<readonly IAutoMovieInspectionPick[]>;
+
+    /** The texts of the views the points were picked through. */
+    readonly pickedViews: IKind<readonly string[]>;
 
     /** The size the picture is drawn with, or null before the first. */
     readonly drawing: IKind<AutoMovieViewerDisplay.IDrawingSize | null>;
