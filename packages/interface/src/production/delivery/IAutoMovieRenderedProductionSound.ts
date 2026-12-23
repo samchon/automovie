@@ -47,7 +47,7 @@ export namespace IAutoMovieRenderedProductionSound {
 
     /**
      * The true peak the master's limiter holds the master under, in dBTP: the
-     * maximum true peak less the limiter's margin.
+     * maximum true peak less the margin the limiter used.
      */
     ceilingDbtp: number;
 
@@ -91,7 +91,7 @@ export namespace IAutoMovieRenderedProductionSound {
      */
     measuredLufs: number;
 
-    /** Gain applied to the line, within ±12 dB. */
+    /** Gain applied to the line, in dB. */
     gainDb: number;
   }
 }

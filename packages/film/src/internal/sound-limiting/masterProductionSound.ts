@@ -39,8 +39,10 @@ export function masterProductionSound(
         pcm,
         sampleRate: props.plan.sampleRate,
         ceilingDbtp: loudness.ceilingDbtp,
-        lookAheadSeconds: TRUE_PEAK_LIMITER.lookAheadSeconds,
-        releaseSeconds: TRUE_PEAK_LIMITER.releaseSeconds,
+        lookAheadSeconds:
+          loudness.intent.limiter?.attackSeconds ?? TRUE_PEAK_LIMITER.lookAheadSeconds,
+        releaseSeconds:
+          loudness.intent.limiter?.releaseSeconds ?? TRUE_PEAK_LIMITER.releaseSeconds,
       });
       limiterGainDb = limited.gainDb;
       const integratedLufs: number | null = measureIntegratedLoudness(pcm, props.plan.sampleRate);

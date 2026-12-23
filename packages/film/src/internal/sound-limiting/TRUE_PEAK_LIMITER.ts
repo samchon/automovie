@@ -1,7 +1,8 @@
 import type { ITruePeakLimiterSettings } from "./ITruePeakLimiterSettings";
 
 /**
- * Default settings of the master's true-peak limiter, `limitTruePeak`.
+ * Settings of the master's true-peak limiter, `limitTruePeak`, where the
+ * production's `IAutoMovieLoudnessIntent.limiter` leaves one out.
  *
  * `ceilingMarginDb` places the limiter's ceiling below the production's maximum
  * true peak, because the delivery audit reads the decoded AAC and lossy
@@ -14,9 +15,6 @@ import type { ITruePeakLimiterSettings } from "./ITruePeakLimiterSettings";
  * period of the lowest speech and music fundamentals, so it does not distort
  * individual waveform cycles. Both lengths are design choices of this limiter,
  * not measured values.
- *
- * @todo `IAutoMovieLoudnessIntent` declares no margin, attack or release. Once
- * it does, these values serve only where it leaves one out.
  */
 export const TRUE_PEAK_LIMITER: Readonly<ITruePeakLimiterSettings> =
   {
