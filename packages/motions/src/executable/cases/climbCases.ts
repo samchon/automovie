@@ -124,18 +124,25 @@ export function* climbCases(
         }
       }
       const handsOn: number = Math.max(first.left, first.right);
-      let fewest: number = handsOn < Infinity ? Infinity : 0;
+      // While the feet step up from the ground it still bears; afterwards only the ladder does.
+      let mounting: number = handsOn < Infinity ? Infinity : 0;
+      let climbing: number = Infinity;
       for (let t: number = handsOn; t <= reader.interval.end + 1e-9; t += 1 / 24) {
         const time = Math.min(t, reader.interval.end);
-        let count: number = 0;
+        let hands: number = 0;
+        let rungs: number = 0;
+        let ground: number = 0;
         for (const side of ["left", "right"] as const) {
           const cap = side === "left" ? "Left" : "Right";
-          if (toRung(grip(side, time)) <= 0.015) count++;
-          if (FOOT_SOCKETS.some((s) => onTop(point(time, "site", `${s}${cap}`)) <= 0.015))
-            count++;
+          if (toRung(grip(side, time)) <= 0.015) hands++;
+          const sockets = FOOT_SOCKETS.map((s) => point(time, "site", `${s}${cap}`));
+          if (sockets.some((p) => onTop(p) <= 0.015)) rungs++;
+          else if (sockets.some((p) => Math.abs(p.y) <= 0.015)) ground++;
         }
-        fewest = Math.min(fewest, count);
+        if (climbing === Infinity && rungs < 2) mounting = Math.min(mounting, hands + rungs + ground);
+        else climbing = Math.min(climbing, hands + rungs);
       }
+      if (climbing === Infinity) climbing = 0;
       yield FamilyCaseKit.figures(compiler, reader, cast, {
         name,
         times: FamilyCaseKit.times(reader.interval, 0.4, []),
@@ -148,7 +155,8 @@ export function* climbCases(
           ...everydayVerdicts.standard({ motion, reader }, "a"),
           everydayVerdicts.within(`gripping hand on its rung (${held.where})`, held.value, 0.01, "mm"),
           everydayVerdicts.within(`gripping fingers wrapped on the rung (${wrapped.where})`, wrapped.value, 0, "mm"),
-          { name: "three limbs on the ladder at every frame", passed: fewest >= 3, detail: `${fewest} limbs` },
+          { name: "three limbs on the ladder or the ground until both feet are on rungs", passed: mounting >= 3, detail: `${mounting} limbs` },
+          { name: "three limbs on the ladder from then on", passed: climbing >= 3, detail: `${climbing} limbs` },
         ],
         diagnostics: warnings,
       });
@@ -178,9 +186,11 @@ function toRung(p: IAutoMovieVector3): number {
   return Math.hypot(p.y - rung * SPACING, p.z - AHEAD);
 }
 
+/** Metres from the top of the nearest rung; a point beside the ladder is on none. */
 function onTop(p: IAutoMovieVector3): number {
-  if (Math.abs(p.z - AHEAD) > 0.05) return Math.abs(p.y);
-  return Math.abs(p.y - (Math.round(p.y / SPACING) * SPACING + RADIUS));
+  if (Math.abs(p.z - AHEAD) > 0.05) return Infinity;
+  const rung: number = Math.max(1, Math.round(p.y / SPACING));
+  return Math.abs(p.y - (rung * SPACING + RADIUS));
 }
 
 interface IWorst {
