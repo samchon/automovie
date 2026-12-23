@@ -130,7 +130,13 @@ export function modelJoints(
         if ((measured.type === "included" || measured.parent !== undefined) &&
           (!parent || inputs.get(parent)?.kind !== "ball"))
           throw new RangeError(`Measured bend ${id} needs a parent ball joint`);
-        ball("flexion", cross(y, side), measuredFlexion(measured, joint.lateral, frame, mount));
+        let range: IAutoMovieAngleRange;
+        try {
+          range = measuredFlexion(measured, joint.lateral, frame, mount);
+        } catch (error) {
+          throw new RangeError(`Flexion of joint ${id}: ${(error as Error).message}`);
+        }
+        ball("flexion", cross(y, side), range);
       } else ball("flexion", cross(y, side), joint.flexion);
       ball("abduction", side, joint.abduction);
       ball("twist", y, joint.twist);
@@ -168,7 +174,7 @@ export function modelJoints(
     return frame;
 
     function ball(channel: string, direction: IAutoMovieVector3, angle?: IAutoMovieAngleRange): void {
-      if (angle && (angle.min > 0 || angle.max < 0)) throw new RangeError(`Rest outside range of ${id}`);
+      if (angle && (angle.min > 0 || angle.max < 0)) throw new RangeError(`Joint ${id} rests outside its ${channel} range of ${angle.min} to ${angle.max}`);
       axes.push({ channel, direction, unit: "deg", range: angle ? [angle.min, angle.max] : null });
     }
   }

@@ -1,3 +1,4 @@
+import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
 import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
 
 /**
@@ -18,8 +19,11 @@ import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
  * - Hind fetlock: 83.646 (7.1569) and 75.083 (10.755)
  *
  * Each bound is the lower of the two species' two standard deviations past the
- * mean. Extension was measured standing, which is not its end, so it is left
- * out as in the equine table.
+ * mean. Extension was measured standing, which is not its end and falls short of
+ * this rig's own standing posture. No other extension of a camelid was found, so
+ * each is the goat's, the nearest measured ruminant, as an ox and a deer take it.
+ * The goat's table leaves the fetlocks out. Theirs is the end of the dm_control
+ * dog's range, 15 degrees past its rest of 201.4 in front and 225.4 behind.
  *
  * The hip was measured against the ilium, for which the rig has no bar, so it
  * keeps the dog's range.
@@ -29,11 +33,11 @@ import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
  *   Tables 4 and 6, https://ir.library.oregonstate.edu/downloads/3b591b896
  */
 export const CAMELID_JOINT_ANGLES: Readonly<IQuadrupedJointAngles> = {
-  shoulder: { side: "caudal", flexion: 68.625 - 2 * 7.8186 },
-  elbow: { side: "cranial", flexion: 33.542 - 2 * 5.5456 },
-  carpus: { side: "caudal", flexion: 26.667 - 2 * 2.4234 },
-  foreFetlock: { side: "caudal", flexion: 82.125 - 2 * 15.154 },
-  stifle: { side: "caudal", flexion: 47.25 - 2 * 10.815 },
-  tarsus: { side: "cranial", flexion: 27.792 - 2 * 2.7348 },
-  hindFetlock: { side: "caudal", flexion: 75.083 - 2 * 10.755 },
+  shoulder: { side: "caudal", flexion: 68.625 - 2 * 7.8186, extension: CAPRINE_JOINT_ANGLES.shoulder!.extension },
+  elbow: { side: "cranial", flexion: 33.542 - 2 * 5.5456, extension: CAPRINE_JOINT_ANGLES.elbow.extension },
+  carpus: { side: "caudal", flexion: 26.667 - 2 * 2.4234, extension: CAPRINE_JOINT_ANGLES.carpus.extension },
+  foreFetlock: { side: "caudal", flexion: 82.125 - 2 * 15.154, extension: 201.4 + 15 },
+  stifle: { side: "caudal", flexion: 47.25 - 2 * 10.815, extension: CAPRINE_JOINT_ANGLES.stifle.extension },
+  tarsus: { side: "cranial", flexion: 27.792 - 2 * 2.7348, extension: CAPRINE_JOINT_ANGLES.tarsus.extension },
+  hindFetlock: { side: "caudal", flexion: 75.083 - 2 * 10.755, extension: 225.4 + 15 },
 };

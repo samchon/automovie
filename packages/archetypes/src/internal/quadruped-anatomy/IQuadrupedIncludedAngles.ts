@@ -6,6 +6,6 @@ export interface IQuadrupedIncludedAngles {
   /** The least included angle, full flexion. */
   flexion: number;
 
-  /** The greatest included angle, full extension; absent when unmeasured. */
-  extension?: number;
+  /** The greatest included angle, full extension. */
+  extension: number;
 }

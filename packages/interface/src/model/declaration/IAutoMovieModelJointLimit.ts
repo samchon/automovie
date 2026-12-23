@@ -5,9 +5,9 @@ import type { IAutoMovieAngleRange } from "../../skeleton/IAutoMovieAngleRange";
  * into offsets from the model's own rest.
  *
  * Both forms read the bones square to the joint's `lateral`, which must be level.
- * A bone's direction at rest is the `+Y` of its joint's frame. A side that ends
- * before the rest was not measured for this posture, so it opens to the whole
- * circle.
+ * A bone's direction at rest is the `+Y` of its joint's frame. A rest outside the
+ * measured range contradicts it, and the compiler refuses the model with both
+ * numbers.
  */
 export type IAutoMovieModelJointLimit =
   | IAutoMovieModelJointLimit.IIncluded
@@ -32,8 +32,12 @@ export namespace IAutoMovieModelJointLimit {
     /** The least angle, at full flexion, degrees. */
     flexion: number;
 
-    /** The greatest angle, at full extension, degrees; absent if unmeasured. */
-    extension?: number;
+    /**
+     * The greatest angle, at full extension, degrees, past 180 where the joint
+     * overextends. Where no table states the joint's end, state the greatest
+     * angle measured in use.
+     */
+    extension: number;
   }
 
   /**
