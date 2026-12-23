@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IDeliveryAdmissionInput } from "./IDeliveryAdmissionInput";
+import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import { deliveryTrackError } from "./deliveryTrackError";
 
 /**
@@ -449,13 +450,7 @@ function checkOutcomes(
         evidence.length === 1 &&
         evidence[0]!.type === "measured" &&
         budget.metric !== evidence[0]!.metric &&
-        (budget.metric === "position-m" ||
-          budget.metric === "angle-rad" ||
-          budget.metric === "scale" ||
-          budget.metric === "weight" ||
-          budget.metric === "linear-rgb" ||
-          budget.metric === "intensity-cd" ||
-          budget.metric === "illuminance-lux")
+        Object.values(DELIVERY_PROPERTIES).some(({ metrics }): boolean => metrics.includes(budget.metric))
       )
         continue;
       const metric = seen.get(budget.metric);

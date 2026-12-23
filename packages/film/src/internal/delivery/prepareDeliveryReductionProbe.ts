@@ -1,5 +1,6 @@
 import type { IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
 
+import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 import type { IDeliveryNode } from "./IDeliveryNode";
 import type { IDeliveryReduction } from "./IDeliveryReduction";
@@ -35,7 +36,7 @@ export function prepareDeliveryReductionProbe(
     for (let slot: number = 0; slot < laws.length; ++slot) {
       const law = laws[slot]!;
       const binding: IAutoMovieFilmDeliveryPlan.IChannel = capture.channels[cursor]!;
-      cursor += law.path === "coneAngle" ? 2 : 1;
+      cursor += DELIVERY_PROPERTIES[law.path].streams.length;
       if (binding.type !== "node") continue;
       const index: number = binding.node;
       if (!nodes[index] || (nodes[index]!.matrix && binding.property !== "weights")) return false;

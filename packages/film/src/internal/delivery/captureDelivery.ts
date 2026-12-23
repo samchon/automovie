@@ -3,6 +3,7 @@ import type {
   AutoMovieExportMetric, IAutoMovieExportError, IAutoMovieExportOptions, IAutoMovieExportSource, IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
+import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import { deliveryTrackError } from "./deliveryTrackError";
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 import type { IDeliverySpan } from "./IDeliverySpan";
@@ -50,6 +51,8 @@ export function captureDelivery(
   const readers: NonNullable<ReturnType<typeof prepareDeliveryTrack>>[] = [];
   const active: IDeliveryTrack[] = [];
   for (const [i, track] of tracks.entries()) {
+    if (!Object.hasOwn(DELIVERY_PROPERTIES, track.path))
+      return deliveryFailure(`The delivery does not know the animated property "${track.path}".`, [entryId, ...track.source, track.path]);
     const binding: IAutoMovieFilmDeliveryPlan.IBinding = bindings[i]!;
     const path: string[] = [entryId, ...track.source, track.path];
     if (binding.entryId !== entryId || path.length !== binding.path.length ||
@@ -123,7 +126,7 @@ export function captureDelivery(
     const copy: Float64Array[] = new Array<Float64Array>(readers.length);
     for (let i: number = 0; i < readers.length; ++i) {
       const value: ArrayLike<number> = values[i]!;
-      const width: number = active[i]!.channel.path === "coneAngle" ? 2 : value.length;
+      const width: number = value.length * DELIVERY_PROPERTIES[active[i]!.channel.path].streams.length;
       if (!Number.isSafeInteger(width) || width <= 0 || !reserve(width * Float64Array.BYTES_PER_ELEMENT, 0)) return null;
       const tuple: Float64Array | null = readers[i]!.read(value);
       if (!tuple || (rows.length && tuple.length !== rows[0]![i]!.length)) return null;

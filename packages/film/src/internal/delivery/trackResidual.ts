@@ -1,8 +1,14 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieExportSource } from "@automovie/interface";
 
-export function trackResidual(property: string, a: ArrayLike<number>, b: ArrayLike<number>): number {
+import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
+
+export function trackResidual(
+  property: IAutoMovieExportSource.IChannel["path"], a: ArrayLike<number>, b: ArrayLike<number>,
+): number {
+  const { measure } = DELIVERY_PROPERTIES[property];
   if (!a.length || a.length !== b.length) return Infinity;
-  if (property === "translation") {
+  if (measure === "distance") {
     const dx: number = a[0]! - b[0]!;
     const dy: number = a[1]! - b[1]!;
     const dz: number = a[2]! - b[2]!;
@@ -10,7 +16,7 @@ export function trackResidual(property: string, a: ArrayLike<number>, b: ArrayLi
     const sq: number = dx * dx + dy * dy + dz * dz;
     return sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(dx, dy, dz);
   }
-  if (property === "rotation") {
+  if (measure === "turn") {
     // An exact sign flip preserves orientation, even when the stored
     // quaternion would change in the last bit on a second normalization.
     if (a.length !== 4) return Infinity;

@@ -1,5 +1,6 @@
 import type { IAutoMovieExportOutcome, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
 
+import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import { deliveryNodes } from "./deliveryNodes";
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 
@@ -26,7 +27,7 @@ export function reportDeliveryDisplacement(
   let slot: number = 0;
   for (const [i, law] of capture.laws.entries()) {
     const channel: IAutoMovieFilmDeliveryPlan.IChannel = capture.channels[slot]!;
-    slot += law.path === "coneAngle" ? 2 : 1;
+    slot += DELIVERY_PROPERTIES[law.path].streams.length;
     if (channel.type !== "node" || (law.path !== "translation" && law.path !== "scale")) continue;
     if (channel.node >= children.length) return false;
     let maximum: number = 0;

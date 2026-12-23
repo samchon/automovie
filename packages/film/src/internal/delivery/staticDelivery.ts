@@ -1,5 +1,8 @@
 import type { IAutoMovieFilmDeliveryPlan, IAutoMovieMesh, IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
+// @todo `IAutoMovieFilmDeliveryPlan.IRequest` names a kind of subject. Once it
+// takes a mesh with an optional skin, morph targets, material and parent, that
+// one object replaces this function for a rest model.
 export function staticDelivery(
   entryId: string, parts: readonly Readonly<IAutoMovieModelPart>[],
 ): IAutoMovieFilmDeliveryPlan.IResource[] | null {

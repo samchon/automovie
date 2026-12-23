@@ -5,6 +5,7 @@ import type {
 
 import type { IDeliveryCapture } from "./IDeliveryCapture";
 import { measureDeliveryTrack } from "./measureDeliveryTrack";
+import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import { deliveryFailure } from "./deliveryFailure";
 import { deliveryTrackError } from "./deliveryTrackError";
 import { reportDeliveryDisplacement } from "./reportDeliveryDisplacement";
@@ -125,7 +126,7 @@ export function measureDelivery(
     let stream: number = 0;
     for (const [i, law] of capture.laws.entries()) {
       const channels: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
-      for (let k: number = 0; k < (law.path === "coneAngle" ? 2 : 1); ++k) {
+      for (let k: number = 0; k < DELIVERY_PROPERTIES[law.path].streams.length; ++k) {
         const reference: IAutoMovieFilmDeliveryPlan.IChannel = capture.channels[stream++]!;
         const channel: IAutoMovieFilmDeliveryPlan.IChannel = actual.channels[slot++]!;
         if (reference.entryId !== channel.entryId || reference.type !== channel.type ||
@@ -160,7 +161,7 @@ export function measureDelivery(
       const first: number = outcomes.length;
       const problem: ReturnType<typeof measureDeliveryTrack> = measureDeliveryTrack(capture, i, channels, outcomes);
       if (problem) return fail(problem, channels[0]!.path);
-      if (channels[0]!.type === "node" && law.path === "rotation" && !capture.snapshot)
+      if (channels[0]!.type === "node" && DELIVERY_PROPERTIES[law.path].measure === "turn" && !capture.snapshot)
         rotations.set(channels[0]!.node, outcomes.length - 1);
       for (let j: number = first; j < outcomes.length; ++j) {
         const outcome: IAutoMovieExportOutcome = outcomes[j]!;

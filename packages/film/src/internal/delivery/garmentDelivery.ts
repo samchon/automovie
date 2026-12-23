@@ -3,6 +3,9 @@ import type { IAutoMovieFilmDeliveryPlan, IAutoMovieGarmentCut } from "@automovi
 
 // The flat subject comprises the cut outlines, including allowances.
 // Do not substitute the stitch lines or a worn surface for the cut.
+// @todo `IAutoMovieFilmDeliveryPlan.IRequest` names a kind of subject. Once it
+// takes a mesh with an optional skin, morph targets, material and parent, that
+// one object replaces this function for a garment.
 export function garmentDelivery(cut: IAutoMovieGarmentCut): IAutoMovieFilmDeliveryPlan.IResource[] | null {
   if (!cut.name || !cut.outlines.length || cut.pattern.panels.length !== cut.outlines.length) return null;
   const ids: Set<string> = new Set();
