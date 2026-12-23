@@ -16,9 +16,11 @@ Reference intermediate levels and continue below the widest named landmark to th
 
 Relate each stitch line to the arcs and ease with darts and folds closed. Add each dart's intake back to the open run between its legs. Declare seam and hem allowances separately from the stitch line. Mark the outer face and grain on each piece and check both after mirroring.
 
+Declare each width adjustment as a relation or limit for the compiler to solve.
+
 When an arc falls short at a measured level, widen only its quarter, to the least width that meets every level. Above a dart apex, check the drafted dart against the arc instead of deriving the width there from the dart.
 
-When the front and back runs from the reference level differ, move both faces by half the difference so that the side seams are equal. Refuse a shift that leaves no width in a quarter.
+When the front and back runs from the reference level differ, move both faces by half the difference so that the side seams are equal. Limit the shift so that every quarter keeps some width.
 
 Redraft from new measurements when proportions change. Grade by uniform scaling only if widths, rises and seam runs share one scale factor. Reapply fixed allowances and verify the joins.
 

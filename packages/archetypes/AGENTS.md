@@ -2,7 +2,7 @@
 
 `@automovie/archetypes` declares parametric models, garments and environments through the SDK. The compiler resolves them and owns their physics, checks and optimization. Motion declarations belong to `@automovie/motions`.
 
-Start every model and environment change with [model and environment declarations](.agents/skills/construction/principle.md).
+Start every change to a model, garment or environment with [declarations](.agents/skills/construction/principle.md).
 
 | Task | Skill |
 | --- | --- |

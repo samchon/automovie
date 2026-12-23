@@ -6,7 +6,7 @@ The [family](../construction/family.md) declares the model, its variants and eac
 
 ## No hidden calculation
 
-Reject a wrapper that returns a precomputed result under a declaration name.
+Each function's entire call path passes the [bypass test](../construction/principle.md#recognize-a-bypass).
 
 ## Feature promise test
 

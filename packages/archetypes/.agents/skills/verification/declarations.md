@@ -2,7 +2,7 @@
 
 ## Expose the work
 
-- Name the observable requirement behind each model, environment and variant. Exercise it through the public SDK. Check missing behavior and unnecessary restrictions against that requirement.
+- Name the observable requirement behind each model, garment, environment and variant. Exercise it through the public SDK. Check missing behavior and unnecessary restrictions against that requirement.
 - Trace imports through the declaration helpers. Allow types, declaration builders and authored data. Check what each expression decides, including arithmetic inside builders.
 - Apply the [bypass test](../construction/principle.md#recognize-a-bypass) to each function, helper and callback the family holds.
 - Trace each number to a parameter, an authored proportion or a relation that holds across the family, under [input classes](../construction/dimensions.md#classify-inputs).
