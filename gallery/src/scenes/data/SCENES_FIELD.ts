@@ -1,16 +1,7 @@
-import {
-  AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanBend,
-  type AutoMovieMotionHumanFloor,
-  type AutoMovieMotionHumanSport,
-} from "@automovie/motions";
+import { AutoMovieMotionHumanFrame, type AutoMovieMotionHumanFloor } from "@automovie/motions";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetProportional,
-  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanThighTrap,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,177 +16,6 @@ import { SCENE_GESTURES } from "./SCENE_GESTURES";
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
 const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-const UPRIGHT_POSE: IAutoMovieMotionHumanExerciseKey.IKey = {
-  yaw: 0,
-  pitch: 0,
-  roll: 0,
-  lift: 0,
-  joints: {},
-};
-
-const BASKETBALL_SHOULDER_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "between",
-  a: { type: "place", name: "shoulder", side: "left" },
-  b: { type: "place", name: "shoulder", side: "right" },
-  axes: "root",
-};
-
-function armLengths(
-  share: number,
-): IAutoMovieMotionFrameTargetProportional.IDistance {
-  return { shares: { upperArm: share, forearm: share } };
-}
-
-function throwInArm(
-  side: AutoMovieHumanSide,
-  prop: string,
-): IAutoMovieMotionHumanPartReachArm<string>["props"] {
-  const out: 1 | -1 = side === "left" ? 1 : -1;
-  const rise: number = (30 * Math.PI) / 180;
-  const behind: IAutoMovieMotionFrameTargetProportional = {
-    type: "proportional",
-    of: { type: "link", link: "head" },
-    axes: "heading",
-    x: { radii: { [prop]: out } },
-    y: { shares: { headRadius: 1 } },
-    z: armLengths(-0.15),
-  };
-  const palmGoal = (
-    place: IAutoMovieMotionFrameTarget,
-  ): IAutoMovieMotionHumanEffectorGoal => ({
-    effector: { type: "hand", side, surface: "palm" },
-    target: {
-      type: "proportional",
-      of: place,
-      axes: "heading",
-      facing: {
-        y: { x: -out, y: 0, z: 0 },
-        z: { x: 0, y: 1, z: 0 },
-        exact: "y",
-      },
-    },
-    align: "frame",
-    track: "live",
-  });
-  const release: IAutoMovieMotionFrameTarget = {
-    type: "extended",
-    of: {
-      ...behind,
-      facing: {
-        z: { x: 0, y: Math.sin(rise), z: Math.cos(rise) },
-        y: { x: 0, y: Math.cos(rise), z: -Math.sin(rise) },
-      },
-    },
-    limb: "arm",
-    side,
-    share: 0.9,
-  };
-  return {
-    side,
-    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
-    shape: "flat",
-    recourse: [],
-    back: "end",
-    stages: [
-      { type: "goal", goal: palmGoal(behind), start: "ready", end: "strokeStart" },
-      { type: "goal", goal: palmGoal(release), start: "stroke", end: "relax" },
-    ],
-  };
-}
-
-const THROW_IN_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
-  beats: {
-    ready: { seconds: 0.7, posture: { ...UPRIGHT_POSE, pitch: -10 } },
-    strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: -10 } },
-    stroke: { seconds: 0.35, posture: { ...UPRIGHT_POSE, pitch: 15 } },
-    strokeEnd: { seconds: 0.2, posture: { ...UPRIGHT_POSE, pitch: 15 } },
-    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
-  },
-  recovery: 0.5,
-  arms: [throwInArm("left", "ball"), throwInArm("right", "ball")],
-};
-
-function setShotArm(
-  side: AutoMovieHumanSide,
-  prop: string,
-): IAutoMovieMotionHumanPartReachArm<string>["props"] {
-  const sign: 1 | -1 = side === "left" ? 1 : -1;
-  const placed = (
-    atPos: readonly [number, number, number],
-    normal: readonly [number, number, number],
-  ): IAutoMovieMotionHumanEffectorGoal => ({
-    effector: { type: "hand", side, surface: "palm" },
-    target: {
-      type: "proportional",
-      of: BASKETBALL_SHOULDER_FRAME,
-      x: {
-        shares: { upperArm: sign * atPos[0], forearm: sign * atPos[0] },
-        radii: { [prop]: sign },
-      },
-      y: armLengths(atPos[1]),
-      z: armLengths(atPos[2]),
-      facing: {
-        y: { x: sign * normal[0], y: normal[1], z: normal[2] },
-        z: { x: 0, y: 1, z: 0 },
-        exact: "y",
-      },
-    },
-    align: "frame",
-    track: "live",
-  });
-  const ready = placed([0, 0.18, 0.34], [-1, 0, 0]);
-  const stroke = placed([0, 0.85, 0.42], [0, 1, 0.4]);
-  return {
-    side,
-    elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
-    shape: "flat",
-    recourse: [],
-    back: "end",
-    stages: [
-      { type: "goal", goal: ready, start: "ready", end: "strokeStart" },
-      { type: "goal", goal: stroke, start: "stroke", end: "relax" },
-    ],
-  };
-}
-
-const SET_SHOT_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
-  beats: {
-    ready: {
-      seconds: 0.45,
-      posture: {
-        ...UPRIGHT_POSE,
-        pitch: 6,
-        lift: -0.06,
-        joints: {
-          leftUpperLeg: [30, 0, 0],
-          rightUpperLeg: [30, 0, 0],
-          leftLowerLeg: [40, 0, 0],
-          rightLowerLeg: [40, 0, 0],
-        },
-      },
-    },
-    strokeStart: {
-      seconds: 0.05,
-      posture: {
-        ...UPRIGHT_POSE,
-        pitch: 6,
-        lift: -0.06,
-        joints: {
-          leftUpperLeg: [30, 0, 0],
-          rightUpperLeg: [30, 0, 0],
-          leftLowerLeg: [40, 0, 0],
-          rightLowerLeg: [40, 0, 0],
-        },
-      },
-    },
-    stroke: { seconds: 0.35, posture: UPRIGHT_POSE },
-    strokeEnd: { seconds: 0.2, posture: UPRIGHT_POSE },
-    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
-  },
-  recovery: 0.5,
-  arms: [setShotArm("left", "ball"), setShotArm("right", "ball")],
-};
 
 const CHEST_PASS_MARKS = {
   ready: { x: 0, y: -0.2, z: 0.31 },
@@ -388,7 +208,6 @@ export const SCENES_FIELD: readonly IScene[] = [
             act(
               "throwIn",
               {
-                ...THROW_IN_STROKE,
                 prop: "ball",
                 at: THROW_AT,
                 flightDuration: THROW_FLIGHT,
@@ -573,7 +392,6 @@ export const SCENES_FIELD: readonly IScene[] = [
         act(
           "setShot",
           {
-            ...SET_SHOT_STROKE,
             prop: "ball",
             at: { x: 0, y: 3.05, z: -0.474 },
             flightDuration: 1.12,

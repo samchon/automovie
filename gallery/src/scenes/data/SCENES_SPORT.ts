@@ -1,12 +1,8 @@
-import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPace } from "@automovie/motions";
+import { AutoMovieMotionHumanPace } from "@automovie/motions";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetProportional,
-  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanPartReachArm,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import type {
   AutoMovieMotionHumanFloor,
@@ -23,14 +19,6 @@ import { racketReady, racketSplit } from "./sportAddress";
 import { cartwheel } from "./tumblingCourse";
 
 const { person, to }: typeof SceneBuild = SceneBuild;
-
-const UPRIGHT_POSE: IAutoMovieMotionHumanExerciseKey.IKey = {
-  yaw: 0,
-  pitch: 0,
-  roll: 0,
-  lift: 0,
-  joints: {},
-};
 
 const HANDSTAND_FOLDED: IAutoMovieMotionHumanExerciseKey.IKey = {
   pitch: 120,
@@ -76,252 +64,6 @@ const SPRINT_START: Omit<
     rearKnee: [{ bone: "rightLowerLeg" }],
     rearAnkle: [{ bone: "rightFoot" }],
   },
-};
-
-const BASKETBALL_SHOULDER_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "between",
-  a: { type: "place", name: "shoulder", side: "left" },
-  b: { type: "place", name: "shoulder", side: "right" },
-  axes: "root",
-};
-
-function armLengths(
-  share: number,
-): IAutoMovieMotionFrameTargetProportional.IDistance {
-  return { shares: { upperArm: share, forearm: share } };
-}
-
-function palmGoal(
-  side: AutoMovieHumanSide,
-  place: IAutoMovieMotionFrameTarget,
-  normal: IAutoMovieVector3,
-  fingers: IAutoMovieVector3,
-): IAutoMovieMotionHumanEffectorGoal {
-  const out: 1 | -1 = side === "left" ? 1 : -1;
-  return {
-    effector: { type: "hand", side, surface: "palm" },
-    target: {
-      type: "proportional",
-      of: place,
-      axes: "heading",
-      facing: {
-        y: { ...normal, x: out * normal.x },
-        z: { ...fingers, x: out * fingers.x },
-        exact: "y",
-      },
-    },
-    align: "frame",
-    track: "live",
-  };
-}
-
-function dribbleGoal(
-  side: AutoMovieHumanSide,
-  pushed: number,
-): IAutoMovieMotionHumanEffectorGoal {
-  const out: 1 | -1 = side === "left" ? 1 : -1;
-  return palmGoal(
-    side,
-    {
-      type: "proportional",
-      of: { type: "root" },
-      x: { shares: { shoulderHalfWidth: 1.5 * out } },
-      y: { shares: { waistHeight: 1, upperArm: -pushed, forearm: -pushed } },
-      z: armLengths(0.25),
-    },
-    { x: 0, y: -1, z: 0 },
-    { x: 0, y: 0, z: 1 },
-  );
-}
-
-const DRIBBLE_HIGH: IAutoMovieMotionHumanEffectorGoal = dribbleGoal("right", 0);
-
-const DRIBBLE_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
-  beats: {
-    ready: { seconds: 0.5, posture: { ...UPRIGHT_POSE, pitch: 15, lift: -0.05 } },
-    strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: 15, lift: -0.05 } },
-    stroke: { seconds: 0.25, posture: { ...UPRIGHT_POSE, pitch: 15, lift: -0.05 } },
-    strokeEnd: { seconds: 0.25, posture: { ...UPRIGHT_POSE, pitch: 15, lift: -0.05 } },
-    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
-  },
-  recovery: 0.5,
-  arms: [
-    {
-      side: "right",
-      elbow: AutoMovieMotionHumanBend.arm("right", "hips", 0, 1),
-      shape: "flat",
-      recourse: [],
-      back: "end",
-      stages: [
-        { type: "goal", goal: DRIBBLE_HIGH, start: "ready" },
-        // Each bounce raises the hand again before it pushes the ball down.
-        { type: "goal", goal: DRIBBLE_HIGH, start: "strokeStart" },
-        { type: "goal", goal: dribbleGoal("right", 0.25), start: "stroke" },
-        { type: "goal", goal: DRIBBLE_HIGH, start: "strokeEnd", end: "relax" },
-      ],
-    },
-  ],
-};
-
-function throwInArm(
-  side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanPartReachArm<string>["props"] {
-  const out: 1 | -1 = side === "left" ? 1 : -1;
-  const rise: number = (30 * Math.PI) / 180;
-  const behind: IAutoMovieMotionFrameTargetProportional = {
-    type: "proportional",
-    of: { type: "link", link: "head" },
-    axes: "heading",
-    x: { metres: out * 0.11 },
-    y: { shares: { headRadius: 1 } },
-    z: armLengths(-0.15),
-  };
-  const release: IAutoMovieMotionFrameTarget = {
-    type: "extended",
-    of: {
-      ...behind,
-      facing: {
-        z: { x: 0, y: Math.sin(rise), z: Math.cos(rise) },
-        y: { x: 0, y: Math.cos(rise), z: -Math.sin(rise) },
-      },
-    },
-    limb: "arm",
-    side,
-    share: 0.9,
-  };
-  return {
-    side,
-    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
-    shape: "flat",
-    recourse: [],
-    back: "end",
-    stages: [
-      {
-        type: "goal",
-        goal: palmGoal(side, behind, { x: -1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }),
-        start: "ready",
-        end: "strokeStart",
-      },
-      {
-        type: "goal",
-        goal: palmGoal(side, release, { x: -1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }),
-        start: "stroke",
-        end: "relax",
-      },
-    ],
-  };
-}
-
-const THROW_IN_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
-  beats: {
-    ready: { seconds: 0.7, posture: { ...UPRIGHT_POSE, pitch: -10 } },
-    strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: -10 } },
-    stroke: { seconds: 0.35, posture: { ...UPRIGHT_POSE, pitch: 15 } },
-    strokeEnd: { seconds: 0.2, posture: { ...UPRIGHT_POSE, pitch: 15 } },
-    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
-  },
-  recovery: 0.5,
-  arms: [throwInArm("left"), throwInArm("right")],
-};
-
-function volleyDigArm(
-  side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanPartReachArm<string>["props"] {
-  const platform = (below: number): IAutoMovieMotionHumanEffectorGoal => {
-    const along: IAutoMovieVector3 = {
-      x: 0,
-      y: -Math.sin((below * Math.PI) / 180),
-      z: Math.cos((below * Math.PI) / 180),
-    };
-    return palmGoal(
-      side,
-      {
-        type: "proportional",
-        of: BASKETBALL_SHOULDER_FRAME,
-        y: armLengths(along.y),
-        z: armLengths(along.z),
-      },
-      { x: -1, y: 0, z: 0 },
-      along,
-    );
-  };
-  return {
-    side,
-    elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
-    shape: "flat",
-    recourse: [],
-    back: "end",
-    stages: [
-      { type: "goal", goal: platform(40), start: "ready", end: "strokeStart" },
-      { type: "goal", goal: platform(30), start: "stroke", end: "relax" },
-    ],
-  };
-}
-
-const VOLLEY_DIG_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
-  beats: {
-    ready: { seconds: 0.5, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
-    strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
-    stroke: { seconds: 0.25, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
-    strokeEnd: { seconds: 0.2, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
-    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
-  },
-  recovery: 0.5,
-  arms: [volleyDigArm("left"), volleyDigArm("right")],
-};
-
-function volleySetArm(
-  side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanPartReachArm<string>["props"] {
-  const out: 1 | -1 = side === "left" ? 1 : -1;
-  const setting = (
-    height: IAutoMovieMotionFrameTargetProportional.IDistance,
-  ): IAutoMovieMotionHumanEffectorGoal =>
-    palmGoal(
-      side,
-      {
-        type: "proportional",
-        of: { type: "root" },
-        x: { shares: { shoulderHalfWidth: 0.6 * out } },
-        y: height,
-        z: armLengths(0.1),
-      },
-      { x: -0.3, y: 0.7, z: 0.648 },
-      { x: 0.356, y: 0.712, z: -0.605 },
-    );
-  return {
-    side,
-    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
-    shape: "flat",
-    recourse: [],
-    back: "end",
-    stages: [
-      {
-        type: "goal",
-        goal: setting({ shares: { stature: 1 } }),
-        start: "ready",
-        end: "strokeStart",
-      },
-      {
-        type: "goal",
-        goal: setting({ shares: { shoulderHeight: 1, upperArm: 0.92, forearm: 0.92 } }),
-        start: "stroke",
-        end: "relax",
-      },
-    ],
-  };
-}
-
-const VOLLEY_SET_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
-  beats: {
-    ready: { seconds: 0.5, posture: { ...UPRIGHT_POSE, pitch: 5, lift: -0.05 } },
-    strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: 5, lift: -0.05 } },
-    stroke: { seconds: 0.25, posture: UPRIGHT_POSE },
-    strokeEnd: { seconds: 0.2, posture: UPRIGHT_POSE },
-    relax: { seconds: 0.2, posture: UPRIGHT_POSE },
-  },
-  recovery: 0.5,
-  arms: [volleySetArm("left"), volleySetArm("right")],
 };
 
 function plantedBeats(
@@ -604,17 +346,17 @@ const DANCE_CIRCLE: SceneBuild.Composition = scene("dance-circle", [
 
 const COURT: SceneBuild.Composition = scene("court", [
   person("quin", "m2", -2.2, 0, 0, [
-    { name: "ballSport", params: { kind: "dribble", count: 8, ...DRIBBLE_STROKE } },
-    { name: "ballSport", params: { kind: "throwIn", ...THROW_IN_STROKE } },
-    { name: "ballSport", params: { kind: "dribble", count: 8, ...DRIBBLE_STROKE } },
-    { name: "ballSport", params: { kind: "throwIn", ...THROW_IN_STROKE } },
+    { name: "ballSport", params: { kind: "dribble", hand: "right", count: 8 } },
+    { name: "ballSport", params: { kind: "throwIn" } },
+    { name: "ballSport", params: { kind: "dribble", hand: "right", count: 8 } },
+    { name: "ballSport", params: { kind: "throwIn" } },
   ]),
   person("rae", "f1", -0.7, 0, 0, [
     ...[0, 1, 2, 3].flatMap((): SceneBuild.Action[] => [
-      { name: "ballSport", params: { kind: "set", ...VOLLEY_SET_STROKE } },
-      { name: "ballSport", params: { kind: "dig", ...VOLLEY_DIG_STROKE } },
+      { name: "ballSport", params: { kind: "set" } },
+      { name: "ballSport", params: { kind: "dig" } },
     ]),
-    { name: "ballSport", params: { kind: "set", ...VOLLEY_SET_STROKE } },
+    { name: "ballSport", params: { kind: "set" } },
   ]),
   person("sol", "m1", 0.8, 0, 0, [
     {

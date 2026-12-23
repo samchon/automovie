@@ -26,36 +26,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
         act("walk", { to: to(0, 2.2), face: 180 }),
         act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("stand", { hold: 0.4 }),
-        // WABC Level 1, sections 2.7.3 to 2.7.5, describes the balanced
-        // stance, grip and release that the planted shot composes.
-        act("setShot", {
-          prop: "ball",
-          at: RING,
-          flightDuration: 1.1,
-          beats: {
-            ready: { seconds: 0.35, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } },
-            strokeStart: {
-              seconds: 0.25,
-              posture: {
-                pitch: 8,
-                roll: 0,
-                yaw: 0,
-                lift: -0.06,
-                joints: {
-                  leftUpperLeg: [30, 0, 0],
-                  rightUpperLeg: [30, 0, 0],
-                  leftLowerLeg: [40, 0, 0],
-                  rightLowerLeg: [40, 0, 0],
-                },
-              },
-            },
-            stroke: { seconds: 0.25, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } },
-            strokeEnd: { seconds: 0.2, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } },
-            relax: { seconds: 0.3, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } },
-          },
-          recovery: 0.35,
-          arms: [],
-        }),
+        act("setShot", { prop: "ball", at: RING, flightDuration: 1.1 }),
         act("stand", { hold: 0.6 }),
       ]),
     ],
