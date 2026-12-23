@@ -37,6 +37,17 @@ test("material and graphic keys share shot-local limits in arbitrary read order"
   }
 });
 
+test("tracks on different slots of one part run side by side", (): void => {
+  const both: ReturnType<typeof practicalMaterials> = practicalMaterials(
+    { practicalSurfaces: [{ ...material, slot: 0 }, { ...material, slot: 2 }] }, draws, 1);
+  assert.ok(both.success);
+  assert.deepEqual(both.value(0).map(({ slot }): unknown => slot), [0, 2]);
+  for (const slot of [undefined, 2])
+    assert.equal(practicalMaterials(
+      { practicalSurfaces: [{ ...material, slot: 2 }, { ...material, ...(slot === undefined ? {} : { slot }) }] },
+      draws, 1).success, false);
+});
+
 test("rejects missing and ambiguous bindings and out-of-range keys", (): void => {
   assert.equal(practicalMaterials({ practicalSurfaces: [material] }, [], 1).success, false);
   assert.equal(practicalMaterials({ practicalSurfaces: [material, material] }, draws, 1).success, false);

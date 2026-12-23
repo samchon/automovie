@@ -10,16 +10,20 @@ export function practicalMaterials(
   draws: readonly IAutoMovieCompilerEnvironment.IDraw[], duration: number,
 ): IFilmResult<(second: number, side?: AutoMovieCompilerSide) => IAutoMovieFilmView.ISurface[]> {
   const tracks: NonNullable<typeof shot.practicalSurfaces> = shot.practicalSurfaces ?? [];
-  const targets: Map<string, Set<string>> = new Map();
+  // Undefined stands for the only material of a part, so no slot may join it.
+  const targets: Map<string, Map<string, Set<number | undefined>>> = new Map();
   for (const [i, track] of tracks.entries()) {
     const selected: IAutoMovieCompilerEnvironment.IDraw[] = draws.filter((item): boolean => item.placement === track.node);
-    const parts: Set<string> = targets.get(track.node) ?? new Set();
-    if (selected.length !== 1 || parts.has(track.part) ||
+    const parts: Map<string, Set<number | undefined>> = targets.get(track.node) ?? new Map();
+    const slots: Set<number | undefined> = parts.get(track.part) ?? new Set();
+    const taken: boolean = slots.has(track.slot) || slots.has(undefined) ||
+      (track.slot === undefined && slots.size !== 0);
+    if (selected.length !== 1 || taken ||
       selected[0]!.model.parts.filter((item): boolean => item.id === track.part).length !== 1)
       return refuse("film.material", "presentation", ["practicalSurfaces", i], track.part,
-        "One material track on one placed part", "Unknown or ambiguous material target.",
-        "Select a unique placement, part and track.");
-    parts.add(track.part);
+        "One material track on one slot of one placed part", "Unknown or ambiguous material target.",
+        "Select a unique placement and part, and give tracks on one part different slots.");
+    parts.set(track.part, slots.add(track.slot));
     targets.set(track.node, parts);
     let previous: number = -Infinity;
     if (track.keys[0]?.time !== 0)
@@ -37,6 +41,9 @@ export function practicalMaterials(
   return { success: true, value: (second: number, side?: AutoMovieCompilerSide): IAutoMovieFilmView.ISurface[] =>
     tracks.map((track): IAutoMovieFilmView.ISurface => {
       const index: number = surfaceKey(track.keys, second, side);
-      return { node: track.node, part: track.part, material: track.keys[index]!.material };
+      return {
+        node: track.node, part: track.part, material: track.keys[index]!.material,
+        ...(track.slot === undefined ? {} : { slot: track.slot }),
+      };
     }) };
 }

@@ -83,12 +83,18 @@ export namespace AutoMovieRenderMaterial {
    * retains ownership of those materials and textures. An initial key can
    * select the part's original material by supplying that same reference.
    *
-   * This updates only tracked parts. When reusing a mounted scene across shots,
-   * restore its staged materials or author opening tracks for parts whose prior
-   * shot changed their material.
+   * A part is a mesh, or a group whose meshes below all change. A mesh with
+   * several materials needs the cue's slot, and only that slot of a copied list
+   * changes, so other meshes over the same list keep theirs.
    *
-   * @throws {Error} A target has no distinct single-material mesh, or its
-   *   selected variant is unavailable.
+   * This updates only tracked parts. When reusing a mounted scene across shots,
+   * call the returned function first, or author opening tracks for parts whose
+   * prior shot changed their material.
+   *
+   * @returns A function that puts the replaced materials back as staged.
+   * @throws {Error} A target has no mesh, asks for a slot it does not have or
+   *   leaves it open among several, is changed twice, or its selected variant is
+   *   unavailable. Nothing is changed then.
    */
   export function applyPracticalSurfaceMaterials(
     view: Pick<IAutoMovieFilmView, "practicalSurfaces">,
@@ -98,8 +104,8 @@ export namespace AutoMovieRenderMaterial {
       part: string,
       material: string,
     ) => THREE.Material | undefined,
-  ): void {
-    applyPracticalSurfaceMaterialsImplementation(
+  ): () => void {
+    return applyPracticalSurfaceMaterialsImplementation(
       view,
       resolveNode,
       resolveMaterial,

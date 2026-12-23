@@ -88,6 +88,8 @@ export namespace IAutoMovieFilmView {
     /** Part and material ids belong to the placed model. */
     readonly part: string;
     readonly material: string;
+    /** Zero-based material slot of a part that draws several. */
+    readonly slot?: number;
   }
 
   /**
