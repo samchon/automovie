@@ -118,7 +118,7 @@ describe("SavedMotionNames", () => {
     assert.deepEqual(params.players, { one: rock, other: rock });
     const seconds = params.seconds as Record<string, number>;
     assert.equal(params.pumps, 3);
-    assert.deepEqual([seconds.raise, seconds.pump, seconds.withdraw], [0.4, 0.5, 0.35]);
+    assert.deepEqual([seconds.raise, seconds.down, seconds.up, seconds.withdraw], [0.4, 0.25, 0.25, 0.35]);
     assert.ok(!("strokes" in params));
 
     const parts = PlaygroundChain.parts(SavedMotionNames.mutual(saved), []);
@@ -127,5 +127,10 @@ describe("SavedMotionNames", () => {
 
     const present = { name: "rockPaperScissors", cast, params };
     assert.equal(SavedMotionNames.mutual(present), present);
+
+    // A round saved with one length for a whole pump keeps it.
+    const { down: _, up: __, ...rest } = seconds;
+    const whole = SavedMotionNames.mutual({ ...present, params: { ...params, seconds: { ...rest, pump: 0.6 } } }).params.seconds;
+    assert.deepEqual(whole, { ...rest, down: 0.3, up: 0.3 });
   });
 });

@@ -23,9 +23,8 @@ import type {
 import { besides } from "../../../internal/gesture/besides";
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
 import { handPhrase } from "../../../internal/gesture/handPhrase";
-import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
 import { emblemDigits } from "../../../internal/hand/emblemDigits";
-import { SIGN_FINGERS } from "../../../internal/hand/SIGN_FINGERS";
+import { signRound } from "../../../internal/play/signRound";
 import { contactPlay } from "../../../internal/play/contactPlay";
 import { jumpPlay } from "../../../internal/play/jumpPlay";
 import { modifyPlay } from "../../../internal/play/modifyPlay";
@@ -39,6 +38,7 @@ import { AutoMovieMotionHumanGroup as Group } from "../../../primitives/human/au
 import { AutoMovieMotionHumanMeeting as Meeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanJumping as Jumping } from "../../locomotion/walking/AutoMovieMotionHumanJumping";
+import { AutoMovieMotionHumanPlay } from "../../performance/play/AutoMovieMotionHumanPlay";
 import { AutoMovieMotionHumanGrappling as Grappling } from "../grappling/AutoMovieMotionHumanGrappling";
 import { AutoMovieMotionHumanTouch as Touch } from "../touch/AutoMovieMotionHumanTouch";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
@@ -434,6 +434,8 @@ export namespace AutoMovieMotionHumanSocial {
   export type IHoldFingers =
     /** They close round the other hand until they meet it. */
     | { type: "wrapped" }
+    /** They lie between those of the other hand; `outermost` has its index finger on the thumbs' side. */
+    | { type: "interlaced"; outermost: "first" | "second" }
     /** They hang at rest and hold nothing: the palms alone meet. */
     | { type: "loose" }
     /** They keep authored angles. */
@@ -458,22 +460,22 @@ export namespace AutoMovieMotionHumanSocial {
     finger("ring", 50, 45, 15), finger("little", 50, 45, 15),
   ] as const satisfies Digits;
 
+  /**
+   * Fingers that lie between those of another hand and press on it, authored flexion of the
+   * three joints and spread in degrees. {@link HAND_HOLDS} states laced fingers that only hold.
+   *
+   * @todo The compiler lacks a grip whose force rises and falls over a window. The joining
+   *   `interlaced` with that force then replaces these angles.
+   */
+  export const LACED_DIGITS = [
+    finger("thumb", 20, 15, 10), finger("index", 60, 45, 20, 8), finger("middle", 60, 45, 20, 8),
+    finger("ring", 60, 45, 20, 8), finger("little", 60, 45, 20, 8),
+  ] as const satisfies Digits;
+
   /** The fingers of each hand hold. */
   export const HAND_HOLDS = {
     palmToPalm: { type: "wrapped" },
-    /**
-     * Authored flexion of the three joints and spread, degrees.
-     *
-     * @todo The compiler refuses the `fingers` of `handClose`, the joining of two hands. The
-     *   joining `interlaced` then replaces these angles.
-     */
-    interlacedFingers: {
-      type: "posed",
-      digits: [
-        finger("thumb", 20, 15, 10), finger("index", 60, 45, 20, 8), finger("middle", 60, 45, 20, 8),
-        finger("ring", 60, 45, 20, 8), finger("little", 60, 45, 20, 8),
-      ],
-    },
+    interlacedFingers: { type: "interlaced", outermost: "first" },
     looseFingers: { type: "loose" },
   } as const satisfies Record<string, IHoldFingers>;
 
@@ -583,8 +585,9 @@ export namespace AutoMovieMotionHumanSocial {
   /**
    * The hooked little finger over a closed hand, authored flexion in degrees.
    *
-   * @todo The compiler refuses the `fingers` of `handClose`, the joining of two hands. The
-   *   joining `hooked` of the little fingers then replaces the angles of that finger.
+   * @todo The compiler lacks a hand goal that reads the fingers of a closure: it fits the wrist
+   *   to the pad of the open finger and bends that finger afterwards. The joining `hooked` of
+   *   the little fingers in `handClose` then replaces all angles but the thumb's.
    */
   export const PINKY_HOOK = [
     finger("thumb", 5, 5, 5), finger("index", 85, 95, 50), finger("middle", 85, 95, 50),
@@ -842,34 +845,13 @@ export namespace AutoMovieMotionHumanSocial {
   }
 
   /** One player of {@link rockPaperScissors}. */
-  export type IPlayer = Actor & {
-    /** The hand that plays; an `anvil` lies under it in the other one. */
-    readonly side: AutoMovieHumanSide;
+  export type IPlayer = Actor & Pick<signRound.IProps, "side" | "sign" | "fist" | "signs">;
 
-    readonly sign: keyof typeof SIGN_FINGERS;
-  };
-
-  /** The parameters of {@link rockPaperScissors}. Both players share everything but hand and sign. */
-  export interface IRound extends IAutoMovieMotionHumanTemplateParams {
+  /** The parameters of {@link rockPaperScissors}. Both players share everything but hand, sign and its shape. */
+  export interface IRound
+    extends Pick<signRound.IProps, "pumps" | "raised" | "lowered" | "anvil">, IAutoMovieMotionHumanTemplateParams {
     readonly first: IPlayer;
     readonly second: IPlayer;
-
-    /**
-     * How often the fists come down before the signs.
-     *
-     * @minimum 1
-     * @multipleOf 1
-     */
-    readonly pumps: number;
-
-    /** Where the palm of the fist is between two pumps, as for a hand at the player's own proportions. */
-    readonly raised: IHandPlace;
-
-    /** Where it comes down to, and where the sign is shown. */
-    readonly lowered: Omit<IHandPlace, "fingers" | "palm">;
-
-    /** The open palm of the other hand under the fist; that hand stays at rest when absent. */
-    readonly anvil?: IHandPlace;
 
     /** The faces once each player has seen both signs; none when absent. */
     readonly faces?: Readonly<Record<"win" | "lose" | "tie", IAutoMovieExpressionRecipe>>;
@@ -888,11 +870,18 @@ export namespace AutoMovieMotionHumanSocial {
       readonly raise: number;
 
       /**
-       * Of one pump, down and up.
+       * Of a fist on its way down.
        *
        * @exclusiveMinimum 0
        */
-      readonly pump: number;
+      readonly down: number;
+
+      /**
+       * Of a fist on its way up again.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly up: number;
 
       /**
        * Of the last way down, on which the sign opens.
@@ -943,27 +932,21 @@ export namespace AutoMovieMotionHumanSocial {
    * @returns The two plays, first and second.
    */
   export function rockPaperScissors(props: IRound): Pair {
-    const { pumps, raised, lowered, anvil, faces, seconds, first, second } = props;
+    const { first, second, faces, manner, seconds, ...round } = props;
     const participants = roles({
       first: { performer: first.performer, action: first.action }, second: { performer: second.performer, action: second.action },
     });
-    function rolePlay(role: "first" | "second", { side, sign }: IPlayer, partner: IPlayer): IAutoMovieMotionHumanPlay {
-      const { fingers, palm } = raised;
+    function rolePlay(role: "first" | "second", player: IPlayer, partner: IPlayer): IAutoMovieMotionHumanPlay {
+      const { performer: _, action: __, ...hand } = player;
+      const { sign } = hand;
       const { clock, operations } = handPhrase({
         beats: [
-          {
-            name: "shake", approach: seconds.raise, repeat: { count: pumps, cycle: seconds.pump },
-            hands: [
-              { side, at: raised, to: { ...lowered, fingers, palm }, events: "pump", fingers: "fist" },
-              ...(anvil === undefined ? [] : [{ side: other(side), at: anvil, fingers: "saluteFlat" as const }]),
-            ],
-          },
-          { name: "reveal", approach: seconds.show, hands: [{ side, at: { ...lowered, ...SIGN_FACING[sign] }, fingers: SIGN_FINGERS[sign] }] },
+          ...signRound({ ...round, ...hand, seconds }),
           { name: "seen", approach: seconds.glance, hands: [] },
           { name: "reacted", approach: seconds.react, hold: seconds.hold, hands: [] },
         ],
         retract: seconds.withdraw,
-        ...(props.manner === undefined ? {} : { manner: props.manner }),
+        ...(manner === undefined ? {} : { manner }),
       });
       const outcome = sign === partner.sign ? "tie" : BEATEN[sign] === partner.sign ? "win" : "lose";
       return contactSequence("rockPaperScissors", clock, [
@@ -984,24 +967,17 @@ export namespace AutoMovieMotionHumanSocial {
   /** What each sign beats. */
   const BEATEN = { rock: "scissors", scissors: "paper", paper: "rock" } as const;
 
-  /** How the hand is turned under each sign. */
-  const SIGN_FACING = {
-    rock: { fingers: { x: 0, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } },
-    paper: { fingers: { x: 0, y: 0, z: 1 }, palm: { x: 0, y: -1, z: 0 } },
-    scissors: { fingers: { x: 0, y: 0, z: 1 }, palm: { x: -0.4, y: -1, z: 0 } },
-  } as const satisfies Record<keyof typeof SIGN_FINGERS, Pick<IHandPlace, "fingers" | "palm">>;
+  const { SIGN_ROUND } = AutoMovieMotionHumanPlay;
 
   const ROUND = {
-    pumps: 3,
+    ...SIGN_ROUND,
     faces: { win: GESTURE_FACES.grin, lose: GESTURE_FACES.wincing, tie: GESTURE_FACES.sly },
-    seconds: { raise: 0.6, pump: 0.5, show: 0.3, glance: 0.45, react: 0.3, hold: 1, withdraw: 0.7 },
+    seconds: { ...SIGN_ROUND.seconds, glance: 0.45, react: 0.3, withdraw: 0.7 },
   } as const;
-
-  const FIST_AHEAD = { fingers: { x: 0, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } } as const;
 
   /** Rounds in the free air and on the palm of the other hand. The numbers are authored choices. */
   export const ROUNDS = {
-    open: { ...ROUND, raised: { out: 0.6, up: 0.1, ahead: 1, ...FIST_AHEAD }, lowered: { out: 0.6, up: -0.4, ahead: 1.05 } },
+    open: ROUND,
 
     /**
      * The palm of the other hand crosses under the fist, whose palm lies half a hand breadth
@@ -1009,7 +985,7 @@ export namespace AutoMovieMotionHumanSocial {
      */
     onPalm: {
       ...ROUND,
-      raised: { out: 0.1, up: 0, ahead: 0.95, ...FIST_AHEAD },
+      raised: { ...SIGN_ROUND.raised, out: 0.1, up: 0, ahead: 0.95 },
       lowered: {
         out: 0.1, ahead: 0.95,
         from: { frame: {
@@ -1368,9 +1344,11 @@ export namespace AutoMovieMotionHumanSocial {
     function join(role: "first" | "second"): IAutoMovieMotionHumanPlay {
       const side = given[role];
       const { phases, held } = joinedFingers({
-        side, fingers: props.fingers, from: "joined", to: "relax",
-        partner: role === "first" ? props.second.performer : props.first.performer,
-        partnerSide: given[role === "first" ? "second" : "first"],
+        role, fingers: props.fingers, from: "joined", to: "relax",
+        hands: {
+          first: { performer: props.first.performer, side: given.first },
+          second: { performer: props.second.performer, side: given.second },
+        },
       });
       return contactSequence("handHold", clock(props, [
         { name: "approach", length: props.approach, fixed: true, event: false },
@@ -1418,12 +1396,16 @@ export namespace AutoMovieMotionHumanSocial {
         kind: "grip", effector: { type: "hand", side: given, surface: "grip" },
         on: place(sided("palm", side), lead.performer),
       }],
-      leading: [walkingFingers(side, follow.performer, given)],
-      following: [walkingFingers(given, lead.performer, side)],
+      leading: [walkingFingers("first")],
+      following: [walkingFingers("second")],
     });
-    function walkingFingers(own: AutoMovieHumanSide, partner: string, partnerSide: AutoMovieHumanSide): Operand {
+    function walkingFingers(role: "first" | "second"): Operand {
       return joinedFingers({
-        side: own, partner, partnerSide, fingers: props.fingers, from: "walk", to: "release",
+        role, fingers: props.fingers, from: "walk", to: "release",
+        hands: {
+          first: { performer: lead.performer, side },
+          second: { performer: follow.performer, side: given },
+        },
       }).held;
     }
   }
@@ -2367,17 +2349,24 @@ function bentArm(side: AutoMovieHumanSide, start: string, end: string): Operand 
 }
 
 /** The fingers of a hand that is joined to another one from `from` to `to`, with the phases of their pulse. */
-function joinedFingers({ side, partner, partnerSide, fingers, from, to }: {
-  side: AutoMovieHumanSide;
-  partner: string;
-  /** The partner's joined hand. */
-  partnerSide: AutoMovieHumanSide;
+function joinedFingers({ role, hands, fingers, from, to }: {
+  /** Whose fingers they are. */
+  role: "first" | "second";
+  /** The two joined hands. */
+  hands: Record<"first" | "second", IAutoMovieMotionHumanHand.IJoinedHand>;
   fingers: AutoMovieMotionHumanSocial.IHoldFingers | AutoMovieMotionHumanSocial.IPulsedFingers;
   from: string;
   to: string;
 }): { phases: Phase[]; held: Operand } {
-  if (fingers.type === "wrapped")
-    return { phases: [], held: Meeting.clasp({ partner, partnerSide, side, start: from, end: to }) };
+  const { side } = hands[role];
+  if (fingers.type === "wrapped" || fingers.type === "interlaced") {
+    const { performer: partner, side: partnerSide } = hands[role === "first" ? "second" : "first"];
+    return { phases: [], held: Meeting.clasp({
+      partner, partnerSide, side, start: from, end: to,
+      ...(fingers.type === "interlaced"
+        ? { fingers: { type: "interlaced", first: hands[fingers.outermost] } } : {}),
+    }) };
+  }
   if (fingers.type === "loose")
     return { phases: [], held: AutoMovieMotionHumanHand.shape({ side, shape: "relaxed", start: "start", end: "end" }) };
   const pulse = pulsing(side, fingers.digits, fingers.type === "pulsed" ? fingers.accent : undefined, from, to);

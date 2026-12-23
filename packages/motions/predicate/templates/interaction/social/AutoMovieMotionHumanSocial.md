@@ -344,7 +344,7 @@ A reach of the little finger, to the carrying place for the initiator and to the
 
 The role, the bounces with their metres, the hook, the press and the lengths are parameters, and `PINKY_PROMISE` holds authored values.
 
-Broken: `PINKY_HOOK` bends the little finger round another one by joint angles. The compiler refuses the joining of two hands, the `fingers` of `handClose`. Repair, as the `@todo` there says: state the joining `hooked` of the little fingers.
+Broken: `PINKY_HOOK` bends the little finger round another one by joint angles. A `handClose` with the joining `hooked` bends the finger after the wrist is fitted, so the goal on its pad would hold the pad of the open finger. Repair, as the `@todo` there says: state that joining once a hand goal reads the fingers of a closure.
 
 - satisfied: false
 
@@ -470,7 +470,7 @@ Unproven: that palm, and the cases, which are written, not run. Repair: ask for 
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Each player's round is one hand phrase, whose first beat repeats the fist and whose second one opens it, with the other palm under it where the author asks for that. Two gazes and one face lie beside it, on one clock that both agree on.
+Each player's hand is the shared round of a hand game, `signRound`, which `AutoMovieMotionHumanPlay` plays alone: the raised and lowered fist, the thrown sign and the other palm under it where the author asks for that. Two gazes and one face lie beside it, on one clock that both agree on.
 
 - satisfied: true
 
@@ -692,23 +692,23 @@ Unproven: they are written, not run. Repair: run them when the engine is finishe
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A reach of each to the shared meeting. The fingers close on the other hand, hang at rest, or keep authored angles in one `handSequence` with their pulse.
+A reach of each to the shared meeting. The fingers close round the other hand or between its fingers, hang at rest, or keep authored angles in one `handSequence` with their pulse.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The side of the first one, the fingers, the width and the lengths are parameters. Wrapped fingers close until they meet the other hand.
+The side of the first one, the fingers, the width and the lengths are parameters. Wrapped and laced fingers close until they meet the other hand, and the author names the hand whose index finger lies outermost.
 
-Broken: the angles of `HAND_HOLDS.interlacedFingers` lay the fingers between those of another hand, and those of `HAND_ACCENTS` press them. The compiler refuses the joining of two hands, the `fingers` of `handClose`, and has no grip whose force changes. Repair, as both `@todo`s there say: state the joining `interlaced` and the force of a press.
+Broken: a hold with a pulse keeps the angles of `LACED_DIGITS`, and those of `HAND_ACCENTS` press them. The compiler has no grip whose force changes. Repair, as the `@todo`s at `ROUND_HAND` and `LACED_DIGITS` say: the joining with the force of a press.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `social-act-hand-hold` and `-left` ask for joined palms and for the squeeze or the thumb of a pulse, `-wrapped` for fingers that close on both sides and `-loose` for fingers that stay as they were. That interlaced fingers do not pass through each other is not asked.
+The cases `social-act-hand-hold` and `-left` ask for joined palms and for the squeeze or the thumb of a pulse, `-wrapped` for fingers that close on both sides and `-loose` for fingers that stay as they were. `-laced-first` and `-laced-second` ask for the fingers of the two hands in turn from the thumbs down, beginning with the named hand. The test beside the file asks for one joining stated by both hands.
 
-Unproven: the clear fingers, and the cases, which are written, not run. Repair: ask it when the joining plays, and run them when the engine is finished.
+Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
@@ -722,11 +722,9 @@ A walk of the leader and a follower linked to it, each with a grip on the other'
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The route, the side, the fingers and the lengths are parameters. `HAND_WALK_SWING` is an authored share for the route.
+The route, the side, the fingers and the lengths are parameters. `HAND_WALK_SWING` is an authored share for the route. Wrapped and laced fingers close until they meet the other hand.
 
-Broken: `HAND_HOLDS.interlacedFingers`, as in `handHold`. Repair: the joining `interlaced`.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

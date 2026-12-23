@@ -137,9 +137,17 @@ test("joined fingers close on the other hand, hang at rest or keep authored angl
   const held = (play: IAutoMovieMotionHumanPlay) => play.binding?.groups?.contact?.[1];
   const wrapped = joined(Social.HAND_HOLDS.palmToPalm);
   const pulsed = joined({
-    type: "pulsed", digits: Social.HAND_HOLDS.interlacedFingers.digits, accent: Social.HAND_ACCENTS.thumbStroke,
+    type: "pulsed", digits: Social.LACED_DIGITS, accent: Social.HAND_ACCENTS.thumbStroke,
   });
-  admit([...wrapped, ...joined(Social.HAND_HOLDS.looseFingers), ...pulsed]);
+  const laced = joined({ type: "interlaced", outermost: "second" });
+  admit([...wrapped, ...joined(Social.HAND_HOLDS.looseFingers), ...pulsed, ...laced]);
+  // Both hands state one joining with the same hand outermost.
+  for (const play of laced) {
+    const hand = held(play);
+    assert.ok(hand?.type === "handClose");
+    assert.deepEqual(hand.props.fingers,
+      { type: "interlaced", first: { performer: second.performer, side: "right" } });
+  }
   // Each hand closes on the partner's joined hand, which is the other one of two who stand side by side.
   for (const [play, side, entity, site] of [
     [wrapped[0], "left", second.performer, "palmRight"], [wrapped[1], "right", first.performer, "palmLeft"],

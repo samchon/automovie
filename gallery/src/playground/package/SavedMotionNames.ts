@@ -102,7 +102,7 @@ export namespace SavedMotionNames {
           ...seconds,
           ...(approach === undefined ? {} : { raise: approach }),
           // The saved hold lasted all the pumps.
-          ...(hold === undefined ? {} : { pump: hold / pumps }),
+          ...(hold === undefined ? {} : { down: hold / pumps / 2, up: hold / pumps / 2 }),
           ...(withdraw === undefined ? {} : { withdraw }),
         },
         players: { one: fist, other: fist },
@@ -201,6 +201,11 @@ export namespace SavedMotionNames {
   const OWED_MUTUALS: ReadonlyMap<string, Complete> = new Map([
     ["shoulderClasp", RIGHT_HAND], ["armWrestle", RIGHT_HAND], ["thumbWrestle", RIGHT_HAND],
     ["helpUp", bent("counter", "crouchMetres")],
+    // One pump had one length, half of it each way.
+    ["rockPaperScissors", (saved) => {
+      const { pump, ...seconds } = saved.seconds as Record<string, number>;
+      return pump === undefined ? saved : { ...saved, seconds: { ...seconds, down: pump / 2, up: pump / 2 } };
+    }],
   ]);
 
   /** The present names of an earlier gesture's instants, by the inputs saved with it. */

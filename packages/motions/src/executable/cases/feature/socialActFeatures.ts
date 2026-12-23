@@ -172,6 +172,15 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
         ] satisfies IMotionFeaturePromise[]),
       ] },
     )),
+    // The two hands' fingers lie in turn from the thumbs down, whichever hand begins the row.
+    ...(["first", "second"] as const).map((outermost) => pair(`social-act-hand-hold-laced-${outermost}`,
+      () => Social.handHold({
+        ...TIMING, first: FIRST, second: SECOND, side: "right", width: 0.08,
+        fingers: { ...Social.HAND_HOLDS.interlacedFingers, outermost },
+      }), ["joined", "relax"], { performers: BESIDE, seen: [
+        See.meets(See.socket("a", "palmRight"), See.socket("b", "palmLeft"), held),
+        ...laced(outermost === "first" ? ["a", "right", "b", "left"] : ["b", "left", "a", "right"], held),
+      ] })),
     handHolding("social-act-hand-hold", "right"),
     handHolding("social-act-hand-hold-left", "left"),
     pair("social-act-hand-walk", () => Social.handHoldWalk({
@@ -602,6 +611,17 @@ function carried(rests: See.Skin, on: See.Skin): readonly IMotionFeaturePromise[
   return [See.meets(rests, on, span), See.flies("b", span), See.lands("b", See.at("end"))];
 }
 
+/** The middle joints of the fingers of two upright hands lie below each other, one of each hand in turn. */
+function laced(
+  [upper, upperSide, lower, lowerSide]: readonly [string, AutoMovieHumanSide, string, AutoMovieHumanSide],
+  span: IMotionFeatureCase.Span,
+): readonly IMotionFeaturePromise[] {
+  const row = (["Index", "Middle", "Ring", "Little"] as const).flatMap((finger) => [
+    See.joint(upper, `${upperSide}${finger}Intermediate`), See.joint(lower, `${lowerSide}${finger}Intermediate`),
+  ]);
+  return row.slice(1).map((below, i) => See.past(row[i]!, below, See.UP, span, Tolerance.FILM_SITE));
+}
+
 /** The hand of one side takes the other hand of a partner who stands there, and presses it. */
 function handHolding(name: string, side: AutoMovieHumanSide): IMotionFeatureCase {
   const given = other(side);
@@ -613,7 +633,7 @@ function handHolding(name: string, side: AutoMovieHumanSide): IMotionFeatureCase
     ...TIMING, first: FIRST, second: SECOND, side,
     width: 0.08,
     fingers: {
-      type: "pulsed", digits: Social.HAND_HOLDS.interlacedFingers.digits,
+      type: "pulsed", digits: Social.LACED_DIGITS,
       accent: squeezes ? Social.HAND_ACCENTS.squeeze : Social.HAND_ACCENTS.thumbStroke,
     },
   }), ["joined", "press1", "eased1", "relax"], {
