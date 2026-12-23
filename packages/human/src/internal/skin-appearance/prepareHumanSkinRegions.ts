@@ -14,6 +14,7 @@ import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinMask } from "./IHumanSkinMask";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import { prepareHumanLipWeight } from "./prepareHumanLipWeight";
+import { weighHumanEars } from "./weighHumanEars";
 import { weighHumanFaceTone } from "./weighHumanFaceTone";
 
 /**
@@ -64,7 +65,7 @@ export function prepareHumanSkinRegions(
     vermilion,
     lip: vermilion === null ? mask([], []) : weighLip(skin.coordinates, positions, vermilion),
     palm: glabrous(skin, positions, normals, count),
-    ...complexion(skin, positions, normals, inLining),
+    ...complexion(skin, positions, indices, normals, inLining),
     ...nails(skin),
   };
 }
@@ -73,6 +74,7 @@ export function prepareHumanSkinRegions(
 function complexion(
   skin: IHumanSkinAppearanceSkin,
   positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
   normals: ArrayLike<number> | null,
   inLining: Uint8Array,
 ): Pick<IHumanSkinRegions, "flush" | "shade"> {
@@ -95,6 +97,10 @@ function complexion(
     skin.owners,
     (name: string): number => Number(HUMAN_EAR_OWNERS.has(name)),
   );
+  const free: Float32Array = weighHumanEars(
+    positions, indices,
+    Uint8Array.from({ length: positions.length / 3 }, (_: unknown, v: number): number => ears[skin.coordinates[3 * v]!]!),
+  );
   const flush: [number[], number[]] = [[], []];
   const shade: [number[], number[]] = [[], []];
   const weights: [number, number] = [0, 0];
@@ -102,17 +108,13 @@ function complexion(
     const v3: number = 3 * v;
     const owner: number = skin.coordinates[v3]!;
     if (inLining[owner] === 1) continue;
-    if (ears[owner] === 1) {
-      flush[0].push(v);
-      flush[1].push(EAR);
-      continue;
-    }
     weighHumanFaceTone(
       face, positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!, normals[v3]!, weights,
     );
-    if (weights[0] !== 0) {
+    const red: number = weights[0] + free[v]! * (EAR - weights[0]);
+    if (red !== 0) {
       flush[0].push(v);
-      flush[1].push(weights[0]);
+      flush[1].push(red);
     }
     if (weights[1] !== 0) {
       shade[0].push(v);
