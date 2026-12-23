@@ -181,6 +181,19 @@ describe("garmentClosures", () => {
     assert.ok(!prepareGarmentClosures(topology(), [first!, first!], zipper).success);
   });
 
+  it("finds a closure by the vertices that the cut names, a rounding away from its declared place", () => {
+    const zipper: IAutoMovieMotionMovementClothClosureZipper = { type: "zipper", width: 0.006 };
+    const declared: IAutoMovieGarmentClosure[] = sites([0, 1, 2]).map((site) => ({
+      ...site, left: { ...site.left, point: { x: 0, y: site.left.point.y + 1e-13 } },
+    }));
+    const mesh: IAutoMovieGarmentTopology = topology();
+    assert.ok(!prepareGarmentClosures(mesh, declared, zipper).success);
+    const named = declared.map(({ id }, r) => ({ id, left: r, right: 2 * ROWS + r }));
+    const bound = prepareGarmentClosures({ ...mesh, closures: named }, declared, zipper, ["placket.0"]);
+    assert.ok(bound.success);
+    assert.deepEqual(bound.value.engaged, ["placket.0"]);
+  });
+
   it("starts with the closures that the dressing shut", () => {
     const buttons = prepareGarmentClosures(topology(), sites([1, 2]), { type: "buttons", radius: 0.003 }, ["placket.2", "cuff"]);
     assert.ok(buttons.success);

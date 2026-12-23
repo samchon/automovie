@@ -52,10 +52,13 @@ export function prepareGarmentClosures(
   let forward: boolean | undefined;
   let distance: number = 0;
   for (const [i, site] of sites.entries()) {
-    const left: number = vertices.get(key(site.left.panel, site.left.point)) ??
-      -1;
-    const right: number = vertices.get(key(site.right.panel, site.right.point)) ??
-      -1;
+    // The cut names the vertices of its own closures. It places them along an
+    // edge, which need not return the declared coordinates bit for bit.
+    const sewn: IAutoMovieGarmentTopology.IClosure | undefined = mesh.closures?.find(({ id }) => id === site.id);
+    const left: number = sewn ? mesh.particles[sewn.left]!
+      : vertices.get(key(site.left.panel, site.left.point)) ?? -1;
+    const right: number = sewn ? mesh.particles[sewn.right]!
+      : vertices.get(key(site.right.panel, site.right.point)) ?? -1;
     const path: string = `sites[${i}]`;
     if (!site.id || names.has(site.id) || left < 0 || right < 0 || left === right ||
         used.has(left) || used.has(right))
