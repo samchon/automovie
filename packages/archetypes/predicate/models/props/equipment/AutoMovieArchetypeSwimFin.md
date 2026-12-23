@@ -16,6 +16,4 @@ The author gives blade and mass, and may give the pocket's inside, its wall and 
 
 The blade spans its length and width and begins where the pocket ends. Lines into the opening and up from the ankle meet nothing, the ankle seats a foot's height over the sole, and a blade thicker than the pocket is refused.
 
-What is unproven: `divingCases.ts` has not run since the pocket was hollowed; a run that passes repairs this section.
-
-- satisfied: false
+- satisfied: true

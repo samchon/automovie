@@ -18,6 +18,6 @@ The rule's margin runs to the outside of the rail, so a rail's axis lies one rad
 
 A mechanism test keeps the frame 2.91 by 5.05 m outside for a thin rail and for a thick one, with the bed at 1.155 m. Another follows every spring from the bed to its rail. The gym case measures the bed.
 
-What is unproven: `gymMechanisms.test.ts` has not run since the springs came in; a run that passes repairs this section.
+What is unproven: the test of the springs in `gymMechanisms.test.ts` failed and has not run since their hooks took hold of the bed; a run that passes repairs this section.
 
 - satisfied: false

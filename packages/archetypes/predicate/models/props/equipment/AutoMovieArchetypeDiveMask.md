@@ -16,6 +16,4 @@ The author gives the lens and the mass, and may give the skirt, the strap and ho
 
 The lens spans the stated width, the strap touches both sides of the skirt and passes behind the head's empty place, and the face seats 5 mm behind the lens. A strap taller than the skirt and a skirt closed up or down or from side to side are refused.
 
-What is unproven: `divingCases.ts` has not run since skirt and strap were joined; a run that passes repairs this section.
-
-- satisfied: false
+- satisfied: true

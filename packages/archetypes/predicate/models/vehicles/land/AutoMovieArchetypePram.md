@@ -16,6 +16,4 @@ Length, width, handle height, both wheel sizes and mass lie in the bands of one 
 
 Seeded cases of the product and one of a specimen measure the whole pram from end to end and side to side against its stated length and width, and stand the bar at its handle height. The specimen's wheels turn clear of the legs beside them, and one case each is refused for a missing size, a bar that leaves no bassinet, wheels as wide as the chassis and rear wheels behind the bar. The pressed brake's toe place lies below its axle. A unit test keeps bar and bed 10 cm inside the drawn width.
 
-What is unproven: `pramCases.ts` and `structureModels.test.ts` have not run since the overall sizes, the spins and the specimen came in; a run that passes repairs this section.
-
-- satisfied: false
+- satisfied: true

@@ -16,6 +16,6 @@ Each named machine carries its maker's seat height, wheelbase, width, tyres, rak
 
 Cases measure both tyres of an MT-07, a PCX125 and a specimen against their widths and diameters, turn each kind to both steering locks and keep the front wheel and fork off the frame while the bar's inner grip comes back. Seven cases are refused, each for the part that would have no room or the figure that is missing. Unit tests keep a gap over both tyres, place pegs and flanks on the saddle's own sides, follow the joined parts from fork to body, read the running gear and draw complete catalogue rows over 200 seeds.
 
-What is unproven: `motorcycleCases.ts` and the changed tests of `roadVehicleModels.test.ts` have not run since the steering came in; a run that passes repairs this section.
+What is unproven: the scooter's cases in `motorcycleCases.ts` and in `roadVehicleModels.test.ts` failed on its shield and its stem and have not run since both were repaired; a run that passes repairs this section.
 
 - satisfied: false

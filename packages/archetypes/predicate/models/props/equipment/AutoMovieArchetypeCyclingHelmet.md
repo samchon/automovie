@@ -18,6 +18,6 @@ What is hidden: `seam` in `createCyclingHelmetArchetype.ts` interpolates the tap
 
 The helmet spans its three measures, the head seats under the cap, and the two side holds mirror each other on the wall. Lines from the middle to just before and just past the inner face find the stated thickness at the front and at the side.
 
-What is unproven: `divingCases.ts` has not run since the wall was made even; a run that passes repairs this section.
+What is unproven: the helmet's case in `divingCases.ts` failed on lines that ran along a seam of the shell and has not run since they were moved off it; a run that passes repairs this section.
 
 - satisfied: false

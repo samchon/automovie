@@ -16,6 +16,4 @@ The spout's end is stated by its rise and its reach. Each point of the spout's r
 
 The cases look into the fill opening, through the spout and out of a hole in the rose, set the spout's end at its rise and reach, and bring its root onto the wall for the reference and for a root half as wide as the can. Each constraint they break is refused for its own reason, the spout that ends too low and the rose in the body among them.
 
-What is unproven: `wateringCanCases.ts` has not run since the spout was seated on the wall, so the compiler has not yet accepted the curved seam; a run that passes repairs this section.
-
-- satisfied: false
+- satisfied: true
