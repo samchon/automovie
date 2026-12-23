@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import { SCENES } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
+import { MotionInventory } from "@automovie/gallery/compute";
 
 import type { ILandingFilm } from "./ILandingFilm";
 import { LANDING_FILM } from "./LANDING_FILM";
@@ -33,7 +34,15 @@ test("the landing modules print the full round with the published defences", ():
   for (const kind of ["roll", "highBlock"])
     assert.ok(second!.includes(`kind: "${kind}"`), `the second exchange uses ${kind}`);
   assert.match(second!, /type: "instant", performer: "\w+", anchor: "kr-ko", name: "impact"/u);
-  assert.match(second!, /AutoMovieMotionHumanEveryday\.gesture\(\{[^\n]*kind: "cheer"/u);
+  for (const { subject, actions } of round().composition!.performers)
+    for (const { name } of actions) {
+      const source: MotionInventory.ISource | undefined = MotionInventory.templates.get(name)?.source;
+      assert.ok(source, `${name} is bound`);
+      assert.ok(
+        first!.includes(`${source.expression}(`) || second!.includes(`${source.expression}(`),
+        `${subject}'s ${name} prints as ${source.expression}`,
+      );
+    }
   for (const beat of LANDING_FILM.beats) {
     const source: string = LANDING_FILM.modules[0]!.beats.includes(beat.anchor) ? first! : second!;
     assert.ok(source.includes(`${LANDING_FILM.file}#${beat.anchor} ${beat.text}`));
