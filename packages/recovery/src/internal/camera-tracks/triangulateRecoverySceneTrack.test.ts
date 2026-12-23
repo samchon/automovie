@@ -27,7 +27,6 @@ describe("triangulateRecoverySceneTrack", (): void => {
     samplingSeed: 1,
     minimumDesignSingularRatio: chart.minimumRatio,
     maximumDltNullRatio: 1 / 256,
-    maximumRotationProjectionError: 1 / 16,
     lossScalePx: 1,
   };
 

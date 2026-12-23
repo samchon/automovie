@@ -8,7 +8,7 @@ export interface IAutoMovieRecoverySceneWork {
   cameraAttempts: number;
 
   /**
-   * Six-point proposals charged before evaluation across candidate
+   * Three-point proposals charged before evaluation across candidate
    * registrations.
    */
   resectionTrials: number;

@@ -376,7 +376,7 @@ export function createRecoveryCameraScene(
         );
         if (!started.success) return budgetRefusal(started.errors, attempt);
         result.attempts.push(attempt);
-        // Normalized twelve-column DLT, its factors and six-coordinate
+        // The nine-column pose design, its factors and six-coordinate
         // resection scratch are bounded before candidate coordinate arrays.
         const retained: ReturnType<typeof assertRecoverySceneLinearRetention> = assertRecoverySceneLinearRetention(
           routing?.execution ?? input.budget,
@@ -432,6 +432,7 @@ export function createRecoveryCameraScene(
           numericalRefusals: resection.numericalRefusals,
           finalRefits: resection.finalRefits,
           stable: resection.stable,
+          alternatives: resection.alternatives?.length ?? null,
           converged: resection.refinement?.converged ?? null,
           refusalReasons: resection.refusalReasons.slice(),
         };

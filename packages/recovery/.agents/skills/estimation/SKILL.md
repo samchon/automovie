@@ -22,7 +22,7 @@ Seed each solve from a closed form on the original detector pixels, never from a
 - Planar targets: fit a normalized homography per view under an explicit trial ceiling, then apply [Zhang](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf) with one common image similarity. A free upper-triangular K needs at least three views and five independent constraints. Reject orientations that are parallel or that supply fewer independent constraints than K needs, even when noise adds rank.
 - Recover K by Cholesky only from a positive definite B. If B is indefinite, initialize again. Never project it silently onto the nearest positive matrix.
 - Planar poses: choose the sign that puts the board in front of the camera and require positive depth at every retained corner.
-- Calibrated noncoplanar sets of six or more points: use resection.
+- Calibrated sets of four or more points that do not lie on one line, flat or not: use resection. A flat set far away can fit a second pose almost as well; decide between `pose` and `alternatives` by another view or other points.
 - Relative pairs: use epipolar consensus on eight or more matches. Score all four pose branches on the same inliers. Refuse a tie in positive-depth counts, parallax below the policy minimum or a homography whose share of the inliers reaches the policy's overlap limit.
 - Views with a supplied orientation, such as upright figures: unproject two anchor sites and solve their depths by least squares. Both depths must be positive and the two anchor rays must not be parallel. Check a third site away from the anchor line. If no seed survives, return the view as unresolved.
 

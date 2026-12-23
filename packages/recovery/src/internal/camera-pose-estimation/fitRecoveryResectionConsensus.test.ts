@@ -8,6 +8,7 @@ import type {
 
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
+import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import { fitRecoveryResectionConsensus } from "./fitRecoveryResectionConsensus";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
@@ -41,6 +42,7 @@ describe("fitRecoveryResectionConsensus", (): void => {
     assert.ok(near(result.pose), JSON.stringify(result.pose));
     assert.deepEqual(result.indices, fixture.points.map((_: unknown, at: number): number => at));
     assert.equal(result.stable, true);
+    assert.deepEqual(result.alternatives, [], "a solid set has one pose");
     assert.ok(result.trials >= fixture.input.budget.minimumResectionTrials && result.trials <= fixture.input.budget.maxResectionTrials, "trials");
   });
 
@@ -52,6 +54,54 @@ describe("fitRecoveryResectionConsensus", (): void => {
     const result: IAutoMovieRecoveryResectionConsensus = fit(pixels);
     assert.ok(near(result.pose), JSON.stringify(result.pose));
     assert.deepEqual(result.indices, fixture.points.slice(5).map((_: unknown, at: number): number => at + 5));
+  });
+
+  test("registers a flat facade although half of its matches are wrong", (): void => {
+    const points: [number, number, number][] = Array.from({ length: 40 }, (_: unknown, at: number): [number, number, number] => {
+      const x: number = (((at * 7) % 23) - 11) / 8,
+        y: number = (((at * 11) % 29) - 14) / 10;
+      return [x, y, 9 + x / 2 + y / 4];
+    });
+    const pixels: [number, number][] = points.map((point: [number, number, number], at: number): [number, number] => {
+      const pixel: [number, number] = projectRecoveryMapPoint(truth, point, chart.matrix)!.pixel;
+      return at % 2 === 0 ? pixel : [(at * 97) % 640, (at * 61) % 480];
+    });
+    const result: IAutoMovieRecoveryResectionConsensus = requireRecoveryValue(fitRecoveryResectionConsensus(
+      points,
+      pixels,
+      chart.matrix,
+      chart.inverse,
+      fixture.input.policy,
+      fixture.input.budget,
+      (): undefined => undefined,
+    ));
+    assert.ok(near(result.pose), JSON.stringify(result));
+    assert.deepEqual(result.indices, points.map((_: unknown, at: number): number => at).filter((at: number): boolean => at % 2 === 0));
+  });
+
+  test("returns the second reading of a flat set far away", (): void => {
+    // From sixty units a tilted board and its mirrored tilt look alike.
+    const points: [number, number, number][] = Array.from({ length: 30 }, (_: unknown, at: number): [number, number, number] => {
+      const x: number = (((at * 7) % 23) - 11) / 6,
+        y: number = (((at * 11) % 29) - 14) / 7;
+      return [x, y, 60 + 0.6 * x + 0.3 * y];
+    });
+    const pixels: [number, number][] = points.map(
+      (point: [number, number, number]): [number, number] => projectRecoveryMapPoint(truth, point, chart.matrix)!.pixel,
+    );
+    const result: IAutoMovieRecoveryResectionConsensus = requireRecoveryValue(fitRecoveryResectionConsensus(
+      points,
+      pixels,
+      chart.matrix,
+      chart.inverse,
+      fixture.input.policy,
+      fixture.input.budget,
+      (): undefined => undefined,
+    ));
+    assert.ok(near(result.pose), JSON.stringify(result.pose));
+    assert.equal(result.alternatives!.length, 1);
+    assert.equal(result.alternatives![0]!.score.indices.length, points.length, "the mirrored tilt also keeps every point");
+    assert.ok(result.alternatives![0]!.score.cost > 1, "but not exactly");
   });
 
   test("reports each proposal and checkpoint it spends", (): void => {

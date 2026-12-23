@@ -334,8 +334,9 @@ export namespace AutoMovieRecoveryCameraGeometry {
    * Register one calibrated view against distinct existing landmarks in their
    * map gauge. Pixel residuals use the supplied threshold and intrinsics.
    * Return a candidate pose and reasons if the support, local fit or
-   * conditional trial target fails. The optional proposal observer runs once
-   * per draw; observer exceptions propagate.
+   * conditional trial target fails. Flat sets serve as well as solid ones; when
+   * a second pose meets the policy too, `alternatives` holds it. The optional
+   * proposal observer runs once per draw; observer exceptions propagate.
    */
   export function fitResectionConsensus(
     points: readonly (readonly [number, number, number])[],
@@ -362,10 +363,11 @@ export namespace AutoMovieRecoveryCameraGeometry {
   }
 
   /**
-   * Initialize a calibrated camera from at least six nonplanar world points and
-   * paired pixel observations. The pose uses the supplied world gauge. An
-   * optional trace receives completed normalization and factorization evidence.
-   * Planar or undecided designs throw.
+   * Initialize a calibrated camera from at least three world points and paired
+   * pixel observations. The points may be flat but not on one line. The pose
+   * uses the supplied world gauge, and the other local minima are returned
+   * beside it. An optional trace receives the stage reached and the poses found.
+   * Designs that leave the pose open throw.
    */
   export function fitResectionDesign(
     points: readonly (readonly [number, number, number])[],

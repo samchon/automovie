@@ -27,8 +27,8 @@ export interface IAutoMovieRecoveryCameraMapBudget {
   maxObservations: number;
 
   /**
-   * Maximum six-point resection proposals, including numerically degenerate
-   * proposals.
+   * Maximum three-point resection proposals, including draws that no pose
+   * explains.
    */
   maxResectionTrials: number;
 
@@ -38,7 +38,7 @@ export interface IAutoMovieRecoveryCameraMapBudget {
    */
   minimumResectionTrials: number;
 
-  /** Maximum eligible resection proposals locally refined in draw order. */
+  /** Maximum resection proposals refined because they beat the best so far. */
   maxLocalRefinements: number;
 
   /**

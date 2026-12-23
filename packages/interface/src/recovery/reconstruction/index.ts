@@ -62,6 +62,7 @@ export type * from "./IAutoMovieRecoveryRegistration";
 export type * from "./IAutoMovieRecoveryRegularizationReport";
 export type * from "./IAutoMovieRecoveryRegularizationUpdate";
 export type * from "./IAutoMovieRecoveryRelativePoseStep";
+export type * from "./IAutoMovieRecoveryResectionAlternative";
 export type * from "./IAutoMovieRecoveryResectionConsensus";
 export type * from "./IAutoMovieRecoveryResectionDesign";
 export type * from "./IAutoMovieRecoveryResectionDesignTrace";

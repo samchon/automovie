@@ -17,16 +17,16 @@ export interface IAutoMovieRecoveryResectionTrace {
   /** Zero-based draw number or zero-based final-refit number. */
   index: number;
 
-  /** Copied six sampled indices, or complete input support of a final refit. */
+  /** Copied three sampled indices, or complete input support of a final refit. */
   sample: readonly number[];
 
-  /** Partial initializer evidence, absent for a final refit. */
+  /** The poses of the sampled points, absent for a final refit. */
   design: IAutoMovieRecoveryResectionDesignTrace | null;
 
   /** Declared numerical refusal text; an unexpected error instead propagates. */
   error: string | null;
 
-  /** Qualified initializer or current best pose before optional refinement. */
+  /** Best pose of the sample or current pose before optional refinement. */
   beforePose: IAutoMovieRecoveryMapPose | null;
 
   /**

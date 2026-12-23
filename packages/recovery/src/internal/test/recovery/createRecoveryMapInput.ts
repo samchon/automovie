@@ -70,7 +70,6 @@ export function createRecoveryMapInput(
       samplingSeed: 19,
       minimumDesignSingularRatio: 1e-8,
       maximumDltNullRatio: 0.5,
-      maximumRotationProjectionError: 0.25,
       lossScalePx: 1,
     },
     budget: {

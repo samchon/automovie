@@ -106,7 +106,7 @@ describe("estimateRecoveryCameraMap", (): void => {
       ["reversed seed trial limits", (value) => (value.seedBudget.minimumRansacTrials = value.seedBudget.maxRansacTrials + 1)],
       ["more retained features than candidates", (value) => (value.seedBudget.maxFeatures = value.seedBudget.maxCandidates + 1)],
       ["zero inlier fraction", (value) => (value.policy.minimumResectionInlierFraction = 0)],
-      ["low inlier count", (value) => (value.policy.minimumResectionInliers = 5)],
+      ["low inlier count", (value) => (value.policy.minimumResectionInliers = 3)],
       ["right-angle parallax minimum", (value) => (value.policy.minimumPointParallaxDegrees = 90)],
       ["unit stopping confidence", (value) => (value.policy.samplingConfidence = 1)],
       ["negative seed", (value) => (value.policy.samplingSeed = -1)],
@@ -146,7 +146,7 @@ describe("estimateRecoveryCameraMap", (): void => {
         maxSingularSweeps: 1,
       });
       Object.assign(input.policy, {
-        minimumResectionInliers: 6,
+        minimumResectionInliers: 4,
         minimumResectionInlierFraction: 1,
         maximumDltNullRatio: 0,
         samplingSeed: seed,

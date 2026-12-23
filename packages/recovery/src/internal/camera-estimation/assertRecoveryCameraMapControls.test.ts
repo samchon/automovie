@@ -17,7 +17,7 @@ describe("assertRecoveryCameraMapControls", (): void => {
 
   test("admits each policy boundary that stays inside its interval", (): void => {
     const admitted: readonly Partial<IAutoMovieRecoveryCameraMapPolicy>[] = [
-      { minimumResectionInliers: 6 },
+      { minimumResectionInliers: 4 },
       { minimumResectionInlierFraction: 1 },
       { samplingSeed: 0 },
       { samplingSeed: 0xffffffff },
@@ -33,7 +33,7 @@ describe("assertRecoveryCameraMapControls", (): void => {
       { maximumReprojectionErrorPx: 0 },
       { minimumPointParallaxDegrees: 0 },
       { minimumPointParallaxDegrees: 90 },
-      { minimumResectionInliers: 5 },
+      { minimumResectionInliers: 3 },
       { minimumResectionInlierFraction: 0 },
       { minimumResectionInlierFraction: 1.5 },
       { samplingConfidence: 0 },
@@ -43,7 +43,6 @@ describe("assertRecoveryCameraMapControls", (): void => {
       { minimumDesignSingularRatio: 1 },
       { maximumDltNullRatio: -0.1 },
       { maximumDltNullRatio: 1 },
-      { maximumRotationProjectionError: 0 },
       { lossScalePx: 0 },
     ];
     for (const change of refused)

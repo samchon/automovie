@@ -19,7 +19,7 @@ export function assertRecoveryCameraMapControls(
     policy.maximumReprojectionErrorPx <= 0 ||
     policy.minimumPointParallaxDegrees <= 0 ||
     policy.minimumPointParallaxDegrees >= 90 ||
-    policy.minimumResectionInliers < 6 ||
+    policy.minimumResectionInliers < 4 ||
     policy.minimumResectionInlierFraction <= 0 ||
     policy.minimumResectionInlierFraction > 1 ||
     !insideUnitInterval(policy.samplingConfidence) ||
@@ -28,12 +28,11 @@ export function assertRecoveryCameraMapControls(
     !insideUnitInterval(policy.minimumDesignSingularRatio) ||
     policy.maximumDltNullRatio < 0 ||
     policy.maximumDltNullRatio >= 1 ||
-    !insideUnitInterval(policy.maximumRotationProjectionError) ||
     policy.lossScalePx <= 0
   )
     return refuseRecoveryAdmission(
       "$input.policy", policy,
-      "A calibrated map policy with at least six resection inliers and admissible projection and sampling thresholds.",
+      "A calibrated map policy with at least four resection inliers and admissible projection and sampling thresholds.",
       "camera-admission: invalid map policy",
       "Correct the map policy thresholds and use an unsigned 32-bit sampling seed.",
     );

@@ -261,6 +261,7 @@ export function createRecoveryCameraMap(
     numericalRefusals: resection.numericalRefusals,
     finalRefits: resection.finalRefits,
     stable: resection.stable,
+    alternatives: resection.alternatives?.length ?? null,
     converged: resection.refinement?.converged ?? null,
     refusalReasons: resection.refusalReasons.slice(),
   };

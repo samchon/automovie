@@ -22,7 +22,7 @@ export interface IAutoMovieRecoveryCameraSceneBudget extends IAutoMovieRecoveryC
    */
   maxCameraAttempts: number;
 
-  /** Total six-point resection proposals charged across candidate transactions. */
+  /** Total three-point resection proposals charged across candidate transactions. */
   maxTotalResectionTrials: number;
 
   /**
