@@ -1,4 +1,3 @@
-import type { IAutoMovieActionEvent } from "@automovie/interface";
 import {
   useRef,
   useSyncExternalStore,
@@ -10,7 +9,7 @@ import {
 
 import type { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInspector";
 import type { AutoMovieViewerInspectorPlayhead } from "../../../inspector/AutoMovieViewerInspectorPlayhead";
-import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
+import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import { InspectorCommandButton } from "../InspectorCommandButton";
 import { InspectorEventTicks } from "../InspectorEventTicks";
 import { InspectorNumberField } from "../InspectorNumberField";
@@ -24,43 +23,35 @@ import { InspectorTimeReadout } from "../InspectorTimeReadout";
 export function InspectorTimePanel(
   props: IProps,
 ): JSX.Element {
-  const playing: boolean = useSyncExternalStore(
-    props.playhead.subscribe,
-    (): boolean => props.playhead.getSnapshot().playing,
+  const { playhead, commands, facts, fps, dispatch }: typeof props.context =
+    props.context;
+  const playing: boolean = usePlayhead(
+    playhead,
+    (snapshot: ISnapshot): boolean => snapshot.playing,
   );
-  const rate: number = useSyncExternalStore(
-    props.playhead.subscribe,
-    (): number => props.playhead.getSnapshot().rate,
+  const rate: number = usePlayhead(
+    playhead,
+    (snapshot: ISnapshot): number => snapshot.rate,
   );
-  const mode: ISnapshot["mode"] = useSyncExternalStore(
-    props.playhead.subscribe,
-    (): ISnapshot["mode"] => props.playhead.getSnapshot().mode,
+  const mode: ISnapshot["mode"] = usePlayhead(
+    playhead,
+    (snapshot: ISnapshot): ISnapshot["mode"] => snapshot.mode,
   );
-  const interval: ISnapshot["interval"] = useSyncExternalStore(
-    props.playhead.subscribe,
-    (): ISnapshot["interval"] => props.playhead.getSnapshot().interval,
+  const interval: ISnapshot["interval"] = usePlayhead(
+    playhead,
+    (snapshot: ISnapshot): ISnapshot["interval"] => snapshot.interval,
   );
-  const grid: ISnapshot["grid"] = useSyncExternalStore(
-    props.playhead.subscribe,
-    (): ISnapshot["grid"] => props.playhead.getSnapshot().grid,
+  const grid: ISnapshot["grid"] = usePlayhead(
+    playhead,
+    (snapshot: ISnapshot): ISnapshot["grid"] => snapshot.grid,
   );
   // The subject's own frame grid, to return to after continuous playback.
   const frames: RefObject<ISnapshot["grid"]> = useRef<ISnapshot["grid"]>(grid);
   if (grid !== null) frames.current = grid;
-  const { durationSeconds }: typeof props = props;
+  const durationSeconds: number = facts?.durationSeconds ?? 0;
   return (
-    <div
-      role="group"
-      aria-label="Playback"
-      style={{
-        display: "flex",
-        flexWrap: "wrap",
-        gap: 8,
-        alignItems: "center",
-        margin: "6px 0",
-      }}
-    >
-      {props.commands
+    <div role="group" aria-label="Playback" className="am-bar">
+      {commands
         .filter(({ id, symbol }): boolean => id === TOGGLE || symbol !== undefined)
         .map(
           (command: AutoMovieViewerInspector.ICommand): JSX.Element => (
@@ -75,26 +66,26 @@ export function InspectorTimePanel(
           ),
         )}
       <InspectorTimeReadout
-        playhead={props.playhead}
-        fps={props.fps}
+        playhead={playhead}
+        fps={fps}
         ticks={
-          props.fps === null || props.events.length === 0 ? null : (
+          facts === null || facts.actionEvents.length === 0 ? null : (
             <InspectorEventTicks
-              events={props.events}
-              durationSeconds={props.durationSeconds}
-              fps={props.fps}
-              playhead={props.playhead}
-              dispatch={props.dispatch}
+              events={facts.actionEvents}
+              durationSeconds={durationSeconds}
+              fps={facts.fps}
+              playhead={playhead}
+              dispatch={dispatch}
             />
           )
         }
-        dispatch={props.dispatch}
+        dispatch={dispatch}
       />
       <InspectorNumberField
         label="Speed"
         value={rate}
         suggestions={props.rates}
-        commit={(value: number): void => props.playhead.setRate(value)}
+        commit={(value: number): void => playhead.setRate(value)}
       />
       {durationSeconds > 0 ? (
         <>
@@ -103,7 +94,7 @@ export function InspectorTimePanel(
             name="Play from second"
             value={interval[0]}
             commit={(value: number): void =>
-              props.playhead.set({ interval: [value, interval[1]] })
+              playhead.set({ interval: [value, interval[1]] })
             }
           />
           <InspectorNumberField
@@ -111,14 +102,14 @@ export function InspectorTimePanel(
             name="Play to second"
             value={interval[1]}
             commit={(value: number): void =>
-              props.playhead.set({ interval: [interval[0], value] })
+              playhead.set({ interval: [interval[0], value] })
             }
           />
           {interval[0] === 0 && interval[1] === durationSeconds ? null : (
             <button
               type="button"
               onClick={(): void =>
-                props.playhead.set({ interval: [0, durationSeconds] })
+                playhead.set({ interval: [0, durationSeconds] })
               }
             >
               Play all
@@ -131,7 +122,7 @@ export function InspectorTimePanel(
           type="checkbox"
           checked={mode === "loop"}
           onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-            props.playhead.set({
+            playhead.set({
               mode: event.target.checked ? "loop" : "once",
             })
           }
@@ -144,7 +135,7 @@ export function InspectorTimePanel(
             type="checkbox"
             checked={grid === null}
             onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-              props.playhead.set({
+              playhead.set({
                 grid: event.target.checked ? null : frames.current,
               })
             }
@@ -157,54 +148,34 @@ export function InspectorTimePanel(
   );
 }
 
+/** Follow one part of the playhead's snapshot. */
+function usePlayhead<T>(
+  playhead: AutoMovieViewerInspectorPlayhead,
+  read: (snapshot: ISnapshot) => T,
+): T {
+  const part = (): T => read(playhead.getSnapshot());
+  return useSyncExternalStore(playhead.subscribe, part, part);
+}
+
 /** The command whose button says what pressing it does now. */
 const TOGGLE: string = "playback.toggle";
 
 interface IProps {
   /**
-   * The playhead driven.
+   * The inspector's state. A command of it with a symbol gets a button here.
    */
-  playhead: AutoMovieViewerInspectorPlayhead;
-
-  /**
-   * The inspector's commands; one with a symbol gets a button here.
-   */
-  commands: readonly AutoMovieViewerInspector.ICommand[];
-
-  /**
-   * What the commands run on.
-   */
-  context: AutoMovieViewerInspector.ICommandContext;
+  context: IAutoMovieViewerInspectorPanel.IContext;
 
   /**
    * Speeds suggested, as multiples of real time.
    */
   rates: readonly number[];
 
-  /**
-   * The subject's frames per second, the slider's step, or null before a subject is ready.
-   */
-  fps: number | null;
-
-  /**
-   * The subject's action events in film order; empty before a subject is ready.
-   */
-  events: readonly IAutoMovieActionEvent[];
-
-  /**
-   * The subject's duration in seconds, zero before a subject is ready.
-   */
-  durationSeconds: number;
 
   /**
    * Further controls of how the subject plays, such as its sound.
    */
   children?: ReactNode;
-
-  /**
-   * Where a paused or sought second goes.
-   */
-  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
 }
 
 type ISnapshot = AutoMovieViewerInspectorPlayhead.ISnapshot;

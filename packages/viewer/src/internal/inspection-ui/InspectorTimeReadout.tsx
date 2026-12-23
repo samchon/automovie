@@ -3,7 +3,6 @@ import {
   useEffect,
   useRef,
   useSyncExternalStore,
-  type ChangeEvent,
   type JSX,
   type RefObject,
 } from "react";
@@ -11,7 +10,9 @@ import {
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorAction } from "../../inspector/IAutoMovieViewerInspectorAction";
 import { formatInspectorSecond } from "../inspection/formatInspectorSecond";
+import { readInspectorEventTime } from "../inspection/readInspectorEventTime";
 import { stopInspectorTime } from "../inspection/stopInspectorTime";
+import { InspectorSlider } from "./InspectorSlider";
 
 /**
  * The playhead's slider and clock, the one component that reads the playhead's second and so the only one a playing frame re-renders; the time panel reads only whether it plays.
@@ -21,14 +22,16 @@ import { stopInspectorTime } from "../inspection/stopInspectorTime";
 export function InspectorTimeReadout(
   props: IInspectorTimeReadoutProps,
 ): JSX.Element {
-  const snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot = useSyncExternalStore(
-    props.playhead.subscribe,
-    props.playhead.getSnapshot,
-  );
+  const { playhead, fps, dispatch }: IInspectorTimeReadoutProps = props;
+  const snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot =
+    useSyncExternalStore(
+      playhead.subscribe,
+      playhead.getSnapshot,
+      playhead.getSnapshot,
+    );
 
   // When playback stops, by a pause or at the end, the stopped second becomes the request's.
   const was: RefObject<boolean> = useRef<boolean>(snapshot.playing);
-  const { dispatch } = props;
   useEffect((): void => {
     const stop: IAutoMovieViewerInspectorAction.ITime | null =
       stopInspectorTime(was.current, snapshot);
@@ -36,10 +39,11 @@ export function InspectorTimeReadout(
     was.current = snapshot.playing;
   }, [snapshot, dispatch]);
 
-  // Integer slider positions keep the end reachable even between regular frames.
-  const { fps }: typeof props = props;
-  const { durationSeconds, seconds }: AutoMovieViewerInspectorPlayhead.ISnapshot =
-    snapshot;
+  // Frame numbers keep the end reachable even between regular frames.
+  const {
+    durationSeconds,
+    seconds,
+  }: AutoMovieViewerInspectorPlayhead.ISnapshot = snapshot;
   const last: number =
     fps === null
       ? durationSeconds
@@ -48,46 +52,41 @@ export function InspectorTimeReadout(
     fps === null
       ? seconds
       : AutoMovieRenderFrameGrid.nearest(seconds, durationSeconds, fps, last);
-
-  const slider: JSX.Element = (
-      <input
-        type="range"
-        aria-label="Second"
-        aria-valuetext={
-          fps === null
-            ? `${formatInspectorSecond(seconds, fps)} seconds`
-            : `${formatInspectorSecond(seconds, fps)} seconds, frame ${position} of ${last}`
-        }
-        min={0}
-        max={last}
-        step={fps === null ? "any" : 1}
-        value={position}
-        style={{ flex: "1 1 auto" }}
-        onChange={(event: ChangeEvent<HTMLInputElement>): void => {
-          const value: number = event.currentTarget.valueAsNumber;
-          props.playhead.seek(
-            fps === null
-              ? value
-              : AutoMovieRenderFrameGrid.time(value, durationSeconds, fps),
-          );
-          props.dispatch({
-            type: "time",
-            seconds: props.playhead.getSnapshot().seconds,
-          });
-        }}
-      />
-  );
+  function seek(next: number): void {
+    playhead.seek(next);
+    dispatch({ type: "time", seconds: playhead.getSnapshot().seconds });
+  }
+  const second: string = `${formatInspectorSecond(seconds, fps)} seconds`;
   return (
     <>
-      {props.ticks === null ? (
-        slider
-      ) : (
-        <div style={{ flex: "1 1 auto", display: "flex", flexDirection: "column" }}>
-          {slider}
-          {props.ticks}
-        </div>
-      )}
-      <output style={{ fontVariantNumeric: "tabular-nums" }}>
+      <div className="am-scrubber">
+        <InspectorSlider
+          label="Second"
+          text={fps === null ? second : `${second}, frame ${position} of ${last}`}
+          at={position}
+          last={last}
+          step={fps === null ? null : 1}
+          share={durationSeconds > 0 ? seconds / durationSeconds : 0}
+          slide={(share: number): void =>
+            seek(
+              readInspectorEventTime(
+                share * durationSeconds,
+                durationSeconds,
+                fps,
+              ),
+            )
+          }
+          move={(place: number): void =>
+            seek(
+              fps === null
+                ? place
+                : AutoMovieRenderFrameGrid.time(place, durationSeconds, fps),
+            )
+          }
+        />
+        {props.ticks}
+      </div>
+      <output className="am-clock">
         {formatInspectorSecond(seconds, fps, true)} /{" "}
         {formatInspectorSecond(durationSeconds, fps, true)} s
       </output>

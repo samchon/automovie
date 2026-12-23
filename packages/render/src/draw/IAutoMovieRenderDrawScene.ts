@@ -147,6 +147,12 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    */
   inspectMotionTrail?: IAutoMovieRenderMotionTrailSource;
 
+  /**
+   * Values an inspector shows beside the picture, such as the pressure in a
+   * boiler. The page that mounts the subject supplies the panel that reads each.
+   */
+  reports?: readonly IAutoMovieRenderDrawScene.IReport[];
+
   /** Split trails at shot-local breaks in the subject's sequence. */
   trailDiscontinuities?: IAutoMovieClassifyPlaybackBoundary.IProps["discontinuities"];
 
@@ -223,6 +229,18 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
 
 /** Types shared by the draw and review hosts of a placed subject. */
 export namespace IAutoMovieRenderDrawScene {
+  /** One value of the subject for every picture. */
+  export interface IReport {
+    /** Names the value among the subject's own, such as `boiler.pressure`. */
+    readonly id: string;
+
+    /**
+     * The value at the second last placed, or undefined when there is none. The
+     * output second is given, as to the scene's other readers.
+     */
+    readonly read: (seconds: number) => unknown;
+  }
+
   /**
    * The same settled delivery scene for any host, before the view or overlays
    * select what the audience sees.

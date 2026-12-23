@@ -3,6 +3,7 @@ import type {
   AutoMovieInspectionPosePreset,
   AutoMovieInspectionShade,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionDroppedLabel,
   IAutoMovieInspectionFocus,
   IAutoMovieInspectionLabelPlacement,
   IAutoMovieInspectionPick,
@@ -30,6 +31,7 @@ import type { IPlaceInspectionLabelsProps } from "../../internal/inspection-iden
 import { applyInspectionSection } from "../../internal/inspection-identity/applyInspectionSection";
 import { applyInspectionShade } from "../../internal/inspection-identity/applyInspectionShade";
 import { applyRenderInspection } from "../../internal/inspection-identity/applyRenderInspection";
+import { describeDroppedInspectionLabel } from "../../internal/inspection-identity/describeDroppedInspectionLabel";
 import { focusRenderInspection } from "../../internal/inspection-identity/focusRenderInspection";
 import { markGarmentSlice as markGarmentSliceImplementation } from "../../internal/inspection-identity/markGarmentSlice";
 import { markInspectionTrails } from "../../internal/inspection-identity/markInspectionTrails";
@@ -533,6 +535,13 @@ export namespace AutoMovieRenderInspection {
     props: IPlaceInspectionLabelsProps,
   ): IAutoMovieInspectionLabelPlacement {
     return placeInspectionLabels(props);
+  }
+
+  /** Say why a requested label is not on the picture. */
+  export function describeDroppedLabel(
+    reason: IAutoMovieInspectionDroppedLabel.Reason,
+  ): string {
+    return describeDroppedInspectionLabel(reason);
   }
 
   /** One path to label and its world-space bounds. */

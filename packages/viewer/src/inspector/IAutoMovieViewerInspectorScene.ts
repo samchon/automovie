@@ -166,6 +166,13 @@ export namespace IAutoMovieViewerInspectorScene {
     /** Subject view names followed by named viewpoints for fitted views. */
     views: string[];
 
+    /**
+     * The colours a path has before any inspection, or null for a path that
+     * leads to no surface and no mark. A path that only leads to others has the
+     * colours beneath it.
+     */
+    colorsOf: (path: string) => IPathColors | null;
+
     /** Every view to choose from, each with its kind. */
     viewOptions: readonly IViewOption[];
 
@@ -186,6 +193,33 @@ export namespace IAutoMovieViewerInspectorScene {
 
     /** Whether the subject has sound to play. */
     sound: boolean;
+  }
+
+  /** The colours the surfaces at a path have by themselves, before light. */
+  export interface IPathColors {
+    /**
+     * sRGB hex colours in scene order, each once. A surface whose shader
+     * computes its colour adds none.
+     */
+    readonly colors: readonly number[];
+
+    /**
+     * Whether a texture that could not be read changes one of them; a texture
+     * that could is part of its colour by its mean.
+     */
+    readonly textured: boolean;
+  }
+
+  /** One value the subject reports of itself for a painted picture. */
+  export interface IValue {
+    /** The name the subject gave it. */
+    readonly id: string;
+
+    /** The second of the picture. */
+    readonly seconds: number;
+
+    /** The value, or undefined when there is none at the second. */
+    readonly value: unknown;
   }
 
   /** What the sound of a mounted subject does. */
@@ -283,6 +317,9 @@ export namespace IAutoMovieViewerInspectorScene {
 
     /** Hear each change of the subject's sound. */
     sound?(state: ISoundState): void;
+
+    /** Hear each value of the draw scene's `reports` after a painted picture. */
+    value?(entry: IValue): void;
 
     /**
      * Console evidence from the current mount's confirmed diagnostic

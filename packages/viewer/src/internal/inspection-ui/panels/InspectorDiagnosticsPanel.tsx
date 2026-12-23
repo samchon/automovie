@@ -2,12 +2,14 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import { useMemo, type ChangeEvent, type JSX } from "react";
 
 import { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInspector";
-import type { AutoMovieViewerInspectorPlayhead } from "../../../inspector/AutoMovieViewerInspectorPlayhead";
-import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
-import type { IInspectorDiagnosticFeed } from "../../inspection/IInspectorDiagnosticFeed";
+import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
+import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
+import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
 import { describeInspectorTime } from "../../inspection/describeInspectorTime";
 import type { IInspectorIncidentGroup } from "../../inspection/IInspectorIncidentGroup";
+import { groupInspectorIncidents } from "../../inspection/groupInspectorIncidents";
 import { InspectorRows } from "../InspectorRows";
+import { useInspectorReport } from "../useInspectorReport";
 import { InspectorCoveragePanel } from "./InspectorCoveragePanel";
 
 /**
@@ -23,15 +25,25 @@ export function InspectorDiagnosticsPanel(
   ): void {
     return AutoMovieViewerInspector.showFinding({
       observation,
-      paths: props.paths,
-      playhead: props.playhead,
-      dispatch: props.dispatch,
+      paths: facts?.paths ?? [],
+      playhead,
+      dispatch,
     });
   }
-  const { groups, fps }: typeof props = props;
+  const {
+    facts,
+    fps,
+    playhead,
+    reports,
+    dispatch,
+    witnesses,
+    showWitnesses,
+  }: typeof props.context = props.context;
+  const incidents: readonly IAutoMovieViewerInspectorScene.IIncident[] =
+    useInspectorReport(reports, INSPECTOR_REPORTS.incidents);
   const rows: IRow[] = useMemo(
     (): IRow[] =>
-      groups.flatMap((group: IInspectorIncidentGroup): IRow[] => [
+      groupInspectorIncidents(incidents).flatMap((group: IInspectorIncidentGroup): IRow[] => [
         { kind: "finding", id: group.id, group },
         ...group.visits.map(
           (visit: IInspectorIncidentGroup.IVisit): IRow => ({
@@ -41,25 +53,23 @@ export function InspectorDiagnosticsPanel(
           }),
         ),
       ]),
-    [groups],
+    [incidents],
   );
   return (
     <div>
-      <label style={{ display: "block", marginBottom: 6 }}>
+      <label className="am-line am-gap">
         <input
           type="checkbox"
-          checked={props.witnesses}
+          checked={witnesses}
           onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-            props.onWitnesses(event.target.checked)
+            showWitnesses(event.target.checked)
           }
         />{" "}
         show witnesses
       </label>
-      <InspectorCoveragePanel feed={props.feed} fps={fps} onShow={show} />
+      <InspectorCoveragePanel reports={reports} fps={fps} onShow={show} />
       {rows.length === 0 ? (
-        <p style={{ margin: 0, color: "#666" }}>
-          No confirmed error reported yet.
-        </p>
+        <p className="am-muted">No confirmed error reported yet.</p>
       ) : (
         <InspectorRows
           label="Confirmed errors"
@@ -94,8 +104,8 @@ function Visit(props: IVisitProps): JSX.Element {
   const witness: IAutoMovieInspectionDiagnostics.IObservation =
     incident.kind === "first" ? incident.observation : incident.episode.worst;
   return (
-    <div style={{ paddingBottom: 4 }}>
-      <div style={{ color: "#666" }}>
+    <div className="am-entry">
+      <div className="am-muted">
         {incident.kind === "first"
           ? `first seen at ${describeInspectorTime(witness.time, fps)}`
           : `${incident.episode.samples} ${incident.basis === "frames" ? "consecutive frames" : "painted samples in playback"} from ${describeInspectorTime(incident.firstSample, fps)} to ${describeInspectorTime(incident.episode.last, fps)}`}
@@ -146,43 +156,6 @@ interface IVisitProps {
 }
 
 interface IInspectorDiagnosticsPanelProps {
-  /**
-   * Every reported incident by finding.
-   */
-  groups: readonly IInspectorIncidentGroup[];
-
-  /**
-   * The mounted scene's newest packet, read for a typed coverage path.
-   */
-  feed: IInspectorDiagnosticFeed;
-
-  /**
-   * The subject's frames per second, or null before a subject is ready.
-   */
-  fps: number | null;
-
-  /**
-   * The identity paths the scene draws.
-   */
-  paths: readonly string[];
-
-  /**
-   * Whether the witness cubes and the status line are shown.
-   */
-  witnesses: boolean;
-
-  /**
-   * Show or hide the witnesses.
-   */
-  onWitnesses: (show: boolean) => void;
-
-  /**
-   * The playhead a located finding stops at.
-   */
-  playhead: AutoMovieViewerInspectorPlayhead;
-
-  /**
-   * Where edits go.
-   */
-  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
+  /** The inspector's state. */
+  readonly context: IAutoMovieViewerInspectorPanel.IContext;
 }

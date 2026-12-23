@@ -31,6 +31,7 @@ describe("readInspectorFacts", (): void => {
       assert.deepEqual(facts.paths, paths);
       assert.deepEqual(facts.marks, instance.marks(seconds));
       assert.deepEqual(facts.markKinds, ["contact"]);
+      assert.deepEqual(facts.colorsOf("hero/axis")?.colors, [0x00a0ff]);
       assert.deepEqual(facts.views, named);
       assert.deepEqual(
         [facts.width, facts.height, facts.durationSeconds, facts.fps],

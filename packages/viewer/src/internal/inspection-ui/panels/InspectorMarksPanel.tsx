@@ -1,15 +1,14 @@
-import type {
-  IAutoMovieCapturePlanRequest,
-  IAutoMovieInspectionLegendEntry,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionLegendEntry } from "@automovie/interface";
 import {
   AutoMovieRenderInspectionPath,
   AutoMovieRenderInspectionRequest,
-  type IAutoMovieRenderApplyInspectionProps,
 } from "@automovie/render";
 import type { ChangeEvent, JSX } from "react";
 
-import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
+import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
+import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
+import { formatInspectorColor } from "../formatInspectorColor";
+import { useInspectorReport } from "../useInspectorReport";
 
 /**
  * Controls for available mark kinds and x-ray, with the legend of the current picture.
@@ -19,11 +18,17 @@ import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMo
 export function InspectorMarksPanel(
   props: IInspectorMarksPanelProps,
 ): JSX.Element {
-  const marks: string[] = props.request.inspection.marks;
+  const { request, facts, reports, dispatch }: typeof props.context =
+    props.context;
+  const legend: readonly IAutoMovieInspectionLegendEntry[] = useInspectorReport(
+    reports,
+    INSPECTOR_REPORTS.legend,
+  );
+  const marks: string[] = request.inspection.marks;
   const colors: ReadonlyMap<string, number | undefined> =
     AutoMovieRenderInspectionRequest.listKindOptions(
-      { request: props.request.inspection, marks: props.marks },
-      props.markKinds,
+      { request: request.inspection, marks: facts?.marks ?? [] },
+      facts?.markKinds,
     );
   // A kind is a name; a typed pattern that is no kind's name keeps its own row.
   const kinds: Map<string, string> = new Map(
@@ -34,29 +39,18 @@ export function InspectorMarksPanel(
   );
   const listed: string[] = [...new Set([...kinds.keys(), ...marks])];
   return (
-    <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-      <legend
-        style={{
-          position: "absolute",
-          width: 1,
-          height: 1,
-          overflow: "hidden",
-          clipPath: "inset(50%)",
-          whiteSpace: "nowrap",
-        }}
-      >
-        Marks
-      </legend>
+    <fieldset>
+      <legend>Marks</legend>
       {listed.map((pattern: string): JSX.Element => {
         const kind: string = kinds.get(pattern) ?? pattern;
         const color: number | undefined = colors.get(kind);
         return (
-          <label key={pattern} style={{ display: "block" }}>
+          <label key={pattern} className="am-line">
             <input
               type="checkbox"
               checked={marks.includes(pattern)}
               onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-                props.dispatch({
+                dispatch({
                   type: "edit",
                   edits: [
                     {
@@ -70,25 +64,20 @@ export function InspectorMarksPanel(
             />{" "}
             {color !== undefined ? (
               <span
-                style={{
-                  display: "inline-block",
-                  width: 10,
-                  height: 10,
-                  marginRight: 4,
-                  background: `#${color.toString(16).padStart(6, "0")}`,
-                }}
+                className="am-color"
+                style={{ background: formatInspectorColor(color) }}
               />
             ) : null}
             {kind}
           </label>
         );
       })}
-      <label style={{ display: "block" }}>
+      <label className="am-line">
         <input
           type="checkbox"
-          checked={props.request.inspection.xray}
+          checked={request.inspection.xray}
           onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-            props.dispatch({
+            dispatch({
               type: "switch",
               key: "xray",
               on: event.target.checked,
@@ -97,18 +86,13 @@ export function InspectorMarksPanel(
         />{" "}
         x-ray
       </label>
-      <ul style={{ listStyle: "none", padding: 0, margin: "6px 0 0" }}>
-        {props.legend.map(
+      <ul className="am-plain">
+        {legend.map(
           (entry: IAutoMovieInspectionLegendEntry): JSX.Element => (
             <li key={`${entry.label}:${entry.color}`}>
               <span
-                style={{
-                  display: "inline-block",
-                  width: 10,
-                  height: 10,
-                  marginRight: 6,
-                  background: `#${entry.color.toString(16).padStart(6, "0")}`,
-                }}
+                className="am-color"
+                style={{ background: formatInspectorColor(entry.color) }}
               />
               {entry.label} x{entry.count}
             </li>
@@ -120,28 +104,6 @@ export function InspectorMarksPanel(
 }
 
 interface IInspectorMarksPanelProps {
-  /**
-   * The request shown.
-   */
-  request: IAutoMovieCapturePlanRequest;
-
-  /**
-   * The marks the subject supplies, from which the kinds are listed.
-   */
-  marks: NonNullable<IAutoMovieRenderApplyInspectionProps["marks"]>;
-
-  /**
-   * Mark kinds declared for the subject's lifetime.
-   */
-  markKinds?: readonly string[];
-
-  /**
-   * The legend of the current picture.
-   */
-  legend: readonly IAutoMovieInspectionLegendEntry[];
-
-  /**
-   * Where edits go.
-   */
-  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
+  /** The inspector's state. */
+  readonly context: IAutoMovieViewerInspectorPanel.IContext;
 }

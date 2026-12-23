@@ -10,6 +10,8 @@ import {
 import { createInspectorCanvasHost } from "../internal/inspection-ui/createInspectorCanvasHost";
 import { handleInspectorKey } from "../internal/inspection-ui/handleInspectorKey";
 import { mountInspectorPage } from "../internal/inspection-ui/mountInspectorPage";
+import { useInspectorReport } from "../internal/inspection-ui/useInspectorReport";
+import { INSPECTOR_REPORTS } from "../internal/inspection/INSPECTOR_REPORTS";
 import { buildInspectorPathTree } from "../internal/inspection/buildInspectorPathTree";
 import { createInspectorAddressWriter } from "../internal/inspection/createInspectorAddressWriter";
 import { createInspectorSoundReader } from "../internal/inspection/createInspectorSoundReader";
@@ -25,6 +27,7 @@ import type { AutoMovieViewerInspectorPlayhead } from "./AutoMovieViewerInspecto
 import type { IAutoMovieViewerInspectorAction } from "./IAutoMovieViewerInspectorAction";
 import type { IAutoMovieViewerInspectorPathNode } from "./IAutoMovieViewerInspectorPathNode";
 import type { IAutoMovieViewerInspectorProps } from "./IAutoMovieViewerInspectorProps";
+import type { IAutoMovieViewerInspectorReports } from "./IAutoMovieViewerInspectorReports";
 import type { IAutoMovieViewerInspectorScene } from "./IAutoMovieViewerInspectorScene";
 import type { IAutoMovieViewerInspectorSceneHost } from "./IAutoMovieViewerInspectorSceneHost";
 import type { IAutoMovieViewerInspectorState } from "./IAutoMovieViewerInspectorState";
@@ -257,6 +260,22 @@ export namespace AutoMovieViewerInspector {
     base: string,
   ): (path: string) => Promise<Uint8Array> {
     return createInspectorSoundReader(base);
+  }
+
+  /**
+   * Read the newest report of one kind in a panel. The panel is drawn again
+   * when that kind changes and for no other.
+   */
+  export function useReport<T>(
+    reports: IAutoMovieViewerInspectorReports,
+    kind: IAutoMovieViewerInspectorReports.IKind<T>,
+  ): T {
+    return useInspectorReport(reports, kind);
+  }
+
+  /** The kinds of report the inspector gives for every subject. */
+  export function ownReports(): IAutoMovieViewerInspectorReports.IOwn {
+    return INSPECTOR_REPORTS;
   }
 
   /** Use the canvas owner window's frame clock. */

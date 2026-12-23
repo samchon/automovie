@@ -1,6 +1,9 @@
 import type { JSX } from "react";
 
+import type { IAutoMovieViewerInspectorReports } from "../../inspector/IAutoMovieViewerInspectorReports";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
+import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
+import { useInspectorReport } from "./useInspectorReport";
 
 /**
  * The name labels over the picture, each in the box a capture stamps it in.
@@ -11,19 +14,13 @@ import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieV
  * the picture in both.
  */
 export function InspectorLabels(props: IInspectorLabelsProps): JSX.Element {
+  const { labels }: IAutoMovieViewerInspectorScene.ILabels = useInspectorReport(
+    props.reports,
+    INSPECTOR_REPORTS.labels,
+  );
   return (
-    <svg
-      style={{
-        position: "absolute",
-        left: 0,
-        top: 0,
-        width: "100%",
-        height: "100%",
-        overflow: "hidden",
-        pointerEvents: "none",
-      }}
-    >
-      {props.labels.map(
+    <svg className="am-labels">
+      {labels.map(
         ({
           path,
           text,
@@ -34,18 +31,13 @@ export function InspectorLabels(props: IInspectorLabelsProps): JSX.Element {
           glyphs,
         }: IAutoMovieViewerInspectorScene.ILabel): JSX.Element => (
           <g key={path} role="img" aria-label={path || "(root)"}>
-            <rect x={left} y={top} width={width} height={height} fill="#000" />
+            <rect x={left} y={top} width={width} height={height} />
             <text
               x={glyphs.left}
               y={glyphs.top + glyphs.height}
               textLength={glyphs.width}
               lengthAdjust="spacingAndGlyphs"
-              fill="#fff"
-              style={{
-                fontFamily: "monospace",
-                fontSize: glyphs.height,
-                fontSizeAdjust: "cap-height 1",
-              }}
+              fontSize={glyphs.height}
             >
               {text}
             </text>
@@ -57,6 +49,6 @@ export function InspectorLabels(props: IInspectorLabelsProps): JSX.Element {
 }
 
 interface IInspectorLabelsProps {
-  /** The kept labels of the shown picture, in CSS pixels of the canvas. */
-  labels: readonly IAutoMovieViewerInspectorScene.ILabel[];
+  /** The subject's reports, whose labels are in CSS pixels of the canvas. */
+  reports: IAutoMovieViewerInspectorReports;
 }

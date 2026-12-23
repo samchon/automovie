@@ -30,6 +30,7 @@ import type { IInspectorLive } from "./IInspectorLive";
 import type { IInspectorSound } from "./IInspectorSound";
 import type { IInspectorTransition } from "./IInspectorTransition";
 import { assertInspectorRaster } from "./assertInspectorRaster";
+import { assertInspectorReports } from "./assertInspectorReports";
 import { changesObservedScene } from "./changesObservedScene";
 import { createInspectorBeauty } from "./createInspectorBeauty";
 import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
@@ -173,6 +174,7 @@ export function mountInspectorScene(
     let seconds: number = 0;
     try {
       assertInspectorRaster(props.name, instance);
+      assertInspectorReports(props.name, instance.reports);
       playhead.setDuration(instance.durationSeconds);
       // Playback shows the frames delivery draws; a rate no encoder can carry
       // has no such frames, and its subject plays every instant.
@@ -444,6 +446,9 @@ export function mountInspectorScene(
         if (reportedPicks) report.picks?.([], snapshot.seconds);
         reportedPicks = false;
         clearTrails(snapshot.seconds);
+        // A gap shows no shot whose values could be told.
+        for (const { id } of instance.reports ?? [])
+          report.value?.({ id, seconds: snapshot.seconds, value: undefined });
         report.legend([]);
         if (now.labelled) {
           report.labels({ labels: [], dropped: 0, droppedLabels: [] });
@@ -463,6 +468,20 @@ export function mountInspectorScene(
           undefined,
           isInspectorTransitionByShot(now.transition),
         );
+      // The subject's own values are read with the scene as placed and told with its picture.
+      const values: IAutoMovieViewerInspectorScene.IValue[] =
+        report.value === undefined
+          ? []
+          : (instance.reports ?? []).map(
+              ({
+                id,
+                read,
+              }: IAutoMovieRenderDrawScene.IReport): IAutoMovieViewerInspectorScene.IValue => ({
+                id,
+                seconds: snapshot.seconds,
+                value: read(snapshot.seconds),
+              }),
+            );
       // The subject's render-target work, such as surface feeds, runs once on the placed scene's own materials before any shade applies, as the draw host runs it; only a WebGL renderer has render targets.
       if (now.compositor !== null)
         instance.beforeDraw?.(now.compositor, snapshot.seconds);
@@ -551,6 +570,7 @@ export function mountInspectorScene(
           stroke: now.applied.inspection.stroke,
         });
       now.viewed = viewed.record;
+      for (const value of values) report.value?.(value);
       if (diagnostics !== undefined) {
         observeInspectorDiagnostics(diagnosticLog, diagnostics, snapshot);
         report.diagnostics?.(diagnostics);

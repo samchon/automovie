@@ -1,6 +1,7 @@
 import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 
 import type { AutoMovieViewerInspector } from "./AutoMovieViewerInspector";
+import type { IAutoMovieViewerInspectorPanel } from "./IAutoMovieViewerInspectorPanel";
 
 /**
  * What a page gives `AutoMovieViewerInspectorPage`: subjects, the first request and optional address and capture command wiring.
@@ -19,6 +20,13 @@ export interface IAutoMovieViewerInspectorProps {
    * on one key are refused. Read once, at mount.
    */
   commands?: readonly AutoMovieViewerInspector.ICommand[];
+
+  /**
+   * Panels joined to the inspector's own in the column beside the picture. Two
+   * panels with one id are refused. Create the list once, outside the
+   * component, since a new panel object is drawn from the start.
+   */
+  panels?: readonly IAutoMovieViewerInspectorPanel[];
 
   /**
    * The subjects offered by name, the record a draw page's subject module gives; the request's `subject` key chooses one, and with one subject it may be left out.

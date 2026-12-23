@@ -8,24 +8,29 @@ import {
   type JSX,
 } from "react";
 
-import type { IInspectorDiagnosticFeed } from "../../inspection/IInspectorDiagnosticFeed";
+import type { IAutoMovieViewerInspectorReports } from "../../../inspector/IAutoMovieViewerInspectorReports";
+import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
 import { describeInspectorTime } from "../../inspection/describeInspectorTime";
 import { InspectorRows } from "../InspectorRows";
 
 /**
  * The coverage and findings the newest packet records for one typed path.
  *
- * The panel follows the feed only while a path is typed.
+ * The panel follows the packets only while a path is typed.
  */
 export function InspectorCoveragePanel(
   props: IInspectorCoveragePanelProps,
 ): JSX.Element {
   const [typed, setTyped] = useState<string>("");
   const path: string = typed.trim();
+  function read(): IAutoMovieInspectionDiagnostics | null {
+    return path === "" ? null : props.reports.read(INSPECTOR_REPORTS.diagnostics);
+  }
   const packet: IAutoMovieInspectionDiagnostics | null = useSyncExternalStore(
-    props.feed.subscribe,
-    (): IAutoMovieInspectionDiagnostics | null =>
-      path === "" ? null : props.feed.getSnapshot(),
+    (listener: () => void): (() => void) =>
+      props.reports.subscribe(INSPECTOR_REPORTS.diagnostics, listener),
+    read,
+    read,
   );
   const selected: ISelected | null = useMemo(
     (): ISelected | null =>
@@ -69,7 +74,7 @@ export function InspectorCoveragePanel(
               id={(_: ICoverage, index: number): string => String(index)}
             >
               {({ range, status }: ICoverage): JSX.Element => (
-                <div style={{ paddingBottom: 4 }}>
+                <div className="am-entry">
                   <code>{range.coverage.check}</code>{" "}
                   {range.coverage.paths?.join(" / ")}{" "}
                   {range.coverage.basis === undefined
@@ -95,7 +100,7 @@ export function InspectorCoveragePanel(
               id={(_: IEpisode, index: number): string => String(index)}
             >
               {(episode: IEpisode): JSX.Element => (
-                <div style={{ paddingBottom: 4 }}>
+                <div className="am-entry">
                   <code>{episode.worst.finding.code}</code>{" "}
                   {episode.worst.finding.paths.join(" / ")}{" "}
                   <button
@@ -127,8 +132,8 @@ type ICoverage = ISelected["coverage"][number];
 type IEpisode = ISelected["episodes"][number];
 
 interface IInspectorCoveragePanelProps {
-  /** The mounted scene's newest packet. */
-  feed: IInspectorDiagnosticFeed;
+  /** The subject's reports, whose newest packet is read. */
+  reports: IAutoMovieViewerInspectorReports;
 
   /** The subject's frames per second, or null before a subject is ready. */
   fps: number | null;

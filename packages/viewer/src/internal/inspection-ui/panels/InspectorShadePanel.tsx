@@ -1,10 +1,7 @@
-import type {
-  AutoMovieInspectionShade,
-  IAutoMovieCapturePlanRequest,
-} from "@automovie/interface";
+import type { AutoMovieInspectionShade } from "@automovie/interface";
 import type { ChangeEvent, JSX } from "react";
 
-import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
+import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 
 /**
  * Shade and surface: how surfaces are coloured and whether they are drawn.
@@ -15,27 +12,17 @@ import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMo
 export function InspectorShadePanel(
   props: IProps,
 ): JSX.Element {
+  const { request, dispatch }: typeof props.context = props.context;
   return (
-    <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-      <legend
-        style={{
-          position: "absolute",
-          width: 1,
-          height: 1,
-          overflow: "hidden",
-          clipPath: "inset(50%)",
-          whiteSpace: "nowrap",
-        }}
-      >
-        Shade
-      </legend>
+    <fieldset>
+      <legend>Shade</legend>
       <select
         aria-label="Shade"
-        value={props.request.passes[0]}
+        value={request.passes[0]}
         onChange={(event: ChangeEvent<HTMLSelectElement>): void => {
           const shade: AutoMovieInspectionShade | undefined =
             OPTIONS[event.target.selectedIndex];
-          if (shade !== undefined) props.dispatch({ type: "shade", shade });
+          if (shade !== undefined) dispatch({ type: "shade", shade });
         }}
       >
         {OPTIONS.map(
@@ -49,9 +36,9 @@ export function InspectorShadePanel(
       <label>
         <input
           type="checkbox"
-          checked={props.request.inspection.surface}
+          checked={request.inspection.surface}
           onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-            props.dispatch({
+            dispatch({
               type: "switch",
               key: "surface",
               on: event.target.checked,
@@ -65,15 +52,8 @@ export function InspectorShadePanel(
 }
 
 interface IProps {
-  /**
-   * The request shown.
-   */
-  request: IAutoMovieCapturePlanRequest;
-
-  /**
-   * Where edits go.
-   */
-  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
+  /** The inspector's state. */
+  readonly context: IAutoMovieViewerInspectorPanel.IContext;
 }
 
 /**

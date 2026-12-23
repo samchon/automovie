@@ -1,16 +1,20 @@
-import type {
-  IAutoMovieInspectionTrail,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { JSX } from "react";
+
+import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
+import type { IAutoMovieViewerInspectorReports } from "../../../inspector/IAutoMovieViewerInspectorReports";
+import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
+import { useInspectorReport } from "../useInspectorReport";
 
 /** Read the selected trail at the exact second of the painted picture. */
 export function InspectorMotionTrailPanel(
   props: IInspectorMotionTrailPanelProps,
 ): JSX.Element | null {
+  const drawn: IAutoMovieViewerInspectorReports.ITrails | null =
+    useInspectorReport(props.context.reports, INSPECTOR_REPORTS.trails);
   const rows: JSX.Element[] = [];
-  for (const trail of props.trails) {
-    const at: number = trail.times.indexOf(props.seconds);
+  for (const trail of drawn?.trails ?? []) {
+    const at: number = trail.times.indexOf(drawn!.seconds);
     const sample = trail.motion?.samples[at];
     if (sample === undefined) continue;
     const route = trail.motion?.route;
@@ -80,9 +84,7 @@ export function InspectorMotionTrailPanel(
   }
   return rows.length === 0 ? null : (
     <section aria-label="Motion trail samples">
-      <ul style={{ listStyle: "none", padding: 0, margin: "8px 0 0" }}>
-        {rows}
-      </ul>
+      <ul className="am-plain">{rows}</ul>
     </section>
   );
 }
@@ -101,6 +103,6 @@ function vector(value: IAutoMovieVector3): string {
 }
 
 interface IInspectorMotionTrailPanelProps {
-  readonly trails: readonly IAutoMovieInspectionTrail[];
-  readonly seconds: number;
+  /** The inspector's state. */
+  readonly context: IAutoMovieViewerInspectorPanel.IContext;
 }

@@ -1,0 +1,83 @@
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionPick,
+  IAutoMovieInspectionTrail,
+} from "@automovie/interface";
+
+import type { AutoMovieViewerDisplay } from "../display/AutoMovieViewerDisplay";
+import type { IAutoMovieViewerInspectorScene } from "./IAutoMovieViewerInspectorScene";
+
+/** The newest report of each kind the shown subject has given. */
+export interface IAutoMovieViewerInspectorReports {
+  /** The newest report of a kind, or its initial value before the first. */
+  read<T>(kind: IAutoMovieViewerInspectorReports.IKind<T>): T;
+
+  /**
+   * Call a listener after each new report of one kind until the returned
+   * function is called.
+   */
+  subscribe(
+    kind: Pick<IAutoMovieViewerInspectorReports.IKind<unknown>, "id">,
+    listener: () => void,
+  ): () => void;
+}
+
+/** The kinds of report. */
+export namespace IAutoMovieViewerInspectorReports {
+  /**
+   * One kind of report. A subject's own kind has the id the draw scene names in
+   * its `reports`, and the page that reads it states its type here.
+   */
+  export interface IKind<T> {
+    /** Names the kind. The inspector's own ids begin with `automovie.`. */
+    readonly id: string;
+
+    /** What is read before the first report and after the subject is gone. */
+    readonly initial: T;
+  }
+
+  /** The kinds every mounted subject reports. */
+  export interface IOwn {
+    /** What is known of the subject, or null before it is ready. */
+    readonly facts: IKind<IAutoMovieViewerInspectorScene.IFacts | null>;
+
+    /** The legend of the picture. */
+    readonly legend: IKind<readonly IAutoMovieInspectionLegendEntry[]>;
+
+    /** The labels of a paused picture. */
+    readonly labels: IKind<IAutoMovieViewerInspectorScene.ILabels>;
+
+    /** The motion trails of the drawn selection, or null without one. */
+    readonly trails: IKind<ITrails | null>;
+
+    /** The picks of a paused picture in the request's order. */
+    readonly picks: IKind<readonly IAutoMovieInspectionPick[]>;
+
+    /** The size the picture is drawn with, or null before the first. */
+    readonly drawing: IKind<AutoMovieViewerDisplay.IDrawingSize | null>;
+
+    /** What the sound does. */
+    readonly sound: IKind<IAutoMovieViewerInspectorScene.ISoundState>;
+
+    /** Why the picture could not be drawn, or null. */
+    readonly error: IKind<string | null>;
+
+    /** The findings and coverage of the newest painted sample. */
+    readonly diagnostics: IKind<IAutoMovieInspectionDiagnostics | null>;
+
+    /** Every confirmed error in the order reported. */
+    readonly incidents: IKind<
+      readonly IAutoMovieViewerInspectorScene.IIncident[]
+    >;
+  }
+
+  /** Motion trails and the second of the picture they were drawn in. */
+  export interface ITrails {
+    /** One trail for each selected object that has motion samples. */
+    readonly trails: readonly IAutoMovieInspectionTrail[];
+
+    /** The second of the picture. */
+    readonly seconds: number;
+  }
+}

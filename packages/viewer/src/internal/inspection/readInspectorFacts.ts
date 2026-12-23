@@ -8,10 +8,12 @@ import {
 } from "@automovie/render";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
+import { createInspectorPathColors } from "./createInspectorPathColors";
 
 /**
  * What the inspector learns from a subject placed at its first second: the
- * paths of its scene and of the marks it supplies there, those marks, the kinds
+ * paths of its scene and of the marks it supplies there with their own colours,
+ * those marks, the kinds
  * it declares, its own views and the viewer's named viewpoints, its raster and
  * clock, and the action events on that clock in order.
  *
@@ -24,6 +26,8 @@ export function readInspectorFacts(
   const { instance }: typeof props = props;
   const marks: NonNullable<IAutoMovieRenderApplyInspectionProps["marks"]> =
     instance.marks?.(props.seconds) ?? [];
+  const objects: ReturnType<typeof AutoMovieRenderInspectionPath.list> =
+    AutoMovieRenderInspectionPath.list(instance.scene);
   const own: string[] = Object.keys(instance.views ?? {});
   const viewpoints: string[] =
     AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints().map(
@@ -31,11 +35,10 @@ export function readInspectorFacts(
     );
   return {
     paths: [
-      ...AutoMovieRenderInspectionPath.list(instance.scene).map(
-        ({ path }: { path: string }): string => path,
-      ),
+      ...objects.map(({ path }: { path: string }): string => path),
       ...marks.map(({ path }: { path: string }): string => path),
     ],
+    colorsOf: createInspectorPathColors({ objects, marks }),
     marks,
     markKinds: instance.markKinds ?? [],
     views: [...own, ...viewpoints],

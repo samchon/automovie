@@ -37,7 +37,7 @@ export function InspectorNumberField(
         title={refusal ?? undefined}
         list={props.suggestions === undefined ? undefined : list}
         value={typed ?? String(props.value)}
-        style={{ width: "6em" }}
+        className="am-number"
         onChange={(event: ChangeEvent<HTMLInputElement>): void => {
           const text: string = event.target.value;
           if (props.suggestions?.some((value) => String(value) === text))

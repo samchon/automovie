@@ -1,10 +1,16 @@
 import type { ChangeEvent, JSX } from "react";
 
+import type { IAutoMovieViewerInspectorReports } from "../../inspector/IAutoMovieViewerInspectorReports";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
+import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
+import { useInspectorReport } from "./useInspectorReport";
 
 /** Turns the subject's sound on and off and says what the sound does. */
 export function InspectorSoundSwitch(props: IProps): JSX.Element {
-  const { state }: IProps = props;
+  const state: IAutoMovieViewerInspectorScene.ISoundState = useInspectorReport(
+    props.reports,
+    INSPECTOR_REPORTS.sound,
+  );
   return (
     <>
       <label>
@@ -21,7 +27,7 @@ export function InspectorSoundSwitch(props: IProps): JSX.Element {
         <span role="status">mixing the sound…</span>
       ) : null}
       {state.message === null ? null : (
-        <span role="alert" style={{ whiteSpace: "pre-line" }}>
+        <span role="alert" className="am-message">
           {state.message}
         </span>
       )}
@@ -30,8 +36,8 @@ export function InspectorSoundSwitch(props: IProps): JSX.Element {
 }
 
 interface IProps {
-  /** What the sound does now. */
-  state: IAutoMovieViewerInspectorScene.ISoundState;
+  /** The subject's reports, which say what the sound does. */
+  reports: IAutoMovieViewerInspectorReports;
 
   /** Turn the sound on or off. */
   turn: (on: boolean) => void;

@@ -1,0 +1,57 @@
+import type { IAutoMovieInspectionDroppedLabel } from "@automovie/interface";
+import { AutoMovieRenderInspection } from "@automovie/render";
+import type { JSX } from "react";
+
+import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
+import type { IAutoMovieViewerInspectorReports } from "../../inspector/IAutoMovieViewerInspectorReports";
+import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
+import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
+import { useInspectorReport } from "./useInspectorReport";
+
+/** What the picture does not show: detail the device cannot give and labels left out. */
+export function InspectorPictureNotes(
+  props: IInspectorPictureNotesProps,
+): JSX.Element {
+  const drawing: AutoMovieViewerDisplay.IDrawingSize | null =
+    useInspectorReport(props.reports, INSPECTOR_REPORTS.drawing);
+  const labels: IAutoMovieViewerInspectorScene.ILabels = useInspectorReport(
+    props.reports,
+    INSPECTOR_REPORTS.labels,
+  );
+  return (
+    <>
+      {drawing === null || drawing.wanted === null ? null : (
+        <p role="status">
+          Drawn at {drawing.device.width} × {drawing.device.height} of{" "}
+          {drawing.wanted.width} × {drawing.wanted.height} pixels, the most the
+          graphics device gives.
+        </p>
+      )}
+      {labels.dropped === 0 ? null : (
+        <details>
+          <summary>
+            {labels.dropped} requested labels omitted from the picture
+          </summary>
+          <ul>
+            {labels.droppedLabels.map(
+              (
+                { path, reason }: IAutoMovieInspectionDroppedLabel,
+                index: number,
+              ): JSX.Element => (
+                <li key={index}>
+                  {path || "(root)"}:{" "}
+                  {AutoMovieRenderInspection.describeDroppedLabel(reason)}
+                </li>
+              ),
+            )}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}
+
+interface IInspectorPictureNotesProps {
+  /** The subject's reports. */
+  readonly reports: IAutoMovieViewerInspectorReports;
+}

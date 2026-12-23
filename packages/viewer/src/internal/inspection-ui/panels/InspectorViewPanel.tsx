@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionView,
   IAutoMovieInspectionViewNamed,
 } from "@automovie/interface";
@@ -12,10 +11,13 @@ import {
   type RefObject,
 } from "react";
 
-import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
+import type { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInspector";
+import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
+import { UNDRAWN_INSPECTOR_VIEW } from "../../inspection/UNDRAWN_INSPECTOR_VIEW";
 import { chooseInspectorView } from "../../inspection/chooseInspectorView";
 import { findInspectorViewOption } from "../../inspection/findInspectorViewOption";
+import { InspectorCommandButton } from "../InspectorCommandButton";
 
 /**
  * View: the subject's camera, one of its own cameras, a fitted viewpoint with orthographic projection, following each second and a focus, or a fixed camera by coordinates, typed with any scale, up and clips its text carries.
@@ -25,13 +27,18 @@ import { findInspectorViewOption } from "../../inspection/findInspectorViewOptio
 export function InspectorViewPanel(
   props: IProps,
 ): JSX.Element {
-  const text: string = props.request.views[0]!;
+  const { request, facts, cameras, commands, dispatch }: typeof props.context =
+    props.context;
+  const framing: AutoMovieViewerInspector.ICommand | undefined = commands.find(
+    ({ id }: AutoMovieViewerInspector.ICommand): boolean => id === "view.frame",
+  );
+  const text: string = request.views[0]!;
   const view: IAutoMovieInspectionView =
     AutoMovieRenderInspectionRequest.parseView(text);
   const [typed, setTyped] = useState<string | null>(null);
   const fit: RefObject<IFit> = useRef<IFit>(UNFITTED);
   function write(next: string): void {
-    props.dispatch({
+    dispatch({
       type: "edit",
       edits: [{ type: "set", field: "views", value: [next] }],
     });
@@ -41,7 +48,7 @@ export function InspectorViewPanel(
   }
 
   // Before the subject is ready the list holds the two views every subject has.
-  const options: readonly IOption[] = props.options ?? UNREAD;
+  const options: readonly IOption[] = facts?.viewOptions ?? UNREAD;
   const chosen: number = findInspectorViewOption(options, view);
   const own: boolean = options[chosen]?.kind === "scene";
   const focus: string =
@@ -53,9 +60,10 @@ export function InspectorViewPanel(
     if (view.type === "named" && !own) fit.current = view;
     if (option.kind === "film") send({ type: "film" });
     else if (option.kind === "fixed") {
-      const held: IAutoMovieViewerInspectorScene.IViewResult = props.hold();
+      const held: IAutoMovieViewerInspectorScene.IViewResult =
+        cameras?.holdView() ?? UNDRAWN_INSPECTOR_VIEW;
       if (held.success) write(held.view);
-      else props.dispatch({ type: "refuse", error: held.reason });
+      else dispatch({ type: "refuse", error: held.reason });
     } else send(chooseInspectorView(options, option, fit.current));
   }
   function commit(): void {
@@ -69,19 +77,8 @@ export function InspectorViewPanel(
       });
   }
   return (
-    <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-      <legend
-        style={{
-          position: "absolute",
-          width: 1,
-          height: 1,
-          overflow: "hidden",
-          clipPath: "inset(50%)",
-          whiteSpace: "nowrap",
-        }}
-      >
-        View
-      </legend>
+    <fieldset>
+      <legend>View</legend>
       <select
         aria-label="View"
         value={chosen}
@@ -103,13 +100,13 @@ export function InspectorViewPanel(
                     key={index}
                     value={index}
                     title={
-                      option.kind === "fixed" && props.options === null
+                      option.kind === "fixed" && facts === null
                         ? "No picture has been drawn yet."
                         : undefined
                     }
                     disabled={
                       option.kind === "fixed" &&
-                      props.options === null &&
+                      facts === null &&
                       index !== chosen
                     }
                   >
@@ -122,7 +119,7 @@ export function InspectorViewPanel(
         })}
         {chosen === -1 && view.type === "named" ? (
           <option value={-1}>
-            {props.options === null ? view.name : `${view.name} (missing)`}
+            {facts === null ? view.name : `${view.name} (missing)`}
           </option>
         ) : null}
       </select>
@@ -143,9 +140,8 @@ export function InspectorViewPanel(
         <fieldset
           disabled={own}
           title={own ? "A camera of the scene is drawn as it is." : undefined}
-          style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
         >
-          <label style={{ display: "block" }}>
+          <label className="am-line">
             <input
               type="checkbox"
               checked={view.orthographic}
@@ -155,7 +151,7 @@ export function InspectorViewPanel(
             />{" "}
             orthographic
           </label>
-          <label style={{ display: "block" }}>
+          <label className="am-line">
             <input
               type="checkbox"
               checked={view.follow}
@@ -165,7 +161,7 @@ export function InspectorViewPanel(
             />{" "}
             follow each second
           </label>
-          <label style={{ display: "block" }}>
+          <label className="am-line">
             <input
               type="checkbox"
               checked={view.focus?.type === "flagged"}
@@ -178,7 +174,7 @@ export function InspectorViewPanel(
             />{" "}
             focus on flagged marks
           </label>
-          <label style={{ display: "block" }}>
+          <label className="am-line">
             focus{" "}
             <input
               aria-label="Focus pattern"
@@ -195,36 +191,16 @@ export function InspectorViewPanel(
           </label>
         </fieldset>
       ) : null}
-      {props.children}
+      {framing === undefined ? null : (
+        <InspectorCommandButton command={framing} context={props.context} />
+      )}
     </fieldset>
   );
 }
 
 interface IProps {
-  /**
-   * The request shown.
-   */
-  request: IAutoMovieCapturePlanRequest;
-
-  /**
-   * The views the subject offers, or null before it is ready.
-   */
-  options: readonly IOption[] | null;
-
-  /**
-   * Write the camera last drawn as a fixed view.
-   */
-  hold: () => IAutoMovieViewerInspectorScene.IViewResult;
-
-  /**
-   * Further controls of the camera, such as the framing command.
-   */
-  children?: JSX.Element | null;
-
-  /**
-   * Where edits go.
-   */
-  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
+  /** The inspector's state. */
+  readonly context: IAutoMovieViewerInspectorPanel.IContext;
 }
 
 type IOption = IAutoMovieViewerInspectorScene.IViewOption;

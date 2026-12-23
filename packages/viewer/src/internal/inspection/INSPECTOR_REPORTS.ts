@@ -1,0 +1,18 @@
+import type { IAutoMovieViewerInspectorReports } from "../../inspector/IAutoMovieViewerInspectorReports";
+
+/** The kinds of report every mounted subject gives. */
+export const INSPECTOR_REPORTS: IAutoMovieViewerInspectorReports.IOwn = {
+  facts: { id: "automovie.facts", initial: null },
+  legend: { id: "automovie.legend", initial: [] },
+  labels: {
+    id: "automovie.labels",
+    initial: { labels: [], dropped: 0, droppedLabels: [] },
+  },
+  trails: { id: "automovie.trails", initial: null },
+  picks: { id: "automovie.picks", initial: [] },
+  drawing: { id: "automovie.drawing", initial: null },
+  sound: { id: "automovie.sound", initial: { status: "off", message: null } },
+  error: { id: "automovie.error", initial: null },
+  diagnostics: { id: "automovie.diagnostics", initial: null },
+  incidents: { id: "automovie.incidents", initial: [] },
+};

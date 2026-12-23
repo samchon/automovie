@@ -1,9 +1,4 @@
-import type {
-  IAutoMovieInspectionDroppedLabel,
-  IAutoMovieInspectionLegendEntry,
-  IAutoMovieInspectionPick,
-  IAutoMovieInspectionTrail,
-} from "@automovie/interface";
+import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import {
   AutoMovieRenderCapture,
   AutoMovieRenderDraw,
@@ -11,59 +6,54 @@ import {
 } from "@automovie/render";
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
   useState,
-  type ChangeEvent,
-  type Dispatch,
   type JSX,
   type KeyboardEvent,
-  type ReactNode,
   type RefObject,
-  type SetStateAction,
 } from "react";
 
-import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 import { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
+import type { IAutoMovieViewerInspectorPanel } from "../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorProps } from "../../inspector/IAutoMovieViewerInspectorProps";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
-import type { IAutoMovieViewerInspectorState } from "../../inspector/IAutoMovieViewerInspectorState";
-import type { IInspectorDiagnosticFeed } from "../inspection/IInspectorDiagnosticFeed";
-import type { IInspectorPickEntry } from "../inspection/IInspectorPickEntry";
-import { createInspectorDiagnosticFeed } from "../inspection/createInspectorDiagnosticFeed";
-import { createInspectorState } from "../inspection/createInspectorState";
-import { describeInspectorFinding } from "../inspection/describeInspectorFinding";
-import { describeInspectorPicks } from "../inspection/describeInspectorPicks";
-import { describeInspectorTime } from "../inspection/describeInspectorTime";
-import type { IInspectorIncidentGroup } from "../inspection/IInspectorIncidentGroup";
-import { groupInspectorIncidents } from "../inspection/groupInspectorIncidents";
+import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
+import type { IInspectorReportStore } from "../inspection/IInspectorReportStore";
 import { UNDRAWN_INSPECTOR_VIEW } from "../inspection/UNDRAWN_INSPECTOR_VIEW";
+import { createInspectorReport } from "../inspection/createInspectorReport";
+import { createInspectorReportStore } from "../inspection/createInspectorReportStore";
+import { createInspectorState } from "../inspection/createInspectorState";
+import { messageOfInspectorError } from "../inspection/messageOfInspectorError";
 import { mountInspectorScene } from "../inspection/mountInspectorScene";
 import { reduceInspectorState } from "../inspection/reduceInspectorState";
-import { InspectorDiagnosticStatus } from "./InspectorDiagnosticStatus";
-import { InspectorLabels } from "./InspectorLabels";
-import { InspectorSoundSwitch } from "./InspectorSoundSwitch";
-import { createInspectorCanvasHost } from "./createInspectorCanvasHost";
-import { PREVIEW_RATES } from "./PREVIEW_RATES";
-import { InspectorCommandButton } from "./InspectorCommandButton";
-import { describeInspectorCommand } from "./describeInspectorCommand";
-import { joinInspectorCommands } from "./joinInspectorCommands";
-import { InspectorDiagnosticsPanel } from "./panels/InspectorDiagnosticsPanel";
-import { InspectorMarksPanel } from "./panels/InspectorMarksPanel";
-import { InspectorMotionTrailPanel } from "./panels/InspectorMotionTrailPanel";
-import { InspectorPickPanel } from "./panels/InspectorPickPanel";
-import { InspectorRequestPanel } from "./panels/InspectorRequestPanel";
-import { InspectorSelectionPanel } from "./panels/InspectorSelectionPanel";
-import { InspectorShadePanel } from "./panels/InspectorShadePanel";
-import { InspectorTimePanel } from "./panels/InspectorTimePanel";
-import { InspectorViewPanel } from "./panels/InspectorViewPanel";
 import { readCommandOffers } from "../shell/readCommandOffers";
+import { InspectorAlerts } from "./InspectorAlerts";
+import { InspectorDiagnosticStatus } from "./InspectorDiagnosticStatus";
+import { InspectorPicture } from "./InspectorPicture";
+import { InspectorPictureNotes } from "./InspectorPictureNotes";
+import { InspectorSection } from "./InspectorSection";
+import { InspectorSoundSwitch } from "./InspectorSoundSwitch";
+import { InspectorSubjectField } from "./InspectorSubjectField";
+import { PREVIEW_RATES } from "./PREVIEW_RATES";
+import { adoptInspectorStyle } from "./adoptInspectorStyle";
+import { createInspectorCanvasHost } from "./createInspectorCanvasHost";
+import { joinInspectorCommands } from "./joinInspectorCommands";
+import { joinInspectorPanels } from "./joinInspectorPanels";
+import { InspectorTimePanel } from "./panels/InspectorTimePanel";
 import { runInspectorKey } from "./runInspectorKey";
-import { summarizeInspectorPaths } from "./summarizeInspectorPaths";
+import { useInspectorReport } from "./useInspectorReport";
 
-/** Compose the inspector panels and keep them synchronized with one mounted scene. */
+/**
+ * Keep one mounted scene, the request and the page's panels together.
+ *
+ * The scene writes its reports into a store that knows no kind, and each part
+ * of the page follows the kinds it shows. The page itself follows only what is
+ * known of the subject, so a playing frame does not draw it again.
+ */
 export function InspectorPage(
   props: IAutoMovieViewerInspectorProps,
 ): JSX.Element {
@@ -76,42 +66,13 @@ export function InspectorPage(
     (): AutoMovieViewerInspectorPlayhead =>
       new AutoMovieViewerInspectorPlayhead(),
   );
-  const [facts, setFacts] =
-    useState<IAutoMovieViewerInspectorScene.IFacts | null>(null);
-  const [legend, setLegend] = useState<IAutoMovieInspectionLegendEntry[]>([]);
-  const [labels, setLabels] =
-    useState<IAutoMovieViewerInspectorScene.ILabels>(UNLABELLED);
-  const [motionTrails, setMotionTrails] = useState<{
-    readonly trails: readonly IAutoMovieInspectionTrail[];
-    readonly seconds: number;
-  } | null>(null);
-  const [picks, setPicks] = useState<readonly IAutoMovieInspectionPick[]>([]);
-  const [failure, setFailure] = useState<string | null>(null);
-  // Each painted sample publishes a packet, so only its readers follow it.
-  const [diagnostics] = useState<IInspectorDiagnosticFeed>(
-    createInspectorDiagnosticFeed,
-  );
-  // Every incident in the order reported.
-  const [incidents, setIncidents] = useState<
-    readonly IAutoMovieViewerInspectorScene.IIncident[]
-  >([]);
-  const faults: IInspectorIncidentGroup[] = useMemo(
-    (): IInspectorIncidentGroup[] => groupInspectorIncidents(incidents),
-    [incidents],
-  );
-  const reported: number = faults.reduce(
-    (sum: number, { visits }: IInspectorIncidentGroup): number =>
-      sum + visits.length,
-    0,
-  );
-  const [witnesses, setWitnesses] = useState<boolean>(true);
+  const [reports] = useState<IInspectorReportStore>(createInspectorReportStore);
+  const facts: IAutoMovieViewerInspectorScene.IFacts | null =
+    useInspectorReport(reports, INSPECTOR_REPORTS.facts);
+  const [witnesses, showWitnesses] = useState<boolean>(true);
   // The wish outlives the subject; what the sound does belongs to the mount.
   const [audible, setAudible] = useState<boolean>(false);
-  const [sound, setSound] =
-    useState<IAutoMovieViewerInspectorScene.ISoundState>(SILENT);
-  const [drawing, setDrawing] =
-    useState<AutoMovieViewerDisplay.IDrawingSize | null>(null);
-  const { readSound, captureCommand } = props;
+  const { readSound, captureCommand, onRequestChange }: typeof props = props;
   const captureOffers: readonly AutoMovieViewerInspector.ICaptureCommandOffer[] =
     useMemo(
       (): readonly AutoMovieViewerInspector.ICaptureCommandOffer[] =>
@@ -122,11 +83,19 @@ export function InspectorPage(
     (): AutoMovieViewerInspector.ICommand[] =>
       joinInspectorCommands(props.commands),
   );
+  const panels: readonly IAutoMovieViewerInspectorPanel[] = useMemo(
+    (): readonly IAutoMovieViewerInspectorPanel[] =>
+      joinInspectorPanels(props.panels),
+    [props.panels],
+  );
+  const root: RefObject<HTMLDivElement | null> = useRef<HTMLDivElement>(null);
   const canvas: RefObject<HTMLCanvasElement | null> =
     useRef<HTMLCanvasElement>(null);
   const scene: RefObject<IAutoMovieViewerInspectorScene | null> =
     useRef<IAutoMovieViewerInspectorScene>(null);
-  const { onRequestChange } = props;
+  useLayoutEffect((): void => {
+    if (root.current !== null) adoptInspectorStyle(root.current);
+  }, []);
 
   // A subject the request cannot name is shown as an error, with the subject choice still offered.
   const names: string[] = Object.keys(props.subjects);
@@ -138,91 +107,42 @@ export function InspectorPage(
       state.request.subject,
     );
   } catch (error) {
-    unnamed = error instanceof Error ? error.message : String(error);
+    unnamed = messageOfInspectorError(error);
   }
 
   // The scene lives as long as its subject; the effect reruns only then, so the request it captures is the one in force at mount.
-  const request: IAutoMovieViewerInspectorState["request"] = state.request;
+  const { request }: typeof state = state;
   const subject: IAutoMovieRenderDrawSubject | null =
     name === null ? null : props.subjects[name]!;
   useEffect((): (() => void) | undefined => {
     if (canvas.current === null || subject === null || name === null)
       return undefined;
-    let fps: number | null = null;
-    const mounted: IAutoMovieViewerInspectorScene =
-      mountInspectorScene({
-        subject,
-        name,
-        request,
-        playhead,
-        host: createInspectorCanvasHost(canvas.current),
-        readSound,
-        report: {
-          ready: (next: IAutoMovieViewerInspectorScene.IFacts): void => {
-            fps = next.fps;
-            setFacts(next);
-          },
-          legend: setLegend,
-          labels: setLabels,
-          motionTrails: (trails, seconds): void =>
-            setMotionTrails(trails.length === 0 ? null : { trails, seconds }),
-          picks: setPicks,
-          drawing: setDrawing,
-          sound: (
-            next: IAutoMovieViewerInspectorScene.ISoundState,
-          ): void => {
-            setSound(next);
-            // A sound that failed is off, and turning it on tries again.
-            if (next.status === "off") setAudible(false);
-          },
-          error: setFailure,
-          diagnostics: diagnostics.publish,
-          diagnosticIncident: (
-            entry: IAutoMovieViewerInspectorScene.IIncident,
-          ): void => {
-            setIncidents(
-              (
-                list: readonly IAutoMovieViewerInspectorScene.IIncident[],
-              ): readonly IAutoMovieViewerInspectorScene.IIncident[] => [
-                ...list,
-                entry,
-              ],
-            );
-            if (entry.kind === "first")
-              console.error(
-                `AutoMovie ${describeInspectorFinding(entry.observation, fps)}`,
-                entry.observation,
-              );
-            else
-              console.error(
-                `AutoMovie ${entry.episode.first.finding.paths.join(" / ")} ${entry.basis === "frames" ? "on consecutive frames" : "in painted playback samples, unchecked between them,"} from ${describeInspectorTime(entry.firstSample, fps)} to ${describeInspectorTime(entry.episode.last, fps)}. Worst ${entry.basis === "frames" ? "measured" : "observed"} at ${describeInspectorFinding(entry.episode.worst, fps)}`,
-                entry.episode,
-              );
-          },
-          refused: (
-            drawn: IAutoMovieViewerInspectorState["request"],
-            message: string,
-          ): void =>
-            dispatch({ type: "restore", request: drawn, error: message }),
-        },
-      });
+    const mounted: IAutoMovieViewerInspectorScene = mountInspectorScene({
+      subject,
+      name,
+      request,
+      playhead,
+      host: createInspectorCanvasHost(canvas.current),
+      readSound,
+      report: createInspectorReport({
+        store: reports,
+        // A sound that failed is off, and turning it on tries again.
+        silenced: (): void => setAudible(false),
+        refused: (
+          drawn: IAutoMovieCapturePlanRequest,
+          message: string,
+        ): void =>
+          dispatch({ type: "restore", request: drawn, error: message }),
+      }),
+    });
     scene.current = mounted;
     return (): void => {
       scene.current = null;
       mounted.dispose();
       // Nothing the ended mount reported describes the next subject.
-      setFacts(null);
-      setLegend([]);
-      setLabels(UNLABELLED);
-      setMotionTrails(null);
-      setPicks([]);
-      setFailure(null);
-      diagnostics.publish(null);
-      setIncidents([]);
-      setSound(SILENT);
-      setDrawing(null);
+      reports.clear();
     };
-  }, [subject, name, playhead, diagnostics, readSound]);
+  }, [subject, name, playhead, reports, readSound]);
 
   // Witness visibility is a display choice the mount reads on its next frame.
   useEffect((): void => {
@@ -241,41 +161,34 @@ export function InspectorPage(
     onRequestChange?.(AutoMovieRenderCapture.formatPlanAddress(request));
   }, [request, onRequestChange]);
 
-  // The column of sections moves under the transport when the inspector is
-  // too narrow for both, measured on the inspector itself, since the page's
-  // width is not the component's.
-  const root: RefObject<HTMLDivElement | null> = useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow]: [boolean, Dispatch<SetStateAction<boolean>>] =
-    useState<boolean>(false);
-  useEffect((): (() => void) | undefined => {
-    if (root.current === null || typeof ResizeObserver === "undefined")
-      return undefined;
-    const observer: ResizeObserver = new ResizeObserver(
-      (entries: ResizeObserverEntry[]): void =>
-        setNarrow((entries[0]?.contentRect.width ?? NARROW) < NARROW),
-    );
-    observer.observe(root.current);
-    return (): void => observer.disconnect();
-  }, []);
+  const context: IAutoMovieViewerInspectorPanel.IContext = useMemo(
+    (): IAutoMovieViewerInspectorPanel.IContext => ({
+      playhead,
+      fps: facts?.fps ?? null,
+      ...(facts === null
+        ? {}
+        : {
+            cameras: {
+              holdView: (): IAutoMovieViewerInspectorScene.IViewResult =>
+                scene.current?.holdView() ?? UNDRAWN_INSPECTOR_VIEW,
+              frameView: (): IAutoMovieViewerInspectorScene.IViewResult =>
+                scene.current?.frameView() ?? UNDRAWN_INSPECTOR_VIEW,
+            },
+          }),
+      dispatch,
+      request,
+      facts,
+      reports,
+      commands,
+      captureOffers,
+      witnesses,
+      showWitnesses,
+    }),
+    [playhead, facts, request, reports, commands, captureOffers, witnesses],
+  );
 
   // The commands' keys, while focus is in the inspector; a press that a
   // control or the page answers itself stays with it.
-  const cameras: Required<AutoMovieViewerInspector.ICommandContext>["cameras"] =
-    {
-      holdView: (): IAutoMovieViewerInspectorScene.IViewResult =>
-        scene.current?.holdView() ?? UNDRAWN_INSPECTOR_VIEW,
-      frameView: (): IAutoMovieViewerInspectorScene.IViewResult =>
-        scene.current?.frameView() ?? UNDRAWN_INSPECTOR_VIEW,
-    };
-  const context: AutoMovieViewerInspector.ICommandContext = {
-    playhead,
-    fps: facts?.fps ?? null,
-    ...(facts === null ? {} : { cameras }),
-    dispatch,
-  };
-  const framing: AutoMovieViewerInspector.ICommand | undefined = commands.find(
-    ({ id }): boolean => id === "view.frame",
-  );
   function keys(event: KeyboardEvent<HTMLDivElement>): void {
     const ran: boolean = runInspectorKey(
       {
@@ -296,314 +209,50 @@ export function InspectorPage(
     if (ran) event.preventDefault();
   }
 
-  const inspection: IAutoMovieViewerInspectorState["request"]["inspection"] =
-    request.inspection;
-  const picked: IInspectorPickEntry[] = describeInspectorPicks(
-    inspection.pick,
-    picks,
-  );
   return (
-    <div
-      ref={root}
-      onKeyDown={keys}
-      style={{
-        display: "flex",
-        flexDirection: narrow ? "column" : "row",
-        gap: 12,
-        fontFamily: "sans-serif",
-        fontSize: 13,
-      }}
-    >
-      <div style={{ flex: "1 1 auto", minWidth: 0 }}>
-        <div style={{ position: "relative" }}>
-          <canvas
-            ref={canvas}
-            tabIndex={0}
-            role="application"
-            aria-label={`The inspected picture. ${commands
-              .filter(({ keys: own }): boolean => own.length !== 0)
-              .map(describeInspectorCommand)
-              .join(", ")}`}
-            style={{
-              display: "block",
-              width: "100%",
-              aspectRatio:
-                facts === null ? "16 / 9" : `${facts.width} / ${facts.height}`,
-              background: "#222",
-            }}
+    <div ref={root} className="automovie-inspector" onKeyDown={keys}>
+      <div className="am-layout">
+        <div>
+          <InspectorPicture
+            canvas={canvas}
+            context={context}
+            expected={subject !== null}
           />
-          <InspectorLabels labels={labels.labels} />
-          {picked.map(
-            (entry: IInspectorPickEntry): JSX.Element => (
-              <span
-                key={`pick-${entry.label}`}
-                aria-label={`Picked point ${entry.label}, ${entry.point}`}
-                style={{
-                  position: "absolute",
-                  left: entry.left,
-                  top: entry.top,
-                  width: PICK_MARKER,
-                  height: PICK_MARKER,
-                  marginLeft: -PICK_MARKER / 2,
-                  marginTop: -PICK_MARKER / 2,
-                  boxSizing: "border-box",
-                  border: "2px solid #fff",
-                  borderRadius: "50%",
-                  outline: "1px solid #000",
-                  background: "#e0f",
-                  color: "#fff",
-                  fontFamily: "monospace",
-                  fontSize: 10,
-                  lineHeight: `${PICK_MARKER - 4}px`,
-                  textAlign: "center",
-                  pointerEvents: "none",
-                }}
-              >
-                {entry.label}
-              </span>
+          <InspectorPictureNotes reports={reports} />
+          {witnesses ? (
+            <InspectorDiagnosticStatus reports={reports} fps={context.fps} />
+          ) : null}
+          <InspectorTimePanel
+            context={context}
+            rates={props.rates ?? PREVIEW_RATES}
+          >
+            {facts?.sound === true ? (
+              <InspectorSoundSwitch reports={reports} turn={setAudible} />
+            ) : null}
+          </InspectorTimePanel>
+          <InspectorAlerts
+            reports={reports}
+            unnamed={unnamed}
+            refusal={state.error}
+          />
+        </div>
+        <div className="am-side">
+          <InspectorSubjectField
+            names={names}
+            chosen={request.subject ?? ""}
+            dispatch={dispatch}
+          />
+          {panels.map(
+            (panel: IAutoMovieViewerInspectorPanel): JSX.Element => (
+              <InspectorSection
+                key={panel.id}
+                panel={panel}
+                context={context}
+              />
             ),
           )}
         </div>
-        {drawing === null || drawing.wanted === null ? null : (
-          <p role="status" style={{ margin: "4px 0" }}>
-            Drawn at {drawing.device.width} × {drawing.device.height} of{" "}
-            {drawing.wanted.width} × {drawing.wanted.height} pixels, the most
-            the graphics device gives.
-          </p>
-        )}
-        {labels.dropped > 0 && (
-          <details>
-            <summary>
-              {labels.dropped} requested labels omitted from the picture
-            </summary>
-            <ul>
-              {labels.droppedLabels.map(
-                (label: IAutoMovieInspectionDroppedLabel): JSX.Element => (
-                  <li key={label.path}>
-                    {label.path || "(root)"}: {DROP_REASONS[label.reason]}
-                  </li>
-                ),
-              )}
-            </ul>
-          </details>
-        )}
-        {witnesses ? (
-          <InspectorDiagnosticStatus
-            feed={diagnostics}
-            fps={facts?.fps ?? null}
-          />
-        ) : null}
-        <InspectorTimePanel
-          playhead={playhead}
-          commands={commands}
-          context={context}
-          rates={props.rates ?? PREVIEW_RATES}
-          fps={facts?.fps ?? null}
-          events={facts?.actionEvents ?? []}
-          durationSeconds={facts?.durationSeconds ?? 0}
-          dispatch={dispatch}
-        >
-          {facts?.sound === true ? (
-            <InspectorSoundSwitch state={sound} turn={setAudible} />
-          ) : null}
-        </InspectorTimePanel>
-        {[unnamed, failure, state.error]
-          .flatMap((message: string | null): string[] =>
-            message === null ? [] : [message],
-          )
-          .map(
-            (message: string): JSX.Element => (
-              <p
-                key={message}
-                role="alert"
-                style={{ color: "#c00", margin: "4px 0" }}
-              >
-                {message}
-              </p>
-            ),
-          )}
-      </div>
-      <div
-        style={
-          narrow
-            ? { width: "100%" }
-            : { flex: "0 0 300px", overflowY: "auto", maxHeight: "100vh" }
-        }
-      >
-        {names.length > 1 ? (
-          <label style={{ display: "block", marginBottom: 8 }}>
-            Subject{" "}
-            <select
-              value={request.subject ?? ""}
-              onChange={(event: ChangeEvent<HTMLSelectElement>): void =>
-                dispatch({
-                  type: "subject",
-                  name: event.target.value === "" ? null : event.target.value,
-                })
-              }
-            >
-              <option value="">(choose)</option>
-              {names.map(
-                (candidate: string): JSX.Element => (
-                  <option key={candidate} value={candidate}>
-                    {candidate}
-                  </option>
-                ),
-              )}
-            </select>
-          </label>
-        ) : null}
-        <Section title="View" open>
-          <InspectorViewPanel
-            request={request}
-            options={facts?.viewOptions ?? null}
-            hold={cameras.holdView}
-            dispatch={dispatch}
-          >
-            {framing === undefined ? null : (
-              <InspectorCommandButton command={framing} context={context} />
-            )}
-          </InspectorViewPanel>
-        </Section>
-        <Section title="Shade" open>
-          <InspectorShadePanel request={request} dispatch={dispatch} />
-        </Section>
-        <Section
-          title="Marks"
-          note={
-            inspection.marks.length === 0
-              ? "none on"
-              : `${inspection.marks.length} on`
-          }
-        >
-          <InspectorMarksPanel
-            request={request}
-            marks={facts?.marks ?? []}
-            markKinds={facts?.markKinds ?? []}
-            legend={legend}
-            dispatch={dispatch}
-          />
-          {motionTrails === null || inspection.trail.length === 0 ? null : (
-            <InspectorMotionTrailPanel {...motionTrails} />
-          )}
-        </Section>
-        <Section
-          title="Selection"
-          note={summarizeInspectorPaths(request, facts?.paths.length ?? 0)}
-        >
-          <InspectorSelectionPanel
-            request={request}
-            paths={facts?.paths ?? []}
-            dispatch={dispatch}
-          />
-        </Section>
-        {picked.length === 0 ? null : (
-          <Section
-            title="Picks"
-            open
-            note={`${picked.length} ${picked.length === 1 ? "point" : "points"}`}
-          >
-            <InspectorPickPanel entries={picked} />
-          </Section>
-        )}
-        <Section
-          title="Diagnostics"
-          open={reported !== 0}
-          note={reported === 0 ? "none reported" : `${reported} reported`}
-        >
-          <InspectorDiagnosticsPanel
-            groups={faults}
-            feed={diagnostics}
-            fps={facts?.fps ?? null}
-            paths={facts?.paths ?? []}
-            witnesses={witnesses}
-            onWitnesses={setWitnesses}
-            playhead={playhead}
-            dispatch={dispatch}
-          />
-        </Section>
-        <Section
-          title="Request"
-          note={
-            captureOffers.length === 0
-              ? "address"
-              : "address and capture command"
-          }
-        >
-          <InspectorRequestPanel
-            request={request}
-            dispatch={dispatch}
-            offers={captureOffers}
-          />
-        </Section>
       </div>
     </div>
   );
-}
-
-/**
- * Plain words for why a requested label is missing, so the omission reads
- * without hue or the picture.
- */
-const DROP_REASONS: Readonly<
-  Record<IAutoMovieInspectionDroppedLabel.Reason, string>
-> = {
-  overlap: "overlaps a kept label",
-  offscreen: "outside the picture",
-  "behind-camera": "behind the camera",
-  "depth-clipped": "outside the camera's depth range",
-};
-
-/** No labels, the state before a paused picture places any. */
-const UNLABELLED: IAutoMovieViewerInspectorScene.ILabels = {
-  labels: [],
-  dropped: 0,
-  droppedLabels: [],
-};
-
-/** The sound before it is first turned on. */
-const SILENT: IAutoMovieViewerInspectorScene.ISoundState = {
-  status: "off",
-  message: null,
-};
-
-/**
- * Side of a picked point's marker in CSS pixels: room for a two-digit order.
- */
-const PICK_MARKER: number = 16;
-
-/**
- * Below this width, in pixels, the sections move under the transport.
- */
-const NARROW: number = 900;
-
-
-/**
- * One collapsible section of the column: a heading that says what is active,
- * over its panel.
- */
-function Section(props: ISectionProps): JSX.Element {
-  return (
-    <details
-      open={props.open === true}
-      style={{ borderTop: "1px solid #ddd", padding: "6px 0" }}
-    >
-      <summary style={{ cursor: "pointer", fontWeight: 600 }}>
-        {props.title}
-        {props.note === undefined ? null : (
-          <span style={{ fontWeight: "normal", color: "#666" }}>
-            : {props.note}
-          </span>
-        )}
-      </summary>
-      <div style={{ paddingTop: 6 }}>{props.children}</div>
-    </details>
-  );
-}
-
-interface ISectionProps {
-  title: string;
-  note?: string;
-  open?: boolean;
-  children: ReactNode;
 }
