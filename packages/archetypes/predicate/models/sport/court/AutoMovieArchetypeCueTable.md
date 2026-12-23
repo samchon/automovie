@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The table is a cabinet, a bed in five boxes and six rail stretches, with pocket, bed and rail contacts. The gaps between the boxes are the pockets; no pocket is a bag. The compiler solves the corner cut as the side of a square inscribed in the pocket mouth.
+The table is a cabinet with six round holes, a leather bag in each, a bed in five boxes and six rail stretches, with pocket, bed and rail contacts. The gaps between the bed's boxes are the pockets' mouths, and a ball that falls through one stays in its bag. The compiler solves the corner cut as the side of a square inscribed in the pocket's mouth.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Cushion height is the drawn share of a ball's diameter, and rail lengths are the bed less its pocket cuts, all as nodes. The bed's 9 cm depth in the cabinet is an authored choice that no rule states.
+Cushion height is the drawn share of a ball's diameter, and rail lengths are the bed less its pocket cuts, all as nodes. Both mouths and the ball are drawn within the WPA's tolerances. The bed's depth, the holes and the bags are parameters that no rule sizes, with references named authored. Four constraints keep a hole inside the cabinet, a ball's width free in a bag and the bag off the floor.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A named case sets the cabinet on the floor and the left and head rails against the bed without a gap. The family sweep draws three seeds, takes each banded size to both ends and expects a refusal beyond them.
+`court-cue-table` sets the cabinet on the floor and the left and head rails against the bed without a gap. `court-cue-table-deep-bags` measures the cabinet, the bed, the cushions and two bags on a table at the rules' other ends, and four rows refuse what the constraints forbid. The family sweep draws three seeds, takes each banded size to both ends and expects a refusal beyond them. The second table, the refusals and the sweep over the two mouths are written and have not run.
 
-- satisfied: true
+- satisfied: false
