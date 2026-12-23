@@ -35,6 +35,7 @@ export function createInspectorReport(
       store.publish(INSPECTOR_REPORTS.sampling, active),
     picks: (picks): void => store.publish(INSPECTOR_REPORTS.picks, picks),
     drawing: (size): void => store.publish(INSPECTOR_REPORTS.drawing, size),
+    alone: (shot): void => store.publish(INSPECTOR_REPORTS.alone, shot),
     unprepared: (steps): void =>
       store.publish(INSPECTOR_REPORTS.unprepared, steps),
     sound: (state: IAutoMovieViewerInspectorScene.ISoundState): void => {

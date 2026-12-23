@@ -9,6 +9,7 @@ export const BEAUTY_PASS: IAutoMovieRenderPass = {
   label: "Beauty",
   description: "The film's own picture, with its materials, lights and optics.",
   parameters: [],
+  traits: { layers: "blend", response: true, samples: true, overlay: true },
   apply: (): IAutoMovieRenderModeHandle => ({
     mode: "beauty",
     effects: 0,

@@ -9,9 +9,9 @@ import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
 import { useInspectorReport } from "./useInspectorReport";
 
 /**
- * What the picture does not show: detail the device cannot give, a trail that
- * is still sampled, work of the scene that needs a renderer the page lacks, and
- * labels left out.
+ * What the picture does not show: detail the device cannot give, the other shots
+ * of a transition, a trail that is still sampled, work of the scene that needs a
+ * renderer the page lacks, and labels left out.
  */
 export function InspectorPictureNotes(
   props: IInspectorPictureNotesProps,
@@ -26,6 +26,10 @@ export function InspectorPictureNotes(
     props.reports,
     INSPECTOR_REPORTS.sampling,
   );
+  const alone: string | null = useInspectorReport(
+    props.reports,
+    INSPECTOR_REPORTS.alone,
+  );
   const unprepared: readonly string[] = useInspectorReport(
     props.reports,
     INSPECTOR_REPORTS.unprepared,
@@ -37,6 +41,11 @@ export function InspectorPictureNotes(
           Drawn at {drawing.device.width} × {drawing.device.height} of{" "}
           {drawing.wanted.width} × {drawing.wanted.height} pixels, the most the
           graphics device gives.
+        </p>
+      )}
+      {alone === null ? null : (
+        <p role="status">
+          The film mixes several shots here. This picture shows {alone} alone.
         </p>
       )}
       {sampling ? (

@@ -1,4 +1,7 @@
-import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
+import {
+  AutoMovieRenderPass,
+  AutoMovieRenderSceneRenderMode,
+} from "@automovie/render";
 
 import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import type { AutoMovieViewer } from "../../mount/AutoMovieViewer";
@@ -33,6 +36,8 @@ export function runViewerMount(
   mount: IViewerMount,
 ): Omit<AutoMovieViewer.IHandle, "renderer"> {
   const { canvas, scene, camera, frames, options }: IViewerMount = mount;
+  // The mount draws the scene as it is built, which is what the first pass shows.
+  const pass: string = AutoMovieRenderPass.list()[0]!.id;
   let running: boolean = true;
   let scheduled: number | undefined;
   let frameControl: AutoMovieViewerDisplay.IFrameControl | undefined;
@@ -112,7 +117,7 @@ export function runViewerMount(
           complete(
             handled
               ? undefined
-              : { scene, camera, pass: "beauty", elapsedSeconds: seconds },
+              : { scene, camera, pass, elapsedSeconds: seconds },
             explicitDraw ? seconds : undefined,
             explicitDraw,
           );
@@ -219,7 +224,7 @@ export function runViewerMount(
       completeFrame: (seconds: number | undefined): void => {
         active();
         function publish(): void {
-          complete({ scene, camera, pass: "beauty" }, seconds, true);
+          complete({ scene, camera, pass }, seconds, true);
         }
         if (seconds === undefined) publish();
         else clock.run(seconds, publish);

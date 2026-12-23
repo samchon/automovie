@@ -5,6 +5,7 @@ import type {
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureDrawing,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionPass,
   IAutoMovieInspectionTrail,
   IAutoMovieRasterImage,
   IAutoMovieResult,
@@ -28,6 +29,7 @@ import { digestRasterBytes } from "../raster-processing/digestRasterBytes";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import { stampRasterLabel } from "../raster-processing/stampRasterLabel";
+import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import type { ICaptureCellRequest } from "./ICaptureCellRequest";
 import { compareRounds } from "./compareRounds";
 import { flushFullCaptureSheet } from "./flushFullCaptureSheet";
@@ -45,8 +47,8 @@ import { formatCapturePlanRequest } from "./formatCapturePlanRequest";
  * folder is the one a run drawing a cell at a time leaves. A drawn still gets
  * its labels stamped at their anchors, at a scale that keeps a label's font
  * pixel at least one sheet pixel after the still is reduced into its cell, and
- * is written as `<cell name>.png` with its content hash, RGB except a
- * `graphics` still, which keeps its straight alpha as RGBA. A cell whose draw
+ * is written as `<cell name>.png` with its content hash, RGB except in a pass
+ * that is transparent, whose straight alpha is kept as RGBA. A cell whose draw
  * throws, or returns a picture that is not the subject's raster, is recorded
  * with the cause and stands on the sheet as a marked cell, and the run
  * continues. Sheets are written as `sheet-001.png` onwards as each fills.
@@ -119,6 +121,16 @@ export async function run(
 
   // A label's font pixel stays at least one sheet pixel once the still is reduced into its cell.
   const labelScale: number = scaleCaptureLabels(subject, layout);
+
+  // A pass that is transparent by itself keeps its straight alpha as a matte.
+  const mattes: ReadonlySet<string> = new Set<string>(
+    (subject.passes ?? describeRenderPasses())
+      .filter(
+        ({ transparent }: IAutoMovieInspectionPass): boolean =>
+          transparent === true,
+      )
+      .map(({ id }: IAutoMovieInspectionPass): string => id),
+  );
 
   // Each cell's journal check and draw request follow the previous cell's
   // request, so reuse and draws keep plan order while the draws overlap. A
@@ -291,9 +303,8 @@ export async function run(
       for (const label of drawing.labels)
         stampRasterLabel(picture, label.text, labelScale, label);
       const file: string = `${cell.name}.png`;
-      // The graphics plate keeps its straight alpha as the compositing matte.
       const bytes: Uint8Array = await encodeRasterPng(picture, {
-        alpha: cell.pass === "graphics",
+        alpha: mattes.has(cell.pass),
       });
       await folder.write(file, bytes);
       const patterns: readonly string[] = cell.request.trail;

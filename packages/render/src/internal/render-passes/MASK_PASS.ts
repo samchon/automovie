@@ -1,4 +1,7 @@
-import type { IAutoMovieSemanticMaskBinding } from "@automovie/interface";
+import type {
+  IAutoMovieDrawResult,
+  IAutoMovieSemanticMaskBinding,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
@@ -34,4 +37,7 @@ export const MASK_PASS: IAutoMovieRenderPass = {
           { graphics: true },
         );
   },
+  report: (scene: THREE.Scene): Pick<IAutoMovieDrawResult, "semanticMask"> => ({
+    semanticMask: readSceneSemanticMask(scene)?.mask ?? null,
+  }),
 };

@@ -25,6 +25,12 @@ export interface IAutoMovieInspectionPass {
    */
   readonly colors: boolean;
 
+  /**
+   * Whether the picture is transparent where the pass draws nothing, over any
+   * background, so a written picture keeps its alpha; opaque when absent.
+   */
+  readonly transparent?: boolean;
+
   /** The settings the pass takes, in the order a request writes them. */
   readonly parameters: readonly IAutoMovieInspectionPass.IParameter[];
 }

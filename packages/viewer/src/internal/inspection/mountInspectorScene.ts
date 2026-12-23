@@ -15,9 +15,11 @@ import {
   AutoMovieRenderInspectionCamera,
   AutoMovieRenderInspectionEffect,
   AutoMovieRenderInspectionOverlay,
+  AutoMovieRenderPass,
   AutoMovieRenderVideo,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderInspectionHandle,
+  type IAutoMovieRenderPass,
 } from "@automovie/render";
 import * as THREE from "three";
 
@@ -25,24 +27,25 @@ import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerIn
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
-import type { IInspectorBeauty } from "./IInspectorBeauty";
 import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
 import type { IInspectorLive } from "./IInspectorLive";
 import type { IInspectorSound } from "./IInspectorSound";
+import type { IInspectorStages } from "./IInspectorStages";
 import type { IInspectorTransition } from "./IInspectorTransition";
 import { assertInspectorRaster } from "./assertInspectorRaster";
 import { assertInspectorReports } from "./assertInspectorReports";
-import { createInspectorBeauty } from "./createInspectorBeauty";
 import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
 import { createInspectorSound } from "./createInspectorSound";
+import { createInspectorStages } from "./createInspectorStages";
 import { createInspectorTransition } from "./createInspectorTransition";
-import { disposeInspectorBeauty } from "./disposeInspectorBeauty";
 import { disposeInspectorDiagnosticLog } from "./disposeInspectorDiagnosticLog";
+import { disposeInspectorStages } from "./disposeInspectorStages";
 import { disposeInspectorTransition } from "./disposeInspectorTransition";
 import { differsBeyondInspectorTrails } from "./differsBeyondInspectorTrails";
-import { drawInspectorBeauty } from "./drawInspectorBeauty";
 import { drawInspectorFiller } from "./drawInspectorFiller";
+import { drawInspectorPass } from "./drawInspectorPass";
 import { dropInspectorTrails } from "./dropInspectorTrails";
+import { findInspectorPass } from "./findInspectorPass";
 import { finishInspectorTransition } from "./finishInspectorTransition";
 import { firstInspectorSecond } from "./firstInspectorSecond";
 import { followInspectorSampling } from "./followInspectorSampling";
@@ -86,8 +89,9 @@ import { writeInspectorInspection } from "./writeInspectorInspection";
  * own materials, then installs or updates the inspection with the second's
  * marks, resolves the view and renders. A changed request is installed by the
  * same frame, whatever the subject does on its placed scene, and a scene that
- * refuses it is refused then. Beauty pictures draw through `drawInspectorBeauty` with
- * the subject's optics and indirect shading, as delivery draws one sample.
+ * refuses it is refused then. Every picture draws through `drawInspectorPass`, by
+ * what its pass states: with the subject's optics and indirect shading for the
+ * film's own picture, as delivery draws one sample.
  * While a seek is pending no other starts, and the next frame seeks the newest
  * second, so a slow subject drops intermediate seconds. A request with a trail
  * is painted without it first, since only the trail needs the subject at other
@@ -114,15 +118,16 @@ import { writeInspectorInspection } from "./writeInspectorInspection";
  * `unprepared` names those left out without one. An observed
  * subject's findings reach the report and the diagnostic log with the
  * playhead's playing flag and jump count, so uninterrupted playback can join
- * painted samples into an observed span. Its witness cubes are drawn under the
- * beauty shade unless `overlay(false)` hid them; hiding them stops no check
+ * painted samples into an observed span. Its witness cubes are drawn over a pass
+ * that takes them unless `overlay(false)` hid them; hiding them stops no check
  * and no report.
  *
  * `placeInspectorTransition` places the subject with the shown shot last, so
  * diagnostics, marks, camera and inspection pictures follow it as in the draw
- * page. A plain beauty transition paints and holds its other layers first and
- * composites them by their `playbackLayersAt` weights under the full-strength
- * witness cubes, so a dissolve and a fade match delivery.
+ * page. A transition whose picture mixes shots paints and holds its other layers
+ * first, each under the pass, and composites them by their `playbackLayersAt`
+ * weights under the full-strength witness cubes, so a dissolve and a fade match
+ * delivery. The report's `alone` names the shot of any other picture there.
  *
  * The page draws the request's first view and first pass; the capture command
  * draws them all. While paused, the inspection places the labels the request
@@ -161,8 +166,8 @@ export function mountInspectorScene(
   let reportedTrails = false;
   let reportedPicks: boolean = false;
   let reportedUnprepared: readonly string[] = [];
+  let reportedAlone: string | null = null;
   let reportedSampling: boolean = false;
-  let shadeDraw: AutoMovieRenderInspection.IPreparedShadeDraw | undefined;
 
   // The instance arrives later; one that arrives after dispose is released at once.
   props.subject
@@ -238,8 +243,8 @@ export function mountInspectorScene(
         compositor,
       }: IAutoMovieViewerInspectorSceneHost.ICreated = host.createRenderer();
       held.push((): void => renderer.dispose());
-      const beauty: IInspectorBeauty = createInspectorBeauty();
-      held.push((): void => disposeInspectorBeauty(beauty));
+      const stages: IInspectorStages = createInspectorStages();
+      held.push((): void => disposeInspectorStages(stages));
       const transition: IInspectorTransition = createInspectorTransition();
       held.push((): void => disposeInspectorTransition(transition));
 
@@ -271,7 +276,7 @@ export function mountInspectorScene(
         instance,
         renderer,
         compositor,
-        beauty,
+        stages,
         transition,
         resolveView: AutoMovieRenderInspectionCamera.createViewResolver(),
         resolveHeldView: AutoMovieRenderInspectionCamera.createViewResolver(),
@@ -439,13 +444,17 @@ export function mountInspectorScene(
         request: request.inspection,
         compositor: now.compositor,
         seconds: snapshot.seconds,
+        lift: (): void => {
+          if (now.inspection.effects !== 0) lift(now);
+        },
         paint: (): void => {
           if (!sampling || current())
-            beauty(
+            paintLayer(
               now,
               viewCamera(now, snapshot.seconds, request, now.resolveHeldView)
                 .camera,
               snapshot.seconds,
+              request,
             );
         },
       });
@@ -466,8 +475,18 @@ export function mountInspectorScene(
     markFindings = [];
     try {
       if (now.transition.filler) {
-        if (!finishInspectorTransition(now.transition, (): void => {}))
-          drawInspectorFiller(now.renderer, now.transition.filler);
+        // A gap installs no request, so one the scene lacks a pass for waits.
+        const pass: IAutoMovieRenderPass =
+          findInspectorPass(instance, wanted.inspection.shade) ??
+          findInspectorPass(instance, now.applied.inspection.shade)!;
+        if (!finishInspectorTransition(now.transition, pass, (): void => {}))
+          drawInspectorFiller(
+            now.renderer,
+            AutoMovieRenderPass.traits(pass).filler
+              ? now.transition.filler
+              : { r: 0, g: 0, b: 0, a: 1, hex: null },
+          );
+        tellAlone(null);
         if (reportedPicks) report.picks?.([], snapshot.seconds);
         reportedPicks = false;
         clearTrails(snapshot.seconds);
@@ -574,42 +593,36 @@ export function mountInspectorScene(
         camera,
         trailMarks,
       );
-      const shaded: boolean = now.applied.inspection.shade === "beauty";
+      const pass: IAutoMovieRenderPass = findInspectorPass(
+        instance,
+        now.applied.inspection.shade,
+      )!;
       function shown(): void {
-        return beauty(now, camera, snapshot.seconds);
+        drawPicture(now, camera, snapshot.seconds, now.applied);
       }
       // A composited transition takes its witness cubes over the composite, at full strength.
-      const composited: boolean = shaded &&
-        finishInspectorTransition(now.transition, shown);
+      const composited: boolean = finishInspectorTransition(
+        now.transition,
+        pass,
+        shown,
+      );
       const diagnosticLegend: ReturnType<typeof witnessCubes.render> =
         witnessCubes.render({
           scene: composited ? now.transition.displays.overlay : instance.scene,
-          diagnostics: witnesses && shaded ? diagnostics : undefined,
+          diagnostics:
+            witnesses && AutoMovieRenderPass.traits(pass).overlay
+              ? diagnostics
+              : undefined,
           render: (): void => {
-            // The beauty shade shows the delivered picture: the subject's optics, through the stage delivery draws with.
             if (composited) overInspectorTransition(now.transition, camera);
-            else if (shaded) shown();
-            else if (now.compositor !== null) {
-              // The pipeline is mount-scoped; `dispose` releases it.
-              shadeDraw ??= AutoMovieRenderInspection.prepareShadeDraw();
-              shadeDraw.draw({
-                renderer: now.compositor,
-                webgl: true,
-                scene: instance.scene,
-                camera,
-                shade: now.applied.inspection.shade,
-                settings:
-                  now.applied.inspection.settings[now.applied.inspection.shade],
-                passes: instance.passes,
-                ...now.drawing!.device,
-              });
-            } else now.renderer.render(instance.scene, camera);
+            else shown();
           },
           width: now.size!.width,
           height: now.size!.height,
           stroke: now.applied.inspection.stroke,
         });
       now.viewed = viewed.record;
+      tellAlone(now.transition.alone);
       for (const value of values) report.value?.(value);
       if (diagnostics !== undefined) {
         observeInspectorDiagnostics(diagnosticLog, diagnostics, snapshot);
@@ -657,21 +670,48 @@ export function mountInspectorScene(
   }
 
   /**
-   * Paint the placed scene's beauty picture through the stages delivery draws
-   * one sample with.
+   * Draw the placed scene, with the request's pass applied to it, through the
+   * stages delivery draws one sample with.
    */
-  function beauty(
+  function drawPicture(
     now: IInspectorLive,
     camera: THREE.Camera,
     seconds: number,
+    request: IAutoMovieCapturePlanRequest,
   ): void {
-    drawInspectorBeauty(now.beauty, {
+    const { shade, settings } = request.inspection;
+    drawInspectorPass(now.stages, {
       renderer: now.renderer,
+      compositor: now.compositor,
       instance: now.instance,
+      pass: findInspectorPass(now.instance, shade)!,
+      settings: settings[shade],
       camera,
       seconds,
       ...now.drawing!.device,
     });
+  }
+
+  /** Paint a transition's held layer, placed without any inspection, in the request's pass. */
+  function paintLayer(
+    now: IInspectorLive,
+    camera: THREE.Camera,
+    seconds: number,
+    request: IAutoMovieCapturePlanRequest,
+  ): void {
+    const { shade, settings } = request.inspection;
+    const applied: AutoMovieRenderInspection.IApplyShadeResult =
+      AutoMovieRenderInspection.applyShade({
+        scene: now.instance.scene,
+        shade,
+        settings: settings[shade],
+        passes: now.instance.passes,
+      });
+    try {
+      drawPicture(now, camera, seconds, request);
+    } finally {
+      applied.restore();
+    }
   }
 
   /**
@@ -745,6 +785,13 @@ export function mountInspectorScene(
     });
     now.dirty = true;
     report.refused(wanted, messageOfInspectorError(error));
+  }
+
+  /** Tell which shot a picture inside a transition shows alone, once per change. */
+  function tellAlone(shot: string | null): void {
+    if (shot === reportedAlone) return;
+    reportedAlone = shot;
+    report.alone?.(shot);
   }
 
   /** Tell which drawing steps the picture lacks, once per change. */
@@ -897,8 +944,7 @@ export function mountInspectorScene(
         (): void => sound?.dispose(),
         (): void => now.inspection.restore(),
         (): void => disposeInspectorTransition(now.transition),
-        (): void => disposeInspectorBeauty(now.beauty),
-        (): void => shadeDraw?.dispose(),
+        (): void => disposeInspectorStages(now.stages),
         (): void => now.renderer.dispose(),
         (): void => now.instance.dispose(),
         (): void => disposeInspectorDiagnosticLog(diagnosticLog),

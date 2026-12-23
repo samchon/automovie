@@ -8,6 +8,11 @@ import type { AutoMovieRenderTransitionDisplays } from "../../scene/animation/Au
 import type { IDrawBeautyLayer } from "../film-compositing/IDrawBeautyLayer";
 import type { IDrawBeautyPlateProps } from "../film-compositing/IDrawBeautyPlateProps";
 import type { IDrawBeautyProps } from "../film-compositing/IDrawBeautyProps";
+import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
+import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
+import { CLAY_PASS } from "../render-passes/CLAY_PASS";
+import { DEPTH_PASS } from "../render-passes/DEPTH_PASS";
+import { GRAPHICS_PASS } from "../render-passes/GRAPHICS_PASS";
 import { composeDrawLayers } from "./composeDrawLayers";
 import { drawFilmPicture } from "./drawFilmPicture";
 import type { IDrawFilm } from "./IDrawFilm";
@@ -69,6 +74,41 @@ describe("drawFilmPicture", (): void => {
       draw.display,
       "street held x0.25 + beauty 1.5 x0.75 (transparent)",
     );
+  });
+
+  test("shows a gap's colour in an opaque picture that mixes shots and nothing in any other", (): void => {
+    for (const [pass, colour] of [
+      [BEAUTY_PASS, [0.25, 0.5, 1, 1]],
+      [CLAY_PASS, [0.25, 0.5, 1, 1]],
+      [GRAPHICS_PASS, [0, 0, 0, 0]],
+      [DEPTH_PASS, [0, 0, 0, 0]],
+    ] satisfies [IAutoMovieRenderPass, number[]][]) {
+      const draw: IFilmWorld = world();
+      const cleared: number[][] = [];
+      const plain: IDrawFilm<AutoMovieRenderDrawFilm.IRenderer> = film(draw, null, null);
+      drawFilmPicture(
+        {
+          ...plain,
+          filler: { r: 0.25, g: 0.5, b: 1, a: 1, hex: null },
+          props: {
+            ...plain.props,
+            pass,
+            renderer: {
+              ...plain.props.renderer,
+              getClearColor: (target) => target.setRGB(0, 0, 0),
+              getClearAlpha: () => 1,
+              setClearColor: (color, alpha) => {
+                assert(color instanceof THREE.Color);
+                cleared.push([color.r, color.g, color.b, alpha!]);
+              },
+            },
+          },
+        },
+        draw.lens,
+        undefined,
+      );
+      assert.deepEqual(cleared[0], colour, pass.id);
+    }
   });
 
   test("clears the display when no layer has weight", (): void => {
@@ -163,7 +203,9 @@ function world(): IFilmWorld {
               .join(" + ") + (transparent ? " (transparent)" : "");
         },
       },
-      shade: "beauty",
+      pass: BEAUTY_PASS,
+      values: {},
+      surface: (): void => {},
       seconds: 1.5,
       width: 320,
       height: 180,

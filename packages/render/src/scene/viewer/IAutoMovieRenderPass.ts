@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieDrawResult,
   IAutoMovieInspectionPass,
   IAutoMovieWholeBodyLandmarkState,
 } from "@automovie/interface";
@@ -66,10 +67,63 @@ export interface IAutoMovieRenderPass
    * them, and those with a `legend` stand in the picture's legend.
    */
   readonly surfaces?: readonly IAutoMovieRenderPass.ISurfaceColor[];
+
+  /** What its picture is, which decides everything drawn around the pass. */
+  readonly traits?: IAutoMovieRenderPass.ITraits;
+
+  /**
+   * What the record of the picture says of the scene the pass was applied to
+   * that its receiver cannot know, such as the palette of a mask.
+   */
+  readonly report?: (
+    scene: THREE.Scene,
+  ) => Pick<IAutoMovieDrawResult, "semanticMask">;
 }
 
 /** What a pass draws with. */
 export namespace IAutoMovieRenderPass {
+  /** What a pass's picture is. */
+  export interface ITraits {
+    /**
+     * How the shots of a transition make one picture; `topmost` when absent.
+     *
+     * `blend` draws each shot under the pass and mixes the pictures by their
+     * weights, as the delivered film does. `topmost` shows the shot of the most
+     * weight alone, the incoming one when equal, for colours that stand for a
+     * value, such as an id or a distance, whose mean stands for nothing.
+     */
+    readonly layers?: "blend" | "topmost";
+
+    /**
+     * Whether the subject's optics make the picture, with their exposure and
+     * tone curve; drawn as plain display colours when absent.
+     */
+    readonly response?: boolean;
+
+    /**
+     * Whether a pixel averages the film's shutter, lens and raster samples
+     * under its indirect light; one sample when absent. It needs `response`,
+     * and a pass that leaves the materials as they are, because the indirect
+     * light is measured from them.
+     */
+    readonly samples?: boolean;
+
+    /**
+     * Whether the witnesses of findings are drawn over the picture. Absent for
+     * colours that a witness would be read as.
+     */
+    readonly overlay?: boolean;
+  }
+
+  /** The traits of a pass with every default filled in. */
+  export interface ISettledTraits extends Required<ITraits> {
+    /**
+     * Whether a gap of the film shows its own colour; otherwise it is black and
+     * transparent.
+     */
+    readonly filler: boolean;
+  }
+
   /** A colour a pass gives surfaces. */
   export interface ISurfaceColor {
     /** What the colour stands for, as a refusal of a second use names it. */

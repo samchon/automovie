@@ -7,25 +7,35 @@ import type { AutoMovieRenderTransitionDisplays } from "../../scene/animation/Au
 import type { IDrawBeautyLayer } from "../film-compositing/IDrawBeautyLayer";
 import type { IDrawBeautyPlateProps } from "../film-compositing/IDrawBeautyPlateProps";
 import type { IDrawBeautyProps } from "../film-compositing/IDrawBeautyProps";
+import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
+import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
+import { CLAY_PASS } from "../render-passes/CLAY_PASS";
+import { GRAPHICS_PASS } from "../render-passes/GRAPHICS_PASS";
 import { renderDrawFilmLayer } from "./renderDrawFilmLayer";
 
 describe("renderDrawFilmLayer", (): void => {
   test("draws the beauty picture with the sampled optics and the film's alpha", (): void => {
-    const draw: IFilmWorld = world("beauty");
+    const draw: IFilmWorld = world(BEAUTY_PASS);
     renderDrawFilmLayer(draw.props, draw.lens, undefined);
     assert.equal(draw.display, "beauty 1.5 at 320x180");
     renderDrawFilmLayer({ ...draw.props, alpha: "coverage" }, draw.lens, undefined);
     assert.equal(draw.display, "beauty 1.5 at 320x180 coverage");
   });
 
-  test("draws the graphics plate for the graphics shade", (): void => {
-    const draw: IFilmWorld = world("graphics");
+  test("draws one plain sample for a pass that averages none", (): void => {
+    const draw: IFilmWorld = world(GRAPHICS_PASS);
     renderDrawFilmLayer(draw.props, draw.lens, undefined);
     assert.equal(draw.display, "plate 1.5 at 320x180");
   });
 
+  test("leaves a pass without the film's response to the host", (): void => {
+    const draw: IFilmWorld = world(CLAY_PASS);
+    renderDrawFilmLayer(draw.props, draw.lens, undefined);
+    assert.equal(draw.display, "surface");
+  });
+
   test("draws through the camera it is given, not the film's own", (): void => {
-    const draw: IFilmWorld = world("beauty");
+    const draw: IFilmWorld = world(BEAUTY_PASS);
     const other: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
     let seen: THREE.Camera | null = null;
     renderDrawFilmLayer(
@@ -53,7 +63,7 @@ interface IFilmWorld {
 
 type IFilmWorldRenderer = AutoMovieRenderDrawFilm.IRenderer;
 
-function world(shade: "beauty" | "graphics"): IFilmWorld {
+function world(pass: IAutoMovieRenderPass): IFilmWorld {
   const lens: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
   let target: THREE.WebGLRenderTarget | null = null;
   const state: IFilmWorld = {
@@ -101,7 +111,11 @@ function world(shade: "beauty" | "graphics"): IFilmWorld {
           _layers: readonly AutoMovieRenderTransitionDisplays.IHeldLayer[],
         ): void => {},
       },
-      shade,
+      pass,
+      values: {},
+      surface: (): void => {
+        state.display = "surface";
+      },
       seconds: 1.5,
       width: 320,
       height: 180,

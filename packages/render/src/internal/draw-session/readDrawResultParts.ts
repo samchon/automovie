@@ -12,7 +12,6 @@ import { listRenderInspectionPaths } from "../inspection-identity/listRenderInsp
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
 import { packDrawPixels } from "../raster-processing/packDrawPixels";
-import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
 import type { IReadDrawResultParts } from "./IReadDrawResultParts";
 import type { IReadDrawResultProps } from "./IReadDrawResultProps";
 import { downsampleDrawCanvas } from "./downsampleDrawCanvas";
@@ -109,14 +108,8 @@ export async function readDrawResultParts(
         ? {}
         : { motionTrails: props.motionTrails }),
 
-      // The mask pass chose its palette from the scene's attachment, which the
-      // host cannot see, so the page reports what it painted with.
-      ...(props.shade === "mask"
-        ? {
-            semanticMask:
-              readSceneSemanticMask(props.scene)?.mask ?? null,
-          }
-        : {}),
+      // What the pass took from the scene, which the host cannot see.
+      ...props.pass.report?.(props.scene),
       ...(props.mouths === undefined ? {} : { mouths: props.mouths }),
       camera: props.resolved.record,
       ...(props.filmCameras === undefined

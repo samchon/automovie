@@ -1,5 +1,6 @@
 import type {
   IAutoMovieFilmOptics,
+  IAutoMovieInspectionPass,
   IAutoMoviePlanFilmSamples,
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
@@ -16,6 +17,7 @@ import { accumulateFilmSamples } from "../internal/film-compositing/accumulateFi
 import type { AutoMovieRenderTransitionDisplays } from "../scene/animation/AutoMovieRenderTransitionDisplays";
 import type { AutoMovieRenderFilmAlpha } from "../scene/lighting/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
+import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 import type { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "./IAutoMovieRenderAccumulateFilmSamplesProps";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
@@ -33,19 +35,18 @@ import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
  * transition's outgoing shot, placed by `seekShot`. A refused plan throws from
  * the constructor.
  *
- * A film picture is a `beauty` picture or a `graphics` plate drawn as the
- * delivered film. Inside a transition it composites the planned layers by their
- * weights, the plate exactly as the picture, so a plate composited in post
- * matches the film through a dissolve or a fade. `prepare`, before the host
+ * A film picture is one in a pass that mixes shots, drawn as the delivered
+ * film. Inside a transition it composites the planned layers by their weights,
+ * the `graphics` plate exactly as the `beauty` picture, so a plate composited in
+ * post matches the film through a dissolve or a fade. `prepare`, before the host
  * places the shown layer, places, draws and holds every other layer of positive
- * weight, the outgoing shot in slot 0 and the live entry in slot 1: a beauty
- * layer through the beauty port's `sample` and `draw`, a plate through
- * `plate` under the `graphics` render mode. A `beauty` film picture of a
- * subject with optics then accumulates the shown layer's shutter and lens
- * samples, each placed on that layer's own entry clock, so a frame at a hard
- * cut integrates only the incoming shot. Each placement, a layer's or a
- * sample's, runs the subject's `beforeDraw` right after it, before any render
- * mode applies, and the canvas's clear alpha is set before any sample is drawn.
+ * weight under the pass, the outgoing shot in slot 0 and the live entry in slot
+ * 1. A film picture in a pass that averages samples, of a subject with optics,
+ * then accumulates the shown layer's shutter and lens samples, each placed on
+ * that layer's own entry clock, so a frame at a hard cut integrates only the
+ * incoming shot. Each placement, a layer's or a sample's, runs the subject's
+ * `beforeDraw` right after it, before any pass applies, and the canvas's clear
+ * alpha is set before any sample is drawn.
  * A layer of weight 0, the live entry on a dissolve's first frame or at a
  * fade's midpoint, is neither sampled nor drawn; when it is the shown layer,
  * the host still places it for the frame's records.
@@ -53,9 +54,9 @@ import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
  * `draw`, once the host has placed the shown layer, draws it through the given
  * camera with the samples `prepare` accumulated and, for a transition, holds it
  * and composites the held layers onto the canvas, toward alpha 0 for a
- * transparent picture or the plate; a picture none of whose layers has weight,
- * a fade's midpoint, is the cleared canvas, black or transparent. Any other
- * picture is drawn as one placement.
+ * transparent picture; a picture none of whose layers has weight, a fade's
+ * midpoint, is the cleared canvas, black or transparent. Any other picture is
+ * drawn as one placement.
  */
 export class AutoMovieRenderDrawFilm<
   TRenderer extends AutoMovieRenderDrawFilm.IRenderer = THREE.WebGLRenderer,
@@ -137,7 +138,11 @@ export namespace AutoMovieRenderDrawFilm {
     /** Draw the placed layer onto the canvas through its camera. */
     draw(props: IDrawBeautyProps): void;
 
-    /** Draw the `graphics` plate of the placed scene onto the canvas. */
+    /**
+     * Draw one sample of the placed scene through its optics onto the canvas,
+     * without the film's indirect light, keeping its alpha, such as the
+     * `graphics` plate.
+     */
     plate(props: IDrawBeautyPlateProps): void;
 
     /** Copy the canvas picture of one transition layer into `slot`. */
@@ -164,11 +169,17 @@ export namespace AutoMovieRenderDrawFilm {
     /** The beauty stages, the graphics plate and the held layers. */
     beauty: IBeauty;
 
+    /** The pass the picture is drawn in, whose traits decide how. */
+    pass: IAutoMovieRenderPass;
+
+    /** A value for each parameter of the pass. */
+    values: IAutoMovieInspectionPass.IValues;
+
     /**
-     * Id of the call's pass; `beauty` and `graphics` are drawn by `draw`, every
-     * other pass by the host.
+     * Draw the placed scene, with the pass applied, in a pass the film's
+     * response does not draw.
      */
-    shade: string;
+    surface: (camera: THREE.Camera) => void;
 
     /** The drawn second. */
     seconds: number;
@@ -186,19 +197,17 @@ export namespace AutoMovieRenderDrawFilm {
      */
     supersample?: number;
 
-    /** How a beauty picture's alpha is kept; absent draws it opaque. */
+    /** How an opaque pass's alpha is kept; absent draws it opaque. */
     alpha?: AutoMovieRenderFilmAlpha;
 
     /**
-     * Whether the composite falls toward alpha 0: a transparent picture or the
-     * graphics plate.
+     * Whether the composite falls toward alpha 0, by the call or by the pass.
      */
     transparent: boolean;
 
     /**
-     * Whether the picture is the film picture: a delivered or plain `beauty`
-     * picture or `graphics` plate, which composites transitions and, in
-     * `beauty`, accumulates samples.
+     * Whether the picture is the film picture, which composites transitions and
+     * accumulates the samples of a pass that averages them.
      */
     film: boolean;
 

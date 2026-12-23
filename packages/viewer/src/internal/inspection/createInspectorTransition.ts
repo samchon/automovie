@@ -10,6 +10,7 @@ export function createInspectorTransition(): IInspectorTransition {
     displays: new AutoMovieRenderTransitionDisplays(),
     composition: null,
     shown: null,
+    alone: null,
     compositor: null,
     disposed: false,
   };

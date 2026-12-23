@@ -12,7 +12,7 @@ import type * as THREE from "three";
 import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
-import type { IInspectorBeauty } from "./IInspectorBeauty";
+import type { IInspectorStages } from "./IInspectorStages";
 import type { IInspectorTransition } from "./IInspectorTransition";
 
 /**
@@ -36,9 +36,9 @@ export interface IInspectorLive {
   compositor: THREE.WebGLRenderer | null;
 
   /**
-   * The beauty picture's film stages.
+   * What the pictures are drawn through.
    */
-  beauty: IInspectorBeauty;
+  stages: IInspectorStages;
 
   /**
    * A transition's held outgoing shot.

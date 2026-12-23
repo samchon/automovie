@@ -64,6 +64,8 @@ A pass takes its settings under its own name: the first, then after a colon the 
 
 `linear` and `inverse` keep the grey of a distance from picture to picture. `relative` stretches inverse distance to each frame's own nearest and farthest surface, as the depth annotators of control adapters normalize. `coco18` draws the OpenPose COCO-18 keypoints with 21-keypoint hands as DWPose draws them. `coco-wholebody` adds the toe keypoints Wan2.2-Animate draws and the 68-point face dots DWPose draws, placed on the skin by a draw call's `landmarks` binding. `bone-segments` draws a white line per bone connection of any rig.
 
+Inside a transition, `beauty`, `graphics` and `clay` mix the shots as the delivered film does. Every other pass shows the shot of the most weight alone, because the mean of two distances, directions or ids means nothing. So does a picture with a selection, marks, a trail, a colour, a label, an underlay or a cut, which are made on one shot. The inspector says when a picture shows one shot alone. The witnesses of findings are drawn over `beauty` and `clay`.
+
 A subject may add passes of its own through `passes` of its draw scene. A request names one by its id and gives its settings the same way, as `shade=speed` with `speed=12`. That key is known only in a request that draws the pass. The inspector lists every pass of the subject with a control for each setting, and a capture refuses a pass the subject lacks and lists those it has.
 
 ## Still sheets and comparison

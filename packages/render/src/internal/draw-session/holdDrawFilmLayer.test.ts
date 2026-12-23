@@ -8,6 +8,10 @@ import type { IDrawBeautyLayer } from "../film-compositing/IDrawBeautyLayer";
 import type { IDrawBeautyPlateProps } from "../film-compositing/IDrawBeautyPlateProps";
 import type { IDrawBeautyProps } from "../film-compositing/IDrawBeautyProps";
 import { createTestProduction } from "../test/engine/createTestProduction";
+import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
+import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
+import { CLAY_PASS } from "../render-passes/CLAY_PASS";
+import { GRAPHICS_PASS } from "../render-passes/GRAPHICS_PASS";
 import { holdDrawFilmLayer } from "./holdDrawFilmLayer";
 
 describe("holdDrawFilmLayer", (): void => {
@@ -20,7 +24,7 @@ describe("holdDrawFilmLayer", (): void => {
   };
 
   test("samples the layer on a fresh raster, draws it on a configured one and holds it in its slot", async (): Promise<void> => {
-    const draw: IHoldWorld = world("beauty");
+    const draw: IHoldWorld = world(BEAUTY_PASS);
     await holdDrawFilmLayer(draw.props, { layer: outgoing, slot: 0, weight: 0.25 });
     assert.deepEqual(draw.journal, [
       "restore",
@@ -33,8 +37,36 @@ describe("holdDrawFilmLayer", (): void => {
     assert.deepEqual(draw.slots, ["beauty 1.5"]);
   });
 
+  test("draws a clay layer in clay and gives the scene its own materials back", async (): Promise<void> => {
+    const draw: IHoldWorld = world(CLAY_PASS);
+    const own: THREE.Material = new THREE.MeshStandardMaterial();
+    const hero: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(), own);
+    draw.props.scene.scene.add(hero);
+    let drawn: string | undefined;
+    await holdDrawFilmLayer(
+      {
+        ...draw.props,
+        surface: (camera: THREE.Camera): void => {
+          assert.ok(!Array.isArray(hero.material));
+          drawn = hero.material.type;
+          draw.props.surface(camera);
+        },
+      },
+      { layer: outgoing, slot: 0, weight: 0.25 },
+    );
+    assert.deepEqual(draw.journal, [
+      "restore",
+      "configure",
+      "seek 1.5",
+      "surface",
+      "hold 0",
+    ]);
+    assert.equal(drawn, "MeshLambertMaterial");
+    assert.equal(hero.material, own);
+  });
+
   test("places a graphics layer and draws its plate over no background, then restores the background", async (): Promise<void> => {
-    const draw: IHoldWorld = world("graphics");
+    const draw: IHoldWorld = world(GRAPHICS_PASS);
     const backdrop: THREE.Color = new THREE.Color(0xff0000);
     draw.props.scene.scene.background = backdrop;
     await holdDrawFilmLayer(draw.props, { layer: outgoing, slot: 1, weight: 0.25 });
@@ -53,8 +85,8 @@ describe("holdDrawFilmLayer", (): void => {
   });
 
   test("tells the camera it drew the layer through once the layer is held", async (): Promise<void> => {
-    for (const shade of ["beauty", "graphics"] as const) {
-      const draw: IHoldWorld = world(shade);
+    for (const pass of [BEAUTY_PASS, GRAPHICS_PASS, CLAY_PASS]) {
+      const draw: IHoldWorld = world(pass);
       const told: THREE.Camera[] = [];
       await holdDrawFilmLayer(
         {
@@ -72,7 +104,7 @@ describe("holdDrawFilmLayer", (): void => {
   });
 
   test("restores the background when the plate fails", async (): Promise<void> => {
-    const draw: IHoldWorld = world("graphics");
+    const draw: IHoldWorld = world(GRAPHICS_PASS);
     const backdrop: THREE.Color = new THREE.Color(0xff0000);
     draw.props.scene.scene.background = backdrop;
     const failure: Error = new Error("plate lost its context");
@@ -103,7 +135,7 @@ interface IHoldWorld {
   readonly props: AutoMovieRenderDrawFilm.IProps<AutoMovieRenderDrawFilm.IRenderer>;
 }
 
-function world(shade: "beauty" | "graphics"): IHoldWorld {
+function world(pass: IAutoMovieRenderPass): IHoldWorld {
   const lens: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
   const scene: THREE.Scene = new THREE.Scene();
   const state: IHoldWorld = {
@@ -161,7 +193,12 @@ function world(shade: "beauty" | "graphics"): IHoldWorld {
         },
         composite: (): void => {},
       },
-      shade,
+      pass,
+      values: {},
+      surface: (): void => {
+        state.display = "surface";
+        state.journal.push(state.display);
+      },
       seconds: 1.5,
       width: 320,
       height: 180,

@@ -3,6 +3,7 @@ import type { IAutoMovieDrawnPass } from "@automovie/interface";
 
 import { guidePassFrameName } from "../capture-guides/guidePassFrameName";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
+import { findRenderPass } from "../render-passes/findRenderPass";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
 import { admitControlChannelMask } from "./admitControlChannelMask";
 import { readSha256Hex } from "./readSha256Hex";
@@ -34,10 +35,11 @@ export async function writeControlChannelFrame(
       );
     if (pass === "mask")
       admitControlChannelMask(writer, index, drawn.semanticMask ?? null);
-    // The graphics plate's alpha is its compositing matte; a transparent
-    // channel's alpha is its coverage.
+    // The alpha of a pass that is transparent by itself is its compositing
+    // matte; a transparent channel's alpha is its coverage.
     const bytes: Uint8Array = await encodeRasterPng(drawn.picture, {
-      alpha: writer.transparent === true || pass === "graphics",
+      alpha:
+        writer.transparent === true || findRenderPass(pass).transparent === true,
     });
     await writer.write(
       `${writer.frameDir}/${guidePassFrameName(index, pass)}`,

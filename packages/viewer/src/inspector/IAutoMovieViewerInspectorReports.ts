@@ -60,6 +60,12 @@ export namespace IAutoMovieViewerInspectorReports {
     /** The size the picture is drawn with, or null before the first. */
     readonly drawing: IKind<AutoMovieViewerDisplay.IDrawingSize | null>;
 
+    /**
+     * The shot that stands for the whole transition in a picture that does not
+     * mix its shots, or null.
+     */
+    readonly alone: IKind<string | null>;
+
     /** The subject's drawing steps the picture lacks for want of a renderer. */
     readonly unprepared: IKind<readonly string[]>;
 

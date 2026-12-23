@@ -20,10 +20,10 @@ import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPl
 import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawPictureResult";
 import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
 import { bindDrawSceneSoftProps } from "../internal/draw-session/bindDrawSceneSoftProps";
+import { blendsTransition as blendsTransitionInternal } from "../internal/draw-session/blendsTransition";
 import { composeDrawLayers } from "../internal/draw-session/composeDrawLayers";
 import { disturbsPlacedSteps as disturbsPlacedStepsInternal } from "../internal/draw-session/disturbsPlacedSteps";
 import { installDraw } from "../internal/draw-session/installDraw";
-import { isPlainBeautyRequest } from "../internal/draw-session/isPlainBeautyRequest";
 import { observePlacedInspection } from "../internal/draw-session/observePlacedInspection";
 import { placeDrawLayer } from "../internal/draw-session/placeDrawLayer";
 import { planDrawCall } from "../internal/draw-session/planDrawCall";
@@ -33,6 +33,9 @@ import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDraw
 import { preparePlacedScene as preparePlacedSceneInternal } from "../internal/draw-session/preparePlacedScene";
 import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
 import { selectDrawSubject } from "../internal/draw-session/selectDrawSubject";
+import { readRequestEffects } from "../internal/inspection-identity/readRequestEffects";
+import { BEAUTY_PASS } from "../internal/render-passes/BEAUTY_PASS";
+import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 import type { AutoMovieRenderDrawSubjects } from "./AutoMovieRenderDrawSubjects";
 import type { IAutoMovieRenderDrawGlobal } from "./IAutoMovieRenderDrawGlobal";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
@@ -240,16 +243,18 @@ export namespace AutoMovieRenderDraw {
    * 1. Reads the background: over a `transparent` one every pass keeps its
    *    coverage as alpha, and the `graphics` plate is always drawn so.
    *    Before each layer is drawn the canvas is sized to
-   *    the drawn raster, the call's raster or for the `beauty` shade twice each
-   *    side, and cleared to alpha 0 for a transparent picture or 1 otherwise;
+   *    the drawn raster, the call's raster or for a pass that averages samples
+   *    twice each side, and cleared to alpha 0 for a transparent picture or 1
+   *    otherwise;
    * 2. For a fitted view, places and inspects each framing second through
    *    `AutoMovieRenderDrawPlacement`, as the shot that second's picture shows,
    *    and frames the union of what the inspection leaves drawn, or its focus,
    *    measured once per view and selection;
    * 3. Plans the second through `AutoMovieRenderDrawFilm`: the shot it shows,
    *    `playbackShownLayer` of the layers `AutoMovieRenderDraw.planLayers`
-   *    gives, and, for the film picture, a delivered or plain `beauty` picture
-   *    or `graphics` plate, a transition's layers. Every layer of positive
+   *    gives, and, in a pass that mixes shots, for a delivered picture or one
+   *    whose request changes nothing else, a transition's layers. Every layer
+   *    of positive
    *    weight but the shown one is placed on its own entry's clock, drawn and
    *    held, and a sampled film's shutter and lens samples of the shown layer
    *    are accumulated, each on that layer's own clock;
@@ -312,14 +317,30 @@ export namespace AutoMovieRenderDraw {
   }
 
   /**
-   * Recognize beauty requests without inspection changes.
+   * Whether the picture of a request mixes the shots of a transition as the
+   * delivered film does. Any other picture shows the shot of the most weight
+   * alone.
+   *
+   * @param passes The passes the subject adds.
+   */
+  export function blendsTransition(
+    request: IAutoMovieInspectionRequest,
+    passes?: readonly IAutoMovieRenderPass[],
+  ): boolean {
+    return blendsTransitionInternal(request, passes);
+  }
+
+  /**
+   * Recognize requests for the film's own picture without inspection changes.
    *
    * Plain beauty uses the delivery frame's draw path.
    */
   export function isAutoMoviePlainBeautyRequest(
     request: IAutoMovieInspectionRequest,
   ): boolean {
-    return isPlainBeautyRequest(request);
+    return (
+      request.shade === BEAUTY_PASS.id && readRequestEffects(request) === 0
+    );
   }
 
   /**

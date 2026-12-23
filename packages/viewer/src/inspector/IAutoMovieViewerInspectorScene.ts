@@ -327,6 +327,13 @@ export namespace IAutoMovieViewerInspectorScene {
     drawing?(size: AutoMovieViewerDisplay.IDrawingSize): void;
 
     /**
+     * Hear on each change which shot a picture inside a transition shows alone,
+     * because its pass or its request does not mix the shots; null for a
+     * picture that shows what the film shows.
+     */
+    alone?(shot: string | null): void;
+
+    /**
      * Hear on each change which of the subject's drawing steps the picture
      * lacks, because the inspector has no WebGL renderer to run them with.
      */

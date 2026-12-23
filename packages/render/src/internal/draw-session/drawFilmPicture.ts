@@ -4,6 +4,7 @@ import type * as THREE from "three";
 import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 import { clearFiller } from "./clearFiller";
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
+import { readPassTraits } from "../render-passes/readPassTraits";
 import type { IDrawFilm } from "./IDrawFilm";
 import { renderDrawFilmLayer } from "./renderDrawFilmLayer";
 
@@ -21,7 +22,7 @@ export function drawFilmPicture<
 ): void {
   const { props }: IDrawFilm<TRenderer> = film;
   if (film.filler) {
-    clearFiller(props.renderer, film.filler, props.shade !== "beauty");
+    clearFiller(props.renderer, film.filler, !readPassTraits(props.pass).filler);
     return;
   }
   const composition: AutoMovieRenderDraw.ILayerComposition | null =

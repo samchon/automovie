@@ -760,6 +760,7 @@ describe("scene mount cross dissolve", () => {
     };
     const errors: string[] = [];
     const refusals: string[] = [];
+    const alone: (string | null)[] = [];
     const playhead = new AutoMovieViewerInspectorPlayhead();
     const mounted = mountInspectorScene({
       subject: { create: async (): Promise<IAutoMovieRenderDrawScene> => subject },
@@ -776,6 +777,9 @@ describe("scene mount cross dissolve", () => {
         },
         refused: (_request, reason): void => {
           refusals.push(reason);
+        },
+        alone: (shot: string | null): void => {
+          alone.push(shot);
         },
       },
     });
@@ -799,6 +803,8 @@ describe("scene mount cross dissolve", () => {
       await settle();
       assert.deepEqual(errors, []);
       sameSteps(calls.splice(0), [step("seek", null, 1.75), step("inspect", null, 1.75, 1)]);
+      // Without a compositor each picture shows its heavier shot alone.
+      assert.deepEqual(alone, ["shot:a", "shot:b"]);
     } finally {
       mounted.dispose();
     }

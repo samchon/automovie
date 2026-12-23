@@ -12,6 +12,7 @@ import {
   AutoMovieRenderInspectionRequest,
   type IAutoMovieRenderInspectionHandle,
 } from "../../index";
+import { readRequestEffects } from "../../internal/inspection-identity/readRequestEffects";
 import { InspectionScene } from "../../internal/test/render/InspectionScene";
 import { observeSceneChange } from "../../internal/test/render/observeSceneChange";
 
@@ -24,6 +25,8 @@ const { ADDED, GEOMETRY, MATERIAL, SCREEN, VISIBILITY }: typeof AutoMovieRenderI
  * Each request is applied to a scene of two boxes and a skeleton of two bones.
  * The declared effects are the ones the operation is known to have, every
  * difference observed in the scene is among them, and the restore leaves none.
+ * What a request is said to ask for, before a scene is placed, covers them all
+ * but those of the pass.
  */
 describe("AutoMovieRenderInspectionEffect", (): void => {
   const empty: IAutoMovieInspectionRequest =
@@ -96,6 +99,11 @@ describe("AutoMovieRenderInspectionEffect", (): void => {
         });
       try {
         assert.equal(handle.effects, effects);
+        if (patch.shade === undefined)
+          assert.equal(
+            handle.effects & ~readRequestEffects({ ...empty, ...patch }),
+            0,
+          );
         assert.equal(observe() & ~handle.effects, 0);
       } finally {
         handle.restore();

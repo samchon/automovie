@@ -1,6 +1,8 @@
 import {
   type AutoMovieRenderDraw,
   AutoMovieRenderDrawFilm,
+  AutoMovieRenderPass,
+  type IAutoMovieRenderPass,
 } from "@automovie/render";
 
 import type { IInspectorTransition } from "./IInspectorTransition";
@@ -12,7 +14,10 @@ import type { IInspectorTransition } from "./IInspectorTransition";
  * the held layers are composited; a picture with no layer of weight is the
  * cleared canvas.
  *
+ * A gap of the film shows its colour or nothing, as the pass states.
+ *
  * @param transition The planned transition and its held layers.
+ * @param pass The pass of the picture.
  * @param paint Paints the shown layer.
  * @returns Whether it composited; otherwise the mount paints.
  */
@@ -20,13 +25,18 @@ export function finishInspectorTransition<
   TRenderer extends AutoMovieRenderDrawFilm.IRenderer,
 >(
   transition: IInspectorTransition<TRenderer>,
+  pass: Pick<IAutoMovieRenderPass, "traits" | "transparent">,
   paint: () => void,
 ): boolean {
   const composition: AutoMovieRenderDraw.ILayerComposition | null =
     transition.composition;
   const renderer: TRenderer | null = transition.compositor;
   if (renderer && transition.filler) {
-    AutoMovieRenderDrawFilm.clearFiller(renderer, transition.filler);
+    AutoMovieRenderDrawFilm.clearFiller(
+      renderer,
+      transition.filler,
+      !AutoMovieRenderPass.traits(pass).filler,
+    );
     return true;
   }
   if (composition === null || renderer === null) return false;
@@ -39,6 +49,10 @@ export function finishInspectorTransition<
     renderer.clear();
     return true;
   }
-  transition.displays.composite(renderer, composition.layers, false);
+  transition.displays.composite(
+    renderer,
+    composition.layers,
+    pass.transparent === true,
+  );
   return true;
 }

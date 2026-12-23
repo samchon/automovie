@@ -25,15 +25,25 @@ export async function placeInspectorTransition<
   transition.shown = plan.shown;
   transition.composition =
     compositor !== null &&
-    AutoMovieRenderDraw.isAutoMoviePlainBeautyRequest(props.request)
+    AutoMovieRenderDraw.blendsTransition(props.request, instance.passes)
       ? AutoMovieRenderDraw.composeLayers(plan.layers, plan.shown)
+      : null;
+  transition.alone =
+    transition.composition === null &&
+    plan.shown !== null &&
+    plan.shown.weight < 1
+      ? plan.shown.shot
       : null;
   transition.compositor = compositor;
   // A gap has no shot to place.
   if (plan.filler) return;
   // Only a compositor composes layers, so without one nothing is held.
-  if (compositor !== null)
-    for (const drawing of transition.composition?.beforeShown ?? []) {
+  const before: readonly AutoMovieRenderDraw.ICompositeLayer[] =
+    transition.composition?.beforeShown ?? [];
+  if (compositor !== null) {
+    // Every held layer is painted under the pass alone.
+    if (before.length !== 0) props.lift();
+    for (const drawing of before) {
       await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
         props.name,
         instance,
@@ -49,6 +59,7 @@ export async function placeInspectorTransition<
       props.paint();
       transition.displays.hold(compositor, drawing.slot);
     }
+  }
   await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
     props.name,
     instance,
@@ -85,7 +96,12 @@ interface IPlaceInspectorTransitionProps<TRenderer> {
   seconds: number;
 
   /**
-   * Paint the placed scene's beauty picture onto the canvas.
+   * Put the scene back as placed, before the first held layer.
+   */
+  lift: () => void;
+
+  /**
+   * Paint the placed scene onto the canvas in the request's pass.
    */
   paint: () => void;
 }

@@ -14,6 +14,7 @@ export const CLAY_PASS: IAutoMovieRenderPass = {
   label: "Clay",
   description: "Every surface in one grey under the scene's lights.",
   parameters: [],
+  traits: { layers: "blend", overlay: true },
   apply: (scene: THREE.Scene): IAutoMovieRenderModeHandle =>
     overrideRenderModeMaterials(
       scene,

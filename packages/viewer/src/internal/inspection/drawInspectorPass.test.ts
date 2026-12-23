@@ -4,34 +4,41 @@ import type {
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
 } from "@automovie/interface";
-import type {
-  AutoMovieRenderFilmIndirectStage,
-  AutoMovieRenderFilmResponseStage,
-  IAutoMovieRenderDrawScene,
+import {
+  type AutoMovieRenderFilmIndirectStage,
+  type AutoMovieRenderFilmResponseStage,
+  type AutoMovieRenderInspection,
+  AutoMovieRenderPass,
+  type IAutoMovieRenderDrawScene,
+  type IAutoMovieRenderPass,
 } from "@automovie/render";
 import * as THREE from "three";
 
 import { InspectorMountRecording } from "../test/viewer/InspectorMountRecording";
-import type { IInspectorBeauty } from "./IInspectorBeauty";
-import { drawInspectorBeauty } from "./drawInspectorBeauty";
+import type { IInspectorPassDrawProps } from "./IInspectorPassDrawProps";
+import type { IInspectorStages } from "./IInspectorStages";
+import { drawInspectorPass } from "./drawInspectorPass";
 
-describe("drawInspectorBeauty", (): void => {
+describe("drawInspectorPass", (): void => {
   interface IStaged {
-    beauty: IInspectorBeauty;
+    stages: IInspectorStages;
     steps: string[];
     indirect: AutoMovieRenderFilmIndirectStage.IDrawProps[];
     response: AutoMovieRenderFilmResponseStage.IDrawProps[];
+    shade: AutoMovieRenderInspection.IDrawShadeProps[];
   }
 
   function stage(): IStaged {
     const steps: string[] = [];
     const indirect: AutoMovieRenderFilmIndirectStage.IDrawProps[] = [];
     const response: AutoMovieRenderFilmResponseStage.IDrawProps[] = [];
+    const shade: AutoMovieRenderInspection.IDrawShadeProps[] = [];
     return {
       steps,
       indirect,
       response,
-      beauty: {
+      shade,
+      stages: {
         indirect: {
           draw: (
             props: AutoMovieRenderFilmIndirectStage.IDrawProps,
@@ -48,6 +55,13 @@ describe("drawInspectorBeauty", (): void => {
           draw: (props: AutoMovieRenderFilmResponseStage.IDrawProps): void => {
             response.push(props);
             steps.push("response");
+          },
+          dispose: (): void => {},
+        },
+        shade: {
+          draw: (props: AutoMovieRenderInspection.IDrawShadeProps): void => {
+            shade.push(props);
+            steps.push("shade");
           },
           dispose: (): void => {},
         },
@@ -71,21 +85,79 @@ describe("drawInspectorBeauty", (): void => {
     };
   }
 
-  test("draws the response stage inside the indirect stage", (): void => {
-    const staged: IStaged = stage();
-    drawInspectorBeauty(staged.beauty, {
+  function pass(id: string): IAutoMovieRenderPass {
+    return AutoMovieRenderPass.list().find(
+      (built: IAutoMovieRenderPass): boolean => built.id === id,
+    )!;
+  }
+
+  function props(
+    given: Partial<IInspectorPassDrawProps>,
+  ): IInspectorPassDrawProps {
+    return {
       renderer: new InspectorMountRecording.Renderer(),
+      compositor: null,
       instance: subject({}),
+      pass: pass("beauty"),
       camera: new THREE.PerspectiveCamera(),
       seconds: 1,
       width: 64,
       height: 32,
-    });
+      ...given,
+    };
+  }
+
+  test("draws the response stage inside the indirect stage", (): void => {
+    const staged: IStaged = stage();
+    drawInspectorPass(staged.stages, props({}));
     assert.deepEqual(staged.steps, [
       "indirect:open",
       "response",
       "indirect:close",
     ]);
+    assert.equal(staged.response[0]!.alpha, undefined);
+  });
+
+  test("draws a pass that averages no samples through the optics alone, with its alpha", (): void => {
+    const staged: IStaged = stage();
+    drawInspectorPass(staged.stages, props({ pass: pass("graphics") }));
+    assert.deepEqual(staged.steps, ["response"]);
+    assert.equal(staged.response[0]!.alpha, "coverage");
+  });
+
+  test("draws any other pass by its own drawer with the request's settings", (): void => {
+    const staged: IStaged = stage();
+    const compositor: THREE.WebGLRenderer = Object.create(
+      THREE.WebGLRenderer.prototype,
+    ) as THREE.WebGLRenderer;
+    drawInspectorPass(
+      staged.stages,
+      props({ compositor, pass: pass("depth"), settings: "relative" }),
+    );
+    assert.deepEqual(staged.steps, ["shade"]);
+    const [drawn] = staged.shade;
+    assert.equal(drawn!.renderer, compositor);
+    assert.deepEqual(
+      [drawn!.shade, drawn!.settings, drawn!.width, drawn!.height],
+      ["depth", "relative", 64, 32],
+    );
+  });
+
+  test("renders the scene plainly for such a pass without a WebGL renderer", (): void => {
+    const staged: IStaged = stage();
+    const drawn: THREE.Object3D[] = [];
+    const renderer: InspectorMountRecording.Renderer =
+      new InspectorMountRecording.Renderer();
+    renderer.render = (scene: THREE.Object3D): void => {
+      drawn.push(scene);
+    };
+    const instance: IAutoMovieRenderDrawScene = subject({});
+    drawInspectorPass(
+      staged.stages,
+      props({ renderer, instance, pass: pass("clay") }),
+    );
+    assert.deepEqual(staged.steps, []);
+    assert.deepEqual(drawn, [instance.scene]);
   });
 
   test("samples optics and shading at the drawn second as one sample", (): void => {
@@ -104,14 +176,7 @@ describe("drawInspectorBeauty", (): void => {
       },
     });
     const camera: THREE.Camera = new THREE.PerspectiveCamera();
-    drawInspectorBeauty(staged.beauty, {
-      renderer: new InspectorMountRecording.Renderer(),
-      instance,
-      camera,
-      seconds: 1.25,
-      width: 64,
-      height: 32,
-    });
+    drawInspectorPass(staged.stages, props({ instance, camera, seconds: 1.25 }));
     assert.deepEqual(asked, ["optics@1.25", "shading@1.25"]);
     const indirect: AutoMovieRenderFilmIndirectStage.IDrawProps =
       staged.indirect[0]!;
@@ -137,14 +202,7 @@ describe("drawInspectorBeauty", (): void => {
 
   test("tells the indirect stage there are no optics when the subject has none", (): void => {
     const staged: IStaged = stage();
-    drawInspectorBeauty(staged.beauty, {
-      renderer: new InspectorMountRecording.Renderer(),
-      instance: subject({}),
-      camera: new THREE.PerspectiveCamera(),
-      seconds: 0,
-      width: 8,
-      height: 8,
-    });
+    drawInspectorPass(staged.stages, props({ seconds: 0 }));
     assert.equal(staged.indirect[0]!.optics, false);
     assert.equal(staged.indirect[0]!.shading, undefined);
     assert.equal(staged.response[0]!.optics, undefined);

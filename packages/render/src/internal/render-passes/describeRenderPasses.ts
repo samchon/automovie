@@ -13,6 +13,9 @@ export function describeRenderPasses(
       label: pass.label,
       description: pass.description,
       colors: pass.recolor !== undefined,
+      ...(pass.transparent === undefined
+        ? {}
+        : { transparent: pass.transparent }),
       parameters: pass.parameters,
     }),
   );

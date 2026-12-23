@@ -8,6 +8,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
 import { createDrawFilm } from "./createDrawFilm";
 import type { IDrawFilm } from "./IDrawFilm";
 
@@ -110,7 +111,9 @@ function props(
       hold: (): void => {},
       composite: (): void => {},
     },
-    shade: "beauty",
+    pass: BEAUTY_PASS,
+    values: {},
+    surface: (): void => {},
     seconds,
     width: 320,
     height: 180,

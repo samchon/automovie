@@ -15,9 +15,10 @@ import type { IInspectorTransitionDisplays } from "./IInspectorTransitionDisplay
  * `placeInspectorTransition` plans the second by
  * `AutoMovieRenderDraw.planPicture` and places the shot the picture shows most
  * of last, by `seekShot` when it is a transition's outgoing shot and by `seek`
- * otherwise, so the mount's diagnostics, marks, camera and every non-film
- * picture follow that shot. For a plain `beauty` request on a WebGL
- * compositor, the condition under which the draw page composites, it first
+ * otherwise, so the mount's diagnostics, marks, camera and every picture of one
+ * shot follow that shot. For a request whose picture mixes shots, by
+ * `AutoMovieRenderDraw.blendsTransition` as on the draw page, on a WebGL
+ * compositor, it first
  * places, paints and holds every other layer of positive weight on its own
  * entry's clock, the outgoing shot in slot 0 and the live entry in slot 1,
  * running the subject's drawing work after each placement. A layer of weight 0
@@ -28,13 +29,12 @@ import type { IInspectorTransitionDisplays } from "./IInspectorTransitionDisplay
  * `AutoMovieRenderTransitionDisplays`; a picture none of whose layers has
  * weight, a fade's midpoint, is the cleared canvas. The witness cubes then go
  * to `displays.overlay` and `overInspectorTransition` draws them over the
- * composite at full strength. Any other picture is painted by the mount as
- * before and `finishInspectorTransition` does nothing.
+ * composite at full strength. Any other picture is painted by the mount as one
+ * shot, which `alone` names, and `finishInspectorTransition` does nothing.
  *
- * The Viewer paints one sample of each layer with the film's indirect shading,
- * through `drawInspectorBeauty`, as it does outside transitions, so a subject
- * whose optics set `samples` differs from delivery by its shutter and lens, not
- * by its transitions.
+ * The Viewer paints one sample of each layer through `drawInspectorPass`, as it
+ * does outside transitions, so a subject whose optics set `samples` differs from
+ * delivery by its shutter and lens, not by its transitions.
  *
  * @template TRenderer The compositor's renderer, the page's
  *   `THREE.WebGLRenderer` unless a caller composites with another, as
@@ -63,6 +63,12 @@ export interface IInspectorTransition<
    * The shown layer of the planned second, or null outside a transition.
    */
   shown: IAutoMoviePlaybackLayer | null;
+
+  /**
+   * The shot the picture shows alone where the film mixes it with others, or
+   * null.
+   */
+  alone: string | null;
 
   /**
    * The compositor of the picture being painted, or null.

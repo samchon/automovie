@@ -2,12 +2,34 @@ import type { IAutoMovieInspectionPass } from "@automovie/interface";
 
 import { appliesPassParameter } from "../../internal/render-passes/appliesPassParameter";
 import { describeRenderPasses } from "../../internal/render-passes/describeRenderPasses";
+import { listRenderPasses } from "../../internal/render-passes/listRenderPasses";
 import { readPassSettings } from "../../internal/render-passes/readPassSettings";
+import { readPassTraits } from "../../internal/render-passes/readPassTraits";
 import { writePassSettings } from "../../internal/render-passes/writePassSettings";
 import type { IAutoMovieRenderPass } from "./IAutoMovieRenderPass";
 
 /** The ways to draw a scene's surfaces and the text of their settings. */
 export namespace AutoMovieRenderPass {
+  /**
+   * List every pass a subject can be drawn in: the built-in ones in their
+   * order, then its own. The first is drawn when a request names none.
+   *
+   * @throws When a subject's pass has the id of another pass or of a request
+   *   key, or an id that no request can hold.
+   */
+  export function list(
+    own?: readonly IAutoMovieRenderPass[],
+  ): readonly IAutoMovieRenderPass[] {
+    return listRenderPasses(own);
+  }
+
+  /** What a pass states of its picture, with its defaults. */
+  export function traits(
+    pass: Pick<IAutoMovieRenderPass, "traits" | "transparent">,
+  ): IAutoMovieRenderPass.ISettledTraits {
+    return readPassTraits(pass);
+  }
+
   /**
    * Describe every pass as data: the built-in ones in their order, then the
    * subject's own. The first is drawn when a request names none.

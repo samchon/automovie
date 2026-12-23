@@ -15,6 +15,8 @@ export const GRAPHICS_PASS: IAutoMovieRenderPass = {
   label: "Surface graphics",
   description: "Only the graphics on surfaces, such as lettering, over transparency.",
   parameters: [],
+  transparent: true,
+  traits: { layers: "blend", response: true },
   apply: (scene: THREE.Scene): IAutoMovieRenderModeHandle =>
     applyStructuralMode(
       scene,

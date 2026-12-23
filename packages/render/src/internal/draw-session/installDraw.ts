@@ -55,16 +55,18 @@ import { speakDrawPlacement } from "./speakDrawPlacement";
  * 1. Reads the background: over a `transparent` one every pass keeps its
  *    coverage as alpha, and the `graphics` plate is always drawn so.
  *    Before each layer is drawn the canvas is sized to
- *    the drawn raster, the call's raster or for the `beauty` shade twice each
- *    side, and cleared to alpha 0 for a transparent picture or 1 otherwise;
+ *    the drawn raster, the call's raster or for a pass that averages samples
+ *    twice each side, and cleared to alpha 0 for a transparent picture or 1
+ *    otherwise;
  * 2. For a fitted view, places and inspects each framing second through
  *    `AutoMovieRenderDrawPlacement`, as the shot that second's picture shows,
  *    and frames the union of what the inspection leaves drawn, or its focus,
  *    measured once per view and selection;
  * 3. Plans the second through `AutoMovieRenderDrawFilm`: the shot it shows,
  *    `playbackShownLayer` of the layers `AutoMovieRenderDraw.planLayers`
- *    gives, and, for the film picture, a delivered or plain `beauty` picture
- *    or `graphics` plate, a transition's layers. Every layer of positive
+ *    gives, and, in a pass that mixes shots, for a delivered picture or one
+ *    whose request changes nothing else, a transition's layers. Every layer
+ *    of positive
  *    weight but the shown one is placed on its own entry's clock, drawn and
  *    held, and a sampled film's shutter and lens samples of the shown layer
  *    are accumulated, each on that layer's own clock;

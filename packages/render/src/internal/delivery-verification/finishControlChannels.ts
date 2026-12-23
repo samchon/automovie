@@ -6,6 +6,7 @@ import type {
 
 import { guidePassFramePattern } from "../capture-guides/guidePassFramePattern";
 import { controlConvention } from "../encoded-media/controlConvention";
+import { findRenderPass } from "../render-passes/findRenderPass";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
 import { readSha256Hex } from "./readSha256Hex";
 
@@ -41,7 +42,8 @@ export function finishControlChannels(
           pose: writer.pose,
           landmarks: writer.landmarks,
         }),
-        ...(writer.transparent === true && pass !== "graphics"
+        ...(writer.transparent === true &&
+        findRenderPass(pass).transparent !== true
           ? { alpha: "coverage" as const }
           : {}),
         inputPattern: guidePassFramePattern(pass),

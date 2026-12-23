@@ -74,7 +74,7 @@ export interface IAutoMovieDrawCall {
    */
   landmarks?: readonly IAutoMovieWholeBodyLandmark[];
 
-  /** Draw the review witnesses over a diagnostic shade as well as beauty. */
+  /** Draw the review witnesses also over a pass whose picture leaves them out. */
   drawInspectionDiagnostics?: true;
 
   /** Half-open source time window whose exact witness points this picture shows. */

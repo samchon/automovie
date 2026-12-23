@@ -22,6 +22,7 @@ import { planVideoSceneCuts } from "../encoded-media/planVideoSceneCuts";
 import { readVideoSceneCuts } from "../encoded-media/readVideoSceneCuts";
 import { formatInspectionRequest } from "../inspection-identity/formatInspectionRequest";
 import { decodeRasterPng } from "../raster-processing/decodeRasterPng";
+import { RENDER_PASSES } from "../render-passes/RENDER_PASSES";
 import { VIDEO_FILE_VIEW } from "./VIDEO_FILE_VIEW";
 import { VIDEO_SCENE_CUT_REPORT } from "./VIDEO_SCENE_CUT_REPORT";
 import { VIDEO_STILL_BACKEND } from "./VIDEO_STILL_BACKEND";
@@ -80,7 +81,7 @@ export async function runVideo(
   const drawingRequest: "views" | "passes" | "sweep" | "inspection" | undefined =
     request.views.join(";") !== "film"
       ? "views"
-      : request.passes.length !== 1 || request.passes[0] !== "beauty"
+      : request.passes.length !== 1 || request.passes[0] !== RENDER_PASSES[0]!.id
         ? "passes"
         : request.sweep !== null
           ? "sweep"
