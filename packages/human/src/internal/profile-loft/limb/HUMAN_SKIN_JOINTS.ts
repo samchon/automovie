@@ -5,5 +5,5 @@ import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 export const HUMAN_SKIN_JOINTS: readonly string[] = [
   "hips", "spine", "chest", "neck", "atlas", "leftEye", "rightEye",
   "leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand", "leftUpperLeg", "leftLowerLeg", "leftFoot",
-  ...[...Object.values(HUMAN_FINGER_FORMS), ...Object.values(HUMAN_TOE_FORMS)].flatMap(({ joints }) => joints),
+  ...[...Object.values(HUMAN_FINGER_FORMS), ...Object.values(HUMAN_TOE_FORMS)].flatMap(({ joints }) => joints).filter((name) => name !== "leftCalcaneus"),
 ];

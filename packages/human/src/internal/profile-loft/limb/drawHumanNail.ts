@@ -4,22 +4,27 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { IHumanRigFrame } from "../IHumanRigFrame";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { smoothHumanShare } from "./smoothHumanShare";
 
 /**
  * The plate against the skin that carries it, as shares of half its breadth. It
- * stands out of the skin by its own thickness and dives under the folds at its
- * sides and its root. ESTIMATE: a nail plate is 0.3 to 0.65 mm thick, which this
- * gives from the little finger to the thumb. The fold is that of one woman.
+ * stands out of the skin by its own thickness and dives under the folds at its root and
+ * sides. ESTIMATE: a nail plate is 0.3 to 0.65 mm thick, which this gives from the
+ * little finger to the thumb. The fold is that of one woman.
  */
-const PLATE: number = 0.13;
-const FOLD: number = 0.33;
+const PLATE: number = 0.1;
+const FOLD: number = 0.23;
+/** The same at the free end, where a short plate lies flush with the tip. */
+const FLUSH: number = 0.12;
+/** From this share of its length on the plate leaves the folds. */
+const FREE: number = 0.65;
 /** Way from the edge over which the plate rises out of the fold, as such a share too. */
-const RISE: number = 0.28;
+const RISE: number = 0.26;
 /** Depth of the body under the edge and under the middle of the plate, in millimetres. */
 const RIM: number = 0.6;
 const BODY: number = 1.8;
-/** The outline is a superellipse of this power, blunter than an ellipse. */
-const BLUNT: number = 2.8;
+/** The outline is a superellipse of these powers, round at the root and nearly straight at the free edge. */
+const BLUNT = { root: 2.8, edge: 5 } as const;
 /** Breadth at the free edge before it rounds off, against that at the root. */
 const TAPER: number = 0.88;
 
@@ -36,25 +41,27 @@ export function drawHumanNail(
   const [first, last]: [number, number] = [joints.length - 1 + from, joints.length - 1 + to];
   const wide: number = breadth * widthAt(tube, stations.at(-1)!.place) / 2;
   const far = (share: number): number => Math.abs(2 * share - 1);
+  const power = (share: number): number => (share < 0.5 ? BLUNT.root : BLUNT.edge);
   const put = (place: number, x: number, lift: number): AutoMovieVector3Tuple => {
     const point: AutoMovieVector3Tuple = backAt(tube, place, x);
     return V.add(point, V.scale(tube.frame(place).front, lift));
   };
-  /** Height of the plate over the skin: its thickness inside, less the fold along the root and the sides. */
+  /** Height of the plate over the skin: its thickness inside, less the fold along the root and the sides. The free edge ends flush with the skin. */
   const lift = (share: number, x: number): number => {
-    const inside: number = 1 - (far(Math.min(share, 0.5)) ** BLUNT + Math.abs(x) ** BLUNT) ** (1 / BLUNT);
+    const inside: number = 1 - (far(share) ** power(share) + Math.abs(x) ** power(share)) ** (1 / power(share));
     const way: number = Math.min(1, Math.max(0, inside / RISE));
-    return wide * (PLATE - FOLD * (1 - way) ** 2);
+    const fold: number = FOLD + (FLUSH - FOLD) * smoothHumanShare((share - FREE) / (1 - FREE));
+    return wide * (PLATE - fold * (1 - way) ** 2);
   };
   const rows: AutoMovieVector3Tuple[][] = PLACES.map((share) => {
     const place: number = first + share * (last - first);
-    const half: number = wide * (1 - (1 - TAPER) * share) * (1 - far(share) ** BLUNT) ** (1 / BLUNT);
+    const half: number = wide * (1 - (1 - TAPER) * share) * (1 - far(share) ** power(share)) ** (1 / power(share));
     const top = (x: number, under: number): AutoMovieVector3Tuple => put(place, x * half, lift(share, x) - under);
     return [top(-0.94, RIM), ...ACROSS.map((x) => top(x, 0)), top(0.94, RIM), top(0, BODY)];
   });
   return {
     detail: DETAIL, rows, corners: [0, ACROSS.length + 1],
-    start: put(first, 0, wide * (PLATE - FOLD) - RIM / 2), end: put(last, 0, wide * PLATE - RIM / 2),
+    start: put(first, 0, wide * (PLATE - FOLD) - RIM / 2), end: put(last, 0, wide * (PLATE - FLUSH) - RIM / 2),
   };
 }
 

@@ -30,7 +30,9 @@ const STEP: number = 13;
 const HALF: number = 37;
 
 /** Directions of the points of a limb's sketch, in degrees. */
-const ROUND: readonly number[] = Array.from({ length: 34 }, (_, i) => 360 * i / 34);
+const ROUND: readonly number[] = Array.from({ length: 42 }, (_, i) => 360 * i / 42);
+/** The knuckles and the pads of the palm are narrower than any muscle. Its sketches lie this far apart at most, in millimetres. */
+const PALM_STEP: number = 4.5;
 /** The palm's end closes in a point this share of its bone after the last sketch. */
 const CLOSE: number = 0.004;
 
@@ -120,7 +122,7 @@ function drawTrunk(trunk: IHumanLimbTube, limbs: readonly IHumanLimbTube[], rang
 /** Draw the arm, whose sketches go on into those of the palm. */
 function drawArm(arm: IHumanLimbTube, trunk: IHumanLimbTube, palm: IHumanLimbTube): ISketch {
   const { from, to } = palm.reach;
-  const rest: AutoMovieVector3Tuple[][] = placeHumanSketches(palm, ROUND, STEP / 2, [from, to - CLOSE])
+  const rest: AutoMovieVector3Tuple[][] = placeHumanSketches(palm, ROUND, PALM_STEP, [from, to - CLOSE])
     .map((place) => ROUND.map((turn) => palm.at(place, turn)));
   // The points go on in the directions of the first sketch of the palm.
   const { corners, rows, start } = drawLimb(arm, trunk, rest[0]!.map((point) => arm.bearing(point, arm.placeOf(point) ?? arm.reach.to).direction));

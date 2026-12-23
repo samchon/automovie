@@ -44,7 +44,7 @@ export function sketchHumanFoot(
       prepareHumanLimbTube(HUMAN_FOOT_FORM, [heel, ball!], UP, body, V.sub(big!, little!)), turns, STEP, DETAIL),
   };
   for (const [name, form] of Object.entries(HUMAN_TOE_FORMS)) {
-    const { skin, nail } = drawHumanDigit(form, joints, UP, body);
+    const { skin, nail } = drawHumanDigit(form, { ...joints, leftCalcaneus: heel }, UP, body);
     parts[name] = skin;
     parts[`${name}Nail`] = nail;
   }
