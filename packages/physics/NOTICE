@@ -113,6 +113,16 @@ License, Version 2.0, whose text is given below.
   From: Library/FEM, Library/Math and Python/Drivers
   Changes: rewritten in TypeScript, without friction in the static solve.
 
+  Euclid (https://github.com/ihmcrobotics/euclid), by IHMC Robotics
+  Files: internal/disturbance/internal/planar-polygon/preparePlanarPolygonInside,
+  preparePlanarPolygonProject, preparePlanarPolygonSignedDistance,
+  preparePlanarPolygonVisible and scalePlanarPolygon, and
+  internal/disturbance/internal/planar-polygon-edges/prepareBoundary,
+  prepareCross, prepareLineOfSight, prepareOuter and prepareSegmentDistance
+  From: src/geometry/java/us/ihmc/euclid/geometry/tools/
+  EuclidGeometryPolygonTools.java and ConvexPolygon2D.scale
+  Changes: rewritten in TypeScript as functions of plain points.
+
   libuipc (https://github.com/spiriMirror/libuipc, revision 60ff5bae), by its
   authors
   Files: internal/garment-barrier/prepareGarmentContacts,
