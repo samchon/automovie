@@ -24,10 +24,4 @@ export interface IAutoMovieModelRelationAbove<Id extends string = string> {
    * @default 0
    */
   readonly distance?: number;
-
-  /**
-   * Holds the distance through the whole travel of the joints, as `through` of
-   * `apart` does.
-   */
-  readonly through?: true;
 }

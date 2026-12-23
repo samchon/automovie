@@ -78,45 +78,6 @@ const bolt = (x: number): Layout => ({
   ],
 });
 
-/**
- * A back and a seat, `gap` apart. Each turns about an axle 80 mm behind its inner edge
- * and 60 mm under its top, so its inner corner goes round a circle of 100 mm.
- */
-const pads = (gap: number, both: boolean, reverse: number = 20): Layout => ({
-  parts: [box("back", 0.3, 0.1, 0.7), box("seat", 0.3, 0.1, 0.4)],
-  connections: [
-    { parent: { part: null, offset: { y: 0.4, z: -gap / 2 } }, child: { part: "back", align: { y: "max", z: "max" } } },
-    { parent: { part: null, offset: { y: 0.4, z: gap / 2 } }, child: { part: "seat", align: { y: "max", z: "min" } } },
-  ],
-  joints: [
-    {
-      id: "back-turn", kind: "hinge", carries: ["back"], rides: null, travel: 85, ...(reverse && { reverse }),
-      at: { part: null, offset: { y: 0.34, z: -gap / 2 - 0.08 }, facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: -1 } } },
-    },
-    ...(both ? [{
-      id: "seat-turn", kind: "hinge" as const, carries: ["seat"], rides: null, travel: 60,
-      at: { part: null, offset: { y: 0.34, z: gap / 2 + 0.08 }, facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } } },
-    }] : []),
-  ],
-});
-
-/** An arm of 170 by 30 mm that turns without an end, before a block that starts at 175 mm. */
-const crank = (ratio?: number): Layout => ({
-  parts: [box("arm", 0.02, 0.17, 0.03), box("block", 0.05, 0.05, 0.05), box("mate", 0.02, 0.05, 0.02)],
-  connections: [
-    { parent: { part: null }, child: { part: "arm", align: { y: "min" } } },
-    { parent: { part: null, offset: { z: 0.2 } }, child: { part: "block" } },
-    { parent: { part: null, offset: { x: 0.1 } }, child: { part: "mate" } },
-  ],
-  joints: [
-    { id: "crank", kind: "crank", at: { part: null, facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } }, carries: ["arm"], rides: null },
-    ...(ratio === undefined ? [] : [{
-      id: "gear", kind: "crank" as const, carries: ["mate"], rides: null, follows: { type: "ratio" as const, id: "crank", ratio },
-      at: { part: null, offset: { x: 0.1 }, facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } },
-    }]),
-  ],
-});
-
 /** A round post whose top lies in a rail that is 40 mm high about a height of one metre. */
 const railed = (radius: number, top: number): Layout => ({
   parts: [
@@ -157,41 +118,6 @@ describe("checkModelRelations", () => {
     const wide: readonly Finding[] = findings(keys(0.05), [apart, on]);
     assert.equal(wide.length, 2);
     for (const { value } of wide) assert.ok(Math.abs(Number(value) - 0.015) < 1e-9, `${value}`);
-  });
-
-  it("finds the closest pass within the travel of one joint", () => {
-    // The corner reaches 100 mm before its axle when it is level with it, 20 mm past the edge.
-    const apart = (through?: true): readonly IAutoMovieModelRelation[] => [{ type: "apart", things: ["back"], from: ["seat"], ...(through && { through }) }];
-    assert.deepEqual(findings(pads(0.015, false), apart()), []);
-    refused(findings(pads(0.015, false), apart(true)), 0.005, "back-turn at 36.8", "enters");
-    assert.deepEqual(findings(pads(0.0201, false), apart(true)), []);
-  });
-
-  it("finds the closest pass over the travels of two joints together", () => {
-    // Both corners level leave 50 - 2 * 20 mm.
-    const apart = (distance: number): readonly IAutoMovieModelRelation[] => [{ type: "apart", things: ["back"], from: ["seat"], distance, through: true }];
-    assert.deepEqual(findings(pads(0.05, true), apart(0.0099)), []);
-    const [found] = findings(pads(0.05, true), apart(0.015));
-    assert.ok(Math.abs(Number(found!.value) - 0.005) < 1e-6, `${found!.value}`);
-    assert.match(found!.reason, /back-turn at 36\.\d+ and seat-turn at 36\./);
-  });
-
-  it("reads a whole turn of a joint without an end, with what follows it", () => {
-    const apart = (distance: number, from: string): readonly IAutoMovieModelRelation[] => [{ type: "apart", things: ["arm"], from: [from], distance, through: true }];
-    const pass: number = 0.175 - Math.hypot(0.17, 0.015);
-    assert.deepEqual(findings(crank(), apart(pass - 1e-6, "block")), []);
-    refused(findings(crank(), apart(0.005, "block")), 0.005 - pass, "arm", "block");
-    // The two turn in planes 80 mm apart.
-    assert.deepEqual(findings(crank(-2), apart(0.0799, "mate")), []);
-    assert.match(findings(crank(1.5), apart(0, "mate"))[0]!.reason, /gear is not back after a turn of crank/);
-  });
-
-  it("keeps the height of what turns through its whole travel", () => {
-    // The inner lower corner lies 80 mm before its axle and 40 mm under it.
-    const lowest: number = 0.34 - Math.hypot(0.08, 0.04);
-    const above = (distance: number): readonly IAutoMovieModelRelation[] => [{ type: "above", things: ["back"], distance, through: true }];
-    // It is lowest under the axle, at 63.43 of the 85 degrees.
-    refused(findings(pads(0.05, false, 0), above(0.3)), 0.3 - lowest, "back-turn at 63.4");
   });
 
   it("holds one end of a part inside another part, without the rest of it", () => {

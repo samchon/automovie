@@ -16,18 +16,15 @@ import type { IRelationMiss } from "./IRelationMiss";
 import type { IRelationName } from "./IRelationName";
 import type { IRelationPlaced } from "./IRelationPlaced";
 import type { IRelationThing } from "./IRelationThing";
-import type { IRelationWorst } from "./IRelationWorst";
 import { prepareRelationApart } from "./prepareRelationApart";
 import { relationCarrier } from "./relationCarrier";
 import { relationInside } from "./relationInside";
-import { relationJoints } from "./relationJoints";
 import { relationMetres } from "./relationMetres";
 import { relationMotion } from "./relationMotion";
 import { relationNames } from "./relationNames";
 import { relationOn } from "./relationOn";
 import { relationStates } from "./relationStates";
 import { relationThing } from "./relationThing";
-import { relationTravel } from "./relationTravel";
 
 /**
  * Refuse every declared relation that the built model breaks, once for each
@@ -57,12 +54,11 @@ export function checkModelRelations(
   function check(relation: IAutoMovieModelRelation, index: number): void {
     const least: number = (relation.type === "apart" || relation.type === "above" ? relation.distance : relation.margin) ?? 0;
     if (least < 0) throw new RangeError("A relation cannot ask for a negative distance");
-    const through: boolean = (relation.type === "apart" || relation.type === "above") && relation.through === true;
     const first: readonly IRelationName[] = relation.things.flatMap(names);
     if (relation.type === "above") {
       for (const { thing } of first) {
         const a: IRelationThing = find(thing);
-        judge(index, a, null, (posed) => above(a, posed, least), through);
+        judge(index, a, null, (posed) => above(a, posed, least));
       }
       return;
     }
@@ -75,7 +71,7 @@ export function checkModelRelations(
         seen.add(pair.join());
         const a: IRelationThing = find(thing);
         const b: IRelationThing = find(other);
-        judge(index, a, b, prepareRelationApart(a, b, least), through);
+        judge(index, a, b, prepareRelationApart(a, b, least));
       }
       return;
     }
@@ -104,21 +100,17 @@ export function checkModelRelations(
 
   function judge(
     index: number, a: IRelationThing, b: IRelationThing | null, measure: (posed: ILinePose, near: number) => IRelationMiss,
-    through: boolean = false,
   ): void {
     const near: number = weldDistance(Math.max(reach(a), b ? reach(b) : 0));
-    const joints: ReadonlyMap<string, string> = relationJoints(record, a, b);
-    const read = (full: IAutoMovieModelReader.IState): IRelationMiss => measure(pose(full), near);
-    let worst: IRelationWorst | undefined;
-    for (const at of relationStates(record, joints.values())) {
-      const miss: IRelationMiss = read(state(at));
+    let worst: { readonly miss: IRelationMiss; readonly at: IAutoMovieModelReader.IState } | undefined;
+    for (const at of relationStates(record, a, b)) {
+      const miss: IRelationMiss = measure(pose(state(at)), near);
       if (!worst || miss.missing > worst.miss.missing) worst = { miss, at };
     }
-    if (through) worst = relationTravel(record, joints, b ? [a, b] : [a], state, read, worst!, near);
     const { miss, at } = worst!;
     if (miss.missing <= near) return;
     const turned: readonly string[] = Object.entries(at).filter(([, row]) => row.some(Boolean))
-      .map(([id, row]) => `${id} at ${row.map((x) => Number(x.toFixed(4))).join(", ")}`);
+      .map(([id, row]) => `${id} at ${row.join(", ")}`);
     issues.errors.push(familyFinding("model.relation", "range", ["relations", index], miss.missing,
       `${a.name} ${miss.reason} ${b ? b.name : "what carries the model"} ${turned.length ? `with ${turned.join(" and ")}` : "at rest"}, ` +
         `so ${relationMetres(miss.missing)} is missing.`,

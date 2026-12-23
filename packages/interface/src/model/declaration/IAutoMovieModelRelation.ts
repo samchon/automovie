@@ -10,8 +10,7 @@ import type { IAutoMovieModelRelationOn } from "./IAutoMovieModelRelationOn";
  * reads it at rest and with each joint that moves the two against one another
  * at rest or at either end of its travel, in every combination. It refuses the
  * model where the relation fails, with both names, the joints' coordinates and
- * the missing distance. It proves nothing about the places between those ends,
- * except where `apart` or `above` asks for the whole travel by `through`.
+ * the missing distance. It proves nothing about the places between those ends.
  *
  * @template Id The model's joint and site ids.
  */
