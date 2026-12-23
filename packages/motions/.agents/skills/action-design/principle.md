@@ -20,7 +20,7 @@ Compare each primitive with the outcomes already expressible by the SDK. Compare
 
 ## Evidence
 
-Keep artistic choices explicit. Give each parameter a meaning, a unit and a range. Trace measured action data, such as physical ranges, to its source. Report a missing physical law. Expose a missing design choice as an authored parameter. Never supply a provisional value or try one value after another.
+Keep artistic choices explicit. Give each parameter a meaning, a unit and a range, or derive it from such parameters by a rule that holds for every body. [Recognize a hidden calculation](#recognize-a-hidden-calculation) limits what a declaration may derive. Trace measured action data, such as physical ranges, to its source. Report a missing physical law. Expose a missing design choice as an authored parameter. Never supply a provisional value. Never try one value after another in place of a method.
 
 ## What a template or primitive never holds
 
