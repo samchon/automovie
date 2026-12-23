@@ -1,6 +1,7 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
+import { sided } from "../../../internal/social-act/sided";
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
@@ -55,7 +56,25 @@ function driven(
   side: AutoMovieHumanSide,
 ): IMotionFeaturePromise[] {
   const angle: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
-  return (
+  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const middle: IMotionFeatureCase.IShare = { type: "share", from: at("takeoff", side), to: at("landed", side), share: 0.5 };
+  const flight: readonly IMotionFeaturePromise[] = [
+    // The spring takes both feet off the floor, with the hips over their lowest point.
+    { type: "height", bones: ["leftFoot", "rightFoot"], during: { type: "at", instants: [middle] }, minimum: 0 },
+    {
+      type: "travel", measure: "height", point: { type: "joint", bone: "hips" },
+      from: at("loaded", side), to: middle, minimum: 0.02,
+    },
+    // It lands on the leg that sprang, the knee still up on the other side.
+    { type: "contact", part: `${other}Foot`, kind: "plant", open: true, during: { type: "at", instants: [at("landed", side)] } },
+    { type: "height", bones: [`${side}Foot`], during: { type: "at", instants: [at("landed", side)] }, minimum: 0.1 },
+    // The arm of the other side swings ahead with the knee.
+    {
+      type: "past", point: { type: "region", region: sided("palm", other) }, of: { type: "region", region: sided("palm", side) },
+      along: { x: 0, y: 0, z: 1 }, during: { type: "at", instants: [at("takeoff", side)] }, minimum: 0.2,
+    },
+  ];
+  return [...flight, ...(
     [
       [`${side}UpperLeg`, KNEE[0]],
       [`${side}LowerLeg`, KNEE[1]],
@@ -69,7 +88,7 @@ function driven(
       maximum: degrees + angle,
       during: { type: "at", instants: [at("takeoff", side)] },
     }),
-  );
+  )];
 }
 
 /** An event of the skip. */

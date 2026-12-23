@@ -4,13 +4,16 @@ import {
   AutoMovieArchetypeRowingMachine,
 } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 
+import { sided } from "../../../internal/social-act/sided";
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 interface IEquipment {
@@ -68,7 +71,20 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
           measure: "distance",
           maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         },
-        ...held(["leftHand", "rightHand", "leftFoot", "rightFoot"], "drive1", "pedalled"),
+        // The crank goes round twice, with both pedals and the feet on them.
+        ...SIDES.flatMap((side): IMotionFeaturePromise[] => {
+          const pedal: IMotionFeaturePoint = { type: "site", prop: "machine", site: `${side}Pedal` };
+          const foot: IMotionFeaturePoint = { type: "region", region: sided("footTop", side) };
+          const ride: IMotionFeatureCase.IBetween = { type: "between", from: "drive1", to: "pedalled" };
+          return [
+            ...[pedal, foot].map((point): IMotionFeaturePromise =>
+              ({ type: "circles", point, along: ACROSS, count: 2, during: ride })),
+            { type: "apart", a: foot, b: pedal, during: ride, maximum: 0.15 },
+            // Half a turn on, the pedal is a whole stroke away: twice the crank's 165 mm.
+            { type: "travel", point: pedal, from: "drive1", to: { type: "share", from: "drive1", to: "drive2", share: 0.5 }, minimum: 0.3, maximum: 0.36 },
+            gripped(side, "machine", ride),
+          ];
+        }),
       ],
     },
     {
@@ -108,16 +124,19 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
       }),
       promises: [
         { type: "order", instants: ["finish1", "finish2", "returned"] },
-        // The hips ride the seat back through the drive.
-        {
-          type: "travel",
-          point: { type: "joint", bone: "hips" },
-          from: { type: "film", bound: "start" },
-          to: "finish1",
-          measure: "floor",
-          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
-        },
-        ...held(["leftHand", "rightHand", "leftFoot", "rightFoot"], "finish1", "returned"),
+        // Legs first, then the arms; the hands go away before the seat comes back.
+        ...rowed(HIPS, "catch1", "legsEnd1", 0.4, 0.6), ...rowed(HIPS, "legsEnd1", "finish1", 0, 0.08),
+        ...rowed(HANDLE, "catch1", "legsEnd1", 0.4, 0.6), ...rowed(HANDLE, "legsEnd1", "finish1", 0.2, 0.4),
+        ...rowed(HANDLE, "finish1", "handsAway1", 0.2, 0.4), ...rowed(HIPS, "finish1", "handsAway1", 0, 0.08),
+        ...rowed(HIPS, "handsAway1", "catch2", 0.4, 0.6),
+        ...SIDES.flatMap((side): IMotionFeaturePromise[] => [
+          gripped(side, "machine", { type: "between", from: "catch1", to: "returned" }),
+          {
+            type: "apart", a: { type: "region", region: sided("footTop", side) },
+            b: { type: "site", prop: "machine", site: `${side}Foot` },
+            during: { type: "between", from: "catch1", to: "returned" }, maximum: 0.2,
+          },
+        ]),
       ],
     },
     {
@@ -155,34 +174,50 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
       },
       promises: [
         { type: "order", instants: ["ropeUnder1", "ropeUnder2", "ropeUnder3"] },
-        // Both feet are off the floor while the cord passes under them.
+        // Both feet are off the floor while the cord passes under them, once in every turn.
         {
           type: "height",
           bones: ["leftFoot", "rightFoot"],
-          during: { type: "at", instants: ["ropeUnder1", "ropeUnder2"] },
+          during: { type: "at", instants: ["ropeUnder1", "ropeUnder2", "ropeUnder3"] },
           minimum: 0,
         },
-        ...held(["leftHand", "rightHand"], "ropeUnder1", "ropeUnder3"),
+        ...SIDES.map((side): IMotionFeaturePromise => ({
+          type: "past", point: { type: "region", region: sided("sole", side) }, of: CORD, along: UP,
+          during: { type: "at", instants: ["ropeUnder1", "ropeUnder2", "ropeUnder3"] }, minimum: 0,
+        })),
+        {
+          type: "circles", point: CORD, along: ACROSS, count: 3,
+          during: { type: "between", from: "turn1", to: { type: "film", bound: "end" } },
+        },
+        ...SIDES.map((side) => gripped(side, "rope", { type: "between", from: "turn1", to: "ropeUnder3" })),
+        { type: "end", base: "standing" },
       ],
     },
   ];
 }
 
-/** The parts stay connected from one instant to another. */
-function held(
-  parts: readonly ("leftHand" | "rightHand" | "leftFoot" | "rightFoot")[],
-  from: IMotionFeatureCase.Instant,
-  to: IMotionFeatureCase.Instant,
-): IMotionFeaturePromise[] {
-  return parts.map(
-    (part): IMotionFeaturePromise => ({
-      type: "contact",
-      part,
-      open: true,
-      during: { type: "between", from, to },
-    }),
-  );
+/** A hand's grip stays on its own grip of the equipment. */
+function gripped(side: AutoMovieHumanSide, prop: string, during: IMotionFeatureCase.Span): IMotionFeaturePromise {
+  return {
+    type: "meet", a: { type: "socket", socket: sided("grip", side) }, b: { type: "site", prop, site: `${side}Grip` }, during,
+  };
 }
+
+/** How far a point goes along the rail between two instants. */
+function rowed(
+  point: IMotionFeaturePoint, from: string, to: string, minimum: number, maximum: number,
+): readonly IMotionFeaturePromise[] {
+  return [{ type: "travel", point, from, to, measure: "floor", minimum, maximum }];
+}
+
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+const HIPS: IMotionFeaturePoint = { type: "joint", bone: "hips" };
+const HANDLE: IMotionFeaturePoint = { type: "site", prop: "machine", site: "leftGrip" };
+
+/** The middle of the cord, overhead as a turn begins. */
+const CORD: IMotionFeaturePoint = { type: "site", prop: "rope", site: "cordTop" };
+const ACROSS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /** The athlete. */
 const PERFORMER: IMotionFeatureCase.IPerformer = {

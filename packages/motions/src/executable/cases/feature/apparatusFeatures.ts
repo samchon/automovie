@@ -2,7 +2,9 @@ import {
   AutoMovieArchetypeStillRings,
 } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 
+import { sided } from "../../../internal/social-act/sided";
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -49,6 +51,7 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
         { type: "order", instants: ["supported", "held"] },
         { type: "last", from: "supported", to: "held", minimum: 2 },
         ...grips("supported", "held"),
+        ...hanging("supported", "held"),
         { type: "end", base: "hanging" },
       ],
     },
@@ -77,16 +80,11 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
           to: "held",
           minimum: 2 - AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
         },
-        ...(["leftHand", "rightHand"] as const).map(
-          (part): IMotionFeaturePromise => ({
-            type: "contact",
-            part,
-            kind: "grip",
-            with: "rings",
-            open: true,
-            during: { type: "between", from: "supported", to: "held" },
-          }),
-        ),
+        ...SIDES.map((side): IMotionFeaturePromise => ({
+          type: "meet", a: { type: "socket", socket: sided("grip", side) },
+          b: { type: "site", prop: "rings", site: `${side}Grip` }, during: { type: "between", from: "supported", to: "held" },
+        })),
+        ...hanging("supported", "held"),
         { type: "end", base: "hanging" },
       ],
     },
@@ -111,6 +109,7 @@ export function apparatusFeatures(stage: IStage = {}): readonly IMotionFeatureCa
           minimum: 2,
         },
         ...grips(deadHang("supported"), deadHang("held")),
+        ...hanging(deadHang("supported"), deadHang("held")),
         { type: "end", base: "hanging" },
       ],
     },
@@ -178,6 +177,28 @@ function rings(input: IStage["rings"]): NonNullable<IMotionFeatureCase["placemen
 function deadHang(event: string): IMotionFeatureCase.IEvent {
   return { type: "event", subject: "a", action: "deadHang", event };
 }
+
+/** The whole body hangs plumb from straight arms, both feet off the floor. */
+function hanging(from: IMotionFeatureCase.Instant, to: IMotionFeatureCase.Instant): readonly IMotionFeaturePromise[] {
+  const during: IMotionFeatureCase.Span = { type: "between", from, to };
+  return [
+    { type: "height", bones: ["leftFoot", "rightFoot"], during, minimum: 0 },
+    {
+      type: "past", as: "share", point: { type: "joint", bone: "neck" }, of: { type: "joint", bone: "hips" },
+      along: UP, during, minimum: 0.95,
+    },
+    ...SIDES.flatMap((side): IMotionFeaturePromise[] => [
+      {
+        type: "past", point: { type: "region", region: sided("palm", side) }, of: { type: "region", region: "crown" },
+        along: UP, during, minimum: 0.1,
+      },
+      { type: "bend", bone: `${side}LowerArm`, axis: "flexion", during, minimum: -5, maximum: 20 },
+    ]),
+  ];
+}
+
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /** Both hands grip the bar from one instant to another. */
 function grips(

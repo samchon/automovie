@@ -25,6 +25,7 @@ import {
   SQUATS,
   WALL_SEATED,
 } from "../../../internal/exercise/EXERCISE_MOVES";
+import { bothArms, bothKnees, hanging, turned } from "../../../internal/exercise/exerciseShapes";
 import { FLOOR_LIFTS } from "../../../internal/exercise/FLOOR_LIFTS";
 import { floorLift } from "../../../internal/exercise/floorLift";
 import type { IExerciseLoad } from "../../../internal/exercise/IExerciseLoad";
@@ -417,6 +418,13 @@ export namespace AutoMovieMotionHumanWorkout {
     /** The two toe or sole stations, with the same frame convention. */
     feet: IContacts;
 
+    /**
+     * The held shape of the author's own, or the one the body was entered with. The kind's
+     * when absent: one straight line from the crown to the heels, or the hips folded over
+     * straight legs with the arms in line with the back.
+     */
+    posture?: IAutoMovieMotionHumanPose.IBodyShape | "entered";
+
     /** Seconds to settle, greater than zero. */
     approach: number;
 
@@ -567,11 +575,62 @@ export namespace AutoMovieMotionHumanWorkout {
     };
   }
 
-  /** Keep the standing support and sway for the authored hold. */
-  export function mountainPose(
-    props: IAutoMovieMotionHumanStand.IParams & { hold: number },
-  ): IAutoMovieMotionHumanPlay {
-    return AutoMovieMotionHumanEveryday.stand(props);
+  /** Yoga's standing pose, or the plain quiet stand it is made of. */
+  export type IMountainPose =
+    | (IAutoMovieMotionHumanStand.IParams & { hold: number; enter?: never })
+    | {
+      /**
+       * Seconds from the entered stand into the pose.
+       *
+       * @exclusiveMinimum 0
+       */
+      enter: number;
+
+      /**
+       * Seconds in the pose.
+       *
+       * @exclusiveMinimum 0
+       */
+      hold: number;
+    };
+
+  /**
+   * Stand tall and still on both soles for the authored hold.
+   *
+   * With `enter`, the knees straighten, the trunk comes upright and the straight arms hang
+   * with the palms turned ahead. Without it, the body keeps its quiet stand and its sway.
+   *
+   * @param props The seconds, or the quiet stand's own parameters.
+   * @returns The stand, decided at `settled`. It ends standing.
+   * @see https://www.yogajournal.com/poses/mountain-pose/
+   */
+  export function mountainPose(props: IMountainPose): IAutoMovieMotionHumanPlay {
+    if (props.enter === undefined) return AutoMovieMotionHumanEveryday.stand(props);
+    return {
+      name: "mountainPose",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "stance", operation: "support" },
+        parts: [], policy: { decisive: "settled" },
+      },
+      binding: {
+        timing: { phases: [
+          { name: "prepare", length: props.enter, event: false },
+          { name: "settled", length: props.hold, still: true },
+        ] },
+        operands: {
+          stance: AutoMovieMotionHumanBase.support<string>({
+            contacts: [{ effector: { type: "foot", side: "left" } }, { effector: { type: "foot", side: "right" } }],
+            keys: [
+              { time: "start", posture: "entered", stop: true },
+              { time: "settled", posture: MOUNTAIN, stop: true },
+              { time: "end", posture: MOUNTAIN, stop: true },
+            ],
+            ends: "standing",
+          }),
+        },
+      },
+    };
   }
 
   export interface ILungeExercise extends IRepetition {
@@ -969,6 +1028,34 @@ export namespace AutoMovieMotionHumanWorkout {
     };
   }
 
+  /** The upright body with the palms turned ahead beside the thighs. */
+  const MOUNTAIN: IAutoMovieMotionHumanPose.IBodyShape = {
+    pitch: 0,
+    joints: { ...bothKnees(0), spine: { flexion: 0 }, chest: { flexion: 0 }, ...hanging(0), ...turned(1, 0) },
+  };
+
+  /**
+   * The shapes of the two floor holds. A right angle at the hip and arms in line with the
+   * trunk make the dog, a straight body the plank; the pitches are authored starts that the
+   * places of the palms and feet correct.
+   */
+  const FLOOR_HOLDS: Readonly<Record<IFloorHold["kind"], IAutoMovieMotionHumanPose.IBodyShape>> = {
+    plank: {
+      pitch: 75,
+      joints: {
+        ...bothKnees(0), leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 },
+        spine: { flexion: 0 }, chest: { flexion: 0 }, ...bothArms({ flexion: 75, abduction: 0 }, 0),
+      },
+    },
+    downwardDog: {
+      pitch: 130,
+      joints: {
+        ...bothKnees(0), leftUpperLeg: { flexion: 90 }, rightUpperLeg: { flexion: 90 },
+        spine: { flexion: 0 }, chest: { flexion: 0 }, ...bothArms({ flexion: 172, abduction: 0 }, 0),
+      },
+    },
+  };
+
   /** Arm circles between two shapes of the author's own. */
   const RAISED_ARMS: IExerciseMove = { lowers: "out", rest: "entered", effort: { joints: {} } };
 
@@ -991,10 +1078,11 @@ export namespace AutoMovieMotionHumanWorkout {
   }
 
   /**
-   * Retain a staged straight-arm plank or downward dog.
+   * Take a straight-arm plank or a downward dog on staged places and hold it.
    *
-   * Stage the entry near the pose with both palms and feet close to their
-   * stations. The four contacts bear throughout. A plank uses the toe tips
+   * Stage the entry with both palms and feet close to their stations. The
+   * four contacts bear throughout, and the slope of the body follows from
+   * how far apart they are. A plank uses the toe tips
    * and downward dog uses the soles. It ends on a leaning base at `held` with
    * no cuts. The approach and hold are fixed scene seconds.
    *
@@ -1027,7 +1115,10 @@ export namespace AutoMovieMotionHumanWorkout {
                 },
               ],
             ),
-            keys: [{ time: "supported", posture: "entered", stop: true }],
+            keys: [
+              { time: "start", posture: "entered", stop: true },
+              { time: "supported", posture: props.posture ?? FLOOR_HOLDS[props.kind], stop: true },
+            ],
             ends: "leaning",
           }),
         },

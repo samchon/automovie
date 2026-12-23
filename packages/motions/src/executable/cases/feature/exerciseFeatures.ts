@@ -100,19 +100,35 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
             to: { type: "film", bound: "end" },
             minimum: (params.count * 60) / params.bpm,
           },
+          ...danced(params.kind),
           { type: "end", base: "standing" },
         ],
       }),
     ),
     {
-      name: "exercise-mountain-pose",
+      ...play("exercise-mountain-pose", AutoMovieMotionHumanWorkout.mountainPose({ enter: 1.5, hold: 10 }), [
+        lasts("settled", { type: "film", bound: "end" }, 10),
+        ...planted("settled", "end"),
+        still("crown", "settled", "end", 0.03),
+        ...SIDES.flatMap((side) => [
+          bent(`${side}LowerLeg`, "flexion", ["settled"], -5, 5),
+          // The palms look ahead beside the thighs.
+          ahead(sided("palm", side), sided("handBack", side), AHEAD, ["settled"], 0.01),
+          above(sided("hip", side), sided("palm", side), ["settled"], 0.05),
+        ]),
+        { type: "past", as: "share", point: spot("crown"), of: { type: "joint", bone: "hips" }, along: UP, during: at("settled"), minimum: 0.98 },
+        { type: "end", base: "standing" },
+      ]),
+    },
+    {
+      name: "exercise-mountain-pose-quiet",
       location: here(),
       performers: [PERFORMER],
       get composition() {
         if (stage.mountainHold === undefined)
-          throw new MissingMotionFeatureInput("Mountain pose requires an authored hold in seconds.");
+          throw new MissingMotionFeatureInput("A quiet stand requires an authored hold in seconds.");
         return AutoMovieMotionHumanChain.subject("a").play({
-          id: "mountainPose",
+          id: "exercise",
           location: here(),
           ...AutoMovieMotionHumanWorkout.mountainPose({ hold: stage.mountainHold }),
         });
@@ -124,10 +140,61 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
           to: { type: "film", bound: "end" },
           minimum: 10,
         },
+        ...planted("settled", "end"),
         { type: "end", base: "standing" },
       ],
     },
   ];
+}
+
+/** What each figure does on its beats. */
+function danced(kind: AutoMovieMotionHumanWorkout.IDance["kind"]): readonly IMotionFeaturePromise[] {
+  const beats = (count: number): readonly string[] => Array.from({ length: count }, (_, i) => `beat${i + 1}`);
+  const pelvis: IMotionFeaturePoint = { type: "joint", bone: "hips" };
+  const soles: readonly IMotionFeaturePoint[] = [
+    { type: "socket", socket: "soleLeft" }, { type: "socket", socket: "soleRight" },
+  ];
+  const film: IMotionFeatureCase.IBetween = {
+    type: "between", from: { type: "film", bound: "start" }, to: { type: "film", bound: "end" },
+  };
+  switch (kind) {
+    // One foot comes down on each beat and none between them, and the way out is a step.
+    case "stepTouch":
+      return [
+        { type: "lands", points: soles, instants: beats(4), during: film },
+        { type: "travel", point: soles[1]!, from: film.from, to: "beat1", along: RIGHT, minimum: 0.2 },
+        { type: "travel", point: pelvis, from: film.from, to: film.to, maximum: 0.05 },
+      ];
+    case "boxStep":
+      return [
+        { type: "lands", points: soles, instants: beats(6), during: film },
+        { type: "travel", point: soles[0]!, from: film.from, to: "beat1", along: AHEAD, minimum: 0.2 },
+        { type: "travel", point: soles[1]!, from: "beat1", to: "beat2", along: LEFT, minimum: 0.1 },
+        { type: "travel", point: pelvis, from: film.from, to: film.to, maximum: 0.05 },
+      ];
+    case "bounce":
+      return [
+        { type: "extreme", point: pelvis, along: UP, which: "lowest", instants: beats(3) },
+        { type: "travel", point: pelvis, measure: "height", from: film.from, to: "beat1", minimum: -0.07, maximum: -0.03 },
+      ];
+    case "sway":
+      return [
+        { type: "extreme", point: pelvis, along: LEFT, which: "either", instants: beats(4) },
+        { type: "travel", point: pelvis, from: "beat1", to: "beat2", along: LEFT, minimum: 0.03 },
+        { type: "travel", point: pelvis, from: "beat2", to: "beat3", along: LEFT, maximum: -0.03 },
+      ];
+    // The shoulders face ahead, then back, then ahead again over a foot that keeps its place.
+    case "spin":
+    case "underarmTurn":
+      return [
+        ...(["beat1", "beat3"] as const).map((beat) => ahead("shoulderRight", "shoulderLeft", RIGHT, [beat], 0.15)),
+        ahead("shoulderRight", "shoulderLeft", LEFT, ["beat2"], 0.15),
+        { type: "travel", point: { type: "joint", bone: "leftToes" }, from: "beat1", to: "beat3", maximum: 0.05 },
+        { type: "height", bones: ["rightFoot"], during: at("beat1", "beat2", "beat3"), minimum: 0.05 },
+        foot("right", true, ["beat4"]),
+        ...(kind === "underarmTurn" ? [above("palmRight", "crown", ["beat1", "beat2", "beat3"], 0.05)] : []),
+      ];
+  }
 }
 
 /** The exercises that step, jump or lower the body between its feet. */
@@ -855,7 +922,7 @@ function above(
   return ahead(point, of, UP, instants, minimum);
 }
 
-function still(region: AutoMovieHumanoidRegion, from: string, to: string, maximum: number = 0.03): IMotionFeaturePromise {
+function still(region: AutoMovieHumanoidRegion, from: string, to: IMotionFeatureCase.Instant, maximum: number = 0.03): IMotionFeaturePromise {
   return { type: "travel", point: spot(region), from, to, maximum };
 }
 

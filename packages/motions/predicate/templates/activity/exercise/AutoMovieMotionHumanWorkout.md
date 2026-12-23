@@ -4,13 +4,21 @@
 
 A support with stances and flights hops, two grips keep the handles, a drive turns the rope once for each hop, and `keepClear` asks the rope to pass under both soles from the first take-off to the last landing.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The stance is the rest of the author's period after the flight, declared as a split in two equal parts. The rope stands at half a turn in the middle of the flight by a declared key.
+The stance is the rest of the author's period after the flight, declared as a split in two equal parts. The rope stands at half a turn in the middle of the flight by a declared key. The crouch between the hops is the author's own shape.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Here `machine-jump-rope` checks three passes of the rope in order, both feet off the floor at the first two and both hands on the handles between the first and the last.
+Here `machine-jump-rope` checks three passes in order. At each, both feet are off the floor and both soles lie over the middle of the cord, which goes round three times while both hands keep their handles. It ends standing.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/exercise/AutoMovieMotionHumanWorkout.ts#AutoMovieMotionHumanWorkout.cycling
 
@@ -18,13 +26,21 @@ Here `machine-jump-rope` checks three passes of the rope in order, both feet off
 
 The shared machine ride seats the body with `Base.ride`, puts both feet on the pedals and both hands on the grips, and drives the crank through whole turns.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 Sites, crank, count and period are the author's. One turn is 360 degrees by definition, and the legs follow the pedals in the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Here `machine-cycling` checks the order and the second of a turn, a point of the machine that comes back to its place within the site tolerance, and hands and feet in contact from the first turn to `pedalled`.
+Here `machine-cycling` checks that both pedals and both feet go round twice, that a pedal is a whole stroke away after half a turn, that a turn lasts its second, that the feet stay at the pedals and the hands on the grips, and that the hips keep their place on the saddle.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/exercise/AutoMovieMotionHumanWorkout.ts#AutoMovieMotionHumanWorkout.rowing
 
@@ -32,13 +48,21 @@ Here `machine-cycling` checks the order and the second of a turn, a point of the
 
 The same machine ride drives two slides, the seat and the handle, through the catch, the legs, the finish and the way back.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The handle travels as far as the seat during the legs and on to its own stroke during the pull. Both strokes are the author's, and the function only places them on the instants.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Here `machine-rowing` checks two finishes before `returned`, a stroke with travel in it, and both hands and feet in contact from the first finish to the end. The order of seat and handle is not asked.
+Here `machine-rowing` checks the order of a stroke by the metres each part goes: the hips and the handle together through the legs, the handle alone through the pull and back, and the hips alone on the way to the next catch. The hands keep their grips and the feet their plates.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/exercise/AutoMovieMotionHumanWorkout.ts#AutoMovieMotionHumanWorkout.aSkip
 
@@ -46,13 +70,21 @@ Here `machine-rowing` checks two finishes before `returned`, a stroke with trave
 
 One support alternates the bearing foot. Each side drives a knee, loads, takes off, flies and lands on the same foot, with opposite arms in the same keys.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Knee, arms and dip are the author's angles, given to the side that drives and mirrored by name. The seconds of the five parts are authored.
+Knee, arms and dip are the author's angles, given to the side that drives and mirrored by name. The seconds of the five parts are authored. Broken: the dip and the flight must fit one another, and the author works out by hand which dip springs high enough for the seconds of the flight. Repair: a flight whose dip follows from its seconds, which the compiler lacks.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Here `conditioning-a-skip-left` and `-right` check the order of all ten instants of a pair, the driven thigh and knee at their authored flexions at each take-off, and a standing end.
+Here `conditioning-a-skip-left` and `-right` check the order of all ten instants of a pair, the driven thigh and knee at their authored flexions at each take-off, hips that rise and both feet off the floor in the flight, a landing on the foot that sprang with the other still up, the opposite arm ahead, and a standing end.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/exercise/AutoMovieMotionHumanWorkout.ts#AutoMovieMotionHumanWorkout.dance
 
@@ -60,27 +92,43 @@ Here `conditioning-a-skip-left` and `-right` check the order of all ten instants
 
 Steps are `Base.footwork` with footfalls, a bounce is its sinking hips and a sway its shifting weight. The turns are a `Base.support` that pivots on the ball of one foot through keyed postures. All of them run on phases of beats.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 Each arrival is declared on a beat of the author's tempo or of a cue track, with an authored share of lead. The places of the feet, the dip and the postures are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The six `exercise-dance-*` cases ask a film at least as long as its beats and a standing end. They take their scores from a stage that the default list leaves out, and then they refuse for a missing input.
+The six `exercise-dance-*` cases ask a film at least as long as its beats, a standing end and the figure itself. A foot comes down on every beat of the steps and at no other second, and the hips are back where they began. The hips turn back on the beats of the bounce and the sway. The turns show the shoulders ahead, back and ahead over a foot that keeps its place, with the other foot up and, under the arm, the hand over the head.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/exercise/AutoMovieMotionHumanWorkout.ts#AutoMovieMotionHumanWorkout.mountainPose
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the standing pose of yoga for the everyday stand and passes its parameters on, so support and quiet sway come from there.
+With seconds to enter, one support on both soles takes the pose and holds it: straight knees, an upright trunk and straight arms with the palms turned ahead. Without them it is the everyday stand, whose support and quiet sway come from there.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The body is one call with the author's own parameters, among them the hold.
+The pose is upright by its zero pitch, the arms hang by zero flexion and the palms turn by a share of the forearm's own range. The seconds are the author's.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Here `exercise-mountain-pose` asks a film of ten seconds or more and a standing end. It needs a hold from its stage and refuses without one, as the default list gives none.
+Here `exercise-mountain-pose` asks for ten seconds in the pose with both soles planted, the crown still and plumb over the hips, straight knees and the palms ahead of the backs of the hands beside the thighs. `exercise-mountain-pose-quiet` plays the plain stand for its authored hold.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/exercise/AutoMovieMotionHumanWorkout.ts#AutoMovieMotionHumanWorkout.exercise
 
@@ -130,15 +178,23 @@ Unproven: the cases are written, not run. Repair: run them when the engine is fi
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One support bears on both palms and on the toe tips or the soles at staged stations from the entry to `held`.
+One support bears on both palms and on the toe tips or the soles at staged stations from the entry to `held`, in the shape of the kind.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The posture is the entered one and the four stations are the author's frames. The kind picks the part of the foot.
+The four stations are the author's frames. The shapes say what the holds are made of: a straight body, or square hips with the arms in line with the back. Their pitches are authored starts, and the compiler turns the body to the stations. A shape of the author's own, or the entered one, replaces them.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Here `floor-hold-plank` and `floor-hold-downwardDog` check the two seconds of the hold, all four contacts throughout it and a leaning end.
+Here `floor-hold-plank` and `floor-hold-downwardDog` check the two seconds of the hold, both palms on the floor at their stations, and straight elbows and knees throughout. A plank keeps its heels up and one line from the neck to the feet; a dog puts its heels down and its hips at the top. Both end leaning.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/exercise/AutoMovieMotionHumanWorkout.ts#AutoMovieMotionHumanWorkout.deadHang
 
@@ -146,13 +202,21 @@ Here `floor-hold-plank` and `floor-hold-downwardDog` check the two seconds of th
 
 It is the apparatus hold with its apparatus set to the bar.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The call adds one name to the author's parameters and changes none of them.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Here `apparatus-dead-hang` checks the order, the two seconds of the hold, both hands on the bar and a hanging end.
+Here `apparatus-dead-hang` checks the order and the two seconds of the hold, both hands on the bar over the head on straight arms, an upright trunk below them, both feet off the floor and a hanging end.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/exercise/AutoMovieMotionHumanWorkout.ts#AutoMovieMotionHumanWorkout.hangRings
 
@@ -160,10 +224,18 @@ Here `apparatus-dead-hang` checks the order, the two seconds of the hold, both h
 
 It is the apparatus hold with its apparatus set to the rings.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 Like the bar's hang it only adds a name. Each ring's grip is a site the author stages.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Here `apparatus-ring-hang` checks the order, the length of the hold, each hand on its ring and a hanging end.
+Here `apparatus-ring-hang` checks the order, the length of the hold, each hand's grip on its own ring over the head on straight arms, an upright trunk below them, both feet off the floor and a hanging end.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
