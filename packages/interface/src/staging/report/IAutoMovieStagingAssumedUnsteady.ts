@@ -19,7 +19,8 @@ export interface IAutoMovieStagingAssumedUnsteady {
 
   /**
    * How firm the pose is: 1 where nothing had to be corrected, and 0 where this answer
-   * ceases to exist. Below one half it is reported.
+   * ceases to exist. Below 0 the pose is not even the easiest one near itself. Below one
+   * half it is reported.
    */
   readonly firm: number;
 }
