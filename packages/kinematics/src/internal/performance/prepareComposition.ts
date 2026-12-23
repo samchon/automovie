@@ -419,7 +419,7 @@ export function prepareComposition(
   const shift = parts.find((item) => item.type === "scoot");
   const scoot = shift && timedParts.has(shift) ? prepareScootClock(shift, measure) : undefined;
   const swim = parts.find((item) => item.type === "swim");
-  const water = swim && prepareSwimClock(swim, measure("stature"), sequence.phases.length);
+  const water = swim && prepareSwimClock(swim, sequence.phases.length);
   if (water && !water.success) return water;
   const answer = parts.find((item) => item.type === "answerForce");
   const transition = parts.find((item) => item.type === "stanceSupport");
