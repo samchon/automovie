@@ -128,7 +128,9 @@ describe("scene mount lifecycle", () => {
       await host.run(32);
       playhead.play();
       await host.run(532);
-      assert.equal(subject.instance!.seeks.at(-1), 0.75);
+      // The clock stands halfway between two of the subject's 30 frames a second and shows the earlier one.
+      assert.equal(playhead.cursor, 0.75);
+      assert.equal(subject.instance!.seeks.at(-1), 22 / 30);
       await host.run(10_000);
       assert.deepEqual([playhead.getSnapshot().seconds, playhead.getSnapshot().playing], [2, false]);
     } finally {
@@ -1395,7 +1397,9 @@ describe("scene mount film collision", () => {
       if (cube !== undefined) {
         assert.equal(cube.edges, 12, `frame ${frame} paints twelve red edges`);
         assert.ok(vclose(cube.centre, point!, 1e-6), `frame ${frame} centres the cube on the reported point`);
-        assert.ok(vclose(cube.size, { x: 0.05, y: 0.05, z: 0.05 }, 1e-6));
+        // The ends lie on the centre, and the shader opens them along the corners to a size in pixels.
+        assert.ok(vclose(cube.size, { x: 0, y: 0, z: 0 }, 1e-6), `frame ${frame} keeps the size out of the scene's metres`);
+        assert.ok(vclose(cube.corners.min, { x: -1, y: -1, z: -1 }) && vclose(cube.corners.max, { x: 1, y: 1, z: 1 }), `frame ${frame} opens a whole cube`);
       }
     }
   });
@@ -1582,9 +1586,10 @@ test("plays the retained motion and paints its located error on the same Inspect
     await clock.run(48);
     assert.deepEqual(pictures.map(({ displacement, fills }) => [displacement, fills.length]), [[0, 0], [0.25, 1], [0.5, 0]]);
     assert.deepEqual(findings.map(({ category, witness }) => [category, witness.point]), [["error", error.location?.point]]);
+    // The fill is a box of half side 1, which the shader scales to its size in pixels.
     const box: THREE.Box3 = pictures[1]!.fills[0]!;
-    assert.ok(vclose(box.getCenter(new THREE.Vector3()), { x: 2, y: 1, z: 0 }, 1e-6));
-    assert.ok(vclose(box.getSize(new THREE.Vector3()), { x: 0.05, y: 0.05, z: 0.05 }, 1e-6));
+    assert.ok(vclose(box.getCenter(new THREE.Vector3()), { x: 2, y: 1, z: 0 }, 1e-6), "the fill stands on the reported point");
+    assert.ok(vclose(box.getSize(new THREE.Vector3()), { x: 2, y: 2, z: 2 }, 1e-6), "the fill keeps its unit box");
     assert.deepEqual([sourceReads, preparationReads, report.errors, scene.children], [1, 1, [], [actor]]);
   } finally {
     mounted.dispose();
@@ -1612,6 +1617,8 @@ interface IRedCube {
   edges: number;
   centre: THREE.Vector3;
   size: THREE.Vector3;
+  /** Directions the shader opens the edges' ends in. */
+  corners: THREE.Box3;
 }
 
 /** Drain the arrival and seek continuations a test controls, without running timers. */
@@ -1645,11 +1652,18 @@ function redCubes(root: THREE.Object3D): IRedCube[] {
     for (const attribute of [start, end])
       for (let i: number = 0; i < attribute.count; ++i)
         bounds.expandByPoint(point.fromBufferAttribute(attribute, i).applyMatrix4(object.matrixWorld));
+    const corners: THREE.Box3 = new THREE.Box3();
+    for (const name of ["instanceCornerStart", "instanceCornerEnd"]) {
+      const attribute = geometry.getAttribute(name);
+      for (let i: number = 0; i < attribute.count; ++i)
+        corners.expandByPoint(point.fromBufferAttribute(attribute, i));
+    }
     cubes.push({
       geometry,
       edges: start.count,
       centre: bounds.getCenter(new THREE.Vector3()),
       size: bounds.getSize(new THREE.Vector3()),
+      corners,
     });
   });
   return cubes;
