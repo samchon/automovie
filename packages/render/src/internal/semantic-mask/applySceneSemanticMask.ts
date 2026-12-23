@@ -6,7 +6,7 @@ import type { IAutoMovieRenderSemanticMaskHandle } from "../../scene/viewer/IAut
 import { INSTANCE_SET_PREFIX } from "../formation-instancing/INSTANCE_SET_PREFIX";
 import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
 import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetirement";
-import { isNonMeshRenderable } from "../render-modes/isNonMeshRenderable";
+import { hideSceneHelpers } from "../render-modes/hideSceneHelpers";
 import { prepareGuideSlots } from "../render-modes/prepareGuideSlots";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
@@ -45,11 +45,11 @@ export function applySceneSemanticMask(
     if (entry.slot !== null)
       bySlot.set(`${entry.slot.instanceSet}#${entry.slot.index}`, entry);
 
-  // Fog, image lighting/background and visible nonmesh helpers can overwrite a palette identity. Suspend their borrowed fields during installation and restore their actual original state for both direct and outer-pass callers.
+  // Fog, image lighting/background and visible helpers can overwrite a palette identity. Suspend their borrowed fields during installation and restore their actual original state for both direct and outer-pass callers.
   const fog: THREE.Scene["fog"] = scene.fog;
   const environment: THREE.Scene["environment"] = scene.environment;
   const background: THREE.Scene["background"] = scene.background;
-  const hidden: THREE.Object3D[] = [];
+  const restoreHelpers: () => void = hideSceneHelpers(scene);
   const swaps: IMaterialSwap[] = [];
   const colors: IInstanceColorSnapshot[] = [];
   const created: THREE.Material[] = [];
@@ -81,9 +81,7 @@ export function applySceneSemanticMask(
       ...created.map((material: THREE.Material): (() => void) => (): void => {
         material.dispose();
       }),
-      ...hidden.map((object: THREE.Object3D): (() => void) => (): void => {
-        object.visible = true;
-      }),
+      restoreHelpers,
       (): void => {
         scene.background = background;
       },
@@ -105,13 +103,6 @@ export function applySceneSemanticMask(
   try {
     scene.fog = null;
     scene.environment = null;
-    scene.traverse((object: THREE.Object3D): void => {
-      if (!object.visible) return;
-      if (isNonMeshRenderable(object)) {
-        hidden.push(object);
-        object.visible = false;
-      }
-    });
     scene.background = new THREE.Color(0x000000);
     scene.traverse((object: THREE.Object3D): void => {
       if (!isMesh(object)) return;

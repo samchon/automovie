@@ -3,12 +3,11 @@ import * as THREE from "three";
 
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
 import { readPartSkin } from "../skeletal-pose/readPartSkin";
-import { isMesh } from "../three-kinds/isMesh";
+import { isDrawn } from "../three-kinds/isDrawn";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { HUMANOID_JOINT_SOURCES } from "./HUMANOID_JOINT_SOURCES";
 import type { HumanoidJointSource } from "./HumanoidJointSource";
 import type { IPoseFigure } from "./IPoseFigure";
-import { isNonMeshRenderable } from "./isNonMeshRenderable";
 import { readPoseHandedness } from "./readPoseHandedness";
 
 /** The humanoid bones `derivePoseCoco18Pose` reads, in lookup order. */
@@ -87,8 +86,7 @@ export function collectPoseCoco18Skeletons(
   return collected;
 
   function visit(object: THREE.Object3D): void {
-    if (!object.visible && !isMesh(object) && !isNonMeshRenderable(object))
-      return;
+    if (!object.visible && !isDrawn(object)) return;
     const source: HumanoidJointSource | undefined =
       HUMANOID_JOINT_SOURCES.get(object);
     if (source !== undefined)

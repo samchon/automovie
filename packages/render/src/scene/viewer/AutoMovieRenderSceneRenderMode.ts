@@ -4,6 +4,7 @@ import type * as THREE from "three";
 import type { IGuardRenderModeRetirementAttempt } from "../../internal/render-modes/IGuardRenderModeRetirementAttempt";
 import { applyRenderMode } from "../../internal/render-modes/applyRenderMode";
 import { guardRenderModeRetirement } from "../../internal/render-modes/guardRenderModeRetirement";
+import { markSceneHelper } from "../../internal/render-modes/markSceneHelper";
 import { restoreRenderModeState } from "../../internal/render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../../internal/render-modes/restoreSceneRenderModeOnce";
 import type { AutoMovieRenderSceneResource } from "../assembly/AutoMovieRenderSceneResource";
@@ -36,6 +37,19 @@ export namespace AutoMovieRenderSceneRenderMode {
   ): IAutoMovieRenderModeHandle {
     return applyRenderMode(scene, mode, options);
   }
+
+  /**
+   * Mark an object and everything beneath it as helpers, such as a floor grid:
+   * drawn in the beauty picture and left out of every guide pass.
+   *
+   * A guide pass draws every other mesh and instance, and refuses an unmarked
+   * point cloud, line or sprite, which it cannot draw. Mark an object after its
+   * children are attached.
+   */
+  export function markHelper(object: THREE.Object3D): void {
+    markSceneHelper(object);
+  }
+
   /** Attempt every restoration and throw any collected failures. */
   export function restoreState(
     operations: readonly (() => void)[],

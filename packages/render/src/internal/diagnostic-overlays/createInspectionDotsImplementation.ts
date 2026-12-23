@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { markSceneHelper } from "../render-modes/markSceneHelper";
 import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
 import { INSPECTION_DEPTH_LEAD } from "./INSPECTION_DEPTH_LEAD";
 
@@ -62,6 +63,7 @@ export function createInspectionDotsImplementation(
     });
 
   const dots: THREE.Points = new THREE.Points(geometry, material);
+  markSceneHelper(dots);
   dots.matrixAutoUpdate = false;
   dots.frustumCulled = false;
   if (options.xray) dots.renderOrder = Number.MAX_SAFE_INTEGER;

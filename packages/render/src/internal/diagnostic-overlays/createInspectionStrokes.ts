@@ -4,6 +4,7 @@ import { LineSegmentsGeometry } from "#three-addon/lines/LineSegmentsGeometry";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { markSceneHelper } from "../render-modes/markSceneHelper";
 import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
 import { INSPECTION_DEPTH_LEAD } from "./INSPECTION_DEPTH_LEAD";
 import { VIEW_SPACE_ENDS } from "./VIEW_SPACE_ENDS";
@@ -72,6 +73,7 @@ export function createInspectionStrokes(
     });
 
   const strokes: LineSegments2 = new LineSegments2(geometry, material);
+  markSceneHelper(strokes);
   strokes.matrixAutoUpdate = false;
   strokes.frustumCulled = false;
   if (options.xray) strokes.renderOrder = Number.MAX_SAFE_INTEGER;

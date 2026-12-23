@@ -11,6 +11,7 @@ import type {
 import * as THREE from "three";
 
 import { POLYGON_CONTACT_PARTS } from "../inspection-identity/POLYGON_CONTACT_PARTS";
+import { markSceneHelper } from "../render-modes/markSceneHelper";
 import { HUMAN_POLYGON_PARALLEL } from "./HUMAN_POLYGON_PARALLEL";
 import { HUMAN_POLYGON_SIDES } from "./HUMAN_POLYGON_SIDES";
 import type { IHumanPolygonModule } from "./IHumanPolygonModule";
@@ -327,6 +328,7 @@ export function buildHumanPolygonModule(
   // Only the diagnostic parent moves. Its child stays in the bind frame.
   outline.matrixAutoUpdate = false;
   diagnostic.add(outline);
+  markSceneHelper(diagnostic);
   const part: THREE.Mesh = new THREE.Mesh(geometry, material);
   group.add(part);
   POLYGON_CONTACT_PARTS.set(group, part);

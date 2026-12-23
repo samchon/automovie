@@ -367,6 +367,7 @@ export namespace ScenePlayer {
         ),
       }),
     );
+    AutoMovieRenderSceneRenderMode.markHelper(grid);
     scene.add(grid);
     disposers.push((): void => {
       grid.geometry.dispose();

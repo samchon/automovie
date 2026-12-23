@@ -19,7 +19,7 @@ import { applyMaskMode } from "./applyMaskMode";
 import { applyPoseMode } from "./applyPoseMode";
 import { applySemanticMaskMode } from "./applySemanticMaskMode";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
-import { hideNonMeshRenderables } from "./hideNonMeshRenderables";
+import { hideSceneHelpers } from "./hideSceneHelpers";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
@@ -61,6 +61,10 @@ import { suspendFog } from "./suspendFog";
  * - `albedo`: every mesh drawn unlit in its material's base colour on black, one
  *   `createAlbedoMaterial` per original material: the material channel
  *   for a neural renderer that is given lighting separately.
+ *
+ * Every pass draws the meshes and instances that beauty draws, except helpers
+ * marked with `AutoMovieRenderSceneRenderMode.markHelper`. An unmarked point
+ * cloud, line or sprite throws, because no pass material can draw it.
  *
  * Surface graphics from `prepareSurfaceGraphics` draw in `beauty`,
  * `mask` and `graphics` only; every other pass hides them for its duration.
@@ -144,12 +148,11 @@ export function applyRenderMode(
           throw new Error(`unknown render mode "${String(mode)}"`);
       }
     })();
-  // A structural pass renders only the subject mesh geometry: hide every
-  // non-mesh renderable first (#1226), suspend the scene's atmosphere and
-  // image lighting, then build the pass (whose own overlay, if any, is added
-  // afterward and stays visible). Restore reverses these three suspensions and
-  // the pass builder's own resources and background transition.
-  const restoreRenderables: () => void = hideNonMeshRenderables(scene);
+  // Hide the helpers first, suspend the scene's atmosphere and image lighting,
+  // then build the pass (whose own overlay, if any, is added afterward and
+  // stays visible). Restore reverses these three suspensions and the pass
+  // builder's own resources and background transition.
+  const restoreHelpers: () => void = hideSceneHelpers(scene);
   // The graphics plate keeps the beauty pass's fog and image lighting and
   // removes the backdrop itself, so it suspends neither.
   const restoreFog: () => void =
@@ -169,7 +172,7 @@ export function applyRenderMode(
     handle = build();
   } catch (error) {
     restoreRenderModeState(
-      [restoreGraphics, restoreEnvironment, restoreFog, restoreRenderables],
+      [restoreGraphics, restoreEnvironment, restoreFog, restoreHelpers],
       { error },
     );
   }
@@ -185,7 +188,7 @@ export function applyRenderMode(
             restoreGraphics,
             restoreEnvironment,
             restoreFog,
-            restoreRenderables,
+            restoreHelpers,
           ]);
         },
       });

@@ -1,12 +1,20 @@
+import type {
+  IAutoMovieFluidSpraySample,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
-import type { IAutoMovieFluidSpraySample, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
+import { describe, test } from "vitest";
 
+import type { IAutoMovieRenderFluidSprayObject } from "../../scene/geometry/IAutoMovieRenderFluidSprayObject";
 import { buildFluidSpray } from "./buildFluidSpray";
 
 describe("buildFluidSpray", (): void => {
-  function sample(step: number, positions: readonly IAutoMovieVector3[]): IAutoMovieFluidSpraySample {
+  function sample(
+    step: number,
+    size: number,
+    positions: readonly IAutoMovieVector3[],
+  ): IAutoMovieFluidSpraySample {
     return {
       step,
       time: step / 8,
@@ -15,107 +23,76 @@ describe("buildFluidSpray", (): void => {
         index,
         position,
         ageRatio: 0.5,
-        size: 0.02,
+        size,
       })),
     };
   }
 
-  // Separate extrema per axis, with coordinates Float32 rounds.
-  const spread: IAutoMovieFluidSpraySample = sample(2, [
-    { x: -4.2000002, y: -3.10000005, z: 0.1 },
-    { x: 6.3, y: -3.1, z: 0.2 },
-    { x: 0, y: 8.2, z: 1.1 },
-    { x: 0, y: 1.2, z: -7.3 },
-  ]);
-  const shifted: IAutoMovieFluidSpraySample = sample(
-    3,
-    spread.particles.map(({ position }) => ({ x: position.x + 7.7, y: position.y - 9.3, z: position.z + 0.6 })),
-  );
+  /** The box the drawn drops fill in the scene. */
+  function drawn(spray: IAutoMovieRenderFluidSprayObject): THREE.Box3 {
+    return new THREE.Box3().setFromObject(spray.object);
+  }
 
-  /** Three's own culling sphere for a sample's Float32 positions. */
-  function native(drawn: IAutoMovieFluidSpraySample, configure?: (geometry: THREE.BufferGeometry) => void): THREE.Sphere {
-    const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-    geometry.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(drawn.particles.flatMap(({ position }) => [position.x, position.y, position.z]), 3),
+  function assertBox(
+    actual: THREE.Box3,
+    min: readonly number[],
+    max: readonly number[],
+  ): void {
+    [...actual.min.toArray(), ...actual.max.toArray()].forEach(
+      (value: number, index: number): void =>
+        assert.ok(Math.abs(value - [...min, ...max][index]!) < 1e-5),
     );
-    configure?.(geometry);
-    geometry.computeBoundingSphere();
-    const { boundingSphere } = geometry;
-    assert.ok(boundingSphere !== null);
-    return boundingSphere;
   }
 
-  function assertSphere(actual: THREE.Sphere | null, expected: THREE.Sphere, name: string): void {
-    assert.ok(actual !== null, name);
-    assert.deepEqual([...actual.center.toArray(), actual.radius], [...expected.center.toArray(), expected.radius], name);
-  }
+  test("draws each drop at its place with its declared diameter", (): void => {
+    const spray: IAutoMovieRenderFluidSprayObject = buildFluidSpray({
+      sample: sample(2, 0.02, [{ x: 1, y: 2, z: 3 }]),
+    });
+    assertBox(drawn(spray), [0.99, 1.99, 2.99], [1.01, 2.01, 3.01]);
 
-  test("keeps three.js's exact culling sphere in one object across packed uploads", (): void => {
-    const spray = buildFluidSpray({ sample: spread });
-    const sphere: THREE.Sphere | null = spray.object.geometry.boundingSphere;
-    assertSphere(sphere, native(spread), "first");
-    // Moved, emptied, emptied again and sought back to an earlier step.
-    for (const next of [shifted, sample(4, []), sample(5, []), spread]) {
-      spray.update(next);
-      assert.equal(spray.object.geometry.boundingSphere, sphere, `step ${next.step}`);
-      assertSphere(sphere, native(next), `step ${next.step}`);
-      assert.equal(spray.count(), next.particles.length);
-      assert.equal(spray.object.visible, next.particles.length > 0);
-      assert.equal(spray.object.userData.step, next.step);
-    }
-    spray.dispose();
-  });
+    // More drops than the storage held, then fewer, then none.
+    spray.update(
+      sample(3, 0.1, [
+        { x: -4, y: 0, z: 0 },
+        { x: 6, y: 1, z: 0 },
+        { x: 0, y: 8, z: -7 },
+      ]),
+    );
+    assert.equal(spray.count(), 3);
+    assertBox(drawn(spray), [-4.05, -0.05, -7.05], [6.05, 8.05, 0.05]);
+    const sphere: THREE.Sphere = spray.object.boundingSphere!;
+    assert.ok(sphere.containsPoint(new THREE.Vector3(6, 1, 0)));
 
-  test("keeps the sign of a zero centre as three.js does", (): void => {
-    const spray = buildFluidSpray({ sample: sample(0, [{ x: -0, y: 0, z: -0 }]) });
-    const center: THREE.Vector3 | undefined = spray.object.geometry.boundingSphere?.center;
-    assert.ok(Object.is(center?.x, -0) && Object.is(center?.y, 0) && Object.is(center?.z, -0));
-    spray.dispose();
-  });
-
-  test("leaves an unpacked layout's sphere to three.js", (): void => {
-    const spray = buildFluidSpray({ sample: spread });
-    const geometry: THREE.BufferGeometry = spray.object.geometry;
-    const morph: THREE.BufferAttribute[] = [
-      new THREE.Float32BufferAttribute([30, 0, 0, 0, 40, 0, 0, 0, -50, 0, 0, 0], 3),
-    ];
-    geometry.morphAttributes.position = morph;
-    for (const relative of [false, true]) {
-      geometry.morphTargetsRelative = relative;
-      spray.update(spread);
-      assertSphere(
-        geometry.boundingSphere,
-        native(spread, (reference: THREE.BufferGeometry): void => {
-          reference.morphAttributes.position = morph;
-          reference.morphTargetsRelative = relative;
-        }),
-        `morph relative ${relative}`,
-      );
-    }
-    delete geometry.morphAttributes.position;
-    geometry.setIndex([0]);
-    spray.update(spread);
-    assertSphere(geometry.boundingSphere, native(spread, (reference) => reference.setIndex([0])), "indexed");
+    spray.update(sample(4, 0.1, [{ x: 0, y: 1, z: 0 }]));
+    assertBox(drawn(spray), [-0.05, 0.95, -0.05], [0.05, 1.05, 0.05]);
+    spray.update(sample(5, 0.1, []));
+    assert.deepEqual([spray.count(), spray.object.visible], [0, false]);
     spray.dispose();
   });
 
   test("disposes its default material but not a supplied one", (): void => {
-    const supplied: THREE.PointsMaterial = new THREE.PointsMaterial();
-    let suppliedDisposed: number = 0;
-    supplied.addEventListener("dispose", (): void => {
-      ++suppliedDisposed;
+    function disposals(material: THREE.Material): () => number {
+      let count: number = 0;
+      material.addEventListener("dispose", (): void => {
+        ++count;
+      });
+      return (): number => count;
+    }
+    const shown: IAutoMovieFluidSpraySample = sample(0, 0.02, [
+      { x: 0, y: 0, z: 0 },
+    ]);
+    const supplied: THREE.Material = new THREE.MeshBasicMaterial();
+    const borrowed: () => number = disposals(supplied);
+    buildFluidSpray({ sample: shown, material: supplied }).dispose();
+    assert.equal(borrowed(), 0);
+
+    const spray: IAutoMovieRenderFluidSprayObject = buildFluidSpray({
+      sample: shown,
     });
-    buildFluidSpray({ sample: spread, material: supplied }).dispose();
-    assert.equal(suppliedDisposed, 0);
-    const owned = buildFluidSpray({ sample: spread });
-    let ownedDisposed: number = 0;
-    const material: THREE.Material | THREE.Material[] = owned.object.material;
+    const material: THREE.Material | THREE.Material[] = spray.object.material;
     assert.ok(!Array.isArray(material));
-    material.addEventListener("dispose", (): void => {
-      ++ownedDisposed;
-    });
-    owned.dispose();
-    assert.equal(ownedDisposed, 1);
+    const own: () => number = disposals(material);
+    spray.dispose();
+    assert.equal(own(), 1);
   });
 });

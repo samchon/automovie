@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
+import { markSceneHelper } from "../render-modes/markSceneHelper";
 import type { IOwnedResource } from "./IOwnedResource";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { createResourceRetirement } from "./createResourceRetirement";
@@ -79,6 +80,7 @@ export function buildSceneConstruction(
         drawable.name = line.id;
         object.add(drawable);
       }
+      markSceneHelper(object);
       return {
         object,
         dispose: createResourceRetirement(

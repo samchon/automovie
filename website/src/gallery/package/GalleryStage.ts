@@ -4,6 +4,7 @@ import {
   AutoMovieRenderInspection,
   AutoMovieRenderInspectionRequest,
   AutoMovieRenderSceneLayout,
+  AutoMovieRenderSceneRenderMode,
   AutoMovieRenderSceneResource,
   type IAutoMovieRenderInspectionHandle,
   type IAutoMovieRenderModelObject,
@@ -297,6 +298,7 @@ export namespace GalleryStage {
         gridMaterial,
       );
       grid.name = "ground";
+      AutoMovieRenderSceneRenderMode.markHelper(grid);
       scene.add(grid);
     }
 
