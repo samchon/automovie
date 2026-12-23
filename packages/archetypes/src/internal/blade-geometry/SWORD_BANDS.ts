@@ -3,8 +3,8 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 
 /**
- * Cited bands left free by blade models, by kind. Published figures live in
- * `SWORD_MODELS`; unmeasured dimensions require explicit author inputs.
+ * No range of a blade was read at a source. Published figures live in
+ * `SWORD_MODELS`; every other dimension is the author's.
  */
 export const SWORD_BANDS: Readonly<
   Record<

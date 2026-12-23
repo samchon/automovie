@@ -12,12 +12,17 @@ import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
 import { beltBuckle } from "./beltBuckle";
 
 type Dimension = AutoMovieArchetypeAccessoryWearable.Dimension;
-type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** The keeper's width along the strap and its height, in strap thicknesses. */
+const KEEPER = { width: 3, height: 2.5 } as const;
 
 /**
  * The belt closed round an oval waist whose axis is vertical, its buckle at the
  * front and its tongue passed through the buckle toward `+X`.
+ *
+ * @todo Fastening is a state of the open belt. The compiler has no strap that
+ * bends round a waist and closes in its buckle; one replaces this second model.
  */
 export function createFastenedBelt(
   params: AutoMovieArchetypeAccessoryWearable.IFastenedBeltParams,
@@ -42,26 +47,9 @@ export function createFastenedBelt(
     to,
     segments,
   });
-  /** A piece of leather over the strap, in layers out from the waist. */
-  const over = (
-    id: string,
-    layers: { inner: number; outer: number },
-    arc: { from: number; to: number; segments: number },
-    depth: Amount,
-  ): Node<IAutoMovieModelElement> => ({
-    id,
-    shape: {
-      type: "extrusion",
-      outer: [
-        oval(layers.outer, arc.from, arc.to, arc.segments),
-        oval(layers.inner, arc.to, arc.from, arc.segments),
-      ],
-      depth,
-    },
-    color: "#3a2a1e",
-    surface: "leather",
-  });
-  const parts: Node<IAutoMovieModelElement>[] = [
+  // Clear of the buckle's side by half its own width.
+  const beside = sum(middle, scaled(KEEPER.width, thickness));
+  const bands: Node<IAutoMovieModelElement>[] = [
     {
       id: "strap",
       shape: {
@@ -73,13 +61,16 @@ export function createFastenedBelt(
       color: "#3a2a1e",
       surface: "leather",
     },
-    over("tongue", { inner: 1, outer: 2 }, { from: 45, to: 90, segments: 9 }, width),
-    over(
-      "keeper",
-      { inner: 0.5, outer: 3 },
-      { from: 68, to: 72, segments: 1 },
-      sum(width, scaled(2, thickness)),
-    ),
+    {
+      id: "tongue",
+      shape: {
+        type: "extrusion",
+        outer: [oval(2, 45, 90, 9), oval(1, 90, 45, 9)],
+        depth: width,
+      },
+      color: "#3a2a1e",
+      surface: "leather",
+    },
   ];
   return {
     type: "model",
@@ -99,11 +90,6 @@ export function createFastenedBelt(
           reason: "The strap passes through the buckle's frame.",
         },
         {
-          terms: { breadth: 1, buckleWidth: -4 },
-          minimum: 0,
-          reason: "The keeper lies beside the buckle.",
-        },
-        {
           terms: { width: 1, thickness: -4 },
           minimum: 0,
           reason: "A strap is wider than it is thick.",
@@ -111,7 +97,18 @@ export function createFastenedBelt(
       ],
     },
     parts: [
-      ...parts,
+      ...bands,
+      {
+        id: "keeper",
+        shape: {
+          type: "box",
+          width: scaled(KEEPER.width, thickness),
+          height: scaled(KEEPER.height, thickness),
+          depth: sum(width, scaled(2, thickness)),
+        },
+        color: "#3a2a1e",
+        surface: "leather",
+      },
       beltBuckle(),
       {
         id: "pin",
@@ -133,10 +130,26 @@ export function createFastenedBelt(
       },
     ],
     connections: [
-      ...parts.map((part) => ({
+      ...bands.map((part) => ({
         parent: { part: null, offset: { y: middle }, turn: { x: 90 } },
         child: { part: part.id },
       })),
+      {
+        // The keeper lies on the tongue beside the buckle and holds it and the
+        // strap. A waist too narrow for that has no tongue there.
+        parent: {
+          part: "tongue",
+          cast: {
+            from: {
+              part: null,
+              offset: { x: beside, y: middle, z: sum(front, scaled(8, thickness)) },
+            },
+            toward: { x: 0, y: 0, z: -1 },
+          },
+          offset: { y: scaled(-0.25, thickness) },
+        },
+        child: { part: "keeper" },
+      },
       {
         parent: {
           part: null,
@@ -179,6 +192,7 @@ export function createFastenedBelt(
           align: { x: "max", y: "min", z: "center" },
           axes: "model",
           facing: {
+            // Along the chord from the oval's front to its side.
             out: { x: side, y: 0, z: scaled(-1, front) },
             along: { x: 0, y: 1, z: 0 },
           },

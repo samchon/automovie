@@ -3,11 +3,13 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { CANNON_PIECES_SIZES } from "../stage-mechanisms/CANNON_PIECES_SIZES";
 
 type Dimension = AutoMovieArchetypeCannon.Dimension;
@@ -21,7 +23,7 @@ const dim = quantity<Dimension>;
 /**
  * A naval gun on its carriage, whose four trucks stand on the deck, each at its
  * own height. The tube turns on its trunnions, a little behind its middle, and
- * the carriage runs back with it on recoil. The trucks do not turn.
+ * the carriage runs back with it on recoil, its trucks rolling on the deck.
  */
 export function declareNavalGun(
   location: IAutoMovieCompilerLocation,
@@ -39,10 +41,38 @@ export function declareNavalGun(
   const bed: Quantity = { operator: "max", left: fore, right: hind };
   const muzzle: Quantity = scaled(0.5, length);
   const trucks = [
-    { id: "truck-fore-left", side: 1, end: 1, radius: fore },
-    { id: "truck-hind-left", side: 1, end: -1, radius: hind },
-    { id: "truck-fore-right", side: -1, end: 1, radius: fore },
-    { id: "truck-hind-right", side: -1, end: -1, radius: hind },
+    {
+      id: "truck-fore-left",
+      spin: "foreLeftSpin",
+      side: 1,
+      end: 1,
+      radius: fore,
+      diameter: "frontWheelDiameter",
+    },
+    {
+      id: "truck-hind-left",
+      spin: "hindLeftSpin",
+      side: 1,
+      end: -1,
+      radius: hind,
+      diameter: "wheelDiameter",
+    },
+    {
+      id: "truck-fore-right",
+      spin: "foreRightSpin",
+      side: -1,
+      end: 1,
+      radius: fore,
+      diameter: "frontWheelDiameter",
+    },
+    {
+      id: "truck-hind-right",
+      spin: "hindRightSpin",
+      side: -1,
+      end: -1,
+      radius: hind,
+      diameter: "wheelDiameter",
+    },
   ] as const;
   return {
     type: "model",
@@ -68,36 +98,24 @@ export function declareNavalGun(
           IAutoMovieModelElement,
           Dimension
         > => {
-          // Each truck stands on the carriage's bottom face, on its side and along
-          // the carriage's fore-and-aft truck spacing.
-          const share: number = 0.5 + 0.5 * truck.end * carriage.trucks;
-          const drop: Quantity = {
-            operator: "-",
-            left: truck.radius,
-            right: bed,
+          // Each truck stands on the deck against the carriage's side.
+          const axle = {
+            y: truck.radius,
+            z: 0.5 * truck.end * carriage.trucks * carriage.length,
           };
-          const from = {
-            part: "carriage" as const,
-            align: {
-              x: truck.side === 1 ? ("max" as const) : ("min" as const),
-              y: "min" as const,
-              z: { share },
-            },
-            axes: "model" as const,
-            offset: { y: drop },
-          };
+          const side: number = 0.5 * truck.side * carriage.width;
           return {
             id: truck.id,
             color: wood,
             shape: {
               type: "strut",
               radius: truck.radius,
-              from,
+              from: { part: null, offset: { x: side, ...axle } },
               to: {
-                ...from,
+                part: null,
                 offset: {
-                  x: scaled(0.5 * truck.side, outer),
-                  y: drop,
+                  x: sum(side, scaled(0.5 * truck.side, outer)),
+                  ...axle,
                 },
               },
             },
@@ -139,9 +157,37 @@ export function declareNavalGun(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
         travel: dim("recoil"),
-        carries: ["carriage", ...trucks.map((truck) => truck.id)],
+        carries: ["carriage"],
         rides: null,
       },
+      ...trucks.map(
+        (
+          truck,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelJoint<AutoMovieArchetypeCannon.Affordance>,
+          Dimension
+        > => ({
+          id: truck.spin,
+          kind: "crank",
+          at: {
+            part: truck.id,
+            axes: "model",
+            facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+          },
+          carries: [truck.id],
+          rides: "recoil",
+          // Rolls back without slipping: one turn for each circumference.
+          follows: {
+            type: "ratio",
+            id: "recoil",
+            ratio: {
+              operator: "/",
+              left: -360 / Math.PI,
+              right: dim(truck.diameter),
+            },
+          },
+        }),
+      ),
       {
         id: "elevation",
         kind: "hinge",

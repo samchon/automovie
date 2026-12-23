@@ -6,18 +6,24 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { BOWLING_PIN_CROWN } from "./BOWLING_PIN_CROWN";
+import { BOWLING_PIN_TOP } from "./BOWLING_PIN_TOP";
 import { BOWLING_PIN_PROFILE } from "./BOWLING_PIN_PROFILE";
+
+const { INCH } = AutoMovieArchetypeUnits;
 
 /** A turned wooden pin standing on its base, with two red neck bands. */
 export function declareBowlingPin(
   draw: IAutoMovieModelDraw<"mass">,
   params: AutoMovieArchetypeBowlingPin.ICreateParams,
 ): IAutoMovieModelDeclaration<"base" | "belly", "mass"> {
-  const stations = [...BOWLING_PIN_PROFILE, ...BOWLING_PIN_CROWN].map(
+  const { height: tall, radius } = BOWLING_PIN_TOP;
+  // The turned profile runs up to the middle of the round top.
+  const middle: number = tall - radius;
+  const profile = [...BOWLING_PIN_PROFILE, [middle, 2 * radius]] as const;
+  const stations = profile.map(
     ([height, diameter]) => ({
-      y: height * AutoMovieArchetypeUnits.INCH,
-      outer: diameter * AutoMovieArchetypeUnits.INCH / 2,
+      y: height * INCH,
+      outer: diameter * INCH / 2,
     }),
   );
   return {
@@ -26,7 +32,7 @@ export function declareBowlingPin(
     id: params.id ?? "bowlingPin",
     name: "ten-pin bowling pin",
     draw,
-    parts: stations.slice(1).map(
+    parts: [...stations.slice(1).map(
       (station, index): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, "mass"> => ({
         id: `section-${index + 1}`,
         color: index === 8 || index === 10 ? "#b12731" : "#f7f2e9",
@@ -36,7 +42,25 @@ export function declareBowlingPin(
           segments: 12,
         },
       }),
-    ),
+    ), {
+      id: "crown",
+      color: "#f7f2e9",
+      shape: {
+        type: "dome",
+        radii: { x: radius * INCH, y: radius * INCH, z: radius * INCH },
+        // Nearly solid; a dome is always a wall.
+        wall: 0.99 * radius * INCH,
+        latitude: { from: 0, to: 90 },
+        latitudes: 6,
+        longitudes: 12,
+      },
+    }],
+    connections: [
+      {
+        parent: { part: null, offset: { y: middle * INCH } },
+        child: { part: "crown" },
+      },
+    ],
     sites: [
       { id: "base", kind: "socket", at: { part: null } },
       {
@@ -45,7 +69,7 @@ export function declareBowlingPin(
         at: {
           part: null,
           offset: {
-            y: 4.5 * AutoMovieArchetypeUnits.INCH,
+            y: 4.5 * INCH,
           },
         },
       },

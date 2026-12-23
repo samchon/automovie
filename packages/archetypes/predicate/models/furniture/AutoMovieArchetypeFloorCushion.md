@@ -4,10 +4,16 @@
 
 A zabuton, a pouf and a bean bag each give a seat, and the two round ones a sewn carry handle. A squeeze that the author states makes the body yield under a sitter, and without one the compiler keeps it rigid.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The slumped bag is a table of shares of the height and radius, drawn by eye and named as such. Where the handle meets the round side is a cast that the compiler answers, as is the thickness that fingers pinch.
+Where the handle meets the round side is a cast that the compiler answers, as is the thickness that fingers pinch. The fault is `SLUMP` in `createBeanBagArchetype.ts`: the shape a filled bag settles into is a table of shares drawn by eye. A cloth shell that the compiler settles round a loose filling replaces it.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cushion cases sit on each kind at its height, pass fingers behind the handle and find the bean bag's back leaning away from the sitter. Unit tests read the squeeze back and refuse rims taller than the pouf.
+Each kind is sat on at two sizes, at its height, with fingers behind the handle, and the bean bag's back leans away from the sitter. Unit tests read the squeeze back, and rims taller than the pouf, a tight handle and a deep bolster are refused.
+
+- satisfied: true

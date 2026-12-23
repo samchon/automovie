@@ -99,8 +99,48 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
         },
         least: 1,
       },
+      {
+        name: "the keeper lies beside the buckle",
+        read: { type: "gap", from: ["keeper"], to: ["buckle"] },
+        least: 0.001,
+      },
+      {
+        name: "the keeper holds the tongue",
+        read: { type: "gap", from: ["keeper"], to: ["tongue"] },
+        most: 0,
+      },
       facingPromise("waistWear", "y", 0),
     ],
+  },
+  "accessoryWearable-belt-wide": {
+    create: () => belt({ width: 0.05, buckleWidth: 0.07, thickness: 0.005 }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "length"),
+      spanPromise("z", "width", ["strap"]),
+      spanPromise("z", "buckleWidth", ["buckle"]),
+    ],
+  },
+  "accessoryWearable-fastenedBelt-slim": {
+    create: () => fastened({ breadth: 0.26, depth: 0.18, thickness: 0.003 }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("y", "buckleWidth", ["buckle"]),
+      {
+        name: "the keeper lies beside the buckle",
+        read: { type: "gap", from: ["keeper"], to: ["buckle"] },
+        least: 0.001,
+      },
+      {
+        name: "the keeper holds the tongue",
+        read: { type: "gap", from: ["keeper"], to: ["tongue"] },
+        most: 0,
+      },
+    ],
+  },
+  "accessoryWearable-fastenedBelt-too-narrow-for-its-keeper": {
+    create: () => fastened({ breadth: 0.08 }),
+    refused: true,
   },
   ...refusalCases(belt, {
     "accessoryWearable-belt-without-strap": [{ length: 0.15 }, "A strap runs between the tongue and the keeper."],
@@ -110,7 +150,6 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
   }),
   ...refusalCases(fastened, {
     "accessoryWearable-fastenedBelt-wider-than-its-buckle": [{ buckleWidth: 0.03 }, "The strap passes through the buckle's frame."],
-    "accessoryWearable-fastenedBelt-keeper-under-buckle": [{ breadth: 0.19 }, "The keeper lies beside the buckle."],
     "accessoryWearable-fastenedBelt-as-thick-as-wide": [{ width: 0.015 }, "A strap is wider than it is thick."],
   }),
 };

@@ -148,6 +148,9 @@ export namespace AutoMovieArchetypeCannon {
    *   elevation and its head's rise by the screw's pitch.
    * - `trail`: the top of the trail's end, where the handspike bears.
    * - `leftSpin`, `rightSpin`: the wheels' turns on the axle.
+   * - `foreLeftSpin`, `foreRightSpin`, `hindLeftSpin`, `hindRightSpin`: a naval
+   *   gun's trucks turning on their axles, a positive turn rolling them
+   *   forward; they follow the `recoil`.
    */
   export type Affordance =
     | "muzzle"
@@ -158,6 +161,10 @@ export namespace AutoMovieArchetypeCannon {
     | "trail"
     | "leftSpin"
     | "rightSpin"
+    | "foreLeftSpin"
+    | "foreRightSpin"
+    | "hindLeftSpin"
+    | "hindRightSpin"
     | "primer"
     | "lanyard"
     | "handspike"

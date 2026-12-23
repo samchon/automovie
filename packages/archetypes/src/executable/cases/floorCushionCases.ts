@@ -187,6 +187,40 @@ export const floorCushionCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "floor-cushion-zabuton-larger": {
+    create: () =>
+      zabuton({ width: 0.7, length: 0.75, thickness: 0.12, seam: 0.02 }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "width"),
+      spanPromise("y", "thickness"),
+      spanPromise("z", "length"),
+      seatAt("thickness"),
+    ],
+  },
+  "floor-cushion-pouf-smaller": {
+    create: () =>
+      pouf({ diameter: 0.42, height: 0.45, edgeRadius: 0.06, handleReach: 0.07 }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("y", "height", ["body"]),
+      spanPromise("x", "diameter", ["body"]),
+      seatAt("height"),
+      ...handle,
+    ],
+  },
+  "floor-cushion-bean-bag-larger": {
+    create: () =>
+      beanBag({ diameter: 1.1, height: 0.38, bolsterHeight: 0.6, mass: 8 }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("y", "height", ["body"]),
+      spanPromise("x", "diameter", ["body"]),
+      seatAt("height"),
+      ...handle,
+    ],
+  },
   "floor-cushion-zabuton-seam-too-tall": refused(() =>
     zabuton({ seam: 0.09 }),
   ),

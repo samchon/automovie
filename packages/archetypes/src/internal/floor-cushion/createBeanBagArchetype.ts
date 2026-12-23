@@ -13,6 +13,10 @@ type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
 /**
  * The slumped bag from the floor to its top: the share of the height and the
  * share of the largest radius. Authored; the filling bulges below half height.
+ *
+ * @todo A filled bag takes this shape by its own weight. The compiler has no
+ * cloth shell that settles round a loose filling of a stated volume and density;
+ * one replaces this table, so that a half-empty bag sags further than a full one.
  */
 const SLUMP = [
   { up: 0, out: 0.8 },
