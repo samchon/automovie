@@ -12,7 +12,7 @@ export function prepareSingle(
 ): ISingleGate | null {
   const { point, bearing, top, bottom } = goal;
   if (top < 0 || bottom > 1 || top >= bottom ||
-    point.x < 0 || point.x > 1 || point.y !== (top + bottom) / 2) return null;
+    point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1) return null;
   const height: number = p.top - p.bottom;
   const ray: IAutoMovieVector3 = {
     x: p.left + point.x * (p.right - p.left),
@@ -25,13 +25,10 @@ export function prepareSingle(
   const rotation: IAutoMovieQuaternion | null = aimRotation(origin,
     AutoMovieGeometryVector3.scale(bearing, -1), ray, { x: 0, y: 1, z: 0 });
   if (!rotation) return null;
-  // At the principal point the declared bearing is the exact plane normal.
-  const axis: IAutoMovieVector3 = ray.x === 0 && ray.y === 0 ? bearing :
-    AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
   const upper: number = (p.top - top * height) / p.near;
   const lower: number = (p.top - bottom * height) / p.near;
   const centre: number = ray.x / p.near;
   // Own-arithmetic overflow check on near-plane slope divisions.
   if (upper <= lower || Math.abs(upper) === Infinity || Math.abs(lower) === Infinity || Math.abs(centre) === Infinity) return null;
-  return { rotation, inverse: AutoMovieGeometryQuaternion.inverse(rotation), axis, upper, lower, centre };
+  return { rotation, inverse: AutoMovieGeometryQuaternion.inverse(rotation), upper, lower, centre };
 }

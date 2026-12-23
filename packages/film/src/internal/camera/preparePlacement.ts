@@ -7,11 +7,13 @@ import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import { refuse } from "../diagnostics/refuse";
 import type { ICameraSample } from "./ICameraSample";
+import type { IPairGate } from "./IPairGate";
 import type { IPlacement } from "./IPlacement";
 import type { ISingleGate } from "./ISingleGate";
 import type { frameInputs } from "./frameInputs";
 import type { placeCamera } from "./placeCamera";
 import { placementInput } from "./placementInput";
+import { preparePair } from "./preparePair";
 import { prepareSingle } from "./prepareSingle";
 import { regionPoints } from "./regionPoints";
 
@@ -26,38 +28,53 @@ export function preparePlacement(
   parent: IAutoMovieRigidTransform | null,
   place: typeof placeCamera,
 ) => IAutoMovieResolvedCamera | null> {
-  interface IComposition {
-    readonly region: string;
-    readonly gate: ISingleGate;
-  }
+  type IComposition =
+    | { readonly type: "single"; readonly region: string; readonly gate: ISingleGate }
+    | { readonly type: "pair"; readonly regions: readonly [string, string]; readonly gate: IPairGate };
+  type IRegions = (region: string) => IAutoMovieVector3[] | null;
   function composition(
     goal: Extract<IBinding["shot"]["placement"], { type: "single" | "pair" }>,
     path: readonly string[],
   ): IFilmResult<IComposition> {
-    if (goal.type === "pair")
-      return refuse("film.frame", "framing", path, goal.regions, "A supported two-region fit",
-        "No supported toric solver enforces both screen points and the declared angles.",
-        "Use a supported composition or declare a camera path.");
-    if (!inputs.regions.has(goal.region))
-      return refuse("film.frame", "framing", [...path, "region"], goal.region, "A declared subject region",
-        "The selected region is absent.", "Select a region declared on this shot.");
+    for (const [i, region] of (goal.type === "pair" ? goal.regions : [goal.region]).entries())
+      if (!inputs.regions.has(region))
+        return refuse("film.frame", "framing", [...path, ...(goal.type === "pair" ? ["regions", i] : ["region"])], region,
+          "A declared subject region", "The selected region is absent.", "Select a region declared on this shot.");
+    if (goal.type === "pair") {
+      const pair: IPairGate | null = preparePair(projection, goal);
+      return pair ? { success: true, value: { type: "pair", regions: goal.regions, gate: pair } } :
+        refuse("film.frame", "framing", path, { points: goal.points, theta: goal.theta },
+          "Two distinct picture points and an angle on the arc between the regions",
+          "No camera shows the regions at these points from this angle.",
+          "Separate the points inside the picture, and keep theta above 0 and below twice (pi minus the angle between their rays).");
+    }
     const single: ISingleGate | null = prepareSingle(projection, goal);
     if (!single)
-      return refuse("film.frame", "framing", path, goal.region, "A bearing and centered vertical edges",
+      return refuse("film.frame", "framing", path, goal.region, "A bearing and ordered vertical edges",
         "The bearing or screen target cannot define a camera frame.",
-        "Choose a nonvertical bearing and a target midway between two ordered picture edges.");
-    return { success: true, value: { region: goal.region, gate: single } };
+        "Choose a nonvertical bearing, a target inside the picture and a top edge above the bottom edge.");
+    return { success: true, value: { type: "single", region: goal.region, gate: single } };
   }
-  function read(
-    fit: IComposition, sample: ICameraSample, place: typeof placeCamera, shared?: readonly IAutoMovieVector3[],
-  ): IAutoMovieResolvedCamera | null {
-    const points: readonly IAutoMovieVector3[] | null = shared ?? regionPoints(inputs, sample, fit.region);
-    return points && place({ type: "single", gate: fit.gate, projection, points });
+  function regionsAt(sample: ICameraSample): IRegions {
+    const read: Map<string, IAutoMovieVector3[] | null> = new Map();
+    return (region: string): IAutoMovieVector3[] | null => {
+      if (!read.has(region)) read.set(region, regionPoints(inputs, sample, region));
+      return read.get(region)!;
+    };
+  }
+  function read(fit: IComposition, regions: IRegions, place: typeof placeCamera): IAutoMovieResolvedCamera | null {
+    if (fit.type === "single") {
+      const points: IAutoMovieVector3[] | null = regions(fit.region);
+      return points && place({ type: "single", gate: fit.gate, projection, points });
+    }
+    const first: IAutoMovieVector3[] | null = regions(fit.regions[0]);
+    const second: IAutoMovieVector3[] | null = regions(fit.regions[1]);
+    return first && second && place({ type: "pair", gate: fit.gate, projection, points: [first, second] });
   }
   if (placement.type === "single" || placement.type === "pair") {
     const fit: IFilmResult<IComposition> = composition(placement, ["placement"]);
     if (!fit.success) return fit;
-    return { success: true, value: (sample, _parent, place) => read(fit.value, sample, place) };
+    return { success: true, value: (sample, _parent, place) => read(fit.value, regionsAt(sample), place) };
   }
   if (placement.type !== "move")
     return { success: true, value: (sample, parent, place) => {
@@ -80,29 +97,24 @@ export function preparePlacement(
     ] };
   const source: IComposition | null = a?.value ?? null;
   const destination: IComposition | null = b?.value ?? null;
-  const shared: string | null = source && source.region === destination?.region ? source.region : null;
   // OpenSceneGraph 8cead3e3340e src/osg/AnimationPath.cpp:27–84 and
   // include/osg/AnimationPath:84–90 give non-looping segment timing.
   // Blender a9adc6870907 source/blender/blenkernel/intern/constraint.cc:6796–6838
   // blends world poses evaluated at one instant. For rigid poses see
   // blenlib/intern/math_matrix_c.cc:2258–2289 and tests/BLI_math_matrix_test.cc:19–56.
-  const rotation: ReturnType<typeof AutoMovieGeometryQuaternion.prepareSlerp> | null = source && destination
-    ? AutoMovieGeometryQuaternion.prepareSlerp(source.gate.rotation, destination.gate.rotation) : null;
   const duration: number = end - start;
   return { success: true, value: (sample, _parent, place) => {
-    if (sample.filmSecond <= first) return source && read(source, sample, place);
-    if (sample.filmSecond >= last) return destination && read(destination, sample, place);
-    if (!source || !destination || !rotation) return null;
-    const points: IAutoMovieVector3[] | null | undefined = shared === null ? undefined : regionPoints(inputs, sample, shared);
-    if (points === null) return null;
-    const left: IAutoMovieResolvedCamera | null = read(source, sample, place, points);
-    const right: IAutoMovieResolvedCamera | null = read(destination, sample, place, points);
+    const regions: IRegions = regionsAt(sample);
+    if (sample.filmSecond <= first) return source && read(source, regions, place);
+    if (sample.filmSecond >= last) return destination && read(destination, regions, place);
+    const left: IAutoMovieResolvedCamera | null = source && read(source, regions, place);
+    const right: IAutoMovieResolvedCamera | null = left && destination && read(destination, regions, place);
     if (!left || !right) return null;
     const fraction: number = (sample.filmSecond - origin - start) / duration;
     if (fraction <= 0 || fraction >= 1) return null;
     const position: IAutoMovieVector3 = AutoMovieGeometryVector3.prepareLerp(left.position, right.position)(fraction);
     // Own-arithmetic overflow check on interpolated camera position.
     if (Math.abs(position.x) === Infinity || Math.abs(position.y) === Infinity || Math.abs(position.z) === Infinity) return null;
-    return { position, rotation: rotation(fraction) };
+    return { position, rotation: AutoMovieGeometryQuaternion.prepareSlerp(left.rotation, right.rotation)(fraction) };
   } };
 }

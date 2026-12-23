@@ -91,7 +91,7 @@ test("a placement that follows no performer needs the clock alone", (): void => 
   assert.deepEqual([from, move, joint].map(framesPerformer), [true, true, true]);
 });
 
-test("a trimmed or held move refuses only the required unsupported compositions", (): void => {
+test("a trimmed or held move refuses only the compositions it needs", (): void => {
   const pair: Extract<Placement, { type: "pair" }> = {
     type: "pair", regions: ["body", "other"], points: [{ x: 0.25, y: 0.5 }, { x: 0.75, y: 0.5 }],
     theta: 1, phi: 0, up: { x: 0, y: 1, z: 0 },
@@ -105,8 +105,49 @@ test("a trimmed or held move refuses only the required unsupported compositions"
     { ...move, from: pair, to: pair }, inputs, gate, 10, [12, 12],
   );
   assert.ok(!middle.success);
-  assert.deepEqual(middle.errors.map((error) => error.segments), [["placement", "from"], ["placement", "to"]]);
+  assert.deepEqual(middle.errors.map((error) => error.segments), [
+    ["placement", "from", "regions", 1], ["placement", "to", "regions", 1],
+  ]);
   assert.equal(preparePlacement(pair, inputs, gate, 10, [10, 14]).success, false);
   assert.equal(preparePlacement({ ...move, end: 1 }, inputs, gate, 10, [10, 14]).success, false);
   assert.equal(preparePlacement({ ...move, start: -1 }, inputs, gate, 10, [10, 14]).success, false);
+});
+
+test("a move blends from one region to a pair of regions", (): void => {
+  const both: ReturnType<typeof frameInputs> = frameInputs({
+    placement: move, focus: { type: "distance", metres: 4 }, clearance: { type: "refuse", radius: 0.1 },
+    subjects: [
+      { id: "body", performer: "actor", joints: ["top", "base"], hard: null, dead: null },
+      { id: "other", performer: "second", joints: ["top", "base"], hard: null, dead: null },
+    ],
+  });
+  const pair: Extract<Placement, { type: "pair" }> = {
+    type: "pair", regions: ["body", "other"], points: [{ x: 0.25, y: 0.5 }, { x: 0.75, y: 0.5 }],
+    theta: 2, phi: 0, up: { x: 0, y: 1, z: 0 },
+  };
+  const staged: ReturnType<typeof sample> = sample(12, 0);
+  const performers: IAutoMoviePerformanceReader.ISample["performers"] = [
+    staged.performers[0]!, { ...sample(12, 3).performers[0]!, id: "second" },
+  ];
+  const plan: ReturnType<typeof preparePlacement> = preparePlacement({ ...move, to: pair }, both, gate, 10, [10, 14]);
+  const alone: ReturnType<typeof preparePlacement> = preparePlacement(pair, both, gate, 10, [10, 14]);
+  assert.ok(plan.success && alone.success);
+  const [open, half, close] = [11, 12, 13].map((filmSecond): IAutoMovieResolvedCamera | null =>
+    plan.value({ ...staged, filmSecond, performers }, null, placeCamera));
+  assert.ok(open && half && close);
+  assert.deepEqual(close, alone.value({ ...staged, performers }, null, placeCamera));
+  assert.ok(vclose(half.position, {
+    x: (open.position.x + close.position.x) / 2, y: (open.position.y + close.position.y) / 2,
+    z: (open.position.z + close.position.z) / 2,
+  }, 1e-12));
+});
+
+test("a pair names the part of its goal that fixes no camera", (): void => {
+  const pair: Extract<Placement, { type: "pair" }> = {
+    type: "pair", regions: ["body", "body"], points: [{ x: 0.25, y: 0.5 }, { x: 0.75, y: 0.5 }],
+    theta: 2 * Math.PI, phi: 0, up: { x: 0, y: 1, z: 0 },
+  };
+  const refused: ReturnType<typeof preparePlacement> = preparePlacement(pair, inputs, gate, 10, [10, 14]);
+  assert.ok(!refused.success);
+  assert.deepEqual(refused.errors.map((error) => error.segments), [["placement"]]);
 });

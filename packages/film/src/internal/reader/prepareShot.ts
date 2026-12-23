@@ -132,7 +132,8 @@ export function prepareShot(
   const openingSecond: number = opening.value.filmSecond;
   const initial: IAutoMovieResolvedCamera | null = desired(opening.value);
   if (!initial) return fault("placement", placement.type === "single" ?
-    "A single-region fit needs visible depths, centered horizontal supports and a target midway between the requested edges." :
+    "The region has no height, or it reaches outside the clipping planes at the requested edges." :
+    placement.type === "pair" ? "The regions have one centre, lie along the up guide or leave the clipping planes." :
     "A target, path or orientation is degenerate.");
   const fixed: IAutoMovieResolvedCamera | null = held !== null || placement.type === "fixed" ? initial : null;
   const pushes: IShotReader["pushes"][number][] = [];

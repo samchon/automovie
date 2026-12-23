@@ -1,3 +1,4 @@
+import { vclose } from "@automovie/config";
 import type { IAutoMovieFilmView, IAutoMovieResolvedCamera, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -46,7 +47,7 @@ test("fits actual limiting points to a shifted gate and rejects behind-camera pr
   assert.equal(axialDepth(fit, b), 2);
 });
 
-test("frames common-depth sites and rejects asymmetric horizontal support through the shifted gate", (): void => {
+test("frames common-depth sites and solves nearly level support through the shifted gate", (): void => {
   const gate = projection(lens)!;
   const high = { x: 0, y: 2, z: 0 };
   const low = { x: 0, y: 0, z: 0 };
@@ -59,8 +60,10 @@ test("frames common-depth sites and rejects asymmetric horizontal support throug
   assert.deepEqual(picturePoint({ camera: pose, projection: gate }, low), { x: 0.25, y: 0.75 });
   const turned = { ...goal, bearing: { x: 3, y: 0, z: 4 } };
   const other = { x: 4, y: 0, z: -3 };
-  assert.ok(fitSingle({ ...input, points: [high, other] }, turned));
-  assert.equal(fitSingle({ ...input, points: [high, { ...other, z: -3 + 2 ** -51 }] }, turned), null);
+  const level = fitSingle({ ...input, points: [high, other] }, turned);
+  const moved = fitSingle({ ...input, points: [high, { ...other, z: -3 + 2 ** -51 }] }, turned);
+  assert.ok(level && moved);
+  assert.ok(vclose(level.position, moved.position, 1e-12));
   assert.equal(fitSingle({ ...input, points: [high, high] }, goal), null);
   assert.equal(fitSingle({ ...input, projection: projection({ ...lens, focalLength: 40 })! }, goal)?.position.z, 8);
 });
@@ -84,10 +87,13 @@ test("fits unequal depths to the requested vertical edges without moving the cli
   const points: IAutoMovieVector3[] = [high, low];
   assert.equal(fitSingle({ points, projection: { ...gate, far: 4 } }, goal), null);
   assert.equal(fitSingle({ points, projection: projection({ ...lens, near: 4 })! }, goal), null);
-  assert.equal(fitSingle({ points, projection: gate }, { ...goal, bottom: 1 }), null);
+  const deep: IAutoMovieResolvedCamera | null = fitSingle({ points, projection: gate }, { ...goal, bottom: 1 });
+  assert.ok(deep);
+  assert.ok(Math.abs(picturePoint({ camera: deep, projection: gate }, high)!.y - 0.25) < 1e-12);
+  assert.ok(Math.abs(picturePoint({ camera: deep, projection: gate }, low)!.y - 1) < 1e-12);
 });
 
-test("a closer interior joint can displace the projected horizontal center", (): void => {
+test("a closer interior joint moves the camera until the picture is centred again", (): void => {
   const gate: IAutoMovieFilmView.IProjection = projection(lens)!;
   const goal: Parameters<typeof fitSingle>[1] = {
     top: 0.25, bottom: 0.75, point: { x: 0.25, y: 0.5 }, bearing: { x: 0, y: 0, z: 1 },
@@ -99,7 +105,12 @@ test("a closer interior joint can displace the projected horizontal center", ():
   assert.ok(pose);
   const view: Pick<IAutoMovieFilmView, "projection" | "camera"> = { camera: pose, projection: gate };
   assert.equal(picturePoint(view, points[2]!)?.x, picturePoint(view, points[1]!)?.x);
-  assert.equal(fitSingle({ points: [...points, { x: 0.75, y: 0, z: 2 }], projection: gate }, goal), null);
+  const nearer: IAutoMovieVector3 = { x: 0.75, y: 0, z: 2 };
+  const shifted: IAutoMovieResolvedCamera | null = fitSingle({ points: [...points, nearer], projection: gate }, goal);
+  assert.ok(shifted && shifted.position.x > pose.position.x);
+  const left: number = picturePoint({ camera: shifted, projection: gate }, points[0]!)!.x;
+  const right: number = picturePoint({ camera: shifted, projection: gate }, nearer)!.x;
+  assert.ok(Math.abs(left + right - 2 * 0.25) < 1e-12);
 });
 
 test("separates aperture from gain and measures blur in millimetres", (): void => {
