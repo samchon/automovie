@@ -8,7 +8,6 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { InspectionScene } from "../test/render/InspectionScene";
 import { InspectorMountRecording } from "../test/viewer/InspectorMountRecording";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import { readInspectorFacts } from "./readInspectorFacts";
@@ -46,9 +45,11 @@ describe("readInspectorFacts", (): void => {
       position: { x: 0, y: 0, z: 5 },
       target: { x: 0, y: 0, z: 0 },
     });
+    const only: THREE.Mesh = new THREE.Mesh();
+    only.name = "only";
     const facts: IAutoMovieViewerInspectorScene.IFacts = readInspectorFacts({
       instance: {
-        scene: InspectionScene.scene(InspectionScene.quad("only")),
+        scene: new THREE.Scene().add(only),
         views: { wide: view, close: view },
         width: 320,
         height: 240,

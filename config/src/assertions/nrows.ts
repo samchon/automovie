@@ -1,4 +1,4 @@
-import { nclose } from "@automovie/config";
+import { nclose } from "./nclose.ts";
 
 /**
  * Compare rows of numbers element by element with one absolute tolerance. Rows

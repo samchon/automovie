@@ -1,7 +1,7 @@
 import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { nclose, throwsError } from "@automovie/config";
+import { nclose, nrows, throwsError } from "@automovie/config";
 
 import type {
   IAutoMovieCaptureCell,
@@ -33,7 +33,6 @@ import {
 
 import { planGuidePassOutputs } from "../internal/capture-guides/planGuidePassOutputs";
 import { createCaptureMemory } from "../internal/test/render/capture/createCaptureMemory";
-import { nrows } from "../internal/test/render/nrows";
 import { requireVideoValue } from "../internal/test/requireVideoValue";
 
 describe("motion trails", (): void => {

@@ -7,7 +7,7 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { createRecordedFilmSubject } from "../test/render/createRecordedFilmSubject";
+import { createCutRecording } from "../test/viewer/createCutRecording";
 import { filmResponseRendererFields } from "../test/viewer/filmResponseRendererFields";
 import type { IInspectorTransition } from "./IInspectorTransition";
 import { disposeInspectorTransition } from "./disposeInspectorTransition";
@@ -63,17 +63,13 @@ describe("placeInspectorTransition", (): void => {
 
   function film(
     kind: "fade" | "crossDissolve",
-  ): createRecordedFilmSubject.IDouble {
-    return createRecordedFilmSubject({
-      transition: { kind, duration: 1 },
-      seekShot: true,
-      optics: false,
-    });
+  ): createCutRecording.IRecording {
+    return createCutRecording({ kind, duration: 1 });
   }
 
   test("places the zero-weight live layer at a fade's midpoint and clears without a paint", async (): Promise<void> => {
     // A one-second fade from output 1 s shows black at 1.5 s.
-    const fade: createRecordedFilmSubject.IDouble = film("fade");
+    const fade: createCutRecording.IRecording = film("fade");
     const steps: string[] = [];
     const transition: IInspectorTransition<AutoMovieRenderDrawFilm.IRenderer> =
       recorded(steps);
@@ -102,7 +98,7 @@ describe("placeInspectorTransition", (): void => {
     "at=1.25&shade=clay",
     "at=1.25&shade=graphics",
   ])("paints and holds the live layer before placing the outgoing shot by its clock: %s", async (address: string): Promise<void> => {
-    const dissolve: createRecordedFilmSubject.IDouble = film("crossDissolve");
+    const dissolve: createCutRecording.IRecording = film("crossDissolve");
     const steps: string[] = [];
     const transition: IInspectorTransition<AutoMovieRenderDrawFilm.IRenderer> =
       recorded(steps);
@@ -142,7 +138,7 @@ describe("placeInspectorTransition", (): void => {
   });
 
   test("composites nothing without a compositor and places the live shot by the film clock", async (): Promise<void> => {
-    const dissolve: createRecordedFilmSubject.IDouble = film("crossDissolve");
+    const dissolve: createCutRecording.IRecording = film("crossDissolve");
     const steps: string[] = [];
     const transition: IInspectorTransition<AutoMovieRenderDrawFilm.IRenderer> =
       recorded(steps);
@@ -175,7 +171,7 @@ describe("placeInspectorTransition", (): void => {
     "at=1.25&hide=hero",
     "at=1.25&shade=clay&label=hero",
   ])("shows the heavier shot alone and says so where the picture mixes none: %s", async (address: string): Promise<void> => {
-    const dissolve: createRecordedFilmSubject.IDouble = film("crossDissolve");
+    const dissolve: createCutRecording.IRecording = film("crossDissolve");
     const steps: string[] = [];
     const transition: IInspectorTransition<AutoMovieRenderDrawFilm.IRenderer> =
       recorded(steps);
@@ -202,7 +198,7 @@ describe("placeInspectorTransition", (): void => {
   });
 
   test("paints and holds nothing once disposed during a placement", async (): Promise<void> => {
-    const dissolve: createRecordedFilmSubject.IDouble = film("crossDissolve");
+    const dissolve: createCutRecording.IRecording = film("crossDissolve");
     const steps: string[] = [];
     const transition: IInspectorTransition<AutoMovieRenderDrawFilm.IRenderer> =
       recorded(steps);

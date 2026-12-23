@@ -1,3 +1,4 @@
+import { nrows } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
@@ -11,7 +12,6 @@ import {
 } from "../../index";
 import { InspectionScene } from "../test/render/InspectionScene";
 import { createRecordedFilmSubject } from "../test/render/createRecordedFilmSubject";
-import { nrows } from "../test/render/nrows";
 
 /**
  * A hard cut separates even a persistent object from its previous placement.

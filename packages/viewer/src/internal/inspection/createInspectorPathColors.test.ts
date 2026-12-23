@@ -3,7 +3,7 @@ import { AutoMovieRenderInspectionPath } from "@automovie/render";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import { InspectionScene } from "../test/render/InspectionScene";
+import { InspectorMountRecording } from "../test/viewer/InspectorMountRecording";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import { createInspectorPathColors } from "./createInspectorPathColors";
 
@@ -21,7 +21,7 @@ describe("createInspectorPathColors", (): void => {
   ): (path: string) => IAutoMovieViewerInspectorScene.IPathColors | null {
     return createInspectorPathColors({
       objects: AutoMovieRenderInspectionPath.list(
-        InspectionScene.scene(...objects),
+        new THREE.Scene().add(...objects),
       ),
       marks: [],
     });
@@ -97,13 +97,7 @@ describe("createInspectorPathColors", (): void => {
   test("gives a mark the colour of its kind", (): void => {
     const colors = createInspectorPathColors({
       objects: [],
-      marks: [
-        InspectionScene.mark("hero/contact", "contact", 0x00c2a8, {
-          type: "arrows",
-          origins: [0, 0, 0],
-          vectors: [0, 1, 0],
-        }),
-      ],
+      marks: [InspectorMountRecording.CONTACT],
     });
     assert.deepEqual(colors("hero/contact")?.colors, [0x00c2a8]);
   });

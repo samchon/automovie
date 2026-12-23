@@ -2,52 +2,22 @@ import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionRequest,
 } from "@automovie/interface";
+import { AutoMovieRenderCapture } from "@automovie/render";
 
 /**
- * Build a capture plan request from the Inspector's empty-address defaults.
- *
- * Every member is written out, so a suite's expectation never reads the
- * defaults from the code under test.
+ * The renderer's own request for an empty address with the given members
+ * replaced, so a suite states only what it is about. The renderer owns the
+ * defaults and its tests write them out.
  */
 export function createCaptureRequest(
   overrides: Partial<Omit<IAutoMovieCapturePlanRequest, "inspection">> = {},
   inspection: Partial<IAutoMovieInspectionRequest> = {},
 ): IAutoMovieCapturePlanRequest {
+  const empty: IAutoMovieCapturePlanRequest =
+    AutoMovieRenderCapture.parsePlanAddress("");
   return {
-    subject: null,
-    sampling: { kind: "even", from: 0, to: null, rate: 5 },
-    events: [],
-    window: 3,
-    threshold: 10,
-    views: ["film"],
-    passes: ["beauty"],
-    sweep: null,
-    margin: 0,
-    budget: { longest: 1568, pixels: 1176000, smallest: 200, reduction: "area" },
-    round: null,
-    compare: null,
-    tolerance: 0,
+    ...empty,
     ...overrides,
-    inspection: {
-      parts: [],
-      hide: [],
-      shade: "beauty",
-      settings: {},
-      surface: true,
-      marks: [],
-      sliver: null,
-      section: null,
-      xray: false,
-      stroke: 3,
-      label: [],
-      color: [],
-      trail: [],
-      reach: 1,
-      ticks: 5,
-      grid: null,
-      underlay: null,
-      pick: [],
-      ...inspection,
-    },
+    inspection: { ...empty.inspection, ...inspection },
   };
 }

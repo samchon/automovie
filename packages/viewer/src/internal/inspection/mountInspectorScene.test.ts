@@ -1,4 +1,4 @@
-import { nclose, vclose } from "@automovie/config";
+import { nclose, nrows, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -25,10 +25,9 @@ import {
 } from "../../index";
 import * as THREE from "three";
 
-import { createRecordedFilmSubject } from "../test/render/createRecordedFilmSubject";
+import { createCutRecording } from "../test/viewer/createCutRecording";
 import { filmResponseRendererFields } from "../test/viewer/filmResponseRendererFields";
 import { InspectorMountRecording } from "../test/viewer/InspectorMountRecording";
-import { nrows } from "../test/render/nrows";
 
 import { describeInspectorPicks } from "./describeInspectorPicks";
 import { mountInspectorScene } from "./mountInspectorScene";
@@ -464,7 +463,7 @@ describe("scene mount motion trails", () => {
    * tick to 3.25.
    */
   test("reads a selected trail across the cut, discards it for a late request and plays only the pose", async (): Promise<void> => {
-    const { subject, calls } = createRecordedFilmSubject({ transition: null, seekShot: true, optics: false });
+    const { subject, calls } = createCutRecording(null);
     const reads: number[] = [];
     subject.motionTrails = {
       channels: [
@@ -700,12 +699,11 @@ describe("scene mount cross dissolve", () => {
    * incoming B.
    */
   test("places the dominant shot last, observes its sample and reads marks only when requested", async (): Promise<void> => {
-    const recorded = createRecordedFilmSubject({
-      transition: { kind: "crossDissolve", duration: 1 },
-      seekShot: true,
-      optics: false,
+    const recorded = createCutRecording({
+      kind: "crossDissolve",
+      duration: 1,
     });
-    const calls: createRecordedFilmSubject.ICall[] = recorded.calls;
+    const calls: createCutRecording.ICall[] = recorded.calls;
     const subject: IAutoMovieRenderDrawScene = {
       ...recorded.subject,
       playedCues: [0, 1].map(
@@ -1707,14 +1705,14 @@ function alive(host: InspectorMountRecording.Host): number {
   return host.renderers.filter((candidate: InspectorMountRecording.Renderer): boolean => candidate.disposed === 0).length;
 }
 
-function step(name: string, shot: string | null, ...numbers: number[]): createRecordedFilmSubject.ICall {
+function step(name: string, shot: string | null, ...numbers: number[]): createCutRecording.ICall {
   return { name, shot, numbers };
 }
 
 /** Require the same step names and shots, and numbers to 1e-9. */
 function sameSteps(
-  actual: readonly createRecordedFilmSubject.ICall[],
-  expected: readonly createRecordedFilmSubject.ICall[],
+  actual: readonly createCutRecording.ICall[],
+  expected: readonly createCutRecording.ICall[],
 ): void {
   assert.deepEqual(
     actual.map(({ name, shot }) => [name, shot]),
