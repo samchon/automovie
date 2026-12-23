@@ -12,7 +12,8 @@ export namespace AutoMovieArchetypeAtm {
    * and an exposed touchscreen.
    *
    * The shelf and fascia controls retain their measured NCR installation
-   * locations. The cabinet rests on the floor at the origin and faces +Z. The
+   * locations. The key's cap stands on a keypad block on the shelf and each slot
+   * opens in a bezel on the cabinet's front. The cabinet rests on the floor at the origin and faces +Z. The
    * touchscreen keeps its read height and lies on the cabinet's front face,
    * read with model `+Y` up: the real screen sits recessed behind the fascia,
    * and the coarse cabinet box has no recess, so the recess is dropped.
@@ -42,7 +43,8 @@ export namespace AutoMovieArchetypeAtm {
    *   the fascia, a surface the cabinet's `depth` across and its `height`
    *   tall.
    * - `key5`: the keypad's No. 5 key on the fascia's centre line, 786 mm above
-   *   the floor, a button a finger presses along `-Z`.
+   *   the floor, a button a finger presses 2 mm along `-Z`. It is the only key
+   *   drawn.
    * - `cardReader`: the card slot 1039 mm up, to the `+X` side of the keypad, a
    *   socket a hand inserts a card into.
    * - `cash`: the cash slot 822 mm up, to the `-X` side of the keypad, a socket a

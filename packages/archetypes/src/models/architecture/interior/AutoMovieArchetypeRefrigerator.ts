@@ -8,7 +8,8 @@ export namespace AutoMovieArchetypeRefrigerator {
    * A wall-backed fridge-freezer with right-hinged doors, attached handles and
    * four shelf landing surfaces.
    *
-   * The cabinet is hollow with four shelves; each door carries its handle. The
+   * Fridge and freezer are open rooms behind their doors, with a divider between
+   * them; each door carries its handle on two mounts. The
    * fixture is centred on X, with its back at Z = 0 and its front towards +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
@@ -28,7 +29,7 @@ export namespace AutoMovieArchetypeRefrigerator {
 
   /**
    * The affordance ids. The fridge-freezer faces `+Z` with its back at `Z = 0`,
-   * the freezer in the lower 87/302 of its height and the fridge above:
+   * the freezer's room 87/302 of the height inside and the fridge's above it:
    *
    * - `fridgeDoor`, `freezerDoor`: each door's hinge on its `+X` edge in the
    *   door's front plane, halfway up the door, its `+Y` the vertical axis and
@@ -37,7 +38,8 @@ export namespace AutoMovieArchetypeRefrigerator {
    * - `fridgeHandle`, `freezerHandle`: each door's handle bar near its free `-X`
    *   edge, standing 4 cm out from the door, a handle one hand pulls in a power
    *   grip; any turn about it is the same grasp. The fridge's sits at
-   *   `pullHeight`, the freezer's at the freezer door's top. Each frame has
+   *   `pullHeight`, the freezer's bar ends at the freezer door's top. Each frame
+   *   is at the bar's middle and has
    *   `+X` up the bar and `+Y` along `+Z`, and rides its door.
    * - `shelf1` to `shelf4`: the fridge's glass shelves from the bottom up, at
    *   even steps inside it, each an unrotated stack-top with `+Y` up whose

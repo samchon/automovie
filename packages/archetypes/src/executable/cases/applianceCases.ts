@@ -2,14 +2,39 @@ import { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/
 import { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
+import { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import type { ArchetypeReading } from "./ArchetypeReading";
+import { MACHINE_INPUTS } from "./internal/MACHINE_INPUTS";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 const location = {
   file: "src/executable/cases/applianceCases.ts",
   line: 8,
   column: 1,
 } as const;
+
+type Distance = Extract<ArchetypeReading, { type: "distance" }>;
+
+const atm = () =>
+  AutoMovieArchetypeAtm.create({ location, mass: MACHINE_INPUTS.atm.mass }, 6);
+
+/** One face meets another along an axis. */
+function meets(
+  name: string,
+  from: Distance["from"],
+  to: Distance["to"],
+  along: "x" | "y" | "z",
+): IArchetypePromise {
+  return {
+    name,
+    read: { type: "distance", from, to, along },
+    equals: 0,
+    within: 1e-9,
+  };
+}
 
 /** The facts that make each appliance right beyond what every model keeps. */
 export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -39,6 +64,97 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-3,
       },
     ],
+  },
+  "appliance-refrigerator-freezer": {
+    create: () => AutoMovieArchetypeRefrigerator.create({ location }, 6),
+    state: { freezerDoor: 90 },
+    promises: [
+      {
+        name: "behind its door the freezer is an open room",
+        read: {
+          type: "distance",
+          from: { parts: ["bottom"], align: { y: "max" } },
+          to: { parts: ["divider"], align: { y: "min" } },
+          along: "y",
+        },
+        least: 0.3,
+      },
+      meets(
+        "the freezer's door reaches the divider's top",
+        { parts: ["divider"], align: { y: "max" } },
+        { parts: ["freezerDoor-leaf"], align: { y: "max" } },
+        "y",
+      ),
+    ],
+  },
+  "appliance-refrigerator-shut": {
+    create: () => AutoMovieArchetypeRefrigerator.create({ location }, 6),
+    promises: ["fridge", "freezer"].map((room) =>
+      meets(
+        `the ${room} handle's mounts stand on its door`,
+        { parts: [`${room}Door-leaf`], align: { z: "max" } },
+        { parts: [`${room}Handle-mount-min`], align: { z: "min" } },
+        "z",
+      ),
+    ),
+  },
+  "appliance-atm": {
+    create: atm,
+    promises: [
+      ...["cardReader", "cash", "receipt"].map((slot) =>
+        meets(
+          `the ${slot} opens in a bezel on the cabinet's front`,
+          { parts: ["cabinet"], align: { z: "max" } },
+          { parts: [`${slot}-bezel`], align: { z: "min" } },
+          "z",
+        ),
+      ),
+      meets(
+        "the keypad stands on the shelf",
+        { parts: ["shelf"], align: { y: "max" } },
+        { parts: ["keypad"], align: { y: "min" } },
+        "y",
+      ),
+      meets(
+        "the keypad reaches back to the cabinet's front",
+        { parts: ["cabinet"], align: { z: "max" } },
+        { parts: ["keypad"], align: { z: "min" } },
+        "z",
+      ),
+      {
+        name: "the card slot is NCR's 152 mm behind the shelf's front",
+        read: {
+          type: "distance",
+          from: { parts: ["shelf"], align: { z: "max" } },
+          to: { site: "cardReader" },
+          along: "z",
+        },
+        equals: -0.152,
+        within: 1e-9,
+      },
+    ],
+  },
+  "appliance-atm-key-pressed": {
+    create: atm,
+    state: travelEndState("key5"),
+    promises: [
+      travelPromise("key5"),
+      {
+        name: "a pressed key still stands out of the keypad",
+        read: {
+          type: "distance",
+          from: { parts: ["keypad"], align: { z: "max" } },
+          to: { site: "key5" },
+          along: "z",
+        },
+        least: 0.001,
+      },
+    ],
+  },
+  "appliance-atm-key-past-its-stop": {
+    create: atm,
+    state: { key5: 0.01 },
+    refused: "Coordinate outside travel on key5",
   },
   "appliance-range-cooktop": {
     create: () => AutoMovieArchetypeRange.create({ location }, 6),
