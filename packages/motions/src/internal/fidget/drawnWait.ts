@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/
 export function drawnWait(key: string, { minimum, maximum }: drawnWait.IRange): IAutoMovieMotionHumanQuantityBetween {
   return AutoMovieMotionHumanVariation.between({
     key: `fidget.${key}`, minimum, maximum,
-    source: { type: "provisional", missing: "how the waits and the lengths of small habits spread" },
+    source: { type: "derived", formula: "an even draw between the author's shortest and longest time", from: [] },
   });
 }
 
