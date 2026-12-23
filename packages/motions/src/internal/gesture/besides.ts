@@ -41,7 +41,8 @@ export function besides(props: besides.IProps): readonly IAutoMovieMotionHumanOp
       share: "hips",
     })]),
     ...(shift === undefined ? [] : [AutoMovieMotionHumanTrunk.lean<string>({
-      ...window, toward: { type: "heading", azimuth: shift.azimuth }, shift: shift.metres,
+      ...window, toward: { type: "heading", azimuth: shift.azimuth },
+      shift: "metres" in shift ? shift.metres : { shares: { hipHalfWidth: shift.hipHalfWidths } },
     })]),
     ...(face === undefined ? [] : [AutoMovieMotionHumanFaceAct.express<string>({
       target: face, intensity: 1, onset: start, hold: reached, offset: leave, end,
@@ -69,10 +70,11 @@ export namespace besides {
     readonly lean?: number | { readonly degrees: number; readonly azimuth: number; readonly back?: number };
 
     /**
-     * Metres the hips travel over the planted feet with the trunk upright, along an
-     * azimuth read like that of `lean`.
+     * How far the hips travel over the planted feet with the trunk upright, in half
+     * widths of the performer's own hips or in metres, along an azimuth read like that of
+     * `lean`.
      */
-    readonly shift?: { readonly metres: number; readonly azimuth: number };
+    readonly shift?: { readonly azimuth: number } & ({ readonly hipHalfWidths: number } | { readonly metres: number });
 
     /** The face at its fullest. */
     readonly face?: IAutoMovieExpressionRecipe;

@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { CARRIAGE_FACES } from "../../../internal/carriage/CARRIAGE_FACES";
+import { pacedCount } from "../../../internal/carriage/pacedCount";
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
 import type { IIdle as Idle } from "../../../internal/idle/IIdle";
 import { idlePlay } from "../../../internal/idle/idlePlay";
@@ -88,6 +89,9 @@ export namespace AutoMovieMotionHumanIdle {
     return onFeet("idleStanding", props);
   }
 
+  /** Breaths a minute of somebody spent, in the shoulders as in {@link LAYERS}. An authored choice. */
+  const BREATHLESS = 26;
+
   /** Moods on the feet. The numbers are authored choices. */
   export const STANDING = {
     /** At rest. */
@@ -122,7 +126,7 @@ export namespace AutoMovieMotionHumanIdle {
     nervous: {
       settle: 0.4, release: 0.4, face: CARRIAGE_FACES.worried, hands: HANDS.claspedFront,
       angles: { chest: [4, 0, 0], leftShoulder: [6, 6, 0], rightShoulder: [6, 6, 0] },
-      swings: [{ angles: { rightThumbProximal: [14, 0, 0] }, repeat: { count: 9 } }],
+      swings: [{ angles: { rightThumbProximal: [14, 0, 0] }, repeat: { perMinute: 105 } }],
       habits: [
         { name: "dartLeft", after: { minimum: 0.3, maximum: 0.9 }, rise: 0.2, hold: 0.3, fall: 0.2, angles: { neck: [0, 0, 10], head: [0, 0, 16] } },
         { name: "dartRight", after: { minimum: 0.3, maximum: 0.9 }, rise: 0.2, hold: 0.3, fall: 0.2, angles: { neck: [0, 0, -10], head: [0, 0, -16] } },
@@ -132,7 +136,7 @@ export namespace AutoMovieMotionHumanIdle {
 
     /** The weight on the left hip, a slow look around and a sigh. */
     bored: {
-      settle: 0.7, release: 0.6, face: CARRIAGE_FACES.bored, shift: { metres: 0.05, azimuth: 90 },
+      settle: 0.7, release: 0.6, face: CARRIAGE_FACES.bored, shift: { hipHalfWidths: 0.55, azimuth: 90 },
       angles: { chest: [6, 0, 0], neck: [4, 0, 0], head: [0, -6, 0] },
       habits: [
         { name: "wander", after: { minimum: 0.2, maximum: 0.6 }, rise: 0.8, hold: 0.4, fall: 0.8, angles: { neck: [0, 0, -10], head: [-4, 0, -14] } },
@@ -153,7 +157,7 @@ export namespace AutoMovieMotionHumanIdle {
         chest: [16, 0, 0], neck: [10, 0, 0], head: [8, 0, 0], leftShoulder: [12, -5, 0], rightShoulder: [12, -5, 0],
       },
       swings: [{
-        angles: { chest: [-5, 0, 0], leftShoulder: [0, 5, 0], rightShoulder: [0, 5, 0] }, repeat: { count: 3 },
+        angles: { chest: [-5, 0, 0], leftShoulder: [0, 5, 0], rightShoulder: [0, 5, 0] }, repeat: { perMinute: BREATHLESS },
       }],
     },
 
@@ -269,12 +273,11 @@ export namespace AutoMovieMotionHumanIdle {
     readonly side: AutoMovieHumanSide;
 
     /**
-     * Bounces while the bearing lasts.
+     * Bounces a minute, as many as come nearest to it while the bearing lasts.
      *
-     * @minimum 1
-     * @multipleOf 1
+     * @exclusiveMinimum 0
      */
-    readonly count: number;
+    readonly perMinute: number;
 
     /**
      * Degrees the heel lifts about the ball.
@@ -294,7 +297,8 @@ export namespace AutoMovieMotionHumanIdle {
     const { bearing, heel, ...idle } = props;
     const besides: readonly IAutoMovieMotionHumanOperand<string>[] = heel === undefined ? [] : [
       AutoMovieMotionHumanFoot.bounce<string>({
-        side: heel.side, start: "carried", end: "carriedEnd", count: heel.count, angle: heel.degrees,
+        side: heel.side, start: "carried", end: "carriedEnd", angle: heel.degrees,
+        count: pacedCount(heel.perMinute, idle.hold - idle.settle - idle.release),
       }),
     ];
     return bearing === undefined
@@ -320,7 +324,7 @@ export namespace AutoMovieMotionHumanIdle {
     nervous: {
       settle: 0.5, release: 0.5, face: CARRIAGE_FACES.worried, hands: HANDS.claspedFront,
       angles: { chest: [6, 0, 0], leftShoulder: [6, 6, 0], rightShoulder: [6, 6, 0] },
-      heel: { side: "right", count: 18, degrees: 12 },
+      heel: { side: "right", perMinute: 215, degrees: 12 },
       habits: [
         { name: "dartLeft", after: { minimum: 0.4, maximum: 1 }, rise: 0.2, hold: 0.3, fall: 0.2, angles: { neck: [0, 0, 10], head: [0, 0, 16] } },
         { name: "dartRight", after: { minimum: 0.4, maximum: 1 }, rise: 0.2, hold: 0.3, fall: 0.2, angles: { neck: [0, 0, -10], head: [0, 0, -16] } },
@@ -346,7 +350,7 @@ export namespace AutoMovieMotionHumanIdle {
       settle: 0.8, release: 0.7, face: CARRIAGE_FACES.panting, hands: HANDS.thighs,
       angles: { spine: [12, 0, 0], chest: [14, 0, 0], neck: [12, 0, 0], head: [10, 0, 0] },
       swings: [{
-        angles: { chest: [-5, 0, 0], leftShoulder: [0, 5, 0], rightShoulder: [0, 5, 0] }, repeat: { count: 3 },
+        angles: { chest: [-5, 0, 0], leftShoulder: [0, 5, 0], rightShoulder: [0, 5, 0] }, repeat: { perMinute: BREATHLESS },
       }],
     },
   } as const satisfies Record<string, Mood<ISeated>>;
@@ -701,7 +705,7 @@ export namespace AutoMovieMotionHumanIdle {
       { type: "idle", sway: { rate: 5, forward: 0.004, sideways: 0.004 } },
     ],
     exhausted: [
-      { type: "breath", rate: 26 }, { type: "eyes", blinkRate: 8, fixationScan: "still" },
+      { type: "breath", rate: BREATHLESS }, { type: "eyes", blinkRate: 8, fixationScan: "still" },
       { type: "idle", sway: { rate: 9, forward: 0.018, sideways: 0.012 }, headDrift: { rate: 6, amplitude: 3 } },
     ],
     cold: [

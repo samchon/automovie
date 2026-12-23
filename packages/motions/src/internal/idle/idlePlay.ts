@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFidget } from "../../primitives/human/authoring/state/AutoMovieMotionHumanFidget";
+import { pacedSwings } from "../carriage/pacedSwings";
 import type { IIdle } from "./IIdle";
 
 /** What a gesture or a held prop may take from somebody who only passes the time. */
@@ -19,8 +20,10 @@ const YIELDED = ["head", "leftHand", "rightHand", "leftArm", "rightArm", "trunkT
  */
 export function idlePlay(props: idlePlay.IProps): IAutoMovieMotionHumanPlay {
   const { name, base, besides = [], names = {}, manner } = props;
-  const { hold, habits = [], ...bearing } = props.idle;
-  const { clock, operations } = AutoMovieMotionHumanFidget.over({ ...bearing, length: hold, habits });
+  const { hold, habits = [], swings = [], ...bearing } = props.idle;
+  const { clock, operations } = AutoMovieMotionHumanFidget.over({
+    ...bearing, length: hold, habits, swings: pacedSwings(swings, hold - bearing.settle - bearing.release),
+  });
   return {
     name,
     law: {

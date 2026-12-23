@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
+import { pacedSwings } from "../carriage/pacedSwings";
 import { repeated } from "../carriage/repeated";
 import type { IHandPhrase } from "../gesture/IHandPhrase";
 import { besides } from "../gesture/besides";
@@ -50,7 +51,7 @@ export function stancePlay(props: stancePlay.IProps): IAutoMovieMotionHumanPlay 
       ...operations,
       ...more,
       ...besides({ ...body, reached: "stroke", leave }),
-      ...repeated(swings, "stroke", leave),
+      ...repeated(pacedSwings(swings, hold), "stroke", leave),
     ],
     decisive: "stroke",
   });

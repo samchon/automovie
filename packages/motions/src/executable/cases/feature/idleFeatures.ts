@@ -57,7 +57,7 @@ function onFeet(): readonly IMotionFeatureCase[] {
       actingApart("palmLeft", "palmRight", actingAt("carried"), { maximum: 0.12 }),
       actingShows("browInnerUpLeft", "carried", 0.4),
       bends("head", "twist", "dartLeft", "dartLeftHeld", 8), bends("head", "twist", "dartRight", "dartRightHeld", -8),
-      // The thumb beats nine times, so the first beat is at its far end after an eighteenth of the way.
+      // At 105 a minute the thumb beats nine times in the 5.2 seconds, so the first beat is at its far end after an eighteenth of the way.
       bends("rightThumbProximal", "flexion", "carried", { type: "share", from: HELD.from, to: HELD.to, share: 1 / 18 }, 7),
     ],
     bored: [
@@ -69,8 +69,7 @@ function onFeet(): readonly IMotionFeatureCase[] {
     exhausted: [
       bends("chest", "flexion", "start", "carried", 8), bends("head", "flexion", "start", "carried", 4),
       actingShows("jawOpen", "carried", 0.25),
-      // Three heaves: the shoulders are up at the middle of each.
-      bends("leftShoulder", "abduction", "carried", { type: "share", from: HELD.from, to: HELD.to, share: 1 / 6 }, 2),
+      ...heaves(2),
     ],
     cold: [
       actingMeets("palmLeft", "upperArmRight", HELD), actingMeets("palmRight", "upperArmLeft", HELD),
@@ -82,12 +81,33 @@ function onFeet(): readonly IMotionFeatureCase[] {
       bends("head", "twist", "scanLeft", "scanLeftHeld", 11), bends("head", "twist", "scanRight", "scanRightHeld", -11),
     ],
   };
-  return (Object.keys(promises) as (keyof typeof promises)[]).map((mood) => scene({
-    name: `idle-standing-${mood}`,
-    play: Idle.standing({ ...Idle.STANDING[mood], hold: 6 }),
-    layers: Idle.LAYERS[mood],
-    promises: [...PLANTED, ...promises[mood], { type: "end", base: "standing" }],
-  }));
+  return [
+    ...(Object.keys(promises) as (keyof typeof promises)[]).map((mood) => scene({
+      name: `idle-standing-${mood}`,
+      play: Idle.standing({ ...Idle.STANDING[mood], hold: 6 }),
+      layers: Idle.LAYERS[mood],
+      promises: [...PLANTED, ...promises[mood], { type: "end", base: "standing" }],
+    })),
+    // Twice as long, the breath goes on at the same pace.
+    scene({
+      name: "idle-standing-exhausted-long",
+      play: Idle.standing({ ...Idle.STANDING.exhausted, hold: 12 }),
+      layers: Idle.LAYERS.exhausted,
+      promises: [...PLANTED, ...heaves(5)],
+    }),
+  ];
+}
+
+/** The shoulders go up and come down again so many times while the bearing lasts. */
+function heaves(count: number): readonly IMotionFeaturePromise[] {
+  const share = (turn: number): IMotionFeatureCase.IShare => ({ type: "share", from: HELD.from, to: HELD.to, share: turn / count });
+  return Array.from({ length: count }, (_, i) => i).flatMap((i): readonly IMotionFeaturePromise[] => [
+    bends("leftShoulder", "abduction", "carried", share(i + 0.5), 2),
+    {
+      type: "bend", bone: "leftShoulder", axis: "abduction", since: HELD.from, maximum: 1,
+      during: { type: "at", instants: [share(i + 1)] },
+    },
+  ]);
 }
 
 /** An arm that points while the body waits takes only itself out of the wait. */
@@ -152,7 +172,7 @@ function onSeat(): readonly IMotionFeatureCase[] {
     ],
     nervous: [
       actingApart("palmLeft", "palmRight", actingAt("carried"), { maximum: 0.12 }),
-      // Eighteen bounces: the heel is up after a thirty-sixth of the way, and the other one never.
+      // At 215 a minute the heel bounces eighteen times in the five seconds, so it is up after a thirty-sixth of the way, and the other one never.
       {
         type: "travel", measure: "height", point: { type: "region", region: "heelRight" }, minimum: 0.01,
         from: HELD.from, to: { type: "share", from: HELD.from, to: HELD.to, share: 1 / 36 },

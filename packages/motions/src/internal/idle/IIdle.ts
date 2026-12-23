@@ -1,14 +1,21 @@
 import type { AutoMovieMotionHumanFidget } from "../../primitives/human/authoring/state/AutoMovieMotionHumanFidget";
 import type { ICarriage } from "../carriage/ICarriage";
+import type { IPacedSwing } from "../carriage/IPacedSwing";
 
 /** How somebody who stays where they are passes the time. */
-export interface IIdle extends Omit<ICarriage, "moments"> {
+export interface IIdle extends Omit<ICarriage, "moments" | "swings"> {
   /**
    * Seconds of the whole, with the ways into and out of the bearing.
    *
    * @exclusiveMinimum 0
    */
   readonly hold: number;
+
+  /**
+   * Movements that come and go evenly between `carried` and `carriedEnd`, by number or
+   * by rate; none when absent.
+   */
+  readonly swings?: readonly IPacedSwing[];
 
   /**
    * What they do now and then, in order, each after its own drawn wait; nothing when

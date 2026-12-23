@@ -111,7 +111,7 @@ export namespace AutoMovieMotionHumanFidget {
     ...FREE,
 
     /** The weight over onto the left foot. */
-    weightShift: { rise: 0.7, hold: 1, fall: 0.7, shift: { metres: 0.04, azimuth: 90 } },
+    weightShift: { rise: 0.7, hold: 1, fall: 0.7, shift: { hipHalfWidths: 0.45, azimuth: 90 } },
 
     /** The fingers of the right hand drum in the air beside the thigh. */
     fingerTaps: {

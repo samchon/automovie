@@ -13,7 +13,43 @@ import {
 
 /** The hands keep their place on the body, and the body stands the way the manner says. */
 export function restFeatures(): readonly IMotionFeatureCase[] {
-  return [...folding(), ...akimbo(), boasting(), ...behind(), ...clasping()];
+  return [...resting(), ...folding(), ...akimbo(), boasting(), ...behind(), ...clasping()];
+}
+
+/** Each hand comes to the place that is named and stays there to the end over planted soles. */
+function resting(): readonly IMotionFeatureCase[] {
+  const KEPT: IMotionFeatureCase.IBetween = actingDuring("placed", "end");
+  const soles = (["soleLeft", "soleRight"] as const).map((sole) => actingMoves(sole, "start", "end", { maximum: SITE }));
+  const kept = (name: string, props: Parameters<typeof Rest.rest>[0], promises: readonly IMotionFeaturePromise[]) =>
+    actingCase(`rest-${name}`, Rest.rest(props), [actingOrder("placed"), ...soles, ...promises]);
+  return [
+    kept("pocket-and-side", { left: "pocket", hold: 1.5 }, [
+      actingMeets("palmLeft", "pocketFrontLeft", KEPT), actingMoves("palmRight", "start", "end", { maximum: 0.02 }),
+    ]),
+    kept("hip-and-pocket", { left: "pocket", right: "hip", hold: 1.5 }, [
+      actingMeets("palmLeft", "pocketFrontLeft", KEPT), actingMeets("palmRight", "hipRight", KEPT),
+      actingPast("elbowRight", "right", "palmRight", KEPT, 0.05),
+    ]),
+    kept("crossed", { left: "crossed", right: "crossed", close: 0.4, hold: 1.5 }, [
+      actingMeets("palmLeft", "upperArmRight", KEPT), actingMeets("palmRight", "upperArmLeft", KEPT),
+      // The fingers close round the arms within the hold.
+      { type: "bend", bone: "leftMiddleProximal", axis: "flexion", since: actingEvent("placed"), during: actingAt("wrapped"), minimum: 5 },
+    ]),
+    kept("clasped-front", { left: "claspedFront", right: "claspedFront", hold: 1.5 }, [
+      actingApart("palmLeft", "palmRight", KEPT, { maximum: 0.04 }), actingPast("palmLeft", "ahead", "sternum", KEPT),
+    ]),
+    kept("clasped-behind", { left: "claspedBehind", right: "claspedBehind", hold: 1.5 }, [
+      actingOrder("lowered", "placed"),
+      actingMeets("handBackLeft", "lowerBack", KEPT), actingMeets("handBackRight", "palmLeft", KEPT),
+    ]),
+    kept("behind-head", { left: "behindHead", right: "behindHead", hold: 1.5 }, SIDES.flatMap((side) => [
+      actingApart(sided("palm", side), "headBack", KEPT, { maximum: 0.12 }), actingPast(sided("elbow", side), side, sided("palm", side), KEPT, 0.1),
+    ])),
+    kept("chin-on-fist", { left: "elbowSupport", right: "chinRest", hold: 1.5 }, [
+      actingMeets("palmLeft", "elbowRight", KEPT), actingApart("palmRight", "chin", KEPT, { maximum: 0.1 }),
+      actingPast("elbowRight", "below", "palmRight", KEPT, 0.1),
+    ]),
+  ];
 }
 
 /** The under hand is in before the top arm closes over it, and goes last. */
@@ -61,10 +97,10 @@ function akimbo(): readonly IMotionFeatureCase[] {
     ]),
     actingCase("rest-hands-on-hips-catching-breath", Rest.handsOnHips(catchingBreath), [
       actingOrder("stroke", "strokeLeave"), ...onHips(STANDS, "ahead"),
-      // The trunk hangs ahead of the hips and heaves five times.
+      // The trunk hangs ahead of the hips and heaves three times in four seconds, at 45 a minute.
       { type: "past", point: { type: "joint", bone: "neck" }, of: { type: "joint", bone: "hips" }, along: AHEAD, during: STANDS, minimum: 0.1 },
-      ...Array.from({ length: 5 }, (_, i) => i).flatMap((i) => [
-        swung("chest", "flexion", (2 * i + 1) / 10, -6), swung("chest", "flexion", (2 * i + 2) / 10, 0),
+      ...Array.from({ length: 3 }, (_, i) => i).flatMap((i) => [
+        swung("chest", "flexion", (2 * i + 1) / 6, -6), swung("chest", "flexion", (2 * i + 2) / 6, 0),
       ]),
     ]),
   ];
@@ -106,7 +142,9 @@ function behind(): readonly IMotionFeatureCase[] {
 /** The upper palm lies on the back of the lower hand at the asked height. */
 function clasping(): readonly IMotionFeatureCase[] {
   const { formal, nervous } = Rest.CLASPED_HANDS_FRONT;
-  const { count, degrees } = nervous.rub;
+  const { degrees } = nervous.rub;
+  // A hundred a minute over three seconds.
+  const count = 5;
   return [
     actingCase("rest-clasped-hands-front-formal", Rest.claspedHandsFront({ ...formal, over: "right" }), [
       actingOrder("stroke", "strokeLeave"), actingMeets("palmRight", "handBackLeft", STANDS),

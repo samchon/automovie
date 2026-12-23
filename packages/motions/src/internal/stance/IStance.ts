@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanTemplateParams,
 } from "@automovie/interface";
 
-import type { ICarriage } from "../carriage/ICarriage";
+import type { IPacedSwing } from "../carriage/IPacedSwing";
 import type { besides } from "../gesture/besides";
 
 /** How somebody stands while the hands keep a place: the times, the feet and the rest of the body. */
@@ -36,8 +36,11 @@ export interface IStance extends IAutoMovieMotionHumanTemplateParams {
   /** The head, the trunk, the face and the gaze; still when absent. */
   readonly body?: besides.IBody;
 
-  /** Movements that come and go while the stance is kept, such as a sigh or a scan; none when absent. */
-  readonly swings?: readonly ICarriage.ISwing[];
+  /**
+   * Movements that come and go while the stance is kept, such as a sigh or a scan, by
+   * number or by rate; none when absent.
+   */
+  readonly swings?: readonly IPacedSwing[];
 }
 
 /** The parts of an {@link IStance}. */

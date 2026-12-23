@@ -262,7 +262,7 @@ export namespace AutoMovieMotionHumanRest {
     defensive: {
       fold: "tucked", tuck: 0.35, approach: 0.35, hold: 2.5, uncross: 0.3, retract: 0.55,
       body: {
-        shift: { metres: 0.03, azimuth: 180 }, face: CARRIAGE_FACES.scowling,
+        shift: { hipHalfWidths: 0.35, azimuth: 180 }, face: CARRIAGE_FACES.scowling,
         angles: { chest: [6, 0, 0], leftShoulder: [6, 10, 0], rightShoulder: [6, 10, 0], head: [5, 0, 0] },
       },
     },
@@ -283,7 +283,7 @@ export namespace AutoMovieMotionHumanRest {
         face: CARRIAGE_FACES.freezing,
         angles: { chest: [14, 0, 0], leftShoulder: [10, 14, 0], rightShoulder: [10, 14, 0], head: [10, 0, 0] },
       },
-      swings: [{ angles: { chest: [1.2, 0, 0.6], head: [0.8, 0, 0] }, repeat: { count: 18, opposite: true } }],
+      swings: [{ angles: { chest: [1.2, 0, 0.6], head: [0.8, 0, 0] }, repeat: { perMinute: 430, opposite: true } }],
     },
   } as const satisfies Record<string, Omit<ICrossedArms, "topArm">>;
 
@@ -332,7 +332,7 @@ export namespace AutoMovieMotionHumanRest {
       thumbs: "ahead", elbows: { out: 1, ahead: -0.4 }, approach: 0.5, hold: 4, retract: 0.8,
       body: { lean: 28, face: CARRIAGE_FACES.panting, angles: { chest: [8, 0, 0], head: [-8, 0, 0] } },
       swings: [{
-        angles: { chest: [-6, 0, 0], leftShoulder: [0, 6, 0], rightShoulder: [0, 6, 0] }, repeat: { count: 5 },
+        angles: { chest: [-6, 0, 0], leftShoulder: [0, 6, 0], rightShoulder: [0, 6, 0] }, repeat: { perMinute: 45 },
       }],
     },
   } as const satisfies Record<string, IHandsOnHips>;
@@ -363,7 +363,7 @@ export namespace AutoMovieMotionHumanRest {
       face: GESTURE_FACES.grin,
       angles: { chest: [-12, 0, 0], leftShoulder: [-10, 0, 0], rightShoulder: [-10, 0, 0], head: [-10, 0, 0] },
     },
-    swings: [{ angles: { chest: [-3, 0, 0] }, repeat: { count: 2 } }],
+    swings: [{ angles: { chest: [-3, 0, 0] }, repeat: { perMinute: 48 } }],
   } as const satisfies IBoastAkimbo;
 
   /**
@@ -428,7 +428,7 @@ export namespace AutoMovieMotionHumanRest {
         face: CARRIAGE_FACES.content,
         angles: { chest: [-4, 0, 0], leftShoulder: [-5, 0, 0], rightShoulder: [-5, 0, 0] },
       },
-      swings: [{ angles: { neck: [0, 0, 8], head: [0, 0, 14] }, repeat: { count: 1, opposite: true } }],
+      swings: [{ angles: { neck: [0, 0, 8], head: [0, 0, 14] }, repeat: { perMinute: 15, opposite: true } }],
     },
 
     /** At ease on parade: the feet apart, still. */
@@ -455,7 +455,7 @@ export namespace AutoMovieMotionHumanRest {
       stance: rub === undefined ? props : {
         ...props,
         // The upper thumb rubs across the lower hand.
-        swings: [...swings, { angles: { [`${over}ThumbProximal`]: [rub.degrees, 0, 0] }, repeat: { count: rub.count } }],
+        swings: [...swings, { angles: { [`${over}ThumbProximal`]: [rub.degrees, 0, 0] }, repeat: { perMinute: rub.perMinute } }],
       },
       hands: [
         { side: under, fingers: "clasped", at: FOLDED[height] },
@@ -472,8 +472,8 @@ export namespace AutoMovieMotionHumanRest {
     /** The hand on top. */
     readonly over: AutoMovieHumanSide;
 
-    /** The degrees and the number of the rubs of the upper thumb; it lies still when absent. */
-    readonly rub?: { readonly degrees: number; readonly count: number };
+    /** The degrees of a rub of the upper thumb and the rubs a minute; it lies still when absent. */
+    readonly rub?: { readonly degrees: number; readonly perMinute: number };
   }
 
   const FOLDED = {
@@ -497,7 +497,7 @@ export namespace AutoMovieMotionHumanRest {
 
     /** Waiting for bad news. */
     nervous: {
-      height: "waist", rub: { degrees: 14, count: 5 }, approach: 0.45, hold: 3, retract: 0.5,
+      height: "waist", rub: { degrees: 14, perMinute: 100 }, approach: 0.45, hold: 3, retract: 0.5,
       body: {
         face: CARRIAGE_FACES.worried,
         angles: { chest: [6, 0, 0], leftShoulder: [5, 6, 0], rightShoulder: [5, 6, 0], head: [8, 0, 0] },
