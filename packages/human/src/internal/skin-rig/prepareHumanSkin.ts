@@ -364,6 +364,7 @@ export function prepareHumanSkin(
     head: paletteIndex.get("head")!,
     jaw: paletteIndex.get("jaw")!,
     boneIndices,
+    weights,
   });
   if (emitSubStage !== undefined) {
     emitSubStage({

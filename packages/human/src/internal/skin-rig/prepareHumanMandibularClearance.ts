@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
 import type { IHumanTongueLiningQuery } from "./IHumanTongueLiningQuery";
+import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
 import { prepareHumanTongueLiningQuery } from "./prepareHumanTongueLiningQuery";
 import { smoothstep5 } from "./smoothstep5";
 
@@ -10,7 +11,8 @@ import { smoothstep5 } from "./smoothstep5";
  *
  * At a rest distance g from the attached lining a relative displacement
  * shorter than g cannot reach it. Apply the lip compression law to that
- * length. The wall moves rigidly, so the same distance serves every pose.
+ * length. The wall is the attached lining below the occlusal plane. It moves
+ * rigidly at the lips, so the same distance serves every pose.
  * See IPC Toolkit 1.3.1, additive_ccd.cpp L65-93, initial advancement bound.
  *
  * @param mouth Rest anatomy in millimetres.
@@ -65,6 +67,16 @@ export function prepareHumanMandibularClearance(
     faces.push(mapped);
   }
 
+  const plane: (x: number, z: number) => number =
+    prepareHumanOcclusalHeight(mouth);
+  function lower(v: number): boolean {
+    const i: number = 3 * v;
+    return (
+      1000 * positions[i + 1]! <
+      plane(1000 * positions[i]!, 1000 * Math.abs(positions[i + 2]!))
+    );
+  }
+
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;
@@ -73,9 +85,9 @@ export function prepareHumanMandibularClearance(
       !bound[a] ||
       !bound[b] ||
       !bound[c] ||
-      jawWeights[a] !== 1 ||
-      jawWeights[b] !== 1 ||
-      jawWeights[c] !== 1
+      !lower(a) ||
+      !lower(b) ||
+      !lower(c)
     )
       continue;
     emitCorner(a);

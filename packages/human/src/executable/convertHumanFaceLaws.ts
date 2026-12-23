@@ -5,8 +5,8 @@
  * Run from the repository root, bundled in memory:
  * `test/node_modules/.bin/esbuild packages/human/src/executable/convertHumanFaceLaws.ts --bundle --platform=node | node -`
  * It reads no file and no address outside the package and prints the values of
- * `HUMAN_JAW_LAW`, `HUMAN_LID_LAW` and `HUMAN_LIP_OPENING`, with the residual of
- * every fit.
+ * `HUMAN_JAW_LAW`, `HUMAN_LID_LAW`, `HUMAN_LIP_OPENING` and `HUMAN_MOUTH_FLOOR`,
+ * with the residual of every fit.
  *
  * Every turn is Horn's least-squares fit of a target's vertices. Places are
  * metres in the figure frame (+X forward, +Y up, +Z the person's right), and
@@ -43,6 +43,7 @@ function main(): void {
   readJaw();
   readLids();
   readLips();
+  readFloor();
 }
 
 /** The mandible: the rigid motion of the lower teeth under each jaw target. */
@@ -175,6 +176,30 @@ function readLips(): void {
   console.log("end slope", round(slope), "root mean square error", round(Math.sqrt(rows.reduce(
     (sum, [s, share]): number =>
       sum + (s * s * (3 - 2 * s) + slope * (s ** 3 - s ** 2) - share) ** 2, 0) / rows.length)));
+}
+
+/**
+ * The jaw's weight along the floor of the mouth: the oral cavity's median
+ * vertices below the lower teeth, each at its depth behind the incisors' edge
+ * in lengths of the lower arch.
+ */
+function readFloor(): void {
+  let back: number = Infinity;
+  let bottom: number = Infinity;
+  for (let v: number = UNITS.teethStart; v < UNITS.vertexCount; ++v) {
+    const [x, y]: AutoMovieVector3Tuple = place(v);
+    back = Math.min(back, x);
+    bottom = Math.min(bottom, y);
+  }
+  const front: number = incisorEdge()[0];
+  const rows: number[][] = [];
+  for (let v: number = 0; v < UNITS.teethStart; ++v) {
+    const [x, y, z]: AutoMovieVector3Tuple = place(v);
+    if ((UNITS.flags[v]! & 1) !== 0 && Math.abs(z) < 1e-4 && y < bottom)
+      rows.push([(front - x) / (front - back), UNITS.jaw[v]!].map(round));
+  }
+  rows.sort((a, b): number => a[0]! - b[0]!);
+  console.log("mouth floor, depth and jaw's share", rows);
 }
 
 /** The lower central incisors' edge: the highest front teeth on the median plane. */
