@@ -31,15 +31,10 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
  * the rig.
  */
 export namespace AutoMovieMotionHumanProduction {
-  /** The parameters of {@link operateFilmGear}. */
-  export type IGear = IClap | IBoom | ICamera;
-
   type Route = Omit<Parameters<typeof AutoMovieMotionHumanBase.travel<string>>[0], "start" | "end" | "armSwing">;
 
   /** Show the slate to the lens, clap it once and leave the frame. */
   export interface IClap extends IAutoMovieMotionHumanTemplateParams {
-    readonly type: "clapperboard";
-
     /** The slate, held by `slateGrip`. */
     readonly slate: IAutoMoviePropRef<"slateGrip" | "stickGrip" | "hinge">;
 
@@ -112,8 +107,6 @@ export namespace AutoMovieMotionHumanProduction {
 
   /** Hold a microphone over a talk on a pole in both hands and turn it to who speaks. */
   export interface IBoom extends IAutoMovieMotionHumanTemplateParams {
-    readonly type: "boomMic";
-
     /** The pole, +X from its lower grip to the microphone. */
     readonly boom: IAutoMoviePropRef<"lowerGrip" | "upperGrip">;
 
@@ -170,8 +163,6 @@ export namespace AutoMovieMotionHumanProduction {
 
   /** Follow a scene through the viewfinder: swing the camera by its bar and pull the focus. */
   export interface ICamera extends IAutoMovieMotionHumanTemplateParams {
-    readonly type: "tripodCamera";
-
     readonly rig: IAutoMoviePropRef<"panHandle" | "focusGrip" | "viewfinder" | "pan" | "tilt" | "focusRing">;
 
     /** The hand on the bar. The other one turns the ring. */
@@ -237,27 +228,14 @@ export namespace AutoMovieMotionHumanProduction {
   }
 
   /**
-   * Clap a slate, boom a talk or operate a camera.
+   * Show a slate to the lens, clap its stick once and leave the frame.
    *
-   * A slate publishes `shown`, `stickHeld`, `opened`, `clap` as the stick is shut, which a
-   * sound cue can pin, `stickLeft` and, before a way out, `lowered`. A pole and a camera
-   * publish the names of their aims and moves, and a pole that is taken `poleTaken`. A camera is held from `held` to `released`.
-   *
-   * @param props The gear, what is done with it and the paces.
-   * @returns The play. A slate and a pole stay in the hands.
+   * @param props The slate, where it is shown, how far it opens, the seconds and the way out.
+   * @returns The play. The slate is up at `shown` and stays in the hand. The stick is held from
+   *   `stickHeld` to `stickLeft`, open at `opened` and shut at `clap`, which a sound cue can pin. Before a
+   *   way out both hands are down at `lowered`.
    */
-  export function operateFilmGear(props: IGear): IAutoMovieMotionHumanPlay {
-    switch (props.type) {
-      case "clapperboard":
-        return clapped(props);
-      case "boomMic":
-        return boomed(props);
-      case "tripodCamera":
-        return filmed(props);
-    }
-  }
-
-  function clapped(props: IClap): IAutoMovieMotionHumanPlay {
+  export function clapSlate(props: IClap): IAutoMovieMotionHumanPlay {
     const { slate, hand, shown, open, seconds, exit, manner } = props;
     const { raise, reach, lift, ready, snap, pause, lower } = seconds;
     const down: string = exit === undefined ? "end" : "lowered";
@@ -265,7 +243,7 @@ export namespace AutoMovieMotionHumanProduction {
       ? AutoMovieMotionHumanBase.stand<string>()
       : AutoMovieMotionHumanBase.travel<string>({ ...exit, armSwing: 0, start: down, end: "end" });
     return workPlay({
-      name: "operateFilmGear", decisive: "clap", base, ...(manner === undefined ? {} : { manner }),
+      name: "clapSlate", decisive: "clap", base, ...(manner === undefined ? {} : { manner }),
       beats: [
         { phases: [{ name: "start", length: raise }], operations: [] },
         drivenBeat({
@@ -294,7 +272,14 @@ export namespace AutoMovieMotionHumanProduction {
     });
   }
 
-  function boomed(props: IBoom): IAutoMovieMotionHumanPlay {
+  /**
+   * Hold a microphone over a talk on a pole in both hands and turn it from speaker to speaker.
+   *
+   * @param props The pole, where its middle is and what it points at for each speaker, and the length of the talk.
+   * @returns The play. The microphone points at a speaker from the instant of that aim's name. A pole that
+   *   lay free is held from `poleTaken`. It stays in the hands.
+   */
+  export function boomTalk(props: IBoom): IAutoMovieMotionHumanPlay {
     const { boom, hand, on, aims, reach, manner } = props;
     const taken: string = reach === undefined ? "start" : "poleTaken";
     const closes = reach === undefined ? {} : { start: taken };
@@ -323,7 +308,7 @@ export namespace AutoMovieMotionHumanProduction {
       path.push({ time: name, pose }, { time: from, pose });
     }
     return workPlay({
-      name: "operateFilmGear", decisive: aims[0]!.stay === undefined ? "end" : aims[0]!.name, base, ...(manner === undefined ? {} : { manner }),
+      name: "boomTalk", decisive: aims[0]!.stay === undefined ? "end" : aims[0]!.name, base, ...(manner === undefined ? {} : { manner }),
       beats: [{
         phases,
         operations: [
@@ -336,7 +321,12 @@ export namespace AutoMovieMotionHumanProduction {
     });
   }
 
-  /** The pole with its middle at a place and its far end, which is its +X, toward the speaker. */
+  /**
+   * The pole with its middle at a place and its far end, which is its +X, toward the speaker.
+   *
+   * @todo Waits for an aimed frame that takes the axis which points at the target. It replaces
+   *   the quarter turn here, so that a pole along any axis of its own is aimed.
+   */
   function poled({ pole, toward }: IBoomAim): IAutoMovieMotionFrameTargetOffset {
     return {
       type: "offset",
@@ -346,7 +336,15 @@ export namespace AutoMovieMotionHumanProduction {
     };
   }
 
-  function filmed(props: ICamera): IAutoMovieMotionHumanPlay {
+  /**
+   * Follow a scene through the viewfinder: one hand swings the camera by its bar while the
+   * other pulls the focus.
+   *
+   * @param props The rig, the moves of the camera and the ring, where the forehead is held and the seconds.
+   * @returns The play. The bar and the ring are held from `held` to `released`, and each move is there at its
+   *   own name.
+   */
+  export function operateCamera(props: ICamera): IAutoMovieMotionHumanPlay {
     const { rig, hand, brow, bend, moves, seconds, manner } = props;
     const { reach, withdraw } = seconds;
     const bar: IAutoMovieMotionFrameTarget = { type: "site", entity: rig, site: "panHandle" };
@@ -375,7 +373,7 @@ export namespace AutoMovieMotionHumanProduction {
       rise: { start: "start", end: "held" }, fall: { start: "released", end: "end" },
     }));
     return workPlay({
-      name: "operateFilmGear", decisive: moves[0]!.name, base: AutoMovieMotionHumanBase.stand<string>(), ...(manner === undefined ? {} : { manner }),
+      name: "operateCamera", decisive: moves[0]!.name, base: AutoMovieMotionHumanBase.stand<string>(), ...(manner === undefined ? {} : { manner }),
       beats: [{
         phases: [
           handWay({ name: "start", side: hand, to: bar, ...(reach === undefined ? {} : { seconds: reach }) }),

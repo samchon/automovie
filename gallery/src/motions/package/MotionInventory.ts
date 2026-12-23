@@ -588,7 +588,11 @@ export namespace MotionInventory {
       squareDeck: "squareDeck",
       fanCards: "fanCards",
     },
-    AutoMovieMotionHumanProduction: { operateFilmGear: "operateFilmGear" },
+    AutoMovieMotionHumanProduction: {
+      clapSlate: "clapSlate",
+      boomTalk: "boomTalk",
+      operateCamera: "operateCamera",
+    },
     AutoMovieMotionHumanShowcase: {
       modelShowcasePose: "modelShowcasePose",
       turnaroundShowcase: "turnaroundShowcase",

@@ -22,21 +22,21 @@ const drives = (play: IAutoMovieMotionHumanPlay) => new Map(
 );
 
 const CLAP = {
-  type: "clapperboard", slate: "slate", hand: "right", shown: place(0, 1.2, 0.4), open: 50,
+  slate: "slate", hand: "right", shown: place(0, 1.2, 0.4), open: 50,
   seconds: { raise: 0.8, lift: 0.3, ready: 0.7, snap: 0.1, pause: 0.3, lower: 0.5 },
 } as const satisfies Production.IClap;
 
 test("the stick is lifted and is shut at its own zero as the clap sounds", () => {
-  const keys = drives(Production.operateFilmGear(CLAP)).get("hinge");
+  const keys = drives(Production.clapSlate(CLAP)).get("hinge");
   assert.deepEqual(keys?.map(({ time, travel }) => [time, travel]), [
     ["stickHeld", 0], ["opened", 50], ["openedLeft", 50], ["clap", "rest"], ["stickLeft", "rest"],
   ]);
 });
 
 test("a clapper who leaves the frame walks once the hands are down", () => {
-  const stays = Production.operateFilmGear(CLAP);
+  const stays = Production.clapSlate(CLAP);
   assert.equal(stays.binding?.operands?.support?.type, "stand");
-  const leaves = Production.operateFilmGear({ ...CLAP, exit: { target: place(2, 0, 0) } });
+  const leaves = Production.clapSlate({ ...CLAP, exit: { target: place(2, 0, 0) } });
   const travel = leaves.binding?.operands?.support;
   assert.ok(travel?.type === "travel");
   assert.deepEqual([travel.props.start, travel.props.end], ["lowered", "end"]);
@@ -47,7 +47,7 @@ test("a boom divides the length of the talk or of the walk among its aims", () =
   const aim = (name: string, way: number, stay: number) => ({ name, pole: place(0, 2, 0.3), toward: place(0, 1.5, 2), way, stay });
   const aims = [aim("first", 0.3, 0.2), aim("second", 0.2, 0.3)];
   for (const on of [{ type: "stand", seconds: 6 }, { type: "walk", route: { target: place(0, 0, 3) } }] as const) {
-    const play = Production.operateFilmGear({ type: "boomMic", boom: "boom", hand: "right", on, aims });
+    const play = Production.boomTalk({ boom: "boom", hand: "right", on, aims });
     assert.deepEqual(phases(play).map(({ length }) => typeof length === "object" && length.type === "part" ? length.share : undefined), [0.3, 0.2, 0.2, 0.3]);
     const share = operations(play).find((part) => part.type === "custodyShare");
     assert.ok(share?.type === "custodyShare");
@@ -58,8 +58,8 @@ test("a boom divides the length of the talk or of the walk among its aims", () =
 
 test("the pole's length is aimed at who speaks", () => {
   const toward = place(0.4, 1.5, 2);
-  const share = operations(Production.operateFilmGear({
-    type: "boomMic", boom: "boom", hand: "left", on: { type: "stand", seconds: 3 }, reach: 0.7,
+  const share = operations(Production.boomTalk({
+    boom: "boom", hand: "left", on: { type: "stand", seconds: 3 }, reach: 0.7,
     aims: [{ name: "first", pole: place(0, 2, 0.3), toward, way: 0.5, stay: 0.5 }],
   })).find((part) => part.type === "custodyShare");
   assert.ok(share?.type === "custodyShare");
@@ -74,8 +74,8 @@ test("the pole's length is aimed at who speaks", () => {
 });
 
 test("one hand swings the camera while the other pulls the focus on the same moves", () => {
-  const play = Production.operateFilmGear({
-    type: "tripodCamera", rig: "rig", hand: "right", brow: place(0, 1.6, 0.2), seconds: { withdraw: 0.6 },
+  const play = Production.operateCamera({
+    rig: "rig", hand: "right", brow: place(0, 1.6, 0.2), seconds: { withdraw: 0.6 },
     moves: [{ name: "found", pan: 20, tilt: 5, focus: 30, seconds: 1, hold: 0.5 }, { name: "followed", pan: -10, tilt: 0, focus: -20, seconds: 2, hold: 0.5 }],
   });
   const keys = drives(play);
