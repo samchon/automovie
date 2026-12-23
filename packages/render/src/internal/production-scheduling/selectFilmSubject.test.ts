@@ -542,13 +542,15 @@ describe("selectFilmSubject", (): void => {
     // The trimmed entry plays shot second 1 onward at twice the rate from
     // film second zero, so shot second 2 sounds at film second 0.5: frame 12.
     assert.deepEqual(lowered.events.map(
-        (event: IAutoMovieProductionSoundEvent): [string, number, string[]] => [
+        (event: IAutoMovieProductionSoundEvent): [
+          string, number, IAutoMovieProductionSoundEvent.IContactParticipant["material"][],
+        ] => [
           event.id,
           event.frame,
           event.contact!.participants.map(
             (
               participant: IAutoMovieProductionSoundEvent.IContactParticipant,
-            ): string => participant.material,
+            ): IAutoMovieProductionSoundEvent.IContactParticipant["material"] => participant.material,
           ),
         ],
       ), [["0:shot:fixture:knock", 12, ["wood"]]]);

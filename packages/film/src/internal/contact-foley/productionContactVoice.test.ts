@@ -1,7 +1,11 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieProductionSoundEvent } from "@automovie/interface";
+import type {
+  IAutoMovieAcousticModes,
+  IAutoMovieAcousticSubstance,
+  IAutoMovieProductionSoundEvent,
+} from "@automovie/interface";
 
 import type { IProductionContactVoice } from "./IProductionContactVoice";
 import { productionContactVoice } from "./productionContactVoice";
@@ -15,7 +19,7 @@ function struck(
   impactSpeed: number = 1,
 ): IAutoMovieProductionSoundEvent.IContact {
   return {
-    participants: [{ subject: material, material, sizeMeters }],
+    participants: [{ subject: "struck", material, sizeMeters }],
     impactSpeed,
   };
 }
@@ -71,6 +75,32 @@ describe("productionContactVoice", (): void => {
       assert.deepEqual(voice.modes, []);
       assert.ok(nclose(voice.seconds, Math.log(1000) * voice.burstSeconds, 1e-15));
     }
+  });
+
+  test("rings a substance by its constants and a body by its own modes", (): void => {
+    const glass: IAutoMovieAcousticSubstance = {
+      type: "substance", youngsModulus: 70e9, density: 2500, lossFactor: 0.002, contactSeconds: 0.0002,
+    };
+    const voice: IProductionContactVoice = productionContactVoice(struck(glass, 0.1), NYQUIST);
+    assert.ok(nclose(voice.modes[0]!.hz / glassFundamental(0.1), 1, 1e-12));
+    assert.ok(nclose(voice.modes[0]!.decaySeconds * Math.PI * voice.modes[0]!.hz * 0.002, 1, 1e-12));
+    // Twice as stout a bar rings an octave higher.
+    const stout: IProductionContactVoice = productionContactVoice(struck({ ...glass, slenderness: 0.1 }, 0.1), NYQUIST);
+    assert.ok(nclose(stout.modes[0]!.hz, 2 * voice.modes[0]!.hz, 1e-9));
+
+    const bell: IAutoMovieAcousticModes = {
+      type: "modes", contactSeconds: 0.0005,
+      modes: [{ hz: 440, decaySeconds: 2, gain: 0.7 }, { hz: 30_000, decaySeconds: 1, gain: 0.3 }],
+    };
+    for (const size of [0.1, 3])
+      assert.deepEqual(productionContactVoice(struck(bell, size), NYQUIST).modes, [bell.modes[0]]);
+  });
+
+  test("takes the level and the time of a declared strike from it", (): void => {
+    const voice: IProductionContactVoice = productionContactVoice(
+      { ...struck("wood", 0.3, 9), strike: { impulse: 4, seconds: 0.02 } }, NYQUIST);
+    assert.equal(voice.level, 4);
+    assert.equal(voice.burstSeconds, 0.02);
   });
 
   test("scales with impact speed, and a contact without quantities is the soft reference body at the reference speed", (): void => {

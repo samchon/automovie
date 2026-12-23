@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieProductionSoundEvent } from "@automovie/interface";
+import type { IAutoMovieEventSound, IAutoMovieProductionSoundEvent } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -15,6 +15,7 @@ const RATE = 48_000 as const;
 function contact(
   participants: IAutoMovieProductionSoundEvent.IContactParticipant[],
   impactSpeed: number,
+  strike?: IAutoMovieEventSound.IStrike,
 ): Float32Array {
   const pcm: Float32Array = new Float32Array(3 * RATE * 2);
   mixEvent(pcm, RATE, {
@@ -32,7 +33,7 @@ function contact(
     densityGain: 1,
     pan: 0,
     attenuation: 1,
-    contact: { participants, impactSpeed },
+    contact: { participants, impactSpeed, ...(strike && { strike }) },
     seed: 1,
   }, (frame: number): number => {
     assert.equal(frame, 0);
@@ -45,7 +46,7 @@ function participant(
   material: IAutoMovieProductionSoundEvent.IContactParticipant["material"],
   sizeMeters: number,
 ): IAutoMovieProductionSoundEvent.IContactParticipant {
-  return { subject: material, material, sizeMeters };
+  return { subject: "struck", material, sizeMeters };
 }
 
 /**
@@ -98,6 +99,40 @@ test("a contact rings linearly in its impact speed, an octave higher at half the
   const metal: Float32Array = contact([participant("metal", 0.3)], 1);
   const wood: Float32Array = contact([participant("wood", 0.3)], 1);
   assert.ok(tailEnergy(metal) > 100 * tailEnergy(wood), "metal rings on after wood of the same size has died away");
+});
+
+test("a longer contact rings a mode by the spectrum of its pulse", (): void => {
+  // The transform of (1 - cos(2 pi t / T)) / T is one at 0 Hz, a half at 1 / T
+  // and zero at 2 / T, so a contact of 1 ms rings half of a mode of 1 kHz and a
+  // contact of 2 ms none of it.
+  const bell: IAutoMovieProductionSoundEvent.IContactParticipant = participant(
+    { type: "modes", contactSeconds: 0.0005, modes: [{ hz: 1000, decaySeconds: 10, gain: 1 }] }, 1);
+  const sharp: number = tailEnergy(contact([bell], 1));
+  const half: number = tailEnergy(contact([bell], 1, { impulse: 1, seconds: 0.001 }));
+  const none: number = tailEnergy(contact([bell], 1, { impulse: 1, seconds: 0.002 }));
+  assert.ok(nclose(Math.sqrt(half / sharp), 0.5, 2e-3));
+  assert.ok(Math.sqrt(none / sharp) < 2e-3);
+  // The sound grows with the impulse, whatever the impact speed.
+  const hard: number = tailEnergy(contact([bell], 5, { impulse: 3, seconds: 0.001 }));
+  assert.ok(nclose(Math.sqrt(hard / half), 3, 1e-5));
+});
+
+test("an event plays its own recording and its own graph from its place", (): void => {
+  const recording: Float32Array = Float32Array.from({ length: 100 }, (_: unknown, index: number): number => Math.sin(index));
+  function heard(source: NonNullable<IAutoMovieEventSound["source"]>): Float32Array {
+    const pcm: Float32Array = new Float32Array(400);
+    mixEvent(pcm, RATE, { ...event, sound: { source } }, (): number => 10, undefined, recording);
+    return pcm;
+  }
+  // The source is on the right, at a quarter of its level, for four members.
+  const played: Float32Array = heard({ type: "recording", asset: "bell.wav", gain: 0.5 });
+  const drawn: Float32Array = heard({ type: "graph", seconds: 50 / RATE, node: { type: "oscillator", hz: 1000 } });
+  for (let index: number = 0; index < 200; ++index) {
+    const at: number = index - 10;
+    assert.ok(nclose(played[index * 2 + 1]!, at >= 0 && at < 100 ? 0.5 * 0.5 * Math.sin(at) : 0, 1e-6));
+    assert.ok(nclose(drawn[index * 2 + 1]!, at >= 0 && at < 50 ? 0.5 * Math.sin((2 * Math.PI * 1000 * at) / RATE) : 0, 1e-6));
+    assert.ok(nclose(played[index * 2]!, 0, 1e-6));
+  }
 });
 
 const event: IAutoMovieProductionSoundEvent = {

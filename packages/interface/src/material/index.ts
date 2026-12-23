@@ -1,6 +1,8 @@
 export type * from "./AutoMovieAcousticMaterial";
 export type * from "./AutoMovieTextureBinding";
 export type * from "./AutoMovieTextureCoordinateSource";
+export type * from "./IAutoMovieAcousticModes";
+export type * from "./IAutoMovieAcousticSubstance";
 export type * from "./IAutoMovieImage";
 export type * from "./IAutoMovieMaterial";
 export type * from "./IAutoMovieMaterialAssembly";

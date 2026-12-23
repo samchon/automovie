@@ -1,3 +1,5 @@
+import type { AutoMovieEventSoundSource } from "./AutoMovieEventSoundSource";
+
 /**
  * How one authored event sounds. Where it happens and what takes part in it
  * come from the event itself.
@@ -19,4 +21,43 @@ export interface IAutoMovieEventSound {
    * @exclusiveMinimum 0
    */
   readonly referenceMeters?: number;
+
+  /**
+   * What is heard: a recording, or a graph of oscillators, noise and filters. The
+   * event places it, so it starts at the event's moment, comes from its subjects
+   * and fades with their distance, once for each member of a crowd.
+   *
+   * Omitted: a `contact` sounds from its materials, and every other event has
+   * the tone of its `kind`.
+   */
+  readonly source?: AutoMovieEventSoundSource;
+
+  /**
+   * How hard and how long the bodies of a `contact` press on each other. A longer
+   * contact sounds duller, because it rings only the modes whose period is not
+   * much shorter. Read for a `contact` that declares no `source`.
+   *
+   * Omitted: a strike of one sample whose level follows the impact speed.
+   */
+  readonly strike?: IAutoMovieEventSound.IStrike;
+}
+export namespace IAutoMovieEventSound {
+  /** One push between two bodies, which rises and falls as `1 − cos`. */
+  export interface IStrike {
+    /**
+     * Impulse in newton seconds: the mass of the lighter body times the change of
+     * its speed. The sound grows in proportion, and 1 N·s is as loud as an
+     * impact at 1 m/s without a `strike`.
+     *
+     * @minimum 0
+     */
+    readonly impulse: number;
+
+    /**
+     * How long the bodies touch, in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly seconds: number;
+  }
 }

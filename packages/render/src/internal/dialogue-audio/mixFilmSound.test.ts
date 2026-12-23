@@ -162,6 +162,16 @@ describe("mixFilmSound", (): void => {
     assert.ok(energy(knocked.wav, 14, 24) > 100 * (energy(quiet.wav, 14, 24) + 1));
   });
 
+  test("reads the recording that an event names and plays it at the event", async (): Promise<void> => {
+    const reads: string[] = [];
+    const named: IAutoMovieProductionSoundEvent = { ...knock, sound: { source: { type: "recording", asset: "cue.wav" } } };
+    const result: IAutoMovieMixFilmSound.IResult = await mix({ cues: [] }, reads, { events: [named] });
+    assert.ok(reads.includes("cue.wav"));
+    assert.equal(energy(result.wav, 12, 14), 0);
+    assert.ok(energy(result.wav, 14, 24) > 0);
+    assert.notDeepEqual(result.wav, (await mix({ cues: [] }, [], { events: [knock] })).wav);
+  });
+
   test("reads and decodes each distinct cue asset once", async (): Promise<void> => {
     const reads: string[] = [];
     await mix({ cues: [effect, { ...effect, id: "knock", startFrame: 30, durationFrames: 12 }] }, reads);

@@ -3,7 +3,9 @@ import {
   IAutoMovieProductionAcousticResponse,
   IAutoMovieProductionDialogueLine,
   IAutoMovieProductionSoundCue,
+  type AutoMovieEventSoundSource,
   type IAutoMovieConstraintError,
+  type IAutoMovieProductionSoundEvent,
   type IAutoMovieRenderProductionSound,
   type IAutoMovieRenderedProductionSound,
   type IAutoMovieResult,
@@ -94,6 +96,28 @@ export function renderProductionSound(
   }
   for (const { cue, source } of cues)
     assertProductionPcm(source, `audio asset "${cue.asset}"`);
+  function recordingOf(event: IAutoMovieProductionSoundEvent): Float32Array<ArrayBufferLike> | undefined {
+    const source: AutoMovieEventSoundSource | undefined = event.sound?.source;
+    return source?.type === "recording" ? props.assets?.get(source.asset) : undefined;
+  }
+  for (const [index, event] of props.plan.events.entries()) {
+    const source: AutoMovieEventSoundSource | undefined = event.sound?.source;
+    if (source?.type !== "recording") continue;
+    const recording: Float32Array<ArrayBufferLike> | undefined = recordingOf(event);
+    if (recording) {
+      assertProductionPcm(recording, `audio asset "${source.asset}"`);
+      continue;
+    }
+    warnings.push({
+      ...productionSoundFinding(
+        "coverage", `$input.plan.events[${index}].sound.source.asset`, source.asset,
+        "An adopted recording for every event that names one.",
+        `Sound event "${event.id}" names the audio asset "${source.asset}", which was not supplied, so the sound of a "${event.kind}" is heard.`,
+        "Adopt the recording, or declare a graph for the event.",
+      ),
+      severity: "warning",
+    });
+  }
   for (const line of new Set(
     props.plan.dialogue.map(
       (line: IAutoMovieProductionDialogueLine): string => line.id,
@@ -176,12 +200,12 @@ export function renderProductionSound(
     const room: IAutoMovieProductionAcousticResponse | undefined =
       event.acousticResponse;
     if (room === undefined)
-      mixEvent(pcm, props.plan.sampleRate, event, sampleAtFrame, stage);
+      mixEvent(pcm, props.plan.sampleRate, event, sampleAtFrame, stage, recordingOf(event));
     else {
       if (dryScratch === undefined)
         dryScratch = new Float32Array(sampleFrames * full.length);
       else dryScratch.fill(0);
-      mixEvent(dryScratch, props.plan.sampleRate, event, sampleAtFrame, roomStage);
+      mixEvent(dryScratch, props.plan.sampleRate, event, sampleAtFrame, roomStage, recordingOf(event));
       const responded: ReturnType<typeof applyInteriorAcousticResponse> =
         applyInteriorAcousticResponse({
           samples: dryScratch,

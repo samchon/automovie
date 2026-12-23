@@ -17,8 +17,8 @@ const length = AutoMovieGeometryVector3.length;
  * The contact of one recorded footfall: the performer's foot striking the
  * surface under it at the foot's touchdown speed.
  *
- * The foot sounds as its model's `footwear` class and the surface as its own
- * `acoustic` class, each `soft` when undeclared. The surface is the topmost
+ * The foot sounds as its model's `footwear` and the surface as its own
+ * `acoustic` material, each `soft` when undeclared. The surface is the topmost
  * patch over the contact point, the same one whose height the stance planting
  * snapped the foot to (spaceGround); off every patch, or in a scene without a
  * space (`prepared` null), the foot meets the undeclared `ground`. Both

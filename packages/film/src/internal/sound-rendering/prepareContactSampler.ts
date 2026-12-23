@@ -7,13 +7,16 @@ import { seededNoise } from "./seededNoise";
 /**
  * Prepare the samples of a contact voice at unit level, read in order from zero.
  *
- * Each mode is a damped rotation carried from sample to sample. It is computed
- * anew every 1024 samples, so the error of the recurrence stays near 1e-13.
+ * Each mode is a damped rotation carried from sample to sample, and each sample
+ * of the pulse adds its share to it. After a pulse of one sample the rotation is
+ * computed anew every 1024 samples, so the error of the recurrence stays near
+ * 1e-13. After a longer pulse it is not, and the error stays below 1e-10.
  */
 export function prepareContactSampler(
   voice: IProductionContactVoice,
   sampleRate: number,
   stream: IAutoMovieRandom,
+  pulse: Float64Array,
 ): (index: number) => number {
   const { burstSeconds, modes } = voice;
   const count: number = modes.length;
@@ -30,10 +33,13 @@ export function prepareContactSampler(
   const burstStep: number = Math.exp(-1 / (sampleRate * burstSeconds));
   let burst: number = 1;
   return (index: number): number => {
+    if (pulse.length > 1 && index < pulse.length)
+      for (const [m, mode] of modes.entries())
+        stateRe[m] = stateRe[m]! + mode.gain * pulse[index]!;
     if ((index & 1023) === 0) {
       const t: number = index / sampleRate;
       burst = Math.exp(-t / burstSeconds);
-      for (const [m, mode] of modes.entries()) {
+      if (pulse.length === 1) for (const [m, mode] of modes.entries()) {
         const level: number = mode.gain * Math.exp(-t / mode.decaySeconds);
         const phase: number = 2 * Math.PI * mode.hz * t;
         stateRe[m] = level * Math.cos(phase);

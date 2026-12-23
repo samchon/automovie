@@ -3,12 +3,8 @@ import type { IAutoMovieProductionSoundEvent } from "@automovie/interface";
 import type { IEventTone } from "./IEventTone";
 
 /**
- * Tones of the events that are no contact.
- *
- * @todo An event names no sound of its own. Once it names a source, which is a
- * recording or a graph of oscillators, noise, filters and envelopes, the mix
- * reads that source, an event without one is silent and listed, and this table
- * goes.
+ * The tone of each kind of event that is no contact, for an event that declares
+ * no source in `IAutoMovieEventSound`.
  */
 export const EVENT_TONES: Readonly<Record<Exclude<IAutoMovieProductionSoundEvent["kind"], "contact">, IEventTone>> = {
   arrival: {

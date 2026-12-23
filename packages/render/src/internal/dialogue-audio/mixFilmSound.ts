@@ -84,37 +84,45 @@ export async function mixFilmSound(
     return refuse(admitted.value === null ? null : { lines: admitted.value }, admitted.errors);
   const lines: IAutoMovieMixFilmSound.ILine[] = admitted.value;
 
-  // Cues: each distinct asset read and decoded once, and digested for the
-  // plan's identity.
+  // Cues and events: each distinct asset read and decoded once, and digested for
+  // the plan's identity.
   const assets: Map<string, Float32Array> = new Map();
   const assetDigests: Record<string, string> = {};
-  for (const [index, cue] of sound.cues.entries()) {
-    if (assets.has(cue.asset)) continue;
-    const path: string = `$input.sound.cues[${index}].asset`;
+  const recordings: { asset: string; path: string }[] = sound.cues.map(
+    ({ asset }: IAutoMovieFilmSound.ICue, index: number): { asset: string; path: string } =>
+      ({ asset, path: `$input.sound.cues[${index}].asset` }));
+  for (const [index, event] of (events?.events ?? []).entries())
+    if (event.sound?.source?.type === "recording")
+      recordings.push({
+        asset: event.sound.source.asset,
+        path: `$input.events.events[${index}].sound.source.asset`,
+      });
+  for (const { asset, path } of recordings) {
+    if (assets.has(asset)) continue;
     const supplied: Awaited<ReturnType<typeof readFilmSoundAsset>> = await readFilmSoundAsset(
       props.read,
-      cue.asset,
+      asset,
       path,
     );
     warnings.push(...(supplied.warnings ?? []));
     if (!supplied.success)
       return refuse(lines.length === 0 ? null : { lines }, supplied.errors);
     const bytes: Uint8Array = supplied.value;
-    assetDigests[cue.asset] =
+    assetDigests[asset] =
       AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
     try {
       assets.set(
-        cue.asset,
-        AutoMovieIngestAudio.decodeAsset({ path: cue.asset, bytes, sampleRate: SAMPLE_RATE }).samples,
+        asset,
+        AutoMovieIngestAudio.decodeAsset({ path: asset, bytes, sampleRate: SAMPLE_RATE }).samples,
       );
     } catch (cause: unknown) {
       return refuse(lines.length === 0 ? null : { lines }, [
         filmSoundFinding(
           path,
           cause,
-          "A supported PCM or WAVE cue asset.",
+          "A supported PCM or WAVE asset.",
           cause instanceof Error ? cause.message : String(cause),
-          "Replace the cue asset with a supported decoded recording.",
+          "Replace the asset with a supported decoded recording.",
         ),
       ]);
     }

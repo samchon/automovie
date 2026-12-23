@@ -25,6 +25,20 @@ import { requireProductionSoundMix as renderProductionSound } from "../test/engi
 import { renderProductionSound as soundOutcome } from "./renderProductionSound";
 
 describe("renderProductionSound", (): void => {
+  test("reports an event whose recording is absent and plays the sound of its kind", (): void => {
+    const plan: IAutoMovieProductionSoundPlan = createSoundPropagationTestInputs().eventPlan();
+    const named: ReturnType<typeof soundOutcome> = soundOutcome({ plan: {
+      ...plan,
+      events: plan.events.map((event) => ({ ...event, sound: { source: { type: "recording", asset: "bell.wav" } } })),
+    } });
+    assert.equal(named.success, true);
+    assert.deepEqual(
+      named.warnings?.filter(({ severity }): boolean => severity === "warning").map(({ path }) => path),
+      plan.events.map((_, index): string => `$input.plan.events[${index}].sound.source.asset`),
+    );
+    assert.deepEqual(named.value?.pcm, renderProductionSound({ plan }).pcm);
+  });
+
   test("direct-path receipts and the actual native mix preserve emission, cross-cut arrival, exact unpropagated bytes and trim silence", (): void => {
     const {
       profile,

@@ -75,7 +75,9 @@ export function sampleSoundOccurrence(
       direction,
       attenuation: distanceGain(rmsDistanceMeters, reference),
       ...(sound === undefined ? {} : { sound: structuredClone(sound) }),
-      ...(contact === undefined ? {} : { contact: contact() }),
+      ...(contact === undefined ? {} : {
+        contact: { ...contact(), ...(sound?.strike === undefined ? {} : { strike: { ...sound.strike } }) },
+      }),
     },
   };
 }

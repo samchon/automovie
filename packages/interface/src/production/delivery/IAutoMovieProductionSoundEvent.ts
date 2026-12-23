@@ -26,7 +26,8 @@ export interface IAutoMovieProductionSoundEvent {
 
   /**
    * The sound the event declares for itself. Omitted for a footstep and for an
-   * event that declares none, which then has the sound of its `kind`.
+   * event that declares none, which then has the sound of its `kind`. Its
+   * `strike` is in `contact`.
    */
   sound?: IAutoMovieEventSound;
 
@@ -206,9 +207,17 @@ export namespace IAutoMovieProductionSoundEvent {
      * sampled velocity, 1 m/s. A footstep's speed is the foot's touchdown speed
      * against the still surface.
      *
-     * Mixed amplitude is proportional to it, with 1 m/s as unit level.
+     * Mixed amplitude is proportional to it, with 1 m/s as unit level, unless
+     * `strike` is present.
      */
     impactSpeed: number;
+
+    /**
+     * The impulse and the time of the contact, as the event declares them in
+     * `sound.strike`. Omitted, as in a plan stored before this field existed: a
+     * strike of one sample at the level of `impactSpeed`.
+     */
+    strike?: IAutoMovieEventSound.IStrike;
   }
 
   /** One `participants` entry of `IAutoMovieProductionSoundEvent.IContact`. */
@@ -221,9 +230,9 @@ export namespace IAutoMovieProductionSoundEvent {
     subject: string;
 
     /**
-     * The subject model's `acoustic` class, or `"soft"` when the model omits it
+     * The subject model's `acoustic` material, or `"soft"` when the model omits it
      * or is not among the compiled models. In a footstep, the performer model's
-     * `footwear` class for the foot and the surface's `acoustic` class for the
+     * `footwear` for the foot and the surface's `acoustic` material for the
      * surface, each `"soft"` when omitted.
      */
     material: AutoMovieAcousticMaterial;

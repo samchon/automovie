@@ -34,7 +34,9 @@ export namespace IAutoMovieRenderProductionSound {
     dialogue?: ReadonlyMap<string, Float32Array<ArrayBufferLike>> | undefined;
     /**
      * Optional asset-id map of nonempty finite mono PCM at the plan sample
-     * rate. Missing assets use deterministic bus stand-ins; present assets are
+     * rate, for the cues and for the recordings of the events. A missing asset
+     * is reported: a cue then has a stand-in of its bus, and an event the sound
+     * it has without a source. The present assets of cues are
      * read at unit rate through the cue's source trim, with zero beyond the
      * supplied buffer or trim.
      */
