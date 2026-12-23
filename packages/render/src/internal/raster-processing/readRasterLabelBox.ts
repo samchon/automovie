@@ -7,6 +7,7 @@ import type { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPictur
 import type { IRasterLabelFont } from "./IRasterLabelFont";
 import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
 import { measureRasterLabel } from "./measureRasterLabel";
+import { spellRasterLabel } from "./spellRasterLabel";
 
 /**
  * Measure the label's paint box in pixels before stamping it. The supplied
@@ -22,7 +23,7 @@ export function readRasterLabelBox(
 ): AutoMovieRenderPicture.ILabelBox {
   if (scale <= 0) throw new Error("Label scale must be a positive integer");
   const extent: ReturnType<typeof measureRasterLabel> = measureRasterLabel(
-    [...text.toLowerCase()].length,
+    spellRasterLabel(text, font).length,
     font,
   );
   const width: number = Math.min(raster.width, scale * extent.columns);

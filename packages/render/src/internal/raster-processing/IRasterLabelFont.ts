@@ -14,7 +14,8 @@ export interface IRasterLabelFont {
 
   /**
    * Rows of each character from the top, each row's leftmost column in its
-   * highest bit. A character that is not listed is drawn blank.
+   * highest bit. A character that is not listed is spelled as its code
+   * points, and drawn as an empty frame when the font lacks that spelling.
    */
   readonly glyphs: Readonly<Record<string, readonly number[]>>;
 }

@@ -1,14 +1,15 @@
 import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
 import { measureRasterLabel } from "./measureRasterLabel";
 import { readRasterSheetScale } from "./readRasterSheetScale";
+import { spellRasterLabel } from "./spellRasterLabel";
 
 /**
  * The lines a caption takes under a sheet cell of the given size: its words in
  * order, as many to a line as the stamp fits in the cell's width, a word longer
  * than a line broken across lines.
  *
- * The raster font draws camera-option separators as blanks, so they also
- * separate words during wrapping.
+ * The separators of camera options also separate words, and a character the
+ * font lacks takes the room of its spelling.
  */
 export function wrapRasterSheetCaption(
   caption: string,
@@ -25,7 +26,7 @@ export function wrapRasterSheetCaption(
   );
   const lines: string[] = [];
   let line: string = "";
-  for (const word of caption
+  for (const word of spellRasterLabel(caption, RASTER_LABEL_FONT)
     .split(/[ @=]+/u)
     .filter((part: string): boolean => part !== "")) {
     for (let rest: string = word; rest !== ""; ) {

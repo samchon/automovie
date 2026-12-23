@@ -28,8 +28,9 @@ describe("readRasterLabelBox", (): void => {
     );
   });
 
-  test("counts code points rather than UTF-16 units", (): void => {
-    assert.equal(readRasterLabelBox({ width: 100, height: 50 }, "\u{1F600}", 1, { x: 0, y: 0 }).width, 7);
+  test("measures the spelling of a character the font lacks", (): void => {
+    // "[1f600]" is seven glyphs of four columns, less one, in a padding of four.
+    assert.equal(readRasterLabelBox({ width: 100, height: 50 }, "\u{1F600}", 1, { x: 0, y: 0 }).width, 31);
   });
 
   test("slides the box back inside the raster and never past its origin", (): void => {

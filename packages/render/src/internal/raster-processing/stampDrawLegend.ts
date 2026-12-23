@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IDrawLegendCorner } from "./IDrawLegendCorner";
+import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
 import { measureRasterLabel } from "./measureRasterLabel";
+import { spellRasterLabel } from "./spellRasterLabel";
 
 /**
  * Put a picture's legend on the picture itself, in the corner where it hides
@@ -44,7 +46,8 @@ export function stampDrawLegend(
       Math.max(
         ...texts.map(
           (text: string): number =>
-            measureRasterLabel([...text].length).columns * scale,
+            measureRasterLabel(spellRasterLabel(text, RASTER_LABEL_FONT).length)
+              .columns * scale,
         ),
       ),
   );

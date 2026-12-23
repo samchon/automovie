@@ -87,10 +87,25 @@ describe("stampRasterLabel", (): void => {
     assert.deepEqual(rows(wide), ["..........", ".#..##..#.", "..##..##..", ".........."]);
   });
 
-  test("leaves a character without a glyph blank", (): void => {
-    const raster: IAutoMovieRasterImage = blank(7, 9);
-    stampRasterLabel(raster, "?", 1);
-    assert.deepEqual(rows(raster), Array.from({ length: 9 }, (): string => "......."));
+  test("keeps two names apart in a writing the font has no glyphs for", (): void => {
+    const draw = (text: string): string[] => {
+      const raster: IAutoMovieRasterImage = blank(120, 9);
+      stampRasterLabel(raster, text, 1);
+      return rows(raster);
+    };
+    assert.deepEqual(draw("\u{d55c}"), draw("[d55c]"));
+    assert.notDeepEqual(draw("\u{d55c}\u{ac15}"), draw("\u{d55c}\u{ae00}"));
+  });
+
+  test("draws an empty frame when the font lacks even the spelling", (): void => {
+    const raster: IAutoMovieRasterImage = blank(15, 5);
+    stampRasterLabel(raster, "?", 1, { x: 0, y: 0 }, {
+      glyphWidth: 3, glyphHeight: 3, spacing: 0, padding: 1, glyphs: {},
+    });
+    // "[3f]" is four frames.
+    assert.deepEqual(rows(raster), [
+      ".............. ", ".############. ", ".#.##.##.##.#. ", ".############. ", ".............. ",
+    ]);
   });
 
   test("keeps the box inside the raster, moving it in from a point near the far corner", (): void => {

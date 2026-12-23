@@ -19,7 +19,7 @@ describe("wrapRasterSheetCaption", (): void => {
   /**
    * Keep the camera option readable at the contact sheet's word boundary.
    */
-  test("wraps view options at their visually blank separators", (): void => {
+  test("wraps view options at their separators", (): void => {
     assert.deepEqual(
       wrapRasterSheetCaption("three-quarter@ortho", 75, 12),
       ["three-quarter", "ortho"],
