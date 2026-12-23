@@ -9,7 +9,7 @@ import { cross, dot, length, normalize } from "../vectors/vector3";
  * Degrees within which a rest counts as standing on the end of its range: the
  * rounding of a full turn read back from composed unit quaternions.
  */
-const ROUNDING: number = 360 * 2 ** -48;
+const ROUNDING: number = 360 / 0x1_0000_0000_0000;
 
 /**
  * Convert a side-view measurement to signed offsets about the model's lateral

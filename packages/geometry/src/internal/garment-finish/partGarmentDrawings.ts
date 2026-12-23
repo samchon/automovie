@@ -37,7 +37,8 @@ export function partGarmentDrawings(
     halves.fill(thickness / 2, starts[i]!, starts[i]! + surface.count);
     free.fill(1, starts[i]! + solved, starts[i]! + surface.count);
   }
-  const buckets: number = 2 ** Math.ceil(Math.log2(Math.max(1, count)));
+  let buckets: number = 1;
+  while (buckets < count) buckets *= 2;
   const heads: Int32Array = new Int32Array(buckets);
   const nexts: Int32Array = new Int32Array(count);
   const weights: Float64Array = new Float64Array(3);
