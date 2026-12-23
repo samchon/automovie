@@ -6,18 +6,17 @@ import type { AutoMovieVector3Tuple } from "../primitive/AutoMovieVector3Tuple";
  */
 export namespace IAutoMovieEvaluateImplicitProjection64 {
   /**
-   * Continue an implicit level along one declared constant physical direction.
-   * Seed and target first derivatives use the caller's same parameter domain.
-   * Optional second derivatives are propagated analytically for curve
-   * consumers. Four level homotopy steps start at the seed's own level. Newton
-   * backtracking accepts only decreasing level residuals inside the caller's
-   * physical search distance. A singular direction, unsupported query or failed
-   * solve throws; the seed is never returned as replacement geometry after a
-   * failed solve. This local continuation does not certify a unique root or an
-   * embedded chart. Failed solves retain their physical query and bounded ray
-   * samples in the error message. Those samples diagnose the selected ray; they
-   * do not prove existence or absence of roots between samples or on another
-   * ray.
+   * Move a point along one declared constant physical direction onto the nearest
+   * crossing of an implicit level, ahead or behind.
+   *
+   * Seed and target first derivatives use the caller's same parameter domain;
+   * optional second derivatives are propagated analytically for curve consumers.
+   * With `maxCurvature` the search is proven: a thin wall between two reads is not
+   * passed, and a refusal means that no crossing exists within the search
+   * distance. Without it the bound is estimated from the field's own second
+   * derivatives and the result says so. A level that is missing or only touched
+   * throws with sixteen intervals of ray samples; the seed is never returned as
+   * replacement geometry.
    */
   export interface IProps {
     /**
@@ -26,7 +25,7 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
      */
     point: AutoMovieVector3Tuple;
     /**
-     * One or two finite seed partial derivatives in millimetres per caller
+     * One or more finite seed partial derivatives in millimetres per caller
      * parameter unit; parameter order matches target.partials and the
      * second-derivative matrices.
      */
@@ -44,13 +43,13 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
      */
     direction: AutoMovieVector3Tuple;
     /**
-     * Desired field level and its derivatives in the same one- or two-parameter
-     * domain as the seed jet.
+     * Desired field level and its derivatives in the same parameter domain as the
+     * seed jet.
      */
     target: IPropsTarget;
     /**
      * Read the immutable scalar field, gradient and Hessian at a millimetre
-     * query point. Exceptions propagate; failed continuation may query sixteen
+     * query point. Exceptions propagate; a failed search queries sixteen
      * additional ray intervals for diagnostics before throwing.
      */
     field: (point: AutoMovieVector3Tuple) => IFieldJet;
@@ -62,6 +61,15 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
      * @exclusiveMinimum 0
      */
     maxDistanceMm: number;
+    /**
+     * Greatest magnitude of the field's second derivative along the direction
+     * anywhere within the search distance, field units per squared millimetre: a
+     * number at least as large as the true one. It proves the first crossing.
+     * Omit it when none is known.
+     *
+     * @minimum 0
+     */
+    maxCurvature?: number;
   }
 
   /** The target object of {@link IProps}. */
@@ -84,18 +92,17 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
   }
 
   /**
-   * Continue an implicit level along one declared constant physical direction.
-   * Seed and target first derivatives use the caller's same parameter domain.
-   * Optional second derivatives are propagated analytically for curve
-   * consumers. Four level homotopy steps start at the seed's own level. Newton
-   * backtracking accepts only decreasing level residuals inside the caller's
-   * physical search distance. A singular direction, unsupported query or failed
-   * solve throws; the seed is never returned as replacement geometry after a
-   * failed solve. This local continuation does not certify a unique root or an
-   * embedded chart. Failed solves retain their physical query and bounded ray
-   * samples in the error message. Those samples diagnose the selected ray; they
-   * do not prove existence or absence of roots between samples or on another
-   * ray.
+   * Move a point along one declared constant physical direction onto the nearest
+   * crossing of an implicit level, ahead or behind.
+   *
+   * Seed and target first derivatives use the caller's same parameter domain;
+   * optional second derivatives are propagated analytically for curve consumers.
+   * With `maxCurvature` the search is proven: a thin wall between two reads is not
+   * passed, and a refusal means that no crossing exists within the search
+   * distance. Without it the bound is estimated from the field's own second
+   * derivatives and the result says so. A level that is missing or only touched
+   * throws with sixteen intervals of ray samples; the seed is never returned as
+   * replacement geometry.
    */
   export interface IResult {
     /**
@@ -119,15 +126,20 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
      */
     offsetMm: number;
     /**
-     * Signed final field.value minus target.value in field units; acceptance
-     * uses the operation's absolute 1e-10 level threshold.
+     * Signed final field.value minus target.value in field units: the rounding
+     * left where neighbouring points of the ray are no longer told apart.
      */
     residual: number;
     /**
-     * Final gradient dot normalized direction, field units per millimetre; the
-     * reader rejects a magnitude at most 1e-12.
+     * Final gradient dot normalized direction, field units per millimetre, never
+     * zero.
      */
     directionalDerivative: number;
+    /**
+     * Whether the crossing is proven the nearest, by the stated bound on the
+     * second derivative.
+     */
+    proven: boolean;
   }
 
   /** Scalar field value and Cartesian derivatives at one physical point. */

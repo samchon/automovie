@@ -276,18 +276,17 @@ export namespace AutoMovieGeometryCurve {
   }
 
   /**
-   * Continue an implicit level along one declared constant physical direction.
-   * Seed and target first derivatives use the caller's same parameter domain.
-   * Optional second derivatives are propagated analytically for curve
-   * consumers. Four level homotopy steps start at the seed's own level. Newton
-   * backtracking accepts only decreasing level residuals inside the caller's
-   * physical search distance. A singular direction, unsupported query or failed
-   * solve throws; the seed is never returned as replacement geometry after a
-   * failed solve. This local continuation does not certify a unique root or an
-   * embedded chart. Failed solves retain their physical query and bounded ray
-   * samples in the error message. Those samples diagnose the selected ray; they
-   * do not prove existence or absence of roots between samples or on another
-   * ray.
+   * Move a point along one declared constant physical direction onto the nearest
+   * crossing of an implicit level, ahead or behind.
+   *
+   * Seed and target first derivatives use the caller's same parameter domain;
+   * optional second derivatives are propagated analytically for curve consumers.
+   * With `maxCurvature` the search is proven: a thin wall between two reads is not
+   * passed, and a refusal means that no crossing exists within the search
+   * distance. Without it the bound is estimated from the field's own second
+   * derivatives and the result says so. A level that is missing or only touched
+   * throws with sixteen intervals of ray samples; the seed is never returned as
+   * replacement geometry.
    */
   export function evaluateImplicitProjection64(
     props: IAutoMovieEvaluateImplicitProjection64.IProps,
