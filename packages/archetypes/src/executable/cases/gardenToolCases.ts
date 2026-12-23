@@ -143,6 +143,16 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "garden-tools-pruning-shears-close-grips": {
+    create: () => shears({ handleSpread: 0.5 * pruningShears.handleWidth }),
+    promises: [
+      {
+        name: "grips set as close as they may stand do not meet",
+        read: { type: "gap", from: ["lowerHandle"], to: ["upperHandle"] },
+        least: 1e-6,
+      },
+    ],
+  },
   "garden-tools-pruning-shears-foreign-dimension": refuse(() =>
     shears({ potWall: nurseryPot.potWall }),
   ),

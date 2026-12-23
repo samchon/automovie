@@ -32,6 +32,12 @@ const STEEL_DENSITY: number = 6;
 /** The turning blade's tip beside the pivot, as a share of its width. */
 const TIP: number = 0.18;
 
+/** Each bolt head's height as a share of a plate's thickness. */
+const HEAD: number = 0.7;
+
+/** The widest slice of a grip nearest the other: its distance and its width. */
+const NEAREST = { out: 1.05, size: 1 } as const;
+
 /** Where a stem is cut, as a share of the blades' length. */
 const THROAT: number = 0.35;
 
@@ -145,7 +151,7 @@ export function createPruningShears(
           { back: 1, size: 0.75, out: 0.95 },
           { back: 0.88, size: 1, out: 1.05 },
           { back: 0.45, size: 0.95, out: 1.18 },
-          { back: 0.12, size: 1, out: 1.05 },
+          { back: 0.12, ...NEAREST },
           { back: 0, size: 0.75, out: 1 },
         ] as const
       ).map(({ back, size, out }) =>
@@ -190,7 +196,7 @@ export function createPruningShears(
       stations: [
         { y: bottom, outer: scaled(0.24, bladeWidth) },
         {
-          y: sum(bottom, scaled(0.7, thickness)),
+          y: sum(bottom, scaled(HEAD, thickness)),
           outer: scaled(0.24, bladeWidth),
         },
       ],
@@ -214,6 +220,9 @@ export function createPruningShears(
       choices: {
         kind: { value: "pruningShears", options: GARDEN_TOOLS_OPTIONS },
       },
+      // @todo Waits for the engine's statement that parts stay clear of one
+      // another in every position of their joints. Then it replaces the rows on
+      // the grips, the plates and the bolt.
       constraints: [
         {
           terms: { handleLength: 1, gripLength: -1, bladeWidth: -1 },
@@ -221,7 +230,10 @@ export function createPruningShears(
           reason: "The thick grips stay behind the blades' sweep.",
         },
         {
-          terms: { handleSpread: 0.95, handleWidth: -0.5 },
+          terms: {
+            handleSpread: NEAREST.out,
+            handleWidth: -0.5 * NEAREST.size,
+          },
           minimum: 0,
           reason: "The two grips stand apart along their whole length.",
         },
@@ -231,7 +243,7 @@ export function createPruningShears(
           reason: "The grip is wide enough for its cut corners.",
         },
         {
-          terms: { handleThickness: 0.5, bladeThickness: -1.7 },
+          terms: { handleThickness: 0.5, bladeThickness: -1 - HEAD },
           minimum: 0,
           reason: "The plates and the bolt lie within the grips' thickness.",
         },
@@ -243,7 +255,7 @@ export function createPruningShears(
       grip("lowerHandle", 1),
       grip("upperHandle", -1),
       boltHead("bolt", sum(middle, thickness)),
-      boltHead("nut", difference(middle, scaled(1.7, thickness))),
+      boltHead("nut", difference(middle, scaled(1 + HEAD, thickness))),
     ],
     connections: [
       lay("lowerBlade", difference(middle, thickness)),
