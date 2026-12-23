@@ -1,32 +1,21 @@
-import { AutoMovieFilmProductionSoundEvidenceRasters } from "@automovie/film";
 import type {
   IAutoMovieProductionPngProfile,
   IAutoMovieResolveProductionPngProfileProps,
 } from "@automovie/interface";
 
-import type { IPngProfileRaster } from "./IPngProfileRaster";
-
 /**
- * Resolve one output role to the exact PNG profile its writer must emit.
+ * State the exact PNG profile the writer of one picture must emit.
  *
- * A `waveform` or `spectrogram` picture takes the fixed size the engine's
- * sound-evidence writers draw, and `width` and `height` are ignored for it. A
- * `preview` or `guide-frame` picture takes the authored raster passed in
- * `width` and `height`, in pixels. Every other profile field is the one literal
- * the writers support: 8-bit straight-alpha RGBA, sRGB, square, upright and not
- * interlaced. Throws when the resolved raster is not a positive safe-integer
- * size, which includes a preview or guide frame called without one.
+ * The size is the one the picture was asked for, in pixels, whatever the
+ * picture is for. Every other profile field is the one literal the writers
+ * support: 8-bit straight-alpha RGBA, sRGB, square, upright and not
+ * interlaced. Throws when an edge is not positive.
  */
 export function resolveProductionPngProfile(
   props: IAutoMovieResolveProductionPngProfileProps,
 ): IAutoMovieProductionPngProfile {
-  const raster: IPngProfileRaster =
-    props.role === "waveform" || props.role === "spectrogram"
-      ? AutoMovieFilmProductionSoundEvidenceRasters[props.role]
-      : { width: props.width, height: props.height };
-  const width: number | undefined = raster.width;
-  const height: number | undefined = raster.height;
-  if (width === undefined || height === undefined || width <= 0 || height <= 0)
+  const { width, height }: IAutoMovieResolveProductionPngProfileProps = props;
+  if (width <= 0 || height <= 0)
     throw new Error(
       `PNG role "${props.role}" requires a positive safe-integer raster.`,
     );

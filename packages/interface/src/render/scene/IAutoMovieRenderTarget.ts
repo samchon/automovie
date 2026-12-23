@@ -28,7 +28,7 @@ import type { IAutoMovieRenderTargetSettings } from "./IAutoMovieRenderTargetSet
  */
 export interface IAutoMovieRenderTarget {
   /** Versioned fingerprint protocol. */
-  protocol: "automovie.render-target.v2";
+  protocol: "automovie.render-target.v3";
 
   /** Host-decoded upload fact identity. */
   textureDigest: string;

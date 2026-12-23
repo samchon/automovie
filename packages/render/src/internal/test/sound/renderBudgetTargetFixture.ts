@@ -7,7 +7,6 @@ export function renderBudgetTargetFixture() {
       width: 1280,
       height: 720,
       pixelRatio: 1,
-      shadows: true,
       shadowType: "pcf",
       toneMapping: "acesFilmic",
       exposure: 1,

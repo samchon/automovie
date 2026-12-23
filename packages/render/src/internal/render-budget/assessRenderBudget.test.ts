@@ -15,7 +15,6 @@ const SETTINGS: IAutoMovieRenderTargetSettings = {
   width: 640,
   height: 360,
   pixelRatio: 1,
-  shadows: false,
   shadowType: "none",
   toneMapping: "neutral",
   exposure: 1,

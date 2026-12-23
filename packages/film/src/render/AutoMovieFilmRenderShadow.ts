@@ -12,9 +12,9 @@ export namespace AutoMovieFilmRenderShadow {
    * one depth face. Area lights allocate no shadow map. Disabled and noncasting
    * lights therefore cost no shadow work. No camera culling reduces this bound.
    *
-   * Enabled point VSM is refused with the original light path before any resource
-   * or fictitious work is priced. Scalar and light-shape admission belong to
-   * their existing validators. A null policy, a scene with no environment,
+   * A filter that `filters` does not state for a casting light's kind is refused
+   * with the original light path, before any resource or fictitious work is
+   * priced. Scalar and light-shape admission belong to their existing validators. A null policy, a scene with no environment,
    * draws no shadow map and costs none.
    */
   export function resolveAutoMovieShadowProfile(

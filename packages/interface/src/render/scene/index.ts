@@ -69,6 +69,7 @@ export type * from "./IAutoMovieRenderTargetSettings";
 export type * from "./IAutoMovieRenderTargetSettingsOfShotProps";
 export type * from "./IAutoMovieRenderTotals";
 export type * from "./IAutoMovieRenderWaterBody";
+export type * from "./IAutoMovieRenderCapabilities";
 export type * from "./IAutoMovieResolveProductionPngProfileProps";
 export type * from "./IAutoMovieResolveShadowProfile";
 export type * from "./IAutoMovieRetainedWorldRootComparison";

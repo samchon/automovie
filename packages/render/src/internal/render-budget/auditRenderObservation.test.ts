@@ -43,14 +43,13 @@ function report(findings: IAutoMovieRenderFinding[]): IAutoMovieRenderReport {
     findings,
     mask: "sha256:mask",
     target: {
-      protocol: "automovie.render-target.v2",
+      protocol: "automovie.render-target.v3",
       textureDigest: "sha256:textures",
       renderer: { api: "webgl2", vendor: "fixture", device: "fixture" },
       settings: {
         width: 640,
         height: 360,
         pixelRatio: 1,
-        shadows: true,
         shadowType: "pcf",
         toneMapping: "none",
         exposure: 1,

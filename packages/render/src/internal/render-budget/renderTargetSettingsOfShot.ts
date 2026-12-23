@@ -13,9 +13,8 @@ import type {
  * and disabled shadows, the state the scene pass sets for that beauty pass.
  * It is a projection of intended settings, not a live settings observation.
  *
- * `shadowType` is `none` exactly when the supplied policy disables shadows,
- * preserving the render-target invariant without claiming a live shadow
- * allocation.
+ * `shadowType` is `none` exactly when the supplied policy disables shadows. It
+ * claims no live shadow allocation.
  */
 export function renderTargetSettingsOfShot(
   props: IAutoMovieRenderTargetSettingsOfShotProps,
@@ -35,7 +34,6 @@ export function renderTargetSettingsOfShot(
     width: props.width,
     height: props.height,
     pixelRatio: props.pixelRatio,
-    shadows: shadows !== null,
     shadowType: shadows === null ? "none" : shadows.type,
     toneMapping: environment?.toneMapping ?? props.delivery,
     exposure: environment?.exposure ?? 1,

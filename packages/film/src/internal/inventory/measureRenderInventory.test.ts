@@ -15,7 +15,7 @@ const input: IAutoMovieMeasureRenderInventory.IProps = {
     entries: [], unaddressed: [], digest: "empty",
   },
   settings: {
-    width: 1280, height: 720, pixelRatio: 2, shadows: true, shadowType: "pcf", toneMapping: "none", exposure: 1,
+    width: 1280, height: 720, pixelRatio: 2, shadowType: "pcf", toneMapping: "none", exposure: 1,
   },
 };
 
@@ -29,6 +29,26 @@ test("measures one full-resolution linear film pass and distinguishes an unknown
   assert.equal(unsized.value.totals.textureBytes, null);
   assert.equal(unsized.value.totals.textures, null);
   assert.deepEqual(unsized.value.gaps.map((gap) => gap.metric), ["textures", "textureBytes"]);
+});
+
+test("refuses a filter only when the stated backend cannot draw it", (): void => {
+  const scene = {
+    ...input.subject.scene,
+    lights: [{
+      id: "lamp", type: "point" as const, color: { r: 1, g: 1, b: 1, a: null, hex: null }, intensity: 1, range: 0, castShadow: true,
+      transform: {
+        translation: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 },
+      },
+    }],
+  };
+  const lit = { ...input, settings: { ...input.settings!, shadowType: "vsm" as const }, subject: { ...input.subject, scene } };
+  const paths = (point: readonly ("pcf" | "vsm")[]): string[] => {
+    const measured = measureRenderInventory({ ...lit, capabilities: { shadowFilters: { point } } });
+    return measured.success ? [] : measured.errors.map((error) => error.path);
+  };
+  assert.ok(measureRenderInventory(lit).success);
+  assert.deepEqual(paths(["pcf", "vsm"]), []);
+  assert.deepEqual(paths(["pcf"]), ["$input.lights[0].castShadow"]);
 });
 
 test("reports all absent model references alongside invalid sizing and keeps the next request independent", (): void => {

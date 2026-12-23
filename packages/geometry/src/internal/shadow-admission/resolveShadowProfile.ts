@@ -15,17 +15,22 @@ export function resolveShadowProfile(
   const type: "pcf" | "vsm" = props.shadows?.type ?? "pcf";
   const out: IAutoMovieViolationCollector =
     new AutoMovieGeometryViolationCollector();
-  if (enabled && type === "vsm")
+  const { filters }: IAutoMovieResolveShadowProfile.IProps = props;
+  if (enabled && filters !== undefined)
     props.lights.forEach(
       (
         light: Pick<IAutoMovieLight, "id" | "type" | "castShadow">,
         index: number,
       ): void => {
-        if (light?.type === "point" && light.castShadow === true)
+        if (
+          light.castShadow === true &&
+          light.type !== "area" &&
+          !(filters[light.type] ?? []).includes(type)
+        )
           out.push(
             "type",
             `$input.lights[${index}].castShadow`,
-            `Point light "${light.id}" cannot cast a VSM shadow in the supported WebGL profile; use PCF or disable its shadow.`,
+            `The renderer cannot draw the "${type}" shadow of the ${light.type} light "${light.id}"; it states ${(filters[light.type] ?? []).join(", ") || "no filter"} for that kind.`,
             light.castShadow,
           );
       },

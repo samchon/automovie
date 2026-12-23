@@ -64,4 +64,18 @@ export async function primeTextureCache(
     throw new Error(
       `Texture assets could not be decoded: ${failed.join(", ")}.`,
     );
+  const edge: number | null = cache.textureEdge;
+  if (edge === null) return;
+  const long: string[] = [...assets].filter((asset: string): boolean => {
+    const image: Partial<Record<"width" | "height", number>> | null | undefined =
+      cache.sources.get(asset)!.image as
+        | Partial<Record<"width" | "height", number>>
+        | null
+        | undefined;
+    return Math.max(image?.width ?? 0, image?.height ?? 0) > edge;
+  });
+  if (long.length !== 0)
+    throw new Error(
+      `Texture assets are longer than the ${edge} pixels this renderer stores: ${long.join(", ")}.`,
+    );
 }

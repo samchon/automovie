@@ -37,7 +37,8 @@ import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
  * before it returns or throws. Nothing earlier than this call is read, so a
  * bake depends only on the scene as it stands: one bounce.
  *
- * @throws When the renderer cannot clear or read back a target.
+ * @throws When the renderer cannot clear or read back a target, or cannot store
+ *   one texture row per probe.
  */
 export function bakeFilmLightProbes(
   props: IBakeFilmProbesImplementationProps,
@@ -56,6 +57,11 @@ export function bakeFilmLightProbes(
   const grid: ReturnType<
     typeof AutoMovieGeometryFilmShading.autoMovieIrradianceGrid
   > = AutoMovieGeometryFilmShading.autoMovieIrradianceGrid(probes);
+  const rows: number | undefined = renderer.capabilities?.maxTextureSize;
+  if (rows !== undefined && grid.positions.length > rows)
+    throw new Error(
+      `Film shading asks for ${grid.positions.length} probes, and this renderer stores at most ${rows}; widen the spacing or shrink the box`,
+    );
   const [strip] = AutoMovieFilmPass.probeTargets(grid.positions.length);
   const side: number = strip.height;
   const target: THREE.WebGLRenderTarget = createFilmPassTarget(

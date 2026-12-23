@@ -38,10 +38,6 @@ export function sealRenderTarget(
       throw new Error(
         `render target settings.${field} must be above zero, but was ${value}`,
       );
-  if (settings.shadows === (settings.shadowType === "none"))
-    throw new Error(
-      `render target settings.shadowType "${settings.shadowType}" contradicts shadows=${settings.shadows}`,
-    );
   const assets: IAutoMovieRenderTargetAsset[] = [...props.assets].sort(
     (
       left: IAutoMovieRenderTargetAsset,
@@ -67,7 +63,7 @@ export function sealRenderTarget(
       "render target textureDigest must carry one exact lowercase SHA-256 digest",
     );
   const protocol: IAutoMovieRenderTarget["protocol"] =
-    "automovie.render-target.v2";
+    "automovie.render-target.v3";
   return {
     protocol,
     textureDigest: props.textureDigest,
@@ -82,7 +78,6 @@ export function sealRenderTarget(
           settings.width,
           settings.height,
           settings.pixelRatio,
-          settings.shadows,
           settings.shadowType,
           settings.toneMapping,
           settings.exposure,

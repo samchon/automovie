@@ -1,4 +1,3 @@
-import { AutoMovieFilmProductionSoundEvidenceRasters } from "@automovie/film";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -21,18 +20,15 @@ describe("resolveProductionPngProfile", (): void => {
     });
   });
 
-  test("gives a sound-evidence picture the size its engine writer draws", (): void => {
-    for (const role of ["waveform", "spectrogram"] as const) {
-      const profile = resolveProductionPngProfile({ role, width: 1, height: 1 });
-      assert.deepEqual([profile.width, profile.height], [
-        AutoMovieFilmProductionSoundEvidenceRasters[role].width,
-        AutoMovieFilmProductionSoundEvidenceRasters[role].height,
-      ], role);
+  test("gives every picture the size it was asked for, whatever it is for", (): void => {
+    for (const role of ["waveform", "spectrogram", "contact-sheet"]) {
+      const profile = resolveProductionPngProfile({ role, width: 1200, height: 90 });
+      assert.deepEqual([profile.role, profile.width, profile.height], [role, 1200, 90]);
     }
   });
 
-  test("refuses an authored role without a positive raster", (): void => {
-    assert.throws((): unknown => resolveProductionPngProfile({ role: "preview" }), {
+  test("refuses a size without a positive edge", (): void => {
+    assert.throws((): unknown => resolveProductionPngProfile({ role: "preview", width: 4, height: 0 }), {
       message: 'PNG role "preview" requires a positive safe-integer raster.',
     });
     assert.throws((): unknown => resolveProductionPngProfile({ role: "guide-frame", width: 0, height: 4 }), {

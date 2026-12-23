@@ -30,10 +30,7 @@ export interface IAutoMovieRenderTargetSettings {
    */
   pixelRatio: number;
 
-  /** Whether shadow maps are rendered at all. */
-  shadows: boolean;
-
-  /** Deterministic shadow-filter family, or `none` when shadows are off. */
+  /** Shadow filter, or `none` when no shadow map is rendered. */
   shadowType: "none" | "pcf" | "vsm";
 
   /** Beauty-pass tone-mapping curve. */

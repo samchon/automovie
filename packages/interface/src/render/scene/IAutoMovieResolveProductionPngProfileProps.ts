@@ -1,24 +1,27 @@
 import type { AutoMovieProductionPngRole } from "./AutoMovieProductionPngRole";
 
 /**
- * PNG output role and its optional authored raster. resolveProductionPngProfile
- * requires positive integral width/height for preview and guide-frame roles;
- * waveform and spectrogram use their fixed evidence rasters and ignore these
- * dimensions.
+ * What a PNG is for and the size it is drawn at. A picture of a frame takes the
+ * raster of the film; a picture of a sound takes the size its writer was asked
+ * to draw.
  */
 export interface IAutoMovieResolveProductionPngProfileProps {
-  /** Output role selecting an engine-fixed or caller-supplied raster. */
+  /** What the PNG is for, named in a mismatch error. */
   role: AutoMovieProductionPngRole;
 
   /**
-   * Pixel width required for preview/guide-frame and ignored for sound-evidence
-   * roles.
+   * Picture width in pixels.
+   *
+   * @type int64
+   * @minimum 1
    */
-  width?: number;
+  width: number;
 
   /**
-   * Pixel height required for preview/guide-frame and ignored for
-   * sound-evidence roles.
+   * Picture height in pixels.
+   *
+   * @type int64
+   * @minimum 1
    */
-  height?: number;
+  height: number;
 }

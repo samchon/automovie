@@ -4,12 +4,17 @@ import type { AutoMovieRenderTextureLoader } from "../../scene/material/AutoMovi
 import type { ISharedTexture } from "./ISharedTexture";
 import type { ITextureCache } from "./ITextureCache";
 
-/** An empty, live texture cache over one host-owned loader. */
+/**
+ * An empty, live texture cache over one host-owned loader, which refuses an
+ * image longer than `textureEdge` pixels when that is stated.
+ */
 export function createTextureCache(
   load: AutoMovieRenderTextureLoader,
+  textureEdge: number | null = null,
 ): ITextureCache {
   return {
     load,
+    textureEdge,
     pending: new Map<string, Promise<THREE.Texture>>(),
     sources: new Map<string, THREE.Texture>(),
     origins: new Map<string, string | null>(),

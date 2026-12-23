@@ -11,6 +11,9 @@ export interface ITextureCache {
   /** The host-owned loader for assets no model carries. */
   readonly load: AutoMovieRenderTextureLoader;
 
+  /** Longest edge the drawing renderer can store, or null when not stated. */
+  readonly textureEdge: number | null;
+
   /** Each asset's one decode, registered before the host loader runs. */
   readonly pending: Map<string, Promise<THREE.Texture>>;
 

@@ -85,8 +85,8 @@ export namespace IAutoMovieFilmShading {
 
     /**
      * Probe pitch in metres, finite and above zero; each axis holds `floor((max
-     * − min) / spacing) + 1` probes, and the grid at most 2048 in all, the
-     * texture rows every WebGL 2 renderer can store.
+     * − min) / spacing) + 1` probes. How many a grid may hold in all is a
+     * limit of the renderer, which refuses a larger one before it bakes.
      *
      * @exclusiveMinimum 0
      */

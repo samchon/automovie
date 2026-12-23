@@ -27,7 +27,7 @@ describe("renderTargetSettingsOfShot", (): void => {
         pixelRatio: 2,
         delivery: "neutral",
       }),
-      { width: 1920, height: 1080, pixelRatio: 2, shadows: false, shadowType: "none", toneMapping: "neutral", exposure: 1 },
+      { width: 1920, height: 1080, pixelRatio: 2, shadowType: "none", toneMapping: "neutral", exposure: 1 },
     );
   });
 
@@ -40,7 +40,7 @@ describe("renderTargetSettingsOfShot", (): void => {
         pixelRatio: 1,
         delivery: "neutral",
       }),
-      { width: 640, height: 360, pixelRatio: 1, shadows: true, shadowType: "vsm", toneMapping: "agx", exposure: 1.75 },
+      { width: 640, height: 360, pixelRatio: 1, shadowType: "vsm", toneMapping: "agx", exposure: 1.75 },
     );
   });
 
@@ -52,6 +52,6 @@ describe("renderTargetSettingsOfShot", (): void => {
       pixelRatio: 1,
       delivery: "none",
     });
-    assert.deepEqual([settings.shadows, settings.shadowType, settings.toneMapping], [false, "none", "agx"]);
+    assert.deepEqual([settings.shadowType, settings.toneMapping], ["none", "agx"]);
   });
 });

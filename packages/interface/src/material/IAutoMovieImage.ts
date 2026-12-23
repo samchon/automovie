@@ -25,9 +25,9 @@ export interface IAutoMovieImage {
   /**
    * Standard-alphabet padded base64 of the PNG file, without a `data:` prefix.
    * Admission requires a non-interlaced 8-bit greyscale, greyscale-alpha, RGB
-   * or RGBA image whose edges are positive and at most 8192 pixels;
-   * colour-space intent comes from the binding, and the bytes are not
-   * colour-managed.
+   * or RGBA image whose edges are positive; the longest edge it may have is a
+   * limit of the renderer that draws it. Colour-space intent comes from the
+   * binding, and the bytes are not colour-managed.
    */
   data: string;
 }

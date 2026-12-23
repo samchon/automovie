@@ -35,6 +35,16 @@ describe("primeTextureCache", (): void => {
     assert.equal(cache.sources.has("ok"), true);
   });
 
+  test("names every asset longer than the stated edge, and none when no edge is stated", async (): Promise<void> => {
+    const load = async (asset: string): Promise<THREE.Texture> =>
+      new THREE.DataTexture(new Uint8Array(4 * Number(asset)), Number(asset), 1);
+    await assert.rejects(
+      primeTextureCache(createTextureCache(load, 8), ["8", "9", "16"], []),
+      /^Error: Texture assets are longer than the 8 pixels this renderer stores: 9, 16\.$/,
+    );
+    await primeTextureCache(createTextureCache(load), ["16"], []);
+  });
+
   test("refuses one id carried as two different images before decoding", async (): Promise<void> => {
     let calls: number = 0;
     const cache: ITextureCache = createTextureCache(async (): Promise<THREE.Texture> => {

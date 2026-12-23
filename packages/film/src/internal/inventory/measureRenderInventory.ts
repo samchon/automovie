@@ -31,8 +31,9 @@ export function measureRenderInventory(
   const shadows: IAutoMovieResolveShadowProfile.IResult = AutoMovieGeometryShadowAdmissionOperations.resolveShadowProfile({
     lights: subject.scene.lights,
     shadows: subject.scene.environment?.shadows ?? (settings === undefined ? null : {
-      enabled: settings.shadows, type: settings.shadowType === "none" ? "pcf" : settings.shadowType,
+      enabled: settings.shadowType !== "none", type: settings.shadowType === "none" ? "pcf" : settings.shadowType,
     }),
+    ...(props.capabilities === undefined ? {} : { filters: props.capabilities.shadowFilters }),
   });
   if (!shadows.success) return { ...shadows, value: null, errors: [...errors, ...shadows.errors] };
   if (errors.length) return { success: false, value: null, errors };

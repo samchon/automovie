@@ -46,9 +46,9 @@ describe("validateModelImages", (): void => {
       assert.deepEqual(paths([{ id: "a", data }]), ["$i[0].data"]);
   });
 
-  test("each edge lies in [1, 8192]", (): void => {
-    assert.deepEqual(paths([{ id: "a", data: png(8192, 1) }]), []);
-    assert.deepEqual(paths([{ id: "a", data: png(8193, 0) }]), ["$i[0].data", "$i[0].data"]);
+  test("each edge lies in the format's own range, [1, 2^31 - 1]", (): void => {
+    assert.deepEqual(paths([{ id: "a", data: png(16384, 1) }]), []);
+    assert.deepEqual(paths([{ id: "a", data: png(2 ** 31, 0) }]), ["$i[0].data", "$i[0].data"]);
   });
 
   test("a repeated image id is refused", (): void => {

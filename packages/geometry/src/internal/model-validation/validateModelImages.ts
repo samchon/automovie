@@ -7,7 +7,6 @@ import {
 
 import { COLOUR_TYPES } from "../texture-admission/COLOUR_TYPES";
 import { HEADER_CHARACTERS } from "../texture-admission/HEADER_CHARACTERS";
-import { MAX_TEXTURE_EDGE } from "./MAX_TEXTURE_EDGE";
 import { readImageFacts } from "./readImageFacts";
 import { validateUniqueValues } from "./validateUniqueValues";
 
@@ -20,7 +19,8 @@ const isPaddedBase64 = AutoMovieGeometryPictureEncodingOperations.isPaddedBase64
  * The header is the IHDR chunk (W3C PNG, 2nd edition, section 11.2.2): a
  * 13-byte body whose bit depth must be 8, colour type 0, 2, 4 or 6,
  * compression, filter and interlace methods 0, and whose edges must be
- * positive and at most `MAX_TEXTURE_EDGE`. Only the first 44
+ * positive and at most the 2^31 − 1 of the format. The longest edge a renderer
+ * can store is that renderer's own check. Only the first 44
  * base64 characters are decoded, so a corrupt compressed stream or a wrong
  * checksum after the header passes here and is refused when the viewer
  * decodes the image.
@@ -87,7 +87,7 @@ export function validateModelImages(
         `${at}.data`,
         facts[edge],
         1,
-        MAX_TEXTURE_EDGE,
+        2 ** 31 - 1,
         `image ${edge}`,
       );
   });

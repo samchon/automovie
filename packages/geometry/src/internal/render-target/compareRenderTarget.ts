@@ -26,7 +26,6 @@ export function compareRenderTarget(
     "width",
     "height",
     "pixelRatio",
-    "shadows",
     "shadowType",
     "toneMapping",
     "exposure",

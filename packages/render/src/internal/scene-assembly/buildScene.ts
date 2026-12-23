@@ -9,6 +9,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderSceneObject } from "../../scene/assembly/IAutoMovieRenderSceneObject";
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/assembly/IAutoMovieRenderSceneSoftProps";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { SHADOW_FILTERS } from "../environment-lighting/SHADOW_FILTERS";
 import { applySceneEnvironment } from "../environment-lighting/applySceneEnvironment";
 import { applySceneFog } from "../environment-lighting/applySceneFog";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
@@ -71,6 +72,7 @@ export function buildScene(
   > = AutoMovieFilmRenderShadow.resolveAutoMovieShadowProfile({
     lights: scene.lights,
     shadows: scene.environment?.shadows ?? null,
+    filters: SHADOW_FILTERS,
   });
   if (!shadowProfile.success)
     throw new Error(

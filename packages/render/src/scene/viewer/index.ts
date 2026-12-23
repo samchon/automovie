@@ -1,3 +1,4 @@
+export * from "./AutoMovieRenderCapabilities";
 export * from "./AutoMovieRenderEdgeShellName";
 export * from "./AutoMovieRenderEdgeWidth";
 export * from "./AutoMovieRenderSceneFramebuffer";

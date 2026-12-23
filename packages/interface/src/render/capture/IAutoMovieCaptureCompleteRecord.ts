@@ -66,9 +66,9 @@ export interface IAutoMovieCaptureCompleteRecord {
    *
    * A scaffolded film that supplies its human performance carries the physical
    * bounds of the whole performance in every sampled packet, so each sampled
-   * cell adds one coverage row per bound and performer and one per pair: with P
-   * performers up to 16P + P(P - 1) / 2 rows, 33 with two. A verdict is then
-   * compared between rounds only at instants both rounds sampled.
+   * cell adds one coverage row per bound and performer and one per pair of
+   * performers. A verdict is then compared between rounds only at instants both
+   * rounds sampled.
    */
   diagnostics?: IAutoMovieInspectionDiagnostics.IAudit;
 

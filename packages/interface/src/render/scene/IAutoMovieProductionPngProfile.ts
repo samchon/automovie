@@ -1,7 +1,7 @@
 import type { AutoMovieProductionPngRole } from "./AutoMovieProductionPngRole";
 
 /**
- * The exact PNG picture facts the deterministic writers emit for one role.
+ * The exact PNG picture facts the deterministic writers emit for one picture.
  *
  * `resolveProductionPngProfile` builds it, and `assertProductionPngPicture`
  * refuses a parsed PNG that differs in any compared field. Every field except
@@ -12,7 +12,7 @@ export interface IAutoMovieProductionPngProfile {
   /** Profile schema version. */
   version: 1;
 
-  /** Renderer-owned role the PNG is written for, named in a mismatch error. */
+  /** What the PNG is written for, named in a mismatch error. */
   role: AutoMovieProductionPngRole;
 
   /** Stored image width in pixels. */
