@@ -28,11 +28,19 @@ export const BIN_LIMITS: Readonly<
     wall: authoredLimit("m", "The body is a shell."),
     bar: authoredLimit("m", "The handle is a round bar."),
     wheelWidth: authoredLimit("m", "A wheel has a tread."),
-    lidTravel: lidTravel(180, "The opened lid lies back over the handle."),
+    lidTravel: lidTravel(360, "The lid turns on its hinge."),
   },
   dumpster: {
     wall: authoredLimit("m", "The body is a shell."),
     lidThickness: authoredLimit("m", "The lid is a sheet."),
+    pocketWidth: {
+      ...authoredLimit("m", "A fork pocket is open between its walls."),
+      minimum: "wall",
+    },
+    pocketHeight: {
+      ...authoredLimit("m", "A fork pocket is open between its walls."),
+      minimum: "wall",
+    },
     lidTravel: lidTravel(270, "The opened lid hangs down behind the back."),
   },
 };

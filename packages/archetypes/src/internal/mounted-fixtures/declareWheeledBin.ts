@@ -46,22 +46,15 @@ export function declareWheeledBin(
   const step = sum(back, recess);
   const shell = declareBinShell(
     [
-      { x: front, y: height },
-      { x: front, y: 0 },
-      { x: step, y: 0 },
-      { x: step, y: recess },
-      { x: back, y: recess },
       { x: back, y: height },
-    ],
-    [
-      { x: difference(front, wall), y: height },
-      { x: difference(front, wall), y: wall },
-      { x: sum(step, wall), y: wall },
-      { x: sum(step, wall), y: sum(recess, wall) },
-      { x: sum(back, wall), y: sum(recess, wall) },
-      { x: sum(back, wall), y: height },
+      { x: back, y: recess },
+      { x: step, y: recess },
+      { x: step, y: 0 },
+      { x: front, y: 0 },
+      { x: front, y: height },
     ],
     { color: GREEN },
+    width,
   );
   const axleZ = sum(back, hub);
   const across = (sign: 1 | -1, inset: typeof hub) =>
@@ -78,6 +71,14 @@ export function declareWheeledBin(
     id: id ?? "wheelie",
     name: "wheelie bin",
     draw,
+    relations: [
+      { type: "apart", things: ["handle"], from: ["body", "side-left", "side-right"] },
+      { type: "on", things: ["arm-left", "arm-right"], of: "body" },
+      { type: "apart", things: ["arm-left"], from: ["arm-right"] },
+      { type: "apart", things: ["bracket-left"], from: ["bracket-right"] },
+      // The opened lid lies back over the handle.
+      { type: "apart", things: ["lid"], from: ["handle", "arm-left", "arm-right"] },
+    ],
     parts: [
       ...shell.parts,
       {

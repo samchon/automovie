@@ -16,6 +16,8 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { placedAt } from "./internal/placedAt";
 import { refusalCases } from "./internal/refusalCases";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 /** An inch, metres. */
 const INCH: number = 0.0254;
@@ -260,6 +262,50 @@ const DUMPSTER_FRONT: number = (40 + 15 / 16) * INCH;
 const DUMPSTER_BACK: number = (45 + 1 / 4) * INCH;
 const DUMPSTER_DEPTH: number = (39 + 3 / 4) * INCH;
 const LEVER_RISE: number = (20 * Math.PI) / 180;
+
+/** A small two-wheeled bin of an author's own sizes. */
+function ownBin(
+  change: Partial<Omit<AutoMovieArchetypeBin.IWheelieBinParams, "kind" | "location">>,
+) {
+  return AutoMovieArchetypeBin.create({
+    location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 27, column: 10 },
+    kind: "wheelieBin",
+    source: "specimen",
+    width: 0.48,
+    depth: 0.48,
+    height: 0.86,
+    top: 0.93,
+    overallDepth: 0.555,
+    handle: 0.34,
+    wheel: 0.2,
+    mass: 9.5,
+    wall: 0.004,
+    bar: 0.025,
+    wheelWidth: 0.045,
+    lidTravel: 120,
+    ...change,
+  });
+}
+
+/** A small dumpster of an author's own sizes. */
+function ownDumpster(
+  change: Partial<Omit<AutoMovieArchetypeBin.IDumpsterParams, "kind" | "location">>,
+) {
+  return AutoMovieArchetypeBin.create({
+    location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 52, column: 10 },
+    kind: "dumpster",
+    source: "specimen",
+    width: 1.5,
+    depth: 1,
+    height: 0.9,
+    top: 1.05,
+    baseDepth: 0.8,
+    mass: 150,
+    pocketWidth: 0.1,
+    pocketHeight: 0.15,
+    ...change,
+  });
+}
 
 /** The mounted and playground fixtures' cases. */
 export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -603,8 +649,71 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         model: "240L",
         lidTravel: 270,
       }),
-    refused: "The opened lid lies back over the handle.",
+    refused: "lid enters",
   },
+  "bin-wheelie-of-an-own-size-open": {
+    create: () => ownBin({}),
+    state: travelEndState("lid"),
+    promises: [
+      travelPromise("lid"),
+      {
+        name: "the bin is its stated depth from its front to its handle",
+        read: {
+          type: "distance",
+          from: { parts: ["handle"], align: { z: "min" } },
+          to: { parts: ["body"], align: { z: "max" } },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "overallDepth" } },
+        within: 1e-9,
+      },
+      {
+        name: "the opened lid clears the handle",
+        read: { type: "gap", from: ["lid"], to: ["handle"] },
+        least: 0.05,
+      },
+    ],
+  },
+  "bin-dumpster-of-an-own-size": {
+    create: () => ownDumpster({}),
+    promises: [
+      {
+        name: "the dumpster is as wide as stated over its fork pockets",
+        read: { type: "extent", along: "x" },
+        equals: { read: { type: "dimension", id: "width" } },
+        within: 1e-9,
+      },
+      {
+        name: "a fork passes through the pocket's walls",
+        read: { type: "size", site: "pocket-left", of: "width" },
+        equals: 0.1 - 2 * 0.004,
+        within: 1e-9,
+      },
+      {
+        name: "a line along a pocket meets nothing",
+        read: {
+          type: "crossings",
+          from: { site: "pocket-left", offset: { z: 1 } },
+          to: { site: "pocket-left", offset: { z: -1 } },
+        },
+        equals: 0,
+      },
+    ],
+  },
+  ...refusalCases(ownBin, {
+    "bin-wheelie-with-its-handle-in-its-body": [{ bar: 0.08 }, "handle enters"],
+    "bin-wheelie-with-a-handle-wider-than-its-body": [{ handle: 0.52 }, "arm-left reaches"],
+    "bin-wheelie-with-a-handle-of-one-arm": [{ handle: 0.04 }, "arm-left enters"],
+    "bin-wheelie-with-wheels-as-wide-as-itself": [{ wheelWidth: 0.22 }, "bracket-left enters"],
+    "bin-wheelie-without-room-over-its-wheels": [{ wheel: 0.47 }, "The body stands on the ground ahead of its wheels."],
+    "bin-wheelie-with-its-lid-in-its-body": [{ top: 0.8 }, "The lid lies over the body's upper edge."],
+    "bin-wheelie-measured-and-catalogued": [{ model: "240L" }, "Unknown option on model"],
+  }),
+  ...refusalCases(ownDumpster, {
+    "bin-dumpster-of-pockets-alone": [{ pocketWidth: 0.75 }, "The body stands between its two fork pockets."],
+    "bin-dumpster-with-pockets-over-its-edge": [{ pocketHeight: 0.6 }, "pocket-left reaches"],
+    "bin-dumpster-wider-at-its-base": [{ baseDepth: 1.1 }, "The body is no deeper at its base than at its lid."],
+  }),
   "bin-dumpster-2yd": {
     // Wastequip 2 yd: the lid slopes from the back height to the front height.
     create: () =>

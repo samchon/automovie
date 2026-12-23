@@ -9,21 +9,33 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { declareBinShell } from "./declareBinShell";
 
 type Dimension = AutoMovieArchetypeBin.Dimension;
 
+const POCKETS = [
+  { id: "pocket-left", sign: 0.5, inner: "min" },
+  { id: "pocket-right", sign: -0.5, inner: "max" },
+] as const;
+
+const LOOK = { color: "#2c4f7c", surface: "steel" } as const;
+
 /**
  * A front-load dumpster: an open steel body whose upper half reaches forward
  * over its narrower base, under a lid that slopes from its higher back to its
- * front and is hinged along the back.
+ * front and is hinged along the back. A sleeve open at both ends lies along each
+ * side of that half for the truck's forks.
  */
 export function declareDumpster(
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBin.Affordance, Dimension> {
-  const width = quantity<Dimension>("width");
+  const pocketWidth = quantity<Dimension>("pocketWidth");
+  const pocketHeight = quantity<Dimension>("pocketHeight");
+  // The catalogue width is taken over both fork pockets.
+  const width = difference(quantity<Dimension>("width"), scaled(2, pocketWidth));
   const depth = quantity<Dimension>("depth");
   const wall = quantity<Dimension>("wall");
   const lid = quantity<Dimension>("lidThickness");
@@ -36,31 +48,42 @@ export function declareDumpster(
   const waist = scaled(0.5, frontTop);
   const shell = declareBinShell(
     [
-      { x: front, y: frontTop },
-      { x: front, y: waist },
-      { x: foot, y: waist },
-      { x: foot, y: 0 },
-      { x: back, y: 0 },
       { x: back, y: backTop },
+      { x: back, y: 0 },
+      { x: foot, y: 0 },
+      { x: foot, y: waist },
+      { x: front, y: waist },
+      { x: front, y: frontTop },
     ],
-    [
-      { x: difference(front, wall), y: frontTop },
-      { x: difference(front, wall), y: sum(waist, wall) },
-      { x: difference(foot, wall), y: sum(waist, wall) },
-      { x: difference(foot, wall), y: wall },
-      { x: sum(back, wall), y: wall },
-      { x: sum(back, wall), y: backTop },
-    ],
-    { color: "#2c4f7c", surface: "steel" },
+    LOOK,
+    width,
   );
+  const inside = {
+    width: difference(pocketWidth, scaled(2, wall)),
+    height: difference(pocketHeight, scaled(2, wall)),
+  };
   return {
     type: "model",
     location,
     id: id ?? "dumpster",
     name: "dumpster",
     draw,
+    relations: [
+      { type: "on", things: ["pocket-left"], of: "side-left" },
+      { type: "on", things: ["pocket-right"], of: "side-right" },
+    ],
     parts: [
       ...shell.parts,
+      ...POCKETS.map(({ id: pocket }) => ({
+        id: pocket,
+        ...LOOK,
+        shape: {
+          type: "extrusion" as const,
+          outer: rectangleOutline<Dimension>(pocketWidth, pocketHeight),
+          wall: { thickness: wall },
+          depth,
+        },
+      })),
       {
         id: "lid",
         color: "#1d1d1d",
@@ -74,7 +97,16 @@ export function declareDumpster(
         },
       },
     ],
-    connections: shell.connections,
+    connections: [
+      ...shell.connections,
+      ...POCKETS.map(({ id: pocket, sign, inner }) => ({
+        parent: {
+          part: null,
+          offset: { x: scaled(sign, width), y: waist },
+        },
+        child: { part: pocket, align: { x: inner, y: "min" as const } },
+      })),
+    ],
     joints: [
       {
         id: "lid",
@@ -112,6 +144,16 @@ export function declareDumpster(
         width: difference(width, scaled(2, wall)),
         height: difference(depth, scaled(2, wall)),
       },
+      ...POCKETS.map(({ id: pocket }) => ({
+        id: pocket,
+        kind: "aperture" as const,
+        at: {
+          part: pocket,
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width: inside.width,
+        height: inside.height,
+      })),
     ],
     physics: {
       mass: quantity<Dimension>("mass"),

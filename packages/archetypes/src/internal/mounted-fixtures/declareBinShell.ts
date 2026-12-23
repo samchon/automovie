@@ -1,4 +1,7 @@
-import type { IAutoMovieModelElement } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
 import { difference } from "../authored-measures/difference";
@@ -9,7 +12,6 @@ import type { IBinShell } from "./IBinShell";
 
 type Dimension = AutoMovieArchetypeBin.Dimension;
 
-
 /** Each side panel, by the way it lies along the shell's own `+Z`. */
 const SIDES = [
   { name: "left", sign: -0.5 },
@@ -17,23 +19,22 @@ const SIDES = [
 ] as const;
 
 /**
- * An open container from its side view: a sheet bent along its front, floor and
- * back, and a panel in each end.
+ * An open container from its side view: a sheet bent along its back, floor and
+ * front, and a panel over each end.
  *
  * Local X runs forward, local Y up and the thickness across, so left (`+X` of
  * the model) is local `-Z`.
  *
- * @param outside The sheet's outer side from the front's upper edge under the
- *   body to the back's upper edge.
- * @param inside Its inner side, corner by corner beside the outer one.
+ * @param run The sheet's outer side from the back's upper edge under the body to
+ *   the front's upper edge. The wall lies inside it.
  * @param look Colour and surface of every part.
+ * @param width How wide the container is over both end panels.
  */
 export function declareBinShell(
-  outside: readonly BinCorner[],
-  inside: readonly BinCorner[],
+  run: readonly BinCorner[],
   look: Pick<IAutoMovieModelElement, "color" | "surface">,
+  width: IAutoMovieModelDeclaration.IBind<number, Dimension>,
 ): IBinShell {
-  const width = quantity<Dimension>("width");
   const wall = quantity<Dimension>("wall");
   return {
     parts: [
@@ -42,14 +43,15 @@ export function declareBinShell(
         ...look,
         shape: {
           type: "extrusion",
-          outer: [...outside, ...[...inside].reverse()],
-          depth: width,
+          outer: run,
+          wall: { thickness: wall, open: true },
+          depth: difference(width, scaled(2, wall)),
         },
       },
       ...SIDES.map(({ name }) => ({
         id: `side-${name}`,
         ...look,
-        shape: { type: "extrusion" as const, outer: inside, depth: wall },
+        shape: { type: "extrusion" as const, outer: run, depth: wall },
       })),
     ],
     connections: [

@@ -18,6 +18,8 @@ export const BIN_UNITS: Readonly<
   bar: "m",
   wall: "m",
   lidThickness: "m",
+  pocketWidth: "m",
+  pocketHeight: "m",
   lidTravel: "degrees",
   mass: "kg",
 };

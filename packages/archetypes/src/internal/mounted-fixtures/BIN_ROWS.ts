@@ -3,10 +3,8 @@ import type { IAutoMovieModelConstraint } from "@automovie/interface";
 import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
 
 /**
- * How the sizes of each kind hold together.
- *
- * @todo Waits for geometry's relation between named parts and sites of a model:
- *   keep apart, lie inside, rest on. Then that relation replaces these rows.
+ * How each kind's side view divides its lengths. What the parts keep from one
+ * another, each kind's own relations state.
  */
 export const BIN_ROWS: Readonly<
   Record<
@@ -15,21 +13,7 @@ export const BIN_ROWS: Readonly<
   >
 > = {
   wheelieBin: [
-    {
-      terms: { overallDepth: 1, depth: -1, bar: -1 },
-      minimum: 0,
-      reason: "The handle stands behind the body.",
-    },
-    {
-      terms: { width: 1, handle: -1 },
-      minimum: 0,
-      reason: "The handle's arms start on the body.",
-    },
-    {
-      terms: { handle: 1, bar: -2 },
-      minimum: 0,
-      reason: "The handle's two arms stand apart.",
-    },
+
     {
       terms: { depth: 1, wheel: -1, wall: -4 },
       minimum: 0,
@@ -40,13 +24,14 @@ export const BIN_ROWS: Readonly<
       minimum: 0,
       reason: "The body holds something above its wheels.",
     },
-    {
-      terms: { width: 1, wheelWidth: -2, bar: -2 },
-      minimum: 0,
-      reason: "The axle carries both wheels and its two brackets.",
-    },
+
   ],
   dumpster: [
+    {
+      terms: { width: 1, pocketWidth: -2, wall: -4 },
+      minimum: 0,
+      reason: "The body stands between its two fork pockets.",
+    },
     {
       terms: { depth: 1, baseDepth: -1 },
       minimum: 0,
