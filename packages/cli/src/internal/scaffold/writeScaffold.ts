@@ -3,9 +3,10 @@ import * as path from "node:path";
 
 import type { IAutoMovieCliScaffoldProps } from "../../scaffold/IAutoMovieCliScaffoldProps";
 import { completeWorkspaceFile } from "./completeWorkspaceFile";
+import type { IInstructionInstallation } from "./IInstructionInstallation";
 import { createScaffold } from "./createScaffold";
+import { installInstructions } from "./installInstructions";
 import { isScaffoldInstruction } from "./isScaffoldInstruction";
-import { removeUnshippedInstructions } from "./removeUnshippedInstructions";
 import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
 
 /**
@@ -13,10 +14,9 @@ import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
  * files.
  *
  * Without `force`, refuses a nonempty target before writing anything. With it,
- * replaces AutoMovie's instructions, `AGENTS.md` and `.agents/`, removing the
- * files under `.agents/` this version no longer ships, keeps every other
- * existing file and adds only missing catalog entries to an existing
- * `pnpm-workspace.yaml`. A given workspace file first gains its missing
+ * brings the instructions AutoMovie wrote to this version, keeps those that were
+ * changed or added since, keeps every other existing file and adds only missing
+ * catalog entries to an existing `pnpm-workspace.yaml`. A given workspace file first gains its missing
  * catalog entries and the member. A failed write stops there and leaves the
  * files already written.
  *
@@ -35,7 +35,7 @@ export function writeScaffold(
     fs.readdirSync(directory).length !== 0
   )
     throw new Error(
-      `${directory} is not empty; pass --force to write into it, keeping its existing files except AutoMovie's AGENTS.md and .agents/.`,
+      `${directory} is not empty; pass --force to write into it, keeping every file you wrote or changed.`,
     );
   const files: Record<string, string> = createScaffold(props);
   if (workspaceFile !== undefined)
@@ -43,15 +43,20 @@ export function writeScaffold(
       workspaceFile,
       props.kind === "workspace-production" ? props.member : undefined,
     );
-  const removed: string[] = removeUnshippedInstructions(directory, files);
-  const written: string[] = [];
+  const instructions: IInstructionInstallation = installInstructions(
+    directory,
+    Object.fromEntries(
+      Object.entries(files).filter(([relative]): boolean =>
+        isScaffoldInstruction(relative),
+      ),
+    ),
+  );
+  const written: string[] = [...instructions.written];
   const kept: string[] = [];
   for (const [relative, content] of Object.entries(files)) {
+    if (isScaffoldInstruction(relative)) continue;
     const file: string = path.join(directory, relative);
-    if (
-      isScaffoldInstruction(relative) === false &&
-      fs.existsSync(file)
-    ) {
+    if (fs.existsSync(file)) {
       if (relative === "pnpm-workspace.yaml" && completeWorkspaceFile(file))
         written.push(relative);
       else kept.push(relative);
@@ -64,16 +69,40 @@ export function writeScaffold(
   return (
     `Scaffolded ${countFiles(written.length, "file")} into ${directory}\n\n` +
     listReportedFiles(written) +
-    (kept.length === 0
-      ? ""
-      : `\n\nKept ${countFiles(kept.length, "existing project file")}\n\n` +
-        listReportedFiles(kept)) +
-    (removed.length === 0
-      ? ""
-      : `\n\nRemoved ${countFiles(removed.length, "instruction file")} this version no longer ships\n\n` +
-        listReportedFiles(removed)) +
+    reportFiles("Kept", kept, "existing project file", "") +
+    reportFiles(
+      "Kept",
+      instructions.changed,
+      "instruction file",
+      " whose text is not the one AutoMovie last wrote here; delete one and run this again to take this version's",
+    ) +
+    reportFiles(
+      "Kept",
+      instructions.retired,
+      "changed instruction file",
+      " this version no longer ships",
+    ) +
+    reportFiles(
+      "Removed",
+      instructions.removed,
+      "instruction file",
+      " this version no longer ships",
+    ) +
     renderScaffoldNextSteps(directory, props.kind, kept.length !== 0)
   );
+}
+
+/** A titled list of files, or nothing when there are none. */
+function reportFiles(
+  verb: string,
+  files: readonly string[],
+  label: string,
+  note: string,
+): string {
+  return files.length === 0
+    ? ""
+    : `\n\n${verb} ${countFiles(files.length, label)}${note}\n\n` +
+        listReportedFiles(files);
 }
 
 /**

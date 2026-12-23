@@ -2,7 +2,7 @@
 
 AutoMovie productions deliver screenplays, reproducible 3D motion hints, direct or generated films and standalone assets.
 
-AutoMovie owns this file and `.agents/`. A scaffold refresh replaces local edits there, so send their defects to the scaffold owner under [reorganization](.agents/skills/production/reorganization.md).
+AutoMovie ships this file and the pages in `.agents/`. Keep the production's decisions in `PROJECT.md` and its own skills in folders of their own under `.agents/skills/`. An edited shipped page no longer takes updates, so send its defects to the scaffold owner under [reorganization](.agents/skills/production/reorganization.md).
 
 ## Starting work
 

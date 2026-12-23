@@ -1,6 +1,8 @@
 # Reorganization
 
-Updating dependencies leaves production files in place. An authorized scaffold refresh with `--force` replaces `AGENTS.md` and the contents of `.agents/`, including removal of files the new scaffold omits. Review local changes before refreshing. Send a defect in `AGENTS.md` or `.agents/` to the scaffold owner with the passage and the decision it led to. A refresh replaces local edits there. In a workspace, refresh shared instructions at the root. Adding a member ships no instructions.
+Updating dependencies leaves production files in place. An authorized scaffold refresh with `--force` brings each page AutoMovie wrote in `AGENTS.md` and `.agents/` to the new version, and removes one the new version omits. It keeps every page the production added or changed and lists the changed ones. Read each listed page against the new version, move what the production decided to `PROJECT.md` or a skill of its own, then delete the page and refresh again.
+
+Send a defect in a shipped page to the scaffold owner with the passage and the decision it led to. Commit `.agents/automovie.json`, which records what AutoMovie wrote. In a workspace, refresh shared instructions at the root. Adding a member ships no instructions.
 
 ## Ownership
 

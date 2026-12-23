@@ -28,9 +28,10 @@ export namespace AutoMovieCliScaffold {
   /**
    * Tell whether AutoMovie owns a path `create` returns.
    *
-   * AutoMovie owns only its shipped agent instructions: `AGENTS.md` and
-   * everything under `.agents/`. An installer replaces them with the
-   * installed version. Every other file, such as `package.json`,
+   * AutoMovie owns only the agent instructions it ships, `AGENTS.md` and
+   * its pages under `.agents/`. An installer brings each to the installed
+   * version while it still holds the text AutoMovie wrote, and keeps one the
+   * project changed. Every other file, such as `package.json`,
    * `lint.config.ts`, `tsconfig.json`, `PROJECT.md` and source, belongs to
    * the project once written. An installer writes it only when it is missing
    * and never overwrites the project's copy.
