@@ -4,8 +4,7 @@
 
 Apply these rules to every change in the package.
 
-- Write each operation for every hierarchy or shape its input can describe.
-- Read what differs between bodies, such as lengths, axes, limits and masses, from the input. A branch on the name of a body part or an action, or a constant measured from one body, does not belong in this package.
+- Keep the [engine general](../../.agents/skills/project/SKILL.md#general-engine) by writing each operation for every hierarchy or shape its input can describe. Read lengths, axes, limits and masses from that input.
 - Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
 - In shipped source, import no workspace package other than `@automovie/interface`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 - Choose and stage each calculation under [optimization](../../.agents/skills/optimization/SKILL.md).
