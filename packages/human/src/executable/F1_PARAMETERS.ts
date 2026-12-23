@@ -3,8 +3,7 @@ import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import { F_AVERAGE_PARAMETERS } from "./F_AVERAGE_PARAMETERS";
 
 /**
- * The woman whose drawing stands behind the `f-drawn` capture subjects. The
- * girths, the height of the notch, the stature, the inseam, the length of the foot
+ * The woman of the `f1` capture subjects. The girths, the height of the notch, the stature, the inseam, the length of the foot
  * and the measures of the head were taken on her skin. The other lengths are those
  * that give the package's skeleton the lengths of her bones. The average woman
  * gives the measures that were not taken.
@@ -49,7 +48,7 @@ export const F1_PARAMETERS: IAutoMovieHumanParameters = {
     glabellaAheadOfNasion: 1.69, glabellaAboveNasion: 18.48, subnasaleAheadOfGlabella: 8.31,
     pogonionAheadOfGlabella: -7.69, pogonionAboveMenton: 14,
     bitragionBreadth: 145, tragionNasionDepth: 120.94, tragionTopOfHead: 132.25,
-    nasalBridgeLength: 46.96,
+    nasalBridgeLength: 46.96, exocanthionBelowNasion: 3.1, interpupillaryDistance: 62.2,
     upperLipProtrusion: -0.57, lowerLipProtrusion: 2.91,
     face: {
       eyePair: {

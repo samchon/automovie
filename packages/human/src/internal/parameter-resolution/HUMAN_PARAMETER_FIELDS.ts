@@ -119,6 +119,8 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       lowerLipProtrusion: { type: "range", min: -10, max: 20, optional: true },
       bitragionBreadth: { type: "range", min: 90, max: 200, optional: true },
       nasalBridgeLength: { type: "range", min: 20, max: 80, optional: true },
+      exocanthionBelowNasion: { type: "range", min: -10, max: 30, optional: true },
+      interpupillaryDistance: { type: "range", min: 40, max: 90, optional: true },
       tragionTopOfHead: { type: "range", min: 80, max: 180, optional: true },
       upperFacialHeight: { type: "range", min: 40, max: 120, optional: true },
       upperLipHeight: { type: "range", min: 8, max: 40, optional: true },

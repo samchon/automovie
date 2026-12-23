@@ -3,7 +3,6 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { prepareHumanSkinSurface } from "../internal/model/prepareHumanSkinSurface";
-import { standDrawnHuman } from "../internal/rest-pose/drawn/standDrawnHuman";
 import type { IHumanStageKeeper } from "../internal/skin-rig/IHumanStageKeeper";
 import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IPrepareHumanSkinOptions } from "../internal/skin-rig/IPrepareHumanSkinOptions";
@@ -35,7 +34,7 @@ export function prepareHumanSkinArchive(
   host?: { readonly divide?: IHumanWorkDivision; readonly keep?: IHumanStageKeeper },
 ): { identity: string; archive: Uint8Array } {
   const spec: IHumanSkinPreparationSpec = input as IHumanSkinPreparationSpec;
-  const { revision, skeletonId, parameters, drawn, piecesChord, jaw, contact, includeCoordinates } = spec;
+  const { revision, skeletonId, parameters, piecesChord, jaw, contact, includeCoordinates } = spec;
   const location = { file: "prepareHumanSkinArchive.ts", line: 1, column: 1 };
   const construction: boolean = process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE === "1";
   const profiled: boolean = construction || process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE === "1";
@@ -59,14 +58,7 @@ export function prepareHumanSkinArchive(
       throw new Error(JSON.stringify(preparation.errors), { cause: preparation.errors });
     const resolved: number = performance.now();
     if (profiled) report("bind.shape", { elapsed: resolved - start });
-    const stand = drawn ? standDrawnHuman(preparation.value.parameters, "human.skinPreparation") : undefined;
-    if (stand && !stand.success)
-      throw new Error(JSON.stringify(stand.errors), { cause: stand.errors });
-    const input: Parameters<typeof prepareHumanSkinSurface>[0] = {
-      ...preparation.value,
-      ...(stand && { skeleton: stand.value.skeleton, bind: stand.value.bind }),
-      ...(jaw && { jaw }),
-    };
+    const input: Parameters<typeof prepareHumanSkinSurface>[0] = { ...preparation.value, ...(jaw && { jaw }) };
     const surface = host?.keep
       ? host.keep("surface", prepareHumanSkinSurface, input)
       : prepareHumanSkinSurface(input);

@@ -2,6 +2,8 @@ import type { AutoMovieVector3Tuple, IAutoMovieModelProducts } from "@automovie/
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { F1_PARAMETERS } from "../../executable/F1_PARAMETERS";
+import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 
@@ -57,6 +59,22 @@ test("the measures of a person close one skin of a bounded size round the bind",
   for (let i = 0; i < coordinates.length; i += 3) shown.add(coordinates[i]!);
   assert.deepEqual(owners.filter((_, i) => !shown.has(i)), []);
   assert.deepEqual(options.eyePieces!.map(({ name }) => name), ["eye.globe.mirror", "eye.globe"]);
+});
+
+test("the mouth of every person opens in one rim between lips that touch", (): void => {
+  for (const params of [undefined, F1_PARAMETERS]) {
+    const result: ReturnType<typeof prepareHumanSkinSurface> = prepareHumanSkinSurface(createRegisteredHumanSurvey(params && { params }));
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    const { mesh: { positions, indices, coordinates, owners } } = result.value;
+    // The reader refuses a rim of several loops.
+    const sides: Int8Array = readHumanMouthRimSides(Array.from(indices), coordinates, owners, undefined, positions);
+    const [upper, lower]: number[][] = [1, -1].map((side) => Array.from(sides.keys())
+      .filter((v) => sides[v] === side && Math.abs(positions[3 * v + 2]!) < 0.01).map((v) => positions[3 * v + 1]!));
+    assert.ok(upper!.length > 4 && lower!.length > 4, `${upper!.length} and ${lower!.length} places of the rim`);
+    const mean = (heights: readonly number[]): number => heights.reduce((sum, y) => sum + y, 0) / heights.length;
+    const gap: number = mean(upper!) - mean(lower!);
+    assert.ok(gap > 0 && gap < 0.0005, `The closed lips stand ${1000 * gap} mm apart.`);
+  }
 });
 
 /** Every edge of a closed skin runs once each way. */

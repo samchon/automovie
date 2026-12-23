@@ -10,7 +10,7 @@ const ALONG: number = 22;
 const DETAIL: number = 0.7;
 
 /** Distances of the skin's points from the margin as shares of the lid's breadth. */
-const OUTWARD: readonly number[] = [0.03, 0.08, 0.14, 0.2, 0.27, 0.36, 0.47, 0.58, 0.7, 0.8, 0.9, 1];
+const OUTWARD: readonly number[] = [0.08, 0.14, 0.2, 0.27, 0.36, 0.47, 0.58, 0.7, 0.8, 0.9, 1];
 /**
  * The margin stands before the skin round the orbit or behind it. That way fades
  * over this share of the lid's breadth, faster at the margin than at the end.
@@ -27,6 +27,8 @@ const FOLD = { depth: 0.35, from: 5.2, wide: 2 } as const;
 
 /** The margin between both edges is this much fuller than a straight line, in millimetres. */
 const FULL: number = 0.25;
+/** The front edge of the margin is round: it lies this share of the way from the corner between both to their middle. */
+const ROUND: number = 0.35;
 /** The body of the lids lies this far behind their skin, inside the head. */
 const BEHIND: number = 8;
 
@@ -64,9 +66,9 @@ function sketch(
       FOLD.depth * Math.exp(-(((off - FOLD.from) / FOLD.wide) ** 2)) - CREASE.depth * Math.exp(-(((off - CREASE.from) / CREASE.wide) ** 2)));
     return [at[0], at[1], lies(at[0], at[1]) + own * Math.max(0, 1 - part / fades) ** FADES.power + fold - lapHumanSkin((part - lap) / (1 - lap))];
   });
-  const [near, far]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [skin[4]!, skin.at(-1)!];
+  const [near, far]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [skin[3]!, skin.at(-1)!];
   return [
-    back, V.combine([[0.5, back], [0.5, edge], [FULL, [0, 0, 1]]]), edge, ...skin,
+    back, V.combine([[0.5, back], [0.5, edge], [FULL, [0, 0, 1]]]), V.combine([[1 - ROUND, edge], [ROUND / 2, back], [ROUND / 2, skin[0]!]]), ...skin,
     [far[0], far[1], far[2] - BEHIND] satisfies AutoMovieVector3Tuple,
     [near[0], near[1], Math.min(near[2], back[2]) - BEHIND] satisfies AutoMovieVector3Tuple,
   ].map((point) => V.add(eye, point));

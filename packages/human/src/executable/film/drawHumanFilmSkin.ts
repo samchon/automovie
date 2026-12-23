@@ -33,12 +33,12 @@ import { seatHumanTeeth } from "./seatHumanTeeth";
  * @param played The performance, whose skin is solved from its start on while it plays.
  */
 export async function drawHumanFilmSkin(
-  { shape, parameters, drawn }: IHumanCapturePerson,
+  { shape, parameters }: IHumanCapturePerson,
   humanoid: IAutoMovieSkeleton,
   played: IAutoMoviePerformanceReader,
 ): Promise<IHumanFilmFigure> {
   const prepared: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin(
-    { revision: shape, parameters: bareHumanParameters(parameters), drawn, ...HUMAN_REFERENCE_SAMPLING, contact: true },
+    { revision: shape, parameters: bareHumanParameters(parameters), ...HUMAN_REFERENCE_SAMPLING, contact: true },
     { entry: "src/executable/prepareHumanSkinArchive.ts" },
   );
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(prepared.model);

@@ -16,6 +16,14 @@ const SHALLOW: number = 0.02;
 /** The tubercle of the upper lip pushes the line down at the midline: shares of half its length. */
 const TUBERCLE = { low: 0.02, wide: 0.22 } as const;
 
+/** Half the height of the slit between the closed lips, which two cells of the lips hold, and its depth behind the contact, in millimetres. */
+const CUT: number = 0.9;
+const BEHIND: number = 8.8;
+/** Share of that depth in the corners, where the cheeks lie behind the lips. */
+const CHEEK: number = 0.45;
+/** The lips are closed over the first share of that depth and have parted at the second. */
+const OPEN = { from: 0.4, to: 0.7 } as const;
+
 /** Breadth of the skin of the lips round their red, and where it starts to go under the skin of the head, in millimetres. */
 const BREADTH: number = 7.5;
 const LAP: number = 3;
@@ -50,6 +58,11 @@ export function closeHumanLips(head: IHumanHead, { face: { mouth } }: IAutoMovie
   const [upper, lower] = [rim("upper"), rim("lower")];
   return {
     half, border, breadth: BREADTH, lap: LAP,
+    slit: {
+      cut: CUT, open: OPEN,
+      front: (side) => Math.max(border(side, "upper")[1], border(side, "lower")[1]),
+      behind: (side) => BEHIND * (1 - (1 - CHEEK) * Math.min(1, side) ** 4),
+    },
     beside: (left, height) => {
       const line: number = middle(Math.min(1, left / half));
       const rims: typeof upper = height > line ? upper : lower;

@@ -15,14 +15,13 @@ import type {
 import { HUMAN_CAPTURE_PEOPLE } from "../capture/HUMAN_CAPTURE_PEOPLE";
 import type { IHumanCapturePerson } from "../capture/IHumanCapturePerson";
 import { bareHumanParameters } from "../capture/bareHumanParameters";
-import { prepareDrawnHumanInput } from "../prepareDrawnHumanInput";
 import type { IHumanFilmDeclaration } from "./IHumanFilmDeclaration";
 import type { IHumanFilmPreparation } from "./IHumanFilmPreparation";
 import { declareHumanFilm } from "./declareHumanFilm";
 import { declareHumanFilmTrousers } from "./declareHumanFilmTrousers";
 
-/** Who plays: the drawn body, on whose joints the motion, the clothes and the skin stand. */
-export const HUMAN_FILM_PERSON: IHumanCapturePerson = HUMAN_CAPTURE_PEOPLE["f-drawn"]!;
+/** Who plays. The motion, the clothes and the skin stand on the joints of this person. */
+export const HUMAN_FILM_PERSON: IHumanCapturePerson = HUMAN_CAPTURE_PEOPLE.f1!;
 
 /** The person and the garment of the film, by the ids that the performance uses. */
 export const HUMAN_FILM_WEARER: string = "woman";
@@ -41,10 +40,10 @@ export function prepareHumanFilm(
   phase: (name: string) => void,
 ): IHumanFilmPreparation {
   phase("measure");
-  const human: IAutoMovieHumanInput = prepareDrawnHumanInput(compiler, {
+  const human: IAutoMovieHumanInput = {
     type: "human", id: HUMAN_FILM_WEARER, parameters: bareHumanParameters(HUMAN_FILM_PERSON.parameters), massKg: 62,
     location: { file: "packages/human/src/executable/film/prepareHumanFilm.ts", line: 1, column: 1 },
-  });
+  };
   const trousers: IAutoMovieMotionPerformance.IProp = declareHumanFilmTrousers(
     human,
     admitted(compiler.model.product(human, { type: "tailorMeasurements" })),

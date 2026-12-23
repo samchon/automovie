@@ -12,6 +12,8 @@ import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyRe
 import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouthSac";
 import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
+import type { IHumanSurface } from "../profile-loft/IHumanSurface";
+import { sealHumanLips } from "../profile-loft/face/sealHumanLips";
 import { HUMAN_SKIN_JOINTS } from "../profile-loft/limb/HUMAN_SKIN_JOINTS";
 import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
@@ -55,8 +57,10 @@ export function prepareHumanSkinSurface(
     const { sketches, face: drawn } = sketchHumanSkin(joints, measures, humanHeadAnatomyResolve(input.parameters, measures));
     // The lining of the mouth fits the person's own teeth and tongue.
     const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(drawn, joints, sex);
+    const surface: IHumanSurface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, { ...sketches, "mouth.sac": turn(sketchHumanMouthSac(face.mouth)) });
+    sealHumanLips(drawn.mouth, surface.positions);
     return { success: true, value: registerHumanSurface({
-      surface: buildHumanSurface(HUMAN_SKIN_ASSEMBLY, { ...sketches, "mouth.sac": turn(sketchHumanMouthSac(face.mouth)) }),
+      surface,
       face, skeleton, bind, sex, feet: input.parameters.extremities?.feet,
       options: { revision: identity, contact: construction.detail === "contact", ...(jaw && { jaw }) },
     }) };

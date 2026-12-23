@@ -126,6 +126,12 @@ export function humanHeadAnatomyResolve(
     ...(given.bitragionBreadth !== undefined
       ? { bitragionBreadth: Number(given.bitragionBreadth) }
       : {}),
+    ...(given.exocanthionBelowNasion !== undefined
+      ? { exocanthionBelowNasion: Number(given.exocanthionBelowNasion) }
+      : {}),
+    ...(given.interpupillaryDistance !== undefined
+      ? { interpupillaryDistance: Number(given.interpupillaryDistance) }
+      : {}),
     ...(given.nasalBridgeLength !== undefined
       ? { nasalBridgeLength: Number(given.nasalBridgeLength) }
       : {}),

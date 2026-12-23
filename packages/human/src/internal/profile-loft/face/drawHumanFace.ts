@@ -59,6 +59,7 @@ export function drawHumanFace(
       ...landmarks, stomion: contact(0), cheilion: contact(1), tragion: head.tragion,
       endocanthion: V.add(lids.eye, lids.margin(0, "upper")), exocanthion: V.add(lids.eye, lids.margin(1, "upper")),
     },
+    mouth,
     vermilion: { upper: border("upper"), lower: border("lower") },
   };
 }

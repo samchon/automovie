@@ -60,7 +60,7 @@ export function layHumanHead(
     { ...measures, headCircumference: head.circumference });
   const own: ISites = Object.fromEntries(Object.entries(HUMAN_HEAD_SITES.landmarks)
     .map(([name, { place, direction }]) => [name, tube.at(place, direction)])) as ISites;
-  const { goals, stomion, tragion } = measureHumanHead(own, measures, head);
+  const { goals, stomion, tragion } = measureHumanHead(own, eye[1], measures, head);
   const pairs: IPair[] = Object.entries(goals)
     .map(([name, goal]) => [own[name as keyof ISites], goal]);
   pairs.push([[HUMAN_HEAD_SITES.eye * head.length, eye[1], eye[2]], eye]);

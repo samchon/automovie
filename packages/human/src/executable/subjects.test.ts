@@ -15,10 +15,9 @@ test("every person names a shape without appearance that prepares the same skin"
       revision: shape, parameters, ...HUMAN_REFERENCE_SAMPLING, contact: true,
     });
   }
-  for (const [name, { shape, parameters, drawn }] of Object.entries(HUMAN_CAPTURE_PEOPLE)) {
+  for (const [name, { shape, parameters }] of Object.entries(HUMAN_CAPTURE_PEOPLE)) {
     const off = HUMAN_CAPTURE_PEOPLE[shape];
     assert.ok(off !== undefined, name);
-    assert.equal(off.drawn, drawn);
     assert.equal(off.parameters.appearance, undefined);
     assert.equal(off.parameters.pigmentation, undefined);
     assert.equal(identity(shape, bareHumanParameters(parameters)), identity(shape, off.parameters));

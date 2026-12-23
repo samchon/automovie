@@ -11,4 +11,19 @@ export interface IHumanMouth {
   readonly lap: number;
   /** Front of the line in which the lips meet. */
   contact(side: number): readonly [up: number, ahead: number];
+  readonly slit: IHumanMouth.ISlit;
+}
+
+export namespace IHumanMouth {
+  /** Slit between the lips from their front to the teeth. */
+  export interface ISlit {
+    /** Half its height where the lips are closed. */
+    readonly cut: number;
+    /** Where the closed lips begin to part and where they have, as shares of the way behind the contact. */
+    readonly open: { readonly from: number; readonly to: number };
+    /** How far forward it reaches: the front of the further lip. */
+    front(side: number): number;
+    /** How far it reaches behind the contact. */
+    behind(side: number): number;
+  }
 }

@@ -14,9 +14,9 @@ import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject
  * package defines, by name, in each pose it is drawn in, for
  * `automovie capture --module src/executable/subjects.ts` and the inspector.
  *
- * `f-drawn` stands on the joints that the package's body is drawn on, so its
- * skin is the drawing itself, and `f-drawn-finished` is the same woman finished.
- * `f-average` and `m-average` are generated from parameters alone. `human` in
+ * `f1` is the woman whose measures the forms were fitted on, and `f1-finished`
+ * is the same woman finished. `f-average` and `m-average` are the averages of a
+ * survey. `human` in
  * the props draws an explicit person under its own namespace instead. Each is
  * named `<person>@<pose>`, and each posed subject binds its skin once.
  *

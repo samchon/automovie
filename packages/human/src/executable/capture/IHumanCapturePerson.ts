@@ -10,7 +10,4 @@ export interface IHumanCapturePerson {
   readonly shape: string;
 
   readonly parameters: Readonly<IAutoMovieHumanParameters>;
-
-  /** Stands on the joints that the body is drawn on, as `IHumanSkinPreparationSpec.drawn`. */
-  readonly drawn?: boolean;
 }

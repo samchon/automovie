@@ -17,7 +17,6 @@ export function digestHumanSkinSpec(spec: IHumanSkinPreparationSpec): string {
     revision: spec.revision,
     skeletonId: spec.skeletonId,
     parameters: spec.parameters,
-    drawn: spec.drawn === true,
     piecesChord: spec.piecesChord,
     jaw: spec.jaw,
     options: {

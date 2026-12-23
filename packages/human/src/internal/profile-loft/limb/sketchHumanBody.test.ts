@@ -7,7 +7,7 @@ import { F1_PARAMETERS } from "../../../executable/F1_PARAMETERS";
 import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { M_AVERAGE_PARAMETERS } from "../../../executable/M_AVERAGE_PARAMETERS";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
-import { HUMAN_DRAWN_JOINTS } from "../../rest-pose/drawn/HUMAN_DRAWN_JOINTS";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { placeHumanNeckMiddle } from "./placeHumanNeckMiddle";
@@ -16,7 +16,7 @@ import { tapeHumanHip } from "./tapeHumanHip";
 
 type ISketch = AutoMovieGeometryLoftAssembly.ISketch;
 
-const JOINTS: Readonly<Record<string, AutoMovieVector3Tuple>> = { ...HUMAN_DRAWN_JOINTS, leftShoulder: [20, 1420, 20] };
+const JOINTS: Readonly<Record<string, AutoMovieVector3Tuple>> = humanCanonicalJointsOf(F1_PARAMETERS);
 
 /** A round tube of level sketches in place of the head. */
 const HEAD: ISketch = {

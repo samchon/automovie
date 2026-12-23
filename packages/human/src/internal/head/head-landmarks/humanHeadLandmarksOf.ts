@@ -11,6 +11,8 @@ import type {
 import { humanHeadMathCrownShare } from "../head-math/humanHeadMathCrownShare";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { HUMAN_HEAD_PROPORTIONS } from "../head-prior/HUMAN_HEAD_PROPORTIONS";
+import type { IHumanHeadMidline } from "./IHumanHeadMidline";
+import { humanHeadMidlineOf } from "./humanHeadMidlineOf";
 
 /** Drop of a circular chin's 45-degree point under its foremost one, per radius. */
 const SAGITTA: number = 1 - Math.SQRT1_2;
@@ -49,79 +51,12 @@ export function humanHeadLandmarksOf(
   }
 
   const vertex: number = measures.stature;
-  const menton: number = measures.stature - head.height;
+  const { gx, snx, pgx, noseRise, menton, turn, pg, sto, sn, n, g, measured }: IHumanHeadMidline = humanHeadMidlineOf(measures, head);
+  if (g <= n || vertex <= g || pg < menton || sto <= pg || sn <= sto)
+    throw new Error("The sagittal profile requires ordered facial stations");
   const face: number = head.faceHeight;
   const nose: number = head.face.nose.height;
   const protrusion: number = head.face.nose.protrusion;
-
-  // Forward places from the nasion on.
-  const gx: number = head.glabellaAheadOfNasion ?? ahead("glabella", "sellion");
-  const snx: number = gx +
-    (head.subnasaleAheadOfGlabella ?? ahead("subnasale", "glabella"));
-  const pgx: number = gx +
-    (head.pogonionAheadOfGlabella ?? ahead("promenton", "glabella"));
-
-  // The vertical chain: the nasion stands the face height from the gnathion,
-  // the chin's turn at 45 degrees between the pogonion and the menton; the
-  // subnasale the nasal height under the nasion.
-  const noseSquared: number = nose * nose - snx * snx;
-  if (noseSquared <= 0)
-    throw new Error(
-      "Head nasal height cannot span its generating sagittal endpoints",
-    );
-  const noseRise: number = Math.sqrt(noseSquared);
-
-  // Two measured chords place the stomion: its projection on the nose's height
-  // by the law of cosines, on the anterior intersection. Its drop does not
-  // depend on the subnasale's level, so it enters the same closure.
-  let measured: P2 | undefined;
-  if (head.upperFacialHeight !== undefined && head.upperLipHeight !== undefined) {
-    const upper: number = head.upperFacialHeight;
-    const lip: number = head.upperLipHeight;
-    if (upper < Math.abs(nose - lip) || upper > nose + lip)
-      throw new Error("The measured stomion chords cannot intersect");
-    const projection: number =
-      (nose * nose + lip * lip - upper * upper) / (2 * nose);
-    const anterior: number = Math.sqrt(
-      Math.max(0, (lip - projection) * (lip + projection)),
-    );
-    const drop: number = -(anterior * snx + projection * noseRise) / nose;
-    if (drop <= 0)
-      throw new Error("The measured stomion must lie below subnasale");
-    measured = [snx + (anterior * noseRise - projection * snx) / nose, drop];
-  }
-
-  // The chin's circular turn puts the gnathion one sagitta behind the pogonion
-  // and above the menton. With a measured pogonion height that sagitta is
-  // constant; else it varies linearly with the lower facial height.
-  const lipShare: number = share("stomion", "subnasale", "menton", 1);
-  const chin: number = 1 - share("promenton", "stomion", "menton", 1);
-  const turnHeight: number | undefined = head.pogonionAboveMenton;
-  const slope: number = turnHeight === undefined
-    ? SAGITTA * chin * (measured === undefined ? 1 - lipShare : 1)
-    : 0;
-  const sagitta: number = SAGITTA * (turnHeight ?? -chin * (measured?.[1] ?? 0));
-  const offset: number = sagitta - pgx;
-  const rise: number = noseRise - sagitta;
-  const a: number = slope * slope + (1 - slope) ** 2;
-  const b: number = 2 * (offset * slope + rise * (1 - slope));
-  const c: number = offset * offset + rise * rise - face * face;
-  const discriminant: number = b * b - 4 * a * c;
-  if (discriminant < 0)
-    throw new Error(
-      "Head face height cannot span its generating nasion and gnathion",
-    );
-  const root: number = Math.sqrt(discriminant);
-  const lower: number = b >= 0 ? (-2 * c) / (b + root) : (-b + root) / (2 * a);
-  const sn: number = menton + lower;
-  const n: number = sn + noseRise;
-  const sto: number = sn - (measured?.[1] ?? lipShare * lower);
-  const turn: number = turnHeight ?? chin * (sto - menton);
-  const pg: number = menton + turn;
-  const g: number = n + (head.glabellaAboveNasion ??
-    -share("glabella", "sellion", "menton", 1) * (n - menton));
-  if (g <= n || vertex <= g || pg < menton || sto <= pg || sn <= sto)
-    throw new Error("The sagittal profile requires ordered facial stations");
 
   // The pronasale closes the nasal triangle ahead of the nose's height.
   const bridge: number = head.nasalBridgeLength ??

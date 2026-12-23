@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanHeadLayout,
+  IAutoMovieHumanSkeletonLaw,
 } from "@automovie/interface";
 
 import { humanHeadJointsOf } from "../../head/head-joints/humanHeadJointsOf";
@@ -17,19 +18,22 @@ type ISites = IHumanHead["landmarks"];
  * midline by the law of the head's landmarks, the vault by its length and height,
  * and the widths by the measured breadths.
  *
- * All places count from the nasion, which keeps its place over the eyes. A place
+ * All places count from the nasion, which stands over the eyes as high as the
+ * person's own does. A place
  * whose height or depth no measure names keeps its share of the way between the
  * ones beside it.
  *
  * @param own Landmarks of the form in the person's girths.
+ * @param eye Height of the eyes, in millimetres.
  * @returns The landmarks, the height of the line between the lips, and the notch over the tragus.
  */
 export function measureHumanHead(
-  own: ISites, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
+  own: ISites, eye: number, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
 ): { readonly goals: Partial<ISites>; readonly stomion: number; readonly tragion: AutoMovieVector3Tuple } {
-  const { landmarks }: Pick<IAutoMovieHumanHeadLayout, "landmarks"> =
-    humanHeadLandmarksOf(measures, head, humanHeadJointsOf(measures, head));
-  const [, height, ahead]: AutoMovieVector3Tuple = own.nasion;
+  const joints: IAutoMovieHumanSkeletonLaw.IHead = humanHeadJointsOf(measures, head);
+  const { landmarks }: Pick<IAutoMovieHumanHeadLayout, "landmarks"> = humanHeadLandmarksOf(measures, head, joints);
+  const height: number = eye + landmarks.nasion[1] - joints.eyes.left.centre[1];
+  const [, , ahead]: AutoMovieVector3Tuple = own.nasion;
   const put = ([forward, up]: readonly [number, number]): AutoMovieVector3Tuple =>
     [0, height + up - landmarks.nasion[1], ahead + forward - landmarks.nasion[0]];
   const glabella: AutoMovieVector3Tuple = put(landmarks.glabella);
@@ -55,7 +59,7 @@ export function measureHumanHead(
   return { stomion, tragion: [bitragion / 2, up, forward], goals: {
     vertex: beside(0, own.vertex), opisthocranion: beside(0, own.opisthocranion),
     eurion: beside(head.length * head.cephalicIndex / 200, own.eurion),
-    glabella, nasion: own.nasion, pronasale: put(landmarks.pronasale), subnasale,
+    glabella, nasion: [0, height, ahead], pronasale: put(landmarks.pronasale), subnasale,
     alare: [head.face.nose.width / 2, subnasale[1] + own.alare[1] - own.subnasale[1], subnasale[2] + own.alare[2] - own.subnasale[2]],
     labraleSuperius: put(landmarks.labraleSuperius), labraleInferius: put(landmarks.labraleInferius),
     pogonion: put(landmarks.pogonion), menton,

@@ -2,15 +2,14 @@ import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMark, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene, IAutoMovieRenderDrawSubject } from "@automovie/render";
 
-import { humanSternoclavicularOf } from "../internal/arm/sternoclavicular/humanSternoclavicularOf";
 import { humanBodyAnatomyResolve } from "../internal/body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../internal/canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../internal/head/head-anatomy/humanHeadAnatomyResolve";
 import { HUMAN_SKIN_ASSEMBLY } from "../internal/profile-loft/HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "../internal/profile-loft/IHumanSkinNode";
 import type { IHumanSurface } from "../internal/profile-loft/IHumanSurface";
 import { buildHumanSurface } from "../internal/profile-loft/buildHumanSurface";
 import { sketchHumanSkin } from "../internal/profile-loft/sketchHumanSkin";
-import { HUMAN_DRAWN_JOINTS } from "../internal/rest-pose/drawn/HUMAN_DRAWN_JOINTS";
 import { F1_PARAMETERS } from "./F1_PARAMETERS";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
 
@@ -29,17 +28,14 @@ type ISketches = Readonly<Record<string, AutoMovieGeometryLoftAssembly.ISketch>>
  * `<part>/<sketch>/<point>`.
  */
 export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
-  const sketches: ISketches = sketchDrawnHuman();
+  const sketches: ISketches = sketchPerson();
   return Object.fromEntries(Object.entries(REGIONS).map(([id, parts]) =>
     [id, { create: async (): Promise<IAutoMovieRenderDrawScene> => drawShape(id, parts, sketches) }]));
 }
 
-function sketchDrawnHuman(): ISketches {
-  const joints: typeof HUMAN_DRAWN_JOINTS = HUMAN_DRAWN_JOINTS;
+function sketchPerson(): ISketches {
   const body: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(F1_PARAMETERS);
-  const [left, up, ahead] = joints.leftUpperArm!;
-  const [forward, height, lateral] = humanSternoclavicularOf(body, [ahead, up, left]);
-  return sketchHumanSkin({ ...joints, leftShoulder: [lateral, height, forward] }, body, humanHeadAnatomyResolve(F1_PARAMETERS, body)).sketches;
+  return sketchHumanSkin(humanCanonicalJointsOf(F1_PARAMETERS), body, humanHeadAnatomyResolve(F1_PARAMETERS, body)).sketches;
 }
 
 const HEAD: readonly string[] = ["head", "ear", "concha", "lids", "globe", "nostril", "lips", "lipSlit"];
