@@ -22,16 +22,16 @@ export function garmentCapture(
       throw new Error("Invalid garment binding for " + history.subject);
     subjects.add(history.subject);
     const { r, g, b, a } = finish.baseColor;
-    if ((a !== null &&
-      a !== 1) || ![r, g, b, finish.metallic, finish.roughness].every(
+    const opacity: number = finish.opacity ?? a ?? 1;
+    if (![r, g, b, a ?? 1, opacity, finish.metallic, finish.roughness].every(
       (value: number): boolean => value >= 0 && value <= 1,
-    )) throw new Error("Invalid opaque garment finish for " + history.subject);
+    )) throw new Error("Invalid garment finish for " + history.subject);
     bound.push({
       history,
-      // The inside of a hem or a cuff shows too.
       material: {
-        ...finish, baseColor: { ...finish.baseColor },
-        name: null, emissive: null, opacity: 1, baseColorTexture: null, doubleSided: true,
+        // The inside of a hem or a cuff shows too.
+        name: null, emissive: null, baseColorTexture: null, doubleSided: true,
+        ...finish, baseColor: { ...finish.baseColor }, opacity,
       },
     });
   }
