@@ -43,6 +43,7 @@ const within = (
   source,
 });
 
+/** Rows that divide a lamp's height, its shade's width and its mass. */
 const STANDING: readonly IAutoMovieModelConstraint<Dimension>[] = [
   {
     terms: { overall: 1, stem: -1 },
@@ -76,7 +77,17 @@ const STANDING: readonly IAutoMovieModelConstraint<Dimension>[] = [
   },
 ];
 
-/** The fits of each kind between its own dimensions. */
+/** The wires that carry a standing lamp's shade. */
+const SPOKES: Readonly<
+  Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>
+> = {
+  spoke: within("post", "The shade's wires are thinner than the stem."),
+};
+
+/**
+ * The rows of each kind that divide one of its own lengths or a wall's width.
+ * What must keep clear of another part stands in the kind's relations.
+ */
 const FITS: Readonly<
   Record<
     AutoMovieArchetypeLight.Kind,
@@ -106,19 +117,9 @@ const FITS: Readonly<
       reason: "The fount and globe fit within the overall lantern height.",
     },
     {
-      terms: { bail: 1, overall: -1, wire: -1 },
+      terms: { overall: 1, fount: -1, height: -1, tube: -1, lift: -2 },
       minimum: 0,
-      reason: "The raised bail passes over the cap.",
-    },
-    {
-      terms: { base: 1, shade: -1, wire: -1 },
-      minimum: 0,
-      reason: "The bail's sides pass beside the globe.",
-    },
-    {
-      terms: { base: 1, crown: -1, wire: -1 },
-      minimum: 0,
-      reason: "The bail's sides pass beside the cap.",
+      reason: "The lifted cap stays in the ring of the air tubes.",
     },
     {
       terms: { shade: 1, wall: -2 },
@@ -186,9 +187,11 @@ export function drawLight(
             },
           },
           pendant: product("pendant", { mass: positiveMass }),
-          tableLamp: product("tableLamp", { mass: positiveMass }),
-          floorLamp: product("floorLamp"),
+          tableLamp: product("tableLamp", { mass: positiveMass, ...SPOKES }),
+          floorLamp: product("floorLamp", SPOKES),
           lantern: product("lantern", {
+            tube: positiveMetres,
+            lift: positiveMetres,
             fount: within(
               "overall",
               "Fount height fits beneath the lantern globe and cap.",

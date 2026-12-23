@@ -83,6 +83,9 @@ export namespace AutoMovieArchetypeStandingLamp {
     /** Diameter of the stem in metres. */
     post?: number;
 
+    /** Diameter of the three wires that carry the shade in metres; 0.003 when absent. */
+    spoke?: number;
+
     /** Mass of the shade within the lamp's mass in kilograms. */
     shadeMass?: number;
   }

@@ -212,8 +212,22 @@ test("refuses impossible fire-torch head and lantern fount or bail fits", (): vo
   );
   assert.ok(
     !overWire.success &&
-      overWire.errors.some(({ reason }) => reason.includes("passes over the cap")),
-    "bail wire must fit over the cap",
+      overWire.errors.some(({ segments }) => segments.includes("wire")),
+    "bail wire must be thinner than the bail is high",
+  );
+});
+
+test("hands out each kind's own family and builds through it", (): void => {
+  assert.deepEqual(
+    { ...AutoMovieArchetypeLight.PRODUCERS },
+    {
+      candle: AutoMovieArchetypeCandle.create,
+      fireTorch: AutoMovieArchetypeFireTorch.create,
+      pendant: AutoMovieArchetypePendantLamp.create,
+      tableLamp: AutoMovieArchetypeStandingLamp.create,
+      floorLamp: AutoMovieArchetypeStandingLamp.create,
+      lantern: AutoMovieArchetypeLantern.create,
+    },
   );
 });
 
@@ -320,7 +334,6 @@ const SPECIMENS: {
     cord: 0.9,
     wire: 0.008,
     wall: 0.002,
-
     mass: 0.9,
   },
   tableLamp: {
@@ -457,8 +470,12 @@ test("takes every size of a specimen, and refuses one without a size or with par
     [{ ...SPECIMENS.floorLamp, shade: 0.02 }, "inside the hollow shade"],
     [{ ...SPECIMENS.floorLamp, shadeMass: 6 }, "part of the lamp's mass"],
     [{ ...SPECIMENS.pendant, wall: 0.2 }, "enters a hollow shade"],
-    [{ ...SPECIMENS.lantern, bail: 0.362 }, "passes over the cap"],
-    [{ ...SPECIMENS.lantern, base: 0.102 }, "beside the globe"],
+    [{ ...SPECIMENS.tableLamp, spoke: 0.016 }, "thinner than the stem"],
+    [{ ...SPECIMENS.lantern, bail: 0.362 }, "bail enters"],
+    [{ ...SPECIMENS.lantern, base: 0.102 }, "bailLeft enters"],
+    [{ ...SPECIMENS.lantern, crown: 0.168 }, "bailLeft enters"],
+    [{ ...SPECIMENS.lantern, tube: 0.034 }, "tubeLeft enters"],
+    [{ ...SPECIMENS.lantern, lift: 0.04 }, "stays in the ring"],
     [{ ...SPECIMENS.lantern, wall: 0.04 }, "hollow at its top"],
   ] as const) {
     const refused = compiler.model.compile(AutoMovieArchetypeLight.create(params));
@@ -516,6 +533,59 @@ test("swings the pendant as one piece until its shade meets the ceiling, and fol
       archetypeExtent(lantern.reader, "z", ["fount"]).low,
     "behind the fount",
   );
+});
+
+test("lifts the lantern's globe and cap off the burner between tubes that stay", (): void => {
+  for (const declaration of [
+    OWN.lantern(1),
+    AutoMovieArchetypeLight.create({ ...SPECIMENS.lantern, tube: 0.016, lift: 0.03 }),
+  ]) {
+    const { model, reader } = prepareStationery(declaration, true);
+    const size = model.dimensions;
+    const { travel } = stationerySite(model, "lift");
+    assert.equal(travel, size.lift);
+    const height = (part: string, lift: number) =>
+      archetypeExtent(reader, "y", [part], { lift: [lift] });
+    for (const part of ["globe", "cap", "lever"])
+      assert.ok(
+        Math.abs(height(part, travel!).low - height(part, 0).low - travel!) <= 1e-9,
+        `${part} rises by the lift`,
+      );
+    for (const part of ["tubeLeft", "tubeRight", "collar"])
+      assert.deepEqual(height(part, travel!), height(part, 0), `${part} stays`);
+    assert.ok(
+      height("cap", travel!).low < height("collar", 0).low + 1e-9,
+      "the lifted cap still fills the ring",
+    );
+    for (const side of ["Left", "Right"]) {
+      const tube = archetypeExtent(reader, "y", [`tube${side}`]);
+      assert.ok(Math.abs(tube.low - size.fount!) <= 1e-9, "a tube stands on the fount");
+      assert.ok(
+        Math.abs(tube.high - height("collar", 0).high) <= 1e-9,
+        "a tube reaches the ring",
+      );
+      assert.ok(
+        Math.abs(archetypeExtent(reader, "z", [`tube${side}`]).size - size.tube!) <= 1e-4,
+        "a tube is as thick as its author says",
+      );
+    }
+  }
+});
+
+test("carries a standing lamp's shade on wires of the author's thickness", (): void => {
+  for (const [spoke, expected] of [
+    [undefined, 0.003],
+    [0.005, 0.005],
+  ] as const) {
+    const lamp = prepareStationery(
+      AutoMovieArchetypeLight.create({ ...SPECIMENS.tableLamp, spoke }),
+    );
+    assert.equal(lamp.model.dimensions.spoke, expected);
+    assert.ok(
+      Math.abs(archetypeExtent(lamp.reader, "y", ["spoke-0"]).size - expected) <= 1e-4,
+      "the wire is that thick",
+    );
+  }
 });
 
 test("holds a standing lamp by its free stem and stands a wick out of the candle", (): void => {

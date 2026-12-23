@@ -11,8 +11,8 @@ import { shadeWall } from "./shadeWall";
 type Dimension = AutoMovieArchetypeStandingLamp.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** Authored radius of the three wires that carry the shade, metres. */
-const SPOKE: number = 0.0015;
+/** Authored diameter of the shade's wires where the author states none, metres. */
+const SPOKE: number = 0.003;
 
 const METAL: string = "#b8bbbe";
 
@@ -35,7 +35,11 @@ export function createStandingLampArchetype(
     location: params.location,
     id: params.id ?? "light",
     name: params.kind === "tableLamp" ? "table lamp" : "floor lamp",
-    draw: drawLight(params.kind, params, seed),
+    draw: drawLight(
+      params.kind,
+      { ...params, spoke: params.spoke ?? SPOKE },
+      seed,
+    ),
     parts: [
       {
         id: "base",
@@ -61,7 +65,7 @@ export function createStandingLampArchetype(
         id: "spoke",
         shape: {
           type: "strut",
-          radius: SPOKE,
+          radius: scaled(0.5, quantity("spoke")),
           from: { part: null, offset: { y: stem } },
           to: {
             part: null,

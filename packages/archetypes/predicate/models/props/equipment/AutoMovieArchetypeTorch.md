@@ -8,9 +8,9 @@ Two Maglite sizes give the flashlight's length, two diameters and mass, the auth
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The barrel is the length less the head, and the radius is half the diameter. A switch whose author gives no diameter is 12 mm wide, an authored size. The lens is a place that faces ahead; no beam is modelled.
+The barrel is the length less the head, and the radius is half the diameter. Two rows divide the barrel's length so that the whole switch lies between head and tail. A switch whose author gives no diameter is 12 mm wide, an authored size that `switchDiameter` replaces. The lens is a place that faces ahead; no beam is modelled.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

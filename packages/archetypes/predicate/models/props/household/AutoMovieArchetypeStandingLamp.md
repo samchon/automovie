@@ -8,12 +8,12 @@ A base plate, a stem, three carrying wires and a shade are declared for a table 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Every size is a dimension: the product's come from its maker's pages, and a `specimen` takes the author's. The plate's thickness, the stem's diameter and the wall are not on those pages and are marked as authored. The table shade's 0.19 kg was read in a search engine's extract of the page and is marked provisional. The shade's lower rim is the overall height less the shade's, and the three wires are 3 mm thick for every lamp.
+Every size is a dimension: the product's come from its maker's pages, and a `specimen` takes the author's. The plate's thickness, the stem's diameter and the wall are not on those pages and are marked as authored. The table shade's 0.19 kg was read in a search engine's extract of the page and is marked provisional. The shade's lower rim is the overall height less the shade's. The three wires are 3 mm thick where the author gives no `spoke`. Six rows divide the lamp's height, the shade's and the base's width and the mass.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Both kinds stand as tall, as wide and as heavy as IKEA prints. The light lies inside a ring of wall cells and off the wall, in the product and in a specimen of other sizes. The hold spans the free stem. A specimen without any one size is refused, and so are a stem that ends below or above the shade, a shade down on the plate, a shade no wider than the stem and a shade heavier than the lamp. A table lamp without an authored mass is refused.
+Both kinds stand as tall, as wide and as heavy as IKEA prints. The light lies inside a ring of wall cells and off the wall, in the product and in a specimen of other sizes. The hold spans the free stem. A specimen without any one size is refused, and so are a stem that ends below or above the shade, a shade down on the plate, a shade no wider than the stem and a shade heavier than the lamp. A table lamp without an authored mass is refused. The wires are measured at the default and at an author's thickness, and wires as thick as the stem are refused; these two tests are written and not run.
 
-- satisfied: true
+- satisfied: false

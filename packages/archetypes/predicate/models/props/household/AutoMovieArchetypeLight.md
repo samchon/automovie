@@ -8,13 +8,13 @@ Candle, fire torch, pendant, table lamp, floor lamp and lantern each keep their 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The request is handed on with its seed. Light output, colour and fire are nowhere computed.
+The request is handed on with its seed. The rows each lamp then declares divide its own height, width or mass, and what must keep clear of another part stands in the lamp's relations. Light output, colour and fire are nowhere computed.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The lamps and the pendant come out at the sizes and weights IKEA prints and the lantern at its maker's, all built through this entry. Each missing or non-positive measure is refused independently, and so is each of nine misfits of a specimen. The light lies in a hollow in the product and in the specimen. These tests are written and not run.
+The lamps and the pendant come out at the sizes and weights IKEA prints and the lantern at its maker's, all built through this entry. Each missing or non-positive measure is refused independently, and so is each misfit of a specimen that the test lists. The light lies in a hollow in the product and in the specimen. These tests are written and not run.
 
 - satisfied: false
 
@@ -34,7 +34,7 @@ Length and diameter reach the candle as the author wrote them, because the table
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The light test builds the candle by its family and by its kind, and expects one model.
+The light test reads the table and finds the candle's own function there. It builds the candle by its family and by its kind and expects one model. The reading of the table is written and not run.
 
 - satisfied: false
 
@@ -54,7 +54,7 @@ Head and bare shaft divide the length in the torch's own declaration. The table 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The light test measures the torch's grip below its head and equates the torch's family with the saved kind.
+The light test finds the torch's own function in the table, measures the torch's grip below its head and equates its family with the saved kind. The reading of the table is written and not run.
 
 - satisfied: false
 
@@ -62,7 +62,7 @@ The light test measures the torch's grip below its head and equates the torch's 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This function hangs a lamp from the ceiling hook at the model's origin, so a scene places it from above.
+This function hangs a lamp from the ceiling hook at the model's origin, so a scene places it from above. Swung far about both axes at once, the lamp's rim goes through the ceiling, as the pendant's own statement says.
 
 - satisfied: false
 
@@ -74,7 +74,7 @@ The cord's length is not known to the getter, which returns the pendant lamp's f
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The light test turns the pendant's light downward and compares its family with the recipe.
+The light test finds the pendant's own function in the table, turns the pendant's light downward and compares its family with the kind. The reading of the table is written and not run.
 
 - satisfied: false
 
@@ -94,7 +94,7 @@ Nothing fills in the missing mass at this entry. The compiler refuses the lamp w
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The light test keeps an authored 0.75 kg as the table lamp's weight and finds the family equal to the kind.
+The light test finds the standing lamp's function under this key, keeps an authored 0.75 kg as the table lamp's weight and finds the family equal to the kind. The reading of the table is written and not run.
 
 - satisfied: false
 
@@ -114,7 +114,7 @@ Stem, plate and shade are shaped after the call. The two lamp keys point at the 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A test sums the floor lamp's weight from its body and its 0.49 kg shade. Another builds it both ways from one seed.
+The light test finds the standing lamp's function under this key, sums the floor lamp's weight from its body and its 0.49 kg shade and builds the lamp both ways from one seed. The reading of the table is written and not run.
 
 - satisfied: false
 
@@ -122,7 +122,7 @@ A test sums the floor lamp's weight from its body and its 0.49 kg shade. Another
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An oil lantern with a hinged bail is declared by the function at this key, out of the equipment props.
+An oil lantern with a hinged bail and a globe that lifts is declared by the function at this key, out of the equipment props. The bail's way between raised and fallen is not proven clear, as the lantern's own statement says.
 
 - satisfied: false
 
@@ -134,6 +134,6 @@ Fount, globe and wire stay parameters of the lantern's family, and none is touch
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The light test moves the globe with an authored fount and the grip with an authored wire. It also equates the lantern's family with its kind.
+The light test finds the lantern's own function in the table, moves the globe with an authored fount and the grip with an authored wire and equates the family with the kind. The reading of the table is written and not run.
 
 - satisfied: false

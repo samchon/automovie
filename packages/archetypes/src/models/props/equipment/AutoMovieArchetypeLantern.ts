@@ -38,10 +38,10 @@ export namespace AutoMovieArchetypeLantern {
   export type Dimension = AutoMovieArchetypeLight.Dimension;
 
   /**
-   * An upper bail `grip` and `hook`, upward `light` at the globe base and the
-   * hinge of the `bail`.
+   * An upper bail `grip` and `hook`, upward `light` at the globe base, the
+   * hinge of the `bail` and the `lift` that raises the globe off the burner.
    */
-  export type Affordance = "grip" | "hook" | "light" | "bail";
+  export type Affordance = "grip" | "hook" | "light" | "bail" | "lift";
 
   /**
    * Source location, optional ID, explicit fount height and bail wire diameter
@@ -89,5 +89,11 @@ export namespace AutoMovieArchetypeLantern {
 
     /** Bail wire diameter in metres. */
     wire: number;
+
+    /** Diameter of the two side air tubes in metres; 0.012 when absent. */
+    tube?: number;
+
+    /** How far the globe and its cap rise in metres; 0.015 when absent. */
+    lift?: number;
   }
 }

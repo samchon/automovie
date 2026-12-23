@@ -23,7 +23,9 @@ export const LIGHT_UNITS: Readonly<
   wall: "m",
   plate: "m",
   post: "m",
-
+  spoke: "m",
+  tube: "m",
+  lift: "m",
   shadeMass: "kg",
   mass: "kg",
 };

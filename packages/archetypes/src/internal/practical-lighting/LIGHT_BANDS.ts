@@ -43,7 +43,6 @@ export const LIGHT_BANDS: Readonly<
     cord: metres(4 * FOOT + 11 * INCH, LIGHT_PENDANT),
     wire: authored(0.006),
     wall: authored(0.001),
-
   },
   tableLamp: {
     overall: metres(0.41, LIGHT_TABLE_LAMP),

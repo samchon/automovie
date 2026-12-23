@@ -150,7 +150,8 @@ export namespace AutoMovieArchetypeLight {
   /**
    * Holding `grip`, pendant or lantern mounting `hook` and `light` socket. The
    * socket points down on a pendant and up on the other kinds. A pendant swings
-   * about `swayX` and `swayZ`, and a lantern's `bail` folds.
+   * about `swayX` and `swayZ`, and a lantern's `bail` folds and its `lift`
+   * raises the globe.
    */
   export type Affordance =
     | "grip"
@@ -158,7 +159,8 @@ export namespace AutoMovieArchetypeLight {
     | "light"
     | "swayX"
     | "swayZ"
-    | "bail";
+    | "bail"
+    | "lift";
 
   /**
    * Applicable geometry in metres and whole mass in kilograms.
@@ -173,11 +175,12 @@ export namespace AutoMovieArchetypeLight {
    *   shade and its diameter.
    * - Standing lamp `overall`, `stem` and `base` measure overall height, socket
    *   height and base diameter, `plate` and `post` the base's thickness and the
-   *   stem's diameter.
+   *   stem's diameter, and `spoke` the diameter of the wires under its shade.
    * - Lantern `overall`, `base`, `bail`, `fount` and `wire` measure body
    *   height, base diameter, raised-bail height, fount height and bail wire
    *   diameter. Its `shade` and `crown` are the globe's lower and upper
-   *   diameters.
+   *   diameters, `tube` the diameter of its air tubes and `lift` how far the
+   *   globe rises.
    */
   export type Dimension =
     | "length"
@@ -197,7 +200,9 @@ export namespace AutoMovieArchetypeLight {
     | "wall"
     | "plate"
     | "post"
-
+    | "spoke"
+    | "tube"
+    | "lift"
     | "shadeMass"
     | "mass";
 

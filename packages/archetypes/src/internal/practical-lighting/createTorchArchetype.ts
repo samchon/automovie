@@ -76,6 +76,7 @@ export function createTorchArchetype(
           source: "The switch is narrower than the barrel.",
         },
       },
+      // Both rows divide the barrel's length.
       constraints: [
         {
           terms: { switchOffset: 2, switchDiameter: -1 },
