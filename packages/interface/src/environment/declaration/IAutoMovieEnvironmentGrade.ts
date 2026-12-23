@@ -17,11 +17,7 @@ export interface IAutoMovieEnvironmentGrade {
 
   /**
    * Width of a shoulder beyond the area's edge, metres: its inner half is the
-   * margin. It stands where `margin` is absent.
-   *
-   * On a path that states neither, the shoulder is half the path's width, as the
-   * paths of `terrainEnvironmentArchetype` of automovie `aae68a6b2c` had it.
-   * Elsewhere none when absent.
+   * margin. It stands where `margin` is absent; none when both are absent.
    *
    * @minimum 0
    */

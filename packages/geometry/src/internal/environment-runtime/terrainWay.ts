@@ -15,7 +15,7 @@ export function terrainWay(
   sections: IAutoMovieEnvironmentRouteGraph.ISection[] } {
   type V = IAutoMovieVector3;
   const { id, grade, width } = path;
-  const margin = grade.margin ?? (grade.shoulder === undefined ? width / 4 : grade.shoulder / 2);
+  const margin = grade.margin ?? (grade.shoulder ?? 0) / 2;
   if (points.length < 2 || width <= 0 || margin < 0) throw new RangeError("Invalid path " + id);
   const half = width / 2 + margin;
   const legs = points.slice(1).map((b, i) => {
