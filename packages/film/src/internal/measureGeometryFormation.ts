@@ -35,9 +35,9 @@ import { prepareGeometryGround } from "./prepareGeometryGround";
  * `representativeSlots` counts the members the ground was measured for, which
  * is every member present at that time. `groundViolations` counts those over no
  * ground, over ground nobody may stand on, or away from the height of the
- * surface nearest to them. `largestGroundGap` is the largest such distance in
- * metres and `largestGroundGapSlot` its member, for a caller with its own
- * tolerance; both are left out when no member stands over any ground.
+ * surface nearest to them by more than the asked tolerance. `largestGroundGap`
+ * is the largest such distance in metres and `largestGroundGapSlot` its member;
+ * both are left out when no member stands over any ground.
  *
  * `visible:<name>` counts the anonymous members in view at each declared level
  * of detail.
@@ -147,6 +147,14 @@ export function measureGeometryFormation(
       { path: "$input.request.time", value: sampledTime },
     );
 
+  const tolerance: number = request.tolerance ?? 0;
+
+  if (!(tolerance >= 0))
+    return AutoMovieGeometryResultOperations.refuseGeometry("measurement",
+      `Formation ground tolerance ${tolerance} is invalid. Choose a distance of zero or more metres.`,
+      { path: "$input.request.tolerance", value: tolerance },
+    );
+
   const sampledMotion: IAutoMovieSampledFormationMotion =
     AutoMovieGeometryPopulationFormation.prepareSampleFormationMotion(
       compiled.formationMotions,
@@ -214,14 +222,12 @@ export function measureGeometryFormation(
       largestGroundGap = gap;
       largestGroundGapSlot = slot;
     }
-    // @todo `IAutoMovieGeometryQueryFormation` declares no tolerance. Once it
-    // does, compare the gap with it. Until then only the rounding of the
-    // members' own coordinates is excused.
+    // The rounding of the member's own coordinates is never a violation.
     const rounding: number =
       4096 *
       Number.EPSILON *
       Math.max(1, Math.abs(x), Math.abs(y), Math.abs(z));
-    if (sample.walkable === false || gap > rounding) ++groundViolations;
+    if (sample.walkable === false || gap > Math.max(rounding, tolerance)) ++groundViolations;
   }
 
   const bounds: IAutoMovieFormationBounds = AutoMovieGeometryPopulationFormation.prepareTransformFormationBounds(

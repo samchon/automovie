@@ -124,6 +124,19 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
           },
         ],
         [
+          "raisedWithinTolerance",
+          (): boolean =>
+            [0.5, 1.5].map((tolerance: number) =>
+              measure({
+                compiled: new Map([
+                  ["march", compiledShot({ id: "march", runtime: raised })],
+                ]),
+                design: raisedDesign,
+                tolerance,
+              }).groundViolations,
+            ).join() === "6,0",
+        ],
+        [
           "notWalkable",
           (): boolean =>
             measure({

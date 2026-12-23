@@ -19,14 +19,15 @@ function view(joints: readonly (readonly [path: readonly string[], x: number, z:
 
 test("projects the joints of any body, each once and under its own path", (): void => {
   const result = keypoints(view([
-    [["withers"], 0, -2], [["left", "wheel"], -1, -2], [["right", "wheel"], 1, -2], [["withers"], 0, -2], [["tail"], 0, 2],
+    [["withers"], 0, -2], [["left", "wheel"], -1, -2], [["right", "wheel"], 1, -2], [["withers"], 0, -2], [["tail"], 0, 2], [["head"], 0, -2],
   ]), "body");
   assert.ok(result.success);
   assert.deepEqual(result.value, [
-    { bone: "withers", x: 0.5, y: 0.5, inFrame: true },
-    { bone: "left/wheel", x: 0.25, y: 0.5, inFrame: true },
-    { bone: "right/wheel", x: 0.75, y: 0.5, inFrame: true },
-    { bone: "tail", x: NaN, y: NaN, inFrame: false },
+    { joint: "withers", x: 0.5, y: 0.5, inFrame: true },
+    { joint: "left/wheel", x: 0.25, y: 0.5, inFrame: true },
+    { joint: "right/wheel", x: 0.75, y: 0.5, inFrame: true },
+    { joint: "tail", x: NaN, y: NaN, inFrame: false },
+    { joint: "head", bone: "head", x: 0.5, y: 0.5, inFrame: true },
   ]);
 });
 

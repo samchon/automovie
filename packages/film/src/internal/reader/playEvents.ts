@@ -14,6 +14,7 @@ import { outputTime } from "../edit-clock/outputTime";
 import { subtractTime } from "../edit-clock/subtractTime";
 import { filmInterval } from "./filmInterval";
 import { eventFact } from "./eventFact";
+import { eventFrames } from "./eventFrames";
 import type { IShotReader } from "./IShotReader";
 
 export function playEvents(
@@ -28,7 +29,7 @@ export function playEvents(
     for (const event of binding.shot.events ?? [])
       for (const fact of event.predicates ?? []) if (fact.kind === "joint-angle") joints.add(fact.actor);
     const projected: ReturnType<typeof request.motion.author.prepare> = request.motion.author.prepare(binding.performance,
-      { interval, keypoints: [...joints] });
+      { interval, keypoints: [...joints], frames: eventFrames(binding.shot.events) });
     if (!projected.success) return refuse("film.events", "service", ["scene", "performance"], binding.performance.id,
       "A performance event window", projected.errors[0]!.reason, projected.errors[0]!.fix);
     reader = projected.value;

@@ -20,6 +20,7 @@ export type * from "./IAutoMovieShotPredicateJointAngle";
 export type * from "./IAutoMovieShotPredicatePosition";
 export type * from "./IAutoMovieShotSourceOutput";
 export type * from "./IAutoMovieShotSpatialSelector";
+export type * from "./IAutoMovieShotSpatialSelectorFeature";
 export type * from "./IAutoMovieShotSpatialSelectorLandmark";
 export type * from "./IAutoMovieShotSpatialSelectorNode";
 export type * from "./IAutoMovieShotSpatialSelectorPoint";

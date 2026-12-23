@@ -11,4 +11,12 @@ export interface IAutoMovieGeometryQueryFormation {
 
   /** Optional shot-local sample time, zero by default. */
   time?: number;
+
+  /**
+   * Distance in metres that a member may stand above or below its ground.
+   * Omitted, only the rounding of the member's own coordinates is excused.
+   *
+   * @minimum 0
+   */
+  tolerance?: number;
 }

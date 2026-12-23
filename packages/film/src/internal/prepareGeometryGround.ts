@@ -1,10 +1,10 @@
-import { AutoMovieGeometryWorld } from "@automovie/geometry";
 import {
   IAutoMovieWorldDesign,
   type IAutoMovieGroundQueryPoint,
   type IAutoMovieReadGeometryGround,
 } from "@automovie/interface";
 
+import { listGeometryGround } from "./listGeometryGround";
 
 /**
  * Read a world surface at an XZ point in metres; no surface returns height
@@ -20,25 +20,13 @@ export function prepareGeometryGround(
   point: IAutoMovieGroundQueryPoint,
   standing?: number,
 ) => IAutoMovieReadGeometryGround.IResult {
-  const surfaces: IAutoMovieWorldDesign["surfaces"] = world?.surfaces ?? [];
-  const readers: IGeometryGroundSurface[] = surfaces.map((surface) => ({
-    id: surface.id,
-    walkable: surface.walkable,
-    contains: AutoMovieGeometryWorld.prepareGroundSurface([surface]),
-    height: AutoMovieGeometryWorld.prepareSurfaceHeight(surface),
-  }));
+  const list: ReturnType<typeof listGeometryGround> = listGeometryGround(world);
   return (
     point: IAutoMovieGroundQueryPoint,
     standing?: number,
   ): IAutoMovieReadGeometryGround.IResult => {
     let found: IAutoMovieReadGeometryGround.IResult | null = null;
-    for (const { id, walkable, contains, height } of readers) {
-      if (contains(point) === null) continue;
-      const candidate: IAutoMovieReadGeometryGround.IResult = {
-        height: height(point),
-        surface: id,
-        walkable,
-      };
+    for (const candidate of list(point)) {
       if (standing === undefined) return candidate;
       if (
         found === null ||
@@ -48,11 +36,4 @@ export function prepareGeometryGround(
     }
     return found ?? { height: 0, surface: null, walkable: false };
   };
-}
-
-interface IGeometryGroundSurface {
-  id: string;
-  walkable: boolean;
-  contains: (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldDesign["surfaces"][number] | null;
-  height: (point: IAutoMovieGroundQueryPoint) => number;
 }

@@ -23,6 +23,7 @@ import { flameFindings } from "../lighting/flameFindings";
 import { prepareFlames } from "../lighting/prepareFlames";
 import type { IShotReader } from "./IShotReader";
 import { cameraParent } from "./cameraParent";
+import { eventFrames } from "./eventFrames";
 import { candidates } from "./candidates";
 import { contactParticipants } from "./contactParticipants";
 import { footfallContacts } from "./footfallContacts";
@@ -76,7 +77,7 @@ export function prepareShot(
     // @todo `keypoints` of the performance reader serves the joints of a
     // skeleton. Once it serves every joint of a model, a body without a
     // skeleton gives pose hints here as well.
-    frames: inputs.frames, display: display ? performers : [], keypoints: display ? performers : [],
+    frames: [...inputs.frames, ...eventFrames(shot.events)], display: display ? performers : [], keypoints: display ? performers : [],
     // Motion publishes no shape of a prop and refuses such a request.
     shapes: physical ? performers : [],
   });

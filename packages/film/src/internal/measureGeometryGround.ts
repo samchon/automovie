@@ -1,39 +1,30 @@
-import {
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieGeometryMeasurementInput,
+  IAutoMovieGeometryQueryGround,
   IAutoMovieGeometryResult,
-  type IAutoMovieGeometryError,
-  type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQueryGround,
-  type IAutoMovieReadGeometryGround,
-  type IAutoMovieResult,
+  IAutoMovieGeometryResultGround,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareGeometryGround } from "./prepareGeometryGround";
+import { listGeometryGround } from "./listGeometryGround";
 
 /**
  * Answer terrain height, surface id and walkability under a world XZ point in
- * metres, including the explicit off-world result.
+ * metres, including the explicit off-world result, and list every surface that
+ * lies there.
  */
 export function measureGeometryGround(
   props: IAutoMovieGeometryMeasurementInput,
   request: IAutoMovieGeometryQueryGround,
 ): IAutoMovieResult<IAutoMovieGeometryResult, IAutoMovieGeometryError, null> {
-  const sample: IAutoMovieReadGeometryGround.IResult = prepareGeometryGround(
-    props.design.world,
-  )(
-    request.point,
-  );
-
-  // @todo `IAutoMovieGeometryResultGround` has one surface and a height that
-  // cannot be absent. Once it lists every surface at the point, answer the list,
-  // so that a bridge and the road under it both appear and a point over nothing
-  // has no height. Until then `surface: null` is what marks absent ground.
+  const surfaces: IAutoMovieGeometryResultGround.ISurface[] = listGeometryGround(props.design.world)(request.point);
   return {
     success: true,
     value: {
       kind: "ground",
-      height: sample.height,
-      surface: sample.surface,
-      walkable: sample.walkable,
+      ...(surfaces[0] ?? { height: 0, surface: null, walkable: false }),
+      surfaces,
     },
   };
 }

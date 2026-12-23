@@ -22,6 +22,7 @@ export function geometryFormationTestMeasure(
       formation: props.formation ?? "unit",
       ...(props.shot === undefined ? {} : { shot: props.shot }),
       ...(props.time === undefined ? {} : { time: props.time }),
+      ...(props.tolerance === undefined ? {} : { tolerance: props.tolerance }),
     },
     design: {
       production:

@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { locateFrame } from "../camera/locateFrame";
 import type { IEventMeasure } from "./IEventMeasure";
 import { eventSubject } from "./eventSubject";
 
@@ -13,12 +14,13 @@ import { eventSubject } from "./eventSubject";
  * its reason names what is missing.
  */
 export function eventFact(view: Pick<IAutoMovieFilmView, "performance" | "environment">, fact: IAutoMovieShotPredicate): IEventMeasure {
-  // @todo `IAutoMovieShotPredicate` knows the origin of a node, a fixed point
-  // and the joint of a human. Once an operand names a feature of any object
-  // and a channel by its address, both readers below take that operand and
-  // the distance becomes the shortest one between two shapes.
+  // @todo The performance reader gives no value of a channel by its address and
+  // no shortest distance between two shapes. Once it gives both, `angle` reads
+  // any channel, and a distance may name two shapes in place of two points.
   function point(selector: IAutoMovieShotSpatialSelector): IAutoMovieVector3 | string {
     if (selector.kind === "point") return selector.position;
+    if (selector.kind === "feature") return locateFrame(view.performance, selector.frame, selector.offset) ??
+      `"${selector.frame.performer}" has no ${selector.frame.type} "${[...selector.frame.path, ...(selector.frame.feature === undefined ? [] : [selector.frame.feature])].join("/")}".`;
     if (selector.kind === "node") return eventSubject(view, selector.id)?.position ??
       `"${selector.id}" is absent from the scene or names several objects.`;
     return `A place of the kind "${selector.kind}" cannot be measured.`;

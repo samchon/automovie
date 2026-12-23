@@ -1,5 +1,5 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieCompilerFilm, IAutoMovieDeliveryCrop, IAutoMovieFilmView,
+import { AutoMovieGeometryQuaternion, AutoMovieGeometrySkeletonBonesOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { AutoMovieHumanoidBone, IAutoMovieCompilerFilm, IAutoMovieDeliveryCrop, IAutoMovieFilmView,
   IAutoMoviePerformanceReader, IAutoMoviePoseKeypoint, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { refuse } from "../diagnostics/refuse";
@@ -31,10 +31,8 @@ export function keypoints(
     const x: number = depth > 0 ? ((local.x * (p.near / depth) - p.left) / (p.right - p.left) - left) / (right - left) : NaN;
     const y: number = depth > 0 ? ((p.top - local.y * (p.near / depth)) / (p.top - p.bottom) - top) / (bottom - top) : NaN;
     result.push({
-      // @todo `IAutoMoviePoseKeypoint.bone` is typed as a human bone. Once it
-      // carries the joint path of any rig, the path replaces this name. The
-      // record of points and lines of each hint format then selects from it.
-      bone: joint as IAutoMoviePoseKeypoint["bone"],
+      joint,
+      ...(Object.hasOwn(AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX, joint) ? { bone: joint as AutoMovieHumanoidBone } : {}),
       x, y, inFrame: depth >= p.near && depth <= p.far && x >= 0 && x <= 1 && y >= 0 && y <= 1,
     });
   }
