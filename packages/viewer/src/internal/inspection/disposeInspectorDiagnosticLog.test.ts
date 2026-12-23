@@ -43,7 +43,7 @@ describe("disposeInspectorDiagnosticLog", (): void => {
       ["first", "episode"],
     );
     assert.equal(log.active.size, 0);
-    assert.equal(log.recent.length, 0);
+    assert.equal(log.seen.size, 0);
     assert.equal(log.previous, undefined);
     disposeInspectorDiagnosticLog(log);
     assert.equal(incidents.length, 2);

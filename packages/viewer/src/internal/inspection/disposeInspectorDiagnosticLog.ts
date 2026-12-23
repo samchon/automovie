@@ -11,6 +11,6 @@ export function disposeInspectorDiagnosticLog(
   for (const episode of log.active.values())
     completeInspectorDiagnosticEpisode(log.report, episode);
   log.active.clear();
-  log.recent.length = 0;
+  log.seen.clear();
   log.previous = undefined;
 }

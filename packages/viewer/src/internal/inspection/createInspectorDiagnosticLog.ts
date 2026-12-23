@@ -7,5 +7,5 @@ import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
 export function createInspectorDiagnosticLog(
   report: Pick<IAutoMovieViewerInspectorScene.IReport, "diagnosticIncident">,
 ): IInspectorDiagnosticLog {
-  return { report, active: new Map(), recent: [], previous: undefined };
+  return { report, active: new Map(), seen: new Map(), previous: undefined };
 }
