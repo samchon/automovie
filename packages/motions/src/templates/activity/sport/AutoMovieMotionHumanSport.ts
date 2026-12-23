@@ -32,6 +32,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { racketStroke as courtStroke } from "../../../internal/sport/racketStroke";
 import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanCourt as Court } from "./AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -937,14 +938,30 @@ export namespace AutoMovieMotionHumanSport {
   export type IRacket =
     | (IAutoMovieMotionHumanRacket.IPosition & IAddressLead)
     | (IAutoMovieMotionHumanRacket.ISplit & { hand: AutoMovieHumanSide })
+    | ICourtStroke
     | IRacketStroke;
 
-  /** Address the tool, split onto both feet or play a named racket stroke. */
+  /** A named stroke that brings its own footwork, swing and pace. */
+  export interface ICourtStroke extends courtStroke.IProps {
+    marks?: never;
+  }
+
+  /**
+   * Address the tool, split onto both feet or play a named racket stroke.
+   *
+   * A stroke is set at `ready`, goes forward from `strokeStart`, meets the ball at `stroke`,
+   * ends its follow-through at `strokeEnd` and leaves it at `relax`. The kind brings the
+   * whole stroke: where the ball is met, the way of the racket, the turn of the shoulders,
+   * the bend of the knees and the step. Marks of the author's own replace all of it.
+   *
+   * @param props The position, the split or the stroke, with the hand and the racket.
+   * @returns The action. A stroke is decided at `stroke`.
+   */
   export function racket(props: IRacket): IAutoMovieMotionHumanPlay {
     if ("address" in props)
       return address("racket", props, props.implement);
     if (props.kind === "splitStep") return splitStep(props);
-    return racketStroke(props);
+    return props.marks === undefined ? courtStroke(props) : racketStroke(props);
   }
 
   function address(
@@ -1066,7 +1083,7 @@ export namespace AutoMovieMotionHumanSport {
     };
   }
 
-  /** Footwork and exact contact marks for a court stroke with or without a racket. */
+  /** Footwork and exact contact marks of the author's own for a court stroke. */
   export interface IRacketStroke extends Omit<IAutoMovieMotionHumanRacket.IStroke, "contactAt"> {
     hand: AutoMovieHumanSide;
     stance: Omit<IAutoMovieMotionHumanBase.ISupport<string>, "phases">;

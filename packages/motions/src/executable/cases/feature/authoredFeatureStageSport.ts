@@ -1,20 +1,16 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanRacketStroke,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetProportional,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPartReachArm,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import type { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
-import type { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
 import type { AutoMovieMotionHumanThrowing } from "../../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import type { catchFeatures } from "./catchFeatures";
 import type { listMotionFeatureFamilies } from "./listMotionFeatureFamilies";
@@ -298,172 +294,8 @@ function throwInArm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm
   };
 }
 
-interface IRacketProfile {
-  reach: readonly [number, number, number];
-  drive: readonly [number, number, number];
-  finish?: readonly [number, number, number];
-  face: readonly [number, number, number];
-  axis: readonly [number, number, number];
-  beats: readonly [number, number, number];
-  chamber: readonly [number, number, number];
-  hit: readonly [number, number, number];
-}
-
-const RACKET_PROFILES: Readonly<Record<AutoMovieMotionHumanRacketStroke, IRacketProfile>> = {
-  tennisServe: {
-    reach: [0.4, 0.63, 0.35],
-    drive: [-0.14, -0.19, 0.39],
-    face: [0, -0.1, 1],
-    axis: [0.22, 1, 0.1],
-    beats: [0.6, 0.2, 0.48],
-    chamber: [26, 22, -12],
-    hit: [-7, -15, 6],
-  },
-  tennisForehand: {
-    reach: [0.61, -0.23, 0.59],
-    drive: [-0.47, 0.18, 0.62],
-    finish: [0.27, 0.1, 0.38],
-    face: [0, -0.06, 1],
-    axis: [1, 0.18, 0.06],
-    beats: [0.36, 0.25, 0.44],
-    chamber: [22, 27, 5],
-    hit: [-3, -14, 9],
-  },
-  tennisBackhand: {
-    reach: [-0.22, -0.17, 0.48],
-    drive: [0.26, 0.15, 0.44],
-    face: [0, -0.03, 1],
-    axis: [-1, 0.25, 0.03],
-    beats: [0.4, 0.25, 0.44],
-    chamber: [-29, -24, 7],
-    hit: [3, 15, 4],
-  },
-  tennisVolley: {
-    reach: [0.49, 0.03, 0.65],
-    drive: [-0.09, -0.04, 0.24],
-    face: [0, 0.13, 1],
-    axis: [0.75, 0.65, -0.08],
-    beats: [0.23, 0.13, 0.28],
-    chamber: [8, 12, 7],
-    hit: [0, -3, 10],
-  },
-  badmintonLunge: {
-    reach: [0.5, -0.35, 0.63],
-    drive: [0.02, 0.24, 0.18],
-    face: [0, 0.37, 1],
-    axis: [0.36, 0.52, -0.16],
-    beats: [0.35, 0.13, 0.32],
-    chamber: [8, 10, 12],
-    hit: [0, -3, 20],
-  },
-  badmintonClear: {
-    reach: [0.46, 0.62, 0.29],
-    drive: [-0.17, 0.15, 0.4],
-    face: [0, 0.19, 1],
-    axis: [0.16, 1, 0],
-    beats: [0.44, 0.2, 0.35],
-    chamber: [25, 24, -8],
-    hit: [-9, -13, 7],
-  },
-  tableTennisTopspin: {
-    reach: [0.47, -0.28, 0.47],
-    drive: [-0.22, 0.37, 0.31],
-    face: [0, -0.24, 1],
-    axis: [0.95, 0.37, 0],
-    beats: [0.24, 0.15, 0.27],
-    chamber: [17, 20, 14],
-    hit: [-7, -11, 11],
-  },
-  squashDrive: {
-    reach: [0.54, -0.42, 0.53],
-    drive: [-0.25, 0.08, 0.54],
-    face: [0, 0.12, 1],
-    axis: [1, 0.07, -0.1],
-    beats: [0.36, 0.19, 0.37],
-    chamber: [21, 23, 14],
-    hit: [-4, -7, 20],
-  },
-  padelGlassReturn: {
-    reach: [0.5, -0.24, 0.42],
-    drive: [-0.2, 0.19, 0.32],
-    face: [0, 0.15, 1],
-    axis: [0.65, 0.4, 0],
-    beats: [0.4, 0.18, 0.36],
-    chamber: [40, 19, 7],
-    hit: [-9, -13, 10],
-  },
-};
-
-function racketSwing(
-  profile: IRacketProfile,
-): Omit<AutoMovieMotionHumanSport.IRacketStroke, "kind" | "hand" | "implement"> {
-  const [prepare, attack, recover] = profile.beats;
-  const out = -1;
-  const facing: IAutoMovieMotionFrameTargetProportional.IFacing = {
-    y: { x: out * profile.face[0], y: profile.face[1], z: profile.face[2] },
-    z: { x: out * profile.axis[0], y: profile.axis[1], z: profile.axis[2] },
-    exact: "y",
-  };
-  const from = (
-    of: IAutoMovieMotionFrameTarget,
-    offset: readonly [number, number, number],
-    share = 1,
-  ): IAutoMovieMotionFrameTargetProportional => ({
-    type: "proportional",
-    of,
-    axes: "heading",
-    x: armLengths(share * out * offset[0]),
-    y: armLengths(share * offset[1]),
-    z: armLengths(share * offset[2]),
-  });
-  const contact = from(SHOULDERS, profile.reach);
-  const ready = { ...from(contact, profile.drive, -1), facing };
-  const stroke = { ...contact, facing };
-  const strokeEnd = {
-    ...(profile.finish === undefined ? from(contact, profile.drive) : from(SHOULDERS, profile.finish)),
-    facing,
-  };
-  const phases: readonly IAutoMovieMotionHumanPhases.IPhase<string>[] = [
-    { name: "approach", length: prepare, fixed: true, event: false },
-    { name: "ready", length: 0.05, fixed: true },
-    { name: "strokeStart", length: attack, fixed: true },
-    { name: "stroke", length: { type: "part", of: recover, share: 0.56 }, fixed: true },
-    { name: "strokeEnd", length: { type: "part", of: recover, share: 0.11 }, fixed: true },
-    { name: "relax", length: { type: "part", of: recover, share: 0.33 }, fixed: true },
-  ];
-  const stance: Omit<IAutoMovieMotionHumanBase.ISupport<string>, "phases"> = {
-    contacts: [
-      { effector: { type: "foot", side: "left" } },
-      { effector: { type: "foot", side: "right" } },
-    ],
-    keys: [
-      {
-        time: "ready",
-        posture: {
-          trunk: { yaw: -profile.chamber[0] * 0.5, pitch: Math.max(0, profile.chamber[2] * 0.5) },
-          both: { hip: 20, knee: 25 },
-        },
-      },
-      {
-        time: "stroke",
-        posture: {
-          trunk: { yaw: -profile.hit[0] * 0.5, pitch: Math.max(0, profile.hit[2] * 0.5) },
-          both: { hip: 20, knee: 25 },
-        },
-      },
-      { time: "relax", posture: "entered" },
-    ],
-    ends: "standing",
-  };
-  return {
-    stance,
-    phases,
-    marks: { ready, strokeStart: ready, stroke, strokeEnd },
-  };
-}
-
 /**
- * Authored court, catch, throw, sport and racket-strike stage inputs for the
+ * Authored court, catch, throw and sport stage inputs for the
  * feature case suite, drawn from the gallery scenes and study tables.
  */
 export function authoredFeatureStageSport(): Pick<
@@ -517,15 +349,6 @@ export function authoredFeatureStageSport(): Pick<
   });
   const football = { location: LOCATION, grip: "two-hand" as const, seed: 1 };
   const tennis = { location: LOCATION, grip: "power" as const, seed: 1 };
-  const swings = Object.fromEntries(
-    (Object.keys(RACKET_PROFILES) as AutoMovieMotionHumanRacketStroke[]).map((kind) => [
-      kind,
-      racketSwing(RACKET_PROFILES[kind]),
-    ]),
-  ) as Record<
-    AutoMovieMotionHumanRacketStroke,
-    Omit<AutoMovieMotionHumanSport.IRacketStroke, "kind" | "hand" | "implement">
-  >;
   const identity = { x: 0, y: 0, z: 0, w: 1 } as const;
   const hammerHeel: IAutoMovieMotionFrameTarget = {
     type: "proportional",
@@ -783,7 +606,6 @@ export function authoredFeatureStageSport(): Pick<
         seed: 1,
       },
       forehand: { contactSpeed: 10, follow: 0.25 },
-      swings,
     },
   };
 }

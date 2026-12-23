@@ -184,15 +184,23 @@ The case `sport-sliding-tackle` checks flight before touchdown, hips at least 0.
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-An address, a split step and a court stroke each stand on their own `Base.support`, with a moved implement, a carry or one arm reach beside it. The drive and the putt follow the address.
+An address, a split step and a stroke each stand on their own `Base.support`, with a moved implement, a carry or one arm reach beside it. A named stroke adds a bow, two turns of the trunk and, with a ball, a custody strike of the strings. It ends standing, so the next stroke or a run can follow, and the drive and the putt follow the address.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Marks, postures, phases and contacts are the author's, and the input's shape selects which of the three forms is declared. The arms that hold the implement on its frames are solved by the compiler.
+A named stroke places the hand in arm lengths from its own shoulder, turns the racket by the directions of its head and strings, and steps in leg lengths. These places, the trunk angles, the knee angles and the seconds are authored form of the stroke and hold for every body. The racket's own length and the place of its strings come from its sites. The arm, the balance and the speed are the compiler's. An address, a split step and a stroke with the author's marks take their marks, postures and phases from the author.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Nine `sport-racket-*` cases, one per stroke, ask for the five instants in order, a racket hand that travels from `strokeStart` to `stroke` and a standing end, and refuse until marks are supplied. The two golf cases play the address before their strokes. The split step has no case.
+Eighteen `sport-racket-*` cases, each stroke with either hand, hold the racket of the sport from the first second. They ask for the five instants in order, a grip that stays in the hand, strings that go ahead through the ball, and what makes the stroke the one its name says: a racket behind the back and then a straight arm overhead for the serve and the clear, the ball beside, across or low before the body for the others, the back of the hand first in the backhand, the lunge's step and knee. They end standing. `sport-racket-readyPosition` and `sport-racket-splitStep` play the other two forms. No case strikes a ball or plays marks of the author's own.
+
+The swing rests at the back, at the ball and at the end, because a reach refuses one path through several marks today. Repair: replace the three goals by one `course` stage when the engine carries it, and add a case with a ball in the way of each stroke.
+
+- satisfied: false
 
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.relayPass
 

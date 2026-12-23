@@ -115,17 +115,17 @@ test("household discovery keeps every action when equipment and lifts are missin
   }
 });
 
-test("missing sports equipment and swing marks do not hide independent actions", () => {
+test("missing sports equipment does not hide independent actions", () => {
   const rows = [...sportFeatures(), ...sportStrikeFeatures(), ...sportFieldFeatures()];
   assert.ok(rows.some(({ name }) => name === "sport-keeper-dive-left"));
   assert.ok(rows.some(({ name }) => name === "sport-sliding-tackle"));
+  assert.ok(rows.find(({ name }) => name === "sport-racket-tennisServe")?.composition);
   const compiler = new AutoMovieCompiler();
   try {
     for (const [name, missing] of [
       ["sport-header", /football/],
       ["sport-forehand", /face speed/],
       ["sport-kick-ball", /football/],
-      ["sport-racket-tennisServe", /swing marks/],
       ["sport-hammer-turn", /heel/],
       ["sport-high-jump", /bar and mat/],
       ["sport-sprint-start", /leg length/],
