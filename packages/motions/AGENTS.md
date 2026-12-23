@@ -5,11 +5,12 @@
 Read the [declaration boundary](.agents/skills/action-design/principle.md) before starting. Every public function keeps these principles:
 
 - Return only [declaration nodes and references](.agents/skills/action-design/principle.md#recognize-a-hidden-calculation).
-- Hold [no solver, search, retiming, clearance check or other compiler work](.agents/skills/action-design/principle.md#what-a-template-or-primitive-never-holds), and no number, table or pose that fits only one body.
+- Hold [no solver, search, retiming, clearance check or other listed item](.agents/skills/action-design/principle.md#what-a-template-or-primitive-never-holds), and no number, table or pose that fits only one body.
 - State a primitive's outcome [without naming an action](.agents/skills/action-design/primitives.md#write-the-declaration) that uses it.
-- Give each parameter a meaning, a unit and a range, or derive it from such parameters by a rule that holds for every body. Trace measured action data to its [source](.agents/skills/action-design/principle.md#evidence).
+- Give each parameter a meaning, a unit and a range, or derive it from such parameters by a [rule that holds for every body](.agents/skills/action-design/principle.md#evidence).
+- Trace measured action data to its [source](.agents/skills/action-design/principle.md#evidence).
 
-In this repository, each public function proves them in an evidence statement below `predicate/`, with `- satisfied: true` at the end of [every section](.agents/skills/contracts/SKILL.md#verdict).
+In this repository, each public function proves them in a statement below `predicate/`, with `- satisfied: true` at the end of [every section](.agents/skills/contracts/SKILL.md#verdict).
 
 Express a new action as declarations alone, without a change of the compiler. When a correct and possible declaration is [refused](.agents/skills/action-design/principle.md#when-a-declaration-is-refused), state the general capability the compiler lacks. Never ask for a rule for one action or one body part.
 

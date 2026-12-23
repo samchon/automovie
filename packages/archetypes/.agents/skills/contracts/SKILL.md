@@ -16,7 +16,7 @@ Test each source function's promise through the public SDK: what it promises, th
 
 ## Verdict
 
-In this repository, each public function has a statement below `predicate/` with one `##` section for each clause of the pages above. Compare the section with the source, including every helper, type and shared table the function reaches. Then end it with exactly one of these lines:
+In this repository, each public function has a statement below `predicate/` with one `##` section for each clause of its page above. Compare the section with the source, including every helper, type and shared table the function reaches. Then end it with exactly one of these lines:
 
 ```md
 - satisfied: true
@@ -28,4 +28,4 @@ In this repository, each public function has a statement below `predicate/` with
 
 Repair a `false` in the source, then write the section again. Never reach `true` by rewording the section or narrowing the clause.
 
-`pnpm evidence` lists every section whose line is missing, malformed or `false`. It cannot see a `true` that the source contradicts. Change such a line to `false`.
+Run `pnpm evidence` to list every section whose line is missing, malformed or `false`. It cannot detect a `true` that the source contradicts. Change such a line to `false`.

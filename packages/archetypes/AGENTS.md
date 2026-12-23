@@ -7,9 +7,10 @@ Start every change to a model, garment or environment with [declarations](.agent
 - Return declarations only. Leave dependent measurements, solved placements and verdicts to [compiler queries](.agents/skills/construction/principle.md#recognize-a-bypass).
 - Keep domain algorithms, heuristics, fallbacks and stores out of the [entire declaration path](.agents/skills/construction/principle.md#recognize-a-bypass), including shared helpers, callbacks and data tables.
 - Keep action names, playback functions and sampled poses [out of the declaration](.agents/skills/construction/principle.md#no-motion).
-- State each dimension's unit, range and source, or its formula from other dimensions, and depend on [no one preset](.agents/skills/construction/family.md#write-the-declarations).
+- State each dimension's unit, range and source, or its [formula from other dimensions](.agents/skills/construction/family.md#write-the-declarations).
+- Write declarations that work [without any one preset](.agents/skills/construction/family.md#write-the-declarations).
 
-In this repository, each public function proves them in an evidence statement below `predicate/`, with `- satisfied: true` at the end of [every section](.agents/skills/contracts/SKILL.md#verdict).
+In this repository, each public function proves them in a statement below `predicate/`, with `- satisfied: true` at the end of [every section](.agents/skills/contracts/SKILL.md#verdict).
 
 | Task | Skill |
 | --- | --- |
