@@ -2,8 +2,7 @@ import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovie
 import { CAR_TRANSIT_NOSE } from "./CAR_TRANSIT_NOSE";
 
 /**
- * The Transit Custom L1's read figures, the L2's load length being derived from
- * them: Ford's specification, p. 3.
+ * The Transit Custom L1's read figures: Ford's specification, p. 3.
  */
 export const CAR_TRANSIT_L1: Readonly<
   Pick<

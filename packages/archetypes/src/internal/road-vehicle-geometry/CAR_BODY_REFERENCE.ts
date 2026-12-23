@@ -22,7 +22,7 @@ type Row = Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>;
 
 /**
  * What every class takes where its author states nothing. The wheels' inset and
- * clearance are authored.
+ * clearance and the travels of the cockpit's controls are authored.
  */
 const SHARED = {
   wheelInset: 0.02,
@@ -37,6 +37,11 @@ const SHARED = {
   footLength: CAR_RECIPE_BALL,
   steeringAft: CAR_RECIPE_WHEEL_AFT,
   steeringHeight: CAR_RECIPE_WHEEL_HEIGHT,
+  latchPull: 0.02,
+  hornPress: 0.005,
+  buttonPress: 0.003,
+  gearSwing: 15,
+  parkingSwing: 30,
 } as const satisfies Row;
 
 /** The cabin of the two passenger cars. */

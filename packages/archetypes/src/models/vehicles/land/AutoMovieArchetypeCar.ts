@@ -334,6 +334,10 @@ export namespace AutoMovieArchetypeCar {
    *   foot.
    * - `steeringAft`, `steeringHeight`: the steering wheel's centre behind the
    *   ball of the foot and above the heel.
+   * - `latchPull`, `hornPress`, `buttonPress`, `gearSwing`, `parkingSwing`: the
+   *   travels of a cockpit's door latches, horn, start and parking brake
+   *   buttons, gear selector to either side and parking brake lever, the last
+   *   two in degrees.
    * - `seatHeight`: the seating reference point above the heel's rest, SAE
    *   J1100's H30; `hipAboveSeat`: the same point above the cushion, which
    *   places the cushion of every row.
@@ -360,7 +364,7 @@ export namespace AutoMovieArchetypeCar {
    *   the author states where no model's source gives it.
    * - `mass`: kerb mass, kilograms.
    *
-   * The sizes of the body and cabin from `wheelInset` to `steeringHeight` take a
+   * The sizes of the body and cabin from `wheelInset` to `parkingSwing` take a
    * reference where the author states none: the measures of one sedan that
    * `BELT`, `DOOR_SPAN` and the constants beside them name, and authored ones.
    */

@@ -69,7 +69,7 @@ export function declareCarControls(
   const fittings =
     cockpit === undefined
       ? undefined
-      : declareCarSteeringFittings(cockpit.start);
+      : declareCarSteeringFittings(cockpit.start, l.d.hornPress, l.d.buttonPress);
   const stems =
     cockpit === undefined
       ? undefined

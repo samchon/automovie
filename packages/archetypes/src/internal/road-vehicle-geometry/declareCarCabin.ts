@@ -29,8 +29,8 @@ const SLEEVE: number = 0.016;
 /** Where the sleeve starts along the parking brake's lever, as a share. */
 const SLEEVE_START: number = 0.5;
 
-/** The parking brake's button: its size and how far it goes in, metres. */
-const SWITCH = { size: [0.028, 0.008, 0.024], press: 0.003 } as const;
+/** The parking brake's button, metres. */
+const SWITCH = [0.028, 0.008, 0.024] as const;
 
 /**
  * The console with its gear selector and the parking brake's lever or button,
@@ -83,8 +83,8 @@ export function declareCarCabin(
           {
             // Its foot stays off the console, so that it can go in.
             id: "parking-button",
-            size: SWITCH.size,
-            on: { ...brakeFoot, offset: { ...brakeFoot.offset, y: SWITCH.press } },
+            size: SWITCH,
+            on: { ...brakeFoot, offset: { ...brakeFoot.offset, y: l.d.buttonPress } },
             by: { y: "min" as const },
             ...CAR_LOOKS.metal,
           },
@@ -145,8 +145,8 @@ export function declareCarCabin(
         id: "gearSelector",
         kind: "hinge",
         at: { ...gearFoot, facing: { out: { x: 1, y: 0, z: 0 }, along: UP } },
-        travel: 15,
-        reverse: 15,
+        travel: l.d.gearSwing,
+        reverse: l.d.gearSwing,
         carries: ["gear-lever", "gear-knob"],
         rides: null,
       },
@@ -158,7 +158,7 @@ export function declareCarCabin(
               ...brakeFoot,
               facing: { out: { x: -1, y: 0, z: 0 }, along: UP },
             },
-            travel: 30,
+            travel: l.d.parkingSwing,
             carries: ["parking-lever", "parking-grip"],
             rides: null,
           }
@@ -166,7 +166,7 @@ export function declareCarCabin(
             id: "parkingBrakeButton",
             kind: "button",
             at: { part: "parking-button", align: { y: "max" } },
-            travel: SWITCH.press,
+            travel: l.d.buttonPress,
             carries: ["parking-button"],
             rides: null,
           },

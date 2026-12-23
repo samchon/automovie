@@ -5,6 +5,7 @@ import type {
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { CAR_LOOKS } from "./CAR_LOOKS";
 import type { CarDimension } from "./CarDimension";
 import type { ICarDoorFitting } from "./ICarDoorFitting";
@@ -18,9 +19,6 @@ const PANEL: number = 0.02;
 /** The lever's thickness, height and length, metres. */
 const LEVER = { thickness: 0.01, height: 0.022, length: 0.09 } as const;
 
-/** The lever's middle inside the panel, metres: fingers go behind it. */
-const STAND: number = 0.039;
-
 /** The lever's middle below the leaf's top and ahead of its rear edge, metres. */
 const DROP: number = 0.18;
 const AHEAD: number = 0.6;
@@ -28,14 +26,17 @@ const AHEAD: number = 0.6;
 /** The stem's place ahead of the lever's middle, near its front end, metres. */
 const STEM: number = 0.035;
 
-/** The cup's outer radius, bore and depth and the stem's radius, metres. */
-const CUP = { outer: 0.012, bore: 0.0055, depth: 0.03, stem: 0.0045 } as const;
+/** The cup's outer radius, its bore and the stem's radius, metres. */
+const CUP = { outer: 0.012, bore: 0.0055, stem: 0.0045 } as const;
 
 /** The stem's foot off the panel at rest, metres. */
 const FOOT: number = 0.004;
 
-/** How far the lever is pulled, metres; the stem stays in its cup. */
-const PULL: number = 0.02;
+/** Length of the stem that the pulled lever leaves in its cup, metres. */
+const HELD: number = 0.006;
+
+/** The lever's middle off the cup's mouth at rest, metres. */
+const OFF: number = 0.009;
 
 /**
  * A door's inside latch: a lever along the door on a stem that slides in a cup
@@ -54,14 +55,20 @@ export function declareCarDoorLatch(door: {
 
   /** The leaf's height above the floor. */
   height: Bind<number>;
+
+  /** How far the lever is pulled. */
+  pull: Bind<number>;
 }): ICarDoorFitting {
-  const { role, name, sign, end, half, height } = door;
+  const { role, name, sign, end, half, height, pull } = door;
+  // The cup is as deep as the stem goes out of it and stays in it.
+  const depth = sum(pull, FOOT + HELD);
+  const stand = sum(depth, OFF);
   const lever = `door-latch-${name}`;
   const stem = `door-latch-stem-${name}`;
   const cup = `door-latch-cup-${name}`;
-  const at = (inside: number, z: number): Bind<IAutoMovieModelAnchor> =>
+  const at = (inside: Bind<number>, z: number): Bind<IAutoMovieModelAnchor> =>
     shiftCarAnchor(end, {
-      x: scaled(sign, difference(half, PANEL + inside)),
+      x: scaled(sign, difference(difference(half, PANEL), inside)),
       y: difference(height, DROP),
       z,
     });
@@ -84,7 +91,7 @@ export function declareCarDoorLatch(door: {
           type: "strut",
           radius: CUP.stem,
           from: at(FOOT, AHEAD + STEM),
-          to: at(STAND, AHEAD + STEM),
+          to: at(stand, AHEAD + STEM),
         },
         ...CAR_LOOKS.metal,
       },
@@ -94,7 +101,7 @@ export function declareCarDoorLatch(door: {
           type: "tube",
           segments: 24,
           radii: "face",
-          stations: [0, CUP.depth].map((y) => ({
+          stations: [0, depth].map((y) => ({
             y,
             outer: CUP.outer,
             inner: CUP.bore,
@@ -104,7 +111,7 @@ export function declareCarDoorLatch(door: {
       },
     ],
     connections: [
-      { parent: at(STAND, AHEAD), child: { part: lever } },
+      { parent: at(stand, AHEAD), child: { part: lever } },
       {
         parent: { ...at(0, AHEAD + STEM), turn: { z: 90 * sign } },
         child: { part: cup, align: { y: "min" } },
@@ -121,7 +128,7 @@ export function declareCarDoorLatch(door: {
         },
         carries: [lever, stem],
         rides: `${role}Door`,
-        travel: PULL,
+        travel: pull,
       },
     ],
     sites: [],

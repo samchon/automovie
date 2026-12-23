@@ -151,6 +151,34 @@ const STALK_CLEAR: IArchetypePromise = {
   least: 0.02,
 };
 
+/** Each stem's foot at the end of its travel is still inside what guides it. */
+const GUIDED: readonly IArchetypePromise[] = [
+  ...PEDALS.map(
+    (pedal): IArchetypePromise => ({
+      name: `the pressed ${pedal}'s stem stays off its stay`,
+      read: { type: "gap", from: [`${pedal}-stem`], to: [`${pedal}-stay`] },
+      least: 0.001,
+    }),
+  ),
+  ...PEDALS.map(
+    (pedal): IArchetypePromise => ({
+      name: `the pressed ${pedal} stays off its guide's mouth`,
+      read: { type: "gap", from: [pedal], to: [`${pedal}-guide`] },
+      least: 0.05,
+    }),
+  ),
+  {
+    name: "the pulled latch's stem is still in its cup",
+    read: {
+      type: "distance",
+      from: { parts: ["door-latch-cup-passenger"], align: { x: "max" } },
+      to: { parts: ["door-latch-stem-passenger"], align: { x: "min" } },
+      along: "x",
+    },
+    most: -0.005,
+  },
+];
+
 /** Cars with a whole cockpit at rest and at both ends of every travel. */
 export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
   "car-cockpit-manual": {
@@ -285,6 +313,44 @@ export const carCockpitCases: Readonly<Record<string, IArchetypeCase>> = {
           least: 0.02,
         }),
       ),
+    ],
+  },
+  "car-cockpit-long-travels": {
+    create: () =>
+      AutoMovieArchetypeCar.create(
+        {
+          location: { file: FILE, line: 12, column: 3 },
+          ...CAR_INPUTS.sedan,
+          kind: "sedan",
+          model: "corolla",
+          cockpit: { transmission: "manual", start: "button", parkingBrake: "lever" },
+          pedalTravel: 0.08,
+          latchPull: 0.035,
+          hornPress: 0.012,
+          buttonPress: 0.006,
+          gearSwing: 20,
+          parkingSwing: 40,
+        },
+        7,
+      ),
+    state: travelEndState({
+      accelerator: "travel",
+      brakePedal: "travel",
+      clutchPedal: "travel",
+      passengerInteriorDoorLatch: "travel",
+      hornPad: "travel",
+      startButton: "travel",
+      gearSelector: "travel",
+      parkingBrake: "travel",
+    }),
+    promises: [
+      ...GUIDED,
+      LEVERS_CLEAR,
+      {
+        name: "the pressed horn pad does not reach the hub",
+        read: { type: "gap", from: ["horn-pad"], to: ["steering-hub", "steering-spoke"] },
+        least: 0.001,
+      },
     ],
   },
   "car-cockpit-reverse-ends": {

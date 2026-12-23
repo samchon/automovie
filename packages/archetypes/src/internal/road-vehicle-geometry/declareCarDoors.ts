@@ -173,7 +173,15 @@ function hinged(
   // Every door has an inside latch, and a front door an outside mirror.
   const fittings: readonly ICarDoorFitting[] = cockpit
     ? [
-        declareCarDoorLatch({ role, name, sign, end, half, height }),
+        declareCarDoorLatch({
+          role,
+          name,
+          sign,
+          end,
+          half,
+          height,
+          pull: l.d.latchPull,
+        }),
         ...(role === "driver" || role === "passenger"
           ? [declareCarDoorMirror({ role, name, sign, hinge, half, height })]
           : []),

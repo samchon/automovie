@@ -18,11 +18,11 @@ export const CAR_VEHICLE: IAutoMovieModelDeclaration.INode<IAutoMovieModelVehicl
   AutoMovieArchetypeCar.Dimension
 >, AutoMovieArchetypeCar.Dimension> = {
   type: "ackermann",
-  wheelbase: { operator: "*", left: 1, right: { dimension: "wheelbase" } },
+  wheelbase: { dimension: "wheelbase" },
   track: { along: "x", from: "frontRightWheel", to: "frontLeftWheel" },
   rear: { operator: "*", left: 0.5, right: { dimension: "wheelbase" } },
   column: "wheel",
-  ratio: { operator: "*", left: 1, right: { dimension: "steeringRatio" } },
+  ratio: { dimension: "steeringRatio" },
   lock: { operator: "*", left: 180, right: { dimension: "lockTurns" } },
   wheels: [
     { spin: "frontLeftSpin", steer: "frontLeftWheel", radius: RADIUS },

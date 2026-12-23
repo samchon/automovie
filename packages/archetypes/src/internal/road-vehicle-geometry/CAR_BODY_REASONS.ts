@@ -28,4 +28,9 @@ export const CAR_BODY_REASONS: Readonly<
   footLength: "Measure from the heel to the ball of the foot along the pedal plane.",
   steeringAft: "Measure the steering wheel's centre behind the ball of the foot.",
   steeringHeight: "Measure the steering wheel's centre above the heel.",
+  latchPull: "Measure how far an inside door latch is pulled.",
+  hornPress: "Measure how far the horn's pad goes in.",
+  buttonPress: "Measure how far a start or parking brake button goes in.",
+  gearSwing: "Measure how far the gear selector leans to either side of its middle.",
+  parkingSwing: "Measure how far the parking brake's lever is raised.",
 };

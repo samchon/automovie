@@ -24,6 +24,9 @@
  *   right foot's from the driver's; `footLength`: heel to ball of the foot.
  * - `steeringAft`, `steeringHeight`: the steering wheel's centre behind the ball
  *   of the foot and above the heel.
+ * - `latchPull`, `hornPress`, `buttonPress`, `gearSwing`, `parkingSwing`: the
+ *   travels of a cockpit's door latches, horn, start and parking brake buttons,
+ *   gear selector to either side and parking brake lever, the last two degrees.
  * - `seatHeight`: the seating reference point above the heel's rest, SAE J1100's
  *   H30.
  * - `steeringDiameter`: the steering wheel's rim.
@@ -81,6 +84,11 @@ export type CarDimension =
   | "footLength"
   | "steeringAft"
   | "steeringHeight"
+  | "latchPull"
+  | "hornPress"
+  | "buttonPress"
+  | "gearSwing"
+  | "parkingSwing"
   | "seatHeight"
   | "seatAft"
   | "hipAboveSeat"
