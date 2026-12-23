@@ -24,6 +24,8 @@ export const HUMAN_CAPTURE_POSES = [
   "contact-matrix",
   "underwear",
   "outfit",
+  "outfit-coat",
+  "outfit-hoodie",
   "outfit-cartoon",
   "report",
   "report-dressed",

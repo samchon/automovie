@@ -14,19 +14,19 @@ import { HUMAN_CAPTURE_BODY_VIEWS } from "../HUMAN_CAPTURE_BODY_VIEWS";
 import type { IHumanCaptureBodyView } from "../IHumanCaptureBodyView";
 import { humanCaptureSphereDistance } from "../humanCaptureSphereDistance";
 import { prepareHumanCaptureCamera } from "../prepareHumanCaptureCamera";
+import { tellHumanSkinStage } from "../tellHumanSkinStage";
 import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 import { type HumanOutfit, declareHumanOutfit } from "./declareHumanOutfit";
 
 /**
- * Draw a person's neutral skin in outfits that the compiler cut to it and hung on it.
+ * Draw a person's neutral skin in one outfit that the compiler cut to it and hung on it.
  *
- * Each outfit is shown from around, then at the collar and at the waist. The coat is
- * also taken off, which shows the shirt below. The time that each outfit took to be
- * cut and worn is reported as `human.outfit`.
+ * The outfit is shown from around, then at the collar and at the waist.
  */
 export function buildHumanOutfitMatrix(
-  { prepared, instance, root, scene, camera, raster, dispose }: Omit<IHumanVisemeScene, "mouth">,
+  { person, prepared, instance, root, scene, camera, raster, dispose }: Omit<IHumanVisemeScene, "mouth">,
   anatomy: IAutoMovieHumanBodyAnatomy,
+  outfit: HumanOutfit,
   centre: THREE.Vector3,
   size: number,
 ): IAutoMovieRenderDrawScene {
@@ -41,29 +41,24 @@ export function buildHumanOutfitMatrix(
     for (let i: number = 0; i < surface.positions.length / 3; ++i) if (accepts(i)) vertices.push(i);
   const wearer: IAutoMovieDressingSurface = { type: "surface", ...surface, ...(accepts ? { vertices } : {}) };
 
-  const worn: Map<string, THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>> = new Map();
+  const worn: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
   function release(): void {
-    for (const mesh of worn.values()) {
+    for (const mesh of worn) {
       mesh.removeFromParent();
       mesh.geometry.dispose();
       mesh.material.dispose();
     }
-    worn.clear();
+    worn.length = 0;
   }
-  function wear(outfit: HumanOutfit): void {
+  function wear(): void {
     const dressing = declareHumanOutfit(wearer, taken.value!, anatomy, outfit);
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    tellHumanSkinStage(person, `wear the ${outfit}`);
     try {
-      const start: number = performance.now();
       const layers = compiler.model.product(dressing, { type: "layers" });
-      const milliseconds: number = performance.now() - start;
       if (!layers.success)
         throw new Error(`Cannot wear the ${outfit}: ${layers.errors.map(({ path, reason }) => `${path}: ${reason}`).join(" ")}`,
           { cause: layers.errors });
-      console.info("human.outfit " + JSON.stringify({
-        outfit, milliseconds,
-        layers: layers.value.map(({ id, cut }) => ({ id, particles: cut.topology?.masses.length })),
-      }));
       for (const [i, { id, surface: { mesh } }] of layers.value.entries()) {
         const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.Float32BufferAttribute(mesh.positions, 3));
@@ -73,15 +68,14 @@ export function buildHumanOutfitMatrix(
           new THREE.MeshStandardMaterial({ color: new THREE.Color(dressing.layers[i]!.color), roughness: 0.88, side: THREE.DoubleSide }));
         drawn.name = `${outfit}.${id}`;
         instance.model.object.add(drawn);
-        worn.set(drawn.name, drawn);
+        worn.push(drawn);
       }
     } finally {
       compiler.close();
     }
   }
   try {
-    wear("coat");
-    wear("hoodie");
+    wear();
   } catch (error) {
     release();
     throw error;
@@ -101,21 +95,19 @@ export function buildHumanOutfitMatrix(
     ...["front", "front-left"].map((name) =>
       ({ name: `waist ${name}`, aim: joint("spine"), distance: humanCaptureSphereDistance(0.3), view: view(name) })),
   ];
-  const frames = LOOKS.flatMap((look) => shots.map((shot) => ({ look, shot })));
   const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera);
   return {
     scene,
     camera,
-    durationSeconds: frames.length,
-    instants: frames.map(({ look, shot }, seconds): IAutoMovieCaptureInstant =>
-      ({ seconds, label: `${look.name} | ${shot.name}` })),
+    durationSeconds: shots.length,
+    instants: shots.map((shot, seconds): IAutoMovieCaptureInstant =>
+      ({ seconds, label: `${outfit} | ${shot.name}` })),
     fps: 1,
     width: raster,
     height: raster,
     marks: (): readonly IAutoMovieMark[] => [],
     seek: async (seconds: number): Promise<void> => {
-      const { look, shot } = frames[Math.max(0, Math.min(frames.length - 1, Math.floor(seconds)))]!;
-      for (const [name, mesh] of worn) mesh.visible = look.layers.includes(name);
+      const shot = shots[Math.max(0, Math.min(shots.length - 1, Math.floor(seconds)))]!;
       place(shot.aim, shot.distance, shot.view, shot.distance < far ? far : undefined);
     },
     dispose: (): void => {
@@ -127,9 +119,3 @@ export function buildHumanOutfitMatrix(
     },
   };
 }
-
-const LOOKS: readonly { name: string; layers: readonly string[] }[] = [
-  { name: "shirt", layers: ["coat.trousers", "coat.shirt"] },
-  { name: "coat", layers: ["coat.trousers", "coat.shirt", "coat.coat"] },
-  { name: "hoodie", layers: ["hoodie.trousers", "hoodie.hoodie"] },
-];

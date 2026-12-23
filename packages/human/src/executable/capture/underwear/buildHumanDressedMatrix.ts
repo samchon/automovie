@@ -10,6 +10,7 @@ import type { IHumanAppearanceLook } from "../hair/IHumanAppearanceLook";
 import { mountHumanCaptureFinish } from "../mountHumanCaptureFinish";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
+import { tellHumanSkinStage } from "../tellHumanSkinStage";
 import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
 import { HUMAN_DRESSED_LASH_PAIR } from "./HUMAN_DRESSED_LASH_PAIR";
 import { HUMAN_DRESSED_PIGMENTATION } from "./HUMAN_DRESSED_PIGMENTATION";
@@ -42,7 +43,6 @@ export function buildHumanDressedMatrix(
     : undefined;
   if (author === undefined && pilot === undefined)
     throw new Error("Missing the dressed hair look.");
-  const start: number = performance.now();
   const readSource = prepareHumanDrawSource(mounts.textured?.sources);
   const paint: IHumanSkinPaint | undefined = mounts.textured === undefined
     ? prepareHumanSkinAppearance(prepared)(
@@ -78,12 +78,13 @@ export function buildHumanDressedMatrix(
       readSource,
     );
     layers.push(finish);
-    console.info("human.skin.stage " + JSON.stringify({
-      phase: "dress",
-      milliseconds: performance.now() - start,
-      clipped: mounts.textured?.clipped ?? paint?.clipped ?? 0,
-      ...finish.profile,
-    }));
+    const clipped: number = mounts.textured?.clipped ?? paint?.clipped ?? 0;
+    // The garment mounts last, with the action scene.
+    tellHumanSkinStage(
+      input.person,
+      clipped === 0 ? "dress" : `dress: ${clipped} colours clipped`,
+      { done: layers.length, total: layers.length + 1 },
+    );
     const garment = (
       ...args: Parameters<IHumanDressedMounts["garment"]>
     ): { update(): void; dispose(): void } => {

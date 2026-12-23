@@ -132,6 +132,8 @@ export function buildPreparedPoseMatrix(
     pose === "lash-matrix" ||
     pose === "underwear" ||
     pose === "outfit" ||
+    pose === "outfit-coat" ||
+    pose === "outfit-hoodie" ||
     pose === "outfit-cartoon" ||
     pose === "report-dressed" ||
     pose === "dressed" ||
@@ -167,10 +169,11 @@ export function buildPreparedPoseMatrix(
     try {
       if (pose === "underwear" || pose === "report-dressed")
         return light(buildHumanUnderwearMatrix(input, centre, size, prepareHumanUnderwearMount, pose));
-      if (pose === "outfit" || pose === "outfit-cartoon") {
+      if (pose === "outfit" || pose === "outfit-coat" || pose === "outfit-hoodie" || pose === "outfit-cartoon") {
         if (author?.body === undefined) throw new Error("An outfit needs the person's body measures.");
         const matrix: IAutoMovieRenderDrawScene =
-          buildHumanOutfitMatrix(input, author.body.anatomy, centre, size);
+          buildHumanOutfitMatrix(input, author.body.anatomy,
+            pose === "outfit-coat" ? "coat" : pose === "outfit-hoodie" ? "hoodie" : "shirt", centre, size);
         if (pose === "outfit-cartoon") {
           describeHumanCartoon(rootGroup);
           AutoMovieRenderStyle.bind(scene, HUMAN_CAPTURE_CARTOON);

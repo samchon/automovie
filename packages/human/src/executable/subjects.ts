@@ -27,8 +27,9 @@ import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject
  *
  * `report` presents body poses, hand details and facial expressions.
  * `underwear` draws a fitted sports set in neutral, seated and sprint poses.
- * `outfit` draws a shirt, a coat over it and a hoodie, each with trousers and cut to
- * the neutral skin's own measures.
+ * `outfit` draws a shirt, `outfit-coat` a coat over it and `outfit-hoodie` a hoodie,
+ * each with trousers and cut to the neutral skin's own measures. A subject drapes
+ * only the clothes that it shows.
  * Use the beauty pass for garment colour. `pose-matrix` and `pose-closeups`
  * use the driven body for the ROM sweep and joint close-ups. `body-matrix`
  * and `body-closeups` seek the same way across the whole-body comparison

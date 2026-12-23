@@ -16,14 +16,14 @@ import type {
 
 import type { AutoMovieHumanGarmentWearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 
-/** Outer clothes that the capture draws over trousers. */
-export type HumanOutfit = "coat" | "hoodie";
+/** Clothes that the capture draws over trousers. */
+export type HumanOutfit = "shirt" | "coat" | "hoodie";
 
 /**
  * Cut an outfit to the measures of a person's own skin.
  *
- * `coat` is trousers, a shirt with rolled sleeves, a collar and a chest pocket, and a
- * belted coat over both. `hoodie` is trousers and a pullover with its drawstrings.
+ * `shirt` is trousers and a shirt with rolled sleeves, a collar and a chest pocket.
+ * `coat` adds a belted coat over both. `hoodie` is trousers and a pullover with its drawstrings.
  *
  * @param wearer The neutral skin, looking along `+X`.
  * @param measurement What `AutoMovieHumanGarmentWearer` measured on it.
@@ -154,14 +154,16 @@ export function declareHumanOutfit(
       drop: tip - wide.depth - waist.y, arcs: quarters(m.waist / 4),
       ease: quarters((1.15 * m.chest - 0.75 * 1.15 * (m.chest - m.waist) - m.waist) / 4),
     }] };
+    const worn: IAutoMovieDressing.ILayer = layer("shirt", AutoMovieArchetypeShirt.draft(LOCATION, {
+      ...shirt, left: { ...shirt.left, rolled: 0.1 }, stations: buttons({ ...shirt, frontDrop: shirt.halfNeck }, 6),
+      collar: { standHeight: 0.03, leafWidth: 0.045 }, breastPocket: true,
+    }), shoulders(0.005), "#e9eef5", 0.126, SHIRTING);
+    if (outfit === "shirt") return [worn];
     const coat = top(0.055, 0.25);
     // The lapels open the front almost down to the armhole.
     const frontDrop: number = coat.depth - 0.03 + rise(coat);
     return [
-      layer("shirt", AutoMovieArchetypeShirt.draft(LOCATION, {
-        ...shirt, left: { ...shirt.left, rolled: 0.1 }, stations: buttons({ ...shirt, frontDrop: shirt.halfNeck }, 6),
-        collar: { standHeight: 0.03, leafWidth: 0.045 }, breastPocket: true,
-      }), shoulders(0.005), "#e9eef5", 0.126, SHIRTING),
+      worn,
       layer("coat", AutoMovieArchetypeCoat.draft(LOCATION, {
         ...coat, kind: "trench", stations: buttons({ ...coat, frontDrop }, 4), frontDrop,
         // The collar meets the lapels where the neckline would lie without them.
