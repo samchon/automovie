@@ -28,6 +28,7 @@ import type { IInstancePrototypeChunkObject } from "./IInstancePrototypeChunkObj
 import type { IInstanceRepresentation } from "./IInstanceRepresentation";
 import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { INSTANCE_SET_PREFIX } from "./INSTANCE_SET_PREFIX";
+import { MIRROR_X } from "./MIRROR_X";
 import { boundsRadius } from "./boundsRadius";
 import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
 import { noneVisible } from "./noneVisible";
@@ -40,7 +41,10 @@ import { shareInstancedGeometry } from "./shareInstancedGeometry";
  * Matrices, colours, scales and numeric trait attributes are regenerated from
  * compact runtime data. No slot becomes a scene node: the set holds one batch
  * per chunk, prototype and LOD tier, and each member costs one instance
- * matrix.
+ * matrix. Mirrored members stand in a batch of their own over the same
+ * buffers, whose object is mirrored in x. The renderer turns the front face
+ * for such an object, and every reader that composes the object's matrix with
+ * the member's gets the member's own placement.
  *
  * A prototype is a portable model the builder flattens or a host-loaded object
  * from `prototypeObjects`, such as a registered static glTF, flattened by the
@@ -120,17 +124,18 @@ export function buildInstancedInstanceSet(
         (chunk: IAutoMovieInstanceChunk): IInstanceChunkObject => {
           // One pass admits each visible slot and assigns it to its prototype,
           // so a chunk's slots are generated once whatever the prototype count.
-          const assigned: Map<string, IAutoMovieInstanceSlot[]> = new Map();
+          const direct: Map<string, IAutoMovieInstanceSlot[]> = new Map();
+          const mirrored: Map<string, IAutoMovieInstanceSlot[]> = new Map();
           for (let offset: number = 0; offset < chunk.count; ++offset) {
             const slot: IAutoMovieInstanceSlot = slotOf(chunk.start + offset);
             if (!slot.visible) continue;
-            // Instance authoring requires positive scales. Direct compact inputs
-            // can bypass that admission. The batch has one front-face state,
-            // so an odd number of reversed axes cannot share its winding.
-            // Compare signs without overflowing a determinant product.
+            // A batch has one front-face state, so members with an odd number
+            // of reversed axes are batched apart. Compare signs without
+            // overflowing a determinant product.
             const { x, y, z } = slot.scale3;
-            const reflected: boolean = ((x < 0) !== (y < 0)) !== (z < 0);
-            if (!reflected && x !== 0 && y !== 0 && z !== 0) {
+            if (x !== 0 && y !== 0 && z !== 0) {
+              const assigned: Map<string, IAutoMovieInstanceSlot[]> =
+                ((x < 0) !== (y < 0)) !== (z < 0) ? mirrored : direct;
               const members: IAutoMovieInstanceSlot[] | undefined = assigned.get(slot.prototype);
               if (members === undefined) assigned.set(slot.prototype, [slot]);
               else members.push(slot);
@@ -147,15 +152,15 @@ export function buildInstancedInstanceSet(
               severity: "error",
               path: `$input.instanceSet.${field}`,
               value: slot.scale3,
-              expected: "A finite, nonsingular scale preserving instance winding",
-              reason: `Instance set "${input.instanceSet.id}" slot ${slot.slot} has a ${reflected ? "reflected" : "singular or nonfinite"} scale.`,
-              fix: "Use positive scale on each axis and bake any reflection into the rigid prototype.",
+              expected: "A scale that is not zero on any axis",
+              reason: `Instance set "${input.instanceSet.id}" slot ${slot.slot} is flat and is not drawn.`,
+              fix: "Give each axis a scale other than zero, or hide the slot.",
             });
           }
           const prototypeObjects: IInstancePrototypeChunkObject[] =
-            prototypes.flatMap(
-              (
-                prototype: IAutoMovieCompiledInstancePrototype,
+            prototypes.flatMap((prototype) =>
+              [direct, mirrored].flatMap((
+                assigned: Map<string, IAutoMovieInstanceSlot[]>,
               ): IInstancePrototypeChunkObject[] => {
                 const selectedSlots: IAutoMovieInstanceSlot[] | undefined =
                   assigned.get(prototype.id);
@@ -238,7 +243,8 @@ export function buildInstancedInstanceSet(
                       count,
                     ),
                   );
-                  mesh.name = `${input.instanceSet.id}:${chunk.index}:${prototype.id}:${lod.tier}`;
+                  mesh.name = `${input.instanceSet.id}:${chunk.index}:${prototype.id}:${lod.tier}${assigned === mirrored ? ":mirrored" : ""}`;
+                  if (assigned === mirrored) mesh.scale.x = -1;
                   if (representation.parts !== undefined)
                     INSTANCE_PICK_SOURCES.set(mesh, {
                       root,
@@ -296,6 +302,7 @@ export function buildInstancedInstanceSet(
                       scratchQuat,
                       scratchScale,
                     );
+                    if (assigned === mirrored) scratchMatrix.premultiply(MIRROR_X);
                     mesh.setMatrixAt(index, scratchMatrix);
                     // A palette entry is an sRGB swatch, so it is decoded here by the
                     // engine's own transfer function rather than by handing the string
@@ -336,7 +343,7 @@ export function buildInstancedInstanceSet(
                     selected: null,
                   },
                 ];
-              },
+              }),
             );
           return {
             center: toThreeVector(chunk.centroid).sub(root.position),

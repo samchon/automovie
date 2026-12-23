@@ -219,8 +219,7 @@ describe("buildInstancedInstanceSet", (): void => {
     }
   });
 
-  test("filters reflected and singular slots from a direct Core materialization before batching", (): void => {
-    // The public compact compiler can be called without built-environment admission.
+  test("batches mirrored slots apart at their own placement and names a flat one", (): void => {
     const scales: IAutoMovieVector3[] = [
       { x: -1, y: 1, z: 1 },
       { x: -4, y: -2, z: 1 },
@@ -257,14 +256,15 @@ describe("buildInstancedInstanceSet", (): void => {
     try {
       assert.ok(!result.success);
       assert.deepEqual(result.errors.map(({ path }) => path), [
-        "$input.instanceSet.layout.transforms[0].scale",
         "$input.instanceSet.layout.transforms[2].scale",
-        "$input.instanceSet.layout.transforms[3].scale",
       ]);
       assert.ok(result.value);
-      const mesh: THREE.Object3D | undefined = result.value.object.children[0];
+      const [mesh, mirrored] = result.value.object.children;
       assert.ok(mesh instanceof THREE.InstancedMesh);
+      assert.ok(mirrored instanceof THREE.InstancedMesh);
       assert.deepEqual(mesh.userData.automovieSlots, [1, 4]);
+      assert.deepEqual(mirrored.userData.automovieSlots, [0, 3]);
+      assert.equal(mirrored.geometry.index, mesh.geometry.index);
       assert.equal(mesh.count, 2);
       const matrix: THREE.Matrix4 = new THREE.Matrix4();
       mesh.getMatrixAt(0, matrix);
@@ -272,18 +272,40 @@ describe("buildInstancedInstanceSet", (): void => {
       assert.equal(matrix.elements[0], -4);
       assert.equal(matrix.elements[5], -2);
       result.value.update(camera(0), 720);
-      assert.equal(result.value.stats.visible["near"], 2);
-      assert.equal(result.value.stats.hidden, 3);
+      assert.equal(result.value.stats.visible["near"], 4);
+      assert.equal(result.value.stats.hidden, 1);
+      // Adding zero drops the sign of a zero.
+      const unsigned = (value: number): number => value + 0;
+      // The object turns the front face; its members stand where they were put.
+      assert.equal(mirrored.matrixWorld.determinant(), -1);
+      for (const [index, scale] of [scales[0]!, scales[3]!].entries()) {
+        mirrored.getMatrixAt(index, matrix);
+        assert.ok(matrix.determinant() > 0);
+        assert.deepEqual(
+          matrix.premultiply(mirrored.matrixWorld).elements.map(unsigned),
+          new THREE.Matrix4().makeScale(scale.x, scale.y, scale.z)
+            .setPosition(1, 0, -10).elements.map(unsigned),
+        );
+      }
+      // Slot 0 is hit from outside, on the side a front face shows.
+      const hits: THREE.Intersection[] = new THREE.Raycaster(
+        new THREE.Vector3(1.1, 0.1, 0), new THREE.Vector3(0, 0, -1),
+      ).intersectObject(mirrored);
+      const alone: THREE.Intersection[] = new THREE.Raycaster(
+        new THREE.Vector3(1.1, 0.1, 0), new THREE.Vector3(0, 0, -1),
+      ).intersectObject(mesh);
+      assert.ok(hits.length > 0);
+      assert.ok(Math.abs(hits[0]!.distance - alone[0]!.distance) < 1e-6);
     } finally {
       result.value?.dispose();
     }
     assert.throws(
       (): unknown => AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet, models }),
-      /slot 0.*reflected/u,
+      /slot 2 is flat/u,
     );
   });
 
-  test("checks the regenerated scale, including uniform and axis ranges", (): void => {
+  test("draws a mirroring scale from uniform and axis ranges", (): void => {
     for (const axis of [true, false]) {
       const scale: IAutoMovieVector3 = { x: 1, y: 1, z: -1 };
       const instanceSet: IAutoMovieCompiledInstanceSet =
@@ -305,11 +327,9 @@ describe("buildInstancedInstanceSet", (): void => {
       const result: ReturnType<typeof buildInstancedInstanceSet> =
         buildInstancedInstanceSet({ instanceSet, models });
       try {
-        assert.ok(!result.success);
-        assert.deepEqual(result.errors.map(({ path }) => path), [
-          "$input.instanceSet.variation." + (axis ? "scale3" : "scale"),
-        ]);
-        assert.equal(result.value?.object.children.length ?? 0, 0);
+        assert.ok(result.success);
+        assert.equal(result.value.object.children.length, 1);
+        assert.equal(result.value.object.children[0]!.scale.x, -1);
       } finally {
         result.value?.dispose();
       }
