@@ -8,7 +8,7 @@ A cartridge box is a hollow leather box with a hinged flap. Inside stand the wal
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The 1841 manual gives the box's size, its tins and its limit of twenty places; a specimen states its own. How thick the leather and the flap are, how far it opens and what the box weighs come from the author, and the sheet and the loops are inputs with authored defaults. The compiler fills the listed places to the count, and refuses walls that reach the tins and a flap that meets a loop.
+The 1841 manual gives the box's size, its tins and its limit of twenty places; a specimen states its own. How thick the leather and the flap are, how far it opens and what the box weighs come from the author, and the sheet and the loops are inputs with authored defaults. The compiler fills the listed places to the count, and refuses walls that reach the tins and a flap that meets a loop, shut or open.
 
 - satisfied: true
 

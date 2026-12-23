@@ -2,13 +2,13 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Open, closed and brimmed helmets are hollow domes with the openings of their kind. A sallet and a close-helmet raise a visor on a pin at each temple. The compiler resolves the shell, its mass and its contacts. A fitted helmet shows its padding.
+Open, closed and brimmed helmets are hollow domes with the openings of their kind. A sallet and a close-helmet raise a visor on a pin at each temple; its clearance is checked at both ends of the way and not between them (`declareHelmet.ts`). The compiler resolves the shell, its mass and its contacts. A fitted helmet shows its padding.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The author picks the kind and gives the plate, and the pad when a wearer is named. Openings, rim, crown and visor are inputs with authored defaults. The compiler refuses a visor that meets the crown on its way up.
+The author picks the kind and gives the plate, and the pad when a wearer is named. Openings, rim, crown and visor are inputs with authored defaults. The compiler refuses a visor that meets the helmet down or raised.
 
 - satisfied: true
 

@@ -222,7 +222,6 @@ export function declareCartridgeBox(
         type: "apart",
         things: ["lid"],
         from: rings.map(({ id }) => id),
-        through: true,
       },
     ],
     physics: { mass, material: "composite", acoustic: "soft" },
