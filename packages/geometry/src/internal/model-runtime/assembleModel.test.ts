@@ -1416,6 +1416,11 @@ test("a stated material weighs, sounds, rubs and looks as its record says", (): 
   // Either side of the pair may state it.
   assert.deepEqual(modelProduct(record, { type: "friction", part: "block", against: "glass" }), pair);
   assert.deepEqual(modelProduct(record, { type: "friction", part: null, against: cork }), pair);
+  // A shape carries the name of a material that another model states.
+  const glass = compile({ ...block, physics: { material: "glass", mass: 1,
+    rests: { id: "ice cream", friction: [{ against: "cork", static: 0.2, kinetic: 0.1, source: "test" }] } } });
+  assert.deepEqual(modelProduct(glass, { type: "friction", part: null, against: "cork" }), { static: 0.2, kinetic: 0.1, source: "test" });
+  assert.throws(() => modelProduct(glass, { type: "friction", part: null, against: "steel" }), /No measured friction for ice cream against steel/);
   // A mass the model states comes before the density.
   assert.equal(compile({ ...block, physics: { material: cork, mass: 3 } }).model.properties!.mass, 3);
   // One identifier means one material.

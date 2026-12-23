@@ -23,7 +23,13 @@ export interface IAutoMovieEnvironmentCollisionShape {
   /** Fixed to the world. Motion publishes time-dependent geometry for other bodies. */
   readonly anchored: boolean;
 
-  /** Identifier of its material. An unknown material carries no implicit friction. */
+  /**
+   * Identifier of its material. An unknown material carries no implicit friction.
+   *
+   * @todo Waits for the engine's contact to read a material's record. Then this
+   *   is the record itself; until then a pair with a stated material has to stand
+   *   on the side of the body that moves.
+   */
   readonly material: string | null;
 
   /** Source geometry for narrow phase, independent of the bounding volume. */
