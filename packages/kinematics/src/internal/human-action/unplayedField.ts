@@ -6,13 +6,7 @@ import type { IHumanAction } from "./IHumanAction";
  * the law that reads its field.
  */
 export function unplayedField(part: IHumanAction.Part): readonly (string | number)[] | undefined {
-  if (part.type === "lieDown") {
-    for (const [index, stage] of part.props.route.entries()) {
-      const field = stage.touches ? "touches" : stage.posture === "kneel" && stage.lead ? "lead"
-        : stage.posture === "sitSide" && stage.legs === "right" ? "legs" : undefined;
-      if (field) return ["route", index, field];
-    }
-  } else if (part.type === "support") {
+  if (part.type === "support") {
     for (const [index, contact] of part.props.contacts?.entries() ?? [])
       for (const field of ["apex", "heading", "travel"] as const)
         if (contact[field] !== undefined) return ["contacts", index, field];

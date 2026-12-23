@@ -2,6 +2,7 @@ import type { IAutoMovieMotionFrameTarget as Target } from "@automovie/interface
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { crawlGait } from "../human-floor/crawlGait";
+import { isDirectDescent } from "../human-floor/isDirectDescent";
 import { coupledStance } from "../human-stance/coupledStance";
 import { crossedSurface } from "./crossedSurface";
 import { supportSite } from "./supportSite";
@@ -59,7 +60,12 @@ export function supportSites(action: IHumanAction): readonly string[] {
     }
     if (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry")
       for (const side of part.props.require?.planted ?? []) names.add(side === "left" ? "ballLeft" : "ballRight");
-    if (part.type === "lieDown") names.add("seat").add("heelLeft").add("heelRight");
+    if (part.type === "lieDown") {
+      names.add("seat").add("heelLeft").add("heelRight");
+      if (action.row.entryBase !== "lying" && !isDirectDescent(action.row.entryBase, part.props))
+        for (const side of ["Left", "Right"])
+          for (const site of ["knee", "toe", "ball", "sole", "palm"]) names.add(site + side);
+    }
     if (part.type === "standUp" || part.type === "scoot") {
       names.add("seat").add("soleLeft").add("soleRight");
       for (const suffix of ["Left", "Right"])

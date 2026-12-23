@@ -45,6 +45,7 @@ import { barSites } from "../human-bar/barSites";
 import { isHanging } from "../human-action/isHanging";
 import { supportSites } from "../human-support/supportSites";
 import { crawlGait } from "../human-floor/crawlGait";
+import { isDirectDescent } from "../human-floor/isDirectDescent";
 import { carrierGeometry } from "./carrierGeometry";
 import { clinicalBones } from "./clinicalBones";
 import { goalFrames } from "../human-goals/goalFrames";
@@ -142,6 +143,7 @@ export function prepareSubject(
   const ownActions = actions.filter((action) => action.row.performer === id);
   const mass = demand.mass?.includes(id) || ownActions.some((action) => !!action.intercept || !!action.aerial?.turns || action.parts.some((part) =>
     part.type === "standUp" || part.type === "scoot" ||
+    (part.type === "lieDown" && action.row.entryBase !== "lying" && !isDirectDescent(action.row.entryBase, part.props)) ||
     (part.type === "support" && part.props.contacts?.some(({ target }) =>
       target && "type" in target && target.type === "seat" && !!target.contacts?.length)) ||
     (action.row.entryBase === "standing" && (part.type === "gripOn" || part.type === "gripDrive" ||

@@ -259,17 +259,19 @@ export function prepareLieDown(
     // the rear knee fully. In side sitting the leading knee instead
     // reaches the midline and its shin points out across the body.
     const spread = Math.atan2(Math.abs(hip.x - point("rightUpperLeg").x), V.length(thigh)) / Q.DEG2RAD;
+    const seat = part.props.route.at(-1);
+    const folded = seat?.posture === "sitSide" ? seat.legs ?? "left" : undefined;
     for (const [i, side] of sides.entries()) {
-      const outer = side === "left" && destination === "sitSide";
+      const outer = side === folded;
       const upper = (side === "left" ? left : right)?.constraint ?? Rom[`${side}UpperLeg`];
       const knee = rig.skeleton.bones.find((b) => b.bone === `${side}LowerLeg`);
       const bend = (knee?.constraint ?? Rom[`${side}LowerLeg`])?.flexion?.max;
       const turn = outer ? upper?.twist?.min : upper?.twistFlexed?.max ?? upper?.twist?.max;
-      const angle = outer ? -Math.asin(hip.x / V.length(thigh)) / Q.DEG2RAD : spread;
+      const angle = outer ? -Math.asin(Math.abs(hip.x) / V.length(thigh)) / Q.DEG2RAD : spread;
       if (!bend || !turn || !(upper?.abduction && angle >= upper.abduction.min && angle <= upper.abduction.max))
         return fail("The folded seat requires mobile hips and knees.");
       target[i * 4] = { bone: `${side}UpperLeg`, flexion: flex, abduction: angle, twist: turn };
-      target[i * 4 + 1] = { bone: `${side}LowerLeg`, flexion: outer ? 90 : i === 0 ? bend : Math.min(bend, flex),
+      target[i * 4 + 1] = { bone: `${side}LowerLeg`, flexion: outer ? 90 : !folded && i === 0 ? bend : Math.min(bend, flex),
         abduction: 0, twist: 0 };
     }
   }

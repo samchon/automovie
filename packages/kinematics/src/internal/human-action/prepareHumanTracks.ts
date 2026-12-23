@@ -22,6 +22,8 @@ import type {
 import { isBar } from "../human-bar/isBar";
 import { prepareBar } from "../human-bar/prepareBar";
 import { prepareBrace } from "../human-bracing/prepareBrace";
+import { isDirectDescent } from "../human-floor/isDirectDescent";
+import { prepareFloorRoute } from "../human-floor/prepareFloorRoute";
 import { prepareLieDown } from "../human-floor/prepareLieDown";
 import { prepareLieOn } from "../human-floor/prepareLieOn";
 import { prepareImmersedTrack } from "../human-swim/prepareImmersedTrack";
@@ -281,7 +283,10 @@ export function prepareHumanTracks(
           : (part.type === "lieDown" && row.entryBase === "lying") ||
             (part.type === "tumble" && part.props.axis === "long")
             ? prepareLongRoll(action, part, rig, placement, entered)
-          : part.type === "lieDown" ? prepareLieDown(action, part, rig, placement, entered)
+          : part.type === "lieDown" ? isDirectDescent(row.entryBase, part.props)
+            ? prepareLieDown(action, part, rig, placement, entered)
+            : prepareFloorRoute(action, part, rig, placement, entered,
+              previousTouches ? [...contacts, ...previousTouches] : contacts)
           : part.type === "lieOn" ? prepareLieOn(action, part, rig, supports.at(-1), props)
           : part.type === "swim" ? prepareSwimTrack(action, part, rig, placement, times,
             opening === action ? undefined : entered)
