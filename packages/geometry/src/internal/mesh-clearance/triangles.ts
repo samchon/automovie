@@ -1,4 +1,4 @@
-import type { IAutoMovieMesh } from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle";
@@ -8,16 +8,21 @@ import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle"
  */
 export function triangles(
   mesh: IAutoMovieMesh,
-  axes: readonly number[],
+  axes: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3],
 ): IProjectedClearanceTriangle[] {
   const indices: number[] = triangleIndicesOf(
     mesh,
     "Mesh clearance (complete triangle buffers)",
   );
   const positions: number[] = mesh.positions;
-  const ax0: number = axes[0]!;
-  const ax1: number = axes[1]!;
-  const ax2: number = axes[2]!;
+  const [u, v, depth] = axes;
+  function along(axis: IAutoMovieVector3, offset: number): number {
+    return (
+      axis.x * positions[offset]! +
+      axis.y * positions[offset + 1]! +
+      axis.z * positions[offset + 2]!
+    );
+  }
   const triCount: number = indices.length / 3;
   const result: IProjectedClearanceTriangle[] = new Array<IProjectedClearanceTriangle>(
     triCount,
@@ -29,15 +34,15 @@ export function triangles(
     const o0: number = 3 * v0;
     const o1: number = 3 * v1;
     const o2: number = 3 * v2;
-    const a0: number = positions[o0 + ax0]!;
-    const a1: number = positions[o0 + ax1]!;
-    const a2: number = positions[o0 + ax2]!;
-    const b0: number = positions[o1 + ax0]!;
-    const b1: number = positions[o1 + ax1]!;
-    const b2: number = positions[o1 + ax2]!;
-    const c0: number = positions[o2 + ax0]!;
-    const c1: number = positions[o2 + ax1]!;
-    const c2: number = positions[o2 + ax2]!;
+    const a0: number = along(u, o0);
+    const a1: number = along(v, o0);
+    const a2: number = along(depth, o0);
+    const b0: number = along(u, o1);
+    const b1: number = along(v, o1);
+    const b2: number = along(depth, o1);
+    const c0: number = along(u, o2);
+    const c1: number = along(v, o2);
+    const c2: number = along(depth, o2);
     const area: number = (b0 - a0) * (c1 - a1) - (b1 - a1) * (c0 - a0);
     if (area === Infinity || area === -Infinity)
       throw new Error("Mesh clearance projected area must remain finite.");

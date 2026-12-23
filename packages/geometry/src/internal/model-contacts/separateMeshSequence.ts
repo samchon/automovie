@@ -1,7 +1,11 @@
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
-import type { IAutoMovieMesh } from "@automovie/interface";
+import type {
+  AutoMovieMeshDepthAxis,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
+import { depthAxes } from "../mesh-clearance/depthAxes";
 import { measureMeshClearance } from "../mesh-clearance/measureMeshClearance";
 
 import type { ISeparateMeshSequenceInterval } from "./ISeparateMeshSequenceInterval";
@@ -11,10 +15,10 @@ const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndice
 
 export function separateMeshSequence(
   meshes: readonly IAutoMovieMesh[],
-  axis: "x" | "y" | "z",
+  axis: AutoMovieMeshDepthAxis,
   clearance: number = 0,
 ): IAutoMovieMesh[] {
-  const depth: number = { x: 0, y: 1, z: 2 }[axis];
+  const { x, y, z } = depthAxes(axis)[2];
   if (clearance < 0)
     throw new Error("Mesh separation clearance must be nonnegative.");
   const intervals: ISeparateMeshSequenceInterval[] = meshes.map(
@@ -22,9 +26,13 @@ export function separateMeshSequence(
       triangleIndicesOf(mesh, "Mesh clearance (complete triangle buffers)");
       let minimum: number = Infinity;
       let maximum: number = -Infinity;
-      for (let i: number = depth; i < mesh.positions.length; i += 3) {
-        minimum = Math.min(minimum, mesh.positions[i]!);
-        maximum = Math.max(maximum, mesh.positions[i]!);
+      for (let i: number = 0; i < mesh.positions.length; i += 3) {
+        const depth: number =
+          x * mesh.positions[i]! +
+          y * mesh.positions[i + 1]! +
+          z * mesh.positions[i + 2]!;
+        minimum = Math.min(minimum, depth);
+        maximum = Math.max(maximum, depth);
       }
       return { minimum, maximum };
     },
@@ -55,11 +63,13 @@ export function separateMeshSequence(
   const centre: number = (travel.at(-1) ?? 0) / 2;
   return meshes.map((mesh: IAutoMovieMesh, index: number): IAutoMovieMesh => {
     const result: IAutoMovieMesh = structuredClone(mesh);
-    for (let i: number = depth; i < result.positions.length; i += 3) {
-      result.positions[i] += travel[index]! - centre;
-      if (overflowsBinary64(result.positions[i]!))
-        throw new Error("Mesh separation positions overflow.");
-    }
+    const moved: number = travel[index]! - centre;
+    for (let i: number = 0; i < result.positions.length; i += 3)
+      for (const [c, share] of [x, y, z].entries()) {
+        result.positions[i + c]! += share * moved;
+        if (overflowsBinary64(result.positions[i + c]!))
+          throw new Error("Mesh separation positions overflow.");
+      }
     return result;
   });
 }

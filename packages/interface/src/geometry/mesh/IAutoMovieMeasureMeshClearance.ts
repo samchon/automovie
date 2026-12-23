@@ -16,15 +16,15 @@ export namespace IAutoMovieMeasureMeshClearance {
    * metres: positive is clear, zero is contact, negative breaks the declared
    * front-back ordering. A front triangle with no projected overlap is not
    * reported. The projection plane is Y/Z for depth X, Z/X for depth Y and X/Y
-   * for depth Z. Triangles parallel to the depth axis are skipped, so this is
+   * for depth Z; any other direction has a plane square to it, so a tilted lid
+   * is read along its own normal. Triangles parallel to the depth axis are skipped, so this is
    * directional surface ordering, not a closed-volume collision test. Both
    * meshes must already share a frame; callers own transforms and which pairs
    * may touch. Neither input is changed.
    *
    * The optional `visit` receives every overlap polygon vertex as a witness,
    * clear ones included, so a later coupled displacement can keep every one of
-   * those inequalities and not only the violated ones. Throws on an invalid
-   * axis, a malformed index buffer, and projected area, clipping or depth
+   * those inequalities and not only the violated ones. Throws on a malformed index buffer, and projected area, clipping or depth
    * arithmetic that overflows.
    *
    * The list and entries are newly allocated and mutable. The optional

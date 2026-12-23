@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
+import { depthAxes } from "./depthAxes";
 import { triangles } from "./triangles";
 
 const mesh = (positions: number[], indices: number[] | null = null): IAutoMovieMesh => ({ positions, indices, normals: null, uvs: null, skin: null });
@@ -9,7 +10,7 @@ const mesh = (positions: number[], indices: number[] | null = null): IAutoMovieM
 describe("triangles", () => {
   test("projects each triangle with its vertices, ordinal, twice signed area and box", () => {
     const m: IAutoMovieMesh = mesh([0, 0, 5, 2, 0, 6, 0, 2, 7]);
-    assert.deepEqual(triangles(m, [0, 1, 2]), [
+    assert.deepEqual(triangles(m, depthAxes("z")), [
       {
         points: [
           [0, 0, 5],
@@ -23,7 +24,7 @@ describe("triangles", () => {
       },
     ]);
     // Looking along x: (u, v) = (y, z).
-    const [along] = triangles(m, [1, 2, 0]);
+    const [along] = triangles(m, depthAxes("x"));
     assert.deepEqual(along!.points, [
       [0, 5, 0],
       [0, 6, 2],
@@ -31,7 +32,7 @@ describe("triangles", () => {
     ]);
     assert.equal(along!.area, -2);
     assert.deepEqual(along!.bounds, [0, 5, 2, 7]);
-    const indexed = triangles(mesh([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], [1, 3, 2, 0, 1, 2]), [0, 1, 2]);
+    const indexed = triangles(mesh([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], [1, 3, 2, 0, 1, 2]), depthAxes("z"));
     assert.deepEqual(
       indexed.map((t): unknown => [t.vertices, t.ordinal, t.area]),
       [
@@ -42,7 +43,7 @@ describe("triangles", () => {
   });
 
   test("refuses incomplete buffers and an overflowing projected area", () => {
-    assert.throws(() => triangles(mesh([0, 0, 0, 1, 0]), [0, 1, 2]), /triangle buffers/);
-    assert.throws(() => triangles(mesh([0, 0, 0, 1e308, 0, 0, 0, 1e308, 0]), [0, 1, 2]), /projected area must remain finite/);
+    assert.throws(() => triangles(mesh([0, 0, 0, 1, 0]), depthAxes("z")), /triangle buffers/);
+    assert.throws(() => triangles(mesh([0, 0, 0, 1e308, 0, 0, 0, 1e308, 0]), depthAxes("z")), /projected area must remain finite/);
   });
 });

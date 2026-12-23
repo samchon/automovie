@@ -1,4 +1,5 @@
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { depthAxes } from "./depthAxes";
 import type {
   IAutoMovieMark,
   IAutoMovieMarkMeshClearance,
@@ -13,7 +14,7 @@ export function markMeshClearance(
       "markAutoMovieMeshClearance: front positions must hold XYZ triples",
     );
   const vertices: number = props.front.positions.length / 3;
-  const axis: number = { x: 0, y: 1, z: 2 }[props.axis];
+  const { x, y, z } = depthAxes(props.axis)[2];
   return Array.from(
     props.witnesses,
     (
@@ -36,8 +37,9 @@ export function markMeshClearance(
           front[c]! += weight * props.front.positions[vertex * 3 + c]!;
         }
       }
-      const back: number[] = [...front];
-      back[axis]! -= witness.gap;
+      const back: number[] = [x, y, z].map(
+        (share: number, c: number): number => front[c]! - share * witness.gap,
+      );
       const points: number[] = [...front, ...back];
       // Detects overflow of this code's own endpoint arithmetic, not an
       // invalid input.

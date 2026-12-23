@@ -1,5 +1,6 @@
 import { solveBoundedDisplacement } from "../quadratic-program/solveBoundedDisplacement";
 import type {
+  AutoMovieMeshDepthAxis,
   IAutoMovieMesh,
   IAutoMovieMeshClearanceWitness,
   IAutoMovieMinimizeMeshClearance,
@@ -14,7 +15,7 @@ import { measureMeshClearance } from "./measureMeshClearance";
 export function minimizeMeshClearance(
   front: IAutoMovieMesh,
   back: IAutoMovieMesh,
-  axis: "x" | "y" | "z",
+  axis: AutoMovieMeshDepthAxis,
   clearance: number = 0,
 ): IAutoMovieMinimizeMeshClearance.IResult {
   if (clearance < 0)
@@ -117,7 +118,8 @@ export function minimizeMeshClearance(
       upper: upper.map((value: number): number => value / unit),
       constraints,
       tolerance: 1e-7,
-      maximumRounds: 40,
+      // Every round admits at least one further row, so no more can be needed.
+      maximumRounds: constraints.length + 1,
     });
   return vertices.map(
     (vertex: number, i: number): { vertex: number; distance: number } => ({

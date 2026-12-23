@@ -9,7 +9,7 @@
 export namespace IAutoMovieMinimizeMeshClearance {
   /**
    * The solved minimum joint forward travel of the front mesh's vertices along
-   * one positive axis that restores a requested clearance over a back mesh.
+   * one direction that restores a requested clearance over a back mesh.
    *
    * `measureMeshClearance` supplies every affine overlap witness, already-clear
    * ones included; each becomes the linear constraint that the barycentric
@@ -27,8 +27,7 @@ export namespace IAutoMovieMinimizeMeshClearance {
    *
    * Travel is normalized by the largest cap and masses by their mean, scalar
    * changes that keep the minimizer. The solver accepts a row residual of 1e-7
-   * in normalized travel units within 40 rounds; that is solver precision, not
-   * added clearance. A negative clearance throws, as do the measurement's
+   * in normalized travel units; that is solver precision, not added clearance. A negative clearance throws, as do the measurement's
    * refusals and an incomplete or infeasible solve, rather than returning the
    * conservative or a relaxed result. Callers must re-check after propagating
    * the travel through a shared skin and after Float32 export.

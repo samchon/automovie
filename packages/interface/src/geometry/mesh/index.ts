@@ -1,3 +1,4 @@
+export type * from "./AutoMovieMeshDepthAxis";
 export type * from "./IAutoMovieBicubicAtlasTessellation64";
 export type * from "./IAutoMovieBicubicAtlasVertex64";
 export type * from "./IAutoMovieCreateMeshDepthSampler";
