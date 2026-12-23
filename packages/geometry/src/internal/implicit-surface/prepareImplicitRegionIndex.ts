@@ -150,7 +150,7 @@ export function prepareImplicitRegionIndex(
   function seamEdgesOf(key: number): readonly (readonly [number, number])[] {
     if (seamEdges === undefined) {
       if (!scanned) scanTriangles();
-      const edges: NonNullable<typeof seamEdges> = new Map();
+      const edges: Map<number, (readonly [number, number])[]> = new Map();
       const add = (u: number, w: number): void => {
         const from: number = vertexRegions[u]!;
         const to: number = vertexRegions[w]!;
