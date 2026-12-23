@@ -67,6 +67,9 @@ export namespace AutoMovieMotionHumanVariation {
    * @param props The region's radius, the limb's scatter, the travel, the key
    *   and the manner.
    * @returns The target to strike.
+   * @todo Waits for one resolver of every declared frame, here a target with a
+   *   deviation drawn once per key. A `scattered` target is refused wherever it is
+   *   read today. The target itself then stays as it is.
    */
   export function strike(
     of: IAutoMovieMotionFrameTarget,
@@ -82,6 +85,9 @@ export namespace AutoMovieMotionHumanVariation {
    * @param of The place aimed at.
    * @param props The key, the deviation, its bound and the dimensions.
    * @returns The target to aim at.
+   * @todo Waits for one resolver of every declared frame, here a target with a
+   *   deviation drawn once per key. A `scattered` target is refused wherever it is
+   *   read today. The target itself then stays as it is.
    */
   export function offset(
     of: IAutoMovieMotionFrameTarget,

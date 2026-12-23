@@ -31,6 +31,9 @@ export namespace AutoMovieMotionHumanSlot {
    * _Fitting the Task to the Man_, ch. 5).
    *
    * @param props The entity, its site and the posture.
+   * @todo Waits for one resolver of every declared frame: the place of a body from
+   *   which a site lies within its hand's or seat's reach. A `station` is refused
+   *   wherever it is read today. A goal on the site itself then replaces it.
    */
   export function frame(
     props: IAutoMovieMotionHumanSlot.IFrame,

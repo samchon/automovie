@@ -2,12 +2,18 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Stations, actors and routes are handed over as one agenda. Queues, walks and the order of service are run by the compiler as a simulation.
+Stations, actors and routes are handed over as one agenda. Queues, walks and the order of service are run by the compiler as a simulation. The command waits as a whole: no evaluator answers it, so nothing chooses an actor's next job. The place carries the tag with the missing schedule over resources.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 No arrival time is worked out here.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The declaration is compared field by field and admitted, and its preparation has to be refused until the evaluator is bound. No crowd is therefore played with it yet.
+The declaration is compared field by field. A second case binds two actors, one counter and one box on an open floor and reads the plan: the counter must serve one after the other, the first must arrive after the straight walk, and the box must change its place once. It fails until the evaluator stands.
+
+- satisfied: true

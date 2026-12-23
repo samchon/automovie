@@ -39,6 +39,11 @@ export namespace AutoMovieMotionHumanAgenda {
    *
    * The plan is a pure function of the agenda and the routes binding, so a
    * read at any second, in any order or across a cut sees the same timetable.
+   *
+   * @todo Waits for a schedule over resources in the compiler: the choice of each
+   *   actor's next job from a declared list as the places it needs become free.
+   *   No evaluator answers the `agenda` command today, so binding it fails. The
+   *   command itself then stays as it is.
    */
   export function command(props: IProps): IAutoMovieMotionAgendaCommand {
     return {
