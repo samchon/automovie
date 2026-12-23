@@ -58,6 +58,7 @@ function beats(): readonly IMotionFeatureCase[] {
       actingRises("palmRight", "beat1", "beat2", { minimum: -SITE, maximum: SITE }),
       actingBends("head", "flexion", "beat1", 5),
       actingBends("head", "flexion", "beat2", 5),
+      ...(form === "ring" ? [actingMeets("indexTipRight", "thumbTipRight", actingAt("beat1", "beat2"))] : []),
       rests("right", "beat1"),
     ])),
   ];
@@ -95,12 +96,27 @@ function pointing(): readonly IMotionFeatureCase[] {
       actingMeets("palmLeft", "sternum", actingDuring("stroke", "strokeLeave")),
       rests("left", "stroke"),
     ]),
+    // On the heart instead of the breastbone.
+    actingCase("co-speech-deictic-self-heart", Templates.deictic({ ...TIMES, form: "self", side: "right", site: "chestLeft" }), [
+      actingMeets("palmRight", "chestLeft", actingDuring("stroke", "strokeLeave")), rests("right", "stroke"),
+    ]),
   ];
 }
 
 /** A shown size measures what the author stated. */
 function shapes(): readonly IMotionFeatureCase[] {
   return [
+    // An orange between the hands, higher up, with digits of the author's own.
+    actingCase("co-speech-iconic-small-ball", Templates.iconic({
+      ...TIMES, shape: "sphere", metres: 0.12, at: { up: 0.4 },
+      fingers: (["thumb", "index", "middle", "ring", "little"] as const).map((digit) => ({
+        type: "pose", digit, flexion: digit === "thumb" ? [20, 25, 25] : [35, 50, 30],
+      })),
+    }), [
+      actingApart("palmLeft", "palmRight", actingDuring("stroke", "strokeLeave"), { minimum: 0.12 - 2 * SITE, maximum: 0.12 + 2 * SITE }),
+      actingPast("palmLeft", "above", "sternum", actingAt("stroke"), 0.05),
+      { type: "bend", bone: "leftMiddleProximal", axis: "flexion", during: actingAt("stroke"), minimum: 30 },
+    ]),
     ...(["span", "sphere"] as const).map((shape) => actingCase(`co-speech-iconic-${shape}`, Templates.iconic({
       ...TIMES, shape, metres: 0.4,
     }), [
@@ -192,6 +208,14 @@ function thoughts(): readonly IMotionFeatureCase[] {
         actingRises("palmLeft", from, to, { minimum: -SITE, maximum: SITE }),
       ]),
       rests("left", "step3"),
+    ]),
+    // Five close steps, begun in front of the hand's own shoulder.
+    actingCase("co-speech-metaphoric-close-steps", Templates.metaphoric({
+      ...TIMES, image: "steps", side: "right", count: 5, move: 0.25, rest: 0.2, at: { out: 0.4 }, apart: 0.3,
+    }), [
+      actingOrder(...[1, 2, 3, 4, 5].flatMap((n) => [`step${n}`, `step${n}Leave`])),
+      ...[1, 2, 3, 4].map((n) => outward("palmRight", `step${n}`, `step${n + 1}`, -1, 0.03)),
+      actingPast("sternum", "left", "palmRight", actingAt("step1"), 0.03),
     ]),
     actingCase("co-speech-open-palm-appeal", Templates.openPalmAppeal({ ...Templates.OPEN_PALM_APPEAL, approach: 0.5 }), [
       actingPast("palmLeft", "above", "handBackLeft", actingDuring("stroke", "strokeLeave"), 0.01),

@@ -33,8 +33,15 @@ function signs(): readonly IMotionFeatureCase[] {
       actingPast("thumbTipLeft", "below", "indexTipLeft", STANDS, 0.04),
       folded("left", "Index"), actingShows("mouthFrownLeft", "stroke", 0.4), still("left"),
     ]),
+    // A place of the author's own: over the head, for somebody across the street.
+    actingCase("gesture-thumbs-up-overhead", Emblem.thumbsUp({
+      ...approve, approach: 0.6, sides: ["left"], at: { from: { region: "crown" }, up: 0.5, ahead: 0.2 },
+    }), [
+      actingPast("palmLeft", "above", "crown", STANDS, 0.05),
+      actingPast("thumbTipLeft", "above", "indexTipLeft", STANDS, 0.04), folded("left", "Index"), still("left"),
+    ]),
     actingCase("gesture-ok-sign", Emblem.okSign({ ...approve, approach: 0.4, sides: ["right"] }), [
-      actingApart("thumbTipRight", "indexTipRight", STANDS, { maximum: 0.03 }),
+      actingMeets("indexTipRight", "thumbTipRight", STANDS),
       actingPast("middleTipRight", "above", "wristRight", STANDS, 0.12),
       opened("right", "Little"), still("right"),
     ]),
@@ -55,8 +62,13 @@ function signs(): readonly IMotionFeatureCase[] {
 
 /** The barrel is on the target, the thumb falls, and the hand kicks up after it. */
 function shots(): readonly IMotionFeatureCase[] {
+  // So far to the left ahead that the line to it is the same from either shoulder.
+  const toward = { x: 0.6, y: 0, z: 0.8 } as const;
   const target = {
-    type: "world", transform: { position: { x: 0, y: 1.4, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    type: "world",
+    transform: {
+      position: { x: toward.x * 100, y: 1.4, z: toward.z * 100 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
   } as const;
   const { recoil, hammer, kickDegrees } = Emblem.FINGER_GUN;
   const kicked = (side: AutoMovieHumanSide, shot: number, next: string): IMotionFeaturePromise => ({
@@ -67,7 +79,7 @@ function shots(): readonly IMotionFeatureCase[] {
     minimum: -kickDegrees - ANGLE, maximum: -kickDegrees + ANGLE,
   });
   const fired = (side: AutoMovieHumanSide, shot: number): readonly IMotionFeaturePromise[] => [
-    actingPast(sided("indexTip", side), "ahead", sided("wrist", side), actingAt(`aimed${shot}`), 0.12),
+    { type: "faces", point: { type: "region", region: sided("indexTip", side) }, toward, during: actingAt(`aimed${shot}`), maximum: ATTITUDE },
     actingBends(`${side}ThumbProximal`, "flexion", `aimed${shot}Leave`, hammer[1], `aimed${shot}`),
   ];
   return [
@@ -114,6 +126,16 @@ function pulses(): readonly IMotionFeatureCase[] {
       { type: "travel", point: { type: "region", region: "thumbTipLeft" }, from: actingEvent("stroke"), to: half(hangLoose.repeat.count), minimum: 0.04 },
       still("left"),
     ]),
+    // Both ends of the pump are moved, from beside the head to straight above it.
+    actingCase("gesture-rock-horns-overhead", Emblem.rockHorns({
+      ...rock, approach: 0.6, sides: ["left"],
+      at: { from: { region: "crown" }, out: 0.4, up: 0.9, ahead: 0 },
+      to: { from: { region: "crown" }, out: 0.4, up: 0.6, ahead: 0.2 },
+    }), [
+      actingPast("palmLeft", "above", "crown", actingDuring("stroke", "strokeLeave"), 0.05),
+      { type: "travel", measure: "height", point: { type: "region", region: "palmLeft" }, from: actingEvent("stroke"), to: half(rock.repeat.count), maximum: -0.04 },
+      opened("left", "Index"), folded("left", "Middle"), still("left"),
+    ]),
     ...(["cheek", "chest"] as const).map((place) => actingCase(`gesture-claws-${place}`, Emblem.clawPose({
       ...playfulClaws, approach: 0.4, place,
     }), [
@@ -147,7 +169,7 @@ function hearts(): readonly IMotionFeatureCase[] {
       ...met, actingPast("palmLeft", "above", "crown", STANDS, 0.02), actingPast("palmRight", "above", "crown", STANDS, 0.02),
     ]),
     actingCase("gesture-heart-fingerHeart", Emblem.heartHands({ ...fingerHeart, side: "right", approach: 0.4 }), [
-      actingApart("thumbTipRight", "indexTipRight", STANDS, { maximum: 0.05 }),
+      actingMeets("thumbPadRight", "indexPadRight", STANDS),
       folded("right", "Middle"), folded("right", "Little"), still("right"),
     ]),
   ];
@@ -157,13 +179,20 @@ function crossed(): readonly IMotionFeatureCase[] {
   const { hopeful, behindBack } = Emblem.CROSS_FINGERS;
   return [
     actingCase("gesture-cross-fingers-hopeful", Emblem.crossFingers({ ...hopeful, sides: ["right"], approach: 0.4 }), [
-      actingApart("indexTipRight", "middleTipRight", STANDS, { maximum: 0.04 }),
+      actingMeets("middlePadRight", "indexPadRight", STANDS),
       folded("right", "Ring"), actingPast("middleTipRight", "above", "wristRight", STANDS, 0.1),
       actingShows("lipBiteLower", "stroke", 0.3), still("right"),
     ]),
     actingCase("gesture-cross-fingers-behindBack", Emblem.crossFingers({ ...behindBack, sides: ["left"], approach: 0.6 }), [
       actingMeets("handBackLeft", "lowerBack", STANDS),
-      actingApart("indexTipLeft", "middleTipLeft", STANDS, { maximum: 0.04 }), folded("left", "Ring"), still("left"),
+      actingMeets("middlePadLeft", "indexPadLeft", STANDS), folded("left", "Ring"), still("left"),
+    ]),
+    // Higher up and to the hand's own side.
+    actingCase("gesture-cross-fingers-kidney", Emblem.crossFingers({
+      ...behindBack, sides: ["right"], site: "kidneyRight", approach: 0.6,
+    }), [
+      actingMeets("handBackRight", "kidneyRight", STANDS),
+      actingMeets("middlePadRight", "indexPadRight", STANDS), folded("right", "Ring"), still("right"),
     ]),
   ];
 }
@@ -224,4 +253,4 @@ const STANDS: IMotionFeatureCase.Span = actingDuring("stroke", "strokeLeave");
 
 /** Seconds a clock reading may differ by. */
 const CLOCK: number = Math.sqrt(Number.EPSILON);
-const { FILM_REFINEMENT_ANGLE: ANGLE } = AutoMovieGeometryFilmToleranceOperations;
+const { FILM_REFINEMENT_ANGLE: ANGLE, FILM_SITE_ATTITUDE: ATTITUDE } = AutoMovieGeometryFilmToleranceOperations;

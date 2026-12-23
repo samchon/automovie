@@ -30,6 +30,7 @@ export function handPlace(
   const sign: number = side === "left" ? 1 : -1;
   const origin: IAutoMovieMotionFrameTarget | undefined = from === undefined ? undefined
     : "frame" in from ? from.frame
+    : "reach" in from ? reached(side, from.reach)
     : { type: "site", site: "region" in from ? from.region : sided(from.side, side) };
   function distance(
     measure: "shoulderHalfWidth" | "forearm",
@@ -63,6 +64,27 @@ export function handPlace(
     facing: surface === "fist" || surface.endsWith("Tip")
       ? { y: fingers, z: palm, exact: "y" }
       : { z: fingers, y: palm },
+  };
+}
+
+/** The end of the arm on its line out of the shoulder. */
+function reached(side: AutoMovieHumanSide, { out, up, stretch }: IHandPlace.IReach): IAutoMovieMotionFrameTarget {
+  const shoulder: IAutoMovieMotionFrameTarget = { type: "place", name: "shoulder", side };
+  return {
+    type: "extended",
+    limb: "arm",
+    side,
+    share: stretch,
+    of: {
+      type: "proportional",
+      of: { type: "link", link: "chest" },
+      axes: "heading",
+      x: { from: shoulder },
+      y: { from: shoulder },
+      z: { from: shoulder },
+      yaw: side === "left" ? out : -out,
+      pitch: -up,
+    },
   };
 }
 

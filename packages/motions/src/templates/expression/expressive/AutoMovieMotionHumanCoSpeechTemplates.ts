@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
   IAutoMovieExpressionRecipe,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanPlay,
@@ -35,9 +36,10 @@ const BOTH: readonly AutoMovieHumanSide[] = ["left", "right"];
  * Each plays over whatever stand, walk or seat the performer entered on, with
  * free hands. The instants of a gesture carry the stresses: pin `stroke`, or a
  * beat such as `item2`, to a syllable with `AutoMovieMotionHumanChain.sync`.
- * Every number is a parameter, and a named style is an exported value spread
- * into the parameters. `body` states what the head, the trunk, the face and the
- * eyes do besides.
+ * Times, counts and degrees are parameters. A hand has a place of its own, which
+ * the author changes in part or as a whole, and a named style is an exported value
+ * spread into the parameters. `body` states what the head, the trunk, the face and
+ * the eyes do besides.
  *
  * @example
  *   ```ts
@@ -111,9 +113,9 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
       case "openPalm":
         return { side, fingers: "count5", at: pointedPlace(side, props.target, props.stretch).palm };
       case "thumbBack":
-        return { side, fingers: "thumbUp", at: THUMB_BACK };
+        return { side, fingers: "thumbUp", at: { ...THUMB_BACK, ...props.at } };
       case "self":
-        return { side, fingers: "eased", touch: true, at: { type: "site", site: "sternum" } };
+        return { side, fingers: "eased", touch: true, at: { type: "site", site: props.site ?? "sternum" } };
     }
   }
 
@@ -138,8 +140,18 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
         readonly stretch: number;
       }
     | {
-        /** `thumbBack` points over the shoulder, `self` lays the palm on the breastbone. */
-        readonly form: "thumbBack" | "self";
+        /** The thumb points over the shoulder. */
+        readonly form: "thumbBack";
+
+        /** What differs from the fist's own place; nothing when absent. */
+        readonly at?: Partial<IPlace>;
+      }
+    | {
+        /** The palm lies on the own body: me. */
+        readonly form: "self";
+
+        /** The skin it lies on; `sternum` when absent. */
+        readonly site?: AutoMovieHumanoidRegion;
       }
   );
 
@@ -160,26 +172,28 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
       case "span":
         return handGesture("iconic", props, BOTH.map((side): Hand => ({
           side, fingers: "saluteFlat",
-          at: { ...SHOWN, outMetres: props.metres / 2, ...FACING_IN },
+          at: { ...SHOWN, ...FACING_IN, ...props.at, outMetres: props.metres / 2 },
         })));
       case "sphere":
         return handGesture("iconic", props, BOTH.map((side): Hand => ({
-          side, fingers: CUPPED,
-          at: { ...SHOWN, outMetres: props.metres / 2, ...FACING_IN },
+          side, fingers: props.fingers ?? CUPPED,
+          at: { ...SHOWN, ...FACING_IN, ...props.at, outMetres: props.metres / 2 },
         })));
       case "height":
         return handGesture("iconic", props, [{
           side: props.side, fingers: "saluteFlat",
           at: {
             type: "proportional", of: { type: "root" }, axes: "heading",
-            x: { shares: { shoulderHalfWidth: props.side === "left" ? 1.3 : -1.3 } },
+            x: { shares: { shoulderHalfWidth: (props.side === "left" ? 1 : -1) * (props.beside?.out ?? 1.3) } },
             y: { metres: props.metres },
-            z: { shares: { forearm: 1 } },
+            z: { shares: { forearm: props.beside?.ahead ?? 1 } },
             facing: { z: { x: 0, y: 0, z: 1 }, y: { x: 0, y: -1, z: 0 } },
           },
         }]);
       case "tiny":
-        return handGesture("iconic", props, [{ side: props.side, fingers: PINCHED, at: TINY }]);
+        return handGesture("iconic", props, [{
+          side: props.side, fingers: PINCHED, at: { ...TINY, ...props.at },
+        }]);
       case "path":
         return handGesture("iconic", props, [{
           side: props.side, surface: "indexTip", fingers: "count1", at: props.frame,
@@ -191,8 +205,8 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
   /** The parameters of {@link iconic}. */
   export type IIconic = Gesture & (
     | {
-        /** `span` holds two flat palms apart, `sphere` two cupped hands around a ball. */
-        readonly shape: "span" | "sphere";
+        /** Two flat palms held apart. */
+        readonly shape: "span";
 
         /**
          * Metres between the palms.
@@ -200,6 +214,29 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
          * @exclusiveMinimum 0
          */
         readonly metres: number;
+
+        /** What differs from the height, the distance and the turn of both hands; nothing when absent. */
+        readonly at?: Partial<Omit<IPlace, "outMetres">>;
+      }
+    | {
+        /** Two cupped hands around a ball. */
+        readonly shape: "sphere";
+
+        /**
+         * Metres between the palms: the ball's diameter.
+         *
+         * @exclusiveMinimum 0
+         */
+        readonly metres: number;
+
+        /**
+         * The digits round the ball. State them for a ball much smaller or larger than
+         * 0.2 m, for which the hand's own are bent; those when absent.
+         */
+        readonly fingers?: handDigits.Fingers;
+
+        /** What differs from the height, the distance and the turn of both hands; nothing when absent. */
+        readonly at?: Partial<Omit<IPlace, "outMetres">>;
       }
     | {
         /** The flat hand, palm down, at a height above the floor. */
@@ -212,11 +249,17 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
          * @exclusiveMinimum 0
          */
         readonly metres: number;
+
+        /** Shoulder half-widths out to the hand's side and forearm lengths ahead; 1.3 and 1 when absent. */
+        readonly beside?: Pick<IPlace, "out" | "ahead">;
       }
     | {
         /** The thumb and the index almost closed: this small. */
         readonly shape: "tiny";
         readonly side: AutoMovieHumanSide;
+
+        /** What differs from the hand's own place; nothing when absent. */
+        readonly at?: Partial<IPlace>;
       }
     | {
         /** The fingertip draws a path. */
@@ -247,7 +290,13 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
     out: 0.6, up: 0.35, ahead: 1.1, fingers: { x: -0.3, y: 1, z: 0.4 }, palm: { x: -1, y: 0, z: 0.4 },
   };
 
-  /** A hand round a ball. */
+  /**
+   * A hand round a ball of about 0.2 m.
+   *
+   * @todo Waits for a digit of `Hand.sequence` that keeps to a round surface wherever it
+   *   reaches it: a contact with the freedom `sphere` and its `round`, which the hand
+   *   refuses. Then each fingertip meets the shown ball and these angles go.
+   */
   const CUPPED: handDigits.Fingers = [
     { type: "pose", digit: "thumb", flexion: [10, 15, 15] },
     { type: "pose", digit: "index", flexion: [20, 30, 20], spread: 8 },
@@ -278,24 +327,28 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
     switch (props.image) {
       case "present":
         return handGesture("metaphoric", props, props.sides.map((side): Hand => ({
-          side, fingers: "count5", at: OFFERED,
+          side, fingers: "count5", at: { ...OFFERED, ...props.at },
         })));
-      case "weigh":
+      case "weigh": {
+        const up: IPlace = { ...SCALE_UP, ...props.up };
+        const down: IPlace = { ...SCALE_DOWN, ...props.down };
         return handGesture("metaphoric", props, [
-          { side: "left", fingers: "count5", at: SCALE_UP, to: SCALE_DOWN },
-          { side: "right", fingers: "count5", at: SCALE_DOWN, to: SCALE_UP },
+          { side: "left", fingers: "count5", at: up, to: down },
+          { side: "right", fingers: "count5", at: down, to: up },
         ], props.repeat, [AutoMovieMotionHumanPose.add<string>({
           angles: { head: [0, props.rollDegrees, 0] },
           start: "stroke", end: "strokeEnd",
           repeat: { count: props.repeat.count, opposite: true },
         })]);
+      }
       case "sweep":
-        return twoStepGesture("metaphoric", props, [{ side: props.side, fingers: "saluteFlat", at: SWEPT_FROM }],
-          [{ side: props.side, at: SWEPT_TO }]);
+        return twoStepGesture("metaphoric", props,
+          [{ side: props.side, fingers: "saluteFlat", at: { ...SWEPT_FROM, ...props.from } }],
+          [{ side: props.side, at: { ...SWEPT_TO, ...props.to } }]);
       case "gather":
         return twoStepGesture("metaphoric", props,
-          BOTH.map((side): Hand => ({ side, fingers: "count5", at: GATHERED_FROM })),
-          BOTH.map((side): Hand => ({ side, fingers: CUPPED, at: GATHERED_TO })));
+          BOTH.map((side): Hand => ({ side, fingers: "count5", at: { ...GATHERED_FROM, ...props.from } })),
+          BOTH.map((side): Hand => ({ side, fingers: CUPPED, at: { ...GATHERED_TO, ...props.to } })));
       case "steps":
         return stepping(props);
     }
@@ -314,6 +367,9 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
          * @maxItems 2
          */
         readonly sides: readonly AutoMovieHumanSide[];
+
+        /** What differs from the palm's own place; nothing when absent. */
+        readonly at?: Partial<IPlace>;
       })
     | (Gesture & {
         /** The two palms turned up rise and sink against each other. */
@@ -324,13 +380,19 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
 
         /** Degrees the head rolls with them, to either side. */
         readonly rollDegrees: number;
+
+        /** What differs from the place of the risen palm; nothing when absent. */
+        readonly up?: Partial<IPlace>;
+
+        /** What differs from the place of the sunken palm; nothing when absent. */
+        readonly down?: Partial<IPlace>;
       })
-    | (ITwoStep & {
+    | (ITwoStep & IWay & {
         /** The flat hand sweeps the thought out of the way. */
         readonly image: "sweep";
         readonly side: AutoMovieHumanSide;
       })
-    | (ITwoStep & {
+    | (ITwoStep & IWay & {
         /** The hands come together around the parts. */
         readonly image: "gather";
       })
@@ -342,6 +404,15 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
   /** The times of a gesture with a place to come from. */
   export type ITwoStep = twoStepGesture.ITwoStep;
 
+  /** What differs from the two places of a way; nothing when absent. */
+  export interface IWay {
+    /** At the place the hands come from. */
+    readonly from?: Partial<IPlace>;
+
+    /** At the place they go to. */
+    readonly to?: Partial<IPlace>;
+  }
+
   /** The steps of a thought. */
   export interface ISteps extends Gesture {
     readonly side: AutoMovieHumanSide;
@@ -350,10 +421,18 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
      * The number of steps.
      *
      * @minimum 2
-     * @maximum 4
      * @multipleOf 1
      */
     readonly count: number;
+
+    /** What differs from the place of the first step; nothing when absent. */
+    readonly at?: Partial<IPlace>;
+
+    /**
+     * Shoulder half-widths from one step out to the next; 0.65 when absent, at which the
+     * arm reaches four steps.
+     */
+    readonly apart?: number;
 
     /** Seconds or steady pace from one step to the next. */
     readonly move: IAutoMovieMotionHumanReachTiming;
@@ -367,10 +446,12 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
   }
 
   function stepping(props: ISteps): IAutoMovieMotionHumanPlay {
-    const { side, count, move, rest, body } = props;
+    const { side, count, move, rest, apart = 0.65, body } = props;
+    const first: IPlace = { ...FIRST_STEP, ...props.at };
     return gesturePlay("metaphoric", CoSpeech.phrase({
-      beats: STEP_PLACES.slice(0, count).map((at, i): IHandPhrase.IBeat => {
+      beats: Array.from({ length: count }, (_, i): IHandPhrase.IBeat => {
         const approach = i === 0 ? props.approach : move;
+        const at: IPlace = { ...first, out: (first.out ?? 0) + i * apart };
         return {
           name: `step${i + 1}`, hold: i + 1 === count && props.hold !== undefined ? props.hold : rest,
           hands: [{ side, at, ...(i === 0 ? { fingers: "saluteFlat" as const } : {}) }],
@@ -409,10 +490,10 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
   const GATHERED_TO: IHandPlace = {
     out: 0.4, up: -0.2, ahead: 1.05, fingers: { x: 0, y: 0.2, z: 1 }, palm: { x: -1, y: 0.2, z: 0 },
   };
-  /** The hand's edge set down from across the body outward. */
-  const STEP_PLACES: readonly IHandPlace[] = [-0.2, 0.45, 1.1, 1.75].map((out) => ({
-    out, up: -0.35, ahead: 1.05, fingers: { x: 0, y: 0.15, z: 1 }, palm: { x: -1, y: 0, z: 0 },
-  }));
+  /** The hand's edge set down across the body; the next ones go outward. */
+  const FIRST_STEP: IHandPlace = {
+    out: -0.2, up: -0.35, ahead: 1.05, fingers: { x: 0, y: 0.15, z: 1 }, palm: { x: -1, y: 0, z: 0 },
+  };
 
   /**
    * Count points off on the fingers, one instant each: `item1`, `item2` and so on.
@@ -431,9 +512,9 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
         hold: i + 1 === count && props.hold !== undefined ? props.hold : rest,
         ...(approach === undefined ? {} : { approach }),
         hands: form === "extend"
-          ? [{ side, at: COUNTING, fingers }]
+          ? [{ side, at: { ...COUNTING, ...props.at }, fingers }]
           : [
-              ...(i === 0 ? [{ side, at: COUNTED, fingers: "count5" as const }] : []),
+              ...(i === 0 ? [{ side, at: { ...COUNTED, ...props.at }, fingers: "count5" as const }] : []),
               {
                 side: free, surface: "indexTip", touch: true, fingers: "count1",
                 at: { type: "site", site: side === "left" ? `${digit}TipLeft` : `${digit}TipRight` },
@@ -455,6 +536,9 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
 
     /** The first finger counted. */
     readonly order: keyof typeof COUNTS;
+
+    /** What differs from the place of the counted hand; nothing when absent. */
+    readonly at?: Partial<IPlace>;
 
     /**
      * The number of points.
@@ -529,7 +613,7 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
   export function airQuotes(props: IAirQuotes): IAutoMovieMotionHumanPlay {
     const { repeat, bend } = props;
     return handGesture("airQuotes", props, BOTH.map((side): Hand => ({
-      side, fingers: "count2", at: QUOTED,
+      side, fingers: "count2", at: { ...QUOTED, ...props.at },
     })), repeat, [AutoMovieMotionHumanPose.add<string>({
       angles: digitBend(BOTH, ["Index", "Middle"], bend),
       start: "stroke", end: "strokeEnd", repeat: { count: repeat.count },
@@ -543,6 +627,9 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
 
     /** Degrees the two fingers bend, from the knuckle to the tip. */
     readonly bend: readonly [number, number, number];
+
+    /** What differs from the place beside the head; nothing when absent. */
+    readonly at?: Partial<IPlace>;
   }
 
   /** Two quick bends. An authored choice. */
@@ -563,7 +650,7 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
   export function dismissiveWave(props: IDismissiveWave): IAutoMovieMotionHumanPlay {
     const { side, repeat, turnDegrees, hold } = props;
     return handGesture("dismissiveWave", props,
-      [{ side, fingers: "eased", at: FLICK_FROM, to: FLICK_TO }], repeat,
+      [{ side, fingers: "eased", at: { ...FLICK_FROM, ...props.from }, to: { ...FLICK_TO, ...props.to } }], repeat,
       besides({
         // The head turns off to the side away from the hand; a positive twist is left.
         angles: { head: [0, 0, side === "right" ? turnDegrees : -turnDegrees] },
@@ -572,7 +659,7 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
   }
 
   /** The parameters of {@link dismissiveWave}. */
-  export interface IDismissiveWave extends Gesture {
+  export interface IDismissiveWave extends Gesture, IWay {
     /** The hand. */
     readonly side: AutoMovieHumanSide;
 
@@ -608,7 +695,7 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
   export function openPalmAppeal(props: IOpenPalmAppeal): IAutoMovieMotionHumanPlay {
     const { leanDegrees, body } = props;
     return handGesture("openPalmAppeal", { ...props, body: { ...body, lean: leanDegrees } },
-      BOTH.map((side): Hand => ({ side, fingers: "count5", at: APPEALING })));
+      BOTH.map((side): Hand => ({ side, fingers: "count5", at: { ...APPEALING, ...props.at } })));
   }
 
   /** The parameters of {@link openPalmAppeal}. */
@@ -622,6 +709,9 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
      * @minimum 0
      */
     readonly leanDegrees: number;
+
+    /** What differs from the place of both palms; nothing when absent. */
+    readonly at?: Partial<IPlace>;
   }
 
   /** The inner brows raised in appeal. The weight is an authored choice. */
@@ -645,10 +735,17 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
    * @returns The play. The chops stop at `beat1`, `beat2` and so on.
    */
   export function emphasizingChop(props: IEmphasizingChop): IAutoMovieMotionHumanPlay {
-    const { side, form, nodDegrees, body, ...run } = props;
+    const { side, form, nodDegrees, raised, struck, body, ...run } = props;
     const last: string = `beat${props.count}`;
+    const chop = CHOPS[form];
     const play = beatTime({
-      ...run, sides: [side], style: CHOPS[form], ...(body === undefined ? {} : { body }),
+      ...run,
+      sides: [side],
+      style: {
+        raised: { ...chop.raised, at: { ...chop.raised.at, ...raised } },
+        struck: { ...chop.struck, at: { ...chop.struck.at, ...struck } },
+      },
+      ...(body === undefined ? {} : { body }),
     });
     return {
       ...play,
@@ -680,6 +777,12 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
      * @minimum 0
      */
     readonly nodDegrees: number;
+
+    /** What differs from the place of the raised hand; nothing when absent. */
+    readonly raised?: Partial<IPlace>;
+
+    /** What differs from the place at which the chop stops; nothing when absent. */
+    readonly struck?: Partial<IPlace>;
   }
 
   /** The two ends of each chop. */
@@ -713,22 +816,27 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
    */
   export function framing(props: IFraming): IAutoMovieMotionHumanPlay {
     const pair = (metres: number): Hand[] => BOTH.map((side): Hand => ({
-      side, fingers: "saluteFlat", at: { ...SHOWN, outMetres: metres / 2, ...FACING_IN },
+      side, fingers: "saluteFlat", at: { ...SHOWN, ...FACING_IN, ...props.at, outMetres: metres / 2 },
     }));
     switch (props.form) {
       case "bracket":
         return handGesture("framing", props, pair(props.metres));
       case "resize":
         return twoStepGesture("framing", props, pair(props.from), pair(props.to));
-      case "partition":
+      case "partition": {
+        const at: IPlace = { ...PARTED, ...props.at };
         return twoStepGesture("framing", props,
-          [{ side: props.first, fingers: "saluteFlat", at: PARTED }],
-          [{ side: other(props.first), fingers: "saluteFlat", at: PARTED }]);
+          [{ side: props.first, fingers: "saluteFlat", at }],
+          [{ side: other(props.first), fingers: "saluteFlat", at }]);
+      }
     }
   }
 
   /** The parameters of {@link framing}. */
-  export type IFraming =
+  export type IFraming = {
+    /** What differs from the place of both hands beside the stated width; nothing when absent. */
+    readonly at?: Partial<Omit<IPlace, "outMetres">>;
+  } & (
     | (Gesture & {
         /** Hold the two sides of the frame. */
         readonly form: "bracket";
@@ -764,7 +872,8 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
 
         /** The hand that sets the first side. */
         readonly first: AutoMovieHumanSide;
-      });
+      })
+  );
 
   const PARTED: IHandPlace = {
     out: 1.2, up: -0.35, ahead: 1.1, fingers: { x: 0, y: 0.1, z: 1 }, palm: { x: -1, y: 0, z: 0 },
@@ -785,7 +894,8 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
    */
   export function pausingHand(props: IPausingHand): IAutoMovieMotionHumanPlay {
     const { side, form } = props;
-    return handGesture("pausingHand", props, [{ side, ...PAUSES[form] }]);
+    const { fingers, at } = PAUSES[form];
+    return handGesture("pausingHand", props, [{ side, fingers, at: { ...at, ...props.at } }]);
   }
 
   /** The parameters of {@link pausingHand}. */
@@ -795,6 +905,9 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
 
     /** `palm` shows the open hand, `finger` the raised index. */
     readonly form: keyof typeof PAUSES;
+
+    /** What differs from the form's own place; nothing when absent. */
+    readonly at?: Partial<IPlace>;
   }
 
   const PAUSES = {
@@ -806,5 +919,5 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
       fingers: "count1",
       at: { out: 0.9, up: 0.5, ahead: 0.9, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.4, y: 0, z: 1 } },
     },
-  } as const satisfies Record<string, Pick<Hand, "at" | "fingers">>;
+  } as const satisfies Record<string, Pick<Hand, "fingers"> & { readonly at: IPlace }>;
 }

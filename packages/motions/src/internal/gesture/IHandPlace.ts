@@ -14,9 +14,11 @@ export interface IHandPlace {
   /**
    * What the distances are measured from: a body region or the origin of a frame,
    * such as a hat's brim; the chest when absent. A `side` region is the acting
-   * hand's own, such as `cheek` for `cheekLeft`.
+   * hand's own, such as `cheek` for `cheekLeft`. `reach` is the end of the arm
+   * stretched out of its shoulder.
    */
   readonly from?:
+    | { readonly reach: IHandPlace.IReach }
     | { readonly frame: IAutoMovieMotionFrameTarget }
     | { readonly region: AutoMovieHumanoidRegion }
     | { readonly side: "cheek" | "temple" | "ear" | "shoulder" | "chest" | "hip" | "pocketFront" };
@@ -41,4 +43,24 @@ export interface IHandPlace {
 
   /** The direction the palm faces, as near as the fingers allow. */
   readonly palm: IAutoMovieVector3;
+}
+
+/** The parts of an {@link IHandPlace}. */
+export namespace IHandPlace {
+  /** A line out of the acting shoulder and how far the arm goes along it. */
+  export interface IReach {
+    /** Degrees from straight ahead out to the acting hand's side; negative across the body. */
+    readonly out: number;
+
+    /** Degrees above level; negative below. */
+    readonly up: number;
+
+    /**
+     * The distance from the shoulder, a share of the arm's length.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
+    readonly stretch: number;
+  }
 }

@@ -29,6 +29,22 @@ test("a fingertip and a fist point along the fingers, a palm and a pad face the 
     assert.deepEqual(handPlace("left", PLACE, surface).facing, { z: fingers, y: palm });
 });
 
+test("a stretched arm goes out of its own shoulder, mirrored, and its hand keeps the stated attitude", () => {
+  const { fingers, palm } = PLACE;
+  const reach = { out: 20, up: 60, stretch: 0.9 };
+  for (const [side, yaw] of [["left", 20], ["right", -20]] as const) {
+    const place = handPlace(side, { from: { reach }, fingers, palm });
+    const end = place.x?.from;
+    assert.ok(end !== undefined && end.type === "extended" && end.of.type === "proportional");
+    assert.deepEqual([place.y, place.z], [{ from: end }, { from: end }]);
+    assert.deepEqual([end.limb, end.side, end.share], ["arm", side, 0.9]);
+    assert.deepEqual([end.of.x, end.of.yaw, end.of.pitch], [
+      { from: { type: "place", name: "shoulder", side } }, yaw, -60,
+    ]);
+    assert.deepEqual(place.facing, handPlace(side, PLACE).facing);
+  }
+});
+
 test("a place from the acting side's own landmark is measured from it on every axis", () => {
   const { fingers, palm } = PLACE;
   const place = handPlace("right", { from: { side: "ear" }, out: 1, fingers, palm });

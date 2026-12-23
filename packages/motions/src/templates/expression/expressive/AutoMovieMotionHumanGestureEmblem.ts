@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPlay,
@@ -25,7 +26,8 @@ const { other } = AutoMovieMotionHumanSide;
 
 type Hand = IHandPhrase.IHand;
 type Gesture = handGesture.IGesture;
-type Shown = Pick<Hand, "at" | "to" | "fingers" | "surface">;
+type Shown = Pick<Hand, "fingers"> & { readonly at: IHandPlace };
+type Pulsed = Shown & { readonly to: IHandPlace };
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
@@ -33,7 +35,8 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  * Signs of the hand that stand for a word.
  *
  * Each plays over whatever stand, walk or seat the performer entered on, with
- * free hands. The sign stands at `stroke`. Named manners are exported values
+ * free hands. The sign stands at `stroke`. Each has a place of its own, which
+ * the author changes in part or as a whole. Named manners are exported values
  * spread into the parameters.
  *
  * @example
@@ -53,6 +56,9 @@ export namespace AutoMovieMotionHumanGestureEmblem {
      * @maxItems 2
      */
     readonly sides: readonly AutoMovieHumanSide[];
+
+    /** What differs from the sign's own place and turn of the hand; nothing when absent. */
+    readonly at?: Partial<IHandPlace>;
   }
 
   /**
@@ -115,6 +121,9 @@ export namespace AutoMovieMotionHumanGestureEmblem {
 
     /** `out` toward the viewer; `in` toward the performer, an insult in some countries. */
     readonly palmFacing: keyof typeof PALMS;
+
+    /** What differs from the place named by `place`; nothing when absent. */
+    readonly at?: Partial<Omit<IHandPlace, "palm">>;
   }
 
   const VICTORY_PLACES = {
@@ -136,7 +145,9 @@ export namespace AutoMovieMotionHumanGestureEmblem {
   } as const satisfies Record<string, Omit<ISign, "sides">>;
 
   function shown(name: string, props: ISign, hand: Shown): IAutoMovieMotionHumanPlay {
-    return handGesture(name, props, props.sides.map((side): Hand => ({ side, ...hand })));
+    return handGesture(name, props, props.sides.map((side): Hand => ({
+      side, ...hand, at: { ...hand.at, ...props.at },
+    })));
   }
 
   /**
@@ -192,7 +203,7 @@ export namespace AutoMovieMotionHumanGestureEmblem {
   }
 
   /** The parameters of {@link fingerGun}. */
-  export interface IFingerGun extends ISign {
+  export interface IFingerGun extends Omit<ISign, "at"> {
     /** What is shot at. */
     readonly target: IAutoMovieMotionFrameTarget;
 
@@ -322,16 +333,24 @@ export namespace AutoMovieMotionHumanGestureEmblem {
       at: { out: 0.95, up: 0.3, ahead: 0.85, fingers: { x: 0, y: 1, z: 0.3 }, palm: { x: -0.1, y: 0, z: 1 } },
       to: { out: 0.95, up: 0.12, ahead: 1.05, fingers: { x: 0, y: 1, z: 0.8 }, palm: { x: -0.1, y: -0.6, z: 1 } },
     },
-  } as const satisfies Record<string, Shown>;
+  } as const satisfies Record<string, Pulsed>;
 
   /** A sign that moves while it stands. */
   export interface IPulsed extends ISign {
     /** The number and the seconds of its movements, there and back. */
     readonly repeat: IHandPhrase.IRepeat;
+
+    /**
+     * What differs from the far end of each movement, as `at` does for the near one.
+     * Nothing when absent; state both to move the whole sign.
+     */
+    readonly to?: Partial<IHandPlace>;
   }
 
-  function pulsed(name: string, props: IPulsed, hand: Shown): IAutoMovieMotionHumanPlay {
-    return handGesture(name, props, props.sides.map((side): Hand => ({ side, ...hand })), props.repeat);
+  function pulsed(name: string, props: IPulsed, hand: Pulsed): IAutoMovieMotionHumanPlay {
+    return handGesture(name, props, props.sides.map((side): Hand => ({
+      side, ...hand, at: { ...hand.at, ...props.at }, to: { ...hand.to, ...props.to },
+    })), props.repeat);
   }
 
   /** The playful signs that move. The numbers are authored choices. */
@@ -362,12 +381,12 @@ export namespace AutoMovieMotionHumanGestureEmblem {
       },
     });
     return handGesture("heartHands", props, SIDES.map((side): Hand => ({
-      side, at: HEARTS[props.form], fingers: heartDigits(side),
+      side, at: { ...HEARTS[props.form], ...props.at }, fingers: heartDigits(side),
     })));
   }
 
   /** The parameters of {@link heartHands}. */
-  export type IHeart = Gesture & (
+  export type IHeart = Gesture & Pick<ISign, "at"> & (
     | {
         /** `twoHandHeart` ahead of the chest, `overheadHeart` with the arms as its sides. */
         readonly form: keyof typeof HEARTS;
@@ -423,29 +442,38 @@ export namespace AutoMovieMotionHumanGestureEmblem {
    * @returns The play. The fingers stay crossed from `stroke` to `strokeLeave`.
    */
   export function crossFingers(props: ICrossFingers): IAutoMovieMotionHumanPlay {
-    return handGesture("crossFingers", props, props.sides.map((side): Hand => ({
-      side, fingers: "crossed", ...CROSSED[props.staging],
-    })));
+    return props.staging === "hopeful"
+      ? shown("crossFingers", props, { fingers: "crossed", at: HOPED })
+      : handGesture("crossFingers", props, props.sides.map((side): Hand => ({
+          side, fingers: "crossed", surface: "handBack", touch: true,
+          at: { type: "site", site: props.site ?? "lowerBack" },
+        })));
   }
 
   /** The parameters of {@link crossFingers}. */
-  export interface ICrossFingers extends ISign {
-    /** `hopeful` beside the shoulder, `behindBack` on the lower back. */
-    readonly staging: keyof typeof CROSSED;
-  }
+  export type ICrossFingers = Omit<ISign, "at"> & (
+    | (Pick<ISign, "at"> & {
+        /** Shown beside the shoulder. */
+        readonly staging: "hopeful";
+      })
+    | {
+        /** Hidden, the back of the hand against the body. */
+        readonly staging: "behindBack";
 
-  const CROSSED = {
-    hopeful: {
-      at: { out: 1, up: 0.5, ahead: 0.85, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.2, y: 0, z: 1 } },
-    },
-    behindBack: { surface: "handBack", touch: true, at: { type: "site", site: "lowerBack" } },
-  } as const satisfies Record<string, Omit<Hand, "side">>;
+        /** The skin the hand lies on; `lowerBack` when absent. */
+        readonly site?: AutoMovieHumanoidRegion;
+      }
+  );
+
+  const HOPED: IHandPlace = {
+    out: 1, up: 0.5, ahead: 0.85, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.2, y: 0, z: 1 },
+  };
 
   /** Crossed fingers by their meaning. The numbers are authored choices. */
   export const CROSS_FINGERS = {
     hopeful: { staging: "hopeful", hold: 1.5, body: { face: GESTURE_FACES.hopeful } },
     behindBack: { staging: "behindBack", hold: 1.5, body: { face: GESTURE_FACES.smile } },
-  } as const satisfies Record<string, Omit<ICrossFingers, "sides">>;
+  } as const satisfies Record<string, DistributedOmit<ICrossFingers, "sides">>;
 
   /**
    * Draw the hand across in front of the throat: cut.
@@ -455,17 +483,17 @@ export namespace AutoMovieMotionHumanGestureEmblem {
    *   `cut2` and so on.
    */
   export function cutThroat(props: ICutThroat): IAutoMovieMotionHumanPlay {
-    const { side, form, count, slash, back, approach, hold, retract, manner, body } = props;
+    const { side, form, count, slash, back, from, to, approach, hold, retract, manner, body } = props;
     const { surface, fingers } = BLADES[form];
     const beats = Array.from({ length: count }, (_, i): readonly IHandPhrase.IBeat[] => {
       const way = i === 0 ? approach : back;
       return [
         {
-          name: `drawn${i + 1}`, hands: [{ side, surface, fingers, at: CUT_FROM }],
+          name: `drawn${i + 1}`, hands: [{ side, surface, fingers, at: { ...CUT_FROM, ...from } }],
           ...(way === undefined ? {} : { approach: way }),
         },
         {
-          name: `cut${i + 1}`, hands: [{ side, surface, at: CUT_TO }], approach: slash,
+          name: `cut${i + 1}`, hands: [{ side, surface, at: { ...CUT_TO, ...to } }], approach: slash,
           ...(i + 1 === count && hold !== undefined ? { hold } : {}),
         },
       ];
@@ -507,6 +535,12 @@ export namespace AutoMovieMotionHumanGestureEmblem {
      * @exclusiveMinimum 0
      */
     readonly back: number;
+
+    /** What differs from the place the tip is drawn from; nothing when absent. */
+    readonly from?: Partial<IHandPlace>;
+
+    /** What differs from the place the tip cuts to; nothing when absent. */
+    readonly to?: Partial<IHandPlace>;
   }
 
   /** Cuts by their meaning. The numbers are authored choices. */
@@ -542,7 +576,10 @@ export namespace AutoMovieMotionHumanGestureEmblem {
     return handGesture("timeOut", props, [
       {
         side: topHand, fingers: "saluteFlat",
-        at: { out: 0.05, up: 0.35, ahead: 1, fingers: { x: -1, y: 0, z: 0.2 }, palm: { x: 0, y: -1, z: 0 } },
+        at: {
+          out: 0.05, up: 0.35, ahead: 1, fingers: { x: -1, y: 0, z: 0.2 }, palm: { x: 0, y: -1, z: 0 },
+          ...props.at,
+        },
       },
       {
         side: other(topHand), surface: "middleTip", fingers: "saluteFlat", touch: true,
@@ -555,6 +592,9 @@ export namespace AutoMovieMotionHumanGestureEmblem {
   export interface ITimeOut extends Gesture {
     /** The hand that lies level on top. */
     readonly topHand: AutoMovieHumanSide;
+
+    /** What differs from the top hand's own place; nothing when absent. The other hand follows its palm. */
+    readonly at?: Partial<IHandPlace>;
   }
 
   /**
@@ -565,14 +605,17 @@ export namespace AutoMovieMotionHumanGestureEmblem {
    *   at `rub2`, and so on.
    */
   export function moneyRub(props: IMoneyRub): IAutoMovieMotionHumanPlay {
-    const { side, passes, pass, approach, hold, retract, manner, body } = props;
+    const { side, passes, pass, at, approach, hold, retract, manner, body } = props;
     const last: string = `rub${passes}`;
     return gesturePlay("moneyRub", handPhrase({
       beats: Array.from({ length: passes }, (_, i): IHandPhrase.IBeat => {
         const way = i === 0 ? approach : pass;
         return {
           name: `rub${i + 1}`,
-          hands: [{ side, at: OFFERED_PINCH, fingers: rubbed(side, i % 2 === 0 ? "indexPad" : "middlePad") }],
+          hands: [{
+            side, at: { ...OFFERED_PINCH, ...at },
+            fingers: rubbed(side, i % 2 === 0 ? "indexPad" : "middlePad"),
+          }],
           ...(way === undefined ? {} : { approach: way }),
           ...(i + 1 === passes && hold !== undefined ? { hold } : {}),
         };
@@ -601,6 +644,9 @@ export namespace AutoMovieMotionHumanGestureEmblem {
      * @exclusiveMinimum 0
      */
     readonly pass: number;
+
+    /** What differs from the hand's own place; nothing when absent. */
+    readonly at?: Partial<IHandPlace>;
   }
 
   /** Four quick rubs. The numbers are authored choices. */
