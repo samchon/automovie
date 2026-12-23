@@ -4,13 +4,19 @@
 
 One `Hand.sequence` of thumb contacts for each typing hand. A held screen adds a wrist that follows it and an optional move of the screen.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 Each tap states its key, its lifted place and its seconds. With a held screen the side of the first tap types, which the template states.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. The test beside the file asks for a refusal of a screen that is not staged. A case has to ask for each thumb on its key at its instant.
+The case `finger-text-reply` checks the thumb's pad on each of three keys through its tap, off the glass by the asked height after it, and a phone that stays in the other hand. The test beside the file checks the refusal of a screen that is not staged. Two typing thumbs and a screen that moves are played by no case. Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/handling/AutoMovieMotionHumanFingerActs.ts#AutoMovieMotionHumanFingerActs.turnPage
 
@@ -18,13 +24,19 @@ No feature case plays it. The test beside the file asks for a refusal of a scree
 
 One `gripDrive` at the edge of the page that swings it about the book's hinge.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The book, the side, the angle and the three lengths are parameters. The site `page-edge` is the one the description names.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `finger-turn-page-right` and `-left` ask for the pinch at the edge at `pageHeld`, for a grip until `pageTurned` and for an empty hand at the end. The angle of the leaf is not asked in them.
+The cases `finger-turn-page-right` and `-left` check the pinch at the edge at `pageHeld`, a grip until `pageTurned`, an edge that has gone the chord of the asked angle, a leaf that stays where it was let go and an empty hand at the end. Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/handling/AutoMovieMotionHumanFingerActs.ts#AutoMovieMotionHumanFingerActs.dealCard
 
@@ -32,13 +44,19 @@ The cases `finger-turn-page-right` and `-left` ask for the pinch at the edge at 
 
 One `Custody.place` of the pinched card on its mark.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The card, the side, the mark, both straight distances and the three lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `finger-deal-card` asks for a card within 1 centimetre of its mark at `cardLanded` and at the end, for a grip at the landing and for an empty hand at the end.
+The case `finger-deal-card` asks for a card within 1 centimetre of its mark at `cardLanded` and at the end, for a grip at the landing and for an empty hand at the end. Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/handling/AutoMovieMotionHumanFingerActs.ts#AutoMovieMotionHumanFingerActs.countMoney
 
@@ -46,13 +64,19 @@ The case `finger-deal-card` asks for a card within 1 centimetre of its mark at `
 
 The composition of `dealCard` for one note or coin, with its own names for the instants.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The parameters are those of `dealCard`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `finger-count-money` asks of a banknote what `finger-deal-card` asks of a card. A pile of several notes is not played.
+The case `finger-count-money` asks of a banknote what `finger-deal-card` asks of a card. A pile of several notes is not played. Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/handling/AutoMovieMotionHumanFingerActs.ts#AutoMovieMotionHumanFingerActs.regrasp
 
@@ -60,10 +84,16 @@ The case `finger-count-money` asks of a banknote what `finger-deal-card` asks of
 
 One `Custody.regrip` over the whole action.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The prop, the side, the move and the seconds are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `finger-regrasp-twist` asks for a grip on the pen until `regrasped`. The angle of the twist is asked by the test beside the file.
+The case `finger-regrasp-twist` checks a grip on the pen until `regrasped`, a point that stays and a palm that has gone round the pen. The test beside the file checks the angle of the twist. A shift, a roll, a stow and a pass between fingers are played by no case. Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false

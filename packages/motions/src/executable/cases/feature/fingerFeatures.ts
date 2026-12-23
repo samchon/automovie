@@ -4,7 +4,7 @@ import {
   AutoMovieArchetypePen,
   AutoMovieArchetypePlayingCard,
 } from "@automovie/archetypes";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
@@ -13,6 +13,9 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanFingerActs } from "../../../templates/interaction/handling/AutoMovieMotionHumanFingerActs";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { textFeatures } from "./textFeatures";
+
+const { FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
 
 interface IFingerStage {
   book?: AutoMovieArchetypeBook.IParams;
@@ -32,7 +35,7 @@ export function fingerFeatures(stage: IFingerStage = {}): readonly IMotionFeatur
     event: name,
     action: "turnPage",
   });
-  return [...pageTurns(event, stage.book), ...placements(stage.card), twisted(stage.pen)];
+  return [...pageTurns(event, stage.book), ...placements(stage.card), twisted(stage.pen), ...textFeatures()];
 }
 
 /** A page turned by each hand. */
@@ -66,7 +69,7 @@ function pageTurns(
             ...AutoMovieMotionHumanFingerActs.turnPage({
               book: "book",
               side,
-              angle: 150,
+              angle: PAGE_ANGLE,
               approach: 0.6,
               turn: 0.8,
               recover: 0.5,
@@ -100,6 +103,15 @@ function pageTurns(
           with: "book",
           open: false,
           during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+        },
+        // The edge has gone the chord of the asked angle, and the leaf stays where it was let go.
+        {
+          type: "travel", point: { type: "site", prop: "book", site: "page-edge" },
+          from: event("pageHeld"), to: event("pageTurned"), minimum: PAGE_CHORD - 2 * SITE, maximum: PAGE_CHORD + 2 * SITE,
+        },
+        {
+          type: "travel", point: { type: "site", prop: "book", site: "page-edge" },
+          from: event("pageTurned"), to: { type: "film", bound: "end" }, maximum: SITE,
         },
       ],
     }),
@@ -243,6 +255,15 @@ function twisted(pen: IFingerStage["pen"]): IMotionFeatureCase {
           to: regrasped,
         },
       },
+      // The pen turns about its own length: its point stays and the palm goes round it.
+      {
+        type: "travel", point: { type: "site", prop: "pen", site: "face" },
+        from: { type: "film", bound: "start" }, to: regrasped, maximum: SITE,
+      },
+      {
+        type: "travel", point: { type: "region", region: "palmRight" },
+        from: { type: "film", bound: "start" }, to: regrasped, minimum: 0.03,
+      },
     ],
   };
 }
@@ -265,6 +286,12 @@ function held(
 
 /** The mark a piece is set down on, ahead and right of the body at table height. */
 const DEALT: IAutoMovieVector3 = { x: -0.2, y: 0.95, z: 0.3 };
+
+/** Degrees the page is turned. */
+const PAGE_ANGLE = 150;
+
+/** Metres from the first place of a page's edge to its last, for a leaf as wide as the book. */
+const PAGE_CHORD: number = 2 * 0.133 * Math.sin(PAGE_ANGLE * Math.PI / 360);
 
 /** The piece lands on its mark within a centimetre. */
 const PLACED: number = 0.01;
