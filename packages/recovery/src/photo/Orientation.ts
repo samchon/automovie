@@ -1,3 +1,4 @@
-import type { IAutoMovieRecoveryHumanPhotoView } from "@automovie/interface";
+import type { IAutoMovieRecoveryPhotoView } from "@automovie/interface";
 
-export type Orientation = IAutoMovieRecoveryHumanPhotoView["type"];
+/** The name of a declared view, or a rotation to the camera. */
+export type Orientation = IAutoMovieRecoveryPhotoView["type"];

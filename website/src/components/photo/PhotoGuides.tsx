@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 
 import type { IPhotoDetection } from "@automovie/recovery/photo";
 import type { IPhotoSilhouette } from "@automovie/recovery/photo";
-import { FRONT, LEVELS, SIDE } from "./photoMarks";
+import { LEVELS, SPANS } from "./photoMarks";
 import type { IEdges, IMarks, Site } from "./photoMarks";
 
 interface IGuides {
@@ -50,7 +50,7 @@ export function PhotoGuides({ width, height, marks, selected, detection }: IGuid
         return y === undefined ? null :
           <line key={site} x1={0} x2={width} y1={y} y2={y} data-active={site === selected} />;
       })}
-      {[...FRONT, ...SIDE].map((site) => {
+      {SPANS.map((site) => {
         const span: IEdges | undefined = marks.spans[site];
         if (span?.y === undefined) return null;
         return <g key={site} data-active={site === selected}>

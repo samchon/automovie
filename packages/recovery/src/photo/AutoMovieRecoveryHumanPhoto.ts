@@ -21,7 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { assemblePhotoParameters } from "../internal/human-photo/assemblePhotoParameters";
-import { comparePhotoSurface } from "../internal/human-photo/comparePhotoSurface";
 import type { ILandmarkWeightNormalizationInput } from "../internal/human-photo/ILandmarkWeightNormalizationInput";
 import type { ILandmarkWeightNormalizationResult } from "../internal/human-photo/ILandmarkWeightNormalizationResult";
 import type { IRecoveryPhotoSharing } from "../internal/human-photo/IRecoveryPhotoSharing";
@@ -34,11 +33,14 @@ import { prepareRecoveryShapeMetric } from "../internal/human-photo/prepareRecov
 import { projectHumanPhoto } from "../internal/human-photo/projectHumanPhoto";
 import { resolvePhotoParameters } from "../internal/human-photo/resolvePhotoParameters";
 import { validateRecoveryPhotoSharing } from "../internal/human-photo/validateRecoveryPhotoSharing";
+import { comparePhotoMarks } from "../internal/photo-measure/comparePhotoMarks";
+import { readPhotoKnown } from "../internal/photo-measure/readPhotoKnown";
+import { HUMAN_PHOTO_SUBJECT } from "./HUMAN_PHOTO_SUBJECT";
 import type { IPhotoComparison } from "./IPhotoComparison";
 import type { IPhotoMarks } from "./IPhotoMarks";
 import type { IPhotoFaceFit, PhotoFaceOmissionReason } from "./fit";
 
-/** Editable human body measures read from front and side photos. */
+/** Editable human body measures read from photos. */
 export namespace AutoMovieRecoveryHumanPhoto {
   /** Local portrait provenance bound to one admitted author document. */
   export interface IPortraitEvidence {
@@ -68,8 +70,9 @@ export namespace AutoMovieRecoveryHumanPhoto {
 
   /**
    * Cut an upright Human mesh at each confirmed photo row. Use the same pose
-   * and unobstructed silhouette in both views. The lowest referenced vertex
-   * sets the floor. Front spans follow Z, side spans follow X and Y points up.
+   * and unobstructed silhouette in all views. The lowest referenced vertex
+   * sets the floor. The body looks along X and Y points up. An oblique photo of
+   * a level camera compares the section's extent across that photo.
    *
    * Supply prepared upright sections or indexed triangles in metres.
    * Give the original stature in millimetres
@@ -85,7 +88,8 @@ export namespace AutoMovieRecoveryHumanPhoto {
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
     observedStature?: number,
   ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, null> {
-    return comparePhotoSurface(views, mesh, observedStature);
+    return comparePhotoMarks(HUMAN_PHOTO_SUBJECT, views, { mesh }, readPhotoKnown(HUMAN_PHOTO_SUBJECT, observedStature),
+      (): string => "$input.observedStature");
   }
 
   /** A confirmed visible anatomical correspondence in corrected pixel centres. */
@@ -211,8 +215,9 @@ export namespace AutoMovieRecoveryHumanPhoto {
    * A photo's scale is its reference's, else the stature over its own
    * vertex-to-floor span. The stature is the supplied one, else the mean that
    * referenced photos measure. Without either, measures come back only as
-   * ratios to stature. Each photo reads as an orthographic projection, so the
-   * person should stand far from a level camera.
+   * ratios to stature. Each photo reads as a parallel projection, so the person
+   * should stand far from the camera. Photos taken at an angle are solved
+   * together. A dimension they do not separate stays unresolved.
    *
    * Put `anatomy` in `IAutoMovieHumanBodyParameters.anatomy`; the Human
    * resolver derives every field `defaulted` names, girths included, since a
@@ -237,7 +242,7 @@ export namespace AutoMovieRecoveryHumanPhoto {
     IAutoMovieRecoveryError.IAdmission,
     null
   > {
-    return measureRecoveryHumanPhoto(input);
+    return measureRecoveryHumanPhoto(input.views, input.stature);
   }
 
   /** A neutral head and optional distal baseline supply dimensions a photo cannot determine. */
@@ -245,7 +250,7 @@ export namespace AutoMovieRecoveryHumanPhoto {
     head: IAutoMovieHumanHeadIdentity;
     /** Optional author choice of the body survey group. */
     sex?: AutoMovieHumanSex;
-    /** Optional distal hand and foot dimensions that front/side body photos do not determine. */
+    /** Optional distal hand and foot dimensions that body photos do not determine. */
     extremities?: IAutoMovieHumanParameters["extremities"];
   }
 

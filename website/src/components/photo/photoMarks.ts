@@ -1,10 +1,22 @@
-import { FRONT, LEVELS, SIDE } from "@automovie/recovery/photo";
-import type { IEdges, IMarks, IPhotoFace, IPhotoSilhouette, Orientation, Site, Span } from "@automovie/recovery/photo";
+import { HUMAN_PHOTO_SUBJECT, listPhotoSites } from "@automovie/recovery/photo";
+import type { IEdges, IMarks, IPhotoFace, IPhotoSilhouette, Orientation } from "@automovie/recovery/photo";
 
-export { FRONT, LEVELS, SIDE };
-export type { IEdges, IMarks, Orientation, Site };
+export type { IEdges, IMarks, Orientation };
 
-export const LABELS: Record<Site | "inseam", string> = {
+/** A landmark, a width or a section by its name in the subject. */
+export type Site = string;
+
+/** Views the person can be photographed from. */
+export const VIEWS: string[] = Object.keys(HUMAN_PHOTO_SUBJECT.views);
+
+/** Every landmark, the top of the head and the standing surface first. */
+export const LEVELS: string[] = listPhotoSites(HUMAN_PHOTO_SUBJECT, "front").levels;
+
+/** Every width that some photo can show. */
+export const SPANS: string[] = HUMAN_PHOTO_SUBJECT.sections.flatMap(({ name, measures }) =>
+  [name, ...measures.map(({ field }) => field)]);
+
+export const LABELS: Record<string, string> = {
   stature: "Top of head",
   floor: "Standing surface",
   waistHeight: "Natural waist",
@@ -26,6 +38,11 @@ export const LABELS: Record<Site | "inseam", string> = {
   chestDepth: "Chest depth",
   waistDepth: "Natural waist depth",
   buttockDepth: "Buttock depth",
+  shoulders: "Outer shoulders at this angle",
+  chest: "Chest at this angle",
+  waist: "Natural waist at this angle",
+  hips: "Widest hips at this angle",
+  buttocks: "Buttocks at this angle",
 };
 
 export interface IPhotoSheet {
@@ -38,12 +55,12 @@ export interface IPhotoSheet {
   face?: IPhotoFace | null;
 }
 
-export function isSpan(site: Site): site is Span {
-  return [...FRONT, ...SIDE].some((field: Span): boolean => site === field);
+export function isSpan(site: Site): boolean {
+  return SPANS.includes(site);
 }
 
 export function sites(type: Orientation): Site[] {
-  return [...LEVELS.slice(0, 2), ...(type === "front" ? FRONT : SIDE), ...LEVELS.slice(2)];
+  return [...LEVELS.slice(0, 2), ...listPhotoSites(HUMAN_PHOTO_SUBJECT, type).widths, ...LEVELS.slice(2)];
 }
 
 /** Clamp to the photograph's pixel centres, including both outermost pixels. */

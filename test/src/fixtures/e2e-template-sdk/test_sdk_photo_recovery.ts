@@ -113,7 +113,7 @@ export async function test_sdk_photo_recovery(): Promise<void> {
   );
   if (!comparison.success) assert.fail(JSON.stringify(comparison.errors));
   const width = comparison.value.find((row) => row.field === "waistBreadth");
-  assert.equal(width?.statureSource, "measured");
+  assert.equal(width?.scaleSource, "measured");
   assert.equal(width?.projected, 150);
   assert.equal(width?.residual, 0);
 

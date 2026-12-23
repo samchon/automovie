@@ -1,8 +1,8 @@
 import { SITE_BASE } from "../../SITE_BASE";
 import type {
   IAutoMovieHumanScalpHair,
-  IAutoMovieRecoveryHumanPhotoFieldEstimate,
   IAutoMovieRecoveryHumanPhotoMeasurement,
+  IAutoMovieRecoveryPhotoEstimate,
 } from "@automovie/interface";
 import { useMemo, useRef, useState } from "react";
 import type { ChangeEvent, ReactElement } from "react";
@@ -27,14 +27,21 @@ interface IProps {
   measurement?: IAutoMovieRecoveryHumanPhotoMeasurement;
 }
 
-function Reading({ item }: { item: IAutoMovieRecoveryHumanPhotoFieldEstimate }): ReactElement {
+const MISSING: Record<IAutoMovieRecoveryPhotoEstimate.IUnresolved["reason"], string> = {
+  unobserved: "Mark a visible site",
+  unscaled: "Add a scale",
+  undetermined: "Add a photo from another angle",
+  contradicting: "Check the marks and angles. They contradict each other",
+};
+
+function Reading({ item }: { item: IAutoMovieRecoveryPhotoEstimate }): ReactElement {
   const name: string = item.field === "stature" ? "Height" : LABELS[item.field];
   if (item.type === "relative") return <tr>
     <th scope="row">{name}</th><td>Relative</td>
     <td>{item.ratios.map((r) => <div key={r.view}>Photo {r.view + 1} · {(100 * r.ratio).toFixed(2)}% of height</div>)}</td>
   </tr>;
   if (item.type === "unresolved") return <tr><th scope="row">{name}</th><td>Unresolved</td>
-    <td>{item.reason === "unobserved" ? "Mark a visible site" : "Add a scale"}</td></tr>;
+    <td>{MISSING[item.reason]}</td></tr>;
   return <tr><th scope="row">{name}</th>
     <td>{item.value.toFixed(1)} mm · {item.type}</td>
     <td>{item.readings.map((r) => <div key={r.view}>

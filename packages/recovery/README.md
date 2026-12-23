@@ -88,7 +88,7 @@ The facial correction estimates projection loss on synthetic meshes. It cannot e
 
 ### Confirm the observations
 
-Photograph the same upright subject from the front and side with a level camera. Return the marks you confirm on each view. Coordinates are pixel centres after image orientation, with the origin at the top left. The callback can open an editor or use previously reviewed marks.
+Photograph the same upright person from the front and side with a level camera. [Other angles](#measure-any-subject-from-any-angle) work too. Return the marks you confirm on each view. Coordinates are pixel centres after image orientation, with the origin at the top left. The callback can open an editor or use previously reviewed marks.
 
 ```ts
 import { recover, type IPhotoRequest } from "@automovie/recovery/photo";
@@ -126,13 +126,52 @@ To estimate missing fields from survey data, pass a proposal with `baseline`, `m
 
 Keep `value.author.identity` as the editable record. Save `value.estimate.identity` separately when a survey estimate exists. Call `AutoMovieHumanParameters.replay(authorIdentity, estimateIdentity)` to check the measurements and regenerate predictions. An edit to a survey measurement invalidates the old evidence. Saving the resolved `value.parameters` as the editable record would turn predicted measurements into author inputs.
 
+### Measure any subject from any angle
+
+`measureSubject` reads a car, a horse or a table the same way. Declare its landmarks and sections once:
+
+```ts
+import { HUMAN_PHOTO_SUBJECT, measureSubject, turnPhotoView } from "@automovie/recovery/photo";
+import type { IAutoMovieRecoveryPhotoSubject } from "@automovie/interface";
+
+// The car drives along X, and Y points up.
+const car: IAutoMovieRecoveryPhotoSubject<"height" | "wheelbase" | "width" | "length"> = {
+  views: HUMAN_PHOTO_SUBJECT.views,
+  up: [0, 1, 0],
+  base: "ground",
+  distances: [
+    { field: "height", from: "ground", to: "roof", direction: [0, 1, 0] },
+    { field: "wheelbase", from: "rear hub", to: "front hub", direction: [1, 0, 0] },
+  ],
+  sections: [{
+    name: "body",
+    outline: 1,
+    measures: [
+      { field: "width", direction: [0, 0, 1] },
+      { field: "length", direction: [1, 0, 0] },
+    ],
+  }],
+  scales: ["wheelbase", "height"],
+  height: "height",
+};
+const quarter = turnPhotoView(car.views.front!, { yaw: 35 });
+```
+
+- Give each photo a `type`: the name of a declared view, or a rotation such as `quarter`. A rotation found by `AutoMovieRecoveryPhotoCalibration.locate` fits too.
+- Mark landmarks in `levels` by row, or in `points` by column and row. The wheelbase above needs points.
+- Mark the outline of an oblique photo under the name of its section, such as `body`. It mixes width and length. Two photos at different angles separate them, and `outline` states the shape: 1 for a rectangle, 2 for an ellipse. The report says `undetermined` until enough angles exist.
+- Read `amplification` before you trust an oblique result. It tells how strongly an error of the marks grows. Photos one degree apart give about 70, photos at a right angle about 1.
+- Pass known lengths as the third argument, such as `{ wheelbase: 2700 }`. The measures in `scales` carry the scale to photos that do not show it.
+
+`compareSubject` projects edited measures or a mesh into the same photos. `listPhotoSites` lists what an editor can offer for one angle. People use `HUMAN_PHOTO_SUBJECT` through `measureMarks`, `compareMarks` and `recover`, with the views `front`, `side` and `back` or any rotation.
+
 ### Check the regenerated subject
 
 Use `compareMarks(views, measures, observedStature)` with dimensions measured on the regenerated geometry. Keep the original stature or reference fixed when editing. A direct span reports projected minus observed pixels. For a clothing outline, set `evidence: "envelope"` and supply `edgeError` in pixels per edge. Only excess over that upper bound counts. Use `evidence: "unknown"` for an unconfirmed silhouette. Neither kind supplies a body measurement.
 
 A correct width can occur at the wrong height. For a waist span with a floor mark and a model waist height, `rowResidual` gives the projected row minus the marked row, positive downward. An absent height leaves this comparison unavailable.
 
-Compare the regenerated surface separately. Keep one reader from `AutoMovieHumanBodyLaw.prepareSections()` and call it with each set of reopened parameters. On success, pass its value to `AutoMovieRecoveryHumanPhoto.compareSurface(views, sections, observedStature)`. The same call also accepts an existing indexed mesh. It cuts the neutral geometry at each marked height above the floor. The material charts separate the torso from the arms. An ambiguous or missing torso section supplies no width. A matching parameter alone cannot verify the generated shape.
+Compare the regenerated surface separately. Keep one reader from `AutoMovieHumanBodyLaw.prepareSections()` and call it with each set of reopened parameters. On success, pass its value to `AutoMovieRecoveryHumanPhoto.compareSurface(views, sections, observedStature)`. The same call also accepts an existing indexed mesh. It cuts the neutral geometry at each marked height above the floor. The owners named by the subject's sections separate the torso from the arms. An ambiguous or missing torso section supplies no width. A matching parameter alone cannot verify the generated shape.
 
 For a held-out perspective view, call `AutoMovieRecoveryHumanPhoto.project(view, candidate)` with corrected pixels, camera calibration and a fixed pose. Use the same units for translation and posed 3D sites. Keep the observed visible sites fixed across candidates. The result gives unweighted pixel errors and optional silhouette overlap. Mark excluded pixels with 255 only on the observation. Empty point sets and empty foreground unions yield null scores.
 

@@ -1,5 +1,5 @@
 import type { IAutoMovieHumanBodyAnatomy } from "../../human/body/IAutoMovieHumanBodyAnatomy";
-import type { IAutoMovieRecoveryHumanPhotoView } from "./IAutoMovieRecoveryHumanPhotoView";
+import type { IAutoMovieRecoveryPhotoView } from "./IAutoMovieRecoveryPhotoView";
 
 /**
  * Photos of one person and the person's stature when known.
@@ -11,6 +11,6 @@ export interface IAutoMovieRecoveryHumanPhotoInput extends Pick<
   IAutoMovieHumanBodyAnatomy,
   "stature"
 > {
-  /** Photos in any number and order; several may face the same way. */
-  views: IAutoMovieRecoveryHumanPhotoView[];
+  /** Photos in any number and order. Several may face the same way. */
+  views: IAutoMovieRecoveryPhotoView[];
 }

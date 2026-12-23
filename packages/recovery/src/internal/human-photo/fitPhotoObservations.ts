@@ -19,7 +19,7 @@ import type { IPhotoRegion } from "../../photo/runtime";
 import { PHOTO_LIP_CONTACT } from "../photo-face/PHOTO_LIP_CONTACT";
 import { admitPhotoPortraits } from "./admitPhotoPortraits";
 import { assemblePhotoParameters } from "./assemblePhotoParameters";
-import { measurePhotoMarks } from "./measurePhotoMarks";
+import { measureRecoveryHumanPhoto } from "./measureRecoveryHumanPhoto";
 import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
 
 export function fitPhotoObservations(
@@ -28,14 +28,14 @@ export function fitPhotoObservations(
   const { views, portrait, baseline, appearance, stature } = request;
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   if (!views.length)
-    errors.push(refuseRecoveryHumanPhoto("$input.views", 0, "at least one view", "Supply a front or side view."));
+    errors.push(refuseRecoveryHumanPhoto("$input.views", 0, "at least one view", "Supply a marked photo."));
   const crops: Map<number, IPhotoRegion> = admitPhotoPortraits(
     views,
     portrait,
     errors,
   );
   const result: IAutoMovieResult<IAutoMovieRecoveryHumanPhotoMeasurement, IAutoMovieRecoveryError.IAdmission, null> =
-    measurePhotoMarks(views, stature);
+    measureRecoveryHumanPhoto(views, stature);
   if (!result.success) errors.push(...result.errors);
   if (!result.success || errors.length)
     return { success: false, value: null, errors };

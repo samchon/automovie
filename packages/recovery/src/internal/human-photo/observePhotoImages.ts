@@ -21,7 +21,7 @@ export async function observePhotoImages(
   const { images, portrait, stature } = request;
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   if (images.length === 0)
-    errors.push(refuseRecoveryHumanPhoto("$input.images", 0, "at least one view", "Supply a front or side photo."));
+    errors.push(refuseRecoveryHumanPhoto("$input.images", 0, "at least one view", "Supply a photo."));
   const crops: Map<number, IPhotoRegion> = admitPhotoPortraits(
     images,
     portrait,
