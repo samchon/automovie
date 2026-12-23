@@ -1,6 +1,6 @@
 # Contacts
 
-Declare the visible surface, collider and usable region from the same feature dimensions. Locate the region in its carrier's frame with axes, extent and allowed travel. Name the mounts, obstructions and required approach space. The compiler excludes blocked parts of the grip and checks the approaching hand.
+Declare the visible surface, collider and usable region from the same feature dimensions. Locate the region in its carrier's frame with axes, extent and allowed travel. Name the mounts, obstructions and required approach space. The compiler excludes blocked parts of the grip and checks the part that approaches it.
 
 ## Follow the carrier
 

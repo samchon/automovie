@@ -12,14 +12,14 @@ Identify the use that needs the declaration. Check what the user must control an
 
 ## Recognize a bypass
 
-Write ordinary arithmetic directly when composing authored parameters. For example, `width / 2` can state the intended width of each of two equal panels. A formula for centre of mass, support or clearance belongs to the compiler even when it uses one operator.
+Write ordinary arithmetic directly when composing authored parameters, such as the width of each of two equal panels. A formula for centre of mass, support or clearance belongs to the compiler even when it uses one operator.
 
-Use SDK builders to return declarations. Leave dependent measurements, solved placements and verdicts to compiler queries. Keep domain algorithms, heuristics, fallbacks and stores out of the entire declaration path, including shared helpers, callbacks and data tables. Do not wrap arithmetic in a helper to hide its purpose.
+Use SDK builders to return declarations. Leave dependent measurements, solved placements and verdicts to compiler queries. Keep domain algorithms, heuristics, fallbacks and stores out of the entire declaration path, including shared helpers, callbacks and data tables.
 
 ## No motion
 
-Declare rest frames, axes, limits, coupling relations and fixed paths such as ride tracks. Declare actions, timing and traversal through the motion SDK. The compiler evaluates couplings and movement. Keep playback functions and sampled poses out of archetypes.
+Declare what the object or space permits: rest frames, axes, limits, coupling relations and fixed paths such as ride tracks. Declare actions, timing and traversal through the motion SDK. The compiler evaluates couplings and movement. Keep action names, playback functions and sampled poses out of the declaration.
 
 ## Missing capabilities
 
-Extend the owning SDK contract and compiler service for the general requirement. Pass family data explicitly. Never branch on a family name or disguise its algorithm as a compiler wrapper.
+When the SDK cannot express a relation, report it to the compiler owner as one general capability that takes the family's data as input and names neither the family nor the action that needs it. Never branch on a family name or disguise a family's algorithm as a compiler wrapper. Accept the capability only when another family, written after it, compiles from its declaration alone.
