@@ -7,16 +7,15 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanClearance } from "../../../../index";
+import { AutoMovieMotionHumanClearance, AutoMovieMotionHumanTrunk } from "../../../../index";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import { listMotionFeatureTimes } from "../../../../executable/cases/feature/listMotionFeatureTimes";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
+import { UNLIKE_PEOPLE } from "../../../../internal/test/people/UNLIKE_PEOPLE";
 
-/** The bodies every played case runs on, by their fixture names. */
-const BODIES = ["m-average", "f-small"] as const;
 
 /** The chest's regions kept off the wall. */
 const CHEST = ["sternum", "chestLeft", "chestRight"] as const satisfies readonly AutoMovieHumanoidRegion[];
@@ -26,28 +25,34 @@ const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 const location = here();
 
 describe("AutoMovieMotionHumanClearance", () => {
-  test("keep holds the named parts the authored gap behind a surface that cuts the standing chest while the body is at it, and lets the body stand again after, for any body and gap", (): void => {
-    const cases = BODIES.flatMap((body) => [0.02, 0.06].map((gap) => ({ body, gap, feature: cleared(body, gap) })));
+  test("keep admits a lean that holds the named parts the authored gap behind a surface that cuts the standing chest, and refuses the same body that stands on, for any body and gap", (): void => {
+    const cases = UNLIKE_PEOPLE.flatMap((body) => [0.02, 0.06].map((gap) => ({ body, gap, feature: cleared(body, gap, true) })));
     playHumanOperand.keeps(
       cases.map(({ feature }) => feature),
-      Object.fromEntries(cases.map(({ body, gap, feature }) => [feature.name, [kept(feature, body, gap), { clear: true, upright: true }]])),
+      Object.fromEntries(cases.flatMap(({ body, gap, feature }) => [
+        [feature.name, [kept(feature, body, gap), { clear: true, upright: true }]] as const,
+        [`${feature.name}-standing`, [refusals(cleared(body, gap, false)), ["motion.clearance clearance"]]] as const,
+      ])),
     );
   });
 
   test("stayBetween admits a standing chest between its two lines and refuses one past the second", (): void => {
-    playHumanOperand.keeps([bounded(-1, 1)]);
-    const outside = playMotionFeatureCase(motionSession(), bounded(-3, -2));
-    assert.equal(outside.success, false);
+    playHumanOperand.keeps(UNLIKE_PEOPLE.flatMap((body) => [
+      bounded(body, -1, 1, [{ type: "order", instants: [{ type: "film", bound: "start" }, { type: "film", bound: "end" }] }]),
+      // The refusal names the point that lies outside, so an unknown operation does not pass for it.
+      bounded(body, -3, -2, [{ type: "refuse", axis: "target" }]),
+    ]));
   });
 });
 
 /**
  * A performer standing with a wall 3 cm inside the front of the chest, its
  * face toward them, keeping the chest `gap` behind it from `reach` to `pass`.
+ * The performer leans back over that passage or stands on.
  */
-function cleared(body: string, gap: number): IMotionFeatureCase {
+function cleared(body: string, gap: number, leans: boolean): IMotionFeatureCase {
   return {
-    name: `clearance-keep-${body}-${gap}`,
+    name: `clearance-keep-${body}-${gap}${leans ? "" : "-standing"}`,
     location,
     performers: [{ subject: "a", body }],
     composition: playHumanOperand.compose({
@@ -56,8 +61,16 @@ function cleared(body: string, gap: number): IMotionFeatureCase {
         { name: "wait", length: 0.6 },
         { name: "reach", length: 0.8, event: true },
         { name: "pass", length: 1, event: true },
+        { name: "stood", length: 0.3 },
       ],
-      declare: () => [AutoMovieMotionHumanClearance.keep({
+      declare: () => [...(leans ? [AutoMovieMotionHumanTrunk.lean({
+        toward: { type: "heading", azimuth: 180 },
+        angle: 20,
+        start: "wait",
+        end: "stood",
+        rise: { start: "wait", end: "reach" },
+        fall: { start: "pass", end: "stood" },
+      })] : []), AutoMovieMotionHumanClearance.keep({
         regions: CHEST,
         // A quarter turn about -X takes the surface's +Y onto -Z, toward the body.
         obstacle: { type: "surface", frame: { type: "world", transform: { position: { x: 0, y: 0, z: wallOf(body) }, rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } } },
@@ -68,6 +81,12 @@ function cleared(body: string, gap: number): IMotionFeatureCase {
     }),
     promises: [{ type: "order", instants: [own("reach"), own("pass")] }],
   };
+}
+
+/** Who refuses the case and for what; none when it plays. */
+function refusals(feature: IMotionFeatureCase): string[] {
+  const film = playMotionFeatureCase(motionSession(), feature);
+  return film.success ? [] : film.errors.map((error) => "producer" in error ? `${error.producer} ${error.kind}` : error.reason);
 }
 
 /** Whether the chest stays `gap` behind the wall over the passage and is back where it stood at the end; else where not. */
@@ -128,9 +147,10 @@ function wallOf(name: string): number {
     })),
   };
   const film = playMotionFeatureCase(motionSession(), feature);
-  if (!film.success) return 0.1;
+  if (!film.success) assert.fail(film.errors.map(({ reason }) => reason).join("; "));
   const zs = chest(film.value, 0);
-  if (typeof zs === "string" || zs.some((z) => !Number.isFinite(z))) return 0.1;
+  if (typeof zs === "string") assert.fail(zs);
+  assert.ok(zs.every(Number.isFinite), `the chest of ${name} is not measured`);
   return Math.max(...zs) - 0.03;
 }
 
@@ -140,15 +160,15 @@ function own(event: string): IMotionFeatureCase.IEvent {
 }
 
 /** A performer standing at the origin whose chest has to lie between two lines across the way, at these places ahead. */
-function bounded(from: number, to: number): IMotionFeatureCase {
+function bounded(body: string, from: number, to: number, promises: IMotionFeatureCase["promises"]): IMotionFeatureCase {
   const line = (z: number): IAutoMovieMotionFrameTarget => ({
     type: "world",
     transform: { position: { x: 0, y: 0, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   });
   return {
-    name: `clearance-between-${from}-${to}`,
+    name: `clearance-between-${body}-${from}-${to}`,
     location,
-    performers: [{ subject: "a", body: "m-average" }],
+    performers: [{ subject: "a", body }],
     composition: playHumanOperand.compose({
       location,
       phases: [{ name: "stand", length: 0.5, event: true }],
@@ -159,6 +179,6 @@ function bounded(from: number, to: number): IMotionFeatureCase {
         time: "stand",
       })],
     }),
-    promises: [{ type: "order", instants: [own("stand"), { type: "film", bound: "end" }] }],
+    promises,
   };
 }

@@ -14,8 +14,13 @@ export namespace AutoMovieMotionHumanClearance {
   /**
    * Keep parts of the body off a surface, or fit them through an opening.
    *
+   * It moves nothing. Another operation of the action, such as a crouch or a
+   * lean, takes the parts past the obstacle.
+   *
    * @param props The parts, the obstacle, the gap in metres and the passage.
-   * @returns The operation, which bends the body no more than the gap needs.
+   * @returns The requirement, refused when a part comes nearer than the gap.
+   * @todo Waits for a path that bends the body no more than a clearance needs.
+   *   Then this operation moves the parts itself and no other one has to.
    */
   export function keep<Instant extends string>(
     props: IAutoMovieMotionHumanPartKeepClear<Instant>["props"],
@@ -30,6 +35,8 @@ export namespace AutoMovieMotionHumanClearance {
    *
    * @param props The point, a point of each line and the instant.
    * @returns The requirement, refused when the point lies outside.
+   * @todo Waits for a check of a point against two lines on the floor at an
+   *   instant. The compiler refuses this operation today wherever the point lies.
    */
   export function stayBetween<Instant extends string>(
     props: IAutoMovieMotionHumanPartStayBetween<Instant>["props"],
