@@ -8,5 +8,8 @@ export const LURE_UNITS: Readonly<
 > = {
   length: "m",
   thickness: "m",
+  lip: "m",
+  hook: "m",
+  wire: "m",
   mass: "kg",
 };

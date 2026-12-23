@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A lure is a square bar with one socket at its nose for the line. Hooks, lip and joints are absent. The line that casts it is another declaration.
+A tapered plug has a diving lip under its nose, where the line ties, and two treble hooks that swing on joints of their own. The line that casts it is another declaration.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Length, thickness and mass are required and used as given; nothing is derived from them.
+Length, thickness and mass are required. Lip, hooks and wire follow them unless the author states each, and the plug's taper is an authored section scaled by both.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test centres the body's stated length on the origin and ties the eye at its +Z nose.
+The test centres the body's stated length on the origin and ties the eye at its +Z nose. Cases hang lip and hooks by their lengths on two plugs, swing both hooks back without a catch and refuse a plug without hooks. The cases have not run.
 
-- satisfied: true
+- satisfied: false

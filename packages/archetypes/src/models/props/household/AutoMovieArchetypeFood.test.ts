@@ -146,6 +146,53 @@ describe("AutoMovieArchetypeFood", (): void => {
     );
   });
 
+  test("takes an author's apple with its stalk and a drumstick with its knuckle and mass", (): void => {
+    const apple = compileFood({
+      location: LOCATION,
+      kind: "apple",
+      diameter: 0.09,
+      mass: 0.3,
+      stalkLength: 0.02,
+      stalkDiameter: 0.003,
+    });
+    near(archetypeExtent(apple.reader, "x").size, 0.09, "apple across", 1e-3);
+    near(archetypeExtent(apple.reader, "y").high, 0.11, "apple and stalk");
+    near(apple.publication.model.properties!.mass, 0.3, "apple mass");
+    const leg = compileFood({
+      location: LOCATION,
+      kind: "drumstick",
+      length: 0.16,
+      diameter: 0.07,
+      mass: 0.25,
+      knuckleLength: 0.05,
+      knuckleDiameter: 0.02,
+    });
+    const knuckle = archetypeExtent(leg.reader, "x", ["knuckle"]);
+    near(knuckle.size, 0.05, "knuckle");
+    near(archetypeExtent(leg.reader, "x").size, 0.16, "drumstick");
+    near(leg.publication.model.properties!.mass, 0.25, "drumstick mass");
+    const grip = leg.publication.model.affordances.find(({ id }) => id === "grip")!;
+    near(grip.aperture!, 0.02, "the hand closes round the knuckle");
+    near(grip.length!, 0.05, "the hand holds the whole knuckle");
+  });
+
+  test("refuses an apple's size beside its portion and a knuckle that fills the drumstick", (): void => {
+    for (const [params, field] of [
+      [{ kind: "apple", model: "medium", diameter: 0.09 }, "diameter"],
+      [{ ...ACCESSORY_INPUTS.food.drumstick, knuckleLength: 0.12 }, "length"],
+      [{ ...ACCESSORY_INPUTS.food.drumstick, knuckleDiameter: 0.05 }, "knuckleDiameter"],
+    ] as const) {
+      const result = compiler.model.compile(
+        AutoMovieArchetypeFood.create({ location: LOCATION, ...params }, 1),
+      );
+      assert.ok(!result.success, field);
+      assert.ok(
+        result.errors.some(({ segments }) => segments.includes(field)),
+        `${field}: ${JSON.stringify(result.errors)}`,
+      );
+    }
+  });
+
   test("keeps cited apples and drumstick mass inside their bands over 200 seeds", (): void => {
     assert.deepEqual(
       archetypeBandSweep.measure(

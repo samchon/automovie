@@ -2,8 +2,21 @@ import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArc
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { CLICK_PEN_INPUTS } from "./internal/CLICK_PEN_INPUTS";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { refusalCases } from "./internal/refusalCases";
 import { padPromises } from "./internal/padPromises";
 import { spanPromise } from "./internal/spanPromise";
+
+/** The retractable pen with a long point and a hold of its own. */
+function ownPoint(change: Partial<AutoMovieArchetypePen.IParams>) {
+  return AutoMovieArchetypePen.create({
+    location: { file: "src/executable/cases/clickPenCases.ts", line: 12, column: 10 },
+    ...CLICK_PEN_INPUTS,
+    pointLength: 0.02,
+    tipDiameter: 0.0007,
+    pinch: 0.035,
+    ...change,
+  });
+}
 
 /** What a thumb needs of a retractable pen's button. */
 export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -11,7 +24,8 @@ export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 11, column: 19 }, ...CLICK_PEN_INPUTS }),
     promises: [
       RESTING_PROMISE,
-      spanPromise("z", "length", ["barrel"]),
+      spanPromise("z", "length", ["barrel", "point"]),
+      spanPromise("z", "pointLength", ["point"]),
       spanPromise("z", "clickLength", ["clickButton"]),
       {
         name: "the button faces away from the writing tip",
@@ -55,6 +69,33 @@ export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "click-pen-with-its-own-point": {
+    create: () => ownPoint({}),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("z", "length", ["barrel", "point"]),
+      spanPromise("z", "pointLength", ["point"]),
+      {
+        name: "the fingers hold the pen the stated way behind its tip",
+        read: { type: "distance", from: { site: "grip" }, to: { site: "face" }, along: "z" },
+        equals: { read: { type: "dimension", id: "pinch" } },
+      },
+    ],
+  },
+  ...refusalCases(ownPoint, {
+    "click-pen-held-on-its-point-refused": [
+      { pinch: 0.01 },
+      "Value outside The point ends before the grip.",
+    ],
+    "click-pen-held-behind-its-end-refused": [
+      { pinch: 0.2 },
+      "Value outside The grip sits on the barrel behind the tip.",
+    ],
+    "click-pen-with-a-blunt-tip-refused": [
+      { tipDiameter: 0.02 },
+      "Value outside The point narrows from the barrel.",
+    ],
+  }),
   "click-pen-pressed-past-its-stop": {
     create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 62, column: 19 }, ...CLICK_PEN_INPUTS }),
     state: { clickButton: CLICK_PEN_INPUTS.clickButton.length },

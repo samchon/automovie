@@ -46,7 +46,10 @@ export function drawStationery(
           } },
           pen: { limits: {
             thickness, mass,
-            length: { ...length, minimum: 0.06, source: "The grip sits 30 mm behind the tip on the front half." },
+            length,
+            pinch: { ...length, maximum: "length", open: "both", source: "The grip sits on the barrel behind the tip." },
+            pointLength: { ...length, maximum: "pinch", source: "The point ends before the grip." },
+            tipDiameter: { ...thickness, maximum: "thickness", source: "The point narrows from the barrel." },
             clickLength: { minimum: 0, maximum: "length", open: "both", unit: "m", source: "The released click button is shorter than the barrel." },
             clickDiameter: { minimum: 0, maximum: "thickness", open: "both", unit: "m", source: "The click button slides inside the barrel." },
             clickTravel: { minimum: 0, maximum: "clickLength", open: "minimum", unit: "m", source: "The click button sinks no further than its own length." },

@@ -96,6 +96,47 @@ function sledge(
   };
 }
 
+/** The three points of one treble hook. */
+const LURE_POINTS = (hook: string): readonly string[] =>
+  [0, 1, 2].map((index) => `${hook}Point-${index}`);
+
+/** A long plug of an author's sizes. */
+const OWN_LURE: AutoMovieArchetypeLure.IParams = {
+  location: { file: "src/executable/cases/implementCases.ts", line: 105, column: 7 },
+  length: 0.11,
+  thickness: 0.018,
+  mass: 0.02,
+  lip: 0.02,
+  hook: 0.022,
+  wire: 0.0014,
+};
+
+/** A lure dives by its lip and catches by two hooks below its body. */
+const LURE_HANGS: readonly IArchetypePromise[] = [
+  {
+    name: "the lip reaches down its length from the line's eye",
+    read: {
+      type: "distance",
+      from: { parts: ["lip"], align: { y: "min" } },
+      to: { site: "eye" },
+      along: "y",
+    },
+    equals: { read: { type: "dimension", id: "lip" } },
+    within: 1e-9,
+  },
+  ...(["frontHook", "rearHook"] as const).map((hook): IArchetypePromise => ({
+    name: `the ${hook} hangs its length below its eye`,
+    read: {
+      type: "distance",
+      from: { parts: [hook], align: { y: "min" } },
+      to: { site: hook },
+      along: "y",
+    },
+    equals: { read: { type: "dimension", id: "hook" } },
+    within: 1e-9,
+  })),
+];
+
 /** The facts of long implements, a lure, a hose line and a stage jacket. */
 export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-sledgehammer": sledge(
@@ -157,7 +198,45 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       apart(null, "eye", "z", {
         equals: { read: { type: "dimension", id: "length" }, times: 0.5 },
       }),
+      ...LURE_HANGS,
     ],
+  },
+  "implement-lure-of-an-own-size": {
+    create: () => AutoMovieArchetypeLure.create(OWN_LURE),
+    promises: [
+      {
+        name: "the plug is as thick as stated",
+        read: { type: "extent", along: "x", parts: ["body"] },
+        equals: { read: { type: "dimension", id: "thickness" } },
+        within: 1e-9,
+      },
+      {
+        name: "the plug is as long as stated",
+        read: { type: "extent", along: "z", parts: ["body"] },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      ...LURE_HANGS,
+    ],
+  },
+  "implement-lure-with-its-hooks-swung-back": {
+    create: () => AutoMovieArchetypeLure.create(OWN_LURE),
+    state: travelEndState({ frontHook: "travel", rearHook: "travel" }),
+    promises: [
+      {
+        name: "the two hooks do not catch each other",
+        read: {
+          type: "gap",
+          from: ["frontHook", ...LURE_POINTS("frontHook")],
+          to: ["rearHook", ...LURE_POINTS("rearHook")],
+        },
+        least: 0.0005,
+      },
+    ],
+  },
+  "implement-lure-without-a-hook-refused": {
+    create: () => AutoMovieArchetypeLure.create({ ...OWN_LURE, hook: 0 }),
+    refused: "Value outside The object has a hook.",
   },
   "implement-hose-line": {
     create: () =>

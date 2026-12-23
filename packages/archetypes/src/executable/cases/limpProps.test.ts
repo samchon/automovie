@@ -8,7 +8,10 @@ import { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipmen
 import { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
 import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
 import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
+import { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
+import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
+import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { publishedParts } from "./internal/publishedParts";
 
@@ -25,7 +28,7 @@ type Sheet = typeof SHEET | undefined;
 interface ILimpProp {
   create: (sheet: Sheet) => IAutoMovieModelDeclaration;
   parts: readonly string[];
-  along: "x" | "y";
+  along: "x" | "y" | "z";
   held: readonly string[];
 }
 
@@ -77,6 +80,33 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
     along: "x",
     held: ["buckle"],
   },
+  "playing card": {
+    create: (sheet) =>
+      AutoMovieArchetypePlayingCard.create({
+        location: { file: FILE, line: 84, column: 7 },
+        ...TABLETOP_INPUTS.card,
+        sheet,
+      }),
+    parts: ["card"],
+    along: "z",
+    held: ["grip"],
+  },
+  ...Object.fromEntries(
+    (["cloth", "ribbon"] as const).map((kind): [string, ILimpProp] => [
+      `sewn ${kind}`,
+      {
+        create: (sheet) =>
+          AutoMovieArchetypePalette.create({
+            location: { file: FILE, line: 98, column: 11 },
+            kind,
+            sheet,
+          }),
+        parts: ["board"],
+        along: "x",
+        held: ["hold"],
+      },
+    ]),
+  ),
   banknote: {
     create: (sheet) =>
       AutoMovieArchetypeBanknote.create({

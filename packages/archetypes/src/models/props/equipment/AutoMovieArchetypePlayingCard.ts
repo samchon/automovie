@@ -1,14 +1,15 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet } from "@automovie/interface";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createPlayingCardArchetype } from "../../../internal/handheld-accessories/createPlayingCardArchetype";
 
-/** Constructs a flat red playing-card proxy with centered stacking sockets. */
+/** Constructs a flat playing card with a printed back and centered stacking sockets. */
 export namespace AutoMovieArchetypePlayingCard {
   /**
    * Build one face-down paper card in the XZ plane with its long edge along Z.
    *
-   * The red slab is 0.0635 by 0.0889 metres. Its upper
-   * precision pinch uses the slab thickness.
+   * The card is 0.0635 by 0.0889 metres unless `width` and `length` state
+   * another. Its red back faces up and the ace of its `suit` down. Its upper
+   * precision pinch uses the card's thickness.
    *
    * @param params Source, scene identity and specimen inputs.
    * @returns A model declaration with handling sites.
@@ -36,25 +37,51 @@ export namespace AutoMovieArchetypePlayingCard {
   export type Affordance = TabletopStackContact;
 
   /**
-   * Width along X, length along Z and thickness along Y in metres. Mass is in
-   * kilograms.
+   * Width along X, length along Z and thickness along Y in metres, the white
+   * `border` round the printed back and the height of the suit's `pip`. Mass is
+   * in kilograms.
    */
-  export type Dimension = "width" | "length" | "thickness" | "mass";
+  export type Dimension =
+    | "border"
+    | "length"
+    | "mass"
+    | "pip"
+    | "thickness"
+    | "width";
+
+  /** The suit whose ace the card is. */
+  export type Suit = "hearts" | "diamonds" | "clubs" | "spades";
 
   /** Measurements and source for the card. */
-  export interface IParams extends Pick<ICard, "mass" | "thickness"> {
+  export interface IParams
+    extends Pick<ICard, "mass" | "thickness">,
+      Partial<Pick<ICard, "width" | "length" | "border" | "pip">> {
     location: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `playingCard`. */
     id?: string;
+    /**
+     * The suit on the card's face.
+     *
+     * @default "hearts"
+     */
+    suit?: Suit;
+    /** What was measured of the stock's bending; absent, the card is stiff. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** Metric playing-card measurements. */
   export interface ICard {
-    /** Short-side width along X, 0.0635 metres. */
+    /** Short-side width along X in metres, 0.0635 unless stated. */
     width: number;
 
-    /** Long-side length along Z, 0.0889 metres. */
+    /** Long-side length along Z in metres, 0.0889 unless stated. */
     length: number;
+
+    /** White border round the printed back in metres; a share of the width unless stated. */
+    border: number;
+
+    /** Height of the suit's sign in metres; a share of the width unless stated. */
+    pip: number;
 
     /** Stock thickness in metres. */
     thickness: number;

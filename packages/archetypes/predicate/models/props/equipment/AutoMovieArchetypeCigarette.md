@@ -8,12 +8,12 @@ Filter and paper are two bars on one axis, with a socket at each end for mouth a
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Length, diameter, filter and mass must be measured. The pinch sits an authored centimetre past the filter.
+Length, diameter, filter and mass must be measured. The fingers hold the paper 17 percent along it unless the author states another share.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests face mouth and flame out along Z at their ends and pinch the paper across its diameter. The shared smoking test refuses a filter as long as the cigarette.
+Tests face mouth and flame out along Z at their ends and pinch the paper across its diameter. The shared smoking test refuses a filter as long as the cigarette. Two cases hold another cigarette at the middle of its paper and refuse a hold beyond it; they have not run.
 
-- satisfied: true
+- satisfied: false

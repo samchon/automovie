@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Palette, sewing cloth and ceremonial ribbon are the same flat board held at one edge. Cloth and ribbon are stiff here and cannot be pierced or cut. The palette has no thumb hole.
+A painter's palette is a board with a hole for the thumb. Sewing cloth and ceremonial ribbon are flat pieces, limp when their fabric is given and stiff otherwise. A needle cannot pierce them nor scissors cut them, because the engine parts no sheet; the `@todo` on their part marks the place.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each kind's sizes and weight are a table row. The working face is the board's width less the 0.1 m left to the hand.
+A table fills each size and weight an author leaves out. The working face is the board's width less the band left to the hand, which is an input too.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests hold every kind from below inside that band through its thickness, and offer all the rest of the top as the face.
+Tests hold every kind from below inside that band through its thickness, and offer all the rest of the top as the face. Cases pass a thumb through two palettes, refuse four sizes that do not fit, and `limpProps.test.ts` finds both fabrics only where they are given. The cases on the hole and the fabrics have not run.
 
-- satisfied: true
+- satisfied: false

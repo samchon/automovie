@@ -20,6 +20,7 @@ import { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMov
 import { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
 import { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
 import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { refusalCases } from "./internal/refusalCases";
 import { travelEndState } from "./internal/travelEndState";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -98,6 +99,28 @@ const CLIP_ON_BOARD: readonly IArchetypePromise[] = [
     least: 0.001,
   },
 ];
+
+/** A thumb comes up through the palette. */
+const THUMB_PASSES: IArchetypePromise = {
+  name: "the thumb passes through the board",
+  read: {
+    type: "crossings",
+    from: { site: "hold", offset: { y: 0.02 } },
+    to: { site: "hold", offset: { y: -0.03 } },
+    parts: ["board"],
+  },
+  equals: 0,
+};
+
+/** A large palette of an author's sizes. */
+function ownPalette(change: Partial<AutoMovieArchetypePalette.IParams>) {
+  return AutoMovieArchetypePalette.create({
+    location: { file: "src/executable/cases/personalCases.ts", line: 119, column: 10 },
+    kind: "palette",
+    fixed: { width: 0.5, depth: 0.36, thickness: 0.006, inset: 0.05, thumbHole: 0.03, mass: 0.42 },
+    ...change,
+  });
+}
 
 /** A small board with an author's own sizes. */
 function ownClipboard(change: Partial<AutoMovieArchetypeClipboard.IParams>) {
@@ -318,8 +341,47 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0.04,
         within: 1e-9,
       },
+      THUMB_PASSES,
     ],
   },
+  "personal-palette-of-an-own-size": {
+    create: () => ownPalette({}),
+    promises: [
+      spans("x", "width"),
+      spans("z", "depth"),
+      spans("y", "thickness"),
+      {
+        name: "the thumb holds the board the stated way in from its edge",
+        read: {
+          type: "distance",
+          from: { parts: null, align: { x: "min" } },
+          to: { site: "hold" },
+          along: "x",
+        },
+        equals: { read: { type: "dimension", id: "inset" } },
+        within: 1e-9,
+      },
+      THUMB_PASSES,
+    ],
+  },
+  ...refusalCases(ownPalette, {
+    "personal-palette-with-a-hole-over-its-edge-refused": [
+      { fixed: { thumbHole: 0.06 } },
+      "Value outside Wood stays round the thumb hole.",
+    ],
+    "personal-palette-without-a-face-refused": [
+      { fixed: { held: 0.4 } },
+      "Value outside The hand leaves a working face.",
+    ],
+    "personal-palette-held-on-its-face-refused": [
+      { fixed: { inset: 0.12 } },
+      "Value outside The hold lies in the band left to the hand.",
+    ],
+    "personal-cloth-with-a-thumb-hole-refused": [
+      { kind: "cloth", fixed: { thumbHole: 0.02 } },
+      OTHER_KIND_REASON,
+    ],
+  }),
   "personal-sewing-cloth": {
     create: () =>
       AutoMovieArchetypePalette.create({

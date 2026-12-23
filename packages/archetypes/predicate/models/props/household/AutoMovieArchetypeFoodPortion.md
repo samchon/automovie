@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Steak, piece and morsel are one slab each, with a base to rest on, a top, and the point where a fork or fingers pick it up. The material is entered as foam, the nearest soft one it uses.
+Steak, piece and morsel are one slab of food each, with a base to rest on, a top, and the point where a fork or fingers pick it up. Given a measured squeeze, the slab gives way under the fingers; without one it is firm.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A table gives every kind its three sides and weight. The producer copies the row and calculates nothing.
+A table fills the three sides and the weight an author leaves out. The producer calculates nothing.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One test cuts the steak 120 by 80 by 20 mm. The dish cases rest each kind on its base and pick it at the middle of its top.
+One test cuts the steak 120 by 80 by 20 mm. The dish cases rest each kind on its base and pick it at the middle of its top. A case and a test build a steak of an author's sizes, weigh it as food and find its squeeze only where it is given; those have not run.
 
-- satisfied: true
+- satisfied: false

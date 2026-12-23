@@ -64,6 +64,20 @@ function placed(
   };
 }
 
+/** A brass table lighter of an author's sizes. */
+function ownLighter(change: Partial<AutoMovieArchetypeLighter.IParams>) {
+  return AutoMovieArchetypeLighter.create({
+    location: { file: "src/executable/cases/pocketCases.ts", line: 72, column: 10 },
+    length: 0.09,
+    width: 0.036,
+    diameter: 0.02,
+    mass: 0.06,
+    buttonTravel: 0.004,
+    flameHeight: 0.02,
+    ...change,
+  });
+}
+
 /** A long pair whose author states every size. */
 function ownChopsticks(change: Partial<AutoMovieArchetypeChopsticks.IParams>) {
   return AutoMovieArchetypeChopsticks.create({
@@ -202,6 +216,84 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("x", "width", ["body"]),
       spans("z", "diameter", ["body"]),
     ],
+  },
+  "pocket-lighter-of-an-own-size-pressed": {
+    create: () => ownLighter({}),
+    state: { valve: 0.004 },
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      spans("x", "width", ["body"]),
+      spans("z", "diameter", ["body"]),
+      {
+        name: "the gas button sinks as far as it is pressed",
+        read: {
+          type: "distance",
+          from: { parts: ["body"], align: { y: "max" } },
+          to: { site: "valvePad" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "buttonHeight" }, plus: -0.004 },
+        within: 1e-9,
+      },
+      {
+        name: "the thumb finds the button clear of the wheel",
+        read: { type: "gap", from: ["valve"], to: ["wheel"] },
+        least: 0.0001,
+      },
+      {
+        name: "the flame stands its height over the lighter",
+        read: {
+          type: "distance",
+          from: { parts: ["wheel"], align: { y: "max" } },
+          to: { site: "flame" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "flameHeight" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownLighter, {
+    "pocket-lighter-with-a-sunk-button-refused": [
+      { buttonTravel: 0.02 },
+      "Value outside The button sinks no further than it stands out",
+    ],
+    "pocket-lighter-with-a-wide-wheel-refused": [
+      { wheelWidth: 0.05 },
+      "Value outside The wheel lies within the case's width",
+    ],
+  }),
+  "pocket-cigarette-held-at-its-middle": {
+    create: () =>
+      AutoMovieArchetypeCigarette.create({
+        location: { file: "src/executable/cases/pocketCases.ts", line: 270, column: 7 },
+        length: 0.1,
+        diameter: 0.006,
+        filter: 0.03,
+        mass: 0.0008,
+        pinch: 0.5,
+      }),
+    promises: [
+      RESTING,
+      spans("z", "length"),
+      spans("x", "diameter"),
+      {
+        name: "the fingers hold the middle of the paper",
+        read: { type: "distance", from: { at: {} }, to: { site: "grip" }, along: "z" },
+        equals: 0.065,
+        within: 1e-9,
+      },
+    ],
+  },
+  "pocket-cigarette-held-beyond-its-paper-refused": {
+    create: () =>
+      AutoMovieArchetypeCigarette.create({
+        location: { file: "src/executable/cases/pocketCases.ts", line: 292, column: 7 },
+        ...ACCESSORY_INPUTS.smoking.cigarette,
+        pinch: 1.2,
+      }),
+    refused: "Value outside The fingers hold the paper",
   },
   "pocket-cigarette": {
     create: () =>

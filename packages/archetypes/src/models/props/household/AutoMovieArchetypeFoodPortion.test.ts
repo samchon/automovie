@@ -54,6 +54,35 @@ describe("AutoMovieArchetypeFoodPortion", (): void => {
     }
   });
 
+  test("weighs food and gives only where its squeeze is measured", (): void => {
+    const squeeze = {
+      type: "squeeze",
+      area: 0.0002,
+      readings: [{ load: 5, depth: 0.004 }],
+      greatest: 0.012,
+      source: "Authored for this test.",
+    } as const;
+    for (const given of [undefined, squeeze]) {
+      const steak = AutoMovieArchetypeFoodPortion.create({
+        location: LOCATION,
+        kind: "steak",
+        fixed: { width: 0.2, height: 0.035, depth: 0.12, mass: 0.6 },
+        squeeze: given,
+      });
+      assert.equal(steak.physics?.material, "food");
+      const publication = requireArchetypeFixture(
+        compiler.model.compile(steak),
+      );
+      assert.equal(publication.model.properties?.mass, 0.6);
+      assert.deepEqual(
+        requireArchetypeFixture(
+          compiler.model.product(publication, { type: "yields" }),
+        ),
+        given === undefined ? {} : { portion: given },
+      );
+    }
+  });
+
   test("cuts a 120 by 80 mm steak 20 mm thick", (): void => {
     const publication = requireArchetypeFixture(
       compiler.model.compile(

@@ -4,13 +4,13 @@
 
 A table maps a saved recipe's kind to the cigarette's or the lighter's producer. This function owns that lookup and no shape.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 It calls the chosen producer with the same parameters and seed and returns its answer.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

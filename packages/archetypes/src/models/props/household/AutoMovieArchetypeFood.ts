@@ -52,13 +52,13 @@ export namespace AutoMovieArchetypeFood {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["bread", "apple", "drumstick"];
 
-  /** An apple's authored stalk, metres. */
+  /** An apple's authored stalk, metres, unless the author states another. */
   export const STALK: Readonly<IStalk> = FOOD_STALK;
 
   /**
    * A drumstick's authored bare knuckle, metres.
    *
-   * It also sizes the grip.
+   * It also sizes the grip. `knuckleLength` and `knuckleDiameter` state another.
    */
   export const KNUCKLE: Readonly<IKnuckle> = FOOD_KNUCKLE;
 
@@ -83,6 +83,8 @@ export namespace AutoMovieArchetypeFood {
    * - `diameter`: an apple's, or a drumstick's meat across.
    * - `tearTravel`: how far `tear` can draw a loaf's `+X` half from the other,
    *   which the production stages.
+   * - `stalkLength`, `stalkDiameter`: an apple's stalk.
+   * - `knuckleLength`, `knuckleDiameter`: a drumstick's bare knuckle.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -91,6 +93,10 @@ export namespace AutoMovieArchetypeFood {
     | "height"
     | "diameter"
     | "tearTravel"
+    | "stalkLength"
+    | "stalkDiameter"
+    | "knuckleLength"
+    | "knuckleDiameter"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -115,7 +121,7 @@ export namespace AutoMovieArchetypeFood {
     /** Which food. */
     kind: K;
 
-    /** An apple's portion size; drawn from the seed when absent. */
+    /** An apple's portion size; drawn from the seed when it and `diameter` are absent. */
     model?: IKindModels[K];
 
     /** The model's id, unique in a scene; `food` when absent. */

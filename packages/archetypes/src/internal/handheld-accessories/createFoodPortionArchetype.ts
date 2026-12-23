@@ -1,49 +1,45 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieModelOption,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFoodPortion } from "../../models/props/household/AutoMovieArchetypeFoodPortion";
+import { quantity } from "../authored-measures/quantity";
+import { authoredDraw } from "../device-parts/authoredDraw";
 import { FOOD_PORTION_SIZES } from "./FOOD_PORTION_SIZES";
+
+type Dimension = AutoMovieArchetypeFoodPortion.Dimension;
 
 /** A slab of food standing on its underside at the origin. */
 export function createFoodPortionArchetype(
   params: AutoMovieArchetypeFoodPortion.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFoodPortion.Affordance,
-  AutoMovieArchetypeFoodPortion.Dimension
+  Dimension
 > {
-  const option = (
-    kind: AutoMovieArchetypeFoodPortion.Kind,
-  ): IAutoMovieModelOption<AutoMovieArchetypeFoodPortion.Dimension> => {
-    const { width, height, mass } = FOOD_PORTION_SIZES[kind];
-    return { figures: { width, height, mass } };
-  };
+  const { kind, location, id, squeeze } = params;
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const depth = quantity<Dimension>("depth");
   const draw: IAutoMovieModelDraw<
-    AutoMovieArchetypeFoodPortion.Dimension,
+    Dimension,
     { kind: AutoMovieArchetypeFoodPortion.Kind }
   > = {
-    family: "foodPortion",
-    units: { width: "m", height: "m", mass: "kg" },
+    ...authoredDraw<Dimension>(
+      "foodPortion",
+      { width: "m", height: "m", depth: "m", mass: "kg" },
+      { ...FOOD_PORTION_SIZES[kind], ...params.fixed },
+      undefined,
+    ),
     choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          steak: option("steak"),
-          piece: option("piece"),
-          morsel: option("morsel"),
-        },
-      },
+      kind: { value: kind, options: { steak: {}, piece: {}, morsel: {} } },
     },
   };
-  const { kind } = params;
-  const { width, height, depth, mass } = FOOD_PORTION_SIZES[kind];
   const top = { part: "portion", align: { y: "max" } } as const;
   return {
     type: "model",
-    location: params.location,
-    id: params.id ?? kind,
+    location,
+    id: id ?? kind,
     name: kind,
     draw,
     parts: [
@@ -51,6 +47,7 @@ export function createFoodPortionArchetype(
         id: "portion",
         shape: { type: "box", width, height, depth },
         color: kind === "morsel" ? "#e8d9b0" : "#7a3b2a",
+        ...(squeeze === undefined ? {} : { yields: squeeze }),
       },
     ],
     connections: [
@@ -68,6 +65,6 @@ export function createFoodPortionArchetype(
       },
       { id: "pick", kind: "socket", at: top },
     ],
-    physics: { mass, material: "foam" },
+    physics: { mass: quantity("mass"), material: "food" },
   };
 }

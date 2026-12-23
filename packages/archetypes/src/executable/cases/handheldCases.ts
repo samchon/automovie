@@ -52,6 +52,19 @@ function stands(
   };
 }
 
+/** A bridge card of an author's size. */
+function ownCard(change: Partial<AutoMovieArchetypePlayingCard.IParams>) {
+  return AutoMovieArchetypePlayingCard.create({
+    location: { file: "src/executable/cases/handheldCases.ts", line: 57, column: 10 },
+    width: 0.057,
+    length: 0.089,
+    thickness: 0.00032,
+    mass: 0.0017,
+    suit: "spades",
+    ...change,
+  });
+}
+
 /** A large die of an author's size. */
 function ownDie(change: Partial<AutoMovieArchetypeDie.IParams>) {
   return AutoMovieArchetypeDie.create({
@@ -116,6 +129,22 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       stands("another card stacks one thickness up", "top", "y", 0.0003),
     ],
   },
+  "handheld-playing-card-of-an-own-size": {
+    create: () => ownCard({}),
+    promises: [
+      RESTING,
+      spans("the bridge card is 57 mm wide", "x", 0.057),
+      spans("the bridge card is 89 mm long", "z", 0.089),
+      spans("the bridge card is 0.32 mm thick", "y", 0.00032),
+      stands("another card stacks one thickness up", "top", "y", 0.00032),
+    ],
+  },
+  ...refusalCases(ownCard, {
+    "handheld-playing-card-without-width-refused": [
+      { width: 0 },
+      "Value outside The object has a width.",
+    ],
+  }),
   "handheld-chess-board": {
     create: () => AutoMovieArchetypeChessBoard.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 78, column: 19 }, ...TABLETOP_INPUTS.board }),
     promises: [

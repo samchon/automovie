@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A card lies face down as one rigid slab of a single colour. Bending it in a shuffle would need another declaration; the sites here serve picking up and stacking.
+A white card lies face down with a red back inside its border and an ace of the chosen suit below. Given measured stock it is a limp sheet held at the pinch, which the compiler bends. The two printed markings stay flat when it does, because no marking follows a bent part; the `@todo` beside them in `createPlayingCardArchetype.ts` marks the place.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Width and length are the poker format's, fixed by bands of one value. Thickness and mass belong to the card stock and must be stated.
+Stock thickness and mass must be stated. The poker format fills width and length when the author gives none, and border and pip follow the width unless they are stated.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test edits the stock and sees the top socket, the pinch and the mass change with it.
+One test edits the stock and sees the top socket, the pinch and the mass change with it. Another measures the back inside its border and all four suits below, `limpProps.test.ts` finds the sheet only where its stock is given, and the cases lay a bridge card and refuse one without width. All but the first have not run.
 
-- satisfied: true
+- satisfied: false

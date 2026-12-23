@@ -67,7 +67,10 @@ function wiper(
 }
 
 /** A plated portion: a slab a fork and knife meet on its upper face. */
-function portion(kind: AutoMovieArchetypeFoodPortion.Kind): IArchetypeCase {
+function portion(
+  kind: AutoMovieArchetypeFoodPortion.Kind,
+  fixed?: AutoMovieArchetypeFoodPortion.IParams["fixed"],
+): IArchetypeCase {
   const height: IArchetypePromise.Bound = {
     read: { type: "dimension", id: "height" },
   };
@@ -80,11 +83,13 @@ function portion(kind: AutoMovieArchetypeFoodPortion.Kind): IArchetypeCase {
           column: 7,
         },
         kind,
+        fixed,
       }),
     promises: [
       RESTING,
       measures("x", "width"),
       measures("y", "height"),
+      measures("z", "depth"),
       stands("top", height),
       stands("pick", height),
       stands("base", 0),
@@ -152,6 +157,12 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
     },
     ...ACCESSORY_INPUTS.cleaning.sponge,
     thickness: 0.017,
+  }),
+  "dish-portion-of-an-own-size": portion("steak", {
+    width: 0.2,
+    height: 0.035,
+    depth: 0.12,
+    mass: 0.6,
   }),
   "dish-portion-steak": portion("steak"),
   "dish-portion-piece": portion("piece"),
