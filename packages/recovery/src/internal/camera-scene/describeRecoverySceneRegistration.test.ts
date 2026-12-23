@@ -70,15 +70,18 @@ describe("describeRecoverySceneRegistration", (): void => {
         ["insufficient-support", null, ["insufficient-distinct-existing-map-support"]],
       ],
     );
-    // A cancellation leaves the views that wait and the one in work untried.
-    const cancelled: IAutoMovieRecoverySceneRegistration[] = describeRecoverySceneRegistration(
-      { ...varied, stopReason: "cancelled", attempts: [{ ...attempt(2, 4, ["cancelled"]), outcome: "cancelled" }] },
-      support(0, 0, minimum, minimum, minimum - 1),
-    );
-    assert.deepEqual(
-      cancelled.slice(2).map((row: IAutoMovieRecoverySceneRegistration) => [row.status, row.reasons]),
-      [["not-attempted", ["not-tried"]], ["not-attempted", ["not-tried"]], ["insufficient-support", ["insufficient-distinct-existing-map-support"]]],
-    );
+    // An end from outside leaves the views that wait and the one in work untried.
+    for (const cause of ["cancelled", "budget-exhausted"] as const) {
+      const ended: IAutoMovieRecoverySceneRegistration[] = describeRecoverySceneRegistration(
+        { ...varied, stopReason: cause, attempts: [{ ...attempt(2, 4, [cause]), outcome: cause }] },
+        support(0, 0, minimum, minimum, minimum - 1),
+      );
+      assert.deepEqual(
+        ended.slice(2).map((row: IAutoMovieRecoverySceneRegistration) => [row.status, row.reasons]),
+        [["not-attempted", ["not-tried"]], ["not-attempted", ["not-tried"]], ["insufficient-support", ["insufficient-distinct-existing-map-support"]]],
+        cause,
+      );
+    }
   });
 
   test("reports every view as not attempted without a seed component", (): void => {

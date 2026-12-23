@@ -32,6 +32,7 @@ import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusa
 import type { IRecoveryMapJointModel } from "./IRecoveryMapJointModel";
 import { factorRecoveryMapJointStep } from "./factorRecoveryMapJointStep";
 import { refineRecoveryCameraMapFeasible } from "./refineRecoveryCameraMapFeasible";
+import { refuseRecoveryMapStorage } from "./refuseRecoveryMapStorage";
 
 /**
  * Refine registered cameras and landmarks in one gauge using their fixed
@@ -132,6 +133,16 @@ export function refineRecoveryCameraMap(
     );
   if (observationCount > budget.maxObservations)
     throw new RecoverySolverRefusal("exhausted", "camera-map: joint observation budget exceeded");
+  const oversized: ReturnType<typeof refuseRecoveryMapStorage> = refuseRecoveryMapStorage(
+    {
+      cameras: layout.length,
+      landmarks: initial.landmarks.length,
+      observations: observationCount,
+      unknowns: cameraWidth,
+    },
+    budget,
+  );
+  if (oversized !== undefined) return oversized;
   function evaluate(state: IAutoMovieRecoveryMapState): IAutoMovieRecoveryMapEvaluation | null {
     const tangents: ([number, number, number][] | null)[] =
       differentiateRecoveryMapCameras(layout, state.poses);

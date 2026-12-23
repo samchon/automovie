@@ -6,6 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { endsRecoveryScene } from "../camera-scene/endsRecoveryScene";
+
 /**
  * Grow an estimate from every motion that its seed pair allows and keep the
  * one that further views confirm best.
@@ -18,8 +20,8 @@ import type {
  *
  * @param grow Builds the estimate from one seed.
  * @param register Counts the views that an estimate registered.
- * @returns The best estimate. An exhausted budget keeps what was found before
- *   it; a cancellation returns it as a failure.
+ * @returns The best estimate. A cancellation or a spent total of the run
+ *   returns it as a failure; any other refusal keeps what was found before it.
  */
 export function growRecoverySeeds<
   Estimate extends { readonly landmarks: readonly unknown[]; readonly joint: IAutoMovieRecoveryMapJointFit | null },
@@ -54,7 +56,7 @@ export function growRecoverySeeds<
     });
     if (next.success) {
       if (excels(next.value, best.value)) best = next;
-    } else if (next.errors.some(({ kind }: IAutoMovieRecoveryError): boolean => kind === "cancelled"))
+    } else if (endsRecoveryScene(next.errors))
       return { ...next, value: best.value };
     else break;
   }

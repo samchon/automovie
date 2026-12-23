@@ -117,6 +117,32 @@ describe("refineRecoveryCameraMap", (): void => {
     assert.deepEqual(fit.value.poses, known, "known cameras stay");
   });
 
+  test("refuses a fit above a memory limit before its first poll", (): void => {
+    // Six landmarks and 18 observations of three cameras with 11 unknowns:
+    // 36 * 15 + 18 * 15 + 47 * 12 + 11 * (18 + 18 + 11) = 1891 numbers.
+    let polls: number = 0;
+    function run(limits: Partial<typeof budget>, feasible: boolean): ReturnType<typeof refineRecoveryCameraMap> {
+      return refineRecoveryCameraMap(
+        fixture.poses, landmarks(), intrinsics, policy, { ...budget, ...limits },
+        (): undefined => { polls++; },
+        feasible ? { maxDirectionIterations: 1 } : undefined,
+      );
+    }
+    assert.ok(run({ maxResidentLinearEntries: 1891, maxLinearEntries: 834 }, false).success);
+    polls = 0;
+    for (const [limits, feasible] of [
+      [{ maxResidentLinearEntries: 1890 }, false],
+      [{ maxLinearEntries: 833 }, false],
+      // The feasible method holds 19 rows of 29 numbers besides.
+      [{ maxResidentLinearEntries: 1891 + 19 * 29 - 1 }, true],
+    ] as const) {
+      const fit: ReturnType<typeof refineRecoveryCameraMap> = run(limits, feasible);
+      assert.ok(!fit.success);
+      assert.deepEqual(fit.errors.map(({ kind, path }): string => `${kind} ${path}`), [`camera-budget $budget.${Object.keys(limits)[0]!}`]);
+    }
+    assert.equal(polls, 0);
+  });
+
   test("refuses a broken gauge, sparse population and a budget overrun", (): void => {
     const moved: IAutoMovieRecoveryMapPose[] = [{ ...fixture.poses[0], translation: [0, 0, 1] }, ...fixture.poses.slice(1)];
     assert.throws(() => refineRecoveryCameraMap(moved, landmarks(), intrinsics, policy, budget, (): undefined => undefined), /identity first-camera gauge required/u);

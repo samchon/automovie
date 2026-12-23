@@ -27,6 +27,7 @@ export interface IAutoMovieRecoverySceneAttempt {
     | "accepted"
     | "resection-refused"
     | "joint-refused"
+    | "budget-exhausted"
     | "cancelled";
 
   /** Available stage-specific reasons retained for the attempt. */
@@ -54,4 +55,16 @@ export interface IAutoMovieRecoverySceneAttempt {
    * fitting, or null before a proposal is reported.
    */
   proposedObservations: number | null;
+
+  /**
+   * Largest pixel distance of the last fitted proposal, also of a refused one.
+   * Null before a fit, or when a point ended behind a camera.
+   */
+  maximumReprojectionErrorPx: number | null;
+
+  /**
+   * Smallest supporting ray angle in radians of the last fitted proposal, also
+   * of a refused one. Null before a fit.
+   */
+  minimumPointParallaxRadians: number | null;
 }

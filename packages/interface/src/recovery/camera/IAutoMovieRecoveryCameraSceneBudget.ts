@@ -2,8 +2,10 @@ import type { IAutoMovieRecoveryCameraMapBudget } from "./IAutoMovieRecoveryCame
 
 /**
  * Limits for repeated camera registration. The inherited controls cover
- * observations and individual fitting stages. Growth itself has no limit of
- * its own: it ends when no view can be added or when the caller cancels.
+ * observations and individual fitting stages. Growth ends when no view can be
+ * added, when the caller cancels or when a total below is spent. The totals
+ * hold for all components of the run. They stop it at the same step on every
+ * machine, keep the views registered so far and leave the others untried.
  */
 export interface IAutoMovieRecoveryCameraSceneBudget extends IAutoMovieRecoveryCameraMapBudget {
   /**
@@ -22,4 +24,40 @@ export interface IAutoMovieRecoveryCameraSceneBudget extends IAutoMovieRecoveryC
    * @multipleOf 1
    */
   maxSeedPairs?: number | undefined;
+
+  /**
+   * Total registrations of a further view, refused ones included. Without it,
+   * as many as the scene needs.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  maxCameraAttempts?: number | undefined;
+
+  /**
+   * Total three-point proposals of all registrations. The registration that
+   * reaches it uses what is left. Without it, `maxResectionTrials` for each.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  maxTotalResectionTrials?: number | undefined;
+
+  /**
+   * Total points solved for during growth, retries and refusals included.
+   * Without it, as many as the tracks give.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  maxTriangulations?: number | undefined;
+
+  /**
+   * Total joint fits, those of the first pair and refused ones included.
+   * Without it, as many as the scene needs.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  maxJointFits?: number | undefined;
 }

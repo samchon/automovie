@@ -93,6 +93,18 @@ describe("growRecoverySceneLandmarks", (): void => {
     assert.ok(growth.refusedTracks.every(({ reasons }): boolean => reasons.join() === "low-point-parallax"));
   });
 
+  test("ends before the point that a spent total no longer allows", (): void => {
+    for (const [limit, whole] of [[47, false], [48, true]] as const) {
+      const work: IAutoMovieRecoverySceneWork = ledger();
+      const growth: ReturnType<typeof growRecoverySceneLandmarks> = growRecoverySceneLandmarks(
+        tracks, [], poses, charts, fixture.input.policy, { ...fixture.input.budget, maxTriangulations: limit }, work, (): undefined => undefined,
+      );
+      assert.equal(growth.success, whole);
+      assert.equal(work.triangulations, limit);
+      if (!growth.success) assert.deepEqual(growth.errors.map(({ kind }): string => kind), ["scene-budget"]);
+    }
+  });
+
   test("refuses duplicate accepted identities and support beyond the admitted limits", (): void => {
     const landmark: IAutoMovieRecoveryMapLandmark = { id: tracks[0].id, point: [0, 0, 10], observations: [] };
     assert.throws(() => grow([landmark, landmark]), /duplicate accepted track identity/u);

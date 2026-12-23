@@ -96,6 +96,45 @@ describe("completeRecoverySceneCheckpoint", (): void => {
     );
   });
 
+  test("hands the tracks without a point to the observer and measures a refused proposal", (): void => {
+    // No two rays of this scene meet at 1.5 radians, so nothing is left to fit.
+    const refused: string[][] = [];
+    assert.throws(
+      () => completeRecoverySceneCheckpoint(
+        poses, [], tracks, charts, { ...fixture.input.policy, minimumPointParallaxRadians: 1.5 }, fixture.input.budget, ledger(),
+        (): undefined => undefined,
+        (_points, _observations, _report, without): undefined => {
+          refused.push(without.map(({ reasons }): string => reasons.join()));
+        },
+      ),
+      { termination: "missingEvidence" },
+    );
+    assert.deepEqual(refused, [new Array<string>(48).fill("low-point-parallax")]);
+    // One iteration does not converge from moved cameras, but the fit is measured.
+    const moved: (IAutoMovieRecoveryMapPose | null)[] = poses.map((pose, at: number) =>
+      pose !== null && at === 2 ? { ...pose, translation: [pose.translation[0], pose.translation[1], pose.translation[2] + 0.001] } : pose,
+    );
+    const cut: ReturnType<typeof completeRecoverySceneCheckpoint> = completeRecoverySceneCheckpoint(
+      moved, [], tracks, charts, fixture.input.policy, { ...fixture.input.budget, maxRefinementIterations: 1 }, ledger(), (): undefined => undefined,
+    );
+    assert.ok(!cut.success && cut.value !== null);
+    assert.deepEqual(cut.value.reasons, ["joint-not-converged"]);
+    assert.ok(cut.value.maximumReprojectionErrorPx !== null && cut.value.maximumReprojectionErrorPx > 0);
+    assert.ok(cut.value.minimumPointParallaxRadians !== null && cut.value.minimumPointParallaxRadians > 0);
+  });
+
+  test("ends before a joint fit that a spent total no longer allows", (): void => {
+    const work: IAutoMovieRecoverySceneWork = { ...ledger(), jointFits: 3 };
+    const ended: ReturnType<typeof completeRecoverySceneCheckpoint> = completeRecoverySceneCheckpoint(
+      poses, [], tracks, charts, fixture.input.policy, { ...fixture.input.budget, maxJointFits: 3 }, work, (): undefined => undefined,
+    );
+    assert.ok(!ended.success && ended.value !== null);
+    assert.deepEqual(
+      [ended.errors.map(({ kind }): string => kind), ended.value.joint, ended.value.maximumReprojectionErrorPx, work.jointFits],
+      [["scene-budget"], null, null, 3],
+    );
+  });
+
   test("refuses anchors that are not two registered views", (): void => {
     for (const anchors of [[0, 3], [1, 1]] as const)
       assert.throws(

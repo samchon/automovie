@@ -432,7 +432,8 @@ export namespace AutoMovieRecoveryCameraMap {
    * distance. Known cameras are `fixed` and may stand in any frame. Defaults to
    * robust local least squares. Supplying feasible options selects hard pixel
    * limits in the default gauge. The checkpoint is asked before every model and
-   * trial and can cancel the fit. Invalid population and gauge throw.
+   * trial and can cancel the fit. A fit above the memory limits of the budget
+   * is refused before it allocates. Invalid population and gauge throw.
    */
   export function refineCameraMap(
     initialPoses: readonly IAutoMovieRecoveryMapPose[],
@@ -654,7 +655,8 @@ export namespace AutoMovieRecoveryCameraMap {
    * Propose new landmarks and observations from the supplied registered poses.
    * Existing points receive only new positive-depth observations that meet the
    * pixel threshold. A new point must satisfy all of its available registered
-   * observations. Duplicate accepted track IDs throw.
+   * observations. A spent `maxTriangulations` ends the growth without a value.
+   * Duplicate accepted track IDs throw.
    */
   export function growSceneLandmarks(
     tracks: IAutoMovieRecoveryTrackLinkage["tracks"],
@@ -665,7 +667,7 @@ export namespace AutoMovieRecoveryCameraMap {
     budget: IAutoMovieRecoveryCameraSceneBudget,
     work: IAutoMovieRecoverySceneWork,
     checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
-  ): IAutoMovieResult<IAutoMovieRecoverySceneGrowth, IAutoMovieRecoveryError.ICancelled, null> {
+  ): IAutoMovieResult<IAutoMovieRecoverySceneGrowth, IAutoMovieRecoveryError.IInterruption, null> {
     return growRecoverySceneLandmarks(
       tracks,
       initial,

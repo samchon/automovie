@@ -22,6 +22,7 @@ import type {
 
 import { refineRecoveryCameraMap } from "../camera-sparse-fit/refineRecoveryCameraMap";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
+import { checkRecoverySceneBudget } from "./checkRecoverySceneBudget";
 import { evaluateRecoveryScenePoint } from "./evaluateRecoveryScenePoint";
 import { growRecoverySceneLandmarks } from "./growRecoverySceneLandmarks";
 
@@ -96,6 +97,8 @@ export function completeRecoverySceneCheckpoint(
   if (!grown.success) return grown;
   let proposal: IAutoMovieRecoverySceneGrowth = grown.value;
   let lastJoint: IAutoMovieRecoveryMapJointFit | null = null;
+  let lastErrorPx: number | null = null,
+    lastParallaxRadians: number | null = null;
   let pass: number = 0;
   function refuse(
     errors: readonly IAutoMovieRecoveryError[],
@@ -113,8 +116,8 @@ export function completeRecoverySceneCheckpoint(
         joint: lastJoint,
         proposedLandmarks: proposal.landmarks.length,
         proposedObservations: count,
-        maximumReprojectionErrorPx: null,
-        minimumPointParallaxRadians: null,
+        maximumReprojectionErrorPx: lastErrorPx,
+        minimumPointParallaxRadians: lastParallaxRadians,
       },
     };
   }
@@ -130,8 +133,12 @@ export function completeRecoverySceneCheckpoint(
       proposal.landmarks.length,
       count,
       lastJoint,
+      proposal.refusedTracks,
     );
     if (proposed?.success === false) return refuse(proposed.errors, count);
+    const spent: ReturnType<typeof checkRecoverySceneBudget> =
+      checkRecoverySceneBudget(work, budget, "jointFits");
+    if (spent !== undefined) return refuse(spent.errors, count);
     work.jointFits++;
     const compact: IAutoMovieRecoveryMapLandmark[] = proposal.landmarks.map(
       (
@@ -189,6 +196,7 @@ export function completeRecoverySceneCheckpoint(
       proposal.landmarks.length,
       count,
       lastJoint,
+      proposal.refusedTracks,
     );
     if (reported?.success === false) return refuse(reported.errors, count);
     const nextPoses: (IAutoMovieRecoveryMapPose | null)[] = poses.map(
@@ -201,6 +209,8 @@ export function completeRecoverySceneCheckpoint(
     if (!lastJoint.converged) reasons.add("joint-not-converged");
     let maximumReprojectionErrorPx: number = 0,
       minimumPointParallaxRadians: number = Infinity;
+    // A point on or behind a camera plane has no pixel distance.
+    let behind: boolean = false;
     const landmarks: IAutoMovieRecoverySceneLandmark[] = [];
     for (const landmark of refined.landmarks) {
       const observations: IAutoMovieRecoveryMapObservation[] =
@@ -224,21 +234,23 @@ export function completeRecoverySceneCheckpoint(
       measured.reasons.forEach((reason: string): void => {
         reasons.add(reason);
       });
+      if (measured.maximumReprojectionPx === null) behind = true;
+      else
+        maximumReprojectionErrorPx = Math.max(
+          maximumReprojectionErrorPx,
+          measured.maximumReprojectionPx,
+        );
+      if (measured.acuteParallaxRadians !== null)
+        minimumPointParallaxRadians = Math.min(
+          minimumPointParallaxRadians,
+          measured.acuteParallaxRadians,
+        );
       if (
         !measured.accepted ||
         measured.supportingViews === null ||
-        measured.acuteParallaxRadians === null ||
-        measured.maximumReprojectionPx === null
+        measured.acuteParallaxRadians === null
       )
         continue;
-      maximumReprojectionErrorPx = Math.max(
-        maximumReprojectionErrorPx,
-        measured.maximumReprojectionPx,
-      );
-      minimumPointParallaxRadians = Math.min(
-        minimumPointParallaxRadians,
-        measured.acuteParallaxRadians,
-      );
       landmarks.push({
         id: landmark.id,
         point: [...landmark.point],
@@ -247,6 +259,8 @@ export function completeRecoverySceneCheckpoint(
         acuteParallaxRadians: measured.acuteParallaxRadians,
       });
     }
+    lastErrorPx = behind ? null : maximumReprojectionErrorPx;
+    lastParallaxRadians = minimumPointParallaxRadians !== Infinity ? minimumPointParallaxRadians : null;
     if (landmarks.length !== refined.landmarks.length)
       reasons.add("final-point-qualification");
     if (reasons.size > 0)

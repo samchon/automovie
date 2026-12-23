@@ -13,6 +13,7 @@ import type {
   IAutoMovieRecoverySceneCandidate,
   IAutoMovieRecoverySceneCheckpoint,
   IAutoMovieRecoverySceneQueue,
+  IAutoMovieRecoverySceneTrackRefusal,
   IAutoMovieRecoverySceneWork,
   IAutoMovieRecoveryTrackLinkage,
   IAutoMovieRecoveryTrackPair,
@@ -22,6 +23,7 @@ import type {
 import {
   fitRecoveryResectionConsensus,
 } from "../camera-pose-estimation/fitRecoveryResectionConsensus";
+import { checkRecoverySceneBudget } from "../camera-scene/checkRecoverySceneBudget";
 import { collectRecoverySceneSupport } from "../camera-scene/collectRecoverySceneSupport";
 import {
   completeRecoverySceneCheckpoint,
@@ -29,6 +31,7 @@ import {
 import {
   describeRecoverySceneRegistration,
 } from "../camera-scene/describeRecoverySceneRegistration";
+import { endsRecoveryScene } from "../camera-scene/endsRecoveryScene";
 import { chooseRecoverySceneSeeds } from "../camera-tracks/chooseRecoverySceneSeeds";
 import type { IRecoverySceneSeed } from "../camera-tracks/IRecoverySceneSeed";
 import { linkRecoveryCameraTracks } from "../image-descriptors/linkRecoveryCameraTracks";
@@ -185,18 +188,20 @@ export function createRecoveryCameraScene(
     function finish(): IAutoMovieResult.ISuccess<IAutoMovieRecoveryCameraSceneEstimate, IAutoMovieRecoveryError> {
       return { success: true, value: publish() };
     }
-    /** Keep what is registered and say that the caller ended the growth. */
+    /** Keep what is registered and say what ended the growth. */
     function stop(
       errors: readonly IAutoMovieRecoveryError[],
       attempt?: IAutoMovieRecoverySceneAttempt,
     ): IAutoMovieResult.IFailure<IAutoMovieRecoveryCameraSceneEstimate, IAutoMovieRecoveryError> {
       const reasons: string[] = errors.map(({ reason }): string => reason);
+      const cause: "budget-exhausted" | "cancelled" =
+        errors.some(({ kind }): boolean => kind === "scene-budget") ? "budget-exhausted" : "cancelled";
       if (attempt !== undefined) {
-        attempt.outcome = "cancelled";
+        attempt.outcome = cause;
         attempt.errors = errors;
         attempt.reasons = reasons;
       }
-      result.stopReason = "cancelled";
+      result.stopReason = cause;
       result.errors = errors;
       result.refusalReasons.push(...reasons);
       return { success: false, value: publish(), errors };
@@ -255,15 +260,21 @@ export function createRecoveryCameraScene(
           input.budget,
           result.work,
           (): ReturnType<typeof notify> => notify("scene-seed-component", 0, 1),
-          (_points: number, _observations: number, report: IAutoMovieRecoverySceneAttempt["joint"]): undefined => {
+          (
+            _points: number,
+            _observations: number,
+            report: IAutoMovieRecoverySceneAttempt["joint"],
+            refusedTracks: readonly IAutoMovieRecoverySceneTrackRefusal[],
+          ): undefined => {
             if (report !== null) result.refusedSeedJoint = report;
+            result.refusedTracks = [...refusedTracks];
           },
           undefined,
           feasible,
           seedViews,
         );
       if (!initial.success) {
-        if (initial.errors.some(({ kind }): boolean => kind === "cancelled"))
+        if (endsRecoveryScene(initial.errors))
           return stop(initial.errors);
         result.errors = initial.errors;
         result.refusalReasons.push(
@@ -312,6 +323,10 @@ export function createRecoveryCameraScene(
           input.views.length,
         );
         if (polled?.success === false) return stop(polled.errors);
+        const spent: ReturnType<typeof checkRecoverySceneBudget> =
+          checkRecoverySceneBudget(work, input.budget, "cameraAttempts") ??
+          checkRecoverySceneBudget(work, input.budget, "resectionTrials");
+        if (spent !== undefined) return stop(spent.errors);
         const attempt: IAutoMovieRecoverySceneAttempt = {
           viewIndex: item.view,
           revision: result.revision,
@@ -322,10 +337,17 @@ export function createRecoveryCameraScene(
           joint: null,
           proposedLandmarks: null,
           proposedObservations: null,
+          maximumReprojectionErrorPx: null,
+          minimumPointParallaxRadians: null,
         };
         try {
           result.work.cameraAttempts++;
           result.attempts.push(attempt);
+          // The last registration of the run draws what the total leaves.
+          const maxResectionTrials: number = Math.min(
+            input.budget.maxResectionTrials,
+            (input.budget.maxTotalResectionTrials ?? Infinity) - work.resectionTrials,
+          );
           const resected: ReturnType<typeof fitRecoveryResectionConsensus> =
             fitRecoveryResectionConsensus(
               item.candidates.map(
@@ -341,7 +363,7 @@ export function createRecoveryCameraScene(
               charts[item.view]!.matrix,
               charts[item.view]!.inverse,
               input.policy,
-              input.budget,
+              { ...input.budget, maxResectionTrials },
               (): ReturnType<typeof notify> =>
                 notify(
                   "scene-resection",
@@ -366,6 +388,12 @@ export function createRecoveryCameraScene(
           };
           if (!resected.success) return stop(resected.errors, attempt);
           if (resection.pose === null) {
+            // With fewer trials than one view may have, the refusal says nothing of the view.
+            const cut: ReturnType<typeof checkRecoverySceneBudget> =
+              maxResectionTrials < input.budget.maxResectionTrials
+                ? checkRecoverySceneBudget(work, input.budget, "resectionTrials")
+                : undefined;
+            if (cut !== undefined) return stop(cut.errors, attempt);
             attempt.reasons = resection.refusalReasons.slice();
             continue;
           }
@@ -407,11 +435,11 @@ export function createRecoveryCameraScene(
             attempt.joint = proposal.joint;
             attempt.proposedLandmarks = proposal.proposedLandmarks;
             attempt.proposedObservations = proposal.proposedObservations;
+            attempt.maximumReprojectionErrorPx = proposal.maximumReprojectionErrorPx;
+            attempt.minimumPointParallaxRadians = proposal.minimumPointParallaxRadians;
           }
           if (!checkpointResult.success) {
-            if (
-              checkpointResult.errors.some(({ kind }): boolean => kind === "cancelled")
-            )
+            if (endsRecoveryScene(checkpointResult.errors))
               return stop(checkpointResult.errors, attempt);
             attempt.errors = checkpointResult.errors;
             attempt.reasons =

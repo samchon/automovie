@@ -45,6 +45,7 @@ import { assembleRecoveryMapCurvature } from "./assembleRecoveryMapCurvature";
 import { factorRecoveryMapCurvature } from "./factorRecoveryMapCurvature";
 import { factorRecoveryMapMetric } from "./factorRecoveryMapMetric";
 import { linearizeRecoveryFeasibleMap } from "./linearizeRecoveryFeasibleMap";
+import { refuseRecoveryMapStorage } from "./refuseRecoveryMapStorage";
 import { updateRecoveryRegularization } from "./updateRecoveryRegularization";
 
 /**
@@ -96,6 +97,13 @@ export function refineRecoveryCameraMapFeasible(
       "missingEvidence",
       "camera-feasible: fewer pixel coordinates than unknowns of the map",
     );
+  // One full row for the objective and for each pixel limit, in the metric.
+  const oversized: ReturnType<typeof refuseRecoveryMapStorage> = refuseRecoveryMapStorage(
+    { cameras, landmarks: initialLandmarks.length, observations },
+    budget,
+    (observations + 1) * width,
+  );
+  if (oversized !== undefined) return oversized;
   const adaptive: boolean = options.adaptiveRegularization === true;
   const curvature: IAutoMovieRecoveryCurvatureReport | null = lagged
     ? {

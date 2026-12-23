@@ -19,6 +19,6 @@ export interface IAutoMovieRecoveryCameraSceneInput extends Omit<
    */
   views: IAutoMovieRecoveryCameraMapInput["views"];
 
-  /** Limits for admitted images, matches and each fit. */
+  /** Limits for admitted images, matches, each fit and the whole run. */
   budget: IAutoMovieRecoveryCameraSceneBudget;
 }

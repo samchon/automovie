@@ -1,5 +1,6 @@
 export type * from "./AutoMovieRecoveryBudgetCallback";
 export type * from "./AutoMovieRecoveryOperator";
+export type * from "./AutoMovieRecoverySceneWorkKind";
 export type * from "./IAutoMovieReconstructRecovery";
 export type * from "./IAutoMovieRecoveryAnalyticPort";
 export type * from "./IAutoMovieRecoveryAnalyticPublication";

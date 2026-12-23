@@ -2,7 +2,7 @@
  * Positive safe integer limits of a camera map: all images and matches, linked
  * populations, resection proposals and iterations. The relative pose of each
  * view pair has its own budget. The time of a whole run is the caller's to
- * end by cancellation.
+ * end by cancellation. The optional limits hold only where they are given.
  */
 export interface IAutoMovieRecoveryCameraMapBudget {
   /** Maximum total resident pixels across all supplied views. */
@@ -49,4 +49,23 @@ export interface IAutoMovieRecoveryCameraMapBudget {
 
   /** Maximum cyclic Jacobi sweeps per original-design decomposition. */
   maxSingularSweeps: number;
+
+  /**
+   * Maximum numbers in the largest single set of matrices of a joint fit: its
+   * design, its elimination or its factors. A larger fit is refused before it
+   * allocates. Without it, any size.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  maxLinearEntries?: number | undefined;
+
+  /**
+   * Maximum numbers in all matrices of one joint fit together. A larger fit is
+   * refused before it allocates. Without it, any size.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  maxResidentLinearEntries?: number | undefined;
 }

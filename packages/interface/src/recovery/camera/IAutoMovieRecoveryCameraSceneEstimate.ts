@@ -35,12 +35,14 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
   status: "accepted-sparse-component" | "seed-only" | "refused";
 
   /**
-   * Reason the seed or incremental registration ended. After `cancelled` the
-   * views registered so far are kept and `registration` names the others.
+   * Reason the seed or incremental registration ended. After `cancelled` and
+   * `budget-exhausted` the views registered so far are kept and `registration`
+   * names the others.
    */
   stopReason:
     | "all-registered"
     | "no-qualified-growth"
+    | "budget-exhausted"
     | "cancelled"
     | "seed-refused";
 
@@ -67,7 +69,7 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
   /** Admitted scene thresholds for point geometry, resection and joint fitting. */
   policy: IAutoMovieRecoveryCameraSceneInput["policy"];
 
-  /** Original admitted limits for the scene and for each fit. */
+  /** Original admitted limits for the whole run and for each fit. */
   budget: IAutoMovieRecoveryCameraSceneInput["budget"];
 
   /**
@@ -141,7 +143,8 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
 
   /**
    * Tracks that at least two registered views observe but that give no
-   * qualified point at the final revision.
+   * qualified point at the final revision. When the first pair was refused by
+   * its joint fit, those that gave no point for this fit.
    */
   refusedTracks: IAutoMovieRecoverySceneTrackRefusal[];
 

@@ -1,3 +1,4 @@
+import type { AutoMovieRecoverySceneWorkKind } from "../recovery/reconstruction/AutoMovieRecoverySceneWorkKind";
 import type { AutoMovieSolverTermination } from "./AutoMovieSolverTermination";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
@@ -8,6 +9,7 @@ export type IAutoMovieRecoveryError =
   | IAutoMovieRecoveryError.ICameraBudget
   | IAutoMovieRecoveryError.IDiagnostic
   | IAutoMovieRecoveryError.IGeometry
+  | IAutoMovieRecoveryError.ISceneBudget
   | IAutoMovieRecoveryError.IUndecided;
 
 /** Recovery findings grouped by the data each one carries. */
@@ -68,6 +70,30 @@ export namespace IAutoMovieRecoveryError {
   /** A caller stopped recovery at a cooperative checkpoint. */
   export interface ICancelled extends IDiagnostic {
     readonly kind: "cancelled";
+  }
+
+  /** The caller or a total that the caller set ended a scene run. */
+  export type IInterruption = ICancelled | ISceneBudget;
+
+  /** A total of the whole scene run is spent. */
+  export interface ISceneBudget extends IAutoMovieErrorBase<
+    "recovery",
+    "scene-budget"
+  > {
+    /** The spent total and what the next step needs of it. */
+    readonly value: ISceneBudgetValue;
+  }
+
+  /** One count of a scene run against the caller's total. */
+  export interface ISceneBudgetValue {
+    /** What is counted. */
+    readonly resource: AutoMovieRecoverySceneWorkKind;
+
+    /** The count of the whole run with the step that was not taken. */
+    readonly required: number;
+
+    /** The caller's total for the whole run. */
+    readonly limit: number;
   }
 
   /** A fit or refinement stopped without proving infeasibility. */

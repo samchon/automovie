@@ -1,6 +1,6 @@
 /**
  * What a scene run did, counted over all components and refused transactions.
- * The counts describe the run and limit nothing.
+ * The scene budget can limit each of them but the refusals and iterations.
  */
 export interface IAutoMovieRecoverySceneWork {
   /** Registration transactions begun. */

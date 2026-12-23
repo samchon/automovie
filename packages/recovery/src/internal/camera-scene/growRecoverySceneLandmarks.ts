@@ -20,6 +20,7 @@ import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMa
 import {
   triangulateRecoverySceneTrack,
 } from "../camera-tracks/triangulateRecoverySceneTrack";
+import { checkRecoverySceneBudget } from "./checkRecoverySceneBudget";
 
 /** Propose new landmarks and observations from the supplied registered poses. */
 export function growRecoverySceneLandmarks(
@@ -31,7 +32,7 @@ export function growRecoverySceneLandmarks(
   budget: IAutoMovieRecoveryCameraSceneBudget,
   work: IAutoMovieRecoverySceneWork,
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
-): IAutoMovieResult<IAutoMovieRecoverySceneGrowth, IAutoMovieRecoveryError.ICancelled, null> {
+): IAutoMovieResult<IAutoMovieRecoverySceneGrowth, IAutoMovieRecoveryError.IInterruption, null> {
   const landmarks: IAutoMovieRecoveryMapLandmark[] = initial.map(
     (
       landmark: IAutoMovieRecoveryMapLandmark,
@@ -104,6 +105,9 @@ export function growRecoverySceneLandmarks(
       continue;
     }
     if (observations.length < 2) continue;
+    const spent: ReturnType<typeof checkRecoverySceneBudget> =
+      checkRecoverySceneBudget(work, budget, "triangulations");
+    if (spent !== undefined) return spent;
     work.triangulations++;
     const candidate: IAutoMovieRecoverySceneTriangulation =
       triangulateRecoverySceneTrack(

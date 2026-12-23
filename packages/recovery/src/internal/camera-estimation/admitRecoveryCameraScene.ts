@@ -40,6 +40,15 @@ export function admitRecoveryCameraScene(
       "invalid-camera-scene: invalid view or seed pair limit",
       "Allow at least two views and one seed pair, or leave the limits out.",
     );
+  if (
+    [budget.maxCameraAttempts, budget.maxTotalResectionTrials, budget.maxTriangulations, budget.maxJointFits].some(
+      (limit: number | undefined): boolean => limit !== undefined && limit < 1,
+    )
+  )
+    return refuseRecoveryAdmission(
+      "$input.budget", budget, "At least one of each work where a total is given.",
+      "invalid-camera-scene: invalid total of the run", "Allow at least one, or leave the total out.",
+    );
   if (maxViews !== undefined && input.views.length > maxViews)
     return refuseRecoveryAdmission(
       "$input.views", input.views.length, "At most " + maxViews + " views.",

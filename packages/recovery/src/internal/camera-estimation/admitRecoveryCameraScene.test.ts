@@ -56,6 +56,14 @@ describe("admitRecoveryCameraScene", (): void => {
       );
   });
 
+  test("takes a total of the run from one up", (): void => {
+    const source: IAutoMovieRecoveryCameraSceneInput = input();
+    for (const field of ["maxCameraAttempts", "maxTotalResectionTrials", "maxTriangulations", "maxJointFits"]) {
+      assert.ok(admitRecoveryCameraScene({ ...source, budget: { ...source.budget, [field]: 1 } }).success, field);
+      assertRecoveryAdmissionFailure(admitRecoveryCameraScene({ ...source, budget: { ...source.budget, [field]: 0 } }), /invalid total of the run/u, field);
+    }
+  });
+
   test("bounds the seed pair and the whole set by their own pixel budgets", (): void => {
     const source: IAutoMovieRecoveryCameraSceneInput = input();
     assertRecoveryAdmissionFailure(admitRecoveryCameraScene({ ...source, seedBudget: { ...source.seedBudget, maxPixels: 11 } }),

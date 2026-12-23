@@ -50,7 +50,7 @@ describe("assertRecoveryCameraMapControls", (): void => {
   });
 
   test("refuses a nonpositive limit and a minimum above the resection cap", (): void => {
-    for (const limit of Object.keys(budget) as (keyof IAutoMovieRecoveryCameraMapBudget)[])
+    for (const limit of [...Object.keys(budget), "maxLinearEntries", "maxResidentLinearEntries"] as (keyof IAutoMovieRecoveryCameraMapBudget)[])
       assertRecoveryAdmissionFailure(assertRecoveryCameraMapControls(policy, { ...budget, [limit]: 0 }), /invalid map budget/u, limit);
     assert.ok(assertRecoveryCameraMapControls(policy, { ...budget, minimumResectionTrials: budget.maxResectionTrials }).success);
     assertRecoveryAdmissionFailure(assertRecoveryCameraMapControls(policy, { ...budget, minimumResectionTrials: budget.maxResectionTrials + 1 }),

@@ -256,6 +256,73 @@ describe("createRecoveryCameraScene", (): void => {
     assert.ok(reached.size >= 3, [...reached].join());
   });
 
+  test("each total of the run ends it at one step and keeps the views registered so far", (): void => {
+    const fixture = createRecoverySceneNumericalFixture();
+    fixture.input.seedViews = [0, 1];
+    const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraScene(fixture.input));
+    function run(limits: Partial<typeof fixture.input.budget>): ReturnType<typeof createRecoveryCameraScene> {
+      return createRecoveryCameraScene(
+        { ...fixture.input, budget: { ...fixture.input.budget, ...limits } },
+        fixture.features, charts, fixture.pairs, fixture.comparisons, (): undefined => undefined,
+      );
+    }
+    const whole: IAutoMovieRecoveryCameraSceneEstimate = requireRecoveryValue(run({}));
+    const { work } = whole;
+    for (const [field, resource] of [
+      ["maxCameraAttempts", "cameraAttempts"],
+      ["maxTotalResectionTrials", "resectionTrials"],
+      ["maxTriangulations", "triangulations"],
+      ["maxJointFits", "jointFits"],
+    ] as const) {
+      // What the run needs changes nothing, also as its limit.
+      const enough: IAutoMovieRecoveryCameraSceneEstimate = requireRecoveryValue(run({ [field]: work[resource] }));
+      assert.deepEqual({ ...enough, budget: whole.budget }, whole, field);
+      const reached: number[] = [];
+      for (const limit of [1, Math.ceil(work[resource] / 2), work[resource] - 1]) {
+        const ended: ReturnType<typeof createRecoveryCameraScene> = run({ [field]: limit });
+        assert.ok(!ended.success && ended.value !== null, `${field} ${limit}`);
+        assert.deepEqual(run({ [field]: limit }), ended, "the same step every time");
+        assert.deepEqual([ended.value.stopReason, ended.errors[0]!.value], ["budget-exhausted", { resource, required: limit + 1, limit }]);
+        assert.ok(ended.value.work[resource] <= limit, field);
+        reached.push(ended.value.registeredViews.length);
+        for (const row of ended.value.registration) {
+          assert.equal(row.status === "registered", ended.value.poses[row.viewIndex] !== null);
+          assert.ok(row.status === "registered" || row.reasons.length > 0);
+        }
+      }
+      assert.ok(reached[0]! < 5 && reached[0]! <= reached[1]! && reached[1]! <= reached[2]!, `${field}: ${reached.join()}`);
+    }
+  });
+
+  test("a joint fit above the memory limit refuses its view alone", (): void => {
+    const fixture = createRecoverySceneNumericalFixture();
+    fixture.input.seedViews = [0, 1];
+    // The first pair shares 24 points: 96 rows of 5 unknowns fit into 4,000
+    // numbers, and the 11 unknowns of a third camera do not.
+    const result: IAutoMovieRecoveryCameraSceneEstimate = requireRecoveryValue(createRecoveryCameraScene(
+      { ...fixture.input, budget: { ...fixture.input.budget, maxResidentLinearEntries: 4000 } },
+      fixture.features, requireRecoveryValue(admitRecoveryCameraScene(fixture.input)), fixture.pairs, fixture.comparisons, (): undefined => undefined,
+    ));
+    assert.deepEqual([result.status, result.registeredViews, result.stopReason], ["seed-only", [0, 1], "no-qualified-growth"]);
+    assert.ok(result.attempts.length > 0);
+    for (const attempt of result.attempts)
+      assert.deepEqual([attempt.outcome, attempt.errors?.map(({ kind }): string => kind)], ["joint-refused", ["camera-budget"]]);
+  });
+
+  test("names the tracks without a point when the first pair is refused", (): void => {
+    const fixture = createRecoverySceneNumericalFixture();
+    fixture.input.seedViews = [0, 1];
+    // No two rays of this pair meet at 1.5 radians.
+    fixture.input.policy = { ...fixture.input.policy, minimumPointParallaxRadians: 1.5 };
+    const result: IAutoMovieRecoveryCameraSceneEstimate = requireRecoveryValue(createRecoveryCameraScene(
+      fixture.input, fixture.features, requireRecoveryValue(admitRecoveryCameraScene(fixture.input)), fixture.pairs, fixture.comparisons, (): undefined => undefined,
+    ));
+    assert.deepEqual([result.status, result.registeredViews], ["refused", []]);
+    // Points 0 to 47 are seen by view 1, points 0 to 23 by both.
+    assert.equal(result.refusedTracks.length, 24);
+    assert.ok(result.refusedTracks.every(({ reasons }): boolean => reasons.join() === "low-point-parallax"));
+  });
+
   test("registers every view within hard pixel limits on request", (): void => {
     const fixture = createRecoverySceneNumericalFixture();
     fixture.input.seedViews = [0, 1];

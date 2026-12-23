@@ -66,7 +66,9 @@ Admit a lens only on a disk where a sufficient bound, evaluated with outward rou
 
 ## Limits and cancellation
 
-Limit only what has a meaning for the result: observations, random trials with the confidence they reach, iterations and sweeps. When a limit is reached, report it with the reached confidence or the last change and keep what was found. Never count arithmetic or scalar slots by hand.
+Limit only what has a meaning for the result: observations, random trials with the confidence they reach, iterations and sweeps. When a limit is reached, report it with the reached confidence or the last change and keep what was found. Never count arithmetic by hand.
+
+Offer totals of a whole run and memory limits as optional fields without a built-in number. A total stops the run at the same step on every machine, which a clock does not. Check it before the step it counts.
 
 Time is the caller's. Poll cancellation once for each trial, iteration, track and view. On a stop, return a typed diagnostic with the observations already completed and the last committed map or accepted metaball field, and name every view that was not tried. Claim no pose that has not passed its checks. A refused lens calibration returns no lens.
 

@@ -46,6 +46,8 @@ export function assertRecoveryCameraMapControls(
       budget.maxLocalRefinements,
       budget.maxRefinementIterations,
       budget.maxSingularSweeps,
+      budget.maxLinearEntries ?? 1,
+      budget.maxResidentLinearEntries ?? 1,
     ].some((limit: number): boolean => limit < 1) ||
     budget.minimumResectionTrials > budget.maxResectionTrials
   )

@@ -44,14 +44,14 @@ export interface IAutoMovieRecoverySceneCheckpoint {
   proposedObservations: number;
 
   /**
-   * Largest retained Euclidean pixel residual on acceptance, or null on
-   * refusal.
+   * Largest Euclidean pixel residual of the last fitted proposal, accepted or
+   * not. Null before a fit, or when a point ended behind a camera.
    */
   maximumReprojectionErrorPx: number | null;
 
   /**
-   * Minimum across retained points of their strongest actual acute ray angle in
-   * radians, or null on refusal.
+   * Minimum across the points of the last fitted proposal of their strongest
+   * acute ray angle in radians, accepted or not. Null before a fit.
    */
   minimumPointParallaxRadians: number | null;
 }

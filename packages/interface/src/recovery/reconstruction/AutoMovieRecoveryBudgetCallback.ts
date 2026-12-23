@@ -1,6 +1,7 @@
 import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieRecoveryMapJointFit } from "../fitting/IAutoMovieRecoveryMapJointFit";
+import type { IAutoMovieRecoverySceneTrackRefusal } from "./IAutoMovieRecoverySceneTrackRefusal";
 
 /** Callbacks through which a caller ends recovery early. */
 export namespace AutoMovieRecoveryBudgetCallback {
@@ -20,10 +21,14 @@ export namespace AutoMovieRecoveryBudgetCallback {
     total: number,
   ) => ICheckpointStatus;
 
-  /** Observe a detached proposal before or after numerical refinement. */
+  /**
+   * Observe a detached proposal before or after numerical refinement, with the
+   * tracks that gave no point for it.
+   */
   export type Proposal = (
     points: number,
     observations: number,
     report: IAutoMovieRecoveryMapJointFit | null,
+    refusedTracks: readonly IAutoMovieRecoverySceneTrackRefusal[],
   ) => ICheckpointStatus;
 }

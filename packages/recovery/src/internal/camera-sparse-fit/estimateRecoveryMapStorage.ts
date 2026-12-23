@@ -13,9 +13,9 @@ import type { IRecoveryMapStorage } from "./IRecoveryMapStorage";
  * included.
  */
 export function estimateRecoveryMapStorage(
-  { cameras, landmarks, observations }: IRecoveryMapSize,
+  { cameras, landmarks, observations, unknowns }: IRecoveryMapSize,
 ): IRecoveryMapStorage {
-  const width: number = countRecoveryMapCameraUnknowns(cameras);
+  const width: number = unknowns ?? countRecoveryMapCameraUnknowns(cameras);
   const rows: number = 2 * observations;
   const design: number = Float64Array.BYTES_PER_ELEMENT * rows * (width + 4);
   const elimination: number = Float64Array.BYTES_PER_ELEMENT *
