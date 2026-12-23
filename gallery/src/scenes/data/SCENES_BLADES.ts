@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordGuard,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { ScenePistol } from "./ScenePistol";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
 
 const {
@@ -32,66 +32,6 @@ const DOWNRANGE: IAutoMovieMotionFrameTarget = {
     rotation: IDENTITY_ROTATION,
   },
 };
-
-/** Front-sight poses in the eye-to-target sight line frame (aim, high ready, low ready, recoil). */
-const FIREARM_POSES: Readonly<
-  Record<"aim" | "highReady" | "lowReady" | "recoil", IAutoMovieRigidTransform>
-> = {
-  aim: {
-    position: { x: 0, y: 0.55, z: 0 },
-    rotation: { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 },
-  },
-  highReady: {
-    position: { x: 0, y: 0.3, z: -0.25 },
-    rotation: {
-      x: 0,
-      y: Math.sin(Math.PI / 8),
-      z: Math.cos(Math.PI / 8),
-      w: 0,
-    },
-  },
-  lowReady: {
-    position: { x: 0, y: 0.25, z: -0.6 },
-    rotation: {
-      x: 0,
-      y: Math.sin((3 * Math.PI) / 8),
-      z: Math.cos((3 * Math.PI) / 8),
-      w: 0,
-    },
-  },
-  recoil: {
-    position: { x: 0, y: 0.52, z: 0.02 },
-    rotation: {
-      x: 0,
-      y: Math.sin((2 * Math.PI) / 9),
-      z: Math.cos((2 * Math.PI) / 9),
-      w: 0,
-    },
-  },
-};
-
-/** Front-sight frame on the right eye's line to a downrange target. */
-function sightGoal(
-  carriage: "aim" | "highReady" | "lowReady" | "recoil",
-  toward: IAutoMovieMotionFrameTarget,
-): IAutoMovieMotionFrameTarget {
-  return {
-    type: "offset",
-    of: {
-      type: "aimed",
-      at: { type: "link", link: "rightEye" },
-      toward,
-      roll: {
-        type: "world",
-        transform: {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-        },
-      },
-    },
-    transform: FIREARM_POSES[carriage],
-  };
-}
 
 /** Ringeck / Liechtenauer blade guard placements in arm-length shares. */
 const BLADE_GUARDS: Readonly<
@@ -394,7 +334,7 @@ function presentParams(
   return {
     gun: "gun",
     hand: "right",
-    goal: sightGoal(carriage, DOWNRANGE),
+    goal: ScenePistol.sight(carriage, DOWNRANGE),
     raise: 0.7,
     hold,
   };
@@ -404,8 +344,8 @@ function presentParams(
 const FIRE_DOWNRANGE: SceneBuildTypes.ActionParams<"fire"> = {
   gun: "gun",
   hand: "right",
-  goal: sightGoal("aim", DOWNRANGE),
-  recoil: sightGoal("recoil", DOWNRANGE),
+  goal: ScenePistol.sight("aim", DOWNRANGE),
+  recoil: ScenePistol.sight("recoil", DOWNRANGE),
   press: 0.1,
   rise: 0.07,
   recover: 0.25,
@@ -648,6 +588,7 @@ export const SCENES_BLADES: readonly IScene[] = [
       person("fil", "m2", 0, 0.12, 0, [
         act("draw", { prop: "gun", hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("present", presentParams("lowReady")),
+        /** @todo Waits for a handgun whose magazine is a thing of its own. Then the hand takes the empty one out and seats a full one, in place of this touch. */
         act("touch", {
           approach: 0.35,
           hold: 0.25,

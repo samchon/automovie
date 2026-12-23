@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordGuard,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanPace, AutoMovieMotionHumanStep } from "@automovie/motions";
@@ -13,6 +12,7 @@ import { AutoMovieMotionHumanPace, AutoMovieMotionHumanStep } from "@automovie/m
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { ScenePistol } from "./ScenePistol";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { SceneFight } from "./SceneFight";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
@@ -209,66 +209,6 @@ function partnerParry(
     line: { against: { performer, action }, share: 5 / 6 },
     approach: 0.3,
     hold,
-  };
-}
-
-/** Front-sight poses in the eye-to-target sight line frame. */
-const FIREARM_POSES: Readonly<
-  Record<"aim" | "highReady" | "lowReady" | "recoil", IAutoMovieRigidTransform>
-> = {
-  aim: {
-    position: { x: 0, y: 0.55, z: 0 },
-    rotation: { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 },
-  },
-  highReady: {
-    position: { x: 0, y: 0.3, z: -0.25 },
-    rotation: {
-      x: 0,
-      y: Math.sin(Math.PI / 8),
-      z: Math.cos(Math.PI / 8),
-      w: 0,
-    },
-  },
-  lowReady: {
-    position: { x: 0, y: 0.25, z: -0.6 },
-    rotation: {
-      x: 0,
-      y: Math.sin((3 * Math.PI) / 8),
-      z: Math.cos((3 * Math.PI) / 8),
-      w: 0,
-    },
-  },
-  recoil: {
-    position: { x: 0, y: 0.52, z: 0.02 },
-    rotation: {
-      x: 0,
-      y: Math.sin((2 * Math.PI) / 9),
-      z: Math.cos((2 * Math.PI) / 9),
-      w: 0,
-    },
-  },
-};
-
-/** Front-sight frame on the right eye's line to a target frame. */
-function sightGoal(
-  carriage: "aim" | "highReady" | "lowReady" | "recoil",
-  toward: IAutoMovieMotionFrameTarget,
-): IAutoMovieMotionFrameTarget {
-  return {
-    type: "offset",
-    of: {
-      type: "aimed",
-      at: { type: "link", link: "rightEye" },
-      toward,
-      roll: {
-        type: "world",
-        transform: {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-        },
-      },
-    },
-    transform: FIREARM_POSES[carriage],
   };
 }
 
@@ -558,22 +498,22 @@ export const SCENES_FIGHT: readonly IScene[] = [
         act("present", {
           gun: "pistol",
           hand: "right",
-          goal: sightGoal("highReady", site("ace", "sternum")),
+          goal: ScenePistol.sight("highReady", site("ace", "sternum")),
           raise: 0.7,
           hold: 1,
         }),
         act("present", {
           gun: "pistol",
           hand: "right",
-          goal: sightGoal("aim", site("ace", "sternum")),
+          goal: ScenePistol.sight("aim", site("ace", "sternum")),
           raise: 0.7,
           hold: 1,
         }),
         act("fire", {
           gun: "pistol",
           hand: "right",
-          goal: sightGoal("aim", site("ace", "sternum")),
-          recoil: sightGoal("recoil", site("ace", "sternum")),
+          goal: ScenePistol.sight("aim", site("ace", "sternum")),
+          recoil: ScenePistol.sight("recoil", site("ace", "sternum")),
           press: 0.1,
           rise: 0.07,
           recover: 0.25,
@@ -584,7 +524,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
         act("present", {
           gun: "pistolB",
           hand: "right",
-          goal: sightGoal("highReady", site("gun", "sternum")),
+          goal: ScenePistol.sight("highReady", site("gun", "sternum")),
           raise: 0.7,
           hold: 1.5,
         }),
@@ -646,22 +586,22 @@ export const SCENES_FIGHT: readonly IScene[] = [
           act("present", {
             gun,
             hand: "right",
-            goal: sightGoal("lowReady", mark),
+            goal: ScenePistol.sight("lowReady", mark),
             raise: 0.7,
             hold: 1,
           }),
           act("present", {
             gun,
             hand: "right",
-            goal: sightGoal("aim", mark),
+            goal: ScenePistol.sight("aim", mark),
             raise: 0.7,
             hold: 1,
           }),
           act("fire", {
             gun,
             hand: "right",
-            goal: sightGoal("aim", mark),
-            recoil: sightGoal("recoil", mark),
+            goal: ScenePistol.sight("aim", mark),
+            recoil: ScenePistol.sight("recoil", mark),
             press: 0.1,
             rise: 0.07,
             recover: 0.25,
@@ -682,7 +622,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           act("present", {
             gun,
             hand: "right",
-            goal: sightGoal("highReady", mark),
+            goal: ScenePistol.sight("highReady", mark),
             raise: 0.7,
             hold: 1,
           }),
