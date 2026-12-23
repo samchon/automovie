@@ -43,12 +43,10 @@ export namespace playMotionFeatureCase {
         blocking.composition = placement.continueWith(blocking.composition, frame.translation);
       }
     }
-    const measured = measuring(compiler, blocking);
     const { source, bodies } = capturePerformance({
-      ...blocking, performers: spaced(blocking.performers, measured),
+      ...blocking, performers: spaced(compiler, blocking),
     });
     return {
-      measured,
       source: rig ? { ...source, performers: [...source.performers, rig] } : source,
       bodies,
       solids,
@@ -57,28 +55,21 @@ export namespace playMotionFeatureCase {
   }
 }
 
-/** Measure a person of the case once, by the compiler. */
-function measuring(
+/** Set each person on their mark, with the shares of a body measured by the compiler. */
+function spaced(
   compiler: AutoMovieCompiler,
   { location, performers }: Pick<IMotionFeatureCase, "location" | "performers">,
-): (subject: string) => IAutoMovieBodyMeasure {
+): capturePerformance.IStage["performers"] {
   const measures: Map<string, IAutoMovieBodyMeasure> = new Map();
-  return (subject) => {
+  function measure(subject: string): IAutoMovieBodyMeasure {
     const known = measures.get(subject);
     if (known !== undefined) return known;
     const person = performers.find((row) => row.subject === subject);
-    if (person === undefined) throw new Error(`A length is measured on ${subject}, who is not in the case.`);
+    if (person === undefined) throw new Error(`A mark is measured on ${subject}, who is not in the case.`);
     const found = requireValue(compiler.model.product(captureBody(person.body, location), { type: "measure" }));
     measures.set(subject, found);
     return found;
-  };
-}
-
-/** Set each person on their mark, with the shares of a measured body. */
-function spaced(
-  performers: IMotionFeatureCase["performers"],
-  measure: (subject: string) => IAutoMovieBodyMeasure,
-): capturePerformance.IStage["performers"] {
+  }
   return performers.map(({ spaced: lengths, ...performer }) => {
     if (lengths === undefined) return performer;
     const at: IAutoMovieVector3 = { ...(performer.at ?? { x: 0, y: 0, z: 0 }) };

@@ -58,8 +58,7 @@ export namespace prepareMotionFeaturePoint {
         add(promise.point);
         if (promise.about !== undefined) add(promise.about);
       } else if (promise.type === "lands") promise.points.forEach(add);
-      else if (promise.type === "travel" || promise.type === "extreme" || promise.type === "fastest" ||
-        promise.type === "faces" || promise.type === "swings") add(promise.point);
+      else if (promise.type === "travel" || promise.type === "extreme") add(promise.point);
       else if (promise.type === "aim") add(promise.at);
     }
     return frames;
