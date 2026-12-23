@@ -199,7 +199,7 @@ export namespace AutoMovieMotionHumanRest {
    *   `stroke` to `strokeLeave`. The top arm is away at `uncrossed`.
    */
   export function crossedArms(props: ICrossedArms): IAutoMovieMotionHumanPlay {
-    const { fold, topArm, tuck, uncross } = props;
+    const { fold, topArm, tuck, uncross, apart = PLACES.uncrossed } = props;
     const under: AutoMovieHumanSide = other(topArm);
     const places = FOLDS[fold];
     return stancePlay({
@@ -209,7 +209,7 @@ export namespace AutoMovieMotionHumanRest {
         { side: under, fingers: "eased", touch: true, at: { type: "site", site: sided(places.under, topArm) } },
       ] }],
       hands: [{ side: topArm, fingers: "eased", touch: true, at: { type: "site", site: sided(places.top, under) } }],
-      after: [{ name: "uncrossed", approach: uncross, hands: [{ side: topArm, at: UNCROSSED }] }],
+      after: [{ name: "uncrossed", approach: uncross, hands: [{ side: topArm, at: apart }] }],
       arms: {
         [under]: { elbow: AutoMovieMotionHumanBend.arm(under, "hips", 0, 1) },
         [topArm]: {
@@ -244,6 +244,9 @@ export namespace AutoMovieMotionHumanRest {
      * @exclusiveMinimum 0
      */
     readonly uncross: number;
+
+    /** Where the hand of the top arm is then; `PLACES.uncrossed` when absent. */
+    readonly apart?: IHandPlace;
   }
 
   const FOLDS = {
@@ -252,9 +255,16 @@ export namespace AutoMovieMotionHumanRest {
     armpits: { under: "ribs", top: "ribs" },
   } as const;
 
-  const UNCROSSED = {
-    out: 0.6, up: -0.35, ahead: 0.95, fingers: { x: -0.6, y: 0.2, z: 0.8 }, palm: { x: -0.4, y: -0.3, z: -0.6 },
-  } as const satisfies IHandPlace;
+  /** Where the hands pass on their way into these stances. The numbers are authored choices. */
+  export const PLACES = {
+    /** The top arm of folded arms as it comes away. */
+    uncrossed: { out: 0.6, up: -0.35, ahead: 0.95, fingers: { x: -0.6, y: 0.2, z: 0.8 }, palm: { x: -0.4, y: -0.3, z: -0.6 } },
+
+    /** A hand beside and behind its own hip. */
+    behindHip: {
+      from: { side: "hip" }, out: 0.5, up: -0.2, ahead: -0.45, fingers: { x: 0, y: -1, z: -0.2 }, palm: { x: -1, y: 0, z: 0 },
+    },
+  } as const satisfies Record<string, IHandPlace>;
 
   /** Folded arms. The numbers are authored choices. */
   export const CROSSED_ARMS = {
@@ -378,20 +388,20 @@ export namespace AutoMovieMotionHumanRest {
    *   to `strokeLeave` and apart again at `parted`.
    */
   export function handsBehindBack(props: IHandsBehindBack): IAutoMovieMotionHumanPlay {
-    const { clasp, outer, pass, retract } = props;
+    const { clasp, outer, pass, passing = PLACES.behindHip, retract } = props;
     const inner: AutoMovieHumanSide = other(outer);
     const wrist = { type: "site", site: sided("wrist", inner) } as const;
     return stancePlay({
       name: "handsBehindBack",
       stance: props,
-      before: [{ name: "passed", approach: pass, hands: SIDES.map((side) => ({ side, at: BEHIND_HIP })) }],
+      before: [{ name: "passed", approach: pass, hands: SIDES.map((side) => ({ side, at: passing })) }],
       hands: [
         { side: inner, surface: "handBack", touch: true, at: { type: "site", site: "lowerBack" } },
         clasp === "wrist"
           ? { side: outer, touch: true, at: wrist }
           : { side: outer, surface: "handBack", touch: true, at: { type: "site", site: sided("palm", inner) } },
       ],
-      after: [{ name: "parted", approach: pass, hands: SIDES.map((side) => ({ side, at: BEHIND_HIP })) }],
+      after: [{ name: "parted", approach: pass, hands: SIDES.map((side) => ({ side, at: passing })) }],
       more: clasp === "wrist" ? [AutoMovieMotionHumanHand.close<string>({
         side: outer, target: wrist, start: "stroke", ...(retract === undefined ? {} : { end: "strokeLeave" }),
       })] : [],
@@ -412,12 +422,10 @@ export namespace AutoMovieMotionHumanRest {
      * @exclusiveMinimum 0
      */
     readonly pass: number;
-  }
 
-  const BEHIND_HIP = {
-    from: { side: "hip" }, out: 0.5, up: -0.2, ahead: -0.45,
-    fingers: { x: 0, y: -1, z: -0.2 }, palm: { x: -1, y: 0, z: 0 },
-  } as const satisfies IHandPlace;
+    /** Where each hand is on that way; `PLACES.behindHip` when absent. */
+    readonly passing?: IHandPlace;
+  }
 
   /** Hands behind the back. The numbers are authored choices. */
   export const HANDS_BEHIND_BACK = {
@@ -458,7 +466,7 @@ export namespace AutoMovieMotionHumanRest {
         swings: [...swings, { angles: { [`${over}ThumbProximal`]: [rub.degrees, 0, 0] }, repeat: { perMinute: rub.perMinute } }],
       },
       hands: [
-        { side: under, fingers: "clasped", at: FOLDED[height] },
+        { side: under, fingers: "clasped", at: typeof height === "string" ? FOLDED[height] : height },
         { side: over, fingers: "clasped", touch: true, at: { type: "site", site: sided("handBack", under) } },
       ],
     });
@@ -466,8 +474,8 @@ export namespace AutoMovieMotionHumanRest {
 
   /** The parameters of {@link claspedHandsFront}. */
   export interface IClaspedHandsFront extends IStance {
-    /** Where the hands lie: `low` below the belly, or at the `waist`. */
-    readonly height: keyof typeof FOLDED;
+    /** Where the hands lie: `low` below the belly, at the `waist`, or at a place of the caller's. */
+    readonly height: keyof typeof FOLDED | IHandPlace;
 
     /** The hand on top. */
     readonly over: AutoMovieHumanSide;
@@ -476,7 +484,8 @@ export namespace AutoMovieMotionHumanRest {
     readonly rub?: { readonly degrees: number; readonly perMinute: number };
   }
 
-  const FOLDED = {
+  /** The two usual places of folded hands. The numbers are authored choices. */
+  export const FOLDED = {
     low: {
       from: { region: "abdomen" }, out: 0, up: -0.4, ahead: 0.35,
       fingers: { x: -0.6, y: -0.8, z: 0.1 }, palm: { x: 0, y: 0, z: -1 },

@@ -102,7 +102,7 @@ Beats of the hand phrase pass both hands beside and behind the hips, then lay th
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The way round the hips is one constant place for each hand, passed on both ways in the author's seconds. The other places are regions of the body named by side.
+The way round the hips is one place for each hand, a parameter with its default in `PLACES`, passed on both ways in the author's seconds. The other places are regions of the body named by side.
 
 The rate of a swing is counted out over the author's own seconds, because the engine repeats a movement by number alone. The place is tagged in `pacedCount`. Repair: when the engine repeats at a rate, declare the rate.
 
