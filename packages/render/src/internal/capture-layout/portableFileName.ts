@@ -14,6 +14,9 @@ import { WINDOWS_DEVICE_NAME } from "./WINDOWS_DEVICE_NAME";
  * change ends in a digest of itself, so `a/b` and `a_b` stay two files. A text
  * that is already such a name is returned as it is, in normalization form C.
  *
+ * `Hero` and `hero` stay as written and meet where the file system ignores
+ * letter case. `portableFileNames` keeps the names of one folder apart there.
+ *
  * @reference Sindre Sorhus, filenamify 7.0.0 (MIT):
  *   https://github.com/sindresorhus/filenamify/blob/v7.0.0/filenamify.js
  */

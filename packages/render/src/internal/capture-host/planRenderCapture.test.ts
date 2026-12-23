@@ -139,6 +139,22 @@ describe("planRenderCapture", (): void => {
     );
   });
 
+  test("names cells in any script and refuses two views that are one name in two forms", (): void => {
+    const stage: IAutoMovieCaptureSubject = {
+      ...SHED,
+      views: ["앞", "뒤", "Side", "side", "caf\u00e9", "cafe\u0301"],
+    };
+    const names: string[] = plan("at=1&views=앞;뒤;Side;side", stage).cells.map(
+      (cell: IAutoMovieCaptureCell): string => cell.name,
+    );
+    assert.deepEqual(names.slice(0, 2), ["t001.000-앞-beauty", "t001.000-뒤-beauty"]);
+    assert.equal(new Set(names.map((name: string): string => name.toLowerCase())).size, 4);
+    assert.match(
+      captureRefusalReason(requestPlan("at=1&views=caf\u00e9;cafe\u0301", stage)),
+      /would write the same PNG/,
+    );
+  });
+
   test("labels and captions a cell at a named instant, matched to the millisecond", (): void => {
     const walk: IAutoMovieCaptureSubject = {
       name: "walk",

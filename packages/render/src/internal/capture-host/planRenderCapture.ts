@@ -215,7 +215,9 @@ export function planRenderCapture(
               ...(staged === null
                 ? []
                 : ["stage", staged.state.stage.id]),
-            ].join("-");
+            ]
+              .join("-")
+              .normalize("NFC");
             if (planned.has(name))
               return refuseCaptureAdmission(
                 "layout", "request", name,

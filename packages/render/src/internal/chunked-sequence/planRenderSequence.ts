@@ -11,7 +11,14 @@ import { framePattern } from "../encoded-media/framePattern";
 import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { frameSamples } from "./frameSamples";
 
-/** Publish the same edit and grid used for capture and sidecars. */
+/**
+ * Publish the same edit and grid used for capture and sidecars.
+ *
+ * The default folder and video take the sequence title in any script. One plan
+ * does not know the other sequences of a production: titles that differ only
+ * in letter case need their own `frameDir` and `outputPath` on a file system
+ * that ignores case.
+ */
 export function planRenderSequence(
   props: IAutoMoviePlanSequenceRenderProps,
 ): IAutoMovieSequenceRenderPlan {
