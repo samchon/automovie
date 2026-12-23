@@ -82,7 +82,7 @@ What the parameter changes decides whether the mesh can stay:
 | Rigged proportions | Change bone lengths under [rig choice](rigging.md#rig-choice) and let the skin follow |
 | Smooth bulk or bend | Deform with a coarse lattice driven by the parameter |
 | Count, structure or one independent dimension | A generating definition |
-| A person's build | Use the parametric figure the installed packages provide |
+| A body's build | Use the parametric figure an installed package provides for that kind of body |
 
 The generating definition comes from [Crafting](crafting/SKILL.md), or from [mesh recovery](crafting/recovery.md) with the mesh as its source.
 

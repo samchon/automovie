@@ -9,12 +9,11 @@ Read the required use, retained source and package contracts for import, model, 
 | The asset | Rig |
 | --- | --- |
 | Rigid parts on pivots | One node per part on its real pivot |
-| A humanoid | Skin bound to the shared Human skeleton that motion drives |
-| Other deforming body | Skin bound to the joints its motion drives |
+| Deforming body | Skin bound to the joints its motion drives, on the skeleton an installed package provides for that kind of body where one exists |
 
 Add no joint that nothing drives.
 
-Align added detail to the accepted skeleton's rest pose and joints. Change the character's proportions only on the user's choice. Hand the changed bone lengths over under [handoff](#handoff).
+Align added detail to the accepted skeleton's rest pose and joints. Change the body's proportions only on the user's choice. Hand the changed bone lengths over under [handoff](#handoff).
 
 ## Characterization
 
@@ -74,12 +73,12 @@ When the model predicts joints before binding, correct the joints before adoptin
 
 Check the rest result first, then each required control alone, then combined poses and the shot sequence, under [correction rounds](../visual-debugging/correction-rounds.md).
 
-Choose coverage from the asset's anatomy, promised use, silhouettes, junctions and screen scale. Coverage includes shoulder and hip bends, twisting, hands and face, attachments and returns to rest.
+Choose coverage from the asset's anatomy, promised use, silhouettes, junctions and screen scale. Coverage includes bending, and twisting where the joint allows it, at every joint the use moves, each region that deforms without a joint, attachments and returns to rest.
 
 | Seen | Common cause |
 | --- | --- |
 | Rest mesh displaced or scattered | Wrong bind or doubled unit or axis map |
-| One limb drags another or the torso follows its arm | Crossed bind weights |
+| One limb drags another or the trunk follows a limb | Crossed bind weights |
 | Joint pinches when twisting or bending | Linear blending's limit |
 | A piece left behind or torn off | A loose piece with no weights |
 

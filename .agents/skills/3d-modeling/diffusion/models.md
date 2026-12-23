@@ -36,7 +36,7 @@ Refinement of the given mesh comes from [UltraShape](https://github.com/PKU-Yuan
 
 Views rendered from the shape use [LooseControl](https://github.com/shariqfarooq123/LooseControl) for depth control from boxes, and [StableGen](https://github.com/sakalond/StableGen) for projection onto the shape.
 
-Bodies use the pose condition of [Hunyuan3D-Omni](https://github.com/Tencent-Hunyuan/Hunyuan3D-Omni), [Rodin rigging](https://docs.hyper3d.ai/en/api-specification/rigging.md) with a custom bone hierarchy, and [UniRig](https://github.com/VAST-AI-Research/UniRig).
+For a body, match the technique to its skeleton. [Hunyuan3D-Omni](https://github.com/Tencent-Hunyuan/Hunyuan3D-Omni) takes a pose condition for a human skeleton. [Rodin rigging](https://docs.hyper3d.ai/en/api-specification/rigging.md) takes a custom bone hierarchy, and [UniRig](https://github.com/VAST-AI-Research/UniRig) predicts a skeleton and weights.
 
 ## Terms
 

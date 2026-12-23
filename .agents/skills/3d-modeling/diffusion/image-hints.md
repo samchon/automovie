@@ -15,7 +15,7 @@ Each image given to the model shows:
   - A shadow becomes a dark patch in the texture.
 - a distant front or three-quarter view with a long lens
   - Perspective distortion becomes geometry.
-- the face and hands large enough to read, with the fingers apart
+- each small part the use needs, such as an eye, a finger or a lever, large enough to read and apart from its neighbours
 - the resolution in the model guide
   - Disable enhancement that redraws input details.
 
@@ -27,7 +27,7 @@ Glass, mirrors, hair and thin wires reconstruct poorly, so give such a subject a
 
 <!-- @reference [Meshy's character guide](https://help.meshy.ai/en/articles/16102152-fix-character-pose-face-and-hand-issues-in-meshy) explains how pose and hand visibility affect reconstruction and rigging. -->
 
-Keep the limbs apart and remove props that occlude the body or fuse with the limbs before rigging. Use the target skeleton's A-pose or T-pose.
+Keep the limbs apart and remove props that occlude the body or fuse with the limbs before rigging. Use the target skeleton's rest pose.
 
 ## Several views
 
