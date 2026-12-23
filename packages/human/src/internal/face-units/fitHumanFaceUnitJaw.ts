@@ -7,9 +7,8 @@ import type { IHumanRigidMotion } from "./IHumanRigidMotion";
 /**
  * The rigid motion a MakeHuman target gives HM08's lower teeth, carried onto
  * a prepared face: the teeth's rest places and their places under the target,
- * each warped as the face's targets are (`carryHumanFaceUnits`, the spline's
- * affine part turning the shift), fitted by Horn's closed-form least-squares
- * rotation and translation. It is the jaw's motion inside the target, which
+ * the shifts turned by the affine part of the spline that warps the teeth,
+ * fitted by Horn's closed-form least-squares rotation and translation. It is the jaw's motion inside the target, which
  * MPFB2's `jaw` bone stands for when HM08's mandible moves.
  *
  * Reference: B. K. P. Horn, "Closed-form solution of absolute orientation

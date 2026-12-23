@@ -11,10 +11,12 @@ import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanTh
 import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
 import { carryHumanFaceUnits } from "./carryHumanFaceUnits";
 import { decodeHumanFaceUnits } from "./decodeHumanFaceUnits";
+import { fanHumanFacePolygons } from "./fanHumanFacePolygons";
 import { HUMAN_FACE_UNITS_HM08 } from "./HUMAN_FACE_UNITS_HM08";
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsFollowers } from "./IHumanFaceUnitsFollowers";
 import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
+import { prepareHumanFaceUnitTransfer } from "./prepareHumanFaceUnitTransfer";
 import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
 
 const UNITS: IHumanFaceUnits = decodeHumanFaceUnits(HUMAN_FACE_UNITS_HM08);
@@ -200,7 +202,7 @@ describe("carryHumanFaceUnits", (): void => {
       subdivision,
       binding,
       NO_FOLLOWERS,
-      prepareHumanThinPlateSpline(LANDMARKS, LANDMARKS),
+      (shifts: Float64Array): Float64Array => shifts,
       mesh.coincident,
       prepareHumanSkinTargetShape(mesh),
     );
@@ -398,7 +400,10 @@ describe("carryHumanFaceUnits", (): void => {
         subdivision,
         binding,
         NO_FOLLOWERS,
-        spline,
+        prepareHumanFaceUnitTransfer(symmetric.positions, warped, [
+          ...fanHumanFacePolygons(symmetric),
+          ...fanHumanFacePolygons(symmetric, 1),
+        ]),
         mesh.coincident,
         prepareHumanSkinTargetShape(mesh),
       ).map((t) => [t.name, t]),
@@ -498,18 +503,12 @@ describe("carryHumanFaceUnits", (): void => {
         sources: Int32Array.of(0, 1, 2, 3),
         weights: Float64Array.of(0.5, 0.5, 0.25, 0.75),
       };
-      const identity: readonly [number, number, number][] = [
-        [0, 0, 0],
-        [1, 0, 0],
-        [0, 1, 0],
-        [0, 0, 1],
-      ];
       const carried: ReturnType<typeof carryHumanFaceUnits> = carryHumanFaceUnits(
         units,
         subdivision,
         binding,
         null,
-        prepareHumanThinPlateSpline(identity, identity),
+        (shifts: Float64Array): Float64Array => shifts,
         Int32Array.of(0, 1),
       );
       assert.equal(carried.length, 1);

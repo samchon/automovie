@@ -1,6 +1,5 @@
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
-import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
 import type { IHumanFaceUnitsFollowers } from "./IHumanFaceUnitsFollowers";
@@ -9,15 +8,9 @@ import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
 /**
  * Carry HM08's face targets onto a prepared skin through a binding, as MPFB2's
  * `FaceService.interpolate_targets` carries shape keys to a proxy: each
- * target's shifts are subdivided with the region (`subdivideHumanFaceUnits`),
- * and a bound vertex takes the weighted sum of its subdivided vertices'
- * shifts, here turned by
- * the matrix `A` of the thin-plate spline's affine part,
- * `delta(v) = A * sum_i w_i delta_i`, so a shift follows the stretch and turn
- * the whole face shares. The spline's kernel bends the map to a point at each
- * landmark, so its local derivative jumps there, most at the lips, where a
- * person's lips differ most from HM08's; a shift turned by it would kink
- * beside every landmark.
+ * target's shifts become the laid region's (`prepareHumanFaceUnitTransfer`),
+ * are subdivided with it (`subdivideHumanFaceUnits`), and a bound vertex takes
+ * the weighted sum of its subdivided vertices' shifts.
  *
  * Coincident skin vertices, the seam copies, take their mean shift so a seam
  * moves as one point. A follower then takes the weighted sum of its leaders'
@@ -34,7 +27,8 @@ import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
  * @param subdivision HM08's region subdivided.
  * @param binding The skin's face vertices bound to the warped region.
  * @param followers Rim followers or null for an independently solved lining.
- * @param spline The thin-plate spline from HM08's landmarks to the skin's.
+ * @param transfer Turns a target's shifts of the region into the laid region's,
+ *   dense, three per region vertex.
  * @param coincident The first coincident vertex of each skin vertex.
  * @param shape Stores a target of the skin from its shifts
  *   (`prepareHumanSkinTargetShape`). Omit when another stage computes
@@ -48,7 +42,7 @@ export function carryHumanFaceUnits(
   subdivision: IHumanFaceUnitsSubdivision,
   binding: IHumanFaceUnitsBinding,
   followers: IHumanFaceUnitsFollowers | null,
-  spline: IHumanThinPlateSpline,
+  transfer: (shifts: Float64Array) => Float64Array,
   coincident: Int32Array,
   shape?: (
     shift: Float64Array,
@@ -58,16 +52,6 @@ export function carryHumanFaceUnits(
 ): IAutoMovieMeshMorphTarget[] {
   const count: number = binding.vertices.length;
   const vertexCount: number = coincident.length;
-  const linear: readonly number[] = spline.linear;
-  const l00: number = linear[0]!;
-  const l01: number = linear[1]!;
-  const l02: number = linear[2]!;
-  const l10: number = linear[3]!;
-  const l11: number = linear[4]!;
-  const l12: number = linear[5]!;
-  const l20: number = linear[6]!;
-  const l21: number = linear[7]!;
-  const l22: number = linear[8]!;
 
   // Detect whether every bound vertex is a unique canonical vertex so the
   // common registered-skin path skips building coincident-group tables.
@@ -215,14 +199,15 @@ export function carryHumanFaceUnits(
     if (keep !== undefined && !keep(target.name)) continue;
     // Spread each moved region vertex's shift over the subdivided vertices.
     let spreadCount: number = 0;
-    const tIndices: Uint16Array = target.indices;
-    const tDeltas: Float32Array = target.deltas;
-    for (let r: number = 0; r < tIndices.length; ++r) {
-      const u: number = tIndices[r]!;
-      const dOff: number = 3 * r;
-      const x: number = tDeltas[dOff]!;
-      const y: number = tDeltas[dOff + 1]!;
-      const z: number = tDeltas[dOff + 2]!;
+    const source: Float64Array = new Float64Array(3 * units.vertexCount);
+    target.indices.forEach((u: number, r: number): void => {
+      for (let k: number = 0; k < 3; ++k) source[3 * u + k] = target.deltas[3 * r + k]!;
+    });
+    const laid: Float64Array = transfer(source);
+    for (const u of target.indices) {
+      const x: number = laid[3 * u]!;
+      const y: number = laid[3 * u + 1]!;
+      const z: number = laid[3 * u + 2]!;
       const end: number = spreadStarts[u + 1]!;
       for (let k: number = spreadStarts[u]!; k < end; ++k) {
         const v: number = spreadVertex[k]!;
@@ -279,9 +264,9 @@ export function carryHumanFaceUnits(
           carried[cOff + 2] = 0;
           reached[n] = 0;
           const mob: number = directMobility[n]!;
-          const dx: number = (l00 * sx + l01 * sy + l02 * sz) * mob;
-          const dy: number = (l10 * sx + l11 * sy + l12 * sz) * mob;
-          const dz: number = (l20 * sx + l21 * sy + l22 * sz) * mob;
+          const dx: number = sx * mob;
+          const dy: number = sy * mob;
+          const dz: number = sz * mob;
           if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
           movedVertices.push(bVertices[n]!);
           positions.push(dx, dy, dz);
@@ -297,12 +282,9 @@ export function carryHumanFaceUnits(
           carried[cOff + 1] = 0;
           carried[cOff + 2] = 0;
           reached[n] = 0;
-          const dx: number = l00 * sx + l01 * sy + l02 * sz;
-          const dy: number = l10 * sx + l11 * sy + l12 * sz;
-          const dz: number = l20 * sx + l21 * sy + l22 * sz;
-          if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
+          if (sx * sx + sy * sy + sz * sz < 1e-10) continue;
           movedVertices.push(bVertices[n]!);
-          positions.push(dx, dy, dz);
+          positions.push(sx, sy, sz);
         }
       }
       if (movedVertices.length === 0) continue;
@@ -329,9 +311,9 @@ export function carryHumanFaceUnits(
         reached[n] = 0;
         const mob: number =
           directMobility === undefined ? 1 : directMobility[n]!;
-        const dx: number = (l00 * sx + l01 * sy + l02 * sz) * mob;
-        const dy: number = (l10 * sx + l11 * sy + l12 * sz) * mob;
-        const dz: number = (l20 * sx + l21 * sy + l22 * sz) * mob;
+        const dx: number = sx * mob;
+        const dy: number = sy * mob;
+        const dz: number = sz * mob;
         if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
         const v: number = bVertices[n]!;
         const vOff: number = 3 * v;
@@ -394,7 +376,7 @@ export function carryHumanFaceUnits(
       continue;
     }
 
-    // Turn by the spline's affine part, then average over coincident copies.
+    // Average over coincident copies.
     let touchedGroups: number = 0;
     for (let i: number = 0; i < reachedCount; ++i) {
       const n: number = reachedVertices[i]!;
@@ -412,9 +394,9 @@ export function carryHumanFaceUnits(
         groups![touchedGroups++] = g;
       }
       const gOff: number = 3 * g;
-      sums![gOff] = sums![gOff]! + l00 * sx + l01 * sy + l02 * sz;
-      sums![gOff + 1] = sums![gOff + 1]! + l10 * sx + l11 * sy + l12 * sz;
-      sums![gOff + 2] = sums![gOff + 2]! + l20 * sx + l21 * sy + l22 * sz;
+      sums![gOff] = sums![gOff]! + sx;
+      sums![gOff + 1] = sums![gOff + 1]! + sy;
+      sums![gOff + 2] = sums![gOff + 2]! + sz;
     }
 
     if (shift === null) {

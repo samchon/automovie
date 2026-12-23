@@ -17,6 +17,9 @@ export interface IHumanFaceUnitsRegion {
   /** Each region vertex warped by the spline, three per vertex, metres. */
   warped: Float64Array;
 
+  /** Each region vertex laid on the face, three per vertex, metres. */
+  laid: Float64Array;
+
   /** The region laid on the face and subdivided. */
   subdivision: IHumanFaceUnitsSubdivision;
 

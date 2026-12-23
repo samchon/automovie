@@ -19,6 +19,7 @@ import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
 import { decodeHumanFaceUnits } from "./decodeHumanFaceUnits";
 import { spreadHumanRimSides } from "./spreadHumanRimSides";
 import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
+import { fanHumanFacePolygons } from "./fanHumanFacePolygons";
 
 /**
  * Register HM08's face region onto a prepared skin's face and bind the face's
@@ -314,16 +315,7 @@ export function prepareHumanFaceUnitRegion(input: {
     if (taking[a] === 1 && taking[b] === 1 && taking[c] === 1)
       face.push(a, b, c);
   }
-  const cage: number[] = [];
-  for (let f: number = 0; f + 1 < units.polygonStarts.length; ++f) {
-    const start: number = units.polygonStarts[f]!;
-    for (let k: number = start + 2; k < units.polygonStarts[f + 1]!; ++k)
-      cage.push(
-        units.polygons[start]!,
-        units.polygons[k - 1]!,
-        units.polygons[k]!,
-      );
-  }
+  const cage: number[] = fanHumanFacePolygons(units);
   const fit: IHumanBodyTemplateFit | null = fitHumanBodyTemplate(
     {
       positions: warped,
@@ -341,11 +333,12 @@ export function prepareHumanFaceUnitRegion(input: {
     milliseconds: performance.now() - tFit,
     counts: { donorVertices: units.teethStart, stages: fit?.stages ?? 0 },
   });
+  const laid: Float64Array = fit?.positions ?? warped;
   // Two subdivisions leave quads of about 2 mm.
   const tSub: number = onSubStage === undefined ? 0 : performance.now();
   const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
     units,
-    fit?.positions ?? warped,
+    laid,
     2,
   );
   if (onSubStage !== undefined) {
@@ -372,6 +365,7 @@ export function prepareHumanFaceUnitRegion(input: {
     units,
     spline,
     warped,
+    laid,
     subdivision,
     binding,
     lining,
