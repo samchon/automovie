@@ -16,7 +16,7 @@ export async function runHostCommand(
   commands: readonly IHostCommand[],
   argv: readonly string[],
   root: string,
-  commandDirectory: string,
+  executable: string,
 ): Promise<number> {
   const [name, ...args]: readonly string[] = argv.slice(2);
   if (args.length === 0 && asksHelp(name)) {
@@ -34,7 +34,7 @@ export async function runHostCommand(
     process.stdout.write(formatHostCommandHelp(command));
     return 0;
   }
-  return command.run({ root, args, commandDirectory });
+  return command.run({ root, args, executable });
 }
 
 /** Whether a token is a help flag. */

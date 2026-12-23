@@ -16,9 +16,9 @@ export const INSPECT_COMMAND: IHostCommand = {
   async run({
     root,
     args,
-    commandDirectory,
+    executable,
   }: IHostCommandContext): Promise<number> {
     const { runInspectCommand } = await import("./runInspectCommand");
-    return runInspectCommand({ root, args }, commandDirectory);
+    return runInspectCommand({ root, args, executable });
   },
 };

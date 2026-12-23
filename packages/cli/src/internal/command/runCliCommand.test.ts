@@ -14,7 +14,6 @@ describe("runCliCommand", () => {
       const status: number = await runCliCommand(
         ["node", "automovie", "create", directory, "--name", "demo-film"],
         root,
-        root,
       );
       assert.equal(status, 0);
       const files: Record<string, string> = AutoMovieCliScaffold.create({
@@ -30,7 +29,7 @@ describe("runCliCommand", () => {
   test("exits 1 and writes nothing when create targets a nonempty directory without --force", async () => {
     await withRoot(async (root: string): Promise<void> => {
       fs.writeFileSync(path.join(root, "notes.txt"), "mine");
-      const status: number = await runCliCommand(["node", "automovie", "create", root, "--name", "demo-film"], root, root);
+      const status: number = await runCliCommand(["node", "automovie", "create", root, "--name", "demo-film"], root);
       assert.equal(status, 1);
       assert.deepEqual(fs.readdirSync(root), ["notes.txt"]);
     });
@@ -39,10 +38,10 @@ describe("runCliCommand", () => {
   test("creates a workspace in the working directory and adds a member to it", async () => {
     await withRoot(async (root: string): Promise<void> => {
       assert.equal(
-        await runCliCommand(["node", "automovie", "create", ".", "--workspace", "--name", "studio"], root, root),
+        await runCliCommand(["node", "automovie", "create", ".", "--workspace", "--name", "studio"], root),
         0,
       );
-      assert.equal(await runCliCommand(["node", "automovie", "add", "movies/demo"], root, root), 0);
+      assert.equal(await runCliCommand(["node", "automovie", "add", "movies/demo"], root), 0);
       assert.equal(readName(root), "studio");
       assert.equal(readName(path.join(root, "movies", "demo")), "demo");
     });
@@ -50,8 +49,8 @@ describe("runCliCommand", () => {
 
   test("without an installed host, prints help and exits 1 for a production command", async () => {
     await withRoot(async (root: string): Promise<void> => {
-      assert.equal(await runCliCommand(["node", "automovie", "--help"], root, root), 0);
-      assert.equal(await runCliCommand(["node", "automovie", "render", "--help"], root, root), 1);
+      assert.equal(await runCliCommand(["node", "automovie", "--help"], root), 0);
+      assert.equal(await runCliCommand(["node", "automovie", "render", "--help"], root), 1);
       assert.deepEqual(fs.readdirSync(root), []);
     });
   });
@@ -72,8 +71,8 @@ describe("runCliCommand", () => {
         };`,
       );
       const request: string[] = ["node", "automovie", "later-command", "--out", "장면 1"];
-      assert.equal(await runCliCommand(request, root, root), 7);
-      assert.equal(await runCliCommand(["node", "automovie"], root, root), 7);
+      assert.equal(await runCliCommand(request, root), 7);
+      assert.equal(await runCliCommand(["node", "automovie"], root), 7);
       assert.deepEqual(
         fs.readFileSync(path.join(root, "calls.txt"), "utf8").trimEnd().split("\n").map((line: string): unknown => JSON.parse(line)),
         [request, ["node", "automovie", "--help"]],

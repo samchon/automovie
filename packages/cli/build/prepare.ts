@@ -1,19 +1,29 @@
 // Prepare what `AutoMovieCliScaffold.create` reads from `generated`, which git
 // ignores and the package publishes:
 //
-// - `generated/skills`: the repository skill items the scaffold's `$<name>`
-//   placeholders name, ready for expansion by the scaffold reader;
+// - `generated/scaffold.json`: every file the scaffold ships, planned from the
+//   files Git tracks, with its source in this package and its installed path;
+// - `generated/skills`: the repository skill pages that plan names;
 // - `generated/pnpm-workspace.json`: the default-catalog ranges of the
 //   scaffold's third-party dependencies, read from the repository's own
 //   pnpm-workspace.yaml, with its build policy for those dependencies. The
 //   `automovie` catalog lists names only; its range is the CLI's own
 //   version, read at creation.
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parse } from "yaml";
 
-import { listFiles } from "../src/internal/scaffold/listFiles.ts";
-import { sharedSkillPath } from "../src/internal/scaffold/sharedSkillPath.ts";
+import type { IScaffoldFile } from "../src/internal/scaffold/IScaffoldFile.ts";
+import type { ScaffoldLayer } from "../src/internal/scaffold/ScaffoldLayer.ts";
+import { planScaffoldFiles } from "../src/internal/scaffold/planScaffoldFiles.ts";
 
 // Node runs this file directly (`node build/prepare.ts`), so the process's
 // script path locates the package. `import.meta` would keep it out of the
@@ -23,16 +33,41 @@ const ROOT: string = resolve(BUILD, "../../..");
 const SCAFFOLD: string = resolve(BUILD, "../scaffold");
 const GENERATED: string = resolve(BUILD, "../generated");
 
+// Git's index holds exactly the authored files, so no local tool's output can
+// ship. A file deleted from the working tree but not yet from the index does
+// not ship either.
+const SKILLS: string = resolve(ROOT, ".agents/skills");
+const layers: Readonly<Record<ScaffoldLayer, readonly IScaffoldFile[]>> =
+  planScaffoldFiles(listTracked(SCAFFOLD), listTracked(SKILLS));
+
 // Rebuilt whole, so an item a placeholder no longer names cannot ship.
 rmSync(GENERATED, { force: true, recursive: true });
-for (const relative of listFiles(resolve(SCAFFOLD, "instructions"))) {
-  const shared: string | null = sharedSkillPath(relative);
-  if (shared === null) continue;
-  const destination: string = resolve(GENERATED, "skills", shared);
+mkdirSync(GENERATED, { recursive: true });
+for (const { source } of Object.values(layers).flat()) {
+  if (!source.startsWith("generated/skills/")) continue;
+  const destination: string = resolve(GENERATED, "..", source);
   mkdirSync(dirname(destination), { recursive: true });
-  cpSync(resolve(ROOT, ".agents/skills", shared), destination, {
-    recursive: true,
-  });
+  copyFileSync(
+    resolve(SKILLS, source.slice("generated/skills/".length)),
+    destination,
+  );
+}
+writeFileSync(
+  resolve(GENERATED, "scaffold.json"),
+  JSON.stringify(layers, null, 2),
+);
+
+/** The files of a folder that Git tracks, relative to it, with `/`. */
+function listTracked(directory: string): string[] {
+  return execFileSync("git", ["ls-files", "-z"], {
+    cwd: directory,
+    encoding: "utf8",
+  })
+    .split("\0")
+    .filter(
+      (file: string): boolean =>
+        file !== "" && existsSync(resolve(directory, file)),
+    );
 }
 
 const workspace: {
@@ -78,7 +113,6 @@ const dependencies: Set<string> = new Set([
   ...automovie,
   ...Object.keys(defaults),
 ]);
-mkdirSync(GENERATED, { recursive: true });
 writeFileSync(
   resolve(GENERATED, "pnpm-workspace.json"),
   JSON.stringify(

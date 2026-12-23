@@ -6,6 +6,6 @@ export interface IHostCommandContext {
   /** Tokens after the command name, in their original order. */
   readonly args: readonly string[];
 
-  /** Folder of the launcher's running command module. */
-  readonly commandDirectory: string;
+  /** The launcher's executable, whether or not it is built. */
+  readonly executable: string;
 }

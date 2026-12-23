@@ -2,7 +2,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import type { IAutoMovieCliWorkspaceRequest } from "../../scaffold/IAutoMovieCliWorkspaceRequest";
-import { SCAFFOLD_PACKAGE_ROOT } from "./SCAFFOLD_PACKAGE_ROOT";
+import type { ICliManifest } from "../ICliManifest";
+import { PACKAGE_ROOT } from "../PACKAGE_ROOT";
+import { readCliManifest } from "../readCliManifest";
 import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
 
 /**
@@ -13,7 +15,7 @@ import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
  */
 export function renderScaffoldWorkspace(
   workspace: IAutoMovieCliWorkspaceRequest.Input,
-  packageRoot: string = SCAFFOLD_PACKAGE_ROOT,
+  packageRoot: string = PACKAGE_ROOT,
 ): string {
   const settings: IScaffoldSettings = JSON.parse(
     fs.readFileSync(
@@ -21,9 +23,7 @@ export function renderScaffoldWorkspace(
       "utf8",
     ),
   );
-  const manifest: IRenderWorkspaceManifest = JSON.parse(
-    fs.readFileSync(path.join(packageRoot, "package.json"), "utf8"),
-  );
+  const manifest: ICliManifest = readCliManifest(packageRoot);
   const catalogs: Record<string, Record<string, string>> = {
     automovie: Object.fromEntries(
       settings.automovie.map((name: string) => [name, `^${manifest.version}`]),
@@ -81,8 +81,4 @@ function linkedSibling(
       return `link:${path.relative(root, candidate).split(path.sep).join("/")}`;
   }
   return undefined;
-}
-
-interface IRenderWorkspaceManifest {
-  version: string;
 }

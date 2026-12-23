@@ -6,6 +6,7 @@ import path from "node:path";
 import { parse } from "yaml";
 
 import { createScaffold } from "./createScaffold";
+import { planScaffoldFiles } from "./planScaffoldFiles";
 
 describe("createScaffold", (): void => {
   /**
@@ -41,7 +42,18 @@ describe("createScaffold", (): void => {
       path.join(os.tmpdir(), "automovie-create-scaffold-"),
     );
     try {
-      for (const [file, content] of Object.entries({ ...PACKAGE, ...extra })) {
+      const authored: Readonly<Record<string, string>> = { ...PACKAGE, ...extra };
+      const below = (folder: string): string[] =>
+        Object.keys(authored)
+          .filter((file: string): boolean => file.startsWith(folder))
+          .map((file: string): string => file.slice(folder.length));
+      const files: Readonly<Record<string, string>> = {
+        ...authored,
+        "generated/scaffold.json": JSON.stringify(
+          planScaffoldFiles(below("scaffold/"), below("generated/skills/")),
+        ),
+      };
+      for (const [file, content] of Object.entries(files)) {
         const full: string = path.join(root, ...file.split("/"));
         fs.mkdirSync(path.dirname(full), { recursive: true });
         fs.writeFileSync(full, content);
@@ -58,7 +70,7 @@ describe("createScaffold", (): void => {
         { kind: "production", name: "film", title: "비 오는 날" },
         root,
       );
-      // Each directory is listed in code-unit order: ".agents" < "AGENTS.md",
+      // Files are listed in code-unit order: ".agents" < "AGENTS.md",
       // "README.md" < "_gitignore" < "package.json".
       assert.deepEqual(Object.keys(files), [
         ".agents/skills/guide.md",

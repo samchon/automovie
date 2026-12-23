@@ -16,7 +16,7 @@ Use the package name only where npm reads it, and admit it by npm's own rule. Wr
 
 ## Shared skills from a rebuilt copy
 
-A [placeholder](../../../../../.agents/skills/scaffold-prompting/SKILL.md#shared-skills) names a repository skill item. The build copies every named item into the generated folder and rebuilds that folder whole on each run, so an item no placeholder names any longer cannot ship. Installation reads only the copy.
+A [placeholder](../../../../../.agents/skills/scaffold-prompting/SKILL.md#shared-skills) names a repository skill item. The build copies every named item into the generated folder and rebuilds that folder whole on each run, so an item no placeholder names any longer cannot ship. Installation reads only the copy. A placeholder that names no skill fails the build.
 
 ## Source notes, not samples
 
@@ -26,4 +26,6 @@ Keep one blank line where a removed note stood between blank lines, so the parag
 
 ## Deterministic enumeration
 
-List files in UTF-16 code-unit order, never by locale collation. Skip tooling folders, compiler output and links, which would pull in a local build or files from outside the scaffold. The skip goes by file name, so an authored `.js`, `.cjs`, `.mjs` or `.d.ts` starter file never ships. Write starters in TypeScript.
+Ship exactly the files Git tracks. The build writes their list, and an installation reads only that list, so a local tool's output never ships and an authored file of any kind does. Add a new file to Git before preparing the package.
+
+List files in UTF-16 code-unit order, never by locale collation.

@@ -1,10 +1,13 @@
+import * as path from "node:path";
+
 import type { IAutoMovieCommand } from "../../command/IAutoMovieCommand";
+import { PACKAGE_ROOT } from "../PACKAGE_ROOT";
+import { readCliManifest } from "../readCliManifest";
 import { CLI_USAGE } from "./CLI_USAGE";
 import type { IProductionHost } from "./IProductionHost";
 import { PRODUCTION_HOST_SETUP } from "./PRODUCTION_HOST_SETUP";
 import { describeCliError } from "./describeCliError";
 import { readCliArguments } from "./readCliArguments";
-import { readCliPackageVersion } from "./readCliPackageVersion";
 
 /**
  * Dispatch a CLI invocation and report its exit status.
@@ -27,9 +30,6 @@ import { readCliPackageVersion } from "./readCliPackageVersion";
  *
  * @param argv The full process vector; its first two positions, the
  *   executable and the script, are skipped.
- * @param commandDirectory The folder of the running command module,
- *   `lib/command` once built and `src/command` from source, which locates this
- *   package's `package.json` and executable.
  * @param cwd The working directory: the production a production command runs
  *   in and the folder a scaffold target resolves against.
  * @returns The process exit code, 0 after queuing the requested stdout text or
@@ -38,7 +38,6 @@ import { readCliPackageVersion } from "./readCliPackageVersion";
  */
 export async function runCliCommand(
   argv: readonly string[],
-  commandDirectory: string,
   cwd: string,
 ): Promise<number> {
   try {
@@ -51,13 +50,13 @@ export async function runCliCommand(
         return await host.run(
           [...argv.slice(0, 2), "--help"],
           cwd,
-          commandDirectory,
+          locateExecutable(),
         );
       process.stdout.write(`${PRODUCTION_HOST_SETUP}\n`);
       return 0;
     }
     if (command.command === "version") {
-      process.stdout.write(`${readCliPackageVersion(commandDirectory)}\n`);
+      process.stdout.write(`${readCliManifest(PACKAGE_ROOT).version}\n`);
       return 0;
     }
     if (command.command === "production") {
@@ -67,7 +66,7 @@ export async function runCliCommand(
         throw new Error(
           `The launcher itself has no command ${JSON.stringify(command.args[0])}, and no @automovie/host is installed in ${cwd} to run it.\n${PRODUCTION_HOST_SETUP}`,
         );
-      return await host.run(argv, cwd, commandDirectory);
+      return await host.run(argv, cwd, locateExecutable());
     }
     if (command.command === "add") {
       const { runAdd } = await import("../scaffold/runAdd");
@@ -81,4 +80,9 @@ export async function runCliCommand(
     process.stderr.write(describeCliError(error));
     return 1;
   }
+}
+
+/** The executable this package's manifest names, built or not. */
+function locateExecutable(): string {
+  return path.join(PACKAGE_ROOT, readCliManifest(PACKAGE_ROOT).bin.automovie);
 }

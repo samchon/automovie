@@ -25,9 +25,9 @@ test("runs the named command once with its tokens in order, even after a refusal
     {
       root: "film",
       args: ["--subject", "two words", "--help"],
-      commandDirectory: "bin",
+      executable: "bin",
     },
-    { root: "other", args: ["--out", "장면 1"], commandDirectory: "cli" },
+    { root: "other", args: ["--out", "장면 1"], executable: "cli" },
   ]);
 });
 
