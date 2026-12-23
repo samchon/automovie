@@ -9,7 +9,7 @@ Decode glTF, GLB and VRM models, GLB, VRMA and BVH motion, WAVE audio, PPM image
 
 ## Decode WAVE audio
 
-Pass the file bytes and the output sample rate in hertz. The decoder returns mono samples and throws on unsupported or malformed WAVE input.
+Pass the file bytes and the output sample rate in hertz. `decodeAsset` returns mono samples of 16-bit or 32-bit float mono and stereo files. It throws on unsupported or malformed input.
 
 ```ts
 import { AutoMovieIngestAudio } from "@automovie/exchange";
@@ -22,6 +22,10 @@ export function decodeRain(bytes: Uint8Array) {
   });
 }
 ```
+
+`decodeSound` reads every channel count, whole numbers of up to 32 bits, 32-bit and 64-bit floats, and RF64 and BW64 files. It keeps the channels apart and names their speakers. Pass `matrix` to mix them, one row of weights for each output.
+
+`admitRecording` checks a spoken line against its text and sound file. Its receipt states the line, the text, the rate, the length and the digest of the file, and may add phonemes and an origin. An actor's recording and a generated voice pass the same check. `admitReceipt` reads the receipts of generated lines that carry their generator's fields.
 
 ## Import motion
 
@@ -50,7 +54,7 @@ export function readTake(
 
 `confirm` receives the proposed bones and returns the ones to use. The source's rest must hold a T-pose, with any local axes. Create an `AutoMovieCompiler` from `@automovie/compiler`. Pass the returned `source` and `motion` to `compiler.motion.author.retarget` with each target figure. Call `compiler.close()` when finished. Declare the soles and palms that must stay put in `contacts.sites`, and the result reports how far each one slips on that figure. `omitted` lists every track the motion leaves out.
 
-Keep the result under `receipt.key`. The key changes with the bytes, the reader or any choice that changes the motion. Pass `file` to pin the path, digest and size of the source. Other bytes are then refused.
+Keep the result under `receipt.key`. The key is a digest of what was read, your choices and the converted motion, so it changes only when one of them does. Pass `file` to pin the path, digest and size of the source. Other bytes are then refused.
 
 Convert FBX to GLB first, for example with Blender. Record the original file, converter, stack, interval, unit and losses in `file.conversion`.
 

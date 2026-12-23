@@ -5,6 +5,7 @@ import type {
   IAutoMovieRgb8Image,
 } from "@automovie/interface";
 
+import { AutoMovieIngestPpmImage } from "../../image/AutoMovieIngestPpmImage";
 import { decodePpmImage } from "./decodePpmImage";
 
 describe("decodePpmImage", (): void => {
@@ -53,17 +54,40 @@ describe("decodePpmImage", (): void => {
   test("refuses unsupported headers and incomplete or trailing raster bytes", (): void => {
     const malformed: readonly [bytes: Uint8Array, reason: RegExp][] = [
       [image("P3\n2 1\n255\n"), /raw P6/u],
-      [image("P6\n2 1\n65535\n"), /maxval 255/u],
+      [image("P6\n1 1\n65535\n"), /maxval 65535; decode returns/u],
+      [image("P6\n2 1\n65536\n"), /from 1 to 65535/u],
       [image("P6\n2x 1\n255\n"), /decimal integer tokens/u],
       [image("P6\n0 1\n255\n"), /dimensions/u],
       [image("P6\n2 1\n255#comment\n"), /whitespace delimiter/u],
       [new Uint8Array([80, 54, 10, 35]), /header is truncated/u],
       [new Uint8Array([80, 54]), /raw P6/u],
-      [image("P6\n2 1\n255\n", [1]), /complete RGB8 raster/u],
+      [image("P6\n2 1\n255\n", [1]), /one complete raster/u],
       [image("P6\n2 1\n255\n", [1, 2, 3, 4, 5, 6, 7]), /trailing bytes/u],
     ];
     for (const [bytes, reason] of malformed)
       assert.throws((): ReturnType<typeof decodePpmImage> => decodePpmImage(bytes, LIMITS), reason);
+  });
+
+  test("keeps samples of two bytes and any maximum as stored", (): void => {
+    const [depth]: AutoMovieIngestPpmImage.IImage[] = AutoMovieIngestPpmImage.decodeAll(
+      image("P6\n1 1\n1023\n", [0, 7, 1, 0, 3, 255]),
+      LIMITS,
+    );
+    assert.equal(depth!.maximum, 1023);
+    assert.deepEqual(depth!.samples, Uint16Array.of(7, 256, 1023));
+    assert.throws(
+      (): unknown => AutoMovieIngestPpmImage.decodeAll(image("P6\n1 1\n100\n", [0, 101, 0]), LIMITS),
+      /sample 1 of pixel 0, 0 is 101, above the maxval 100/u,
+    );
+  });
+
+  test("reads the images of one file in order within one pixel budget", (): void => {
+    const pair: Uint8Array = image("P6 1 1 255\n", [1, 2, 3, ...image("P6 1 1 255\n", [4, 5, 6])]);
+    assert.deepEqual(
+      AutoMovieIngestPpmImage.decodeAll(pair, LIMITS).map(({ samples }): number[] => [...samples]),
+      [[1, 2, 3], [4, 5, 6]],
+    );
+    assert.throws((): unknown => AutoMovieIngestPpmImage.decodeAll(pair, { ...LIMITS, maxPixels: 1 }));
   });
 
   test("refuses a header number past safe integer precision", (): void => {

@@ -5,7 +5,13 @@ import type {
 import type { ILegacyLayout } from "./ILegacyLayout";
 import type { IMaskedLayout } from "./IMaskedLayout";
 
-// Construct only after readers have identified the format's channel and codec.
+/**
+ * State a format in the literals of its type.
+ *
+ * @todo Waits for the interface: `IAutoMovieProductionWaveSourceFormat` must be one
+ *   record with any encoding, channels, mask and speakers. Then the format that
+ *   `readWave` returns replaces this function.
+ */
 export function describeSourceFormat(
   sampleRate: number,
   channels: IAutoMovieProductionWaveSourceFormat["channels"],

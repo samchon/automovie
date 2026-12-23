@@ -2,7 +2,7 @@ import { RESAMPLE_KERNEL } from "./RESAMPLE_KERNEL";
 import { RESAMPLE_ZERO_CROSSINGS } from "./RESAMPLE_ZERO_CROSSINGS";
 
 /**
- * Resamples mono audio by band-limited interpolation.
+ * Resamples one channel of audio by band-limited interpolation.
  *
  * Supply positive safe-integer rates in Hz. The rounded output length can be
  * zero. Samples outside the source are zero. With `to / from` reduced to

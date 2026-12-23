@@ -6,7 +6,6 @@ import {
 import type {
   IAutoMovieAdmitProductionTtsReceipt,
   IAutoMovieDecodedProductionAudioAsset,
-  IAutoMovieProductionPhonemeChunk,
   IAutoMovieProductionTtsReceipt,
 } from "@automovie/interface";
 
@@ -28,18 +27,9 @@ export function admitDialogueReceipt(
     fail("sampleRate", "the output rate must be positive in Hz.");
   const receipt: IAutoMovieProductionTtsReceipt = parseReceipt(
     props.receipt,
+    props.line,
     fail,
   );
-  if (receipt.line !== props.line.id)
-    fail(
-      "line",
-      `belongs to line "${receipt.line}", not to line "${props.line.id}".`,
-    );
-  if (receipt.text !== props.line.text)
-    fail(
-      "text",
-      `records the text ${JSON.stringify(receipt.text)}, but line "${props.line.id}" says ${JSON.stringify(props.line.text)}.`,
-    );
 
   // The file is decoded at its own rate, so the samples read are its bytes.
   const native: IAutoMovieDecodedProductionAudioAsset =
@@ -73,25 +63,6 @@ export function admitDialogueReceipt(
       "pcmDigest",
       `records ${receipt.pcmDigest}, but the samples of "${props.pcmPath}" digest to ${digest}.`,
     );
-
-  let previousEnd: number = 0;
-  receipt.phonemeChunks?.forEach(
-    (chunk: IAutoMovieProductionPhonemeChunk, index: number): void => {
-      if (
-        Number.isSafeInteger(chunk.startSample) === false ||
-        Number.isSafeInteger(chunk.endSample) === false ||
-        chunk.startSample < previousEnd ||
-        chunk.endSample <= chunk.startSample ||
-        chunk.endSample > receipt.sourceSamples ||
-        chunk.phonemes.trim().length === 0
-      )
-        fail(
-          `phonemeChunks[${index}]`,
-          `spans samples ${chunk.startSample} to ${chunk.endSample} with phonemes ${JSON.stringify(chunk.phonemes)}; a chunk carries phonemes over a nonempty interval inside [0, ${receipt.sourceSamples}] that starts at or after the previous chunk's end ${previousEnd}.`,
-        );
-      previousEnd = chunk.endSample;
-    },
-  );
 
   const cacheKey: string = AutoMovieGeometryTextDigest.sha256(
     AutoMovieGeometryCanonicalJson.canonicalize([
