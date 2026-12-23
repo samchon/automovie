@@ -12,10 +12,10 @@ The part that is missing: the compiler has no rope that hangs by its weight, lie
 
 Length, thickness, weight, the anchor's height and breadth, the handles and how the rope is laid are the author's own. The places of the handles and the way they may go follow from them as declared arithmetic. The refusals are an anchor below the floor or below the handles, handles that touch or lie behind the anchor, and a half too short for its handle. The case takes 50 feet, 1.5 inches and 25 pounds from the Rogue battle rope. The handles and the anchor are authored.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 Tests lay the rope and read both handles on the floor at the stated slack. They run one handle out until its half is taut and never longer, bring it nearer and lift it while the other stays. They see a half that cannot reach and an anchor in the floor refused. The tests are written and not run.
 
-- satisfied: true
+- satisfied: false

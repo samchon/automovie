@@ -16,4 +16,4 @@ Diameter, both thicknesses, weight, faces and friction are the author's own, and
 
 Tests read the plate on the floor, the pad on the plate, the tread's height and breadth and the weight, and see a plate as thick as the whole slider refused. The tests are written and not run.
 
-- satisfied: true
+- satisfied: false

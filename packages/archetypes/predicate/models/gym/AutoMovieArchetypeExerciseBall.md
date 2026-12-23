@@ -16,4 +16,4 @@ The diameter, the weight, the surface, the dent and the bounce are the author's 
 
 Tests rest an air-filled and a solid ball on the floor and read their diameters and weights. They read where one hand, two hands and a sitter meet the ball, and see the shell's inertia differ from the solid's. They read the dent and the rebound only where one was stated, and see a bounce above its drop refused. The tests are written and not run.
 
-- satisfied: true
+- satisfied: false

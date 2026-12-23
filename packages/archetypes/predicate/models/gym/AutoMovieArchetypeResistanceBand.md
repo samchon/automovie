@@ -18,4 +18,4 @@ Length, width, thickness, opening, tube, handles, weight, greatest stretch and p
 
 Tests lay a long loop, a short one open for the legs and a tube on the floor and read their sizes and weights. They draw the far end out, turn a drawn loop about its near end in three directions, and draw one half of a tube while the other stays. They read the measured pull and see a band thicker than it is wide refused. The tests are written and not run.
 
-- satisfied: true
+- satisfied: false

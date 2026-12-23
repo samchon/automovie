@@ -12,10 +12,10 @@ The part that is missing: the compiler has no line of flat section, so the webbi
 
 Height, lengths, spread, webbing, handles, foot loops and weight are the author's own. Half the spread, the strap's length and the way a handle can come up follow from them as declared arithmetic. The refusals are handles that touch, a strap shorter than its yoke, no room for a foot and loops on the floor. The case takes handles 13.5 cm long and 3.2 cm thick and a length within 60 to 170 cm from the Decathlon trainer, as a search result quotes its page. The other figures are authored.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 Tests hang the trainer at two lengths and read both handles, both foot loops and the weight. They turn one strap three ways and find its handle at the strap's length while the other stays. They bring a hand nearer than the strap is long, and see the four refusals. The tests are written and not run.
 
-- satisfied: true
+- satisfied: false

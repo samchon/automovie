@@ -10,10 +10,10 @@ A tube stands on a pivot over a plate. One hinge swings it, a second one raises 
 
 Every length, diameter, angle and weight is the author's own. The refusals are a pin inside the plate, a tube without a wall and a tube that turns inside its post. The case takes the tube 10 inches deep and 2 wide from the Rogue Monster Landmine 2.0 and the 9 pounds from the Rogue post landmine. The plate, the pivot and the angles are authored.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 Tests read the plate on the floor and the tube's two ends, raise, lower and swing the tube about its pin, and check that either end of a barbell goes into it. They see a tube without a wall and one inside its post refused. The tests are written and not run.
 
-- satisfied: true
+- satisfied: false
