@@ -108,6 +108,8 @@ export function verifyDeliveryObservations(
         actual[k] = value;
         declared[k] = value;
       }
+      // Dividing a short polynomial by its length magnifies its rounding.
+      if (turns) scale /= Math.hypot(...actual);
     } else {
       interpolate(actual, data, width * left, data, width * right, left, u);
       if (adaptive < 0) {

@@ -7,6 +7,9 @@ import type { IDeliverySpan } from "./IDeliverySpan";
 import type { IDeliveryProperty } from "./IDeliveryProperty";
 import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 
+/** Length error of a unit quaternion whose four numbers are rounded to binary32. */
+const UNIT_ROUNDING: number = 1 / 0x800000;
+
 // Retain the recipient-precision checks of resolveGltfOptics, fitsGltfSpot,
 // fitsGltfProjection and readGltfSample through the compiler handoff.
 export function prepareDeliveryTrack(
@@ -16,16 +19,21 @@ export function prepareDeliveryTrack(
   const { path, source, interpolation } = track;
   const { scene } = span;
   const property: IDeliveryProperty = DELIVERY_PROPERTIES[path];
-  if (interpolation === "CUBICSPLINE" && (!track.derivative || property.measure === "turn" || binding.type === "pointer"))
+  if (interpolation === "CUBICSPLINE" && (!track.derivative || binding.type === "pointer"))
     return null;
   let metric: AutoMovieExportMetric = property.metrics[0];
   let accepts: (tuple: Float64Array) => boolean = (): boolean => true;
   const width: number | null = property.components;
   if (binding.type === "node") {
-    if (path === "scale") accepts = (tuple): boolean =>
+    // glTF hides what a node holds while its scale is zero on all three axes.
+    // Zero on one axis alone would flatten a surface and leave it no normal.
+    if (path === "scale") accepts = (tuple): boolean => tuple.every((entry): boolean => entry === 0) ||
       Math.fround(tuple[0]!) > 0 && Math.fround(tuple[1]!) > 0 && Math.fround(tuple[2]!) > 0;
     if (path === "rotation") accepts = (tuple): boolean => {
       const norm: number = Math.hypot(tuple[0]!, tuple[1]!, tuple[2]!, tuple[3]!);
+      // The knots of a cubic turn enter its polynomial as they are written, and
+      // the recipient divides by the length afterwards.
+      if (interpolation === "CUBICSPLINE") return Math.abs(norm - 1) <= UNIT_ROUNDING;
       // Reject zero or overflowed quaternion norm before normalization.
       if (norm > 0 && norm < Infinity) {
         tuple[0] = tuple[0]! / norm;

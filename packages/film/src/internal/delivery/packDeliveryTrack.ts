@@ -4,6 +4,7 @@ import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
 import type { IDeliveryProperty } from "./IDeliveryProperty";
 import { deliveryTrackError } from "./deliveryTrackError";
 import { trackResidual } from "./trackResidual";
+import { turnKeepsDirection } from "./turnKeepsDirection";
 
 // glTF f6925ecaa292 Specification.adoc:3400–3484. Endpoint derivatives
 // outside the selected interval are unused. Preserve encodeGltfTrack's
@@ -55,14 +56,26 @@ export function packDeliveryTrack(
         const base: number = (sign + 1) * tuple.length;
         for (let j: number = 0; j < rate.length; ++j) {
           const value: number = rate[j]!;
-          // Reject binary32 conversion overflow, non-binary32 tangent, or non-positive cubic scale control.
+          // Reject binary32 conversion overflow, non-binary32 tangent, or a cubic scale control
+          // below zero. A knot of zero may rest there.
           if (
             Math.abs(value) < Infinity &&
             value === Math.fround(value) &&
-            (!property.positive || tuple[j]! + (neighbor - t) * value / 3 > 0)
+            (!property.positive || tuple[j]! + (neighbor - t) * value / 3 > 0 || (tuple[j] === 0 && value === 0))
           )
             data[base + j] = value;
           else return null;
+        }
+      }
+      if (property.measure === "turn" && previous) {
+        const third: number = (t - keys[i - 1]!) / 3;
+        const start: number[] = previous.slice(4, 8);
+        const end: number[] = data.slice(4, 8);
+        if (!turnKeepsDirection([start, start.map((x, k): number => x + third * previous[8 + k]!),
+          end.map((x, k): number => x - third * data[k]!), end])) {
+          refuse(deliveryTrackError("interval", JSON.stringify(binding.path), t, "A cubic turn away from zero",
+            "The rotation curve passes zero, where it has no direction.", "Insert an intermediate orientation or change the rates."));
+          return null;
         }
       }
       values.push(data);

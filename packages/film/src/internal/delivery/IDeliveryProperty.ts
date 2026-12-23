@@ -12,7 +12,7 @@ export interface IDeliveryProperty {
    * on the sphere, `component` the largest difference of one number.
    */
   readonly measure: "distance" | "turn" | "component";
-  /** Every value on the curve must stay above zero. */
+  /** A cubic curve may not fall below zero. Which values a key may have is tested where it is read. */
   readonly positive: boolean;
   /** Written properties. Several entries receive one number each of the same key. */
   readonly streams: readonly [string, ...string[]];
