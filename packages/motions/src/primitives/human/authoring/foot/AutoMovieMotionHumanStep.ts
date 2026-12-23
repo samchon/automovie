@@ -1,7 +1,5 @@
 import type {
-  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanBase,
-  IAutoMovieVector3,
   IAutoMovieMotionHumanApproach,
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPartAnswerForce,
@@ -19,6 +17,7 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
+import { floorPlace } from "../../../../internal/play/floorPlace";
 import { AutoMovieMotionHumanBase } from "../locomotion/AutoMovieMotionHumanBase";
 
 /**
@@ -64,18 +63,27 @@ export namespace AutoMovieMotionHumanStep {
     return { type: "operation", operation, ...span };
   }
 
+  /** One foot stepped across the other's line. */
+  export interface ICross<Instant extends string>
+    extends Omit<IAutoMovieMotionHumanStep.ICross<Instant>, "phases"> {
+    /**
+     * Foot lengths the stepping foot lands behind the other: at 1 its toe is at
+     * the other's heel, as a curtsy begins, at 0 both stand side by side, and a
+     * negative number crosses in front.
+     */
+    behind: number;
+  }
+
   /**
-   * Step one foot behind and across the other, as a curtsy begins.
+   * Step one foot across the other, behind it as a curtsy begins or in front of it.
    *
    * A level walk clears the floor by about 0.015 m (Killeen et al. 2017).
    *
-   * @param props The stepping foot, the metres it passes the other's line and
-   *   rises, and the instants.
-   * @returns The crossed stance, its toe behind the other heel.
+   * @param props The stepping foot, how far it passes the other's line, lands
+   *   behind it and rises, and the instants.
+   * @returns The crossed stance.
    */
-  export function cross<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanStep.ICross<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartFootwork<Instant> {
+  export function cross<Instant extends string>(props: ICross<Instant>): IAutoMovieMotionHumanPartFootwork<Instant> {
     return AutoMovieMotionHumanBase.footwork({
       start: props.start,
       end: props.time,
@@ -102,7 +110,7 @@ export namespace AutoMovieMotionHumanStep {
             },
             axes: "heading",
             x: { metres: props.side === "left" ? -props.by : props.by },
-            z: { shares: { footLength: -1 } },
+            z: { shares: { footLength: -props.behind } },
           },
         },
       ],
@@ -138,25 +146,34 @@ export namespace AutoMovieMotionHumanStep {
     return { type: "stepLunge", props };
   }
 
+  /** A walk to a place, by which way and how. */
+  export interface IWalk
+    extends Omit<IAutoMovieMotionHumanWalkParams, "to" | "via">,
+      Pick<IAutoMovieMotionHumanBase.IRoute, "gait" | "within"> {
+    /** Where the walk stops: world metres, or a frame such as the site of a mark. */
+    to: floorPlace.Place;
+
+    /** Places passed in order before `to`; the straight way when absent. */
+    via?: readonly floorPlace.Place[];
+  }
+
   /**
-   * Walk to a floor point.
+   * Walk to a place on the floor.
    *
-   * @param props The destination, the points passed, the pace, the facing and the
+   * @param props The destination, the places passed, the pace, the facing and the
    *   manner.
    * @returns The travel on a clock as long as it takes.
    */
-  export function prepareWalk(
-    props: IAutoMovieMotionHumanWalkParams & Pick<IAutoMovieMotionHumanBase.IRoute, "gait" | "within">,
-  ): IAutoMovieMotionHumanTimedOperation<
+  export function prepareWalk(props: IWalk): IAutoMovieMotionHumanTimedOperation<
     "travel",
     IAutoMovieMotionHumanPartTravel<"start" | "end">
   > {
     const { to, via, face, limp, width, unevenness, gait, ...route } = props;
     return declareTimedTravel(AutoMovieMotionHumanBase.travel({
       ...route,
-      target: floorPoint(to),
+      target: floorPlace(to),
       arrivalFacing: face === undefined ? "path" : { type: "yaw", yaw: face },
-      ...(via === undefined ? {} : { via: via.map(floorPoint) }),
+      ...(via === undefined ? {} : { via: via.map(floorPlace) }),
       gait: {
         ...gait,
         ...(limp === undefined ? {} : { limp }),
@@ -357,10 +374,6 @@ export namespace AutoMovieMotionHumanStep {
     props: Omit<IAutoMovieMotionHumanStep.IBoard<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartBoard<Instant> {
     return { type: "board", props };
-  }
-
-  function floorPoint(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
-    return { type: "world", transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
   }
 
   function declareTimedTravel(

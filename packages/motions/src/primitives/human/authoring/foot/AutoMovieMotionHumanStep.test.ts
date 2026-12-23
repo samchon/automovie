@@ -1,6 +1,11 @@
 import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
@@ -11,12 +16,18 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { actingAt, actingDuring, actingEvent } from "../../../../executable/cases/feature/actingCase";
+import type { IMotionFeaturePoint } from "../../../../executable/cases/feature/IMotionFeaturePoint";
+import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import {
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanStep as Step,
 } from "../../../../index";
+import { supportedPlay } from "../../../../internal/play/supportedPlay";
 import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
+import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 const location = here();
 
@@ -63,6 +74,33 @@ function admit<P extends string>(
   return performance;
 }
 
+const BODIES = ["m-average", "f-small"] as const;
+const SITE = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+const ROOT: IMotionFeaturePoint = { type: "root" };
+const SOLE_LEFT: IMotionFeaturePoint = { type: "socket", socket: "soleLeft" };
+const SOLE_RIGHT: IMotionFeaturePoint = { type: "socket", socket: "soleRight" };
+const soleOf = (side: AutoMovieHumanSide): IMotionFeaturePoint => (side === "left" ? SOLE_LEFT : SOLE_RIGHT);
+const AHEAD = { x: 0, y: 0, z: 1 } as const;
+/** The performer faces +Z, so their left is +X. */
+const LEFT = { x: 1, y: 0, z: 0 } as const;
+
+/** Play one step as what moves the whole body, twice, and list every promise it breaks. */
+function stepped(
+  name: string,
+  body: (typeof BODIES)[number],
+  base: IAutoMovieMotionHumanOperand<string>,
+  phases: readonly IAutoMovieMotionHumanPhases.IPhase<string>[],
+  promises: readonly IMotionFeaturePromise[],
+): string[] {
+  return playHumanOperand.feature({
+    name: `step-${name}-${body}`, location, promises,
+    performers: [{ subject: "a", body }],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      ...supportedPlay({ name, phases, base, work: [], decisive: "end" }), id: "act", location,
+    }),
+  });
+}
+
 describe("AutoMovieMotionHumanStep", () => {
   test("over and measureOver cross a kerb and land both feet beyond it", () => {
     const kerb = AutoMovieMotionHumanObject.prop({
@@ -106,39 +144,168 @@ describe("AutoMovieMotionHumanStep", () => {
     }
   });
 
-  test("cross steps the chosen foot behind and across the standing foot on both sides", () => {
-    const phases = [
-      { name: "ready", length: 0.2, fixed: true, event: false },
-      { name: "leave", length: 0.4, fixed: true, event: false },
-      { name: "land", length: 0.4, fixed: true, event: false },
-    ] as const;
-    for (const side of ["left", "right"] as const) {
-      const operation = Step.cross<"ready" | "leave" | "land" | "start" | "end">({
-        side,
-        by: 0.15,
-        lift: 0.015,
-        start: "start",
-        leave: "leave",
-        time: "land",
+  test("cross lands the chosen foot as far across and behind the other as it is told, on both sides", () => {
+    for (const body of BODIES)
+      for (const side of ["left", "right"] as const)
+        for (const behind of [1, 0.4]) {
+          const operation = Step.cross<"ready" | "leave" | "land" | "start" | "end">({
+            side, by: 0.12, behind, lift: 0.015, start: "start", leave: "leave", time: "land",
+          });
+          const moved: IMotionFeaturePoint = soleOf(side);
+          const planted: IMotionFeaturePoint = soleOf(side === "left" ? "right" : "left");
+          assert.deepEqual(stepped(`cross-${side}-${behind}`, body, operation, [
+            { name: "ready", length: 0.4 }, { name: "leave", length: 0.6 }, { name: "land", length: 0.4 },
+          ], [
+            // The performer's left is +X, so the left foot crosses toward -X.
+            {
+              type: "past", point: moved, of: planted, along: { x: side === "left" ? -1 : 1, y: 0, z: 0 },
+              during: actingDuring("land", "end"), minimum: 0.12 - SITE, maximum: 0.12 + SITE,
+            },
+            {
+              type: "past", point: moved, of: planted, along: { x: 0, y: 0, z: -1 }, per: { measures: ["footLength"] },
+              during: actingDuring("land", "end"), minimum: behind - 0.02, maximum: behind + 0.02,
+            },
+            { type: "travel", point: planted, from: actingEvent("start"), to: actingEvent("end"), maximum: SITE },
+          ]), [], `${body}, ${side}, ${behind}`);
+        }
+  });
+
+  test("prepareWalk goes by the places on the way to its place and turns there as told", () => {
+    for (const body of BODIES) {
+      const { operation, clock } = Step.prepareWalk({
+        to: { x: 0, y: 0, z: 2 }, via: [{ x: 0.6, y: 0, z: 1 }], face: 90, pace: { speed: 0.8, hipHeight: 0.9 },
       });
-      const performance = admit(operation, phases);
-      const prepared = motionSession().motion.author.prepare(performance, {
-        frames: [
-          { type: "site", performer: "a", path: ["soleLeft"] },
-          { type: "site", performer: "a", path: ["soleRight"] },
-        ],
-      });
-      if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-      const start = readPerformance(prepared.value, 0).performers[0]!.frames;
-      const end = readPerformance(prepared.value, 0.9).performers[0]!.frames;
-      const at = (frames: typeof start, name: string) =>
-        frames.find((row) => row.type === "site" && row.path[0] === name)!.world.translation;
-      const moved = at(end, side === "left" ? "soleLeft" : "soleRight");
-      const planted = at(start, side === "left" ? "soleRight" : "soleLeft");
-      const sign = side === "left" ? -1 : 1;
-      assert.ok((moved.x - planted.x) * sign > 0.1, `${side}: ${moved.x} vs ${planted.x}`);
-      assert.ok(moved.z < planted.z - 0.05, `${side}: ${moved.z} vs ${planted.z}`);
+      assert.deepEqual(stepped("walk", body, operation, clock.phases, [
+        { type: "travel", point: ROOT, along: AHEAD, from: actingEvent("start"), to: actingEvent("end"), minimum: 1.95, maximum: 2.05 },
+        { type: "travel", point: ROOT, along: LEFT, from: actingEvent("start"), to: actingEvent("end"), minimum: -0.05, maximum: 0.05 },
+        // Half way it is out toward the place it passes.
+        {
+          type: "travel", point: ROOT, along: LEFT, from: actingEvent("start"),
+          to: { type: "share", from: actingEvent("start"), to: actingEvent("end"), share: 0.5 }, minimum: 0.3, maximum: 0.65,
+        },
+        // At 90 degrees the toes point to +X, ahead of the heel.
+        {
+          type: "past", as: "share", point: { type: "socket", socket: "toeLeft" }, of: { type: "socket", socket: "heelLeft" },
+          along: LEFT, during: actingAt("end"), minimum: Math.cos(15 * Math.PI / 180),
+        },
+        { type: "end", base: "standing" },
+      ]), [], body);
     }
+    // A frame of the scene is the place itself, not a copy of where it stands.
+    const mark = { type: "site", entity: "stage", site: "mark" } as const;
+    const door = { type: "site", entity: "stage", site: "door" } as const;
+    const { operation } = Step.prepareWalk({ to: mark, via: [door] });
+    assert.deepEqual([operation.props.target, operation.props.via], [mark, [door]]);
+  });
+
+  test("approach stops the stated gap short of a point, and nearer when told so", () => {
+    for (const body of BODIES)
+      for (const gap of [0.5, 0.9]) {
+        const { operation, clock } = Step.approach({
+          target: { kind: "point", at: { x: 0, y: 0.9, z: 2 }, frame: "world" }, at: gap,
+        });
+        assert.deepEqual(stepped(`approach-${gap}`, body, operation, clock.phases, [
+          {
+            type: "apart", on: "floor", a: ROOT, b: { type: "world", point: { x: 0, y: 0.9, z: 2 } },
+            during: actingAt("end"), minimum: gap - 0.05, maximum: gap + 0.05,
+          },
+          { type: "end", base: "standing" },
+        ]), [], `${body}, ${gap}`);
+      }
+  });
+
+  test("lunge lands the leading foot ahead and brings it back, or keeps the lunge", () => {
+    for (const body of BODIES)
+      for (const side of ["left", "right"] as const)
+        for (const back of [true, false]) {
+          const leading: IMotionFeaturePoint = soleOf(side);
+          const trailing: IMotionFeaturePoint = soleOf(side === "left" ? "right" : "left");
+          const operation = Step.lunge<"go" | "landed" | "home" | "start" | "end">({
+            side, travel: 0.4, start: "start", time: "landed", ...(back ? { back: "home" } : {}),
+          });
+          assert.deepEqual(stepped(`lunge-${side}-${back}`, body, operation, [
+            { name: "go", length: 0.6 }, { name: "landed", length: 0.7 }, { name: "home", length: 0.4 },
+          ], [
+            { type: "travel", point: leading, along: AHEAD, from: actingEvent("start"), to: actingEvent("landed"), minimum: 0.4 - SITE, maximum: 0.4 + SITE },
+            { type: "travel", point: leading, along: AHEAD, from: actingEvent("start"), to: actingEvent("home"), minimum: (back ? 0 : 0.4) - SITE, maximum: (back ? 0 : 0.4) + SITE },
+            { type: "travel", point: { type: "joint", bone: "hips" }, along: AHEAD, from: actingEvent("start"), to: actingEvent("landed"), minimum: 0.1 },
+            { type: "travel", point: trailing, along: AHEAD, from: actingEvent("start"), to: actingEvent("landed"), minimum: -SITE, maximum: SITE },
+          ]), [], `${body}, ${side}, ${back}`);
+        }
+  });
+
+  test("shuffle takes both feet the stated way without crossing them", () => {
+    for (const body of BODIES)
+      for (const way of [1, -1]) {
+        const operation = Step.shuffle<"lead" | "landed" | "closed" | "start" | "end">({
+          travel: { x: 0.3 * way, y: 0, z: 0 }, first: way > 0 ? "left" : "right", start: "start", end: "landed",
+          follow: { type: "step", start: "landed", end: "closed" },
+        });
+        assert.deepEqual(stepped(`shuffle-${way}`, body, operation, [
+          { name: "lead", length: 0.5 }, { name: "landed", length: 0.5 }, { name: "closed", length: 0.3 },
+        ], [
+          ...[SOLE_LEFT, SOLE_RIGHT].map((point): IMotionFeaturePromise => ({
+            type: "travel", point, along: LEFT, from: actingEvent("start"), to: actingEvent("closed"),
+            minimum: 0.3 * way - SITE, maximum: 0.3 * way + SITE,
+          })),
+          { type: "past", point: SOLE_LEFT, of: SOLE_RIGHT, along: LEFT, during: actingDuring("start", "end"), minimum: 0.05 },
+        ]), [], `${body}, ${way}`);
+      }
+  });
+
+  test("slip slides both soles down the incline as gravity and friction have it", () => {
+    const tilt = 12;
+    const friction = 0.1;
+    const [sine, cosine] = [Math.sin(tilt * Math.PI / 180), Math.cos(tilt * Math.PI / 180)];
+    // From rest over one second: half of g (sin - mu cos), seen from above.
+    const ahead = 9.80665 * (sine - friction * cosine) / 2 * cosine;
+    for (const body of BODIES) {
+      const operation = Step.slip<"slide" | "start" | "end">({
+        plane: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(tilt),
+        },
+        friction, start: "start", end: "end",
+      });
+      assert.deepEqual(stepped("slip", body, operation, [{ name: "slide", length: 1 }], [
+        ...[SOLE_LEFT, SOLE_RIGHT].map((point): IMotionFeaturePromise => ({
+          type: "travel", point, along: AHEAD, from: actingEvent("start"), to: actingEvent("end"), minimum: ahead - 0.02, maximum: ahead + 0.02,
+        })),
+      ]), [], body);
+    }
+  });
+
+  test("climb takes the body up the flight's height and stands on its last tread", () => {
+    for (const body of BODIES)
+      for (const lead of ["left", "right"] as const) {
+        const climb = Step.climb<"ascend" | "arrived" | "end">({
+          count: 4, riser: 0.17, tread: 0.28, direction: "up", pattern: "stepOverStep", lead,
+          steps: { period: 0.6, swing: 0.4, settle: 0.3, clearance: 0.03, edge: 0.02 }, end: "arrived",
+        });
+        assert.deepEqual(stepped(`climb-${lead}`, body, climb, [
+          { name: "ascend", length: Step.climbing(climb, { end: "arrived" }), fixed: true },
+          { name: "arrived", length: Step.climbing(climb, { start: "arrived" }), fixed: true },
+        ], [
+          ...[SOLE_LEFT, SOLE_RIGHT].map((point): IMotionFeaturePromise => ({
+            type: "travel", point, measure: "height", from: actingEvent("start"), to: actingEvent("end"),
+            minimum: 4 * 0.17 - SITE, maximum: 4 * 0.17 + SITE,
+          })),
+          // Four steps in 0.6 s each reach the last tread before the body settles.
+          { type: "last", from: actingEvent("start"), to: actingEvent("arrived"), minimum: 4 * 0.6 - 0.6, maximum: 4 * 0.6 + 0.6 },
+          { type: "end", base: "standing" },
+        ]), [], `${body}, ${lead}`);
+      }
+  });
+
+  test("prepareLocomote covers the stated distance the stated way", () => {
+    for (const body of BODIES)
+      for (const [azimuth, along] of [[0, AHEAD], [180, { x: 0, y: 0, z: -1 }]] as const) {
+        const { operation, clock } = Step.prepareLocomote({ mode: "walk", straight: { azimuth, distance: 1.2 } });
+        assert.deepEqual(stepped(`locomote-${azimuth}`, body, operation, clock.phases, [
+          { type: "travel", point: ROOT, along, from: actingEvent("start"), to: actingEvent("end"), minimum: 1.15, maximum: 1.25 },
+          { type: "end", base: "standing" },
+        ]), [], `${body}, ${azimuth}`);
+      }
   });
 
   test("toward travels straight to a world frame with explicit step dimensions", () => {

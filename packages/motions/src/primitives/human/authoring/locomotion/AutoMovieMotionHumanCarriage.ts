@@ -1,8 +1,6 @@
 import type {
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPartTravel,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
 import type { ICarriage as Carriage } from "../../../../internal/carriage/ICarriage";
@@ -44,7 +42,7 @@ export namespace AutoMovieMotionHumanCarriage {
   }
 
   /**
-   * Walk or run to a floor point in a carriage.
+   * Walk or run to a place on the floor in a carriage.
    *
    * @param props The route, the gait and the carriage.
    * @returns The travel, the clock as long as it takes and what the body does on
@@ -75,9 +73,7 @@ export namespace AutoMovieMotionHumanCarriage {
   }
 
   /** The parameters of {@link prepareWalk}. */
-  export interface IWalk
-    extends IAutoMovieMotionHumanWalkParams,
-      Pick<IAutoMovieMotionHumanBase.IRoute, "gait" | "within"> {
+  export interface IWalk extends AutoMovieMotionHumanStep.IWalk {
     /** How the walker carries themself. */
     carriage: ICarriage;
   }

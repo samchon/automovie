@@ -392,7 +392,10 @@ export namespace AutoMovieMotionHumanLocomotion {
   export interface INavigate
     extends
       Omit<ITravel, "mode" | "path">,
-      AutoMovieMotionHumanNavigation.IWalkPath {}
+      Pick<AutoMovieMotionHumanNavigation.IWalkPath, "floor"> {
+    /** The destination on the floor, in world metres, as the path of a locomotion takes it. */
+    to: IAutoMovieVector3;
+  }
 
   /** A stepped turn about the entry stance. */
   export interface ITurnInPlace extends IWindow {
