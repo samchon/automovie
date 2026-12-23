@@ -44,8 +44,8 @@ function headwearReady(region: "crown" | "noseBridge"): IAutoMovieMotionFrameTar
 }
 
 /**
- * Authored equipment, household, wardrobe, terrain and riding stage inputs for
- * the feature case suite, drawn from the gallery scenes and model declarations.
+ * Equipment, household, wardrobe, terrain and riding inputs of the feature cases. The sizes
+ * of the models and the seconds are authored choices.
  */
 export function authoredFeatureStageEquipment(): Pick<
   listMotionFeatureFamilies.IStaging,

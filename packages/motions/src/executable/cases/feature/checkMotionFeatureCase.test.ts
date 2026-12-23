@@ -30,6 +30,15 @@ describe("motion feature cases", async () => {
         throw failure;
       });
 
+  test("a case that asks only for the times of its events fails", () => {
+    const [shown] = features.filter(({ promises }) => promises.some(({ type }) => type === "order"));
+    const { verdicts } = checkMotionFeatureCase(sessionForCase(), {
+      ...shown!, promises: shown!.promises.filter(({ type }) => type === "order"),
+    });
+    assert.deepEqual(verdicts?.map(({ name, passed }) => [name, passed]), [["planned", false]]);
+    assert.match(verdicts![0]!.detail, /besides the times of its events/);
+  });
+
   test("independent pass and dribble declarations remain discoverable", () => {
     for (const name of ["throw-pass", "court-dribble"])
       assert.ok(features.find((row) => row.name === name)?.composition, name);

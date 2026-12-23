@@ -55,8 +55,8 @@ function dancePlanted(
 }
 
 /**
- * Authored gait, dance, floor and gymnastics stage inputs for the
- * feature case suite, drawn from the gallery scenes and study tables.
+ * Gait, dance, floor and gymnastics inputs of the feature cases. The numbers are authored
+ * choices of a performance and no source gives them.
  */
 export function authoredFeatureStageBody(): Pick<
   listMotionFeatureFamilies.IStaging,

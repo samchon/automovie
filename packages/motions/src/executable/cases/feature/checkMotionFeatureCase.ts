@@ -25,6 +25,9 @@ export function checkMotionFeatureCase(
     const { performers, promises } = feature;
     if (performers.length === 0 || promises.length === 0)
       throw new Error("A case states at least one performer and one promise.");
+    // A play writes its own events, so their order says nothing about a body that never moved.
+    if (promises.every(({ type }) => type === "order" || type === "last"))
+      throw new Error("A case promises something that a body or a prop shows besides the times of its events.");
     const refusal = promises.find((promise) => promise.type === "refuse");
     if (refusal !== undefined && promises.length !== 1)
       throw new Error("A refusal must be the case's only promise.");
