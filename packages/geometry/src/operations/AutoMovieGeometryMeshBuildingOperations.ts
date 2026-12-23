@@ -158,7 +158,6 @@ export namespace AutoMovieGeometryMeshBuildingOperations {
      * Equal angular intervals per quarter circle.
      *
      * @minimum 1
-     * @maximum 4096
      * @multipleOf 1
      */
     segments: number;

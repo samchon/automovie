@@ -27,6 +27,12 @@ test("a sharp rectangle retains four corners and rejects invalid dimensions", ()
     assert.throws(() => roundedRectangleProfile({ ...input, radius }), /corner radius/);
   for (const width of [0, -1])
     assert.throws(() => roundedRectangleProfile({ ...input, width }), /half-width/);
-  for (const segments of [0, 1.5, 4097])
+  for (const segments of [0, 1.5])
     assert.throws(() => roundedRectangleProfile({ ...input, segments }), /corner segments/);
+});
+
+test("takes as many segments as a program holds", (): void => {
+  const input = { width: 4, height: 4, radius: 1 };
+  assert.equal(roundedRectangleProfile({ ...input, segments: 5_000 }).length, 4 * 5_001);
+  assert.throws(() => roundedRectangleProfile({ ...input, segments: 2 ** 23 + 1 }), /a program holds 4294967296/);
 });

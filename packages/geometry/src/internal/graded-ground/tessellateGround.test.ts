@@ -222,8 +222,9 @@ describe("tessellateGround", (): void => {
       (): IGroundTriangles =>
         divideGround(
           prepareGradedGround({ ...rule, beds: [], tolerance: 1e-9 }),
+          10_000,
         ),
-      /takes more than 1000000 triangles/,
+      /takes more than 20000 triangles/,
     );
   });
 });

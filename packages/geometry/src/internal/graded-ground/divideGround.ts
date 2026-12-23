@@ -1,8 +1,8 @@
 import type { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
+import { GROUND_DIVISION_LIMIT } from "./GROUND_DIVISION_LIMIT";
 import { GROUND_LATTICE } from "./GROUND_LATTICE";
-import { GROUND_TRIANGLE_LIMIT } from "./GROUND_TRIANGLE_LIMIT";
 
 import { boundGroundTriangle } from "./boundGroundTriangle";
 import type { IGroundTriangles } from "./IGroundTriangles";
@@ -20,9 +20,10 @@ type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
  * raster; here the rule's own bound decides, so no detail between samples is
  * missed.
  *
- * @throws {Error} If that takes more than the greatest number of triangles.
+ * @param most The most divided middles that the caller has room for.
+ * @throws {Error} If the tolerance takes more than that.
  */
-export function divideGround(ground: IGradedGround): IGroundTriangles {
+export function divideGround(ground: IGradedGround, most: number = GROUND_DIVISION_LIMIT): IGroundTriangles {
   const { x, z, width, depth }: IAutoMovieHeightRule.IExtent = ground.extent;
   const n: number = GROUND_LATTICE;
   const cell: number = Math.max(width, depth) / n;
@@ -37,11 +38,11 @@ export function divideGround(ground: IGradedGround): IGroundTriangles {
       const key: number = u * (2 * n) + v;
       if (divided.has(key) || ((u === 0 || u === n) && (v === 0 || v === n)))
         continue;
-      divided.add(key);
-      if (divided.size > GROUND_TRIANGLE_LIMIT)
+      if (divided.size === most)
         throw new Error(
-          `takes more than ${GROUND_TRIANGLE_LIMIT} triangles at a tolerance of ${ground.tolerance} m`,
+          `takes more than ${2 * most} triangles at a tolerance of ${ground.tolerance} m`,
         );
+      divided.add(key);
       // The lowest set bit is half the long side's extent along an axis.
       const s: number = (u | v) & -(u | v);
       const opposite: readonly number[] =
