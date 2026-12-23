@@ -49,7 +49,9 @@ export namespace AutoMovieKinematicsPoseSolve {
 
     /**
      * A guess to begin from, such as the answer at a neighbouring moment, or
-     * `null` to begin at `near`. It saves rounds.
+     * `null` to begin at `near`. It saves rounds. It is read only for bodies in
+     * `habits`. Any other body always begins at `near`, so that a small change of what
+     * is stated keeps its pose near the stated one.
      */
     readonly guess: IAutoMovieResolvedPose | null;
 
@@ -218,8 +220,9 @@ export namespace AutoMovieKinematicsPoseSolve {
     readonly stopped: "settled" | "rounds";
 
     /**
-     * Whether it is also the easiest of the poses that serve the wishes equally. A
-     * pose can meet every wish and still not have come to rest in this.
+     * Whether it is also the easiest near where the solve started, among those that serve
+     * the wishes equally. A separate pose may be easier. A pose can meet every wish and
+     * still not have come to rest in this.
      */
     readonly eased: boolean;
 
