@@ -45,11 +45,11 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    *   `+Y` axis along `-X`, so that a positive turn presses the free end down
    *   until it meets the carrying handle.
    * - `leverTip`: the lever's free end, half the width back from the valve's
-   *   middle, an unrotated button the fingers press, riding `lever`.
+   *   middle, an unrotated surface the fingers press, riding `lever`.
    * - `pin`: the safety pin under the lever, a slider pulled out along `+X` by up
-   *   to 4 cm before the lever can move.
+   *   to `pinPull` before the lever can move.
    * - `ring`: the pin's ring on its `+X` end, a handle the free hand pulls in a
-   *   precision grip, 25 mm across, riding `pin`.
+   *   precision grip across the whole ring, riding `pin`.
    * - `nozzle`: the horn's outlet half the width ahead of the valve's middle, a
    *   socket whose `+Y` is the discharge direction along `+Z`.
    */
@@ -89,18 +89,93 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    * The height from the base to the valve's top, the width from the lever's end
    * to the horn's, the cylinder's diameter, in metres, and the mass in kg.
    */
-  export type Dimension = "height" | "width" | "diameter" | "mass";
+  export type UnitDimension = "height" | "width" | "diameter" | "mass";
+
+  /** The head's dimensions, as `IHead` explains them. */
+  export type HeadDimension = keyof IHead;
+
+  /** Every dimension. */
+  export type Dimension = UnitDimension | HeadDimension;
+
+  /** The sizes of the head on the cylinder, metres. */
+  export interface IHead {
+    /** The head's height over the cylinder's shoulder. */
+    headHeight: number;
+
+    /** The valve's width across. */
+    valveWidth: number;
+
+    /** The valve's height. */
+    valveHeight: number;
+
+    /** The valve's depth toward the horn. */
+    valveDepth: number;
+
+    /** The width of the carrying handle and of the lever. */
+    barWidth: number;
+
+    /** The carrying handle's thickness. */
+    handleThickness: number;
+
+    /** The lever's thickness. */
+    leverThickness: number;
+
+    /** The space between the carrying handle and the lever at rest. */
+    leverGap: number;
+
+    /** The thickness of each cheek beside the lever. */
+    cheekWidth: number;
+
+    /** The cheeks' depth. */
+    cheekDepth: number;
+
+    /** The width of the web under the lever. */
+    webWidth: number;
+
+    /** The web's depth. */
+    webDepth: number;
+
+    /** The safety pin's diameter. */
+    pinDiameter: number;
+
+    /** The safety pin behind the valve's middle. */
+    pinSetback: number;
+
+    /** The safety pin's end from the middle, to either side. */
+    pinReach: number;
+
+    /** How far the safety pin is pulled out. */
+    pinPull: number;
+
+    /** The pin's ring, across the middle of its wire. */
+    ringDiameter: number;
+
+    /** The thickness of the ring's wire. */
+    ringWire: number;
+
+    /** The horn's diameter. */
+    hornDiameter: number;
+
+    /** The horn's axis over the cylinder's shoulder. */
+    hornHeight: number;
+
+    /** The pressing point in from the lever's free end. */
+    tipInset: number;
+  }
 
   /**
    * Source location, unit and scene id, and the four sizes of an `authored`
    * unit, which every other kind fixes and refuses.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<UnitDimension, number>> {
     /** Authoring source location. */
     location: IAutoMovieCompilerLocation;
 
     /** Which unit; the 5 lb one when absent. */
     kind?: Kind;
+
+    /** Sizes of any unit's head in place of the authored ones. */
+    head?: Readonly<Partial<IHead>>;
 
     /** The model's id, unique in a scene; `extinguisher` when absent. */
     id?: string;

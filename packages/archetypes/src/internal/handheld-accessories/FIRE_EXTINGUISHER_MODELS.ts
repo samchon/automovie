@@ -11,7 +11,7 @@ import type { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equi
 export const FIRE_EXTINGUISHER_MODELS: Readonly<
   Record<
     Exclude<AutoMovieArchetypeFireExtinguisher.Kind, "authored">,
-    Readonly<Record<AutoMovieArchetypeFireExtinguisher.Dimension, number>>
+    Readonly<Record<AutoMovieArchetypeFireExtinguisher.UnitDimension, number>>
   >
 > = {
   lb2_5: { height: 0.375, width: 0.124, diameter: 0.086, mass: 2.5 },

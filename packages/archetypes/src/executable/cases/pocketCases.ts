@@ -23,6 +23,28 @@ import { travelPromise } from "./internal/travelPromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
+/** A 10 lb unit under a larger head of an author's own sizes. */
+function ownHead(head: Partial<AutoMovieArchetypeFireExtinguisher.IHead>) {
+  return AutoMovieArchetypeFireExtinguisher.create({
+    location: { file: "src/executable/cases/pocketCases.ts", line: 28, column: 10 },
+    kind: "lb10",
+    head: {
+      headHeight: 0.1,
+      valveHeight: 0.05,
+      barWidth: 0.03,
+      leverGap: 0.018,
+      pinDiameter: 0.008,
+      pinReach: 0.028,
+      pinPull: 0.05,
+      ringDiameter: 0.03,
+      ringWire: 0.004,
+      hornDiameter: 0.024,
+      hornHeight: 0.034,
+      ...head,
+    },
+  });
+}
+
 /** Tailor's shears of an author's own sizes. */
 function ownScissors(change: Partial<AutoMovieArchetypeScissors.ISize>) {
   return AutoMovieArchetypeScissors.create({
@@ -234,6 +256,50 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("y", "height"),
     ],
   },
+  "pocket-fire-extinguisher-with-its-pin-out": {
+    create: () => ownHead({}),
+    state: travelEndState("pin"),
+    promises: [
+      RESTING,
+      spans("y", "height"),
+      travelPromise("pin"),
+      {
+        name: "the ring is as wide as stated over its wire",
+        read: { type: "size", site: "ring", of: "aperture" },
+        equals: 0.034,
+        within: 1e-9,
+      },
+      {
+        name: "the head stands its stated height over the shoulder",
+        read: {
+          type: "distance",
+          from: { parts: ["cylinder"], align: { y: "max" } },
+          to: { parts: null, align: { y: "max" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "headHeight" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownHead, {
+    "pocket-fire-extinguisher-with-a-pin-thicker-than-its-gap": [
+      { pinDiameter: 0.02 },
+      "The safety pin lies between handle and lever.",
+    ],
+    "pocket-fire-extinguisher-with-a-horn-over-its-valve": [
+      { hornHeight: 0.06 },
+      "The horn leaves the valve.",
+    ],
+    "pocket-fire-extinguisher-with-a-lever-over-its-cheeks": [
+      { headHeight: 0.08 },
+      "The lever hinges between the cheeks.",
+    ],
+    "pocket-fire-extinguisher-with-a-pin-inside-its-cheeks": [
+      { pinReach: 0.02 },
+      "The pin passes through both cheeks.",
+    ],
+  }),
   "pocket-lighter": {
     create: () =>
       AutoMovieArchetypeLighter.create({

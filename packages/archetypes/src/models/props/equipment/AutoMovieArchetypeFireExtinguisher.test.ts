@@ -220,6 +220,7 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
       "behind the valve",
     );
     assert.equal(tip.rides, "lever");
+    assert.equal(tip.kind, "surface");
     assert.equal(ring.rides, "pin");
     assert.ok(
       ring.frame.translation.x > archetypeExtent(reader, "x", ["pin"]).high,

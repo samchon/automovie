@@ -10,32 +10,17 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { boxPart } from "../device-parts/boxPart";
+import { FIRE_EXTINGUISHER_HEAD } from "./FIRE_EXTINGUISHER_HEAD";
 import { FIRE_EXTINGUISHER_MODELS } from "./FIRE_EXTINGUISHER_MODELS";
+import { FIRE_EXTINGUISHER_UNITS } from "./FIRE_EXTINGUISHER_UNITS";
 
 type Dimension = AutoMovieArchetypeFireExtinguisher.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 
-/**
- * Authored sizes of the head, metres, the same on every cylinder: the valve,
- * the carrying handle on it, the lever between two cheeks that hold its pin,
- * the web under the lever that the safety pin stops, and that pin with its
- * ring.
- */
-const HEAD = {
-  height: 0.08,
-  valve: { width: 0.03, height: 0.04, depth: 0.04 },
-  bar: 0.025,
-  handle: 0.012,
-  lever: 0.01,
-  gap: 0.013,
-  cheek: { width: 0.006, depth: 0.02 },
-  web: { width: 0.012, depth: 0.008 },
-  pin: { radius: 0.003, back: -0.01, end: 0.022, pull: 0.04 },
-  ring: { radius: 0.011, wire: 0.0015 },
-  horn: { radius: 0.01, height: 0.028 },
-  tip: 0.01,
-} as const;
+const HEAD_KEYS = Object.keys(
+  FIRE_EXTINGUISHER_HEAD,
+) as AutoMovieArchetypeFireExtinguisher.HeadDimension[];
 
 const BLACK: string = "#2a2a2a";
 const METAL: string = "#c9ccd0";
@@ -54,15 +39,21 @@ export function createFireExtinguisherArchetype(
   Dimension
 > {
   const { kind = "lb5", height, width, diameter, mass } = params;
+  // The head: the valve, the carrying handle on it, the lever between two cheeks
+  // that hold its pin, the web under the lever that the safety pin stops, and
+  // that pin with its ring.
+  const q = (dimension: Dimension) => quantity<Dimension>(dimension);
+  const pinRadius: Bind = scaled(0.5, q("pinDiameter"));
+  const pinBack: Bind = scaled(-1, q("pinSetback"));
   const reach: Bind = scaled(0.5, quantity("width"));
-  const bar: Bind = sum(reach, 0.5 * HEAD.valve.depth);
+  const bar: Bind = sum(reach, scaled(0.5, q("valveDepth")));
   const shoulder: Anchor = { part: "cylinder", align: { y: "max" } };
   // The pin lies on the handle, and the lever's web on the pin.
-  const pinAt: number = HEAD.valve.height + HEAD.handle + HEAD.pin.radius;
+  const pinAt: Bind = sum(sum(q("valveHeight"), q("handleThickness")), pinRadius);
   const palm: Anchor = {
     part: "lever",
     align: { y: "max", z: "max" },
-    offset: { z: -HEAD.valve.depth },
+    offset: { z: scaled(-1, q("valveDepth")) },
   };
   const fingers: Anchor = { part: "handle", align: { y: "min", z: "min" } };
   return {
@@ -72,8 +63,43 @@ export function createFireExtinguisherArchetype(
     name: "fire extinguisher",
     draw: {
       family: "fireExtinguisher",
-      units: { height: "m", width: "m", diameter: "m", mass: "kg" },
-      fixed: { height, width, diameter, mass },
+      units: FIRE_EXTINGUISHER_UNITS,
+      fixed: { ...FIRE_EXTINGUISHER_HEAD, ...params.head, height, width, diameter, mass },
+      limits: {
+        ...Object.fromEntries(
+          HEAD_KEYS.map((key) => [
+            key,
+            authoredLimit<Dimension>("m", `The head has a ${key}.`),
+          ]),
+        ),
+        leverGap: {
+          ...authoredLimit("m", "The safety pin lies between handle and lever."),
+          minimum: "pinDiameter",
+        },
+        hornHeight: {
+          ...authoredLimit("m", "The horn leaves the valve."),
+          maximum: "valveHeight",
+          open: "both",
+        },
+        cheekDepth: {
+          ...authoredLimit("m", "The cheeks stand on the valve."),
+          maximum: "valveDepth",
+        },
+      },
+      constraints: [
+        {
+          // The head's height is the valve, the handle, the gap and the lever in one line.
+          terms: { headHeight: 1, valveHeight: -1, handleThickness: -1, leverGap: -1, leverThickness: -1 },
+          minimum: 0,
+          reason: "The lever hinges between the cheeks.",
+        },
+        {
+          // Half the pin is half the bar, a cheek and what stands out of it.
+          terms: { pinReach: 1, barWidth: -0.5, cheekWidth: -1 },
+          minimum: 0,
+          reason: "The pin passes through both cheeks.",
+        },
+      ],
       choices: {
         kind: {
           value: kind,
@@ -88,11 +114,11 @@ export function createFireExtinguisherArchetype(
               limits: {
                 height: {
                   ...authoredLimit("m", "The head stands on a cylinder."),
-                  minimum: HEAD.height,
+                  minimum: "headHeight",
                 },
                 diameter: {
                   ...authoredLimit("m", "The valve stands on the shoulder."),
-                  minimum: HEAD.valve.depth,
+                  minimum: "valveDepth",
                 },
                 width: {
                   ...authoredLimit(
@@ -114,32 +140,32 @@ export function createFireExtinguisherArchetype(
         shape: {
           type: "cylinder",
           radius: scaled(0.5, quantity("diameter")),
-          height: difference(quantity("height"), HEAD.height),
+          height: difference(quantity("height"), q("headHeight")),
         },
         color: "#b3201b",
       },
       boxPart(
         "valve",
-        HEAD.valve.width,
-        HEAD.valve.height,
-        HEAD.valve.depth,
+        q("valveWidth"),
+        q("valveHeight"),
+        q("valveDepth"),
         "#3a3a3a",
       ),
-      boxPart("handle", HEAD.bar, HEAD.handle, bar, BLACK),
-      boxPart("lever", HEAD.bar, HEAD.lever, bar, BLACK),
+      boxPart("handle", q("barWidth"), q("handleThickness"), bar, BLACK),
+      boxPart("lever", q("barWidth"), q("leverThickness"), bar, BLACK),
       boxPart(
         "web",
-        HEAD.web.width,
-        HEAD.gap - 2 * HEAD.pin.radius,
-        HEAD.web.depth,
+        q("webWidth"),
+        difference(q("leverGap"), q("pinDiameter")),
+        q("webDepth"),
         BLACK,
       ),
       ...(["cheekLeft", "cheekRight"] as const).map((id) =>
         boxPart<Dimension>(
           id,
-          HEAD.cheek.width,
-          HEAD.height - HEAD.valve.height,
-          HEAD.cheek.depth,
+          q("cheekWidth"),
+          difference(q("headHeight"), q("valveHeight")),
+          q("cheekDepth"),
           "#3a3a3a",
         ),
       ),
@@ -147,14 +173,14 @@ export function createFireExtinguisherArchetype(
         id: "pin",
         shape: {
           type: "strut",
-          radius: HEAD.pin.radius,
+          radius: pinRadius,
           from: {
             ...shoulder,
-            offset: { x: -HEAD.pin.end, y: pinAt, z: HEAD.pin.back },
+            offset: { x: scaled(-1, q("pinReach")), y: pinAt, z: pinBack },
           },
           to: {
             ...shoulder,
-            offset: { x: HEAD.pin.end, y: pinAt, z: HEAD.pin.back },
+            offset: { x: q("pinReach"), y: pinAt, z: pinBack },
           },
         },
         color: METAL,
@@ -163,8 +189,8 @@ export function createFireExtinguisherArchetype(
         id: "pinRing",
         shape: {
           type: "torus",
-          radius: HEAD.ring.radius,
-          tube: HEAD.ring.wire,
+          radius: scaled(0.5, q("ringDiameter")),
+          tube: scaled(0.5, q("ringWire")),
         },
         color: METAL,
       },
@@ -172,12 +198,12 @@ export function createFireExtinguisherArchetype(
         id: "horn",
         shape: {
           type: "strut",
-          radius: HEAD.horn.radius,
+          radius: scaled(0.5, q("hornDiameter")),
           from: {
             ...shoulder,
-            offset: { y: HEAD.horn.height, z: 0.5 * HEAD.valve.depth },
+            offset: { y: q("hornHeight"), z: scaled(0.5, q("valveDepth")) },
           },
-          to: { ...shoulder, offset: { y: HEAD.horn.height, z: reach } },
+          to: { ...shoulder, offset: { y: q("hornHeight"), z: reach } },
         },
         color: BLACK,
       },
@@ -196,7 +222,7 @@ export function createFireExtinguisherArchetype(
         parent: {
           part: "handle",
           align: { y: "max", z: "max" },
-          offset: { y: HEAD.gap },
+          offset: { y: q("leverGap") },
         },
         child: { part: "lever", align: { y: "min", z: "max" } },
       },
@@ -204,7 +230,7 @@ export function createFireExtinguisherArchetype(
         parent: {
           part: "lever",
           align: { y: "min", z: "max" },
-          offset: { z: HEAD.pin.back - 0.5 * HEAD.valve.depth },
+          offset: { z: difference(pinBack, scaled(0.5, q("valveDepth"))) },
         },
         child: { part: "web", align: { y: "max" } },
       },
@@ -217,7 +243,7 @@ export function createFireExtinguisherArchetype(
         parent: {
           part: "valve",
           align: { y: "max" as const, z: "max" as const },
-          offset: { x: 0.5 * side * HEAD.bar },
+          offset: { x: scaled(0.5 * side, q("barWidth")) },
         },
         child: {
           part,
@@ -229,7 +255,7 @@ export function createFireExtinguisherArchetype(
           part: "pin",
           align: { y: "max" },
           axes: "model",
-          offset: { x: HEAD.ring.radius },
+          offset: { x: scaled(0.5, q("ringDiameter")) },
           turn: { x: 90 },
         },
         child: { part: "pinRing" },
@@ -246,7 +272,7 @@ export function createFireExtinguisherArchetype(
         at: {
           part: "lever",
           align: { z: "max" },
-          offset: { z: -0.5 * HEAD.cheek.depth },
+          offset: { z: scaled(-0.5, q("cheekDepth")) },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: -1 } },
         },
         travel: {
@@ -256,29 +282,29 @@ export function createFireExtinguisherArchetype(
         carries: ["lever", "web"],
       },
       {
-        // The lever's free end, pressed with it.
-        id: "leverTip",
-        kind: "button",
-        at: {
-          part: "lever",
-          align: { y: "max", z: "min" },
-          offset: { z: HEAD.tip },
-        },
-        carries: [],
-        rides: "lever",
-      },
-      {
         id: "pin",
         kind: "slider",
         at: {
           ...shoulder,
-          offset: { x: HEAD.pin.end, y: pinAt, z: HEAD.pin.back },
+          offset: { x: q("pinReach"), y: pinAt, z: pinBack },
         },
-        travel: HEAD.pin.pull,
+        travel: q("pinPull"),
         carries: ["pin", "pinRing"],
       },
     ],
     sites: [
+      {
+        // The lever's free end, pressed with it.
+        id: "leverTip",
+        kind: "surface",
+        at: {
+          part: "lever",
+          align: { y: "max", z: "min" },
+          offset: { z: q("tipInset") },
+        },
+        width: q("barWidth"),
+        depth: q("tipInset"),
+      },
       {
         // One hand squeezes the lever to the carrying handle, the palm on the
         // lever and the fingers under the handle behind the valve.
@@ -304,7 +330,7 @@ export function createFireExtinguisherArchetype(
             {
               part: "handle",
               align: { z: "max" },
-              offset: { z: -HEAD.valve.depth },
+              offset: { z: scaled(-1, q("valveDepth")) },
             },
           ],
         },
@@ -316,8 +342,8 @@ export function createFireExtinguisherArchetype(
         at: { part: "pinRing", axes: "model", facing: { out: { x: 0, y: 1, z: 0 } } },
         rides: "pin",
         grip: "precision",
-        aperture: 2 * (HEAD.ring.radius + HEAD.ring.wire),
-        length: 2 * (HEAD.ring.radius + HEAD.ring.wire),
+        aperture: sum(q("ringDiameter"), q("ringWire")),
+        length: sum(q("ringDiameter"), q("ringWire")),
       },
       {
         id: "nozzle",

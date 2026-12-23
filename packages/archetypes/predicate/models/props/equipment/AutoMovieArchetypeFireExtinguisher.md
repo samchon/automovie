@@ -8,12 +8,12 @@ The lever hinges between two cheeks on the valve and turns down until its free e
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Six units take height, width, diameter and mass from one maker's table, and the `authored` kind takes the author's. The lever and the horn each reach half the width from the axis. The head's own sizes are one authored record, the same on every cylinder. The hand's opening and free run are distances between places on the handle and the lever, which the compiler measures, and it measures the lever's travel too.
+Six units take height, width, diameter and mass from one maker's table, and the `authored` kind takes the author's. The lever and the horn each reach half the width from the axis. The head has 21 authored sizes, each of which the author may state for any unit. Two rows seat the lever and the pin in the cheeks. The hand's opening and free run are distances between places on the handle and the lever, which the compiler measures, and it measures the lever's travel too.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests press the lever of every unit to the end of its travel and find it on the handle, draw the pin from under the web, compare each unit's height, width, cylinder and mass with its row, close the hand between the valve's back and the handle's end, and aim the horn ahead of the cylinder. They refuse a size beside a maker's unit and an authored unit without its sizes, with a horn over its cylinder or without room for the head. They are written and not run.
+Tests press the lever of every unit to the end of its travel and find it on the handle, draw the pin from under the web, compare each unit's height, width, cylinder and mass with its row, close the hand between the valve's back and the handle's end, and aim the horn ahead of the cylinder. They refuse a size beside a maker's unit and an authored unit without its sizes, with a horn over its cylinder or without room for the head. Cases draw the pin from a head of its own sizes and refuse four heads. They are written and not run.
 
 - satisfied: false
