@@ -27,8 +27,8 @@ export function refineSubdivisionCage(
   props: IAutoMovieRefineSubdivisionCage.IProps,
 ): IAutoMovieRefineSubdivisionCage.IResult {
   const { cage } = props;
-  if (props.levels !== 1 && props.levels !== 2)
-    throw new Error("subdivision refinement levels must be 1 or 2");
+  if (props.levels < 1)
+    throw new Error("subdivision refinement levels must be at least 1");
   const projectToLimit: boolean = props.projectToLimit ?? true;
   const initial = admitSubdivisionCage(cage);
   let topology: IAutoMovieSubdivisionTopology = initial.topology;

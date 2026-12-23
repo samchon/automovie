@@ -310,7 +310,7 @@ describe("tessellateParametricAtlas64", () => {
             },
           },
         ]),
-      "lattice counts in [1,128]",
+      "lattice counts of at least 1",
     ) && !evaluated,
     "zero lattice count refuses before evaluation",
   );

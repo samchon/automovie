@@ -1,4 +1,3 @@
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieLocateSweepPoint,
   IAutoMovieSweepFrame,
@@ -6,17 +5,19 @@ import type {
 } from "@automovie/interface";
 
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+import { bracketedMinimum } from "../numeric-search/bracketedSearch/bracketedMinimum";
+import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
 import type { ILocateSweepPointBest } from "./ILocateSweepPointBest";
-import { LOCATE_SWEEP_POINT_BISECTIONS } from "./LOCATE_SWEEP_POINT_BISECTIONS";
-import { LOCATE_SWEEP_POINT_SAMPLES } from "./LOCATE_SWEEP_POINT_SAMPLES";
 
 /** Locate a point relative to a direction-correspondence sweep. */
 export function locateSweepPoint(
   props: IAutoMovieLocateSweepPoint.IProps,
 ): IAutoMovieLocateSweepPoint.IResult {
-  const { surface, point }: typeof props = props;
+  const { surface, point, separation }: typeof props = props;
   if (surface.sweep.correspondence === "parameter")
     throw new Error("sweep point location requires direction correspondence");
+  if (separation <= 0)
+    throw new Error("sweep point location requires a positive separation");
   function plane(u: number): number {
     const f: IAutoMovieSweepFrame = surface.frame(u);
     return (
@@ -26,28 +27,73 @@ export function locateSweepPoint(
     );
   }
   const candidates: number[] = [];
-  let previous: number = plane(0);
-  for (let k: number = 1; k <= LOCATE_SWEEP_POINT_SAMPLES; ++k) {
-    const u: number = k / LOCATE_SWEEP_POINT_SAMPLES;
-    const value: number = plane(u);
-    if (previous === 0) candidates.push((k - 1) / LOCATE_SWEEP_POINT_SAMPLES);
-    else if (previous * value < 0) {
-      const side: number = Math.sign(previous);
-      candidates.push(
-        bracketedBisection(
-          (at: number): boolean => Math.sign(plane(at)) === side,
-          (k - 1) / LOCATE_SWEEP_POINT_SAMPLES,
-          u,
-          powBinary64(2, 0.5 - LOCATE_SWEEP_POINT_BISECTIONS) / LOCATE_SWEEP_POINT_SAMPLES,
-          "middle",
-        ),
-      );
-    }
-    previous = value;
+  // The sign change between two arguments, down to adjacent numbers.
+  function cross(low: number, high: number): void {
+    const side: number = Math.sign(plane(low));
+    candidates.push(
+      bracketedBisection(
+        (u: number): boolean => Math.sign(plane(u)) === side,
+        low,
+        high,
+        Number.MIN_VALUE,
+        "middle",
+      ),
+    );
   }
-  if (previous === 0) candidates.push(1);
+  const intervals: number = Math.max(
+    1,
+    Math.ceil(surface.path.length / separation),
+  );
+  const values: number[] = Array.from(
+    { length: intervals + 1 },
+    (_: unknown, k: number): number => plane(k / intervals),
+  );
+  const rounding: number = nestedCoordinateRounding(
+    Math.max(
+      Math.abs(point.x),
+      Math.abs(point.y),
+      Math.abs(point.z),
+      surface.path.length,
+    ),
+  );
+  values.forEach((value: number, k: number): void => {
+    const u: number = k / intervals;
+    if (value === 0) {
+      candidates.push(u);
+      return;
+    }
+    const next: number | undefined = values[k + 1];
+    if (next !== undefined && value * next < 0) cross(u, (k + 1) / intervals);
+    // The planes come nearest to the point between two samples on one side:
+    // they pass through it twice there, touch it or stay away.
+    const before: number | undefined = values[k - 1];
+    if (
+      next === undefined ||
+      before === undefined ||
+      value * next <= 0 ||
+      value * before <= 0 ||
+      Math.abs(value) > Math.abs(before) ||
+      Math.abs(value) > Math.abs(next)
+    )
+      return;
+    const side: number = Math.sign(value);
+    const low: number = (k - 1) / intervals;
+    const high: number = (k + 1) / intervals;
+    const nearest = bracketedMinimum(
+      (at: number): number => side * plane(at),
+      low,
+      high,
+      Number.EPSILON,
+    );
+    if (nearest.value < 0) {
+      cross(low, nearest.at);
+      cross(nearest.at, high);
+    } else if (nearest.value <= rounding) candidates.push(nearest.at);
+  });
   if (candidates.length === 0)
-    candidates.push(Math.abs(plane(0)) <= Math.abs(plane(1)) ? 0 : 1);
+    candidates.push(
+      Math.abs(values[0]!) <= Math.abs(values[intervals]!) ? 0 : 1,
+    );
   let best: ILocateSweepPointBest | null = null;
   for (const u of candidates) {
     const f: IAutoMovieSweepFrame = surface.frame(u);

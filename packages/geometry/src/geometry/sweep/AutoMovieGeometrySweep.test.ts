@@ -1200,6 +1200,7 @@ describe("AutoMovieGeometrySweep.locateSweepPoint", (): void => {
     assert.ok(throwsError(
         () =>
           AutoMovieGeometrySweep.locateSweepPoint({
+            separation: 0.001,
             surface: parameter,
             point: parameter.point(0.37, 0.13),
           }),
@@ -1212,6 +1213,7 @@ describe("AutoMovieGeometrySweep.locateSweepPoint", (): void => {
       for (const u of [0, 0.37, 1])
         for (const v of [0.13, 0.61]) {
           const found = AutoMovieGeometrySweep.locateSweepPoint({
+            separation: 0.001,
             surface,
             point: surface.point(u, v),
           });
@@ -1294,6 +1296,7 @@ describe("AutoMovieGeometrySweep.locateSweepPoint", (): void => {
           const c: number = Math.cos(angle);
           const s: number = Math.sin(angle);
           const found = AutoMovieGeometrySweep.locateSweepPoint({
+            separation: 0.001,
             surface,
             point: {
               x: p.x + along * (c * f.x.x + s * f.y.x),
@@ -1309,11 +1312,13 @@ describe("AutoMovieGeometrySweep.locateSweepPoint", (): void => {
 
     // 4.
     assert.equal(AutoMovieGeometrySweep.locateSweepPoint({
+        separation: 0.001,
         surface: straight,
         point: { x: 0.02, y: 0.6, z: 0.03 },
       }).u, 1, "beyond the end");
     assert.ok(nclose(
         AutoMovieGeometrySweep.locateSweepPoint({
+          separation: 0.001,
           surface: straight,
           point: { x: 0.02, y: 0.5, z: 0.03 },
         }).u,

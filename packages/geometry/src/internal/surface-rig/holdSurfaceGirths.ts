@@ -4,7 +4,6 @@ import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { interpolateSpline } from "../mesh-sweep/interpolateSpline";
 import { periodicBSplineWeights } from "../periodic-bspline/periodicBSplineWeights";
 import { GAUSS_LEGENDRE_FIVE } from "./GAUSS_LEGENDRE_FIVE";
-import { HOLD_SURFACE_GIRTHS_MAX_ITERATIONS } from "./HOLD_SURFACE_GIRTHS_MAX_ITERATIONS";
 import { HOLD_SURFACE_GIRTHS_TOLERANCE } from "./HOLD_SURFACE_GIRTHS_TOLERANCE";
 import type { IHoldSurfaceGirthsLevelResult } from "./IHoldSurfaceGirthsLevelResult";
 import { solveGirthRingSystem } from "./solveGirthRingSystem";
@@ -209,11 +208,11 @@ export function holdSurfaceGirths(
   const residual: Float64Array = new Float64Array(n);
   const previous: Float64Array = new Float64Array(n);
   const step: Float64Array = new Float64Array(n);
-  for (
-    let iteration: number = 0;
-    iteration < HOLD_SURFACE_GIRTHS_MAX_ITERATIONS;
-    ++iteration
-  ) {
+  // Broyden's method ends a linear system of n equations within 2n steps, so
+  // 2n steps that do not even halve the largest error do not converge.
+  let mark: number = Infinity;
+  let since: number = 0;
+  for (let iteration: number = 0; ; ++iteration) {
     for (const { sweep, knots, sources } of profiles)
       props.sweepRig(sweep).girth(
         interpolateSpline({
@@ -237,6 +236,13 @@ export function holdSurfaceGirths(
       if (iteration === 0) jacobian[i * n + i] = measured / g.value;
     });
     if (worst <= HOLD_SURFACE_GIRTHS_TOLERANCE) return;
+    if (worst <= mark / 2) {
+      mark = worst;
+      since = 0;
+    } else if (++since > 2 * n)
+      throw new Error(
+        `girth rings ${girths.map((g: IGirth): string => g.name).join(", ")} did not converge`,
+      );
     if (iteration !== 0) {
       // the rank-one update that makes the Jacobian map the last step onto the last change of the residuals
       let length: number = 0;
@@ -280,7 +286,4 @@ export function holdSurfaceGirths(
       g.value += step[i]!;
     });
   }
-  throw new Error(
-    `girth rings ${girths.map((g: IGirth): string => g.name).join(", ")} did not converge`,
-  );
 }

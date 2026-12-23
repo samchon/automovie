@@ -130,18 +130,17 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
      */
     id: string;
     /**
-     * Integer u-lattice interval count from 1 through 128, inclusive.
+     * Integer u-lattice interval count, at least 1. `maxVertices` bounds the
+     * whole mesh.
      *
      * @minimum 1
-     * @maximum 128
      * @multipleOf 1
      */
     stepsU: number;
     /**
-     * Integer v-lattice interval count from 1 through 128, inclusive.
+     * Integer v-lattice interval count, at least 1.
      *
      * @minimum 1
-     * @maximum 128
      * @multipleOf 1
      */
     stepsV: number;

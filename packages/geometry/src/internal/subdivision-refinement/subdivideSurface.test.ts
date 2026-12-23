@@ -29,10 +29,9 @@ describe("subdivideSurface", () => {
     assert.throws(() => subdivideSurface({ cage, levels: 1 }), /limit normal at vertex/);
   });
 
-  test("refuses levels outside 1 to 6 and arithmetic that overflows", () => {
+  test("refuses fewer than one level and arithmetic that overflows", () => {
     const cage = { positions: CUBE_POSITIONS, faces: CUBE_FACES };
-    assert.throws(() => subdivideSurface({ cage, levels: 0 }), /from 1 to 6/);
-    assert.throws(() => subdivideSurface({ cage, levels: 7 }), /from 1 to 6/);
+    assert.throws(() => subdivideSurface({ cage, levels: 0 }), /at least 1/);
     assert.throws(() => subdivideSurface({ cage: { ...cage, positions: CUBE_POSITIONS.map((x: number): number => 1e308 * x) }, levels: 1 }), /must remain finite/);
   });
 });

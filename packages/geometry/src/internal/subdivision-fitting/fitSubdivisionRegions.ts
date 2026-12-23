@@ -13,16 +13,16 @@ import { fitSubdivisionDomain } from "./fitSubdivisionDomain";
 export function fitSubdivisionRegions(
   props: IAutoMovieFitSubdivisionRegions.IProps,
 ): IAutoMovieFitSubdivisionRegions.IResult {
-  const requested: number = props.levels === undefined ? 2 : props.levels;
-  if (requested < 2 || requested > 6)
-    throw new Error("fitted subdivision levels must be an integer from 2 to 6");
+  const { fitLevels, levels: requested }: typeof props = props;
+  if (fitLevels < 1 || requested < fitLevels)
+    throw new Error("fitted subdivision needs at least one fitted level and no fewer levels in all");
   const source: IAutoMovieSubdivisionLevel = admitSubdivisionCage(props.cage);
   const levels: IAutoMovieSubdivisionLevel[] = [source];
-  for (let step: number = 0; step < 2; step++)
+  for (let step: number = 0; step < fitLevels; step++)
     levels.push(refineSubdivisionLevel(levels[step]!));
   let output: IAutoMovieSubdivisionLevel = {
-    ...levels[2]!,
-    positions: [...levels[2]!.positions],
+    ...levels[fitLevels]!,
+    positions: [...levels[fitLevels]!.positions],
   };
   const faceCount: number = props.cage.faces.length;
   const adjacency: Array<Set<number>> = Array.from(
@@ -63,6 +63,8 @@ export function fitSubdivisionRegions(
         );
     const selected: Set<number> = new Set(region.faces);
     let front: number[] = [...region.faces];
+    // A Catmull-Clark control reaches two rings of faces however often it is
+    // refined, and the limit of a fixed exterior vertex reads two rings more.
     for (let ring: number = 0; ring < 4; ring++) {
       const next: number[] = [];
       for (const f of front)
@@ -130,6 +132,7 @@ export function fitSubdivisionRegions(
     const fitted: IAutoMovieFitSubdivisionDomain.IResult = fitSubdivisionDomain(
       {
         cage: { positions: samples, faces, creases },
+        refinements: fitLevels,
         controlPositions: controls,
         anchors,
         limitTargets: globalVertices.map(
@@ -150,7 +153,7 @@ export function fitSubdivisionRegions(
     });
     let vertexMap: number[] = globalVertices;
     let faceMap: number[] = globalFaces;
-    for (let step: number = 0; step < 2; step++) {
+    for (let step: number = 0; step < fitLevels; step++) {
       const whole: IAutoMovieSubdivisionLevel = levels[step]!;
       const nextVertices: number[] = [...vertexMap];
       const nextFaces: number[] = [];
@@ -190,7 +193,7 @@ export function fitSubdivisionRegions(
       }
     });
   }
-  for (let step: number = 2; step < requested; step++)
+  for (let step: number = fitLevels; step < requested; step++)
     output = refineSubdivisionLevel(output);
   // Detects overflow of this code's own fit and refinement, not an invalid
   // input.

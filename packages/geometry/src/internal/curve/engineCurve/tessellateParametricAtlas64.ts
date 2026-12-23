@@ -20,8 +20,7 @@ export function tessellateParametricAtlas64(
 ): IAutoMovieTessellateParametricAtlas64.IResult {
   if (
     !props.domain.trim() ||
-    props.maxVertices <= 0 ||
-    props.patches.length > 4096
+    props.maxVertices <= 0
   )
     throw new Error(
       "A bounded parametric atlas and topology domain are required",
@@ -38,11 +37,11 @@ export function tessellateParametricAtlas64(
       names.has(patch.id) ||
       patch.edges.length !== 4 ||
       ![patch.stepsU, patch.stepsV].every(
-        (n: number): boolean => n >= 1 && n <= 128,
+        (n: number): boolean => n >= 1,
       )
     )
       throw new Error(
-        "Unique named charts need four edges and lattice counts in [1,128]",
+        "Unique named charts need four edges and lattice counts of at least 1",
       );
     names.add(patch.id);
     for (const edge of patch.edges)

@@ -113,9 +113,12 @@ export namespace IAutoMovieRigSurfaceNetwork {
     construction?: IAutoMovieSurfaceConstruction.ISamples;
 
     /**
-     * Optional Catmull-Clark refinement depth for a fixed-topology stencil
+     * Optional whole Catmull-Clark refinement depth for a fixed-topology stencil
      * table attached to the compiled rig; omitted or 0 builds none.
+     *
+     * @minimum 0
+     * @multipleOf 1
      */
-    subdivisionLevel?: 0 | 1 | 2;
+    subdivisionLevel?: number;
   }
 }

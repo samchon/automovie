@@ -611,10 +611,14 @@ export namespace AutoMovieGeometrySweep {
    * Locate a point relative to a direction-correspondence sweep.
    *
    * Return the spine parameter, polar turn and signed radial offset in metres.
-   * The sampled plane search can miss roots and then uses the nearer end
-   * plane. Parameter correspondence throws.
+   * Every section plane through the point that is at least `separation` from the
+   * next along the spine is found, and the one nearest the surface answers. The
+   * nearer end plane answers for a point no plane holds. Parameter
+   * correspondence throws.
    *
    * @param props.surface The compiled sweep, only read.
+   * @param props.separation Distance along the spine that tells two section
+   *   planes apart, metres.
    * @param props.point The point, metres.
    * @returns `u`, the spine parameter of the section plane holding the point, 0
    *   to 1; `v`, the point's polar direction in that plane, a turn from 0 to 1;

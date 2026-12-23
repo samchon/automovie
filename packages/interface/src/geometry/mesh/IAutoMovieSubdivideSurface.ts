@@ -30,10 +30,10 @@ export namespace IAutoMovieSubdivideSurface {
    * layout keeps its chart outlines exactly. The surface is deterministic: the
    * same cage and level give the same numbers in the same order on every host.
    *
-   * Supply a whole refinement count from 1 to 6 and an admissible control cage.
-   * After the first subdivision of each polygon, each step turns one quad into
-   * four, for at most 1,024 quads per original cage corner. Invalid counts
-   * throw before refinement. Evaluation refuses a vanishing limit normal or an
+   * Supply a whole refinement count of at least 1 and an admissible control
+   * cage. After the first subdivision of each polygon, each step turns one quad
+   * into four and divides the gap between the drawn quads and the limit surface
+   * by about four. A count below 1 throws before refinement. Evaluation refuses a vanishing limit normal or an
    * overflowed represented surface.
    */
   export interface IProps {
@@ -41,10 +41,9 @@ export namespace IAutoMovieSubdivideSurface {
     cage: IAutoMovieSubdivisionCage;
 
     /**
-     * Number of refinement steps, an integer from 1 to 6.
+     * Number of refinement steps, an integer of at least 1.
      *
      * @minimum 1
-     * @maximum 6
      * @multipleOf 1
      */
     levels: number;

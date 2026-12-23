@@ -9,9 +9,9 @@ export namespace IAutoMovieHoldSurfaceGirths {
    * declared limit ring perimeters.
    *
    * Five-point Gauss?Legendre quadrature integrates periodic subdivision-limit
-   * spans. The coupled Broyden solve targets relative error at most 1e-9, with
-   * a 24-fit limit and explicit refusal of invalid measurements or stalled
-   * factors. Regular limit-ring incidence defines where this perimeter model
+   * spans. The coupled Broyden solve targets relative error at most 1e-9. It
+   * refuses invalid measurements, stalled factors and an error that twice as
+   * many steps as there are rings do not halve. Regular limit-ring incidence defines where this perimeter model
    * applies.
    */
   export interface IProps {

@@ -445,9 +445,7 @@ export function rigSurfaceNetwork(
     creases: metadata.creases,
     residual,
   };
-  const level = props.subdivisionLevel ?? 0;
-  if (level !== 0 && level !== 1 && level !== 2)
-    throw new Error("surface network subdivisionLevel must be 0, 1 or 2");
+  const level: number = props.subdivisionLevel ?? 0;
   const subdivision: IAutoMovieSubdivisionStencilTable | undefined =
     level === 0
       ? undefined
@@ -459,7 +457,7 @@ export function rigSurfaceNetwork(
             uvFaces: layout.uvFaces,
             creases: metadata.creases,
           },
-          levels: level === 1 ? 1 : 2,
+          levels: level,
           projectToLimit: true,
           semanticCageLoops: metadata.semanticLoops,
           semanticCageFaces: metadata.patchTags,
