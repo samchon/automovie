@@ -1,11 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import { hashFile } from "../../file/hashFile";
 import { isProductionCheckPathWithin } from "../imports/isProductionCheckPathWithin";
-import { readProductionSdkIdentity } from "../imports/readProductionSdkIdentity";
 import type { ICreateProductionCheckInputScopeResult } from "./ICreateProductionCheckInputScopeResult";
 
 /**
@@ -65,22 +63,14 @@ export function createProductionCheckInputScope(
         if (current !== loaded) throw changedSource(relative);
       }
     },
-    /**
-     * Hash a check definition and the exact named inputs without walking the
-     * project.
-     */
-    identify: async (check, sources): Promise<string> => {
-      const names: readonly string[] = check.inputs ?? [];
-      const local: boolean =
-        check.kind === "measure" || check.kind === "validate";
-      const source: string | undefined =
-        check.kind === "capture" ? undefined : check.source;
-      const graph: ReadonlyMap<string, string> | undefined =
-        local && sources !== undefined
-          ? sources(
-              source === undefined ? undefined : (await resolve(source))[1],
-            )
-          : undefined;
+    hashInputs: async (
+      names,
+      module,
+    ): Promise<readonly (readonly [string, string])[]> => {
+      const source: string | undefined = module?.source;
+      const graph: ReadonlyMap<string, string> | undefined = module?.sources?.(
+        source === undefined ? undefined : (await resolve(source))[1],
+      );
       if (names.length === 0 && source === undefined && graph === undefined)
         throw new Error(
           "Declare the scoped input files to establish result currentness.",
@@ -99,22 +89,7 @@ export function createProductionCheckInputScope(
           throw changedSource(relative);
         inputs.push([relative, hash]);
       }
-      return createHash("sha256")
-        .update(
-          JSON.stringify([
-            { ...check, enabled: undefined },
-            check.kind === "measure"
-              ? String(check.measure)
-              : check.kind === "validate"
-                ? String(check.validate)
-                : null,
-            inputs,
-            ...(check.kind === "validate"
-              ? [await readProductionSdkIdentity(root)]
-              : []),
-          ]),
-        )
-        .digest("hex");
+      return inputs;
     },
   };
 }

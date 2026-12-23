@@ -229,14 +229,18 @@ export async function loadProductionCheckModule(
   await createProductionCheckInputScope(directory).verifySources(
     sources(undefined),
   );
-  const targets: unknown =
+  const authored: typeof namespace =
     !requireEntry &&
     (entryFormat === "commonjs" || entryFormat === "commonjs-typescript")
-      ? (namespace?.default as typeof namespace)?.default
-      : namespace?.default;
+      ? (namespace?.default as typeof namespace)
+      : namespace;
+  const targets: unknown = authored?.default;
   if (!Array.isArray(targets))
     throw new Error(`${module} must default-export verification targets.`);
-  return { targets, sources };
+  const kinds: unknown = authored?.kinds ?? [];
+  if (!Array.isArray(kinds))
+    throw new Error(`${module} must export kinds as a list of check kinds.`);
+  return { targets, sources, kinds };
 }
 
 /**
@@ -271,4 +275,5 @@ function isInstalledPackageFile(
 
 interface ILoadProductionCheckModuleNamespace {
   default?: unknown;
+  kinds?: unknown;
 }

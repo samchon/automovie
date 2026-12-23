@@ -1,9 +1,3 @@
-import type {
-  IAutoMovieProductionCheckCapture,
-  IAutoMovieProductionCheckMeasurement,
-  IAutoMovieProductionCheckValidation,
-} from "@automovie/interface";
-
 export interface ICreateProductionCheckInputScopeResult {
   /**
    * Canonical production directory.
@@ -14,16 +8,23 @@ export interface ICreateProductionCheckInputScopeResult {
    */
   readonly checkout: () => Promise<string | null>;
   /**
-   * The normalized input name and its admitted filesystem location.
+   * Refuse a source whose bytes changed after it loaded.
    */
   readonly verifySources: (
     sources: ReadonlyMap<string, string>,
   ) => Promise<void>;
-  readonly identify: (
-    check:
-      | IAutoMovieProductionCheckMeasurement
-      | IAutoMovieProductionCheckValidation
-      | IAutoMovieProductionCheckCapture,
-    sources?: (file: string | undefined) => ReadonlyMap<string, string>,
-  ) => Promise<string>;
+  /**
+   * The project-relative name and SHA-256 of each named file, without walking
+   * the project. A module adds the files that `sources` lists for it, or only
+   * its own file when nothing recorded what it loaded.
+   */
+  readonly hashInputs: (
+    names: readonly string[],
+    module?: {
+      readonly source: string | undefined;
+      readonly sources?: (
+        file: string | undefined,
+      ) => ReadonlyMap<string, string>;
+    },
+  ) => Promise<readonly (readonly [name: string, sha256: string])[]>;
 }

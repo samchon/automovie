@@ -33,13 +33,18 @@ export async function check(props: ICheckProps): Promise<number> {
       throwIfNoEntry: false,
     }) !== undefined
       ? await loadProductionCheckModule(props.root, options.module)
-      : { targets: [], sources: (): ReadonlyMap<string, string> => new Map() };
+      : {
+          targets: [],
+          sources: (): ReadonlyMap<string, string> => new Map(),
+          kinds: [],
+        };
   const report: IAutoMovieProductionCheck.IReport = await runProductionCheck({
     root: props.root,
     env: props.env,
     capture: (input): Promise<number> =>
       runCaptureCommand({ ...input, write: (): void => {} }),
     targets: module.targets,
+    kinds: module.kinds,
     options,
     measurementSources: module.sources,
   });

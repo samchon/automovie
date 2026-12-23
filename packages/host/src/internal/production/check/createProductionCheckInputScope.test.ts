@@ -1,6 +1,6 @@
-import type { IAutoMovieProductionCheckMeasurement } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -36,31 +36,18 @@ describe("createProductionCheckInputScope", () => {
     }
   }
 
-  function measurement(input: string): IAutoMovieProductionCheckMeasurement {
-    return {
-      id: "shared-model",
-      kind: "measure",
-      title: "The model clears its support",
-      scope: "shared model clearance",
-      inputs: [input],
-      unit: "m",
-      minimum: 2,
-      measure: (): number => 3,
-    };
-  }
-
   test("finds the owning checkout of a nested production and identifies a sibling input by its bytes", async () => {
     await withCheckout(async ({ checkout, nested }) => {
       const scope = createProductionCheckInputScope(nested);
       assert.equal(await scope.project(), nested);
       assert.equal(await scope.checkout(), checkout);
-      const check: IAutoMovieProductionCheckMeasurement = measurement("../../shared/model.txt");
-      const before: string = await scope.identify(check);
-      assert.equal(await scope.identify({ ...check, enabled: false }), before);
+      const shared: string = "../../shared/model.txt";
+      const digest = (text: string): string => createHash("sha256").update(text).digest("hex");
+      assert.deepEqual(await scope.hashInputs([shared]), [[path.normalize(shared), digest("3")]]);
       await fs.writeFile(path.join(checkout, "shared", "model.txt"), "1");
-      assert.notEqual(await scope.identify(check), before);
+      assert.deepEqual(await scope.hashInputs([shared]), [[path.normalize(shared), digest("1")]]);
       await assert.rejects(
-        scope.identify({ ...check, inputs: [] }),
+        scope.hashInputs([]),
         /Declare the scoped input files to establish result currentness\./u,
       );
     });
@@ -74,16 +61,16 @@ describe("createProductionCheckInputScope", () => {
         [standalone, "../outside.txt"],
       ] as const)
         await assert.rejects(
-          createProductionCheckInputScope(project).identify(measurement(input)),
+          createProductionCheckInputScope(project).hashInputs([input]),
           new Error(`Verification input is outside the project and its Git checkout: ${input}.`),
         );
       await assert.rejects(
-        createProductionCheckInputScope(nested).identify(measurement(path.join(scratch, "outside.txt"))),
+        createProductionCheckInputScope(nested).hashInputs([path.join(scratch, "outside.txt")]),
         /must be project-relative/u,
       );
       await fs.symlink(scratch, path.join(nested, "outside"), "junction");
       await assert.rejects(
-        createProductionCheckInputScope(nested).identify(measurement("outside/outside.txt")),
+        createProductionCheckInputScope(nested).hashInputs(["outside/outside.txt"]),
         new Error(
           "Verification input resolves outside the project and its Git checkout: outside/outside.txt.",
         ),

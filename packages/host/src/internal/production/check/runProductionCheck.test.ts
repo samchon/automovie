@@ -27,6 +27,7 @@ describe("runProductionCheck", () => {
     subjects?: readonly string[];
     only?: readonly string[];
     require?: string | null;
+    kinds?: readonly AutoMovieHostProduction.ICheckKind[];
   }
 
   /** A production folder holding `chair.json` and `motion.json` inputs. */
@@ -85,6 +86,7 @@ describe("runProductionCheck", () => {
           required: { handoff: ["gap"] },
         },
       ],
+      kinds: props.kinds ?? [],
       options: {
         subjects: [...(props.subjects ?? ["chair"])],
         only: [...(props.only ?? [])],
@@ -429,6 +431,104 @@ describe("runProductionCheck", () => {
     },
   );
 
+  test("runs, keeps and re-reads a check of a kind that the production adds", async () => {
+    await withRoot(async (root: string, measured: string[]): Promise<void> => {
+      interface ICompareCheck extends AutoMovieHostProduction.ICheckDefinition {
+        readonly files: readonly [string, string];
+      }
+      const compare: AutoMovieHostProduction.ICheckKind<ICompareCheck> = {
+        kind: "compare",
+        run: {
+          format: 1,
+          text: {
+            operation: "comparison",
+            stale: "A compared file changed.",
+            changed: "A file changed while it was compared.",
+          },
+          inputs: (check, context) => context.hashInputs(check.files),
+          execute: async (check, context) => {
+            const [one, two]: string[] = await Promise.all(
+              check.files.map((file: string) =>
+                fs.readFile(path.join(context.root, file), "utf8"),
+              ),
+            );
+            return {
+              outcome: {
+                state: one === two ? "passed" : "failed",
+                message: `${one} and ${two}`,
+              },
+            };
+          },
+        },
+      };
+      const definition: ICompareCheck = {
+        id: "same",
+        kind: "compare",
+        title: "The chair equals the motion",
+        scope: "both files",
+        files: ["chair.json", "motion.json"],
+      };
+      const checks: readonly IAutoMovieProductionCheck.ICheck[] = [
+        definition as unknown as IAutoMovieProductionCheck.ICheck,
+      ];
+      const assess = async (run: boolean): Promise<string[]> => {
+        const { state, message }: IAutoMovieProductionCheck.IResult = (
+          await check(root, measured, { checks, run, kinds: [compare] })
+        ).items[0]!;
+        return [state, message];
+      };
+      await fs.writeFile(path.join(root, "chair.json"), "3");
+      assert.deepEqual(await assess(false), [
+        "not-run",
+        "Run this comparison with check --run.",
+      ]);
+      assert.deepEqual(await assess(true), ["passed", "3 and 3"]);
+      assert.deepEqual(await assess(false), ["passed", "3 and 3"]);
+      for (const file of ["chair.json", "motion.json"]) {
+        await fs.writeFile(path.join(root, file), "4");
+        assert.deepEqual(await assess(false), [
+          "stale",
+          "A compared file changed.",
+        ]);
+      }
+      assert.deepEqual(await assess(true), ["passed", "4 and 4"]);
+
+      const unknown: IAutoMovieProductionCheck.IReport = await check(
+        root,
+        measured,
+        { checks, run: true },
+      );
+      assert.deepEqual(
+        [unknown.items[0]?.state, unknown.items[0]?.message],
+        [
+          "unobserved",
+          "No check kind named compare. Known kinds: measure, validate, capture, delivery, review.",
+        ],
+      );
+      await assert.rejects(
+        check(root, measured, {
+          checks,
+          run: true,
+          kinds: [{ ...compare, kind: "measure" }],
+        }),
+        /Each check kind needs a name of its own: measure\./u,
+      );
+    });
+  });
+
+  test("fails a measurement that is no number", async () => {
+    await withRoot(async (root: string, measured: string[]): Promise<void> => {
+      const checks: readonly IAutoMovieProductionCheck.ICheck[] = [
+        { ...gap("chair", measured, 0), measure: (): number => NaN },
+      ];
+      for (const run of [true, false])
+        assert.equal(
+          (await check(root, measured, { checks, run })).items[0]?.state,
+          "failed",
+        );
+    });
+  });
+
   test("refuses malformed targets and selections before measuring anything", async () => {
     await withRoot(async (root: string, measured: string[]): Promise<void> => {
       const chair: IAutoMovieProductionCheckMeasurement = gap(
@@ -644,7 +744,7 @@ describe("runProductionCheck", () => {
       const firstFailure: string = await fs.readFile(witness, "utf8");
       assert.match(
         firstFailure,
-        /"outcome":\{"state":"failed".+"measurement":1/u,
+        /"outcome":\{"state":"failed".+"observation":1/u,
       );
 
       await fs.writeFile(path.join(root, "chair.json"), "3");
@@ -668,7 +768,7 @@ describe("runProductionCheck", () => {
       const saved: string = await fs.readFile(receipt, "utf8");
       await fs.writeFile(
         receipt,
-        saved.replace('"measurement":3', '"measurement":1'),
+        saved.replace('"observation":3', '"observation":1'),
       );
       assert.equal(
         (await check(root, measured, { checks: [chair], run: false })).items[0]
@@ -833,7 +933,7 @@ describe("runProductionCheck", () => {
       for (const item of ran.items)
         assert.doesNotMatch(
           await fs.readFile(path.resolve(root, item.evidence!), "utf8"),
-          /"measurement":/u,
+          /"observation":/u,
         );
       assert.deepEqual(
         (await check(root, measured, { checks: invalid, run: false })).items,
