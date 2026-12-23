@@ -35,7 +35,7 @@ export function compileRecoverySupportLoft(
         recipe.dimensions.widthScale,
         recipe.dimensions.depthScale,
         recipe.dimensions.heightScale,
-      ].every((scale: number): boolean => scale >= 0.25 && scale <= 4) ||
+      ].every((scale: number): boolean => scale > 0 && scale < Infinity) ||
       budget.maxPlanes < 3 ||
       recipe.loft.planes.length > budget.maxPlanes
     )

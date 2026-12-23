@@ -64,11 +64,24 @@ describe("compileRecoverySupportLoft", (): void => {
     assert.ok(Math.abs(Math.max(...heights) - 4) <= 1e-12);
   });
 
-  test("refuses unnamed recipes, out-of-range scales, small plane budgets and non-unit normals", (): void => {
+  test("scales the support offsets by factors far from one", (): void => {
+    const recipe: IAutoMovieRecoverySupportLoft = supportLoft();
+    const outcome = compileRecoverySupportLoft(
+      { ...recipe, dimensions: { widthScale: 1000, depthScale: 1, heightScale: 1.5 } },
+      budget,
+    );
+    assert.ok(outcome.success && outcome.value !== null, recoveryReasons(outcome).join(" "));
+    const widths: number[] = outcome.value.construction.flatMap((line) => line.points.map((point): number => point[0]));
+    // The right plane stands at x = 2 and the left one at x = -1.
+    assert.ok(Math.abs(Math.max(...widths) - 2000) <= 1e-9);
+    assert.ok(Math.abs(Math.min(...widths) + 1000) <= 1e-9);
+  });
+
+  test("refuses unnamed recipes, scales that are not positive, small plane budgets and non-unit normals", (): void => {
     const recipe: IAutoMovieRecoverySupportLoft = supportLoft();
     const refusals: readonly [IAutoMovieRecoverySupportLoft, IAutoMovieRecoverySupportLoftBudget, RegExp][] = [
       [{ ...recipe, objectId: " " }, budget, /invalid-support-recipe: named object/u],
-      [{ ...recipe, dimensions: { ...recipe.dimensions, widthScale: 5 } }, budget, /independent scales/u],
+      [{ ...recipe, dimensions: { ...recipe.dimensions, widthScale: 0 } }, budget, /independent scales/u],
       [recipe, { ...budget, maxPlanes: 2 }, /plane budget required/u],
       [recipe, { ...budget, maxPlanes: 3 }, /plane budget required/u],
       [

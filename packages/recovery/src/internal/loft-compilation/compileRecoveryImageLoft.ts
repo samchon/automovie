@@ -34,16 +34,13 @@ export function compileRecoveryImageLoft(
       !recipe.objectId.trim() ||
       !recipe.frame.trim() ||
       !recipe.loft.spans.length ||
-      widthScale < 0.25 ||
-      widthScale > 4 ||
-      depthScale < 0.25 ||
-      depthScale > 4 ||
-      heightScale < 0.25 ||
-      heightScale > 4
+      ![widthScale, depthScale, heightScale].every(
+        (scale: number): boolean => scale > 0 && scale < Infinity,
+      )
     )
       return interruptedRecovery(operator, refuseRecoveryAdmission("$input.recipe",
         { object: recipe.objectId, frame: recipe.frame, spans: recipe.loft.spans.length, dimensions: recipe.dimensions },
-        "Named object and frame, support spans and each independent dimension scale in [0.25, 4].",
+        "Named object and frame, support spans and a positive finite scale of each independent dimension.",
         "invalid-image-recipe: named object and frame, aligned-section spans and admissible independent dimensions required",
         "Supply a registered image recipe with admissible metric scales."));
     if (budget.tolerance <= 0 || budget.maxCells < 1 || budget.maxVertices < 3)
