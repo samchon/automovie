@@ -1198,8 +1198,8 @@ test("a turn follows from the arc of a point, and a follower goes its stated way
 });
 
 test("a joint ends the other way where a point it moves meets a plane", (): void => {
-  const range = (joint: object): [number, number] => compile({ ...panel, joints: [
-    { id: "way", at: { part: null }, carries: ["leaf"], ...joint } as IModelInput["joints"][number],
+  const range = (joint: object): readonly [number, number] => compile({ ...panel, joints: [
+    { id: "way", kind: "hinge", at: { part: null }, carries: ["leaf"], ...joint },
   ] }).joints[0]!.axes[0]!.range!;
   const wall = (x: number) => ({ part: null, offset: { x }, turn: { z: -90 } });
   // The leaf reaches from 0 to 2 m along X.
