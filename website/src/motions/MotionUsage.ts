@@ -1,5 +1,5 @@
 import { PlaygroundAddress, SCENES, type IPlaygroundComposition, type IScene } from "@automovie/gallery";
-import { MotionInventory, PlaygroundChain, SceneStatus } from "@automovie/gallery/compute";
+import { MotionInventory, PlaygroundChain } from "@automovie/gallery/compute";
 import {
   MOTION_SOLO_DEFAULTS,
   MOTION_SOLO_TRIAL_OBJECTS,
@@ -38,8 +38,8 @@ export namespace MotionUsage {
   }
 
   interface IEntry extends IUse {
-    /** First playable use, even if the first authored use is set aside. */
-    playing?: IScene;
+    /** The scene of the first use. */
+    playing: IScene;
     /** First performer action when it carries no reference to its stage. */
     solo?: IPlaygroundComposition.IAction;
   }
@@ -56,19 +56,17 @@ export namespace MotionUsage {
       const seen: Set<string> = new Set();
       const known: Set<string> = new Set();
       const candidates: [IEntry, IPlaygroundComposition.IAction][] = [];
-      const plays: boolean = SceneStatus.of(scene).kind === "plays";
       function include(name: string, params: Record<string, unknown> | null, overlay: boolean): void {
         if (seen.has(name)) return;
         seen.add(name);
         let entry: IEntry | undefined = entries.get(name);
         if (entry === undefined) {
-          entry = { scenes: [], first: { scene: scene.id, params, overlay } };
+          entry = { scenes: [], first: { scene: scene.id, params, overlay }, playing: scene };
           entries.set(name, entry);
           if (!overlay && params !== null && !MOTION_SOLO_TRIALS.has(name))
             candidates.push([entry, { name, params }]);
         }
         entry.scenes.push({ id: scene.id, title: scene.title });
-        if (plays) entry.playing ??= scene;
       }
       function visit(action: IPlaygroundComposition.IAction, overlay: boolean): void {
         include(action.name, action.params, overlay);

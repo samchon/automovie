@@ -248,6 +248,5 @@ function scene(id: string): IScene {
     (candidate: IScene): boolean => candidate.id === id,
   );
   assert(found?.composition, `${id} is a listed scene with a composition`);
-  assert.equal(found.refusedUntil, undefined, `${id} is marked refused`);
   return found;
 }

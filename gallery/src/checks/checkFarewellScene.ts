@@ -88,7 +88,6 @@ export namespace checkFarewellScene {
     );
     assert(scene?.composition);
     const composition: IPlaygroundComposition = scene.composition;
-    assert.equal(scene.refusedUntil, undefined);
     assert.equal(scene.takes.length, 4);
 
     const distant: IPlaygroundComposition = structuredClone(composition);

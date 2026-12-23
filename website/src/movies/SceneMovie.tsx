@@ -107,18 +107,6 @@ export default function SceneMovie(props: {
       </nav>
       <h1>{scene.title}</h1>
       <p>{scene.summary}</p>
-      {scene.refusedUntil === undefined ? null : (
-        <p className="am-scene-refused" role="note">
-          The packages refuse this scene today, in their own words on the view
-          below.{" "}
-          <a
-            href={`https://github.com/samchon/automovie/issues/${scene.refusedUntil}`}
-          >
-            #{scene.refusedUntil}
-          </a>{" "}
-          fixes it.
-        </p>
-      )}
     </header>
   );
 

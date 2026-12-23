@@ -208,7 +208,7 @@ export namespace checkPartnerContacts {
    */
   export const READERS: readonly checkSceneTakes.IReader[] = SCENES.filter(
     (scene: IScene): boolean => {
-      if (scene.composition === null || scene.refusedUntil !== undefined) return false;
+      if (scene.composition === null) return false;
       const performers: ReadonlySet<string> = new Set(
         scene.composition.performers.map(({ subject }: IPlaygroundComposition.IPerformer): string => subject),
       );

@@ -142,7 +142,7 @@ jobs:
             website-scene-check-v1-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/build/**', 'pnpm-lock.yaml', '!**/*.test.ts', '!**/*.test.tsx', '!**/internal/test/**') }}-
             website-scene-check-v1-
 
-      # Plays every take of every composed scene not set aside in Node and
+      # Plays every take of every composed scene in Node and
       # checks the displayed contacts the named checks pin. A first take the
       # bake judged and any successful scene check use their verified records
       # for the same inputs; every other take plays here. The

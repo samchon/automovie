@@ -627,13 +627,6 @@ export namespace SceneBuild {
 
     /** Emitters switched on by the scene's named action events. */
     practicalLights?: IScene.IPracticalLight[];
-
-    /**
-     * The issue that fixes the refusal the installed packages give this scene
-     * today; it is written as it should play and shows that refusal until
-     * then.
-     */
-    refusedUntil?: number;
   }
 
   /**
@@ -701,9 +694,6 @@ export namespace SceneBuild {
         ? {}
         : { practicalLights: about.practicalLights }),
       ...(about.featured === undefined ? {} : { featured: about.featured }),
-      ...(about.refusedUntil === undefined
-        ? {}
-        : { refusedUntil: about.refusedUntil }),
     };
   }
 
@@ -773,9 +763,6 @@ export namespace SceneBuild {
           ? {}
           : { practicalLights: about.practicalLights }),
         ...(about.featured === undefined ? {} : { featured: about.featured }),
-        ...(about.refusedUntil === undefined
-          ? {}
-          : { refusedUntil: about.refusedUntil }),
       },
       (compiler) => build(compiler),
     );

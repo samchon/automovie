@@ -91,11 +91,9 @@ export function SceneView(props: SceneView.IProps): ReactElement {
           if (result.success) loaded = result.value;
           else if (result.value !== null) loaded = result.value;
           else {
-            const known: boolean = scene.refusedUntil !== undefined;
-            setPhase(known ? "refused" : "failed");
+            setPhase("failed");
             setNotice({
-              message: known ? result.refusal.message
-                : `The packages refused the scene ${scene.id}, take ${take}: ${result.refusal.message}`,
+              message: `The packages refused the scene ${scene.id}, take ${take}: ${result.refusal.message}`,
               refusal: result.refusal,
             });
             return;
@@ -215,11 +213,11 @@ export function SceneView(props: SceneView.IProps): ReactElement {
         </p>
       ) : phase === "ready" || phase === "preview" ? null : (
         <div
-          className={`am-scene-view-note ${phase === "refused" ? "am-scene-view-refusal" : "am-danger-text"}`}
-          role={quiet ? undefined : phase === "refused" ? "note" : "alert"}
+          className="am-scene-view-note am-danger-text"
+          role={quiet ? undefined : "alert"}
           aria-hidden={quiet ? true : undefined}
         >
-          <p>{phase === "refused" ? `Refused today, until #${scene.refusedUntil}: ` : ""}{notice.message}</p>
+          <p>{notice.message}</p>
           {notice.refusal === undefined ? null : <SceneRefusalFindings refusal={notice.refusal} />}
         </div>
       )}
@@ -260,10 +258,9 @@ interface IRefusalFindingsProps {
 export namespace SceneView {
   /**
    * Where a view's take is: waiting for the view to come into the window,
-   * computing, drawn, refused by the packages as its scene's record expects,
-   * or failed.
+   * computing, drawn, or failed, a refusal by the packages included.
    */
-  export type Phase = "waiting" | "computing" | "ready" | "preview" | "refused" | "failed";
+  export type Phase = "waiting" | "computing" | "ready" | "preview" | "failed";
 
   /** What a view draws. */
   export interface IProps {

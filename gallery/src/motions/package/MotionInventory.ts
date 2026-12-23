@@ -22,15 +22,12 @@ import {
 } from "@automovie/motions";
 
 import { bindMotionTemplate } from "./bindMotionTemplate";
-import { MISSING_COMMANDS } from "./MISSING_COMMANDS";
 import { buildingTopicInventory } from "./topics/buildingTopicInventory";
-import { devicesTopicInventory } from "./topics/devicesTopicInventory";
 import { faceTopicInventory } from "./topics/faceTopicInventory";
 import { gestureTopicInventory } from "./topics/gestureTopicInventory";
 import { householdTopicInventory } from "./topics/householdTopicInventory";
 import { socialTopicInventory } from "./topics/socialTopicInventory";
 import { workTopicInventory } from "./topics/workTopicInventory";
-import { wornTopicInventory } from "./topics/wornTopicInventory";
 
 /** Package-defined templates available to the website's serialized action IDs. */
 export namespace MotionInventory {
@@ -975,13 +972,11 @@ export namespace MotionInventory {
 
   type Registrations = typeof registrations &
     typeof buildingTopicInventory.names &
-    typeof devicesTopicInventory.names &
     typeof faceTopicInventory.names &
     typeof gestureTopicInventory.names &
     typeof householdTopicInventory.names &
     typeof socialTopicInventory.names &
-    typeof workTopicInventory.names &
-    typeof wornTopicInventory.names;
+    typeof workTopicInventory.names;
   type Names = {
     [O in keyof Registrations]: {
       [K in keyof Registrations[O]]: Registrations[O][K] extends { name: infer N }
@@ -1019,13 +1014,11 @@ export namespace MotionInventory {
   const named: readonly Readonly<Record<string, Readonly<Record<string, Registration>>>>[] = [
     registrations,
     buildingTopicInventory.names,
-    devicesTopicInventory.names,
     faceTopicInventory.names,
     gestureTopicInventory.names,
     householdTopicInventory.names,
     socialTopicInventory.names,
     workTopicInventory.names,
-    wornTopicInventory.names,
   ];
   for (const registry of named)
     for (const [owner, members] of Object.entries(registry)) {
@@ -1053,13 +1046,11 @@ export namespace MotionInventory {
   // Each additional name fixes distinct inputs on a public template.
   const presets = [
     ...buildingTopicInventory.presets,
-    ...devicesTopicInventory.presets,
     ...faceTopicInventory.presets,
     ...gestureTopicInventory.presets,
     ...householdTopicInventory.presets,
     ...socialTopicInventory.presets,
     ...workTopicInventory.presets,
-    ...wornTopicInventory.presets,
     bindMotionTemplate(
       "group",
       "bearing",
@@ -1435,18 +1426,12 @@ export namespace MotionInventory {
   }
 
   /**
-   * What a command without a bound template needs, naming the issue that files
-   * it when `MISSING_COMMANDS` lists one.
+   * What a command without a bound template needs.
    *
    * @param name The command's gallery name.
    * @returns The need, as a refusal states it.
    */
   export function missingAction(name: string): string {
-    const issue: number | undefined = (
-      MISSING_COMMANDS as Readonly<Record<string, number>>
-    )[name];
-    return issue === undefined
-      ? `a prepared template for "${name}" in @automovie/motions`
-      : `a prepared template for "${name}" in @automovie/motions, filed as #${issue}`;
+    return `a prepared template for "${name}" in @automovie/motions`;
   }
 }

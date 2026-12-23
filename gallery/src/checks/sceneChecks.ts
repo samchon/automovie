@@ -44,16 +44,14 @@ import { checkWheelService } from "./checkWheelService";
  */
 export namespace sceneChecks {
   /**
-   * The scenes whose every take must play: every scene with a composition but
-   * those marked `refusedUntil`, which `MARKED` sets aside.
+   * The scenes whose every take must play: every scene with a composition.
    *
    * A take changes only a scene's seed, bodies and skill, and a page plans
    * any of them on demand, so a take no check plays is first played by a
    * visitor.
    */
   export const PLAYED: readonly string[] = SCENES.filter(
-    (scene: IScene): boolean =>
-      scene.composition !== null && scene.refusedUntil === undefined,
+    (scene: IScene): boolean => scene.composition !== null,
   ).map((scene: IScene): string => scene.id);
 
   /**
@@ -136,16 +134,6 @@ export namespace sceneChecks {
       probe: checkPlaygroundScheduleCuts,
     },
   ];
-
-  /**
-   * The scenes marked `refusedUntil`, set aside until the open issue their mark
-   * names lands a missing command. Neither `scenes` nor the bake plays them,
-   * and a named check's reading of one waits with it; `scenes` checks only
-   * that each mark still names an open issue.
-   */
-  export const MARKED: readonly string[] = SCENES.filter(
-    (scene: IScene): boolean => scene.refusedUntil !== undefined,
-  ).map((scene: IScene): string => scene.id);
 
   /**
    * Judge one played take: why it did not play, or run every check's reading

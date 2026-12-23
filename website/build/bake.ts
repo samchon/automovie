@@ -25,8 +25,8 @@ import zlib from "node:zlib";
 import { initialBakeInputs, bakeModules } from "./bakeInputs";
 import { BakeJobs } from "../src/baked/BakeJobs";
 import { BakedManifest } from "../src/baked/BakedManifest";
-import { BakedTake, SCENE_FPS, SCENES } from "@automovie/gallery";
-import type { IScene, ITake } from "@automovie/gallery";
+import { BakedTake, SCENE_FPS } from "@automovie/gallery";
+import type { ITake } from "@automovie/gallery";
 import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 import { TakeCompute } from "@automovie/gallery/compute";
 import { FigurePoster } from "../src/baked/FigurePoster";
@@ -413,17 +413,13 @@ interface IReport {
 }
 
 /**
- * Describe the refusals beside the scenes set aside on purpose. A scene with
- * `refusedUntil` is never baked, so it is the only authored refusal.
+ * Describe the refusals. A scene that plays is never expected to refuse.
  *
  * @param report The result of reading the baked jobs.
  * @returns The report's refusal clause.
  */
 function describeRefusals(report: IReport): string {
-  const authored: number = SCENES.filter(
-    (scene: IScene): boolean => scene.refusedUntil !== undefined,
-  ).length;
-  return `${authored} scenes set aside with refusedUntil, ${report.scenes} unexpected scene refusals, ${report.trials} motion trial refusals`;
+  return `${report.scenes} unexpected scene refusals, ${report.trials} motion trial refusals`;
 }
 
 /* Resolve refusals and check failures before replacing output. The manifest is written last. */

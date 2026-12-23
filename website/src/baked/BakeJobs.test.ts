@@ -71,39 +71,21 @@ void test("an authored trial's, a scene's or another kind of refusal stays a ref
   assert.equal(BakeJobs.needsScene(shift, "range"), false);
 });
 
-void test("the bake holds out every scene set aside and bakes every other shown scene", () => {
-  const baked: Set<string> = new Set(
-    BakeJobs.list()
-      .filter((job: IBakeJob): boolean => job.kind === "scene")
-      .map((job: IBakeJob): string => job.id),
+void test("the bake takes every shown scene that plays and no other", () => {
+  const baked: string[] = BakeJobs.list()
+    .filter((job: IBakeJob): boolean => job.kind === "scene")
+    .map((job: IBakeJob): string => job.id);
+  const shown: IScene[] = SCENES.filter(
+    (scene: IScene): boolean => scene.composition !== null && scene.hidden !== true,
   );
-  assert.ok(baked.has("waiting-room"), "the waiting-room scene must bake");
-  assert.ok(baked.has("meeting"), "the playable meeting must bake");
-  const meeting: IScene | undefined = SCENES.find(
-    (scene: IScene): boolean => scene.id === "meeting",
-  );
-  assert.ok(meeting);
+  assert.ok(shown.length > 0, "the catalog shows a composed scene");
+  assert.deepEqual(baked, shown.map(({ id }) => id));
   assert.deepEqual(
     BakeJobs.scenes([
-      { ...meeting, refusedUntil: 4912 },
-      { ...meeting, hidden: true },
-      { ...meeting, composition: null },
+      { ...shown[0]!, hidden: true },
+      { ...shown[0]!, composition: null },
     ]),
     [],
-    "a marked, hidden or planned meeting must stay out of the bake",
-  );
-  const wrong: string[] = [];
-  for (const scene of SCENES) {
-    if (scene.composition === null || scene.hidden === true) continue;
-    const aside: boolean = scene.refusedUntil !== undefined;
-    if (baked.has(scene.id) === aside)
-      wrong.push(`${scene.id}: refusedUntil ${String(scene.refusedUntil)}, baked ${baked.has(scene.id)}`);
-  }
-  assert.deepEqual(wrong, []);
-  assert.ok(
-    [...baked].every((id: string): boolean =>
-      SCENES.some((scene: IScene): boolean => scene.id === id && scene.refusedUntil === undefined),
-    ),
-    "every baked scene is an unmarked record",
+    "a hidden or planned scene stays out of the bake",
   );
 });

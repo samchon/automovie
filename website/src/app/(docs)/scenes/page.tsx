@@ -16,8 +16,7 @@ export const metadata: Metadata = {
 /**
  * The scene studies' route. Which scenes play, and which were baked, is
  * read while the site is exported, so the page lists them before any script
- * runs. A scene its record marks refused is left with the scenes in the
- * works, since its card would show a refusal instead of a performance.
+ * runs.
  *
  * @returns The page.
  */

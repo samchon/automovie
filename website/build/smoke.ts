@@ -178,10 +178,6 @@ const COMPUTE_LIMIT: number = 180000;
 /** The baked example listed on both scene galleries. */
 const HOVER_SCENE: string = "waiting-room";
 
-/** An authored scene whose missing phone action exercises the refusal UI. */
-const REFUSED_SCENE: string = "meeting";
-const REFUSED_ACTION: string = "checkPhone";
-
 const ENTITY_SCENES: readonly IScene[] = SCENES.filter(
   (scene: IScene): boolean => scene.composition?.entityMotion !== undefined,
 );
@@ -247,7 +243,7 @@ const CASES: readonly ICase[] = [
     name: "scenes gallery shows baked stills and plays a card pointed at",
     path: "scenes/",
     shows: [`.am-scene-card ${STILL("scenes")}`, ".am-chips"],
-    lacks: [".am-scene-view-refusal", ".am-scene-view-note.am-danger-text"],
+    lacks: [".am-scene-view-note.am-danger-text"],
     contexts: 1,
     check: hoverCard,
     baked: BakedClient.address("scene", HOVER_SCENE, "take"),
@@ -274,13 +270,6 @@ const CASES: readonly ICase[] = [
     },
   },
   {
-    name: `scene ${REFUSED_SCENE} shows the packages' refusal`,
-    path: `scenes/${REFUSED_SCENE}/`,
-    shows: [".am-scene-refused", `.am-scene-view-refusal:has-text("${REFUSED_ACTION}")`],
-    lacks: [".am-scene-view-note.am-danger-text"],
-    contexts: 1,
-  },
-  {
     name: "a scene page under reduced motion renders as the server did",
     path: `scenes/${PLAYED.id}/`,
     shows: [`.am-scene-page ${DRAWN}`, ".am-transport"],
@@ -292,7 +281,7 @@ const CASES: readonly ICase[] = [
       name: `entity scene ${scene.id} plays its baked take`,
       path: `scenes/${scene.id}/`,
       shows: [`.am-scene-page ${DRAWN}`, ".am-transport"],
-      lacks: [".am-scene-view-refusal", ".am-scene-view-note.am-danger-text"],
+      lacks: [".am-scene-view-note.am-danger-text"],
       contexts: 1,
       baked: BakedClient.address("scene", scene.id, "take"),
       check: async (): Promise<void> => {
@@ -450,7 +439,7 @@ const CASES: readonly ICase[] = [
     path: `playground/#c=${SAVED}`,
     arrives: `gallery/#c=${SAVED}`,
     shows: [".am-gallery-saved button"],
-    lacks: ["#am-pane-compose", ".am-scene-view-refusal"],
+    lacks: ["#am-pane-compose"],
     contexts: 1,
     check: async (page: Page): Promise<void> => {
       await page.getByRole("button", { name: "Load saved take" }).click();

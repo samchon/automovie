@@ -2,14 +2,13 @@
 //
 //   pnpm run scenes [--budget <seconds>]
 //
-// Plays every take of every scene with a composition, but those set aside, in
-// Node through the gallery, then reads the displayed contacts, props
-// and refusals the named checks pin: the office switch and
-// lamp, Fall and Rise's recovery and hip hold, Farewell's kisses and hand
-// meetings, the Tourists camera, the screwdriver's tip, the low five, the
-// vehicles' seats, controls and treads, and the playground's cue tracks. No
-// browser is involved, so this runs anywhere the packages build; CI runs it
-// after the smoke test.
+// Plays every take of every scene with a composition in Node through the
+// gallery, then reads the displayed contacts, props and refusals the named
+// checks pin: the office switch and lamp, Fall and Rise's recovery and hip
+// hold, Farewell's kisses and hand meetings, the Tourists camera, the
+// screwdriver's tip, the low five, the vehicles' seats, controls and treads,
+// and the playground's cue tracks. No browser is involved, so this runs
+// anywhere the packages build; CI runs it after the smoke test.
 //
 // Every take, with the named checks' readings of it, and every check's probe
 // runs once in order. The monitor reports stalled jobs before the CI step ends.
@@ -21,13 +20,7 @@
 // A take also reuses a successful verdict from an earlier scene check with
 // the same inputs. Any take without either verdict plays here.
 //
-// A scene marked `refusedUntil` is set aside until its issue lands the missing
-// command it needs, so none of its takes plays here or in the bake, and a
-// named check's reading of it waits with it. Its mark must still name an open
-// issue of the repository: a closed issue or a pull request files nothing, so
-// it sets nothing aside, and lifting it plays the scene and its readings again.
-// The issues named by a planned scene and every missing command must also
-// stay open while a scene still depends on them.
+// The issues named by a planned scene must stay open while it waits on them.
 import { AutoMovieCompiler } from "@automovie/compiler";
 import fs from "node:fs";
 import path from "node:path";
@@ -44,7 +37,7 @@ import {
 } from "./bakeSerial";
 import { SCENE_FPS, SCENES } from "@automovie/gallery";
 import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
-import { MISSING_COMMANDS, checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
+import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 import { SceneStatus } from "@automovie/gallery/compute";
 
 /** One job: a take of a played scene or a named check. */
@@ -197,15 +190,11 @@ async function main(): Promise<void> {
       },
     );
   if (takes.length === 0) throw new Error("The scene catalog has no take to check");
-  // A reading of a take no job plays would pass without running, unless its
-  // scene is set aside, where it waits for the mark to lift.
-  const marked: Set<string> = new Set(sceneChecks.MARKED);
-  let waiting: number = 0;
+  // A reading of a take no job plays would pass without running.
   for (const { name, readers } of sceneChecks.CHECKS)
     for (const { scene, takes: read } of readers)
       for (const index of read)
-        if (marked.has(scene)) ++waiting;
-        else if (
+        if (
           takes.some(
             ({ take }: ISceneJob.ITake): boolean =>
               take.id === scene && take.index === index,
@@ -254,7 +243,7 @@ async function main(): Promise<void> {
     ...orderedRemaining,
   ];
   console.log(
-    `${takes.length} takes: ${judged} judged by the bake, ${retained} verified scene results reused, ${remaining.length} to play; ${marked.size} marked scenes and ${waiting} readings of them set aside`,
+    `${takes.length} takes: ${judged} judged by the bake, ${retained} verified scene results reused, ${remaining.length} to play`,
   );
   // The slowest job played locally, one take of Victory Lap with a low five
   // and its readings, took about 90 s; five minutes leave room for a slower
@@ -280,18 +269,11 @@ async function main(): Promise<void> {
     },
     report: (line: string): void => console.log(line),
   });
-  const references = [
-    ...SCENES.flatMap((scene: IScene) => {
-      if (scene.composition === null)
-        return scene.needs.map((issue) => ({ subject: scene.id, field: "planned dependency", issue }));
-      return scene.refusedUntil === undefined ? [] : [{
-        subject: scene.id, field: "refusedUntil mark", issue: scene.refusedUntil,
-      }];
-    }),
-    ...Object.entries<number>(MISSING_COMMANDS).map(([subject, issue]) => ({
-      subject, field: "missing command", issue,
-    })),
-  ];
+  const references = SCENES.flatMap((scene: IScene) =>
+    scene.composition === null
+      ? scene.needs.map((issue) => ({ subject: scene.id, issue }))
+      : [],
+  );
   // One request per issue, however many scenes name it.
   const issues: Set<number> = new Set(references.map(({ issue }) => issue));
   const repo: string = repository();
@@ -305,9 +287,9 @@ async function main(): Promise<void> {
       }
     }),
   ));
-  for (const { subject, field, issue } of references) {
+  for (const { subject, issue } of references) {
     const cause: string | null = verdicts.get(issue)!;
-    if (cause !== null) failed.push(`FAIL ${subject} ${field} #${issue}: ${cause}`);
+    if (cause !== null) failed.push(`FAIL ${subject} planned dependency #${issue}: ${cause}`);
   }
   for (const line of failed) console.error(line);
   for (const { job, type, stage, message } of failures)

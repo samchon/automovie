@@ -32,9 +32,7 @@ export namespace checkHumanMotion {
   /** Every take of every playing scene with a performer. */
   export const READERS: readonly checkSceneTakes.IReader[] = SCENES.filter(
     (scene: IScene): boolean =>
-      scene.planned === undefined &&
-      scene.refusedUntil === undefined &&
-      scene.cast.length > 0,
+      scene.planned === undefined && scene.cast.length > 0,
   ).map((scene: IScene): checkSceneTakes.IReader => ({
     scene: scene.id,
     get takes(): readonly number[] {

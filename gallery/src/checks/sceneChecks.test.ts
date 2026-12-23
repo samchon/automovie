@@ -357,8 +357,8 @@ describe("sceneChecks.CHECKS", () => {
    * Each named check's reading names a scene with a composition and a take
    * that scene publishes.
    *
-   * `scenes` plays every take of a scene that is not set aside and fails a
-   * reading no job plays, but only once the bake and its export have run. A
+   * `scenes` plays every take of a composed scene and fails a reading no job
+   * plays, but only once the bake and its export have run. A
    * reading of a renamed scene, a scene left without a composition, or a take
    * past the scene's last fails here, naming the check, scene and take.
    */
