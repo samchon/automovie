@@ -27,6 +27,7 @@ export const CAPTURE_PLAN_KEYS: readonly string[] = [
   "sweep",
   "margin",
   "stages",
+  "reader",
   "longest",
   "pixels",
   "smallest",

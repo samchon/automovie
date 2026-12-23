@@ -8,7 +8,6 @@ import type {
 import { refuseCaptureAdmission } from "../capture-host/refuseCaptureAdmission";
 import { countRasterSheetLines } from "../raster-processing/countRasterSheetLines";
 import { measureRasterSheetCaption } from "../raster-processing/measureRasterSheetCaption";
-import { CAPTURE_LAYOUT_EPSILON } from "./CAPTURE_LAYOUT_EPSILON";
 import type { ICaptureLayoutGrid } from "./ICaptureLayoutGrid";
 import type { ICaptureLayoutStrip } from "./ICaptureLayoutStrip";
 
@@ -79,11 +78,15 @@ export function planCaptureLayout(
         "Supply a positive reader budget.",
       );
 
+  // Every length is a whole number of pixels, and a quotient of two whole
+  // numbers below 2^53 rounds to a whole number only when it is one, so each
+  // length is multiplied first and divided once.
   // The smallest cell the reader can read, never larger than the still.
-  const least: number = Math.min(1, budget.smallest / Math.min(width, height));
-  const leastHeight: number = Math.ceil(
-    height * least - CAPTURE_LAYOUT_EPSILON,
-  );
+  const short: number = Math.min(width, height);
+  const leastHeight: number =
+    budget.smallest >= short
+      ? height
+      : Math.ceil((height * budget.smallest) / short);
   const leastWidth: number = cellWidth(leastHeight);
   const columnsMost: number = Math.max(
     1,
@@ -105,10 +108,7 @@ export function planCaptureLayout(
   );
   // A cell's width at a cell height, as the layout returns it.
   function cellWidth(cell: number): number {
-    return Math.max(
-      1,
-      Math.floor(width * (cell / height) + CAPTURE_LAYOUT_EPSILON),
-    );
+    return Math.max(1, Math.floor((width * cell) / height));
   }
 
   // Spread whole groups evenly over the fewest sheets that hold them; a group wider than a row is not kept whole.
@@ -143,15 +143,13 @@ export function planCaptureLayout(
     const rows: number = Math.ceil(perSheet / columns);
     if (rows > rowsMost) continue;
 
-    // cellWidth rounds down. A raster fits while its unrounded width plus
-    // rounding slack stays strictly below the next whole pixel.
+    // cellWidth rounds down. A raster fits while its unrounded width stays
+    // below the next whole pixel.
     const columnWidth: number = Math.floor(budget.longest / columns);
-    const heightLimit: number =
-      ((columnWidth + 1 - CAPTURE_LAYOUT_EPSILON) * height) / width;
     const rowHeight: number = Math.floor(budget.longest / rows);
     let cell: number = Math.max(
       1,
-      Math.min(height, rowHeight, Math.ceil(heightLimit) - 1),
+      Math.min(height, rowHeight, Math.ceil(((columnWidth + 1) * height) / width) - 1),
     );
     // Width still needs its own bound when rounding the short side to 1 px.
     let rasterWidth: number = Math.min(cellWidth(cell), columnWidth);

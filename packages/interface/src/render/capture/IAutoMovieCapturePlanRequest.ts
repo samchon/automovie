@@ -22,7 +22,7 @@ export interface IAutoMovieCapturePlanRequest {
 
   /**
    * Subject seconds of contacts, joins and decisive instants; every frame of
-   * the subject's grid within `window` frames of each is drawn.
+   * the subject's grid within `window` of each is drawn.
    */
   events: number[];
 
@@ -33,12 +33,11 @@ export interface IAutoMovieCapturePlanRequest {
   cue?: IAutoMovieCapturePlanRequest.ICue;
 
   /**
-   * Frames drawn on each side of an event or cut, a whole number. Zero draws
-   * only the frame nearest the instant.
-   *
-   * @multipleOf 1
+   * What is drawn around an event or cut: a time, half of it on each side,
+   * which holds more frames at a higher rate; or a whole number of frames on
+   * each side. Zero draws only the frame nearest the instant.
    */
-  window: number;
+  window: number | IAutoMovieCapturePlanRequest.IDuration;
 
   /**
    * `scdet` score from 0 to 100 at which a frame of a video file starts a new
@@ -109,8 +108,14 @@ export interface IAutoMovieCapturePlanRequest {
   inspection: IAutoMovieInspectionRequest;
 }
 
-/** Event cues of a capture plan request. */
+/** Event cues and times of a capture plan request. */
 export namespace IAutoMovieCapturePlanRequest {
+  /** A length of time. */
+  export interface IDuration {
+    /** Seconds, zero or more. */
+    readonly seconds: number;
+  }
+
   /** A source event and, for repeated plays, the sequence entry to capture. */
   export interface ICue {
     /** Exact id from the shot's source event. */

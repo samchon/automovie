@@ -9,15 +9,14 @@ import type {
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import { readShade } from "../inspection-identity/readShade";
-import { CAPTURE_PLAN_DEFAULT_LONGEST } from "./CAPTURE_PLAN_DEFAULT_LONGEST";
-import { CAPTURE_PLAN_DEFAULT_PIXELS } from "./CAPTURE_PLAN_DEFAULT_PIXELS";
-import { CAPTURE_PLAN_DEFAULT_SMALLEST } from "./CAPTURE_PLAN_DEFAULT_SMALLEST";
 import { CAPTURE_PLAN_DEFAULT_THRESHOLD } from "./CAPTURE_PLAN_DEFAULT_THRESHOLD";
 import { CAPTURE_PLAN_DEFAULT_VIEW } from "./CAPTURE_PLAN_DEFAULT_VIEW";
 import { CAPTURE_PLAN_DEFAULT_WINDOW } from "./CAPTURE_PLAN_DEFAULT_WINDOW";
 import { CAPTURE_PLAN_KEYS } from "./CAPTURE_PLAN_KEYS";
 import { CAPTURE_PLAN_KNOWN_KEYS } from "./CAPTURE_PLAN_KNOWN_KEYS";
 import { CAPTURE_PLAN_VIEW_SEPARATOR } from "./CAPTURE_PLAN_VIEW_SEPARATOR";
+import { CAPTURE_READERS } from "./CAPTURE_READERS";
+import type { ICaptureReader } from "./ICaptureReader";
 import { boundedCapturePlanNumber } from "./boundedCapturePlanNumber";
 import { capturePlanItems } from "./capturePlanItems";
 import { capturePlanRoundName } from "./capturePlanRoundName";
@@ -25,6 +24,7 @@ import { distinctCapturePlanItems } from "./distinctCapturePlanItems";
 import { evenCapturePlanSampling } from "./evenCapturePlanSampling";
 import { parseCapturePlanRequestSeconds } from "./parseCapturePlanRequestSeconds";
 import { parseCapturePlanRequestSubject } from "./parseCapturePlanRequestSubject";
+import { parseCaptureWindow } from "./parseCaptureWindow";
 import { refuseCapturePlanValue } from "./refuseCapturePlanValue";
 import { wholeCapturePlanNumber } from "./wholeCapturePlanNumber";
 
@@ -48,16 +48,17 @@ import { wholeCapturePlanNumber } from "./wholeCapturePlanNumber";
  * | `events`     | Seconds separated by commas whose surrounding frames are drawn                   | None                     |
  * | `cue`        | Exact id of a played source event, captured with its native neighborhood         | None                     |
  * | `entry`      | Zero-based sequence entry selecting one repeated play of `cue`                   | A unique play            |
- * | `window`     | Frames drawn on each side of an event or cut, a whole number                     | 3                        |
+ * | `window`     | Time drawn around an event or cut, such as `0.1s`, or whole frames on each side  | `0.25s`                  |
  * | `threshold`  | The `scdet` score from 0 to 100 at which a video file's frame starts a new scene | 10                       |
  * | `views`      | View texts of the inspection view grammar separated by `;`                       | `film`                   |
  * | `passes`     | Ids of passes separated by commas, instead of `shade`                            | The inspection's `shade` |
  * | `sweep`      | A path pattern of the units drawn alone and with their neighbours                | No sweep                 |
  * | `margin`     | Metres between two units' boxes that still make them neighbours, with `sweep`    | 0                        |
  * | `stages`     | `plain` or `color`: each selection drawn once per build-up stage                 | No stages                |
- * | `longest`    | The reader's longest edge in pixels                                              | 1568                     |
- * | `pixels`     | The reader's largest sheet area in pixels, at least `smallest` squared           | 1176000                  |
- * | `smallest`   | The smallest legible cell edge in pixels, at most `longest`                      | 200                      |
+ * | `reader`     | A reader of `CAPTURE_READERS`, which gives the next three                        | `model`                  |
+ * | `longest`    | The reader's longest edge in pixels                                              | The reader's             |
+ * | `pixels`     | The reader's largest sheet area in pixels, at least `smallest` squared           | The reader's             |
+ * | `smallest`   | The smallest legible cell edge in pixels, at most `longest`                      | The reader's             |
  * | `reduction`  | `area` or `nearest`                                                              | `area`                   |
  * | `round`      | A round name in any script, which every file system can give one folder           | The unnamed capture      |
  * | `compare`    | An earlier round's name, not `round`                                             | No comparison            |
@@ -192,13 +193,21 @@ export function parseCapturePlanRequest(
       ? staging
       : refuseCapturePlanValue("stages", staging, "plain or color");
 
-  // The reader budget.
+  // The reader budget: a known reader's limits, or the ones stated.
+  const name: string = (read("reader") ?? Object.keys(CAPTURE_READERS)[0]!).trim();
+  if (!Object.hasOwn(CAPTURE_READERS, name))
+    refuseCapturePlanValue(
+      "reader",
+      name,
+      `one of ${Object.keys(CAPTURE_READERS).join(", ")}, or longest, pixels and smallest for another reader`,
+    );
+  const reader: ICaptureReader = CAPTURE_READERS[name]!;
   const longest: number =
     wholeCapturePlanNumber("longest", read("longest"), 1) ??
-    CAPTURE_PLAN_DEFAULT_LONGEST;
+    reader.longest;
   const smallest: number =
     wholeCapturePlanNumber("smallest", read("smallest"), 1) ??
-    CAPTURE_PLAN_DEFAULT_SMALLEST;
+    reader.smallest;
   if (smallest > longest)
     refuseCapturePlanValue(
       "smallest",
@@ -207,7 +216,7 @@ export function parseCapturePlanRequest(
     );
   const pixels: number =
     wholeCapturePlanNumber("pixels", read("pixels"), 1) ??
-    CAPTURE_PLAN_DEFAULT_PIXELS;
+    reader.pixels;
   if (pixels < smallest * smallest)
     refuseCapturePlanValue(
       "pixels",
@@ -243,9 +252,7 @@ export function parseCapturePlanRequest(
     ...(cue === null
       ? {}
       : { cue: { id: cue, ...(entry === null ? {} : { entry }) } }),
-    window:
-      wholeCapturePlanNumber("window", read("window"), 0) ??
-      CAPTURE_PLAN_DEFAULT_WINDOW,
+    window: parseCaptureWindow(read("window")) ?? CAPTURE_PLAN_DEFAULT_WINDOW,
     threshold:
       boundedCapturePlanNumber("threshold", read("threshold"), 0, 100) ??
       CAPTURE_PLAN_DEFAULT_THRESHOLD,

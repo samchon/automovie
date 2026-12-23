@@ -32,6 +32,7 @@ import {
 } from "../index";
 
 import { planGuidePassOutputs } from "../internal/capture-guides/planGuidePassOutputs";
+import { CAPTURE_GAP_MARK } from "../internal/capture-layout/CAPTURE_GAP_MARK";
 import { createCaptureMemory } from "../internal/test/render/capture/createCaptureMemory";
 import { requireVideoValue } from "../internal/test/requireVideoValue";
 
@@ -322,7 +323,7 @@ describe("plan request keys", (): void => {
       ["cue", "seat.contact"],
       ["entry", "1"],
     ],
-    window: [["window", "5"]],
+    window: [["window", "0.1s"]],
     threshold: [["threshold", "25"]],
     views: [["views", "front;top@ortho"]],
     passes: [["passes", "clay,normal"]],
@@ -332,6 +333,7 @@ describe("plan request keys", (): void => {
       ["margin", "0.1"],
     ],
     stages: [["stages", "color"]],
+    reader: [["reader", "screen"]],
     longest: [["longest", "2576"]],
     pixels: [["pixels", "3588000"]],
     smallest: [["smallest", "256"]],
@@ -1427,7 +1429,7 @@ describe("failed cells", (): void => {
    *    naming both rasters, in plan order and on their sheet positions.
    * 3. The sheet, three 64 by 36 cells with a two-line 15 px caption strip under
    *    each, since a caption with " not drawn" wraps at 15 characters, is 192 by
-   *    51; its second and third cells are the marked colour (96, 16, 16) and its
+   *    51; its second and third cells are the colour of a gap and its
    *    first is the drawn still.
    * 4. The record's file list holds only files that exist.
    *
@@ -1519,8 +1521,11 @@ describe("failed cells", (): void => {
       );
     }
     assert.deepEqual([sheet.width, sheet.height, at(60, 30), at(124, 30), at(188, 30)],
-      [192, 51, [10, 220, 30], [96, 16, 16], [96, 16, 16]],
+      [192, 51, [10, 220, 30], [...CAPTURE_GAP_MARK], [...CAPTURE_GAP_MARK]],
     );
+    // The colour of a gap is no cell's own and not the empty sheet's.
+    assert.notDeepEqual([...CAPTURE_GAP_MARK], at(60, 30));
+    assert.notDeepEqual([...CAPTURE_GAP_MARK], at(4, 48));
 
     // 4. The file list.
     assert.deepEqual(record.files, [

@@ -13,21 +13,23 @@ import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 /**
  * Plan the instants a capture draws, for a drawn scene and for a video file
  * alike: an even sampling or explicit seconds, merged with every frame within
- * `window` frames of each event and each cut.
+ * `window` of each event and each cut. A window of time covers the frames
+ * within half of it on each side, so an event lasts as long on the sheet at any
+ * frame rate.
  *
  * The subject's frames are the indices `0` to `N - 1` on the encoded grid,
  * frame `i` showing second `i / fps`. An even
  * sample is moved to the nearest frame, so every still is a frame the subject
  * encodes, and stops before `to`. An explicit second is kept as written. The
  * frame nearest an event or a cut is clamped to the grid, and its window
- * runs `window` frames to each side at the frame rate, cut at the first and
+ * runs the same number of frames to each side, cut at the first and
  * last frame. The result is in time order with every frame once, and each
  * window is listed with whether the bounds cut it.
  *
  * It reports a frame rate or duration that is not positive, a sampling that
  * starts at or after the subject's end or ends past it, an explicit second,
- * event or cut outside `[0, durationSeconds]`, and a window that is not a whole
- * number of frames.
+ * event or cut outside `[0, durationSeconds]`, and a window that is negative or
+ * not a whole number of frames.
  *
  * ```ts
  * planCaptureFrames({
@@ -44,7 +46,7 @@ import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 export function planCaptureFrames(
   props: IAutoMovieCaptureFramePlanProps,
 ): IAutoMovieResult<IAutoMovieCaptureFramePlan, IAutoMovieCaptureAdmissionError, null> {
-  const { durationSeconds, fps, sampling, window } = props;
+  const { durationSeconds, fps, sampling } = props;
   if (fps <= 0)
     return refuseCaptureAdmission(
       "clock", "subject.fps", fps, "A positive frame rate.",
@@ -57,11 +59,18 @@ export function planCaptureFrames(
       `A capture's duration ${durationSeconds} s is not positive`,
       "Supply the duration of the source holding the captured frames.",
     );
-  if (!Number.isSafeInteger(window) || window < 0)
+  if (
+    typeof props.window === "number"
+      ? !Number.isSafeInteger(props.window) || props.window < 0
+      : props.window.seconds < 0
+  )
     return refuseCaptureAdmission(
-      "clock", "request.window", window, "A nonnegative whole number of frames.",
-      `A capture window of ${window} frames is not a whole number`,
-      "Choose a nonnegative integral number of neighboring frames.",
+      "clock", "request.window", props.window,
+      "A nonnegative whole number of frames, or nonnegative seconds.",
+      typeof props.window === "number"
+        ? `A capture window of ${props.window} frames is not a whole number`
+        : `A capture window of ${props.window.seconds} s is negative`,
+      "Choose a nonnegative integral number of neighboring frames, or a time.",
     );
   return withFrameGrid<ReturnType<typeof planCaptureFrames>>(fps, (grid) => {
     const count: number = grid.frame(durationSeconds);
@@ -141,6 +150,10 @@ export function planCaptureFrames(
     }
 
     // Every frame around each event and cut.
+    const window: number =
+      typeof props.window === "number"
+        ? props.window
+        : grid.frame(props.window.seconds / 2, "floor");
     const windows: IAutoMovieCaptureWindow[] = [];
     for (const [kind, list] of [
       ["event", props.events],

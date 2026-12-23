@@ -1,8 +1,9 @@
+import type { IAutoMovieCapturePlanRequest } from "./IAutoMovieCapturePlanRequest";
 import type { IAutoMovieCaptureSampling } from "./IAutoMovieCaptureSampling";
 
 /**
  * Subject-local sampling and event windows. planCaptureFrames validates
- * positive fps/duration, a nonnegative safe-integer window, and in-range
+ * positive fps/duration, a nonnegative window in whole frames or seconds, and in-range
  * explicit/event/cut seconds. Sampling is already admitted by
  * parseCapturePlanRequest; range rates and ordering are its responsibility.
  * Ordinary range samples stop before to, while explicit instants can include
@@ -24,6 +25,6 @@ export interface IAutoMovieCaptureFramePlanProps {
   /** Seconds of the cuts detected in a file. */
   cuts: readonly number[];
 
-  /** Frames drawn on each side of an event or cut. */
-  window: number;
+  /** The time around an event or cut, or the frames on each side of it. */
+  window: IAutoMovieCapturePlanRequest["window"];
 }

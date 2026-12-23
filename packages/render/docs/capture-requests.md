@@ -9,7 +9,7 @@ The inspector URL and the CLI accept the same capture request keys. In a command
 | `subject` | The film or other subject to draw |
 | `at` | One or more exact seconds, separated by commas |
 | `from`, `to`, `rate` | Even samples snapped to source frames, five per second by default |
-| `events`, `window` | Consecutive source frames around each event, three on either side by default |
+| `events`, `window` | Consecutive source frames around each event: a time such as `0.1s`, half of it on each side, or a number of frames on each side; `0.25s` by default, three frames on each side at 24 frames per second |
 | `threshold` | Video cut score for FFmpeg scene detection, 10 by default |
 | `views` | A semicolon-separated list of delivery, fixed or named cameras |
 | `passes` | Several passes drawn with the same camera |
@@ -72,8 +72,9 @@ A subject may add passes of its own through `passes` of its draw scene. A reques
 
 | Key | What it controls |
 | --- | --- |
-| `longest`, `smallest` | Reader's longest edge and minimum cell edge, 1568 and 200 pixels by default |
-| `pixels` | Reader's largest sheet area, 1,176,000 pixels (1,568 visual tokens) by default, at least `smallest` squared |
+| `reader` | Who reads the sheets: `model` by default (1568 pixels on the longest edge, 1,176,000 in area), `model-high` for a vision model with high resolution (2576 and 3,588,000), or `screen` for a person at a display (3840 and 8,294,400) |
+| `longest`, `smallest` | Another reader's longest edge and minimum cell edge; a named reader has 200 pixels as the minimum |
+| `pixels` | Another reader's largest sheet area in pixels, at least `smallest` squared |
 | `reduction` | Area or nearest-pixel reduction into cells |
 | `round`, `compare` | The new named round and the earlier round to compare against |
 | `tolerance` | Per-channel difference from 0 to 255 that counts as unchanged in a comparison |

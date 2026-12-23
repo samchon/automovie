@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { formatInspectionRequest } from "../inspection-identity/formatInspectionRequest";
+import { formatCaptureWindow } from "./formatCaptureWindow";
 import { parseCapturePlanRequest } from "./parseCapturePlanRequest";
 
 /**
@@ -17,7 +18,7 @@ import { parseCapturePlanRequest } from "./parseCapturePlanRequest";
  * value is the reader's absent value is left out, so the request that asks
  * for nothing is the empty list. Numbers are written in JavaScript's shortest
  * form that reads back to the same number, lists joined by commas and views
- * by `;`. One pass is written through the inspection's `shade`, several
+ * by `;`. A reader is written by its limits, not by its name. One pass is written through the inspection's `shade`, several
  * through `passes` with `shade` left out. The inspection keys come last,
  * written by `formatInspectionRequest`. For every request the reader returns,
  * reading the written values gives an equal request.
@@ -58,8 +59,9 @@ export function formatCapturePlanRequest(
     if (request.events.length !== 0)
       values.push(["events", request.events.map(String).join(",")]);
   }
-  if (request.window !== absent.window)
-    values.push(["window", String(request.window)]);
+  const window: string = formatCaptureWindow(request.window);
+  if (window !== formatCaptureWindow(absent.window))
+    values.push(["window", window]);
   if (request.threshold !== absent.threshold)
     values.push(["threshold", String(request.threshold)]);
   if (request.views.join(";") !== absent.views.join(";"))

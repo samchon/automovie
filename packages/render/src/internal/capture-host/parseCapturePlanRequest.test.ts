@@ -36,7 +36,7 @@ describe("parseCapturePlanRequest", (): void => {
         sampling: { kind: "even", from: 0, to: null, rate: 5 },
         events: [],
         cue: undefined,
-        window: 3,
+        window: { seconds: 0.25 },
         threshold: 10,
         views: ["film"],
         passes: ["beauty"],
@@ -102,6 +102,27 @@ describe("parseCapturePlanRequest", (): void => {
     assert.deepEqual(parse("cue=door&entry=2").cue, { id: "door", entry: 2 });
     const shaded: IAutoMovieCapturePlanRequest = parse("shade=normal");
     assert.deepEqual([shaded.passes, shaded.inspection.shade], [["normal"], "normal"]);
+  });
+
+  test("takes the limits of a named reader, and stated ones over them", (): void => {
+    const model: IAutoMovieCapturePlanRequest = parse("reader=model");
+    assert.deepEqual(model.budget, parse("").budget);
+    const high: IAutoMovieCapturePlanRequest = parse("reader=model-high");
+    assert.ok(high.budget.longest > model.budget.longest);
+    assert.ok(high.budget.pixels > model.budget.pixels);
+    assert.deepEqual(parse("reader=model-high&longest=900").budget, {
+      ...high.budget,
+      longest: 900,
+    });
+    assert.throws((): unknown => parse("reader=eagle"), /reader.*eagle.*model, model-high, screen/);
+  });
+
+  test("reads a window as a time or as frames", (): void => {
+    assert.deepEqual(parse("window=0.1s").window, { seconds: 0.1 });
+    assert.deepEqual(parse("window= 0s ").window, { seconds: 0 });
+    assert.equal(parse("window=4").window, 4);
+    for (const text of ["s", "-1s", "1ms", "1.5"])
+      assert.throws((): unknown => parse(`window=${text}`), /window/);
   });
 
   test("reads every value at its accepted limit", (): void => {
