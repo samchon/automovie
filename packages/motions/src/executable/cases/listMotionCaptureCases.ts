@@ -74,8 +74,6 @@ export function listMotionCaptureCases(): readonly string[] {
     "affection-sweep",
     "self",
     "self-sweep",
-    "dance",
-    "dance-sweep",
     "athletics",
     "athletics-sweep",
     "martial",

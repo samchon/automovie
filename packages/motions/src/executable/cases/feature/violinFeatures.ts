@@ -13,7 +13,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 interface IViolinStage {
   violin?: Omit<AutoMovieArchetypeViolin.IParams, "location" | "id"> & { seed?: number };
   bow?: Omit<AutoMovieArchetypeInstrument.ICreateViolinBowParams, "location" | "id">;
-  stroke?: Omit<AutoMovieMotionHumanMusic.IBow, "bow" | "violin" | "string" | "direction">;
+  stroke?: Omit<AutoMovieMotionHumanMusic.IBow, "bow" | "violin" | "string" | "direction" | "hand">;
 }
 
 /**
@@ -66,6 +66,7 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
           ...AutoMovieMotionHumanMusic.bowViolin({
             ...(stage.stroke ?? DEFAULT_STROKE),
             bow: "bow",
+            hand: "right",
             violin: "violin",
             string: "string1",
             direction,

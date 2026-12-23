@@ -3,10 +3,8 @@ import { ageStateFixtures } from "./ageStateFixtures";
 import { animalCareFixtures } from "./animalCareFixtures";
 import { coSpeechFixtures } from "./coSpeechFixtures";
 import { craftFixtures } from "./craftFixtures";
-import { danceFixtures } from "./danceFixtures";
 import { diningFixtures } from "./diningFixtures";
 import { emoteFixtures } from "./emoteFixtures";
-import { ensembleFixtures } from "./ensembleFixtures";
 import { faceFixtures } from "./faceFixtures";
 import { assistiveFixtures } from "./assistiveFixtures";
 import { carFixtures } from "./carFixtures";
@@ -44,10 +42,8 @@ export function motionFixtures(): ReadonlyMap<string, MotionFixture> {
     ...animalCareFixtures(),
     ...coSpeechFixtures(),
     ...craftFixtures(),
-    ...danceFixtures(),
     ...diningFixtures(),
     ...emoteFixtures(),
-    ...ensembleFixtures(),
     ...faceFixtures(),
     ...assistiveFixtures(),
     ...carFixtures(),

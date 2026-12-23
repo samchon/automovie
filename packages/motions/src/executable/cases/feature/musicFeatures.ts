@@ -1,7 +1,6 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBody,
-  IAutoMovieMotionHumanConduct,
   IAutoMovieMotionHumanInstrumentStroke,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
@@ -17,7 +16,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Ictus = IAutoMovieMotionHumanInstrumentStroke.IIctus;
-type ConductBase = Pick<AutoMovieMotionHumanMusic.IConduct, "frame" | "size" | "rise" | "lead">;
+type ConductBase = Pick<Parameters<typeof AutoMovieMotionHumanMusic.conduct>[0], "frame" | "size" | "rise" | "lead">;
 
 interface IMusicStage {
   baton?: IAutoMovieBody;
@@ -34,11 +33,9 @@ interface IMusicStage {
  * one to the next and the hand keeps the grip.
  */
 export function musicFeatures(stage: IMusicStage = {}): readonly IMotionFeatureCase[] {
-  return METERS.map(([meter, beats]): IMotionFeatureCase => {
-    const ictuses: string[] = Array.from(
-      { length: beats },
-      (_, i) => `beat.${i + 1}`,
-    );
+  return METERS.map((meter): IMotionFeatureCase => {
+    const beats: number = meter.length;
+    const ictuses: string[] = meter.map((_, i) => `beat.${i + 1}`);
     return {
       name: `music-conduct-${beats}-beats`,
       location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 44, column: 7 },
@@ -47,12 +44,8 @@ export function musicFeatures(stage: IMusicStage = {}): readonly IMotionFeatureC
         return [baton(stage.baton ?? DEFAULT_BATON_BODY)];
       },
       get composition() {
-        const figure = stage.conduct ?? DEFAULT_CONDUCT;
-        const params: AutoMovieMotionHumanMusic.IConduct = meter === "2/4"
-          ? { baton: "baton", bars: 1, bpm: 96, frame: figure.frame, size: figure.size, rise: figure.rise, lead: figure.lead, meter, down: figure.down, up: figure.up }
-          : meter === "3/4"
-            ? { baton: "baton", bars: 1, bpm: 96, frame: figure.frame, size: figure.size, rise: figure.rise, lead: figure.lead, meter, down: figure.down, out: figure.out, up: figure.up }
-            : { baton: "baton", bars: 1, bpm: 96, frame: figure.frame, size: figure.size, rise: figure.rise, lead: figure.lead, meter, down: figure.down, inward: figure.inward, out: figure.out, up: figure.up };
+        const { frame, size, rise, lead, ...points } = stage.conduct ?? DEFAULT_CONDUCT;
+        const [first, second, ...rest] = meter;
         return AutoMovieMotionHumanChain.subject("a")
           .play({
             id: "stand",
@@ -67,7 +60,10 @@ export function musicFeatures(stage: IMusicStage = {}): readonly IMotionFeatureC
           .play({
             id: "conduct",
             location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 71, column: 13 },
-            ...AutoMovieMotionHumanMusic.conduct(params),
+            ...AutoMovieMotionHumanMusic.conduct({
+              baton: "baton", bars: 1, bpm: 96, frame, size, rise, lead,
+              ictuses: [points[first], points[second], ...rest.map((name) => points[name])],
+            }),
           });
       },
       promises: [
@@ -145,14 +141,14 @@ function baton(body: IAutoMovieBody): IAutoMovieMotionPerformance.IProp {
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const QUARTER_X: IAutoMovieQuaternion = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
 
-/** Each meter and its beats in a bar. */
-const METERS: readonly (readonly [
-  IAutoMovieMotionHumanConduct.Meter,
-  number,
-])[] = [
-  ["2/4", 2],
-  ["3/4", 3],
-  ["4/4", 4],
+type Beat = "down" | "inward" | "out" | "up";
+
+/** The beats of one bar each, in order; the last bar groups seven beats as two, two and three. */
+const METERS: readonly (readonly [Beat, Beat, ...Beat[]])[] = [
+  ["down", "up"],
+  ["down", "out", "up"],
+  ["down", "inward", "out", "up"],
+  ["down", "up", "down", "up", "down", "out", "up"],
 ];
 
 /** Synthetic authored conducting baton body mass. */

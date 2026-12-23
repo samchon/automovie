@@ -9,7 +9,6 @@ export function music(cases: HumanCases): void {
   const { act }: typeof SceneBuild = SceneBuild;
   stage(cases, act("conduct", {
     baton: "baton",
-    meter: "2/4",
     bars: 1,
     bpm: 120,
     frame: {
@@ -19,8 +18,7 @@ export function music(cases: HumanCases): void {
     size: 0.24,
     rise: 0.08,
     lead: 0.25,
-    down: { inward: 0, up: -0.6 },
-    up: { inward: 0, up: 0.6 },
+    ictuses: [{ inward: 0, up: -0.6 }, { inward: 0, up: 0.6 }],
   }),
     () => [rod("baton", "right", 0.1, 0.012)]);
   stage(cases, act("harp", {
@@ -36,6 +34,7 @@ export function music(cases: HumanCases): void {
 
   stage(cases, act("bowViolin", {
     bow: "bow",
+    hand: "right",
     violin: "violin",
     string: "string1",
     direction: "down",

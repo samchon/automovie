@@ -553,12 +553,6 @@ export namespace MotionInventory {
     AutoMovieMotionHumanMusic: {
       conduct: "conduct",
       bowViolin: "bowViolin",
-      playGuitar: "playGuitar",
-      playDrumKit: "playDrumKit",
-      playWindInstrument: "playWindInstrument",
-      playCello: "playCello",
-      singWithMicrophone: "singWithMicrophone",
-      djTurntableMix: "djTurntableMix",
     },
     AutoMovieMotionHumanPercussion: {
       cymbalStrike: "cymbalStrike",
@@ -568,16 +562,6 @@ export namespace MotionInventory {
       paintAtEasel: "paintAtEasel",
       sculptClay: "sculptClay",
       woodworkSawSandMeasure: "woodworkSawSandMeasure",
-    },
-    AutoMovieMotionHumanDance: {
-      partyGroove: "partyGroove",
-      musicHeadBob: "musicHeadBob",
-      clubGroove: "clubGroove",
-      hipHopGroove: "hipHopGroove",
-      popChoreo: "popChoreo",
-      celebratoryDance: "celebratoryDance",
-      jazzCharleston: "jazzCharleston",
-      balletFundamentals: "balletFundamentals",
     },
     AutoMovieMotionHumanPlay: {
       rockPaperScissors: "rockPaperScissors",
