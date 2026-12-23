@@ -52,6 +52,7 @@ export type * from "./IAutoMovieProductionCheck";
 export type * from "./IAutoMovieProductionCheckMeasurement";
 export type * from "./IAutoMovieProductionCheckValidation";
 export type * from "./IAutoMovieProductionDesign";
+export type * from "./IAutoMovieProductionLineReceipt";
 export type * from "./IAutoMovieProductionLipSyncJoin";
 export type * from "./IAutoMovieProductionPhonemeChunk";
 export type * from "./IAutoMovieProductionPngPicture";

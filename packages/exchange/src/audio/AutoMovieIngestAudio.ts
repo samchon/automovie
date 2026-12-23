@@ -1,6 +1,7 @@
 import type {
   IAutoMovieAdmitProductionTtsReceipt,
   IAutoMovieDecodedProductionAudioAsset,
+  IAutoMovieProductionLineReceipt,
   IAutoMovieProductionPhonemeChunk,
   IAutoMovieProductionWaveSourceFormat,
 } from "@automovie/interface";
@@ -166,9 +167,7 @@ export namespace AutoMovieIngestAudio {
    * Admits the recording of a line, spoken by a person or a program, against the line and
    * the bytes of its sound file.
    *
-   * The receipt is a JSON object with `line`, `text`, `sourceSampleRate`,
-   * `sourceSamples` and `soundDigest`, the `sha256:` digest of the sound file. It may
-   * give `phonemeChunks` on the file's sample clock and an `origin`.
+   * The receipt is an `IAutoMovieProductionLineReceipt` in JSON.
    *
    * @throws On an invalid receipt or a mismatch in line, rate, length or digest.
    */
@@ -197,6 +196,9 @@ export namespace AutoMovieIngestAudio {
 
   /** An admitted recording. */
   export interface IRecording {
+    /** The receipt, parsed and admitted. */
+    readonly receipt: IAutoMovieProductionLineReceipt;
+
     /** Id of the line. */
     readonly line: string;
 
@@ -207,7 +209,7 @@ export namespace AutoMovieIngestAudio {
     readonly phonemeChunks: readonly IAutoMovieProductionPhonemeChunk[] | null;
 
     /** Who or what spoke, as the receipt states it; null when it says nothing. */
-    readonly origin: { readonly kind: string; readonly data?: unknown } | null;
+    readonly origin: IAutoMovieProductionLineReceipt.IOrigin | null;
 
     /** The decoded sound. */
     readonly sound: ISound;

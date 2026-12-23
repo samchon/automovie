@@ -5,11 +5,8 @@ import { parseReceiptJson } from "./parseReceiptJson";
 
 /**
  * Parse the receipt of a generated line: what every record of a line states, and
- * the fields that one kind of speech program writes.
- *
- * @todo Waits for the interface: `IAutoMovieProductionTtsReceipt` must be a record
- *   of any spoken line with an unread origin. Then `admitRecordedLine` replaces
- *   this check and its version number.
+ * the request and revision of its generator. Any other spoken line has an
+ * `IAutoMovieProductionLineReceipt`, which `admitRecordedLine` admits.
  */
 export function parseReceipt(
   bytes: Uint8Array,

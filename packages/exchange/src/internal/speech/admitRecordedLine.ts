@@ -1,4 +1,5 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
+import type { IAutoMovieProductionLineReceipt } from "@automovie/interface";
 
 import type { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
 import { formatCount } from "../text/formatCount";
@@ -53,11 +54,23 @@ export function admitRecordedLine(
       "sourceSamples",
       `records ${formatCount(record.sourceSamples, "sample")}, but "${props.soundPath}" holds ${sound.frames}.`,
     );
-  return {
+  const receipt: IAutoMovieProductionLineReceipt = {
     line: record.line,
     text: record.text,
-    phonemeChunks: record.phonemeChunks ?? null,
-    origin: origin as AutoMovieIngestAudio.IRecording["origin"],
+    sourceSampleRate: record.sourceSampleRate,
+    sourceSamples: record.sourceSamples,
+    soundDigest: digest,
+    ...(record.phonemeChunks === undefined
+      ? {}
+      : { phonemeChunks: record.phonemeChunks }),
+    origin: origin as IAutoMovieProductionLineReceipt.IOrigin | null,
+  };
+  return {
+    receipt,
+    line: receipt.line,
+    text: receipt.text,
+    phonemeChunks: receipt.phonemeChunks ?? null,
+    origin: receipt.origin ?? null,
     sound,
   };
 }

@@ -32,8 +32,9 @@ function admit(change: object = {}): AutoMovieIngestAudio.IRecording {
 }
 
 test("admits a line that an actor spoke and carries its origin unread", (): void => {
-  const { origin, sound, phonemeChunks }: AutoMovieIngestAudio.IRecording = admit();
+  const { origin, receipt, sound, phonemeChunks }: AutoMovieIngestAudio.IRecording = admit();
   assert.deepEqual(origin, RECORD.origin);
+  assert.deepEqual(receipt, RECORD);
   assert.equal(phonemeChunks, null);
   assert.deepEqual(sound.channels, [Float32Array.of(0, 0.5, -0.5, 0.25)]);
   assert.equal(admit({ origin: undefined }).origin, null);

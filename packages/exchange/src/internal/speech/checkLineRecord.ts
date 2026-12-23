@@ -1,4 +1,7 @@
-import type { IAutoMovieProductionPhonemeChunk } from "@automovie/interface";
+import type {
+  IAutoMovieProductionLineReceipt,
+  IAutoMovieProductionPhonemeChunk,
+} from "@automovie/interface";
 
 /**
  * Check what every record of a spoken line states, whoever made it: the line and
@@ -8,13 +11,11 @@ export function checkLineRecord(
   record: Record<string, unknown>,
   line: { readonly id: string; readonly text: string },
   fail: (field: string, message: string) => never,
-): asserts record is Record<string, unknown> & {
-  line: string;
-  text: string;
-  sourceSampleRate: number;
-  sourceSamples: number;
-  phonemeChunks?: IAutoMovieProductionPhonemeChunk[];
-} {
+): asserts record is Record<string, unknown> &
+  Pick<
+    IAutoMovieProductionLineReceipt,
+    "line" | "text" | "sourceSampleRate" | "sourceSamples"
+  > & { phonemeChunks?: IAutoMovieProductionPhonemeChunk[] } {
   for (const field of ["line", "text"])
     if (typeof record[field] !== "string" || record[field] === "")
       fail(field, "must be a nonempty string.");
