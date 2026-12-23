@@ -83,22 +83,35 @@ export function prepareSkinFolds(
     if (share[a] !== 0 || share[b] !== 0 || share[c] !== 0)
       for (const v of [a, b, c]) near[v] = 1;
   }
-  const found: Map<string, number[]> = new Map();
+  /** One near vertex at each position of a near one. */
+  const spots: number[] = [];
+  /** The last position with a sum of coordinates, and the one before it with the same. */
+  const last: Map<number, number> = new Map();
+  const before: number[] = [];
   near.forEach((listed: number, v: number): void => {
-    if (listed !== 0) found.set(keyOf(v), []);
+    if (listed === 0 || find(v) !== undefined) return;
+    const sum: number = sumOf(v);
+    before.push(last.get(sum) ?? -1);
+    last.set(sum, spots.push(v) - 1);
   });
-  for (let v: number = 0; v < near.length; ++v) found.get(keyOf(v))?.push(v);
+  /** Every vertex at each position. */
+  const found: number[][] = spots.map((): number[] => []);
+  for (let v: number = 0; v < near.length; ++v) {
+    const at: number | undefined = find(v);
+    if (at !== undefined) found[at]!.push(v);
+  }
   const nodes: number[][] = [];
+  /** The node of each position, or -1. */
+  const node: Int32Array = new Int32Array(found.length).fill(-1);
   const spans: number[] = [0];
   places.forEach((_, k: number): void => {
-    for (const copies of found.values())
+    found.forEach((copies: number[], at: number): void => {
       if (copies.every((v) => share[v] !== 0) && owner[copies[0]!] === k)
-        nodes.push(copies);
+        node[at] = nodes.push(copies) - 1;
+    });
     spans.push(nodes.length);
   });
   const count: number = nodes.length;
-  const node: Map<string, number> = new Map();
-  nodes.forEach((copies, i) => node.set(keyOf(copies[0]!), i));
   const rings: Set<number>[] = nodes.map(() => new Set());
   for (let t: number = 0; t < indices.length; t += 3) {
     if (
@@ -107,9 +120,11 @@ export function prepareSkinFolds(
       share[indices[t + 2]!] === 0
     )
       continue;
-    const corners: number[] = [0, 1, 2].map((k) => {
-      const key: string = keyOf(indices[t + k]!);
-      return node.get(key) ?? add(key);
+    const corners: number[] = [0, 1, 2].map((k): number => {
+      const at: number = find(indices[t + k]!)!;
+      // One next to the folds is listed after theirs.
+      if (node[at] === -1) node[at] = nodes.push(found[at]!) - 1;
+      return node[at]!;
     });
     corners.forEach((i, k) => {
       if (i >= count) return;
@@ -151,7 +166,6 @@ export function prepareSkinFolds(
   const points: Float64Array = new Float64Array(shift.length);
   const next: Float64Array = new Float64Array(3 * count);
   const matrices: Float64Array = new Float64Array(9 * count);
-  const within: Int32Array = Int32Array.from({ length: count }, (_, i): number => i);
 
   return (posed, offsets, helperPoses): void => {
     const gains: number[] = places.map(
@@ -167,10 +181,8 @@ export function prepareSkinFolds(
     sources.forEach((v, i) => {
       for (let k: number = 0; k < 3; ++k) shift[3 * i + k] = offsets[3 * v + k]!;
     });
-    const read: ReturnType<typeof evaluate> =
-      evaluate(posed, helperPoses, undefined, shift);
-    read(undefined, undefined, blended);
-    read(within, matrices);
+    // The folds' nodes come first, so the matrices end with them.
+    evaluate(posed, helperPoses, undefined, shift)(undefined, matrices, blended);
     points.set(blended);
     for (let pass: number = 0; pass < passes; ++pass) {
       gains.forEach((gain, k) => {
@@ -220,15 +232,23 @@ export function prepareSkinFolds(
       restoreSkinOffset(matrices, 9 * i, x, y, z, offsets, 3 * copy);
   }
 
-  function keyOf(v: number): string {
-    return `${positions[3 * v]},${positions[3 * v + 1]},${positions[3 * v + 2]}`;
+  /** The place in `spots` of a vertex's position. */
+  function find(v: number): number | undefined {
+    for (let at: number | undefined = last.get(sumOf(v)); at !== undefined && at !== -1; at = before[at]) {
+      const one: number = spots[at]!;
+      if (
+        positions[3 * one] === positions[3 * v] &&
+        positions[3 * one + 1] === positions[3 * v + 1] &&
+        positions[3 * one + 2] === positions[3 * v + 2]
+      )
+        return at;
+    }
+    return undefined;
   }
 
-  /** List a node next to the folds. */
-  function add(key: string): number {
-    const i: number = nodes.push(found.get(key)!) - 1;
-    node.set(key, i);
-    return i;
+  /** A number that equal positions share and few others do. */
+  function sumOf(v: number): number {
+    return positions[3 * v]! + Math.E * positions[3 * v + 1]! + Math.PI * positions[3 * v + 2]!;
   }
 
   function row(values: ArrayLike<number>, v: number): number[] {

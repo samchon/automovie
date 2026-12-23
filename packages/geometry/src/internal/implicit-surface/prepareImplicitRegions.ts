@@ -102,8 +102,15 @@ export function prepareImplicitRegions(
 
   // Each directed seam depends on rest topology and shape, never on pose.
   // Keep null for disconnected regions and leave untouched pairs unprepared.
-  const seams: (Map<number, number> | null | undefined)[][] =
-    regions.map((): (Map<number, number> | null | undefined)[] => []);
+  const seams: (Float64Array | null | undefined)[][] =
+    regions.map((): (Float64Array | null | undefined)[] => []);
+  /** Half the distance of each listed vertex from the seam, in the list's order. */
+  function seamOf(self: number, r: number): Float64Array | null {
+    const distances: Map<number, number> | null = index.geodesicToPartner(self, r);
+    return distances === null
+      ? null
+      : Float64Array.from(lists[self]!, (v: number): number => 0.5 * (distances.get(v) ?? Infinity));
+  }
   const restExcess: Float64Array = new Float64Array(input.vertexRegions.length);
   // The compact field has no support beyond its region's box. Use the same
   // gate at rest and in the pose, including when the region is far away.
@@ -123,7 +130,10 @@ export function prepareImplicitRegions(
   function instantiate(): IImplicitProjector {
     const active: number[][] = regions.map((): number[] => []);
     const needed: number[] = [];
-    const by: number[] = [];
+    /** The partners whose field box holds the vertex in turn, the first ones. */
+    const by: Int32Array = new Int32Array(regionCount);
+    /** Where each vertex's displacement starts in `moves`, zeros between regions. */
+    const placed: Int32Array = new Int32Array(restExcess.length);
     const invaders: number[] = [];
     const moves: number[] = [0, 0, 0];
     // The fourth coordinate holds the partner field before subtracting self.
@@ -264,19 +274,20 @@ export function prepareImplicitRegions(
     }
 
     /**
-     * `d(x) = F(x) - f_self(x)` over the invading regions `by`, its gradient
-     * into `out`.
+     * `d(x) = F(x) - f_self(x)` over the first `count` invading regions of `by`,
+     * its gradient into `out`.
      */
     const excess = (
       self: number,
-      by: readonly number[],
+      by: ArrayLike<number>,
+      count: number,
       x: number,
       y: number,
       z: number,
       out: Float64Array,
     ): number => {
       let highest: number = -Infinity;
-      for (let i: number = 0; i < by.length; ++i) {
+      for (let i: number = 0; i < count; ++i) {
         const value: number = fieldAt(by[i]!, x, y, z, other);
         if (value > highest) {
           highest = value;
@@ -700,28 +711,28 @@ export function prepareImplicitRegions(
         const directDepthByPartner: Map<number, Map<number, number>> = new Map();
         const rimExtByPartner: Map<number, Map<number, number>> = new Map();
 
-        const partnersByRegion: (Map<number, number> | null | undefined)[] =
+        const partnersByRegion: (Float64Array | null | undefined)[] =
           seams[self]!;
         const list: Int32Array = lists[self]!;
         const tree: IRegionClusters =
           clusters[self] ??= clusterRegionMembers(input.restPositions, list, CLUSTER_LIMIT);
         meetFields(self, tree, positions);
+        const { leafOf } = tree;
+        const against: readonly number[] = candidates[self]!;
         for (let place: number = 0; place < list.length; ++place) {
-          const leaf: number = tree.leafOf[place]!;
+          const leaf: number = leafOf[place]!;
           if (meeting[leaf] === 0) continue;
           const v: number = list[place]!;
           const rest: number = restExcess[v]!;
           const x0: number = positions[3 * v]!;
           const y0: number = positions[3 * v + 1]!;
           const z0: number = positions[3 * v + 2]!;
-          by.length = 0;
-          for (const r of candidates[self]!) {
-            if (!contains(posedBounds, 6 * r, x0, y0, z0)) continue;
-            by.push(r);
-          }
-          if (by.length === 0) continue;
+          let count: number = 0;
+          for (let i: number = 0; i < against.length; ++i)
+            if (contains(posedBounds, 6 * against[i]!, x0, y0, z0)) by[count++] = against[i]!;
+          if (count === 0) continue;
           // Fast implicit pre-check before touching posed surface BVHs.
-          const d0: number = excess(self, by, x0, y0, z0, slopeOf);
+          const d0: number = excess(self, by, count, x0, y0, z0, slopeOf);
           const norm20: number =
             slopeOf[0]! * slopeOf[0]! +
             slopeOf[1]! * slopeOf[1]! +
@@ -732,7 +743,7 @@ export function prepareImplicitRegions(
 
           // For one partner the maximum is its field and "other" still
           // holds its posed gradient. A surface query may use scratch storage.
-          const single: number = by.length === 1 ? by[0]! : -1;
+          const single: number = count === 1 ? by[0]! : -1;
           const fx: number = other[0]!;
           const fy: number = other[1]!;
           const fz: number = other[2]!;
@@ -740,7 +751,8 @@ export function prepareImplicitRegions(
           let cap: number = Infinity;
           let budget: number = 0;
           let hasRim: boolean = false;
-          for (const r of by) {
+          for (let i: number = 0; i < count; ++i) {
+            const r: number = by[i]!;
             if (meets[meetRow[r]! + leaf] === 0) continue;
             const surface: IRegionSurfaceQuery | null = surfaceOf(r);
             if (surface === null) {
@@ -749,17 +761,15 @@ export function prepareImplicitRegions(
               budget = Infinity;
               continue;
             }
-            let geoMap: Map<number, number> | null | undefined =
-              partnersByRegion[r];
-            if (geoMap === undefined) {
-              geoMap = index.geodesicToPartner(self, r);
-              partnersByRegion[r] = geoMap;
+            let seam: Float64Array | null | undefined = partnersByRegion[r];
+            if (seam === undefined) {
+              seam = seamOf(self, r);
+              partnersByRegion[r] = seam;
             }
             // A seam never contributes to the disconnected rim pass.
             // Its positive motion requires both the field-depth and the
             // geodesic budgets to be positive, regardless of winding.
-            const seamBudget: number =
-              geoMap === null ? Infinity : 0.5 * (geoMap.get(v) ?? Infinity);
+            const seamBudget: number = seam === null ? Infinity : seam[place]!;
             if (seamBudget <= 0) continue;
             // Seam-connected regions share joint skinning blends, so a flexed
             // vertex can drift off its rigid carrier field `f_self`; open
@@ -770,7 +780,7 @@ export function prepareImplicitRegions(
             // already bounded on real skin. The field depth takes one grid
             // read, so it decides before the surface is queried.
             let fieldDepth: number = Infinity;
-            if (geoMap !== null || surface.open) {
+            if (seam !== null || surface.open) {
               const distance: number = r === single
                 ? fieldDistance(slopeOf[3]!, fx, fy, fz)
                 : fieldDistance(
@@ -781,7 +791,7 @@ export function prepareImplicitRegions(
                 ? Math.min(clearance, restFieldOf(v, r)) - distance
                 : 0;
             }
-            const rim: boolean = geoMap === null &&
+            const rim: boolean = seam === null &&
               input.indices !== undefined && input.indices !== null;
             if (!(fieldDepth > 0) && !rim) continue;
             let signed: number = Infinity;
@@ -822,7 +832,7 @@ export function prepareImplicitRegions(
             const pbdDepth: number =
               Math.min(clearance, restDistanceOf(v, r)) - signed;
             if (pbdDepth <= 0) continue;
-            const localBudget: number = geoMap !== null || surface.open
+            const localBudget: number = seam !== null || surface.open
               ? Math.min(pbdDepth, fieldDepth, seamBudget)
               : Infinity;
             if (rim) {
@@ -912,10 +922,8 @@ export function prepareImplicitRegions(
         }
 
         // Pass 3: Newton march on every active vertex bounded by `budget`.
-        // Reuse the rim lookup for sparse displacement offsets. Reserve
-        // offset zero for corners that stay at their skinned position.
+        // Offset zero is for corners that stay at their skinned position.
         moves.length = 3;
-        entryByVert.clear();
         for (const entry of activeEntries) {
           if (entry.invaders.length === 0 || entry.budget <= 0) continue;
           const v: number = entry.v;
@@ -940,7 +948,7 @@ export function prepareImplicitRegions(
               entry.invaders[0] === entry.initialRegion;
             const d: number = initial
               ? entry.initialExcess
-              : excess(self, entry.invaders, x, y, z, slopeOf);
+              : excess(self, entry.invaders, entry.invaders.length, x, y, z, slopeOf);
             const gx: number = initial ? entry.gx : slopeOf[0]!;
             const gy: number = initial ? entry.gy : slopeOf[1]!;
             const gz: number = initial ? entry.gz : slopeOf[2]!;
@@ -975,17 +983,18 @@ export function prepareImplicitRegions(
             );
             continue;
           }
-          entryByVert.set(v, moves.length);
+          placed[v] = moves.length;
           moves.push(x - x0, y - y0, z - z0);
         }
         if (moves.length === 3) continue;
         if (selfTris === undefined) selfTris = index.regionTrisOf(self);
         const step: number = selfTris === null
           ? 1
-          : implicitOrientationStep(positions, selfTris, entryByVert, moves);
+          : implicitOrientationStep(positions, selfTris, placed, moves);
         for (const entry of activeEntries) {
-          const offset: number | undefined = entryByVert.get(entry.v);
-          if (offset === undefined) continue;
+          const offset: number = placed[entry.v]!;
+          if (offset === 0) continue;
+          placed[entry.v] = 0;
           visit(
             entry.v,
             step * moves[offset]!,

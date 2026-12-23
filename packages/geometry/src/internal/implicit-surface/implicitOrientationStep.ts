@@ -7,11 +7,14 @@
  * proportional to n · ((u + t p) × (v + t q)) = c + b t + a t².
  * Use the 80% step to the first singularity from libigl v2.5.0
  * flip_avoiding_line_search. A common scale preserves relative motion.
+ *
+ * @param offsets Where each vertex's displacement starts in `shifts`, zero for
+ * one that stays.
  */
 export function implicitOrientationStep(
   positions: ArrayLike<number>,
   triangles: Int32Array,
-  offsets: ReadonlyMap<number, number>,
+  offsets: Int32Array,
   shifts: readonly number[],
 ): number {
   let step: number = 1;
@@ -20,10 +23,10 @@ export function implicitOrientationStep(
     const j: number = triangles[t + 1]!;
     const k: number = triangles[t + 2]!;
     // The first triple holds the zero displacement for stationary vertices.
-    const r: number = offsets.get(i) ?? 0;
-    const s: number = offsets.get(j) ?? 0;
-    const w: number = offsets.get(k) ?? 0;
-    if (r === 0 && s === 0 && w === 0) continue;
+    const r: number = offsets[i]!;
+    const s: number = offsets[j]!;
+    const w: number = offsets[k]!;
+    if ((r | s | w) === 0) continue;
     const ux: number = positions[3 * j]! - positions[3 * i]!;
     const uy: number = positions[3 * j + 1]! - positions[3 * i + 1]!;
     const uz: number = positions[3 * j + 2]! - positions[3 * i + 2]!;

@@ -27,6 +27,6 @@ export interface ISkinKeyLanes {
   /** The choices of earlier motions, where a store keeps them. */
   readonly choices?: ISkinKeyChoices;
 
-  /** Let the threads forget the skin. */
+  /** End the motion's use of the skin, once. */
   readonly close: () => void;
 }

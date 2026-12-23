@@ -37,14 +37,54 @@ export function clusterRegionMembers(
         axis = k;
       }
     }
-    // Ties keep the member order, so the nodes follow from the shape alone.
-    places.sort((a: number, b: number): number =>
-      positions[3 * members[a]! + axis]! - positions[3 * members[b]! + axis]! || a - b);
+    // Ties go by the member order, so the nodes follow from the shape alone.
     const half: number = places.length >> 1;
+    halve(places, half, (place: number): number => positions[3 * members[place]! + axis]!);
     left[node] = split(places.slice(0, half));
     right[node] = split(places.slice(half));
     return node;
   }
   split(Int32Array.from(members, (_: number, i: number): number => i));
   return { leafOf, left: Int32Array.from(left), right: Int32Array.from(right) };
+}
+
+/**
+ * Move the `half` members of least value before the others, with ties by member.
+ *
+ * Hoare 1961, "Algorithm 65: find". The middle one of three divides, so members
+ * that lie in order already take no longer.
+ */
+function halve(places: Int32Array, half: number, valueOf: (place: number) => number): void {
+  let low: number = 0;
+  let high: number = places.length - 1;
+  while (low < high) {
+    const trio: number[] = [places[low]!, places[(low + high) >> 1]!, places[high]!];
+    const pivot: number = trio.sort((a: number, b: number): number => (less(a, b) ? -1 : 1))[1]!;
+    const value: number = valueOf(pivot);
+    let i: number = low;
+    let j: number = high;
+    while (i <= j) {
+      while (below(places[i]!, value, pivot)) ++i;
+      while (above(places[j]!, value, pivot)) --j;
+      if (i > j) break;
+      const place: number = places[i]!;
+      places[i++] = places[j]!;
+      places[j--] = place;
+    }
+    if (half <= j) high = j;
+    else if (half >= i) low = i;
+    else return;
+  }
+
+  function less(a: number, b: number): boolean {
+    return below(a, valueOf(b), b);
+  }
+  function below(place: number, value: number, pivot: number): boolean {
+    const own: number = valueOf(place);
+    return own < value || (own === value && place < pivot);
+  }
+  function above(place: number, value: number, pivot: number): boolean {
+    const own: number = valueOf(place);
+    return own > value || (own === value && place > pivot);
+  }
 }

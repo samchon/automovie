@@ -371,17 +371,53 @@ export function prepareSkinEvaluation(
   }
 
   function blendLinear(vertex: number, point: boolean): void {
+    // Sums in locals: a loop over the map's entries takes three times as long.
     const length: number = point ? 12 : 9;
-    map.fill(0, 0, length);
+    let m0: number = 0;
+    let m1: number = 0;
+    let m2: number = 0;
+    let m3: number = 0;
+    let m4: number = 0;
+    let m5: number = 0;
+    let m6: number = 0;
+    let m7: number = 0;
+    let m8: number = 0;
+    let m9: number = 0;
+    let m10: number = 0;
+    let m11: number = 0;
     const base: number = stride * vertex;
     const end: number = base + stride;
     for (let k: number = base; k < end; ++k) {
       const weight: number = weights[k]!;
       if (!weight) continue;
       const pOff: number = ensurePalette(indices[k]!, length);
-      for (let i: number = 0; i < length; ++i)
-        map[i] = map[i]! + weight * paletteData[pOff + i]!;
+      m0 += weight * paletteData[pOff]!;
+      m1 += weight * paletteData[pOff + 1]!;
+      m2 += weight * paletteData[pOff + 2]!;
+      m3 += weight * paletteData[pOff + 3]!;
+      m4 += weight * paletteData[pOff + 4]!;
+      m5 += weight * paletteData[pOff + 5]!;
+      m6 += weight * paletteData[pOff + 6]!;
+      m7 += weight * paletteData[pOff + 7]!;
+      m8 += weight * paletteData[pOff + 8]!;
+      if (!point) continue;
+      m9 += weight * paletteData[pOff + 9]!;
+      m10 += weight * paletteData[pOff + 10]!;
+      m11 += weight * paletteData[pOff + 11]!;
     }
+    map[0] = m0;
+    map[1] = m1;
+    map[2] = m2;
+    map[3] = m3;
+    map[4] = m4;
+    map[5] = m5;
+    map[6] = m6;
+    map[7] = m7;
+    map[8] = m8;
+    if (!point) return;
+    map[9] = m9;
+    map[10] = m10;
+    map[11] = m11;
   }
 
   function blendDual(vertex: number, point: boolean): void {

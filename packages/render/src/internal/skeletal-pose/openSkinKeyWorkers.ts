@@ -12,8 +12,9 @@ import { shareSkinKeySource } from "./shareSkinKeySource";
  * They start with the first skin that needs one: a store may hold every key.
  *
  * Every thread receives a skin at once and prepares it, so all are ready when
- * the first keys show where the next ones lie. A key's result does not depend on
- * the thread. A thread that fails to run gives its key back to the others. The
+ * the first keys show where the next ones lie. They keep it once its motion is
+ * prepared, so the next motion of the same skin starts at once, and forget it when
+ * another skin comes. A key's result does not depend on the thread. A thread that fails to run gives its key back to the others. The
  * keys fail only once no thread is left.
  */
 export function openSkinKeyWorkers(
@@ -24,6 +25,8 @@ export function openSkinKeyWorkers(
   const queue: ITask[] = [];
   const live: Set<IThread> = new Set();
   let skins: number = 0;
+  /** The skins that the threads hold. */
+  const held: Set<IHeldSkin> = new Set();
   let reason: Error | undefined;
   let started: boolean = false;
   return {
@@ -99,11 +102,11 @@ export function openSkinKeyWorkers(
   }
 
   function bind(own: AutoMovieGeometrySkinKeys.ISource): ISkinKeyLanes {
-    const skin: number = skins++;
     if (!started && reason === undefined) for (let i: number = 0; i < count; ++i) start();
     started = true;
-    const open: AutoMovieGeometrySkinKeys.IWorkerInput = { type: "open", skin, source: shareSkinKeySource(own) };
-    for (const thread of live) thread.port.post(open, []);
+    const one: IHeldSkin = [...held].find(({ source }): boolean => source === own) ?? hold(own);
+    ++one.motions;
+    const { skin }: IHeldSkin = one;
     return {
       count,
       solve: (request: AutoMovieGeometrySkinKeys.IRequest): Promise<AutoMovieGeometrySkinKeys.ISurface> =>
@@ -119,12 +122,37 @@ export function openSkinKeyWorkers(
           { type: "shade", skin, request, offsets },
           (output) => (output as Extract<typeof output, { type: "shading" }>).shading,
         ),
-      close: (): void => {
-        const close: AutoMovieGeometrySkinKeys.IWorkerInput = { type: "close", skin };
-        for (const thread of live) thread.port.post(close, []);
-      },
+      close: (): void => void --one.motions,
     };
   }
+
+  /** Give the threads a skin, in place of those that no motion needs any more. */
+  function hold(source: AutoMovieGeometrySkinKeys.ISource): IHeldSkin {
+    for (const old of held) {
+      if (old.motions !== 0) continue;
+      held.delete(old);
+      tell({ type: "close", skin: old.skin });
+    }
+    const one: IHeldSkin = { source, skin: skins++, motions: 0 };
+    held.add(one);
+    tell({ type: "open", skin: one.skin, source: shareSkinKeySource(source) });
+    return one;
+  }
+
+  function tell(message: AutoMovieGeometrySkinKeys.IWorkerInput): void {
+    for (const { port } of live) port.post(message, []);
+  }
+}
+
+/** A skin that every thread holds. */
+interface IHeldSkin {
+  readonly source: AutoMovieGeometrySkinKeys.ISource;
+
+  /** Its number in the messages. */
+  readonly skin: number;
+
+  /** How many motions are being prepared from it. */
+  motions: number;
 }
 
 /** One thread and the key it solves. */

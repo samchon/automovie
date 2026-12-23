@@ -96,8 +96,15 @@ function open(
   count: number,
   answers: (thread: number) => number = (): number => Infinity,
   store?: IAutoMovieRenderSkinKeyStore,
-): { readonly workers: IAutoMovieRenderSkinWorkers; readonly solved: number[]; readonly closed: number[] } {
+): {
+  readonly workers: IAutoMovieRenderSkinWorkers;
+  readonly solved: number[];
+  readonly closed: number[];
+  readonly told: string[];
+} {
   const solved: number[] = [];
+  /** The skins that the threads were told to hold and to forget. */
+  const told: string[] = [];
   const closed: number[] = [];
   const workers: IAutoMovieRenderSkinWorkers = AutoMovieRenderSkinWorkers.open({
     count,
@@ -123,6 +130,7 @@ function open(
       return {
         post: (message: unknown, moved: ArrayBuffer[]): void => {
           const copy = structuredClone(message, { transfer: moved }) as AutoMovieGeometrySkinKeys.IWorkerInput;
+          if (copy.type === "open" || copy.type === "close") told.push(`${copy.type} ${copy.skin}`);
           setImmediate((): void => hear(copy));
         },
         listen: (one, other): void => {
@@ -133,7 +141,7 @@ function open(
       };
     },
   });
-  return { workers, solved, closed };
+  return { workers, solved, closed, told };
 }
 
 describe("a motion prepared in several threads", (): void => {
@@ -172,6 +180,26 @@ describe("a motion prepared in several threads", (): void => {
       instance.dispose();
     },
   );
+
+  test("keeps a skin for its next motion and forgets it for another skin", async (): Promise<void> => {
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    const { workers, told } = open(1);
+    await instance.prepareMotion(motion, workers).done;
+    const again = instance.prepareMotion(motion, workers);
+    await again.done;
+    assert.deepEqual(told, ["open 0"]);
+    assert.deepEqual(record(instance, motion, again), expected);
+    const other: IAutoMovieRenderModelInstance = prepareSceneModel(createModel()).instantiate();
+    const both = [other.prepareMotion(motion, workers), instance.prepareMotion(motion, workers)];
+    // The first skin was free when the second came. The second is in use when the first comes back.
+    assert.deepEqual(told, ["open 0", "close 0", "open 1", "open 2"]);
+    await Promise.all(both.map(({ done }): Promise<void> => done));
+    assert.deepEqual(record(other, motion, both[0]!), expected);
+    assert.deepEqual(record(instance, motion, both[1]!), expected);
+    workers.close();
+    other.dispose();
+    instance.dispose();
+  });
 
   test("gives the key of a thread that stops to the others", async (): Promise<void> => {
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
