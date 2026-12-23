@@ -11,6 +11,10 @@ description: Decodes media observations and verifies compiler adoption and audio
 
 Decode source facts before applying a policy. Keep source units, axes, time base and channel targets alongside their locations. Report missing metadata where it affects interpretation.
 
+### Identify joints
+
+Assign a bone to a joint only from the format's declaration or the naming convention of the tool that wrote the file. Leave any other joint unassigned. Require the caller's mapping for a use that needs one, or refuse that use.
+
 ### Select a conversion policy
 
 Submit decoded observations and the selected profile to the [compiler SDK](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). The profile names accepted conventions and permitted conversions. Missing units require an explicit assumption or a refusal of the affected use. Report each compiler conversion once, including reflected axes.
