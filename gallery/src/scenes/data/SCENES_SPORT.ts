@@ -379,6 +379,7 @@ const GYMNASTICS: SceneBuild.Composition = scene("gymnastics-floor", [
         step: 0.4,
         lower: 0.5,
         settle: 0.3,
+        hands: 0.5,
         hold: 0.5,
         rise: true,
         posture: "entered",
