@@ -81,6 +81,7 @@ const VARIANTS: Readonly<
   },
   AutoMovieArchetypeBed: byKind(FURNITURE_INPUTS.bed),
   AutoMovieArchetypeBench: { flat: GYM_INPUTS.bench, adjustable: GYM_INPUTS.adjustableBench },
+  AutoMovieArchetypeResistanceBand: GYM_INPUTS.resistanceBand,
   AutoMovieArchetypeWeightPlate: { solid: GYM_INPUTS.weightPlate, openings: GYM_INPUTS.gripPlate },
   AutoMovieArchetypeCareItem: CARE_INPUTS,
   AutoMovieArchetypeGlove: {

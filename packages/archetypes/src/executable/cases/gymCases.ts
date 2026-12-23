@@ -14,6 +14,7 @@ import { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetyp
 import { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
 import { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
 import { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
+import { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
 import { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
 import { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
 import { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
@@ -207,6 +208,30 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
   "gym-weight-plate-openings": {
     create: () => AutoMovieArchetypeWeightPlate.create({ location: { file: "src/executable/cases/gymCases.ts", line: 210, column: 56 }, ...GYM_INPUTS.gripPlate }),
     promises: [FLOOR, spans("y", "diameter"), spans("z", "thickness")],
+  },
+  "gym-band-loop": {
+    create: () => AutoMovieArchetypeResistanceBand.create({ location: { file: "src/executable/cases/gymCases.ts", line: 215, column: 59 }, ...GYM_INPUTS.resistanceBand.loop }),
+    promises: [
+      spans("x", "width", ["bend-near", "bend-far"]),
+      {
+        name: "the two ends lie the band's length apart",
+        read: { type: "distance", from: { site: "near" }, to: { site: "far" }, along: "z" },
+        equals: dimension("length"),
+        within: 1e-9,
+      },
+      faces("tread", "y"),
+    ],
+  },
+  "gym-band-tube": {
+    create: () => AutoMovieArchetypeResistanceBand.create({ location: { file: "src/executable/cases/gymCases.ts", line: 229, column: 59 }, ...GYM_INPUTS.resistanceBand.tube }),
+    promises: [
+      {
+        name: "the handles hang clear of the tube on both sides",
+        read: { type: "distance", from: { at: {} }, to: { site: "leftGrip" }, along: "x" },
+        least: scaled("length", 0.5),
+      },
+      faces("tread", "y"),
+    ],
   },
   "gym-dumbbell-light": {
     create: () =>

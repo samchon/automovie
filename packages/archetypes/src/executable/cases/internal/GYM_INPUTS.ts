@@ -37,6 +37,27 @@ export const GYM_INPUTS = {
     backInset: 0.08, seatInset: 0.15, front: 0.33, rear: 1.06, frontFoot: 0.19, rearFoot: 0.66,
     prop: 0.42, propFoot: 0.5, mass: 52, padMass: 9,
   },
+  /**
+   * `loop` is the maker's band #4: 41 inches long, 1.75 wide and 0.18 thick, 65
+   * pounds at twice its length. The other bands and all weights are authored.
+   *
+   * @reference https://www.roguefitness.com/rogue-monster-bands, band #4: length,
+   *   width, thickness and resistance at 100 % stretch, read 2026-12-23.
+   */
+  resistanceBand: {
+    loop: {
+      kind: "loop", length: 1.0414, stretch: 1.5, width: 0.04445, thickness: 0.004572,
+      opening: 0, mass: 0.4, pull: 289,
+    },
+    mini: {
+      kind: "loop", length: 0.2, stretch: 0.35, width: 0.05, thickness: 0.001,
+      opening: 0.12, mass: 0.03,
+    },
+    tube: {
+      kind: "tube", length: 1.2, stretch: 0.9, diameter: 0.012, handleLength: 0.13,
+      handleDiameter: 0.032, strap: 0.12, mass: 0.35, color: "#2f7d4f",
+    },
+  },
   dumbbell: { kind: "fixed", handle: 0.13, diameter: 0.03, squat: 0.8, mass: 8 },
   barbell: { grip: 0.6, hand: 0.1, load: 0 },
   /**

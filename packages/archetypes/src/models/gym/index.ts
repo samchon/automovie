@@ -15,6 +15,7 @@ export * from "./AutoMovieArchetypeParallelBars";
 export * from "./AutoMovieArchetypePlyoBox";
 export * from "./AutoMovieArchetypePullUpBar";
 export * from "./AutoMovieArchetypeRack";
+export * from "./AutoMovieArchetypeResistanceBand";
 export * from "./AutoMovieArchetypeRhythmicBall";
 export * from "./AutoMovieArchetypeRing";
 export * from "./AutoMovieArchetypeRowingMachine";
