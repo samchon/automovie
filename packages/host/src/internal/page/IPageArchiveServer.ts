@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 /** The middleware interface shared by Vite's development and preview servers. */
-export interface IHumanSkinCacheServer {
+export interface IPageArchiveServer {
   middlewares: {
     use(
       route: string,

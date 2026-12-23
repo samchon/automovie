@@ -8,7 +8,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
-import type { IHumanSkinCachePlugin } from "../page/IHumanSkinCachePlugin";
+import type { IPageArchivePlugin } from "../page/IPageArchivePlugin";
 import { formatPageFileBase } from "../page/formatPageFileBase";
 import { serveInspectorPage } from "./serveInspectorPage";
 
@@ -213,11 +213,11 @@ describe("serveInspectorPage", () => {
         port: 5175,
         props: null,
       });
-      const skinPlugin: IHumanSkinCachePlugin | undefined =
+      const skinPlugin: IPageArchivePlugin | undefined =
         configs[0]?.plugins.find(
           (plugin: { readonly name?: string }): boolean =>
             plugin.name === "automovie-human-skin",
-        ) as IHumanSkinCachePlugin | undefined;
+        ) as IPageArchivePlugin | undefined;
       assert.ok(skinPlugin !== undefined);
       let handler:
         | ((req: http.IncomingMessage, res: http.ServerResponse) => void)

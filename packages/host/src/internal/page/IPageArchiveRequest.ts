@@ -1,14 +1,16 @@
 /**
- * What one Node-side skin preparation needs.
+ * What one Node-side preparation of an archive needs.
  *
- * The entry module exports `prepareHumanSkinArchive(spec)`, which constructs,
- * realizes, prepares and encodes the skin and resolves to its content
- * identity with the complete archive bytes. The entry never touches the
- * store: the host stages, verifies and publishes the archive.
+ * The entry module exports a function of the spec that makes the archive and
+ * resolves to its content identity with the complete bytes. The entry never
+ * touches the store: the host stages, verifies and publishes the archive.
  */
-export interface IHumanSkinPrepareRequest {
+export interface IPageArchiveRequest {
   /** The preparation entry module's absolute path, inside the production. */
   entry: string;
+
+  /** Name of the function the entry exports. */
+  prepares: string;
 
   /** The preparation input, decoded from the request body. */
   spec: unknown;

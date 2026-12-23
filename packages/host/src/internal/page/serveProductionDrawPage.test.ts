@@ -143,6 +143,7 @@ describe("serveProductionDrawPage", () => {
         "/__automovie/skin/prepare",
         "/__automovie/human-skin/prepare",
         "/__automovie/human-skin",
+        "/__automovie/archive",
         "/__automovie/motion",
         "/__automovie/skin-worker.js",
         "/__automovie/skin-keys",

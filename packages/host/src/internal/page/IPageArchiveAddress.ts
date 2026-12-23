@@ -1,5 +1,5 @@
 /** The version folder and archive file of one stored preparation. */
-export interface IResolvedHumanSkinArchive {
+export interface IPageArchiveAddress {
   /** The version partition, created before writes. */
   folder: string;
 

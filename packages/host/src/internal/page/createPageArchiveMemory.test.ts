@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { createHumanSkinMemoryStore } from "./createHumanSkinMemoryStore";
+import { createPageArchiveMemory } from "./createPageArchiveMemory";
 
-describe("createHumanSkinMemoryStore", () => {
+describe("createPageArchiveMemory", () => {
   const bytes = (length: number, fill: number): Uint8Array =>
     new Uint8Array(length).fill(fill);
 
 
   test("an archive larger than the budget is never retained", () => {
-    const store = createHumanSkinMemoryStore(50);
+    const store = createPageArchiveMemory(50);
     store.write("v1/big", bytes(51, 1));
     assert.equal(store.read("v1/big"), undefined);
     // Exactly the budget fits.
@@ -19,7 +19,7 @@ describe("createHumanSkinMemoryStore", () => {
   });
 
   test("evicts the least recently used entries first", () => {
-    const store = createHumanSkinMemoryStore(100);
+    const store = createPageArchiveMemory(100);
     const a: Uint8Array = bytes(40, 1);
     const b: Uint8Array = bytes(40, 2);
     const c: Uint8Array = bytes(40, 3);
@@ -34,7 +34,7 @@ describe("createHumanSkinMemoryStore", () => {
   });
 
   test("rewriting one key replaces its bytes instead of doubling them", () => {
-    const store = createHumanSkinMemoryStore(100);
+    const store = createPageArchiveMemory(100);
     store.write("v1/a", bytes(60, 1));
     store.write("v1/b", bytes(40, 2));
     // 60 + 40 fill the budget; rewriting `a` smaller must fit, not evict `b`.
@@ -45,7 +45,7 @@ describe("createHumanSkinMemoryStore", () => {
   });
 
   test("an oversize rewrite evicts any smaller prior entry for the same key", () => {
-    const store = createHumanSkinMemoryStore(50);
+    const store = createPageArchiveMemory(50);
     store.write("v1/a", bytes(30, 1));
     assert.equal(store.read("v1/a")!.byteLength, 30);
     store.write("v1/a", bytes(51, 2));
@@ -53,7 +53,7 @@ describe("createHumanSkinMemoryStore", () => {
   });
 
   test("delete removes one key and frees its byte budget", () => {
-    const store = createHumanSkinMemoryStore(80);
+    const store = createPageArchiveMemory(80);
     store.write("v1/a", bytes(50, 1));
     store.delete("v1/a");
     assert.equal(store.read("v1/a"), undefined);
@@ -63,7 +63,7 @@ describe("createHumanSkinMemoryStore", () => {
   });
 
   test("a late disk read cannot refill a replaced or cleared entry", () => {
-    const store = createHumanSkinMemoryStore(100);
+    const store = createPageArchiveMemory(100);
     const stale = store.beginFill("a");
     store.delete("a");
     const current: Uint8Array = bytes(40, 2);
@@ -77,7 +77,7 @@ describe("createHumanSkinMemoryStore", () => {
   });
 
   test("clear releases every retained archive", () => {
-    const store = createHumanSkinMemoryStore(100);
+    const store = createPageArchiveMemory(100);
     store.write("v1/a", bytes(40, 1));
     store.write("v1/b", bytes(40, 2));
     store.clear();

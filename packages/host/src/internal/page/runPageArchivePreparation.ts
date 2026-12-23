@@ -5,34 +5,34 @@ import { addAbortListener } from "node:events";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 
-import type { IHumanSkinPreparationProps } from "./IHumanSkinPreparationProps";
-import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
-import { abortedHumanSkinPreparation } from "./abortedHumanSkinPreparation";
+import type { IPageArchivePreparationProps } from "./IPageArchivePreparationProps";
+import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
+import { abortedPageArchivePreparation } from "./abortedPageArchivePreparation";
 
 /**
- * Prepare one skin archive in a child process, outside the CLI host.
+ * Prepare one archive in a child process, outside the CLI host.
  *
  * The entry is bundled for a plain `node` child by the production's own
- * esbuild, so cold preparation never executes in Chromium: the skin cache
+ * esbuild, so cold preparation never executes in Chromium: the archive
  * plugin ships only the preparation input on stdin, and the child writes the
  * archive to the staging file before reporting its identity on stdout. A
  * failure inside the child — an error, a timeout or a missing report — leaves
  * the store untouched, so the browser falls back to its in-page preparation.
  */
-export async function runHumanSkinPreparation(
-  props: IHumanSkinPreparationProps,
-): Promise<IHumanSkinPrepareOutcome> {
-  if (props.signal?.aborted) return abortedHumanSkinPreparation();
+export async function runPageArchivePreparation(
+  props: IPageArchivePreparationProps,
+): Promise<IPageArchiveOutcome> {
+  if (props.signal?.aborted) return abortedPageArchivePreparation();
   await mkdir(path.dirname(props.output), { recursive: true });
   const bundle: string = path.join(
     path.dirname(props.output),
     `prepare-${process.pid}-${randomUUID()}.cjs`,
   );
-  if (props.signal?.aborted) return abortedHumanSkinPreparation();
+  if (props.signal?.aborted) return abortedPageArchivePreparation();
   let text: string;
   const resolvedRoot: string = path.resolve(props.root);
   const entryFile: string = path.resolve(resolvedRoot, props.entry);
-  const cacheKey: string = `${resolvedRoot}\0${entryFile}`;
+  const cacheKey: string = `${resolvedRoot}\0${props.prepares}\0${entryFile}`;
   const cached: string | undefined = props.bundleCache?.get(cacheKey);
   if (cached !== undefined) {
     text = cached;
@@ -42,10 +42,10 @@ export async function runHumanSkinPreparation(
         await props.esbuild.build({
           absWorkingDir: resolvedRoot,
           stdin: {
-            contents: harnessSource(entryFile),
+            contents: harnessSource(entryFile, props.prepares),
             resolveDir: resolvedRoot,
             loader: "ts",
-            sourcefile: "prepare-human-skin.ts",
+            sourcefile: "prepare-archive.ts",
           },
           bundle: true,
           platform: "node",
@@ -54,7 +54,7 @@ export async function runHumanSkinPreparation(
           write: false,
           logLevel: "silent",
         });
-      if (props.signal?.aborted) return abortedHumanSkinPreparation();
+      if (props.signal?.aborted) return abortedPageArchivePreparation();
       text = result.outputFiles[0]!.text;
       props.bundleCache?.set(cacheKey, text);
     } catch (error) {
@@ -63,7 +63,7 @@ export async function runHumanSkinPreparation(
   }
   try {
     await writeFile(bundle, text);
-    if (props.signal?.aborted) return abortedHumanSkinPreparation();
+    if (props.signal?.aborted) return abortedPageArchivePreparation();
     return await run(props, bundle);
   } finally {
     await rm(bundle, { force: true });
@@ -72,10 +72,10 @@ export async function runHumanSkinPreparation(
 
 /** Spawn the bundled child and decode its terminal report. */
 async function run(
-  props: IHumanSkinPreparationProps,
+  props: IPageArchivePreparationProps,
   bundle: string,
-): Promise<IHumanSkinPrepareOutcome> {
-  // The child may hold the whole skin in memory; cap its heap at the memory
+): Promise<IPageArchiveOutcome> {
+  // The child may hold the whole archive in memory; cap its heap at the memory
   // free when it starts, falling back to Node's default below 512 MiB so a
   // tight environment does not crash V8 on startup.
   const freeMiB: number = Math.floor(process.availableMemory() / (1024 * 1024));
@@ -86,7 +86,7 @@ async function run(
     spec: props.spec,
     output: props.output,
   });
-  if (props.signal?.aborted) return abortedHumanSkinPreparation();
+  if (props.signal?.aborted) return abortedPageArchivePreparation();
   const child: ChildProcess = spawn(process.execPath, childArgs, {
     stdio: ["pipe", "pipe", "pipe"],
   });
@@ -95,10 +95,10 @@ async function run(
     ((chunk: string): void => {
       process.stderr.write(chunk);
     });
-  return await new Promise<IHumanSkinPrepareOutcome>(
-    (resolve: (outcome: IHumanSkinPrepareOutcome) => void): void => {
-      let failure: IHumanSkinPrepareOutcome | undefined;
-      const stop = (reason: IHumanSkinPrepareOutcome): void => {
+  return await new Promise<IPageArchiveOutcome>(
+    (resolve: (outcome: IPageArchiveOutcome) => void): void => {
+      let failure: IPageArchiveOutcome | undefined;
+      const stop = (reason: IPageArchiveOutcome): void => {
         if (failure !== undefined) return;
         failure = reason;
         if (
@@ -124,7 +124,7 @@ async function run(
       }), props.timeoutMs);
       const listener: Disposable | undefined = props.signal === undefined
         ? undefined
-        : addAbortListener(props.signal, (): void => stop(abortedHumanSkinPreparation()));
+        : addAbortListener(props.signal, (): void => stop(abortedPageArchivePreparation()));
       const stdout: string[] = [];
       child.on("error", fail);
       child.stdout!.on("error", fail);
@@ -165,7 +165,7 @@ async function run(
 }
 
 /** Decode the last report line, the child's terminal state. */
-function report(stdout: string): IHumanSkinPrepareOutcome {
+function report(stdout: string): IPageArchiveOutcome {
   const lines: string[] = stdout
     .split("\n")
     .filter((line: string): boolean => line.startsWith(`${REPORT} `));
@@ -216,17 +216,17 @@ function report(stdout: string): IHumanSkinPrepareOutcome {
 /**
  * Import the named preparation entry so esbuild reports a missing export.
  */
-function harnessSource(entry: string): string {
+function harnessSource(entry: string, prepares: string): string {
   const specifier: string = JSON.stringify(entry.split(path.sep).join("/"));
   const childRunner: string = JSON.stringify(
-    path.join(__dirname, "runHumanSkinChild").split(path.sep).join("/"),
+    path.join(__dirname, "runPageArchiveChild").split(path.sep).join("/"),
   );
   return [
-    `import { prepareHumanSkinArchive } from ${specifier};`,
+    `import { ${prepares} as prepare } from ${specifier};`,
     `import * as entry from ${specifier};`,
-    `import { runHumanSkinChild } from ${childRunner};`,
+    `import { runPageArchiveChild } from ${childRunner};`,
     ``,
-    `runHumanSkinChild(prepareHumanSkinArchive, "${REPORT}", entry.divided).catch(`,
+    `runPageArchiveChild(prepare, "${REPORT}", entry.divided).catch(`,
     `  (error: unknown): void => {`,
     `    console.error(`,
     `      error instanceof Error ? error.stack ?? error.message : String(error),`,
@@ -239,7 +239,7 @@ function harnessSource(entry: string): string {
 }
 
 /** The sentinel prefixing the child's single machine-read stdout line. */
-const REPORT: string = "automovie.human-skin.prepare";
+const REPORT: string = "automovie.archive.prepare";
 
 /** The display text of any thrown value. */
 function messageOf(error: unknown): string {

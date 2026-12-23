@@ -1,5 +1,5 @@
 /** The host cannot prepare: no usable bundler or preparation entry. */
-export interface IHumanSkinPrepareBuildFailure {
+export interface IPageArchiveBuildFailure {
   /** Discriminates a preparation that never started. */
   success: false;
 

@@ -1,5 +1,5 @@
 import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
-import type { IHumanSkinMemoryStore } from "./IHumanSkinMemoryStore";
+import type { IPageArchiveMemory } from "./IPageArchiveMemory";
 
 /**
  * Create a byte-bounded archive memory evicting the least recently used entry.
@@ -10,9 +10,9 @@ import type { IHumanSkinMemoryStore } from "./IHumanSkinMemoryStore";
  * `Map` iteration order is insertion order, so deleting and re-inserting a
  * read entry moves it behind entries not read since.
  */
-export function createHumanSkinMemoryStore(
+export function createPageArchiveMemory(
   maximumBytes: number = Math.floor(MEMORY_BUDGET_BYTES / 2),
-): IHumanSkinMemoryStore {
+): IPageArchiveMemory {
   const entries: Map<string, Uint8Array> = new Map();
   let total: number = 0;
   // A publication can race an open even when no entry was retained.

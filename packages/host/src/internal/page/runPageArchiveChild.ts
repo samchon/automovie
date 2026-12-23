@@ -14,8 +14,8 @@ import { serveWorkThread } from "./serveWorkThread";
  * @param divided The entry's work that threads may divide. A thread of this
  *   process runs the same script and answers that work instead.
  */
-export async function runHumanSkinChild(
-  entry: IPrepareHumanSkinArchiveEntry,
+export async function runPageArchiveChild(
+  entry: IPageArchiveEntry,
   reportSentinel: string,
   divided?: IWorkKinds,
 ): Promise<void> {
@@ -27,7 +27,7 @@ export async function runHumanSkinChild(
   );
   if (typeof entry !== "function")
     throw new Error(
-      "the preparation entry exports no prepareHumanSkinArchive function",
+      "the preparation entry exports no function of that name",
     );
 
   // The caller of the threads works too. Half of the machine stays free.
@@ -54,7 +54,7 @@ export async function runHumanSkinChild(
 /** The most threads that one preparation uses, its own included. */
 const LANES: number = 4;
 
-interface IPrepareHumanSkinArchiveEntry {
+interface IPageArchiveEntry {
   (
     spec: unknown,
     host: {

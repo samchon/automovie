@@ -3,8 +3,9 @@ import { Readable } from "node:stream";
 import { test } from "vitest";
 
 import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
-import { commitHumanSkinArchive } from "./commitHumanSkinArchive";
-import { humanSkinCacheFailureStatus } from "./humanSkinCacheFailureStatus";
+import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
+import { commitPageArchive } from "./commitPageArchive";
+import { pageArchiveFailureStatus } from "./pageArchiveFailureStatus";
 
 const hash: string = "a".repeat(64);
 const identity: string = `sha256:${hash}`;
@@ -23,7 +24,8 @@ for (const [name, bytes, length] of [
     const prior: Buffer = createSkinArchiveFixture(identity);
     let accepted: Buffer = prior;
     await assert.rejects(
-      commitHumanSkinArchive(
+      commitPageArchive(
+  HUMAN_SKIN_PRODUCER,
         () => Readable.from([bytes]),
         bytes.length,
         length ?? bytes.length,
@@ -33,8 +35,8 @@ for (const [name, bytes, length] of [
         },
       ),
       (error: unknown): boolean => {
-        assert.equal(humanSkinCacheFailureStatus("POST", error), 500);
-        assert.equal(humanSkinCacheFailureStatus("PUT", error), 400);
+        assert.equal(pageArchiveFailureStatus("POST", error), 500);
+        assert.equal(pageArchiveFailureStatus("PUT", error), 400);
         return true;
       },
     );
@@ -46,7 +48,8 @@ test("I/O errors stay internal and leave the accepted archive intact", async () 
   let accepted: Buffer = prior;
   const failure: Error = Object.assign(new Error("read failed"), { code: "EIO" });
   await assert.rejects(
-    commitHumanSkinArchive(
+    commitPageArchive(
+  HUMAN_SKIN_PRODUCER,
       (): never => {
         throw failure;
       },
@@ -59,13 +62,14 @@ test("I/O errors stay internal and leave the accepted archive intact", async () 
     ),
     failure,
   );
-  assert.equal(humanSkinCacheFailureStatus("PUT", failure), 500);
+  assert.equal(pageArchiveFailureStatus("PUT", failure), 500);
   assert.equal(accepted, prior);
 });
 
 test("a verified replacement publishes exactly once", async () => {
   let writes: number = 0;
-  await commitHumanSkinArchive(
+  await commitPageArchive(
+  HUMAN_SKIN_PRODUCER,
     () => Readable.from([replacement]),
     replacement.length,
     replacement.length,

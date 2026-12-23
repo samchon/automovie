@@ -1,11 +1,14 @@
 import type * as Esbuild from "esbuild";
 /** What the runner needs beyond the request itself. */
-export interface IHumanSkinPreparationProps {
+export interface IPageArchivePreparationProps {
   /** The production root, resolving the entry's dependencies. */
   root: string;
 
   /** The preparation entry module's absolute path. */
   entry: string;
+
+  /** Name of the function the entry exports. */
+  prepares: string;
 
   /** The preparation input. */
   spec: unknown;
@@ -23,8 +26,8 @@ export interface IHumanSkinPreparationProps {
   timeoutMs: number;
 
   /**
-   * Optional host-owned compiled bundle cache keyed by resolved root and entry
-   * path, reusing one esbuild bundle across multiple cold preparations within
+   * Optional host-owned compiled bundle cache keyed by resolved root, exported
+   * function and entry path, reusing one esbuild bundle across multiple cold preparations within
    * a single CLI server lifetime.
    */
   bundleCache?: Map<string, string>;

@@ -1,7 +1,8 @@
 import { createReadStream } from "node:fs";
 import { lstat, rename } from "node:fs/promises";
 
-import { commitHumanSkinArchive } from "./commitHumanSkinArchive";
+import type { IPageArchiveProducer } from "./IPageArchiveProducer";
+import { commitPageArchive } from "./commitPageArchive";
 
 /**
  * Move a fully written archive into the store, replacing any previous entry.
@@ -9,7 +10,8 @@ import { commitHumanSkinArchive } from "./commitHumanSkinArchive";
  * `rename` within one folder is atomic, so a failed or interrupted write
  * leaves the previous complete archive available. The caller owns cleanup.
  */
-export async function publishHumanSkinArchive(
+export async function publishPageArchive(
+  producer: IPageArchiveProducer,
   staged: string,
   file: string,
   key: string,
@@ -17,8 +19,9 @@ export async function publishHumanSkinArchive(
   signal: AbortSignal,
 ): Promise<void> {
   const info = await lstat(staged);
-  if (!info.isFile()) throw new Error("Expected a staged skin archive file");
-  await commitHumanSkinArchive(
+  if (!info.isFile()) throw new Error("Expected a staged archive file");
+  await commitPageArchive(
+    producer,
     () => createReadStream(staged, { signal }),
     info.size,
     reported,

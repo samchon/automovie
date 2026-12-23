@@ -1,5 +1,5 @@
 /** A preparation ran and failed: an exit, a timeout or a missing report. */
-export interface IHumanSkinPrepareRunFailure {
+export interface IPageArchiveRunFailure {
   /** Discriminates a failed preparation. */
   success: false;
 

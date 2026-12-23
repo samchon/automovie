@@ -1,5 +1,5 @@
 /**
- * A capture host's in-memory prepared-skin archives, keyed `<version>/<hash>`.
+ * A capture host's archives in memory, keyed by the file that stores each.
  *
  * Explicit host-owned state, never a global cache: created by
  * `AutoMovieHostCaptureSession.open` when the caller requests reuse, shared by
@@ -7,7 +7,7 @@
  * in memory, so reads and writes are synchronous. The store is read-through:
  * only archives the host already serves are retained.
  */
-export interface IHumanSkinMemoryStore {
+export interface IPageArchiveMemory {
   /**
    * The retained archive bytes, or undefined when absent or evicted.
    *

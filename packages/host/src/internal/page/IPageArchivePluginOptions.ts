@@ -1,9 +1,9 @@
-import type { IHumanSkinMemoryStore } from "./IHumanSkinMemoryStore";
-import type { IHumanSkinPrepareRequest } from "./IHumanSkinPrepareRequest";
-import type { IHumanSkinPrepareRunner } from "./IHumanSkinPrepareRunner";
+import type { IPageArchiveMemory } from "./IPageArchiveMemory";
+import type { IPageArchiveRequest } from "./IPageArchiveRequest";
+import type { IPageArchiveRunner } from "./IPageArchiveRunner";
 
-/** How a human skin cache plugin deviates from its production defaults. */
-export interface IHumanSkinCachePluginOptions {
+/** How an archive plugin deviates from its production defaults. */
+export interface IPageArchivePluginOptions {
   /** Read the resolved SDK fingerprint for this capture. */
   sdkIdentity?: () => Promise<string>;
 
@@ -11,20 +11,20 @@ export interface IHumanSkinCachePluginOptions {
    * The capture host's in-memory archives, retained for the server's
    * lifetime. With none, every GET streams from disk.
    */
-  skinArchives?: IHumanSkinMemoryStore;
+  archives?: IPageArchiveMemory;
 
   /**
    * The Node-side preparation seam, replaced by tests. The default bundles
    * the entry with the production's esbuild and executes it in a plain
    * `node` child.
    */
-  prepare?: IHumanSkinPrepareRunner;
+  prepare?: IPageArchiveRunner;
 
   /**
    * Optional observer called once each time a preparation run actually begins
    * (after disk short-circuit checks), before esbuild or child execution.
    */
-  onPrepare?: (request: IHumanSkinPrepareRequest) => void;
+  onPrepare?: (request: IPageArchiveRequest) => void;
 
   /**
    * Absolute path of the served subject module inside `root`, allowing

@@ -19,45 +19,51 @@ import { pipeline } from "node:stream/promises";
 
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
-import type { IHumanSkinCachePlugin } from "./IHumanSkinCachePlugin";
-import type { IHumanSkinCachePluginOptions } from "./IHumanSkinCachePluginOptions";
-import type { IHumanSkinCacheServer } from "./IHumanSkinCacheServer";
-import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
-import type { IHumanSkinPrepareRequest } from "./IHumanSkinPrepareRequest";
-import type { IHumanSkinPrepareRunner } from "./IHumanSkinPrepareRunner";
+import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
+import type { IPageArchiveProducer } from "./IPageArchiveProducer";
+import type { IPageArchivePlugin } from "./IPageArchivePlugin";
+import type { IPageArchivePluginOptions } from "./IPageArchivePluginOptions";
+import type { IPageArchiveServer } from "./IPageArchiveServer";
+import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
+import type { IPageArchiveRequest } from "./IPageArchiveRequest";
+import type { IPageArchiveRunner } from "./IPageArchiveRunner";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { runResolvedSkin } from "./runResolvedSkin";
-import { HUMAN_SKIN_ARCHIVE_BYTES } from "./HUMAN_SKIN_ARCHIVE_BYTES";
-import { acceptableHumanSkinArchiveSize } from "./acceptableHumanSkinArchiveSize";
-import { humanSkinCacheFailureStatus } from "./humanSkinCacheFailureStatus";
+import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
+import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
+import { pageArchiveFailureStatus } from "./pageArchiveFailureStatus";
 import { loadProductionEsbuild } from "./loadProductionEsbuild";
-import { publishHumanSkinArchive } from "./publishHumanSkinArchive";
-import { resolveHumanSkinArchive } from "./resolveHumanSkinArchive";
-import { runHumanSkinPreparation } from "./runHumanSkinPreparation";
+import { publishPageArchive } from "./publishPageArchive";
+import { resolvePageArchive } from "./resolvePageArchive";
+import { resolvePageArchiveProducer } from "./resolvePageArchiveProducer";
+import { runPageArchivePreparation } from "./runPageArchivePreparation";
 
 /**
  * Install the same loopback archive store for both Vite page hosts.
  *
- * The resolved SDK route accepts only verified preparations. The separate
- * human-skin transport serves the restricted executable's specimen archives.
- * Neither path retries a refusal through the other.
+ * `/__automovie/archive/<producer>` keeps the archives of any producer: `GET`
+ * and `PUT` under `/<version>/<hash>`, and `POST` to `/prepare` for one that a
+ * Node child makes from an entry module. `/__automovie/human-skin` is the same
+ * store of the producer `human-skin` under its first address.
  *
- * @todo Waits for a producer record of `compiler` and `human`: a name, a
- *   version, the module that makes the bytes and the one that verifies them.
- *   Then one route serves the product of any body under the digest of that
- *   record and its input, kept by `createCompilerStorage`, and the skin routes,
- *   the check of the input's fields and the archive check leave the host.
+ * The resolved SDK route accepts only verified preparations. Neither path
+ * retries a refusal through the other.
+ *
+ * @todo `/__automovie/skin/prepare` prepares a human skin only, because
+ *   `AutoMovieCompiler.prepareSkin` takes and verifies no other product. Once
+ *   the compiler prepares any product it can name, this route takes that name
+ *   and the check of the input's fields below goes.
  */
-export function createHumanSkinCachePlugin(
+export function createPageArchivePlugin(
   root: string,
   port: number,
-  options?: IHumanSkinCachePluginOptions,
-): IHumanSkinCachePlugin {
+  options?: IPageArchivePluginOptions,
+): IPageArchivePlugin {
   const resolvedRoot: string = path.resolve(root);
   const host: string = `127.0.0.1:${port}`;
   const storage: IAutoMovieCompilerStorage = createCompilerStorage(resolvedRoot);
   let compiler: AutoMovieCompiler | undefined;
-  const skinArchives = options?.skinArchives;
+  const archives = options?.archives;
   const sdkIdentity = options?.sdkIdentity ?? (() => readProductionSdkIdentity(resolvedRoot, "process"));
   const modulePath: string | undefined = options?.modulePath;
   const bundleCache: Map<string, string> | undefined =
@@ -66,17 +72,18 @@ export function createHumanSkinCachePlugin(
   const shutdown: AbortController = new AbortController();
   const signal: AbortSignal = shutdown.signal;
   const stderr: ((chunk: string) => void) | undefined = options?.stderr;
-  const onPrepare: ((request: IHumanSkinPrepareRequest) => void) | undefined =
+  const onPrepare: ((request: IPageArchiveRequest) => void) | undefined =
     options?.onPrepare;
   const timeoutMs: number = options?.prepareTimeoutMs ?? PREPARE_TIMEOUT_MS;
-  const prepareRunner: IHumanSkinPrepareRunner =
+  const prepareRunner: IPageArchiveRunner =
     options?.prepare ??
     (async (request) => {
       const resolved = await resolvePrepareEsbuild(resolvedRoot, request.entry);
       if (!resolved.success) return resolved;
-      return runHumanSkinPreparation({
+      return runPageArchivePreparation({
         root: resolved.buildRoot,
         entry: request.entry,
+        prepares: request.prepares,
         spec: request.spec,
         output: request.output,
         esbuild: resolved.esbuild,
@@ -91,7 +98,7 @@ export function createHumanSkinCachePlugin(
   // flight share one run, except a corrupt-recovery replacement never coalesces
   // onto an earlier non-replacing request that may short-circuit on disk.
   interface IInFlightPrepare {
-    readonly promise: Promise<IHumanSkinPrepareOutcome>;
+    readonly promise: Promise<IPageArchiveOutcome>;
     readonly replace: boolean;
   }
   let queue: Promise<void> = Promise.resolve();
@@ -99,19 +106,34 @@ export function createHumanSkinCachePlugin(
 
   const active: Map<IncomingMessage, Promise<void>> = new Map();
 
-  function configure(server: IHumanSkinCacheServer): void {
+  function configure(server: IPageArchiveServer): void {
     server.middlewares.use(
       "/__automovie/skin/prepare",
-      (req: IncomingMessage, res: ServerResponse): void => admit(req, res, "resolved"),
+      (req: IncomingMessage, res: ServerResponse): void =>
+        admit(req, res, "resolved", HUMAN_SKIN_PRODUCER),
     );
     server.middlewares.use(
       "/__automovie/human-skin/prepare",
-      (req: IncomingMessage, res: ServerResponse): void => admit(req, res, true),
+      (req: IncomingMessage, res: ServerResponse): void =>
+        admit(req, res, true, HUMAN_SKIN_PRODUCER),
     );
     server.middlewares.use(
       "/__automovie/human-skin",
       (req: IncomingMessage, res: ServerResponse): void =>
-        admit(req, res, false),
+        admit(req, res, false, HUMAN_SKIN_PRODUCER),
+    );
+    server.middlewares.use(
+      "/__automovie/archive",
+      (req: IncomingMessage, res: ServerResponse): void => {
+        const [, name, rest]: readonly (string | undefined)[] =
+          /^\/([^/]+)(\/.+)$/u.exec(req.url ?? "") ?? [];
+        const producer: IPageArchiveProducer | null =
+          name === undefined ? null : resolvePageArchiveProducer(name);
+        if (producer === null) {
+          res.statusCode = 403;
+          res.end();
+        } else admit(req, res, rest === "/prepare", producer, rest);
+      },
     );
   }
 
@@ -119,6 +141,8 @@ export function createHumanSkinCachePlugin(
     req: IncomingMessage,
     res: ServerResponse,
     prepare: boolean | "resolved",
+    producer: IPageArchiveProducer,
+    address: string | undefined = req.url,
   ): void {
     res.setHeader("Cache-Control", "no-store");
     if (signal.aborted) {
@@ -126,14 +150,18 @@ export function createHumanSkinCachePlugin(
       res.end();
       return;
     }
-    const task: Promise<void> = (prepare ? servePrepare(req, res, prepare === "resolved") : serve(req, res))
+    const task: Promise<void> = (
+      prepare
+        ? servePrepare(req, res, prepare === "resolved", producer)
+        : serve(req, res, producer, address ?? "")
+    )
       .catch((error: unknown): void => {
         if (res.destroyed) return;
         if (res.headersSent) res.destroy();
-        else if (signal.aborted) refuse(res, 503, "skin cache closed");
+        else if (signal.aborted) refuse(res, 503, "archive store closed");
         else if (prepare) refuse(res, 500, messageOf(error));
         else {
-          res.statusCode = humanSkinCacheFailureStatus(req.method, error);
+          res.statusCode = pageArchiveFailureStatus(req.method, error);
           res.end();
         }
       })
@@ -155,9 +183,11 @@ export function createHumanSkinCachePlugin(
   async function serve(
     req: IncomingMessage,
     res: ServerResponse,
+    producer: IPageArchiveProducer,
+    address: string,
   ): Promise<void> {
     const match: RegExpExecArray | null =
-      /^\/(v[1-9]\d{0,8})\/([0-9a-f]{64})$/u.exec(req.url ?? "");
+      /^\/(v[1-9]\d{0,8})\/([0-9a-f]{64})$/u.exec(address);
     if (
       match === null ||
       req.headers.host !== host ||
@@ -168,14 +198,15 @@ export function createHumanSkinCachePlugin(
       res.end();
       return;
     }
-    const { folder, file } = resolveHumanSkinArchive(
+    const { folder, file } = resolvePageArchive(
       resolvedRoot,
+      producer,
       match[1]!,
       match[2]!,
       await sdkIdentity(),
     );
     if (req.method === "GET") {
-      const held: Uint8Array | undefined = skinArchives?.read(file);
+      const held: Uint8Array | undefined = archives?.read(file);
       if (held !== undefined) {
         res.setHeader("Content-Type", "application/octet-stream");
         res.setHeader("Content-Length", held.byteLength);
@@ -183,15 +214,13 @@ export function createHumanSkinCachePlugin(
         return;
       }
       // Measure and stream the same file even if another page replaces it.
-      const fill = skinArchives?.beginFill(file);
+      const fill = archives?.beginFill(file);
       let entry: FileHandle;
       try {
         entry = await open(file, "r");
       } catch (error: unknown) {
         if ((error as NodeJS.ErrnoException).code === "EISDIR") {
-          res.statusCode = 204;
-          res.setHeader("X-AutoMovie-Skin-Refusal", "size");
-          res.end();
+          refuseSize(res);
           return;
         }
         throw error;
@@ -199,10 +228,8 @@ export function createHumanSkinCachePlugin(
       try {
         const info = await entry.stat();
         const size: number = info.size;
-        if (!info.isFile() || !acceptableHumanSkinArchiveSize(size)) {
-          res.statusCode = 204;
-          res.setHeader("X-AutoMovie-Skin-Refusal", "size");
-          res.end();
+        if (!info.isFile() || !acceptablePageArchiveSize(size)) {
+          refuseSize(res);
           return;
         }
         res.setHeader("Content-Type", "application/octet-stream");
@@ -227,7 +254,7 @@ export function createHumanSkinCachePlugin(
       return;
     }
     const length: number = Number(req.headers["content-length"]);
-    if (!acceptableHumanSkinArchiveSize(length)) {
+    if (!acceptablePageArchiveSize(length)) {
       res.statusCode = 413;
       res.end();
       return;
@@ -240,8 +267,8 @@ export function createHumanSkinCachePlugin(
       await pipeline(req, createWriteStream(upload, { flags: "wx" }), {
         signal,
       });
-      await publishHumanSkinArchive(upload, file, key, length, signal);
-      skinArchives?.delete(file);
+      await publishPageArchive(producer, upload, file, key, length, signal);
+      archives?.delete(file);
     } finally {
       await rm(upload, { force: true });
     }
@@ -253,6 +280,7 @@ export function createHumanSkinCachePlugin(
     req: IncomingMessage,
     res: ServerResponse,
     resolved: boolean,
+    producer: IPageArchiveProducer,
   ): Promise<void> {
     if (
       req.headers.host !== host ||
@@ -268,9 +296,9 @@ export function createHumanSkinCachePlugin(
       res.end();
       return;
     }
-    // A preparation input is a small JSON document; one MiB is generous.
+    // The input is read whole, like the archive made from it.
     const length: number = Number(req.headers["content-length"]);
-    if (!Number.isSafeInteger(length) || length <= 0 || length > 1024 * 1024) {
+    if (!Number.isSafeInteger(length) || length <= 0 || length > PAGE_ARCHIVE_BYTES) {
       res.statusCode = 413;
       res.end();
       return;
@@ -306,7 +334,7 @@ export function createHumanSkinCachePlugin(
         await session.prepareSkin({
           sdkIdentity: await sdkIdentity(),
           preparation: record.preparation,
-          maximumBytes: HUMAN_SKIN_ARCHIVE_BYTES,
+          maximumBytes: PAGE_ARCHIVE_BYTES,
           replace: record.replace === true,
           storage,
           run: (preparation, cancellation) =>
@@ -349,8 +377,9 @@ export function createHumanSkinCachePlugin(
       return refuse(res, 400, "the preparation entry escapes the production");
     const replace: boolean = record.replace === true;
     const hash: string = identity.slice("sha256:".length);
-    const { folder, file } = resolveHumanSkinArchive(
+    const { folder, file } = resolvePageArchive(
       resolvedRoot,
+      producer,
       version,
       hash,
       await sdkIdentity(),
@@ -362,7 +391,7 @@ export function createHumanSkinCachePlugin(
       if (
         existing !== null &&
         existing.isFile() &&
-        acceptableHumanSkinArchiveSize(existing.size)
+        acceptablePageArchiveSize(existing.size)
       ) {
         res.statusCode = 200;
         res.setHeader("Content-Type", "application/json");
@@ -374,7 +403,7 @@ export function createHumanSkinCachePlugin(
     }
     signal.throwIfAborted();
     const existingInFlight: IInFlightPrepare | undefined = preparing.get(file);
-    let active: Promise<IHumanSkinPrepareOutcome>;
+    let active: Promise<IPageArchiveOutcome>;
     if (
       existingInFlight !== undefined &&
       (!replace || existingInFlight.replace)
@@ -383,6 +412,7 @@ export function createHumanSkinCachePlugin(
     } else {
       const next: IInFlightPrepare = {
         promise: enqueue(
+          producer,
           folder,
           file,
           key,
@@ -398,7 +428,7 @@ export function createHumanSkinCachePlugin(
         if (preparing.get(file) === next) preparing.delete(file);
       });
     }
-    const outcome: IHumanSkinPrepareOutcome = await active;
+    const outcome: IPageArchiveOutcome = await active;
     signal.throwIfAborted();
     if (!outcome.success)
       return refuse(res, outcome.type === "build" ? 501 : 500, outcome.message);
@@ -415,6 +445,7 @@ export function createHumanSkinCachePlugin(
 
   /** Chain one preparation behind the server's current run. */
   function enqueue(
+    producer: IPageArchiveProducer,
     folder: string,
     file: string,
     key: string,
@@ -422,10 +453,10 @@ export function createHumanSkinCachePlugin(
     identity: string,
     spec: unknown,
     replace: boolean,
-  ): Promise<IHumanSkinPrepareOutcome> {
-    const ran: Promise<IHumanSkinPrepareOutcome> = queue.then(
-      (): Promise<IHumanSkinPrepareOutcome> =>
-        execute(folder, file, key, entryFile, identity, spec, replace),
+  ): Promise<IPageArchiveOutcome> {
+    const ran: Promise<IPageArchiveOutcome> = queue.then(
+      (): Promise<IPageArchiveOutcome> =>
+        execute(producer, folder, file, key, entryFile, identity, spec, replace),
     );
     queue = ran.then((): void => undefined).catch((): void => undefined);
     return ran;
@@ -436,6 +467,7 @@ export function createHumanSkinCachePlugin(
    * union carries every failure, and a rejection would poison the queue.
    */
   async function execute(
+    producer: IPageArchiveProducer,
     folder: string,
     file: string,
     key: string,
@@ -443,7 +475,7 @@ export function createHumanSkinCachePlugin(
     identity: string,
     spec: unknown,
     replace: boolean,
-  ): Promise<IHumanSkinPrepareOutcome> {
+  ): Promise<IPageArchiveOutcome> {
     signal.throwIfAborted();
     // A concurrent writer may have completed the archive while this run
     // queued behind another preparation.
@@ -452,7 +484,7 @@ export function createHumanSkinCachePlugin(
       if (
         existing !== null &&
         existing.isFile() &&
-        acceptableHumanSkinArchiveSize(existing.size)
+        acceptablePageArchiveSize(existing.size)
       )
         return { success: true, identity, bytes: existing.size };
     } else if (bundleCache !== undefined) {
@@ -462,18 +494,19 @@ export function createHumanSkinCachePlugin(
     try {
       await mkdir(folder, { recursive: true });
       signal.throwIfAborted();
-      const request: IHumanSkinPrepareRequest = {
+      const request: IPageArchiveRequest = {
         signal,
         entry: entryFile,
+        prepares: producer.prepares,
         spec,
         output: staged,
       };
       onPrepare?.(request);
       signal.throwIfAborted();
-      const outcome: IHumanSkinPrepareOutcome = await prepareRunner(
+      const outcome: IPageArchiveOutcome = await prepareRunner(
         request,
       ).catch(
-        (error: unknown): IHumanSkinPrepareOutcome => ({
+        (error: unknown): IPageArchiveOutcome => ({
           success: false,
           type: "run",
           message: messageOf(error),
@@ -487,8 +520,8 @@ export function createHumanSkinCachePlugin(
           type: "run",
           message: `the preparation reported identity ${outcome.identity}, not ${identity}`,
         };
-      await publishHumanSkinArchive(staged, file, key, outcome.bytes, signal);
-      skinArchives?.delete(file);
+      await publishPageArchive(producer, staged, file, key, outcome.bytes, signal);
+      archives?.delete(file);
       return outcome;
     } catch (error) {
       return { success: false, type: "run", message: messageOf(error) };
@@ -513,7 +546,7 @@ export function createHumanSkinCachePlugin(
   }
 
   return {
-    name: "automovie-human-skin",
+    name: "automovie-archive",
     close,
     configureServer: configure,
     configurePreviewServer: configure,
@@ -522,6 +555,15 @@ export function createHumanSkinCachePlugin(
 
 /** The default preparation child budget: half an hour. */
 const PREPARE_TIMEOUT_MS: number = 30 * 60_000;
+
+/** Say that the stored bytes are no archive the store would keep. */
+function refuseSize(res: ServerResponse): void {
+  res.statusCode = 204;
+  res.setHeader("X-AutoMovie-Archive-Refusal", "size");
+  // The first name of this header, which a page of `human` may still read.
+  res.setHeader("X-AutoMovie-Skin-Refusal", "size");
+  res.end();
+}
 
 /** Answer a preparation failure with its machine-readable reason. */
 function refuse(res: ServerResponse, status: number, error: string): void {

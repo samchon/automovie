@@ -5,14 +5,14 @@ import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import type { IFrameBufferSlot } from "./IFrameBufferSlot";
 import type { IFrameTransport } from "./IFrameTransport";
-import type { IHumanSkinCachePlugin } from "./IHumanSkinCachePlugin";
-import type { IHumanSkinMemoryStore } from "./IHumanSkinMemoryStore";
+import type { IPageArchivePlugin } from "./IPageArchivePlugin";
+import type { IPageArchiveMemory } from "./IPageArchiveMemory";
 import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
 import type { IViteClientEnvironment } from "./IViteClientEnvironment";
 import type { IViteConfigLoader } from "./IViteConfigLoader";
 import { createFrameTransport } from "./createFrameTransport";
-import { createHumanSkinCachePlugin } from "./createHumanSkinCachePlugin";
-import { createHumanSkinMemoryStore } from "./createHumanSkinMemoryStore";
+import { createPageArchivePlugin } from "./createPageArchivePlugin";
+import { createPageArchiveMemory } from "./createPageArchiveMemory";
 import { createMotionTrackPlugin } from "./createMotionTrackPlugin";
 import { createSkinKeyStorePlugin } from "./createSkinKeyStorePlugin";
 import { createSkinWorkerPlugin } from "./createSkinWorkerPlugin";
@@ -68,10 +68,10 @@ export async function serveProductionDrawPage(
   // Host-owned prepared-skin and bundle reuse: created with the server,
   // released by the returned handle's close or startup failure, never shared
   // beyond this invocation.
-  const skinArchives: IHumanSkinMemoryStore | undefined =
-    props.reuseSkinArchives === true ? createHumanSkinMemoryStore() : undefined;
+  const archives: IPageArchiveMemory | undefined =
+    props.reuseSkinArchives === true ? createPageArchiveMemory() : undefined;
   const bundleCache: Map<string, string> = new Map();
-  let skin: IHumanSkinCachePlugin | undefined;
+  let skin: IPageArchivePlugin | undefined;
   let server: IViteDevServer | undefined;
   let transport: IFrameTransport | undefined;
   let closing: Promise<void> | undefined;
@@ -83,7 +83,7 @@ export async function serveProductionDrawPage(
         await skin?.close();
       }
     } finally {
-      skinArchives?.clear();
+      archives?.clear();
       bundleCache.clear();
       try {
         await server?.close();
@@ -102,11 +102,11 @@ export async function serveProductionDrawPage(
     const port: number = await findAvailableLoopbackPort();
     const frames: IFrameTransport = createFrameTransport(port, slot);
     transport = frames;
-    skin = createHumanSkinCachePlugin(props.root, port, {
+    skin = createPageArchivePlugin(props.root, port, {
       modulePath: path.resolve(props.root, props.module),
       bundleCache,
       ...(props.sdkIdentity === undefined ? {} : { sdkIdentity: props.sdkIdentity }),
-      ...(skinArchives === undefined ? {} : { skinArchives }),
+      ...(archives === undefined ? {} : { archives }),
     });
     const config: AutoMovieHostProductionPage.IViteConfig =
       planProductionPageViteConfig(page);

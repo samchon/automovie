@@ -1,5 +1,5 @@
 /** The archive a preparation staged, with its embedded content identity. */
-export interface IHumanSkinPreparedArchive {
+export interface IPageArchivePrepared {
   /** Discriminates a completed preparation. */
   success: true;
 

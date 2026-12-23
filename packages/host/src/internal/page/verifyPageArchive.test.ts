@@ -3,13 +3,21 @@ import { Readable } from "node:stream";
 import { test } from "vitest";
 
 import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
-import { verifyHumanSkinArchive } from "./verifyHumanSkinArchive";
+import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
+import type { IPageArchiveProducer } from "./IPageArchiveProducer";
+import { resolvePageArchiveProducer } from "./resolvePageArchiveProducer";
+import { verifyPageArchive } from "./verifyPageArchive";
 
 const hash: string = "a".repeat(64);
 const archive: Buffer = createSkinArchiveFixture(`sha256:${hash}`);
 
-function check(bytes: Buffer, reported: number = bytes.length): Promise<void> {
-  return verifyHumanSkinArchive(
+function check(
+  bytes: Buffer,
+  reported: number = bytes.length,
+  producer: IPageArchiveProducer = HUMAN_SKIN_PRODUCER,
+): Promise<void> {
+  return verifyPageArchive(
+    producer,
     () =>
       Readable.from([
         bytes.subarray(0, 3),
@@ -29,6 +37,16 @@ test("accepts a matching archive across split prefix and trailer reads", async (
 test("rejects a different skin despite a matching byte count", async () => {
   const other: Buffer = createSkinArchiveFixture(`sha256:${"b".repeat(64)}`);
   await assert.rejects(check(other), /identity/u);
+});
+
+test("holds a signed producer to its own name and asks it for no skin", async () => {
+  const cloth: IPageArchiveProducer = resolvePageArchiveProducer("cloth")!;
+  const signed = (producer: string): Buffer =>
+    createSkinArchiveFixture(`sha256:${hash}`, 7, "1", undefined, { producer });
+  await check(signed("cloth"), undefined, cloth);
+  await assert.rejects(check(signed("rope"), undefined, cloth), /producer/u);
+  await assert.rejects(check(archive, undefined, cloth), /producer/u);
+  await assert.rejects(check(signed("cloth")), /metadata: skin/u);
 });
 
 test("rejects a different codec version", async () => {
@@ -51,7 +69,8 @@ test("reads a fragmented header and refuses a truncated stream", async () => {
     Buffer.from([byte]),
   );
   function verify(): Promise<void> {
-    return verifyHumanSkinArchive(
+    return verifyPageArchive(
+      HUMAN_SKIN_PRODUCER,
       () => Readable.from(parts),
       archive.length,
       archive.length,
