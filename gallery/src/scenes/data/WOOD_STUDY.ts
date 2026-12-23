@@ -1,4 +1,10 @@
+import { AutoMovieArchetypeEnvironment } from "@automovie/archetypes";
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
+
 import type { IWoodStudy } from "../structures/IWoodStudy";
+
+/** Draws the wood's two trees. */
+const TREE_SEED: number = AutoMovieGeometryRandom.deriveNumericSeed(5350, "wood/terrain");
 
 /**
  * A wood of 100 oaks and firs on gentle ground, with a meadow strip on its `+Z`
@@ -12,27 +18,40 @@ export const WOOD_STUDY: IWoodStudy = {
   id: "wood",
   seed: 5350,
   origin: { x: -160, y: 0, z: -180 },
-  terrain: {
-    size: { width: 320, depth: 260 },
-    meshTolerance: 0.01,
-    relief: { kind: "noise", height: 0, amplitude: 0.8, wavelength: 60, octaves: 2, roughness: 0.5 },
-    color: "#1f2b0f",
-    woods: {
-      stand: {
-        outline: [
-          { x: 100, z: 60 },
-          { x: 220, z: 60 },
-          { x: 220, z: 180 },
-          { x: 100, z: 180 },
-        ],
+  terrain: AutoMovieArchetypeEnvironment.terrain({
+    width: 320,
+    depth: 260,
+    tolerance: 0.01,
+    relief: { type: "noise", amplitude: 0.8, wavelength: 60, octaves: 2, roughness: 0.5 },
+    finish: { color: "#1f2b0f" },
+    plantings: [
+      {
+        id: "woods/stand",
+        area: {
+          type: "polygon",
+          vertices: [
+            { x: 100, z: 60 },
+            { x: 220, z: 60 },
+            { x: 220, z: 180 },
+            { x: 100, z: 180 },
+          ],
+        },
         spacing: 8,
         count: 100,
-        species: { whiteOak: 1, douglasFir: 1 },
+        species: [
+          AutoMovieArchetypeEnvironment.tree({
+            tree: { location: { file: "gallery/src/scenes/data/WOOD_STUDY.ts", line: 42, column: 19 }, kind: "whiteOak", id: "woods/stand/whiteOak" },
+            varied: true,
+          }, TREE_SEED),
+          AutoMovieArchetypeEnvironment.tree({
+            tree: { location: { file: "gallery/src/scenes/data/WOOD_STUDY.ts", line: 46, column: 19 }, kind: "douglasFir", id: "woods/stand/douglasFir" },
+            varied: true,
+          }, TREE_SEED),
+        ],
         variation: 1,
-        scale: 1,
       },
-    },
-  },
+    ],
+  }),
   plants: [
     { id: "shrub", producer: "createShrub", seed: 1, x: 0.4, z: -3.2, yaw: 20 },
     { id: "grass-0", producer: "createGrass", seed: 1, x: 1.6, z: -1.4, yaw: 0 },

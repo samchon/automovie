@@ -23,46 +23,66 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
       {
         id: "ground",
         type: "place", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 27, column: 9 }, content:
-          AutoMovieArchetypeEnvironment.terrain({ file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 28, column: 11 },
-            {
-              size: { width: 40, depth: 40 },
-              meshTolerance: 0.01,
-              color: "#85846a",
-              relief: { kind: "plane", height: 0, slope: { risePerX: 0, risePerZ: 0.1 } },
-              pads: {
-                yard: {
-                  height: 2.6,
+          AutoMovieArchetypeEnvironment.terrain({
+            width: 40,
+            depth: 40,
+            tolerance: 0.01,
+            finish: { color: "#85846a" },
+            relief: { type: "plane", risePerZ: 0.1 },
+            pads: [
+              {
+                id: "yard",
+                height: { type: "local", height: 2.6 },
+                grade: {
                   shoulder: 1,
-                  slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
-                  outline: [
-                    { x: 6, z: 22 },
-                    { x: 6, z: 30 },
-                    { x: 16, z: 30 },
-                    { x: 16, z: 22 },
-                  ],
+                  cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                  fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                },
+                area: {
+                  type: "outline",
+                  outline: {
+                    type: "polygon",
+                    vertices: [
+                      { x: 6, z: 22 },
+                      { x: 6, z: 30 },
+                      { x: 16, z: 30 },
+                      { x: 16, z: 22 },
+                    ],
+                  },
                 },
               },
-              paths: {
-                street: {
-                  points: [
-                    { x: 4, z: 4 },
-                    { x: 32, z: 8 },
-                    { x: 32, z: 26 },
-                    { x: 24, z: 36 },
-                  ],
-                  width: 3,
+            ],
+            paths: [
+              {
+                id: "street",
+                points: [
+                  { type: "local", x: 4, z: 4 },
+                  { type: "local", x: 32, z: 8 },
+                  { type: "local", x: 32, z: 26 },
+                  { type: "local", x: 24, z: 36 },
+                ],
+                width: 3,
+                grade: {
                   shoulder: 1.5,
-                  maxSlope: 0.12,
-                  slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                  cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                  fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                 },
+                maximumSlope: 0.12,
               },
-              water: {
-                pond: {
-                  height: 1.2,
-                  color: "#618ca2",
+            ],
+            water: [
+              {
+                id: "pond",
+                height: 1.2,
+                finish: { color: "#618ca2" },
+                grade: {
                   shoulder: 1,
-                  slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
-                  outline: [
+                  cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                  fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                },
+                outline: {
+                  type: "polygon",
+                  vertices: [
                     { x: 10, z: 11 },
                     { x: 10, z: 16 },
                     { x: 20, z: 16 },
@@ -70,9 +90,8 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
                   ],
                 },
               },
-            },
-
-          ),
+            ],
+          }),
       },
     ],
   },

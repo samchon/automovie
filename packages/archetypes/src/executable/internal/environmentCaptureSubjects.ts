@@ -182,29 +182,37 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
       place: { offset: { x: -5, y: 0, z: -5 } },
       // The ground is open under the house, up to the outer faces of its walls.
       type: "place", location: { file: "src/executable/internal/environmentCaptureSubjects.ts", line: 187, column: 7 }, content:
-        AutoMovieArchetypeEnvironment.terrain({ file: "src/executable/internal/environmentCaptureSubjects.ts", line: 188, column: 9 },
-          {
-            size: { width: 20, depth: 20 },
-            meshTolerance: 0.01,
-            relief: { kind: "level", height: 0 },
-            color: "#85846a",
-            pads: {
-              house: {
-                shoulder: 1,
-                slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
-                outline: [
-                  { x: 4.925, z: 4.925 },
-                  { x: 15.075, z: 4.925 },
-                  { x: 15.075, z: 14.075 },
-                  { x: 4.925, z: 14.075 },
-                ],
-                height: 0,
-                cut: true,
+        AutoMovieArchetypeEnvironment.terrain({
+          width: 20,
+          depth: 20,
+          tolerance: 0.01,
+          relief: { type: "plane" },
+          finish: { color: "#85846a" },
+          pads: [
+            {
+              id: "house",
+              area: {
+                type: "outline",
+                outline: {
+                  type: "polygon",
+                  vertices: [
+                    { x: 4.925, z: 4.925 },
+                    { x: 15.075, z: 4.925 },
+                    { x: 15.075, z: 14.075 },
+                    { x: 4.925, z: 14.075 },
+                  ],
+                },
               },
+              height: { type: "local", height: 0 },
+              grade: {
+                shoulder: 1,
+                cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+              },
+              open: true,
             },
-          },
-
-        ),
+          ],
+        }),
     },
     {
       id: "house",

@@ -46,10 +46,9 @@ function prepare() {
         id: "land",
         place: { offset: { x: -10, y: 0, z: -10 } },
         type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 47, column: 9 }, content:
-          AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 48, column: 11 },
-            { size: { width: 30, depth: 30 }, meshTolerance: 0.01, relief: { kind: "level", height: 0 }, color: "#85846a" },
-
-          ),
+          AutoMovieArchetypeEnvironment.terrain({
+            width: 30, depth: 30, tolerance: 0.01, relief: { type: "plane" }, finish: { color: "#85846a" },
+          }),
       },
       {
         id: "house",

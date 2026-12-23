@@ -23,10 +23,9 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
   const create = compileEnvironment;
   const level = (): IAutoMovieEnvironmentContent =>
 
-      AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 28, column: 7 },
-        { size: { width: 20, depth: 20 }, meshTolerance: 0.01, relief: { kind: "level", height: 0 }, color: "#85846a" },
-
-      );
+      AutoMovieArchetypeEnvironment.terrain({
+        width: 20, depth: 20, tolerance: 0.01, relief: { type: "plane" }, finish: { color: "#85846a" },
+      });
   const status = (
     environment: IAutoMovieCompiledEnvironment,
     node: string,
@@ -46,29 +45,37 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             id: "land",
             place: { offset: { x: -10, y: 0, z: -10 } },
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 53, column: 13 }, content:
-              AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 53, column: 15 },
-                {
-                  size: { width: 40, depth: 20 },
-                  meshTolerance: 0.01,
-                  relief: { kind: "level", height: 0 },
-                  color: "#85846a",
-                  pads: {
-                    plaza: {
-                      outline: [
-                        { x: 2, z: 2 },
-                        { x: 18, z: 2 },
-                        { x: 18, z: 18 },
-                        { x: 2, z: 18 },
-                      ],
-                      height: 0.5,
+              AutoMovieArchetypeEnvironment.terrain({
+                width: 40,
+                depth: 20,
+                tolerance: 0.01,
+                relief: { type: "plane" },
+                finish: { color: "#85846a" },
+                pads: [
+                  {
+                    id: "plaza",
+                    area: {
+                      type: "outline",
+                      outline: {
+                        type: "polygon",
+                        vertices: [
+                          { x: 2, z: 2 },
+                          { x: 18, z: 2 },
+                          { x: 18, z: 18 },
+                          { x: 2, z: 18 },
+                        ],
+                      },
+                    },
+                    height: { type: "local", height: 0.5 },
+                    grade: {
                       shoulder: 1,
-                      slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                      cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                      fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                     },
                   },
-                  amenities: { cafe: { x: 10, z: 10 } },
-                },
-
-              ),
+                ],
+                amenities: [{ id: "cafe", at: { x: 10, z: 10 } }],
+              }),
           },
           {
             id: "cafe",
@@ -211,41 +218,54 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             id: "land",
             place: { offset: { x: -15, y: 0, z: -10 } },
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 221, column: 13 }, content:
-              AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 220, column: 15 },
-                {
-                  size: { width: 30, depth: 20 },
-                  meshTolerance: 0.01,
-                  relief: { kind: "level", height: 0 },
-                  color: "#85846a",
-                  paths: {
-                    trail: {
-                      points: [
-                        { x: 2, z: 10 },
-                        { x: 28, z: 10 },
-                      ],
-                      width: 2,
+              AutoMovieArchetypeEnvironment.terrain({
+                width: 30,
+                depth: 20,
+                tolerance: 0.01,
+                relief: { type: "plane" },
+                finish: { color: "#85846a" },
+                paths: [
+                  {
+                    id: "trail",
+                    points: [
+                      { type: "local", x: 2, z: 10 },
+                      { type: "local", x: 28, z: 10 },
+                    ],
+                    width: 2,
+                    grade: {
                       shoulder: 1,
-                      slope: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                      cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
+                      fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                     },
                   },
-                  woods: {
-                    stand: {
-                      outline: [
+                ],
+                plantings: [
+                  {
+                    id: "stand",
+                    area: {
+                      type: "polygon",
+                      vertices: [
                         { x: 4, z: 3 },
                         { x: 26, z: 3 },
                         { x: 26, z: 17 },
                         { x: 4, z: 17 },
                       ],
-                      spacing: 5,
-                      species: { whiteOak: 1 },
-                      variation: 1,
-                      scale: 1,
                     },
+                    spacing: 5,
+                    species: [
+                      AutoMovieArchetypeEnvironment.tree({
+                        tree: {
+                          location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 252, column: 25 },
+                          kind: "whiteOak",
+                        },
+                        varied: true,
+                      }),
+                    ],
+                    variation: 1,
                   },
-                  amenities: { rock: { x: 3, z: 12 }, bench: { x: 27, z: 8 } },
-                },
-
-              ),
+                ],
+                amenities: [{ id: "rock", at: { x: 3, z: 12 } }, { id: "bench", at: { x: 27, z: 8 } }],
+              }),
           },
           {
             id: "rock",

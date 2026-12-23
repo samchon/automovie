@@ -8,7 +8,7 @@ Choose each piece's source by what defines it:
 
 | Defined by | Source |
 | --- | --- |
-| Its numbers | An installed declaration that takes those dimensions, such as an archetype, room kit or terrain recipe |
+| Its numbers | An installed declaration that takes those dimensions, such as an archetype, room kit or terrain |
 | A rule | An installed declaration that seeds, scatters or counts pieces |
 | Its looks | Commission via [Sources](sources.md), [Diffusion](diffusion/SKILL.md) or [Crafting](crafting/SKILL.md) |
 

@@ -166,7 +166,7 @@ function buildObjects(name: string, objects: readonly prepareWoodStudy.IObject[]
 
 /** Draw the parcel as one lit surface at the ground's own heights. */
 function buildGround(study: IWoodStudy, placed: prepareWoodStudy.IPlaced): THREE.Mesh {
-  const { width, depth }: IWoodStudy["terrain"]["size"] = study.terrain.size;
+  const { width, depth }: IWoodStudy["terrain"] = study.terrain;
   const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry(
     width,
     depth,
@@ -180,10 +180,9 @@ function buildGround(study: IWoodStudy, placed: prepareWoodStudy.IPlaced): THREE
   for (let k: number = 0; k < positions.count; ++k)
     positions.setY(k, placed.heightAt(positions.getX(k), positions.getZ(k)));
   geometry.computeVertexNormals();
-  const { r, g, b }: NonNullable<IWoodStudy["terrain"]["color"]> = study.terrain.color!;
   const mesh: THREE.Mesh = new THREE.Mesh(
     geometry,
-    new THREE.MeshStandardMaterial({ color: new THREE.Color(r, g, b), roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color(study.terrain.finish.color), roughness: 1 }),
   );
   mesh.name = "ground";
   return mesh;
