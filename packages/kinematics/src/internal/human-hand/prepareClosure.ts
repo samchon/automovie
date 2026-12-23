@@ -6,10 +6,12 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanPartPoseKeys,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -20,6 +22,9 @@ import { curlPowerDigit } from "../human-power-grip/curlPowerDigit";
 import { motionFailure } from "../motion/motionFailure";
 import { digitChains } from "./digitChains";
 import { handPreset } from "./handPreset";
+import type { IHandJoinings } from "./IHandJoinings";
+import { jointAngles } from "./jointAngles";
+import { joinHands } from "./joinHands";
 import type { prepareHandKeys } from "./prepareHandKeys";
 
 /** Fit in the displayed wrist frame once, then carry only angle curves into playback. */
@@ -32,10 +37,11 @@ export function prepareClosure(
   entered: readonly IAutoMovieJointPose[],
   bound: ReturnType<typeof bindPowerDigits>,
   contacts: Reader.IContact[],
+  joinings: IHandJoinings,
 ): ReturnType<typeof prepareHandKeys> {
   if (!bound.success) return bound;
   const { performer, action } = row;
-  const { side, target, open, end } = part.props;
+  const { side, target, open, end, fingers } = part.props;
   const close = times.get(part.props.start), terminal = times.get("end");
   const release = end === undefined ? terminal : times.get(end);
   const aperture = part.approach ?? open;
@@ -61,6 +67,7 @@ export function prepareClosure(
       "The grasp requires a different opposition or articulated target.", [action, "target"]);
   const distances: Physics.SegmentDistance[] = [];
   let support: Reader.IContact["support"];
+  let met: { readonly performer: string; readonly side: AutoMovieHumanSide; readonly frame: Frame } | undefined;
   if (rig) {
     const other = id === performer ? owner : read(id, instant);
     if (other && "success" in other) return other;
@@ -71,12 +78,15 @@ export function prepareClosure(
       return motionFailure("motion.hand", "reference", target.site, "a separate measured contact segment",
         "The requested partner site has no physical carrier.", [action, "target"]);
     support = { kind: "person", subject: id, type: "bone", bone: carrier };
-    const world = Rigid.prepareCompose(other.root);
     const forearm = carrier === "leftHand" ? "leftLowerArm" : carrier === "rightHand" ? "rightLowerArm" : undefined;
+    if (carrier === "leftHand" || carrier === "rightHand") met = {
+      performer: id, side: carrier === "leftHand" ? "left" : "right",
+      frame: Rigid.prepareCompose(other.root)(Rigid.bone(bone)),
+    };
     const handIndex = Index[`${side}Hand`];
     const addPartnerShapes = (
       otherPose: Reader.ISubject,
-      mapFrame: (frame: ReturnType<typeof world>) => ReturnType<typeof world>,
+      mapFrame: (frame: Frame) => Frame,
     ): void => {
       if (!otherPose.bones) return;
       const otherWorld = Rigid.prepareCompose(otherPose.root);
@@ -123,22 +133,31 @@ export function prepareClosure(
     for (const read of distances) gap = Math.min(gap, read(a, b));
     return gap;
   };
+  if (fingers && !met) return motionFailure("motion.hand", "reference", target.site, "the palm of another hand",
+    "Only two hands join their fingers.", [action, "target"]);
+  const joining = fingers && met ? joinHands({ action, joining: fingers, hold: { start: close, end: release },
+    hand: { performer, side, frame: wrist }, other: met, thumbed: grip !== "hook", distance, joinings }) : undefined;
+  if (joining && !joining.success) return joining;
+  const joined = joining?.value;
+  // Without a shape of its own the opening keeps the room that the joining found.
+  const roomy = joined && open && !open.shape;
   type Angles = IAutoMovieMotionHumanPosture["joints"];
   const chain = digitChains(side);
-  const opened = part.approach?.joints ?? (open && handPreset(chain, open.shape ?? "flat"));
+  const opened = part.approach?.joints ?? (roomy ? jointAngles(joined.open)
+    : open && handPreset(chain, open.shape ?? "flat"));
   const bones = Object.values(chain).flat();
   if (opened && Object.keys(opened).some((name) => !bones.some((bone) => bone === name)))
     return motionFailure("motion.hand", "reference", side, "only this hand's digits",
       "The aperture prescribes a different chain.", [action, side, "approach"]);
-  const closed: Angles = {};
-  const oppose = rig !== undefined && id !== performer &&
+  const closed: Angles = joined ? jointAngles(joined.closed) : {};
+  const oppose = !joined && rig !== undefined && id !== performer &&
     target.site === (side === "left" ? "palmLeft" : "palmRight") && !part.approach && !open?.shape;
   const thumb = `${side}ThumbMetacarpal` as const;
   const skeleton = context.rigs.get(performer)!.skeleton!;
-  let nearest = Infinity;
+  let nearest = joined?.gap ?? Infinity;
   for (const [digit, links] of bound.value) {
     for (const { record, clamp } of links) {
-      const angles = opened?.[record.bone];
+      const angles = roomy ? undefined : opened?.[record.bone];
       if (!angles) continue;
       const [flexion, abduction, twist] = angles;
       const admitted = clamp({ bone: record.bone, flexion, abduction, twist });
@@ -146,7 +165,7 @@ export function prepareClosure(
         return motionFailure("motion.hand", "range", record.bone, "an admissible digit aperture",
           "The aperture exceeds a joint limit.", [action, side, "approach", record.bone]);
     }
-    if (grip === "hook" && digit === "Thumb") continue;
+    if (joined || (grip === "hook" && digit === "Thumb")) continue;
     const fit = curlPowerDigit(skeleton.id, links, wrist, distance, Film.FILM_REFINEMENT_ANGLE,
       digit === "Thumb" && oppose ? (open ? "clasp" : true) : false);
     if (!fit) return motionFailure("motion.hand", "range", digit, "admissible flexion",
@@ -169,6 +188,7 @@ export function prepareClosure(
   // Jeannerod 1984, J Mot Behav 16(3):235. Maximum aperture at 60–70%
   // of transport. Preserve the original grip.preshapePeak band centre.
   let parting: number | undefined;
+  let fraction: number = 0.65;
   if (opened) {
     let peak: number | undefined;
     for (const item of row.defaults) {
@@ -183,7 +203,7 @@ export function prepareClosure(
     }
     // Open the web before the palms meet and retain it until the fingers
     // separate. Explicitly keyed hand shapes keep their authored aperture.
-    const fraction = peak ?? 0.65;
+    fraction = peak ?? fraction;
     if (oppose && closed[thumb]) {
       key(start + (close - start) * fraction, { ...opened, [thumb]: closed[thumb] });
       if (terminal > release) parting = terminal - (terminal - release) * fraction;
@@ -192,6 +212,8 @@ export function prepareClosure(
   key(close, closed);
   if (release > close) key(release, closed);
   if (parting !== undefined) key(parting, { [thumb]: closed[thumb]! });
+  // Joined fingers part through the opening by which they came between each other.
+  if (roomy && opened && terminal > release) key(terminal - (terminal - release) * fraction, opened);
   if (terminal > release) key(terminal, {});
   const track = poseKeys({ instants }, { frame: "entry", channels: [`${side}Hand`], keys },
     owner.root, entered, Object.values(chain).flat(), Sampling.prepareMinimumJerk());

@@ -16,8 +16,6 @@ export function unplayedField(part: IHumanAction.Part): readonly (string | numbe
     if (part.props.feet === "pivot") return ["feet"];
   } else if (part.type === "strike") {
     if (part.props.support) return ["support"];
-  } else if (part.type === "handClose") {
-    if (part.props.fingers) return ["fingers"];
   } else if (part.type === "travel") {
     if (part.props.between) return ["between"];
     for (const field of ["list", "landing", "toeOut", "drift", "scatter"] as const)

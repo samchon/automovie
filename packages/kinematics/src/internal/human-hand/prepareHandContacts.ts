@@ -30,6 +30,7 @@ import { prepareHandKeys } from "./prepareHandKeys";
 import { prepareHeldKeys } from "./prepareHeldKeys";
 import { preparePressKeys } from "./preparePressKeys";
 import { prepareClosure } from "./prepareClosure";
+import { prepareHandJoinings } from "./prepareHandJoinings";
 import { bindPowerDigits } from "../human-power-grip/bindPowerDigits";
 
 export { contactHands } from "./contactHands";
@@ -96,6 +97,7 @@ export function prepareHandContacts(
   const consumed = new Set<IHumanAction.Part>();
   const tracks = new Map<string, ISequence[]>();
   const actions = snapshot.timing.humans ?? [];
+  const joinings = prepareHandJoinings(context.rigs, actions);
   for (const performer of context.actors) {
     const sides = contactHands(actions, performer);
     if (!sides.size) continue;
@@ -197,7 +199,7 @@ export function prepareHandContacts(
       const track = part.type === "pressSites"
         ? preparePressKeys(context, row, part.props, side, times, entry, entered)
         : part.type === "handClose"
-        ? prepareClosure(context, row, part, times, start, entered, bindings.get(side)!, contacts)
+        ? prepareClosure(context, row, part, times, start, entered, bindings.get(side)!, contacts, joinings)
         : part.type === "handDriveHeld"
         ? prepareHeldKeys(context, row, part.props, times, entry, entered, pinch)
         : prepareHandKeys(row, part, entry.root, entered, rig.parents.keys(), (contact, index) => {
