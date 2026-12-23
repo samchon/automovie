@@ -11,6 +11,7 @@ export const HAND_FAN_UNITS: Readonly<
   leafWidth: "m",
   thickness: "m",
   openAngle: "degrees",
+  stickLength: "m",
   handleLength: "m",
   handleDiameter: "m",
   bladeRadius: "m",

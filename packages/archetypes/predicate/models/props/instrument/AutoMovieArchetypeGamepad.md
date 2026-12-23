@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A two-handled controller declares two sticks that each pitch and roll, two hinged triggers, four face buttons and a direction pad of four separate keys round a fixed hub. The four keys do not rock as one cross, and no spring returns a control. Whether the controls stand clear of one another, also with a tilted stick, is judged by rows over their sizes in `src/internal/gamepad/createGamepadArchetype.ts`, because a declaration cannot yet say that two parts stay clear. The rows round the pad and the buttons to circles. A `@todo` marks them.
+Two handles, two sticks that each pitch and roll in a rimmed opening, two hinged triggers, four face buttons and a cross of four separate keys round a fixed hub are declared as parts and joints. That a tilted cap stays off the body and the keys, that both openings lie on the body and that pulled triggers stay off the table are declared relations, which the compiler reads with each joint at rest and at its ends.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each measure is required from the author. Where the sticks, pad and buttons lie along the body, and how the triggers taper, are design shares written beside the parts, and no parameter reaches them. The clearance rows named above are a formula of this one model.
+Seventeen sizes are required from the author. How far the sticks stand back, how far the pad and buttons lie ahead and how tall a trigger is follow the body by a stated share until the author gives them. The widths of a key, the pitch of the four buttons and the taper of a trigger are fixed proportions of those sizes. Six rows only divide the body's width and depth or keep a key taller than it is pressed. A key moves alone and does not rock its cross.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The gamepad cases rest the controller, hold a pulled trigger off the table and find the pad's up key nearer the triggers. Refusals keep the controls on the body and apart, a tilted stick's cap above the keys and a pressed button proud of the body. The test varies the tilt, the depth of the body and the spread of the sticks.
+The gamepad cases rest the controller, tilt each stick, press every key alone and pull both triggers, and place the controls of a second, larger controller where its author puts them. Eleven refusals name what would leave the body, touch or sink. The test varies the tilt, the depth of the body and the spread of the sticks. The second controller and the refusals by relation are written and not run.
 
-- satisfied: true
+- satisfied: false

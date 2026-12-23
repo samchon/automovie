@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
 import { AutoMovieArchetypeGamepad } from "./AutoMovieArchetypeGamepad";
 
 const reference = AutoMovieArchetypeGamepad.REFERENCE;
@@ -30,21 +31,24 @@ describe("AutoMovieArchetypeGamepad", (): void => {
   });
 
   test("refuses sticks set wider than the body", (): void => {
-    assert.ok(!compiles(gamepad({ ...reference, stickSpread: 0.2 })));
+    refusedReason(gamepad({ ...reference, stickSpread: 0.2 }), "leftRing reaches");
   });
 
-  test("refuses a stick whose tilt brings its cap down to the keys", (): void => {
+  test("refuses a stick whose tilt brings its cap down into the body", (): void => {
     assert.ok(compiles(gamepad({ ...reference, stickTilt: 30 })));
-    assert.ok(!compiles(gamepad({ ...reference, stickTilt: 45 })));
+    refusedReason(gamepad({ ...reference, stickTilt: 45 }), "leftCap enters");
   });
 
   test("lets a wide pad stand beside its stick, not only behind it", (): void => {
     const shallow = { ...reference, bodyDepth: 0.05 };
-    assert.ok(!compiles(gamepad({ ...shallow, stickSpread: 0.07 })));
+    refusedReason(gamepad({ ...shallow, stickSpread: 0.07 }), "leftRing enters");
     assert.ok(compiles(gamepad({ ...shallow, stickSpread: 0.05 })));
   });
 
   test("refuses a button that sinks into the body", (): void => {
-    assert.ok(!compiles(gamepad({ ...reference, buttonTravel: 0.005 })));
+    refusedReason(
+      gamepad({ ...reference, buttonTravel: 0.005 }),
+      "A pressed button stays proud of the body.",
+    );
   });
 });

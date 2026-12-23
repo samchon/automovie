@@ -92,6 +92,13 @@ export function createGarmentRackArchetype(
     id: params.id ?? "garmentStorage",
     name: "garment rack",
     draw: drawGarmentStorage(params, seed),
+    relations: [
+      {
+        type: "apart",
+        things: ["lower-rail"],
+        from: ["foot-left", "foot-right", "rail"],
+      },
+    ],
     parts: [
       ...post("left", postX),
       ...post("right", mul(-1, postX)),

@@ -10,12 +10,12 @@ import { HAMMOCK_UNITS } from "./HAMMOCK_UNITS";
 
 type Dimension = AutoMovieArchetypeHammock.Dimension;
 
-/** Authored swing to either side, degrees. */
+/** Swing to either side where the author states none, degrees. */
 const SWING: number = 60;
-
 /**
  * The cloth's sections: their place along its length and their depth below the
- * bars, as authored shares of the length and of the sag.
+ * bars, as shares of the length and of the sag. The places are authored, and the
+ * depths are those of a cable loaded evenly along its span, a parabola.
  */
 const SECTIONS = [
   [-0.5, 0],
@@ -39,7 +39,8 @@ export function createHammockArchetype(
   params: AutoMovieArchetypeHammock.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHammock.Affordance, Dimension> {
-  const { location, id, ...fixed } = params;
+  const { location, id, ...sizes } = params;
+  const swing = { dimension: "swing" } as const;
   const span = { dimension: "span" } as const;
   const anchorHeight = { dimension: "anchorHeight" } as const;
   const bedLength = { dimension: "bedLength" } as const;
@@ -61,8 +62,9 @@ export function createHammockArchetype(
       family: "hammock",
       units: HAMMOCK_UNITS,
       seed,
-      fixed,
-      limits: authoredLimits(HAMMOCK_UNITS, {
+      fixed: { ...sizes, swing: sizes.swing ?? SWING },
+      limits: {
+        ...authoredLimits<Dimension>(HAMMOCK_UNITS, {
         span: "The posts stand apart.",
         anchorHeight: "The ropes hang from above the ground.",
         postDiameter: "A post carries the load.",
@@ -73,11 +75,18 @@ export function createHammockArchetype(
         sag: "The cloth hangs lower than its bars.",
         barDiameter: "A bar spreads the cloth.",
         ropeDiameter: "A rope carries the load.",
-        mass: "The hammock weighs something.",
-      }),
-      // @todo The first and the last row are clearances of this one model. They
-      // go when the compiler can hold declared parts clear of one another and of
-      // the ground over a joint's travel; that relation then takes their place.
+          mass: "The hammock weighs something.",
+        }),
+        swing: {
+          required: true,
+          minimum: 0,
+          maximum: 90,
+          open: "both",
+          unit: "degrees",
+          source: "The bed hangs below its anchors all the way.",
+        },
+      },
+      // The first row divides the span and the second orders two heights.
       constraints: [
         {
           terms: { span: 1, bedLength: -1, postDiameter: -1 },
@@ -89,13 +98,9 @@ export function createHammockArchetype(
           minimum: 0,
           reason: "The bars hang below the anchors.",
         },
-        {
-          terms: { barHeight: 1, sag: -1, bedThickness: -1 },
-          minimum: 0,
-          reason: "The cloth hangs clear of the ground.",
-        },
       ],
     },
+    relations: [{ type: "above", things: ["cloth", "leftBar", "rightBar"] }],
     parts: [
       ...ENDS.map(([side, sign]) =>
         rodPart<Dimension>(
@@ -170,8 +175,8 @@ export function createHammockArchetype(
           offset: { y: anchorHeight },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: SWING,
-        reverse: SWING,
+        travel: swing,
+        reverse: swing,
         carries: [
           "cloth",
           ...ENDS.flatMap(([side]) => [

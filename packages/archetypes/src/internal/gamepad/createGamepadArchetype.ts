@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeGamepad } from "../../models/props/instrument/AutoMovieArchetypeGamepad";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -62,10 +63,15 @@ export function createGamepadArchetype(
   const triggerWidth = quantity<Dimension>("triggerWidth");
   const triggerLength = quantity<Dimension>("triggerLength");
 
+  const triggerHeight = quantity<Dimension>("triggerHeight");
   const gripRadius = scaled(0.5, gripDiameter);
   const gripX = scaled(0.5, difference(width, gripDiameter));
-  const stickZ = scaled(-0.2, bodyDepth);
-  const padZ = scaled(0.15, bodyDepth);
+  const stickZ = scaled(-1, quantity<Dimension>("stickBack"));
+  const padZ = quantity<Dimension>("controlAhead");
+  const caps = SIDES.map(({ side }) => `${side}Cap`);
+  const rings = SIDES.map(({ side }) => `${side}Ring`);
+  const cross = ["dPadHub", ...ARMS.map(({ id }) => `${id}Key`)];
+  const buttons = BUTTONS.map(({ id }) => `${id}Cap`);
   const shaftRadius = scaled(0.25, stickDiameter);
   const keyHeight = scaled(0.12, bodyHeight);
   const triggerRoot = scaled(0.44, bodyDepth);
@@ -84,15 +90,8 @@ export function createGamepadArchetype(
     location: params.location,
     id: params.id ?? "gamepad",
     name: "game controller",
-    // @todo Waits for the engine's statement that two parts stay clear of one
-    // another in every position of their joints. Then it replaces the rows
-    // that say "clear", "apart" and "above".
+    // Each row divides the body's width or depth or orders one key's heights.
     draw: authoredDraw<Dimension>("gamepad", GAMEPAD_UNITS, params, seed, [
-      {
-        terms: { width: 0.9, stickSpread: -1, stickDiameter: -1 },
-        minimum: 0,
-        reason: "The sticks stand on the body.",
-      },
       {
         terms: { width: 0.45, controlSpread: -1, dPadSize: -0.5 },
         minimum: 0,
@@ -104,56 +103,38 @@ export function createGamepadArchetype(
         reason: "The face buttons lie on the body.",
       },
       {
-        terms: { controlSpread: 2, dPadSize: -0.5, buttonDiameter: -1.6 },
+        terms: { bodyDepth: 0.45, controlAhead: -1, dPadSize: -0.5 },
         minimum: 0,
-        reason: "The d-pad and the buttons stand apart.",
+        reason: "The d-pad lies behind the front edge.",
       },
       {
-        // A circle round the cross passes the corners of its arms.
-        terms: { controlGap: 1, dPadSize: -0.522, stickDiameter: -0.5 },
+        terms: { bodyDepth: 0.45, controlAhead: -1, buttonDiameter: -1.6 },
         minimum: 0,
-        reason: "The left stick stands clear of the d-pad.",
-      },
-      {
-        terms: { controlGap: 1, buttonDiameter: -1.6, stickDiameter: -0.5 },
-        minimum: 0,
-        reason: "The right stick stands clear of the buttons.",
+        reason: "The face buttons lie behind the front edge.",
       },
       {
         terms: { bodyHeight: 0.12, buttonTravel: -1 },
         minimum: 0,
         reason: "A pressed button stays proud of the body.",
       },
-      {
-        terms: { stickRise: 1, stickDip: -0.5, bodyHeight: -0.12 },
-        minimum: 0,
-        reason: "A tilted stick's cap stays above the keys.",
-      },
-      {
-        terms: { width: 0.5, triggerWidth: -1.5 },
-        minimum: 0,
-        reason: "The two triggers stand side by side.",
-      },
-    ], undefined, {
-      controlAcross: difference(controlSpread, scaled(0.5, stickSpread)),
-      controlAlong: scaled(0.35, bodyDepth),
-      controlGap: {
-        type: "distance",
-        offsets: ["controlAcross", "controlAlong"],
-      },
-      stickRise: {
-        type: "projection",
-        length: "stickHeight",
-        angle: "stickTilt",
-      },
-      stickLean: difference<Dimension>(90, stickTilt),
-      stickDip: {
-        type: "projection",
-        length: "stickDiameter",
-        angle: "stickLean",
-      },
-    }),
+    ], undefined, openLaws<Dimension>(params, {
+      stickBack: scaled(0.2, bodyDepth),
+      controlAhead: scaled(0.15, bodyDepth),
+      triggerHeight: scaled(0.36, bodyHeight),
+    })),
     stands: true,
+    relations: [
+      { type: "apart", things: cross, from: buttons },
+      { type: "on", things: [...rings, "dPadHub"], of: "body" },
+      { type: "apart", things: rings, from: [...rings, ...cross, ...buttons] },
+      { type: "apart", things: caps, from: [...cross, ...buttons, "body"] },
+      {
+        type: "apart",
+        things: ["leftTriggerLever"],
+        from: ["rightTriggerLever"],
+      },
+      { type: "above", things: ["leftTriggerLever", "rightTriggerLever"] },
+    ],
     parts: [
       {
         id: "body",
@@ -182,6 +163,14 @@ export function createGamepadArchetype(
         ),
       ),
       ...SIDES.flatMap(({ side }) => [
+        // The rim of the opening the stick stands in, wider than the cap over it.
+        roundPart<Dimension>(
+          `${side}Ring`,
+          scaled(0.6, stickDiameter),
+          scaled(0.5, keyHeight),
+          "#33363c",
+          scaled(0.52, stickDiameter),
+        ),
         {
           id: `${side}Gimbal`,
           shape: { type: "sphere" as const, radius: shaftRadius },
@@ -235,20 +224,20 @@ export function createGamepadArchetype(
         shape: {
           type: "loft" as const,
           outer: [
-            { z: triggerRoot, half: 0.12, middle: 0.6 },
+            { z: triggerRoot, half: 1 / 3, middle: 0.6 },
             {
               z: sum(triggerRoot, scaled(0.6, triggerLength)),
-              half: 0.18,
+              half: 0.5,
               middle: 0.56,
             },
-            { z: sum(triggerRoot, triggerLength), half: 0.12, middle: 0.46 },
+            { z: sum(triggerRoot, triggerLength), half: 1 / 3, middle: 0.46 },
           ].map(({ z, half, middle }) =>
             chamferedSection<Dimension>(
               "xy",
               z,
               scaled(0.5, triggerWidth),
-              scaled(half, bodyHeight),
-              scaled(0.05, bodyHeight),
+              scaled(half, triggerHeight),
+              scaled(0.14, triggerHeight),
               { x: triggerX(sign), other: scaled(middle, bodyHeight) },
             ),
           ),
@@ -260,6 +249,7 @@ export function createGamepadArchetype(
       ...SIDES.flatMap(({ side, sign }) => {
         const x = scaled(0.5 * sign, stickSpread);
         return [
+          placeAt<Dimension>(`${side}Ring`, { x, y: bodyHeight, z: stickZ }),
           placeAt<Dimension>(`${side}Gimbal`, { x, y: bodyHeight, z: stickZ }),
           placeAt<Dimension>(`${side}Shaft`, { x, y: bodyHeight, z: stickZ }),
           placeAt<Dimension>(`${side}Cap`, {
@@ -387,7 +377,7 @@ export function createGamepadArchetype(
             part: `${side}TriggerLever`,
             offset: {
               x: triggerX(sign),
-              y: scaled<Dimension>(0.74, bodyHeight),
+              y: sum(scaled(0.56, bodyHeight), scaled(0.5, triggerHeight)),
               z: sum(triggerRoot, scaled(0.6, triggerLength)),
             },
             facing: UP,

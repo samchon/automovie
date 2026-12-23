@@ -8,8 +8,10 @@ import type {
 
 import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
@@ -18,8 +20,7 @@ type Dimension = AutoMovieArchetypeHairClip.Dimension;
 type Affordance = AutoMovieArchetypeHairClip.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Half the height of the ring that the closed teeth make, as a share. */
-const LOOP = 0.3;
+
 
 /** Colour and material of every moulded part. */
 const LOOK = { color: "#6b3f2a", surface: "plastic" } as const;
@@ -58,6 +59,10 @@ const JAWS = [
  * Two jaws on one hinge. Each is a wing above the hinge and a row of curved
  * teeth below it on the same side, so squeezing the wings together opens the
  * teeth.
+ *
+ * @todo Waits for a joint of the engine that states the turning force of a
+ *   spring. Then `jawAngle` states the spring that shuts the jaws and the force
+ *   a hand needs.
  */
 export function createClawClip(
   params: AutoMovieArchetypeHairClip.IClawParams,
@@ -68,7 +73,9 @@ export function createClawClip(
   const depth = quantity("depth");
   const thickness = quantity("thickness");
   const tube = scaled(0.5, thickness);
-  const rise = scaled(LOOP, height);
+  const ring = quantity("ring");
+  const wingWidth = quantity("wingWidth");
+  const rise = scaled(0.5, ring);
   const centre = sum(tube, rise);
   const hinge = sum(centre, rise);
   const parts: Node<IAutoMovieModelElement>[] = [
@@ -125,12 +132,12 @@ export function createClawClip(
           id: `wing${side}`,
           shape: {
             type: "plate",
-            width: scaled(0.6, depth),
+            width: wingWidth,
             thickness,
             from: { part: null, offset: { x: scaled(sign, tube), y: hinge } },
             to: {
               part: null,
-              offset: { x: scaled(0.25 * sign, width), y: height },
+              offset: { x: scaled(sign, quantity("wingSpread")), y: height },
             },
             across: { x: 0, y: 0, z: 1 },
             lies,
@@ -151,48 +158,32 @@ export function createClawClip(
       seed,
       fixed: params,
       choices: { kind: { value: "clawClip", options: HAIR_CLIP_LIMITS } },
-      // A squeezed wing carries its inner upper edge toward the middle. What is
-      // left of the edge's distance is `wingAcross` less `wingBack`.
-      laws: {
-        jawLean: { operator: "-", left: 90, right: quantity("jawAngle") },
-        wingRise: difference(height, hinge),
-        wingAcross: {
-          type: "projection",
-          length: "width",
-          angle: "jawAngle",
-        },
-        wingBack: {
-          type: "projection",
-          length: "wingRise",
-          angle: "jawLean",
-        },
-      },
-      // @todo Waits for the engine's statement that two parts stay clear of one
-      // another in every position of their joints. Then it replaces the row on
-      // the squeezed wings and the one on the teeth.
+      laws: openLaws<Dimension>(params, {
+        ring: scaled(0.6, height),
+        wingWidth: scaled(0.6, depth),
+        wingSpread: scaled(0.25, width),
+      }),
+      limits: statedLimits<Dimension>(params, HAIR_CLIP_UNITS, {
+        ring: "The closed teeth make a ring.",
+        wingWidth: "A wing has a width.",
+        wingSpread: "The upper edges of the wings stand apart.",
+      }),
       constraints: [
         {
-          terms: { wingAcross: 0.25, wingBack: -1 },
-          minimum: 0,
-          reason: "The squeezed wings turn no further than to meet.",
-        },
-        {
-          terms: { width: 0.25, thickness: -1 },
-          minimum: 0,
-          reason: "The wings stand apart, so that a hand can squeeze them.",
-        },
-        {
-          terms: { height: 1 - 2 * LOOP, thickness: -1.5 },
+          terms: { height: 1, ring: -1, thickness: -1.5 },
           minimum: 0,
           reason: "The wings rise above the hinge.",
         },
-        {
-          terms: { depth: 0.2, thickness: -1 },
-          minimum: 0,
-          reason: "The teeth of one jaw pass between those of the other.",
-        },
       ],
     },
+    relations: [
+      { type: "apart", things: ["wingLeft"], from: ["wingRight"] },
+      {
+        type: "apart",
+        things: JAWS[0].teeth.map((_, i) => `toothLeft${i}`),
+        from: JAWS[1].teeth.map((_, i) => `toothRight${i}`),
+      },
+    ],
     parts,
     connections: JAWS.flatMap(({ side, teeth }) =>
       teeth.map(
@@ -243,8 +234,8 @@ export function createClawClip(
               along: { x: 1, y: 0, z: 0 },
             },
           },
-          width: scaled(0.6, depth),
-          depth: scaled(0.5 - LOOP, height),
+          width: wingWidth,
+          depth: scaled(0.5, difference(height, ring)),
         }),
       ),
       {

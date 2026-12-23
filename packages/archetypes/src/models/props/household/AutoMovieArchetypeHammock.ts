@@ -36,8 +36,8 @@ export namespace AutoMovieArchetypeHammock {
   /**
    * Places and controls:
    *
-   * - `hanger`: the swing about the line through both anchors, 60 degrees
-   *   either way.
+   * - `hanger`: the swing about the line through both anchors, `swing` either
+   *   way.
    * - `bed`: the cloth at its lowest, facing up. It rides `hanger`.
    */
   export type Affordance = "hanger" | "bed";
@@ -55,6 +55,7 @@ export namespace AutoMovieArchetypeHammock {
    * - `sag`: the cloth's middle below its bars.
    * - `barDiameter`: a spreader bar.
    * - `ropeDiameter`: a rope.
+   * - `swing`: how far the bed swings to either side, degrees below 90.
    * - `mass`: the posts, bars, ropes and cloth, kilograms.
    */
   export type Dimension =
@@ -68,10 +69,13 @@ export namespace AutoMovieArchetypeHammock {
     | "sag"
     | "barDiameter"
     | "ropeDiameter"
+    | "swing"
     | "mass";
 
   /** Source location, optional scene ID and the measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Exclude<Dimension, "swing">, number> {
+    /** The swing to either side, degrees; 60 when left out. */
+    swing?: number;
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

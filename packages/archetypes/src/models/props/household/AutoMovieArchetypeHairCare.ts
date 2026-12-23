@@ -99,8 +99,24 @@ export namespace AutoMovieArchetypeHairCare {
    *   dryer's housing and nozzle.
    * - `switchTravel`: how far the switch slides.
    * - `mass`: the whole tool.
+   *
+   * The rest may be left out:
+   *
+   * - `bristleRadius`: a bristle's radius, one millimetre by default.
+   * - `bristleSpacing`: from one bristle of a paddle's column to the next, 0.08 of
+   *   the head's length by default.
+   * - `handleSetback`: from the dryer's intake to the middle of its handle, 0.3 of
+   *   the housing's length by default.
+   * - `motorMass`: the motor's part of the dryer's mass in kilograms, 0.35 of it
+   *   by default.
    */
-  export type Dimension = PaddleDimension | DryerDimension;
+  export type Dimension =
+    | PaddleDimension
+    | DryerDimension
+    | "bristleRadius"
+    | "bristleSpacing"
+    | "handleSetback"
+    | "motorMass";
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -153,6 +169,18 @@ export namespace AutoMovieArchetypeHairCare {
 
     /** A flat cushioned paddle. */
     head: "paddle";
+    /** A bristle's radius, metres. */
+    bristleRadius?: number;
+    /** From one bristle of a column to the next, metres. */
+    bristleSpacing?: number;
+    /**
+     * Bristles in each column across the cushion, from `-X` to `+X`; seven
+     * columns of 5, 7, 9, 9, 9, 7 and 5 when left out.
+     *
+     * @minItems 1
+     * @maxItems 26
+     */
+    bristleField?: readonly number[];
   }
 
   /** A round brush's parameters. */
@@ -164,6 +192,23 @@ export namespace AutoMovieArchetypeHairCare {
 
     /** A round barrel with bristles all round. */
     head: "round";
+    /** A bristle's radius, metres. */
+    bristleRadius?: number;
+    /**
+     * Rings of bristles along the barrel; 8 when left out.
+     *
+     * @type uint32
+     * @minimum 2
+     * @maximum 26
+     */
+    rings?: number;
+    /**
+     * Bristles of each ring; 12 when left out.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    ringBristles?: number;
   }
 
   /** Either brush's parameters. */
@@ -173,6 +218,10 @@ export namespace AutoMovieArchetypeHairCare {
   export interface IDryerParams extends IShared, Record<DryerDimension, number> {
     /** Selects the dryer. */
     kind: "hairdryer";
+    /** From the intake to the middle of the handle, metres. */
+    handleSetback?: number;
+    /** The motor's part of the mass, kilograms. */
+    motorMass?: number;
   }
 
   /** Any kind's parameters. */

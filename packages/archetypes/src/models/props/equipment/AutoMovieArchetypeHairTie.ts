@@ -58,12 +58,19 @@ export namespace AutoMovieArchetypeHairTie {
    * Outer `diameter` at rest, band `thickness` and how far each side can
    * `stretch`, in metres, and `mass` in kilograms.
    */
-  export type Dimension = "diameter" | "thickness" | "stretch" | "mass";
+  export type AuthoredDimension = "diameter" | "thickness" | "stretch" | "mass";
+  /**
+   * The authored dimensions and `widest`, the loop's outer width at which its
+   * elastic gives no more, in metres.
+   */
+  export type Dimension = AuthoredDimension | "widest";
 
   /** Kind, source location, optional scene ID and the authored dimensions. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<AuthoredDimension, number> {
     /** Selects the form of the tie. */
     kind: Kind;
+    /** The elastic's limit; two and a half diameters when left out. */
+    widest?: number;
 
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
@@ -86,7 +93,7 @@ export namespace AutoMovieArchetypeHairTie {
    * measured tie. No product was measured for it.
    */
   export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Record<Dimension, number>>>
+    Record<Kind, Readonly<Record<AuthoredDimension, number>>>
   > = {
     elasticBand: {
       diameter: 0.055,

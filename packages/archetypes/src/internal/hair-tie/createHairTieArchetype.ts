@@ -9,8 +9,10 @@ import type {
 import type { AutoMovieArchetypeHairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { HAIR_TIE_UNITS } from "./HAIR_TIE_UNITS";
 
 type Dimension = AutoMovieArchetypeHairTie.Dimension;
@@ -46,7 +48,13 @@ const STRANDS = [
   { id: "strandBack", side: "min", inward: 1 },
 ] as const;
 
-/** An elastic loop lying flat, drawn apart along X into a long loop. */
+/**
+ * An elastic loop lying flat, drawn apart along X into a long loop.
+ *
+ * @todo Waits for a joint of the engine that states the force of a spring along
+ *   its travel. Then `stretch` states the band's measured pull, which closes the
+ *   loop and holds the hair.
+ */
 export function createHairTieArchetype(
   params: AutoMovieArchetypeHairTie.IParams,
   seed?: number,
@@ -77,12 +85,20 @@ export function createHairTieArchetype(
       units: HAIR_TIE_UNITS,
       seed,
       fixed: params,
-      limits: authoredLimits(HAIR_TIE_UNITS, {
-        diameter: "A loop has a diameter.",
-        thickness: "A band has a thickness.",
-        stretch: "Each side of the loop draws out.",
-        mass: "A tie has a weight.",
+      laws: openLaws<Dimension>(params, {
+        widest: scaled(2.5, quantity("diameter")),
       }),
+      limits: {
+        ...authoredLimits<Dimension>(HAIR_TIE_UNITS, {
+          diameter: "A loop has a diameter.",
+          thickness: "A band has a thickness.",
+          stretch: "Each side of the loop draws out.",
+          mass: "A tie has a weight.",
+        }),
+        ...statedLimits<Dimension>(params, HAIR_TIE_UNITS, {
+          widest: "Elastic gives up to a width.",
+        }),
+      },
       constraints: [
         {
           terms: { diameter: 1, thickness: -3 },
@@ -90,9 +106,9 @@ export function createHairTieArchetype(
           reason: "A loop has an opening inside its band.",
         },
         {
-          terms: { diameter: 0.75, stretch: -1 },
+          terms: { widest: 1, diameter: -1, stretch: -2 },
           minimum: 0,
-          reason: "A stretched loop is at most two and a half times as wide.",
+          reason: "A loop draws out no wider than its elastic gives.",
         },
       ],
     },

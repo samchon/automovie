@@ -60,21 +60,16 @@ export namespace AutoMovieArchetypeGamepad {
     | "rightTriggerFace";
 
   /**
-   * What the author measures, and what the compiler reads from it: how far a
-   * stick stands from the middle of the pad or the buttons, across
-   * (`controlAcross`), along the body (`controlAlong`) and in all
-   * (`controlGap`), the height a stick keeps when it is tilted (`stickRise`),
-   * the angle left to level (`stickLean`), and how far one edge of its cap then
-   * lies below the other (`stickDip`).
+   * What the author measures, and three places that follow the body by authored
+   * shares where they are left out, metres: how far the sticks stand behind the
+   * body's middle (`stickBack`), how far the d-pad and the face buttons lie ahead
+   * of it (`controlAhead`), and a trigger's greatest height (`triggerHeight`).
    */
   export type Dimension =
     | AuthoredDimension
-    | "controlAcross"
-    | "controlAlong"
-    | "controlGap"
-    | "stickRise"
-    | "stickLean"
-    | "stickDip";
+    | "stickBack"
+    | "controlAhead"
+    | "triggerHeight";
 
   /**
    * Sizes in metres, the stick's tilt either way and the trigger's pull in
@@ -103,6 +98,12 @@ export namespace AutoMovieArchetypeGamepad {
   export interface IParams extends Record<AuthoredDimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
+    /** The sticks' distance behind the body's middle; a fifth of its depth. */
+    stickBack?: number;
+    /** The d-pad's and buttons' distance ahead of it; 0.15 of its depth. */
+    controlAhead?: number;
+    /** A trigger's greatest height; 0.36 of the body's. */
+    triggerHeight?: number;
   }
 
   /** Units of every dimension. */

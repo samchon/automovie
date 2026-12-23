@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
-import { HAIRBRUSH_PIN } from "./HAIRBRUSH_PIN";
+import { quantity } from "../authored-measures/quantity";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 type Anchor = IAutoMovieModelDeclaration.IBind<
@@ -21,7 +21,13 @@ export function declareHairbrushPin(
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> {
   return {
     id,
-    shape: { type: "strut", radius: HAIRBRUSH_PIN, round: true, from, to },
+    shape: {
+      type: "strut",
+      radius: quantity<Dimension>("bristleRadius"),
+      round: true,
+      from,
+      to,
+    },
     color: "#201c1a",
     surface: "plastic",
   };

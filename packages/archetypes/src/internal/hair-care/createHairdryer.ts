@@ -3,8 +3,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { sum } from "../authored-measures/sum";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 
@@ -31,7 +33,7 @@ export function createHairdryer(
   const handleWidth = quantity<Dimension>("handleWidth");
   const handleDepth = quantity<Dimension>("handleDepth");
   const axis = sum<Dimension>(handleLength, bodyRadius);
-  const back = scaled(0.3, bodyLength);
+  const back = quantity<Dimension>("handleSetback");
   const front = sum<Dimension>(back, scaled(0.5, handleDepth));
   const switchHeight = scaled(0.75, handleLength);
   const grille = scaled(0.03, bodyLength);
@@ -54,6 +56,14 @@ export function createHairdryer(
       units: HAIR_CARE_UNITS,
       seed,
       fixed,
+      laws: openLaws<Dimension>(params, {
+        handleSetback: scaled(0.3, bodyLength),
+        motorMass: scaled(0.35, quantity<Dimension>("mass")),
+      }),
+      limits: statedLimits<Dimension>(params, HAIR_CARE_UNITS, {
+        handleSetback: "The handle stands before the intake.",
+        motorMass: "The motor has a positive mass.",
+      }),
       choices: {
         kind: {
           value: "hairdryer",
@@ -82,17 +92,23 @@ export function createHairdryer(
           reason: "The nozzle narrows from the housing.",
         },
         {
-          terms: { bodyLength: 0.15, handleDepth: -0.5 },
+          terms: { handleSetback: 1, bodyLength: -0.15, handleDepth: -0.5 },
           minimum: 0,
           reason: "The handle stands under the full round of the housing.",
         },
         {
-          terms: { handleLength: 0.175, switchTravel: -1 },
+          terms: { bodyLength: 0.8, handleSetback: -1, handleDepth: -0.5 },
           minimum: 0,
-          reason: "The switch stops below the housing.",
+          reason: "The handle stands behind the housing's narrowing.",
+        },
+        {
+          terms: { mass: 1, motorMass: -1 },
+          minimum: 0,
+          reason: "The motor is a part of the dryer's mass.",
         },
       ],
     },
+    relations: [{ type: "apart", things: ["powerSwitch"], from: ["housing"] }],
     parts: [
       {
         id: "housing",
@@ -154,8 +170,7 @@ export function createHairdryer(
             offset: { y: scaled(0.6, bodyLength) },
           },
         },
-        // Authored, against the other parts: a motor beside a hollow housing.
-        density: 3,
+
         color: DARK,
         surface: "steel",
       },
@@ -295,6 +310,7 @@ export function createHairdryer(
     ],
     physics: {
       mass: quantity<Dimension>("mass"),
+      shares: [{ parts: ["motor"], mass: quantity<Dimension>("motorMass") }],
       material: "plastic",
       rests: "plastic",
     },

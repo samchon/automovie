@@ -16,5 +16,6 @@ export const HAMMOCK_UNITS: Readonly<
   sag: "m",
   barDiameter: "m",
   ropeDiameter: "m",
+  swing: "degrees",
   mass: "kg",
 };

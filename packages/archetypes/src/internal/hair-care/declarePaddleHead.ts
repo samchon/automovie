@@ -2,28 +2,31 @@ import type { AutoMovieArchetypeHairCare } from "../../models/props/household/Au
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { HAIRBRUSH_PIN } from "./HAIRBRUSH_PIN";
+
 import type { IHairbrushHead } from "./IHairbrushHead";
 import { declareHairbrushPin } from "./declareHairbrushPin";
 
 type Dimension = AutoMovieArchetypeHairCare.Dimension;
 
+/** The outer columns' distance from the cushion's middle, a share of `headWidth`. */
+const OUTER: number = 0.28;
 /**
- * The bristle columns: each one's place across the cushion, a share of
- * `headWidth`, and how many bristles fit along the oval there.
+ * A flat oval paddle whose bristles stand on a domed rubber cushion.
+ *
+ * @param counts The number of bristles in each column across the cushion, from
+ *   `-X` to `+X`; the columns share the cushion's width evenly.
  */
-const COLUMNS = [
-  { id: "bristleA", share: -0.28, count: 5 },
-  { id: "bristleB", share: -0.19, count: 7 },
-  { id: "bristleC", share: -0.095, count: 9 },
-  { id: "bristleD", share: 0, count: 9 },
-  { id: "bristleE", share: 0.095, count: 9 },
-  { id: "bristleF", share: 0.19, count: 7 },
-  { id: "bristleG", share: 0.28, count: 5 },
-] as const;
-
-/** A flat oval paddle whose bristles stand on a domed rubber cushion. */
-export function declarePaddleHead(): IHairbrushHead {
+export function declarePaddleHead(
+  counts: readonly number[],
+): IHairbrushHead {
+  const columns = counts.map((count, index) => ({
+    id: `bristle${String.fromCharCode(65 + index)}`,
+    share:
+      counts.length === 1
+        ? 0
+        : OUTER * ((2 * index) / (counts.length - 1) - 1),
+    count,
+  }));
   const handleLength = quantity<Dimension>("handleLength");
   const headLength = quantity<Dimension>("headLength");
   const headWidth = quantity<Dimension>("headWidth");
@@ -80,7 +83,7 @@ export function declarePaddleHead(): IHairbrushHead {
         color: "#c9899b",
         surface: "rubber",
       },
-      ...COLUMNS.map((column) =>
+      ...columns.map((column) =>
         declareHairbrushPin(
           column.id,
           { part: null },
@@ -88,7 +91,7 @@ export function declarePaddleHead(): IHairbrushHead {
         ),
       ),
     ],
-    repeats: COLUMNS.map((column) => ({
+    repeats: columns.map((column) => ({
       parts: [column.id],
       at: {
         part: null,
@@ -96,7 +99,7 @@ export function declarePaddleHead(): IHairbrushHead {
       },
       course: { type: "line", along: "z", align: "center" },
       count: column.count,
-      spacing: scaled(0.08, headLength),
+      spacing: quantity<Dimension>("bristleSpacing"),
     })),
     connections: [
       {
@@ -112,7 +115,10 @@ export function declarePaddleHead(): IHairbrushHead {
       id: "bristleFace",
       kind: "surface",
       direction: "normal",
-      at: { part: "cushion", offset: { y: sum(top, HAIRBRUSH_PIN) } },
+      at: {
+        part: "cushion",
+        offset: { y: sum(top, quantity<Dimension>("bristleRadius")) },
+      },
       width: scaled(0.56, headWidth),
       depth: scaled(0.64, headLength),
     },

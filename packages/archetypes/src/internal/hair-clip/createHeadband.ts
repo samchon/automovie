@@ -20,7 +20,13 @@ const TIPS = [
   { id: "rightTip", sign: -1, angle: 200 },
 ] as const;
 
-/** A springy arch standing on its two tips, open between them. */
+/**
+ * A springy arch standing on its two tips, open between them.
+ *
+ * @todo Waits for a bar of the engine that bends along a curve (`bends` takes
+ *   one straight, untapered strut). Then the arch widens over a head and holds
+ *   it.
+ */
 export function createHeadband(
   params: AutoMovieArchetypeHairClip.IHeadbandParams,
   seed?: number,

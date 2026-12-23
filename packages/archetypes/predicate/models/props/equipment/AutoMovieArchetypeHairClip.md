@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Three kinds are declared: a bobby pin bent from one wire, a rigid headband and a claw clip whose two jaws turn on one hinge. The second jaw follows the first by a declared ratio, which the joint solver applies. The spring that shuts a claw and the give of a pin or a headband are not declared, so a headband does not widen over a head. That the squeezed wings meet and do not cross, and that the teeth pass one another, is judged by rows in `src/internal/hair-clip/createClawClip.ts`, because a declaration cannot yet say that parts stay clear. A `@todo` marks them.
+Three kinds are declared: a bobby pin bent from one wire, a headband on its two tips and a claw clip whose two jaws turn on one hinge, the second following the first by a declared ratio. Two relations keep the squeezed wings and the passing teeth apart. The spring that shuts the claw has no field on a joint, in `createClawClip.ts`, and a curved bar cannot bend, so the pin in `createBobbyPin.ts` and the band in `createHeadband.ts` stay rigid. A `@todo` stands at each of the three. The repair is a joint with a spring's force and a bend along a curve.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Teeth, wings and the pin's crimps are placed by shares of the clip's measures that no parameter reaches. How far a wing may turn is a formula of this one clip.
+Every kind's sizes are the author's. The clip's ring of teeth, the width and spread of its wings and the depth of a pin's crimps follow by a stated share only where they are left out. Three teeth pass between two at even fifths of the hinge, a pin has its crimps between a third and three quarters of its length, and a band closes twenty degrees below its widest place. Rows only order the heights of one clip and the widths of one pin.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Closed teeth of the two jaws pass beside each other under the middle, squeezed wings leave that middle free, and the jaw refuses to open past its stop. A jaw angle that would turn the wings through each other is refused for two clips of different proportions. A headband leaves its width free inside, and a pin without room for hair is refused.
+Closed teeth of the two jaws pass beside each other under the middle, squeezed wings leave that middle free, and the jaw refuses to open past its stop. Wings that would turn through each other are refused for two clips of different proportions, and so are teeth that meet and a pin crimped shut. A second clip, pin and band stand at an author's own sizes. Those three and the refusals by relation are written and not run.
 
-- satisfied: true
+- satisfied: false

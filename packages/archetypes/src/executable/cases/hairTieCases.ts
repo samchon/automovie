@@ -59,6 +59,26 @@ export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "hairTie-own-sizes": {
+    create: () =>
+      tie("elasticBand", {
+        diameter: 0.045,
+        thickness: 0.006,
+        stretch: 0.05,
+        widest: 0.15,
+        mass: 0.003,
+      }),
+    state: travelEndState("stretch"),
+    promises: [
+      travelPromise("stretch"),
+      {
+        name: "both sides draw apart by the stretch",
+        read: { type: "extent", along: "x" },
+        equals: 0.145,
+        within: 1e-9,
+      },
+    ],
+  },
   "hairTie-stretched-past-its-stop": {
     create: () => tie("elasticBand"),
     state: { stretch: 0.05 },
@@ -81,6 +101,7 @@ export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   ...refusalCases((change: Partial<Record<AutoMovieArchetypeHairTie.Dimension, number>>) => tie("elasticBand", change), {
     "hairTie-loop-all-band": [{ diameter: 0.01 }, "A loop has an opening inside its band."],
-    "hairTie-stretched-too-wide": [{ stretch: 0.045 }, "A stretched loop is at most two and a half times as wide."],
+    "hairTie-stretched-too-wide": [{ stretch: 0.045 }, "A loop draws out no wider than its elastic gives."],
+    "hairTie-stretched-past-its-elastic": [{ widest: 0.12 }, "A loop draws out no wider than its elastic gives."],
   }),
 };

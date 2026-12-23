@@ -9,5 +9,6 @@ export const HAIR_TIE_UNITS: Readonly<
   diameter: "m",
   thickness: "m",
   stretch: "m",
+  widest: "m",
   mass: "kg",
 };

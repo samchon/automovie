@@ -2,16 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Two posts stand still while one hinge through both anchors carries the cloth, its bars and six ropes as a single piece. The swing's period and the give of the cloth are not declared here.
+Two posts stand still while one hinge through both anchors carries the cloth, its bars and six ropes as a single piece. That cloth and bars stay above the ground, at rest and at either end of the swing, is a declared relation. The swing's period is left to motion. The cloth keeps its sag under a body, as the page says.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The cloth is a loft through five authored sections, whose depths are stated shares of the sag. Rope ends are named places on the posts and bars, so the compiler finds their lengths and directions. Constraints keep the bars below the anchors and between the posts, and the cloth above the ground. The last two, in `createHammockArchetype.ts`, are clearance formulas particular to this model: they hold for the hammock at rest and say nothing of one that swings. The repair is a declared relation that keeps parts clear of one another over a joint's travel, which the SDK does not have yet.
+Every size and the swing are the author's, and only the swing has a default. The cloth is a loft through five sections whose depths are shares of the sag, those of a cable loaded evenly along its span. Rope ends are named places on the posts and bars, so the compiler finds their lengths and directions. One row divides the span between ropes and cloth, and one keeps the bars below the anchors.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The hammock cases find both anchors on the hinge's line and the cloth hanging its sag below the bars, swing it and see the anchors stay, and refuse a cloth that touches the ground.
+The hammock cases find both anchors on the hinge's line and the cloth hanging its sag below the bars, and swing it and see the anchors stay. A second hammock of other sizes swings the other way by its own angle. A cloth on the ground, one too long for its posts, bars above their anchors and a swing past level are refused. The second hammock and the last three refusals are written and not run.
 
-- satisfied: true
+- satisfied: false

@@ -6,8 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
+import { openLaws } from "../authored-measures/openLaws";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { statedLimits } from "../authored-measures/statedLimits";
 import { HAND_FAN_LIMITS } from "./HAND_FAN_LIMITS";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
 
@@ -15,8 +17,7 @@ type Dimension = AutoMovieArchetypeHandFan.Dimension;
 type Affordance = AutoMovieArchetypeHandFan.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Share of the radius where a blade begins to widen from its stick. */
-const NECK = 0.4;
+
 
 /** Share of the radius where a blade reaches its full width. */
 const SHOULDER = 0.85;
@@ -24,6 +25,11 @@ const SHOULDER = 0.85;
 /**
  * Rigid blades stacked on a rivet, each turning about its foot and wide enough
  * at its tip to cover part of its neighbour when the fan is open.
+ *
+ * @todo Waits for a drawn surface of the engine that folds between turning
+ *   parts: its crease lies halfway between two blades and moves out as they
+ *   close, while a `skin` holds each point at fixed weights. Then a leaf of
+ *   paper or cloth joins the blades for the author who asks for one.
  */
 export function createFoldingFan(
   params: AutoMovieArchetypeHandFan.IFoldingParams,
@@ -31,6 +37,7 @@ export function createFoldingFan(
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { ribs } = params;
   const radius = quantity("radius");
+  const stickLength = quantity("stickLength");
   const thickness = quantity("thickness");
   const foot = scaled(0.5, quantity("ribWidth"));
   const tip = scaled(0.5, quantity("leafWidth"));
@@ -62,7 +69,7 @@ export function createFoldingFan(
               to: 360,
               segments: 8,
             },
-            { x: foot, y: scaled(NECK, radius) },
+            { x: foot, y: stickLength },
             { x: tip, y: scaled(SHOULDER, radius) },
             {
               center: { x: 0, y: scaled(SHOULDER, radius) },
@@ -72,7 +79,7 @@ export function createFoldingFan(
               segments: 6,
             },
             { x: scaled(-1, tip), y: scaled(SHOULDER, radius) },
-            { x: scaled(-1, foot), y: scaled(NECK, radius) },
+            { x: scaled(-1, foot), y: stickLength },
           ],
           depth: thickness,
         },
@@ -114,6 +121,10 @@ export function createFoldingFan(
       seed,
       fixed: params,
       choices: { kind: { value: "folding", options: HAND_FAN_LIMITS } },
+      laws: openLaws<Dimension>(params, { stickLength: scaled(0.4, radius) }),
+      limits: statedLimits<Dimension>(params, HAND_FAN_UNITS, {
+        stickLength: "A blade widens from a stick.",
+      }),
       constraints: [
         {
           terms: { leafWidth: 1, ribWidth: -1 },
@@ -121,9 +132,14 @@ export function createFoldingFan(
           reason: "A blade is wider at its tip than at its foot.",
         },
         {
-          terms: { radius: NECK, ribWidth: -1 },
+          terms: { stickLength: 1, ribWidth: -1 },
           minimum: 0,
           reason: "The narrow stick is longer than it is wide.",
+        },
+        {
+          terms: { radius: SHOULDER, stickLength: -1 },
+          minimum: 0,
+          reason: "A blade widens before its shoulder.",
         },
       ],
     },
@@ -141,7 +157,7 @@ export function createFoldingFan(
           part: "rib0",
           offset: {
             x: foot,
-            y: scaled(0.5 * NECK, radius),
+            y: scaled(0.5, stickLength),
             z: scaled(0.5 * last, thickness),
           },
           axes: "model",
@@ -149,7 +165,7 @@ export function createFoldingFan(
         },
         grip: "precision",
         aperture: scaled(ribs, thickness),
-        length: scaled(0.5 * NECK, radius),
+        length: scaled(0.5, stickLength),
       },
       {
         id: "tip",

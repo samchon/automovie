@@ -14,5 +14,6 @@ export const HAMMOCK_REFERENCE: Readonly<
   sag: 0.3,
   barDiameter: 0.035,
   ropeDiameter: 0.01,
+  swing: 60,
   mass: 38,
 };
