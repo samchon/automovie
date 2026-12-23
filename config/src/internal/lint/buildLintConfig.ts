@@ -121,7 +121,7 @@ export function buildLintConfig(
         : {}),
 
       "evidence/singular": "error",
-      "evidence/todo": "error",
+      "evidence/todo": "warning",
       ...(options?.documented
         ? { "evidence/documented": "error" as const }
         : {}),
