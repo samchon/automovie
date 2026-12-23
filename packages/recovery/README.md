@@ -189,6 +189,38 @@ const fit = measurePart(lamp, { hub: [0], left: [1], right: [2], top: [3] }, poi
 
 The places turn the part toward the camera, and each length is corrected for its turn. A length tilted out of the picture by more than `tiltDegrees` is left open with the reason `view`.
 
+### Fit any model to its photos
+
+`fitSubject` finds the parameters that make a model look like its photos. The model is yours: a chair, a dog or a car. State its parameters and return named points, and a triangle surface if you compare outlines:
+
+```ts
+import { fitSubject, type IPhotoSubjectModel } from "@automovie/recovery/photo";
+
+// A table by width and height in metres, Y up.
+const table: IPhotoSubjectModel = {
+  parameters: [
+    { path: "width", start: 1, minimum: 0.3, maximum: 4, step: 0.001 },
+    { path: "height", start: 0.7, minimum: 0.2, maximum: 1.5, step: 0.001 },
+  ],
+  evaluate: ([width, height]) => ({
+    landmarks: new Map([
+      ["left foot", [-width! / 2, 0, 0]],
+      ["right foot", [width! / 2, 0, 0]],
+      ["left corner", [-width! / 2, height!, 0]],
+    ]),
+  }),
+};
+const result = fitSubject(table, [{
+  camera: { type: "perspective", intrinsic, pose, free: ["pose"] },
+  landmarks: [{ name: "left foot", pixel: [410, 822], deviationPx: 1 }, /* ... */],
+}]);
+```
+
+- Take `pose` from `AutoMovieRecoveryPhotoCalibration.locate`. For a distant camera of unknown lens, use `type: "parallel"`.
+- Read `source` of each parameter. `unresolved` means that no photo fixes it. Without a known size, its `ratio` to another parameter is given; pass one measured distance in `lengths` to fix the size.
+- Add a `prior` to a parameter to complete what the photos do not show. `share` says how much of the value the photos determine.
+- Set `outlierDeviations` when some marks may be grossly wrong.
+
 ### Check the regenerated subject
 
 Use `compareMarks(views, measures, observedStature)` with dimensions measured on the regenerated geometry. Keep the original stature or reference fixed when editing. A direct span reports projected minus observed pixels. For a clothing outline, set `evidence: "envelope"` and supply `edgeError` in pixels per edge. Only excess over that upper bound counts. Use `evidence: "unknown"` for an unconfirmed silhouette. Neither kind supplies a body measurement.
