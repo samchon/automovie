@@ -51,14 +51,21 @@ void main() {
   outColor = vec4(sum, alpha);
 }
 `,
+    gather: /* glsl */ `
+precision highp float;
+uniform sampler2D tSource;
+uniform float uWeight;
+in vec2 vUv;
+out vec4 outColor;
+void main() {
+  outColor = uWeight * texture(tSource, vUv);
+}
+`,
     final: /* glsl */ `
 precision highp float;
 uniform sampler2D tLinear;
 uniform sampler2D tDepth;
-uniform sampler2D tGlare0;
-uniform sampler2D tGlare1;
-uniform sampler2D tGlare2;
-uniform vec3 uGlareWeights;
+uniform sampler2D tGlare;
 uniform float uGlareStrength;
 uniform mat3 uResponse;
 uniform int uCurve;
@@ -83,17 +90,9 @@ void main() {
   vec3 c = texel.rgb;
   float alpha = texel.a;
   if (uGlareStrength > 0.0) {
-    vec4 glare0 = texture(tGlare0, vUv);
-    vec4 glare1 = texture(tGlare1, vUv);
-    vec4 glare2 = texture(tGlare2, vUv);
-    vec3 spread = uGlareWeights.x * glare0.rgb
-      + uGlareWeights.y * glare1.rgb
-      + uGlareWeights.z * glare2.rgb;
-    float spreadAlpha = uGlareWeights.x * glare0.a
-      + uGlareWeights.y * glare1.a
-      + uGlareWeights.z * glare2.a;
-    c = (1.0 - uGlareStrength) * c + uGlareStrength * spread;
-    alpha = (1.0 - uGlareStrength) * alpha + uGlareStrength * spreadAlpha;
+    vec4 spread = texture(tGlare, vUv);
+    c = (1.0 - uGlareStrength) * c + uGlareStrength * spread.rgb;
+    alpha = (1.0 - uGlareStrength) * alpha + uGlareStrength * spread.a;
   }
   // Straight colour for the response's colour steps; alpha passes unchanged.
   alpha = clamp(alpha, 0.0, 1.0);

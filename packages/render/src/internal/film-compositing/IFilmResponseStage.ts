@@ -17,7 +17,7 @@ export interface IFilmResponseStage {
   /** The targets of the current raster, or null before the first draw with optics. */
   targets: IFilmTargets | null;
 
-  /** One black texel the final pass's glare samplers read while no film glares. */
+  /** One black texel the final pass's glare sampler reads while nothing glares. */
   readonly blank: THREE.DataTexture;
 
   /** The full-frame quad every pass draws, carrying the pass's program. */
@@ -35,6 +35,9 @@ export interface IFilmResponseStage {
   /** The separable Gaussian program. */
   readonly blur: THREE.RawShaderMaterial;
 
+  /** The program that adds one kernel's blur to their sum by its weight. */
+  readonly gather: THREE.RawShaderMaterial;
+
   /** The final response program. */
   readonly final: THREE.RawShaderMaterial;
 
@@ -49,9 +52,6 @@ export interface IFilmResponseStage {
 
   /** The blur's kernel weights, shared by its uniform. */
   readonly weights: number[];
-
-  /** The glare levels' weights, shared by the final pass's uniform. */
-  readonly glareWeights: THREE.Vector3;
 
   /** The sensor response matrix, shared by the final pass's uniform. */
   readonly response: THREE.Matrix3;

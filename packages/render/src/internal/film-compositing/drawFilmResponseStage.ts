@@ -1,3 +1,4 @@
+import { AutoMovieFilmPass } from "@automovie/film";
 import * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseStage } from "../../scene/lighting/AutoMovieRenderFilmResponseStage";
@@ -72,8 +73,8 @@ export function drawFilmResponseStage(
         });
       }
 
-      // 2. The glare kernels, each at its pyramid level.
-      if (optics.glare !== undefined && optics.glare.strength > 0)
+      // 2. The glare kernels, each at its pyramid level, and their sum.
+      if (AutoMovieFilmPass.glareKernels(optics.glare).length !== 0)
         drawFilmGlare(stage, renderer, targets);
 
       // 3. The response, into the host's target.

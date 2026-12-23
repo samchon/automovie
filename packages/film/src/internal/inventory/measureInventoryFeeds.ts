@@ -46,7 +46,7 @@ export function measureInventoryFeeds(
         if (!subject.film) continue;
         const stage: IRenderTargetAllocation = measureFilmPassTargets([
           ...AutoMovieGeometryFilmPassOperations.planFilmResponseTargets(width, layer.pixels,
-            (subject.film.optics.glare?.strength ?? 0) > 0),
+            AutoMovieGeometryFilmPassOperations.filmGlareKernels(subject.film.optics.glare)),
           ...(subject.scene.medium ? [AutoMovieGeometryFilmPassOperations.planFilmMediumTarget(width, layer.pixels)] : []),
         ]);
         targets += stage.targets;

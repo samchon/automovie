@@ -32,4 +32,10 @@ export interface IFilmTargets {
    * until a second glares.
    */
   kernels: IFilmKernelTargets[];
+
+  /**
+   * The weighted sum of the kernels' blurs at the full raster, which the final
+   * pass reads; null until a second glares.
+   */
+  spread: THREE.WebGLRenderTarget | null;
 }

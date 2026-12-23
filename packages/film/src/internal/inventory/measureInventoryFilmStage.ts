@@ -12,6 +12,7 @@ import type { IFilmStageResult } from "./IFilmStageResult";
 import type { IRenderTargetAllocation } from "./IRenderTargetAllocation";
 import { measureFilmPassTargets } from "./measureFilmPassTargets";
 
+const filmGlareKernels = AutoMovieGeometryFilmPassOperations.filmGlareKernels;
 const planFilmPasses = AutoMovieGeometryFilmPassOperations.planFilmPasses;
 
 /**
@@ -35,7 +36,8 @@ export function measureInventoryFilmStage(
     return { targets: 0, bytes: 0, drawCalls: 0, triangles: 0 };
   const settings: IAutoMovieRenderTargetSettings | undefined = props.settings;
   const sized: boolean = settings !== undefined;
-  const counted: boolean = sized || (film.optics.glare?.strength ?? 0) === 0;
+  const counted: boolean =
+    sized || filmGlareKernels(film.optics.glare).length === 0;
 
   const { drawCalls: sceneDraws, triangles: sceneTriangles } = props;
   function write(

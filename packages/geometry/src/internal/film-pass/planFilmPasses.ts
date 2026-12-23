@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieFilmOptics,
   IAutoMovieFilmPassPlan,
   IAutoMovieFilmShading,
 } from "@automovie/interface";
 
 import { irradianceGrid } from "../film-shading/irradianceGrid";
+import { filmGlareKernels } from "./filmGlareKernels";
 import { planFilmMediumTarget } from "./planFilmMediumTarget";
 import { planFilmOcclusionTargets } from "./planFilmOcclusionTargets";
 import { planFilmProbeTargets } from "./planFilmProbeTargets";
@@ -17,8 +19,8 @@ const PROBE_RENDERS: number = 12;
  * List the film stage's passes at a raster, each with its targets and the
  * scenes and quads it draws in one frame of `samples` beauty renders.
  *
- * The response draws the final quad and one quad into each glare target; the
- * samples one quad each and the average; occlusion one prepass and two quads
+ * The response draws the final quad, one quad into each glare level and blur
+ * target, and one per kernel into their sum; the samples one quad each and the average; occlusion one prepass and two quads
  * per sample; the probes twelve scenes per grid point in a frame that bakes;
  * and the medium a march and a copy per sample.
  */
@@ -28,10 +30,13 @@ export function planFilmPasses(
   const { optics, width, height }: IAutoMovieFilmPassPlan.IProps = props;
   const shading: IAutoMovieFilmShading = props.shading ?? {};
   const samples: number = optics.samples ?? 1;
+  const kernels: IAutoMovieFilmOptics.IGlareKernel[] = filmGlareKernels(
+    optics.glare,
+  );
   const response: IAutoMovieFilmPassPlan.ITarget[] = planFilmResponseTargets(
     width,
     height,
-    (optics.glare?.strength ?? 0) > 0,
+    kernels,
   );
   const passes: IAutoMovieFilmPassPlan.IPass[] = [
     {
@@ -39,7 +44,9 @@ export function planFilmPasses(
       source: "film.optics",
       targets: response,
       scenes: 0,
-      quads: response.length,
+      // The linear frame takes no quad and the kernels' sum one per kernel.
+      quads:
+        kernels.length === 0 ? 1 : response.length - 1 + kernels.length,
     },
   ];
   if (optics.samples !== undefined)

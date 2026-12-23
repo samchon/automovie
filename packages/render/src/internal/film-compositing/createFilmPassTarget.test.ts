@@ -1,4 +1,5 @@
 import { AutoMovieFilmPass } from "@automovie/film";
+import { AutoMovieGeometryFilmGlareKernels } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -22,6 +23,8 @@ import type { IFilmTargets } from "./IFilmTargets";
 import { prepareFilmIndirectTargets } from "./prepareFilmIndirectTargets";
 import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
 import { prepareFilmSampleSumTargets } from "./prepareFilmSampleSumTargets";
+
+const KERNELS = AutoMovieGeometryFilmGlareKernels;
 
 /** A texture's size, its colour type and its depth attachment. */
 type Held = [number, number, number, IAutoMovieFilmPassPlan.ITarget["depth"]];
@@ -57,6 +60,7 @@ function allocate(props: IAutoMovieFilmPassPlan.IProps): Held[] {
         kernel.output,
       ],
     ),
+    ...(response.spread === null ? [] : [response.spread]),
   ].map(hold);
   if (optics.samples !== undefined) {
     const sum: Pick<IFilmSampleSum, "sums"> = { sums: null };
@@ -99,7 +103,7 @@ describe("createFilmPassTarget", (): void => {
       createFilmResponseStage(),
       64,
       96,
-      { ev100: 0, toneMapping: "none", glare: { strength: 0.2 } },
+      { ev100: 0, toneMapping: "none", glare: { strength: 0.2, kernels: KERNELS } },
     );
     assert.equal(targets.linear.samples, BEAUTY_SAMPLES);
     assert.deepEqual(
@@ -111,6 +115,7 @@ describe("createFilmPassTarget", (): void => {
             kernel.output,
           ],
         ),
+        targets.spread!,
       ].filter((target: THREE.WebGLRenderTarget): boolean => target.samples !== 0),
       [],
     );
@@ -119,8 +124,10 @@ describe("createFilmPassTarget", (): void => {
   test("allocates exactly the planned targets for every combination of passes and rasters", (): void => {
     const glares: (IAutoMovieFilmOptics.IGlare | undefined)[] = [
       undefined,
-      { strength: 0 },
-      { strength: 0.2 },
+      { strength: 0, kernels: KERNELS },
+      { strength: 0.2, kernels: [] },
+      { strength: 0.2, kernels: KERNELS },
+      { strength: 1, kernels: [{ deviation: 0.1, weight: 3 }] },
     ];
     const shadings: IAutoMovieFilmShading[] = [
       {},
@@ -136,7 +143,8 @@ describe("createFilmPassTarget", (): void => {
         },
       },
     ];
-    // The widest kernel, 0.05 of the height, gains its first level at 80 rows.
+    // The widest kernel, 0.05 of the height, gains its first level at 80 rows,
+    // and one of 0.1 at 40.
     const rasters: [number, number][] = [
       [1, 1],
       [1, 2],

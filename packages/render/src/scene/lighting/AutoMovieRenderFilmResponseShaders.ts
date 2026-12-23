@@ -2,7 +2,7 @@ import { FILM_RESPONSE_SHADERS } from "../../internal/film-compositing/FILM_RESP
 
 /**
  * The GLSL ES 3.00 programs of the film response stage: one full-frame vertex
- * shader and the downsample, blur and final fragment shaders.
+ * shader and the downsample, blur, gather and final fragment shaders.
  *
  * Every program draws one full-frame quad whose fragments each read the texel
  * or texels at their own centre, so a fragment depends only on its pixel and
@@ -47,6 +47,12 @@ export namespace AutoMovieRenderFilmResponseShaders {
      * centre and `uRadius` taps on each side.
      */
     readonly blur: string;
+    /**
+     * One kernel's blur times `uWeight`, for associated colour and alpha alike;
+     * additive blending sums the kernels into the texture `tGlare` of the final
+     * pass.
+     */
+    readonly gather: string;
     /**
      * The final pass: glare, exposure and white balance, tone curve, clamp,
      * sRGB encoding and grade, with the linear frame's depth written so display

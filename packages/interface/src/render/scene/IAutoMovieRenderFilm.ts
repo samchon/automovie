@@ -8,7 +8,8 @@ import type { IAutoMovieFilmShading } from "../../cinematics/IAutoMovieFilmShadi
  *
  * A draw scene returns `optics` and `shading` per second, and the stage
  * allocates what `AutoMovieCoreFilmPass.plan` lists for them. The caller supplies, for the shot measured, optics with the largest `samples` any
- * second sets and a `glare` if any second glares, and the shading whose members
+ * second sets and, if any second glares, a `glare` with the most and widest
+ * kernels, and the shading whose members
  * are every member any second asks for, with the largest probe grid any second
  * bakes, so the budget holds at every second.
  *

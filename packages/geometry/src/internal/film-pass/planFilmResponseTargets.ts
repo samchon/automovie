@@ -1,18 +1,22 @@
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
-import type { IAutoMovieFilmPassPlan } from "@automovie/interface";
+import type {
+  IAutoMovieFilmOptics,
+  IAutoMovieFilmPassPlan,
+} from "@automovie/interface";
 
 import { filmGlareLevels } from "./filmGlareLevels";
 
 /**
  * The film response's targets at a raster: the linear frame with its depth
- * texture and, when the film glares, pyramid levels 1 to the deepest kernel's
- * and an across and output pair per kernel at its level. Each level halves the
- * one above, its sides rounded up.
+ * texture and, when kernels spread light, pyramid levels 1 to the deepest
+ * kernel's, an across and output pair per kernel at its level, and the kernels'
+ * weighted sum at the full raster. Each level halves the one above, its sides
+ * rounded up.
  */
 export function planFilmResponseTargets(
   width: number,
   height: number,
-  glare: boolean,
+  kernels: readonly IAutoMovieFilmOptics.IGlareKernel[],
 ): IAutoMovieFilmPassPlan.ITarget[] {
   const linear: IAutoMovieFilmPassPlan.ITarget = {
     name: "linear",
@@ -21,10 +25,10 @@ export function planFilmResponseTargets(
     format: "rgba16f",
     depth: "texture",
   };
-  if (!glare) return [linear];
+  if (kernels.length === 0) return [linear];
 
   function target(
-    name: "glareLevel" | "glareAcross" | "glareOutput",
+    name: "glareLevel" | "glareAcross" | "glareOutput" | "glareSum",
     level: number,
   ): IAutoMovieFilmPassPlan.ITarget {
     return {
@@ -35,7 +39,7 @@ export function planFilmResponseTargets(
       depth: null,
     };
   }
-  const levels: number[] = filmGlareLevels(height);
+  const levels: number[] = filmGlareLevels(height, kernels);
   return [
     linear,
     ...Array.from(
@@ -47,5 +51,6 @@ export function planFilmResponseTargets(
       target("glareAcross", level),
       target("glareOutput", level),
     ]),
+    target("glareSum", 0),
   ];
 }

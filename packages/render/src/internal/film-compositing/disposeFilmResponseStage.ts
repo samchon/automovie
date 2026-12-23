@@ -11,6 +11,7 @@ export function disposeFilmResponseStage(stage: IFilmResponseStage): void {
   stage.blank.dispose();
   stage.downsample.dispose();
   stage.blur.dispose();
+  stage.gather.dispose();
   stage.final.dispose();
   stage.quad.geometry.dispose();
 }

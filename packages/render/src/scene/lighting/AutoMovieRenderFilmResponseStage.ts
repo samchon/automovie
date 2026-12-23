@@ -1,3 +1,4 @@
+import { AutoMovieFilmPass } from "@automovie/film";
 import type {
   IAutoMovieFilmBeautyComposition,
   IAutoMovieFilmBeautyLayer,
@@ -28,10 +29,10 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
  *    host set, so `IAutoMovieFilmOptics` alone decides the response; the
  *    scene's background, fog, image lighting and shadows draw as they would to
  *    the canvas;
- * 2. With a glare strength above zero, box-filters a pyramid of the frame as
- *    deep
- *    as the widest kernel needs and blurs each kernel at the level
- *    `AutoMovieRenderFilmResponseStage.planGlare` gives it, rows then columns;
+ * 2. With glare kernels and a strength above zero, box-filters a pyramid of the
+ *    frame as deep as the widest kernel needs, blurs each kernel at the level
+ *    `AutoMovieRenderFilmResponseStage.planGlare` gives it, rows then columns,
+ *    and adds the blurs by weight;
  * 3. Draws one full-frame quad into the target the host had set (the canvas for
  *    the draw host and the inspector) that applies the glare,
  *    `AutoMovieFilmResponse.autoMovieFilmResponseMatrix`, the tone curve,
@@ -72,16 +73,23 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
  */
 export class AutoMovieRenderFilmResponseStage {
   /**
-   * Plan the pyramid level and separable Gaussian taps used to blur glare for a
-   * linear frame of the given height. The taps are sampled at whole level-pixel
+   * Plan the pyramid level and separable Gaussian taps used to blur each kernel
+   * of a glare for a linear frame of the given height, with the kernels' weights
+   * summing to one. The taps are sampled at whole level-pixel
    * offsets and normalized so the centre plus twice the remaining weights sums
    * to one. The pyramid blur and bilinear readback variance are subtracted from
    * the requested deviation, preserving its second moment.
    *
    * Throws when `height` is not a positive safe integer.
    */
-  public static planGlare(height: number): IAutoMovieRenderFilmGlareKernel[] {
-    return planFilmGlareImplementation(height);
+  public static planGlare(
+    height: number,
+    glare: IAutoMovieFilmOptics.IGlare,
+  ): IAutoMovieRenderFilmGlareKernel[] {
+    return planFilmGlareImplementation(
+      height,
+      AutoMovieFilmPass.glareKernels(glare),
+    );
   }
 
   /**

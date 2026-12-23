@@ -1,4 +1,4 @@
-import type * as THREE from "three";
+import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
@@ -6,7 +6,11 @@ import type { IFilmTargets } from "./IFilmTargets";
 
 /**
  * Blur the linear frame by every kernel at its level, building the pyramid as
- * deep as the deepest kernel, rows then columns.
+ * deep as the deepest kernel, rows then columns, and add the blurs by weight
+ * into the spread the final pass reads.
+ *
+ * The first kernel overwrites the spread and each further one is added to it,
+ * so any number of kernels needs one sampler in the final pass.
  */
 export function drawFilmGlare(
   stage: IFilmResponseStage,
@@ -48,5 +52,18 @@ export function drawFilmGlare(
     uniforms.tSource!.value = kernel.across.texture;
     stage.step.set(0, 1 / source.height);
     pass(stage.blur, kernel.output);
+  }
+
+  const cleared: boolean = renderer.autoClear;
+  renderer.autoClear = false;
+  try {
+    targets.kernels.forEach((kernel, index: number): void => {
+      stage.gather.uniforms.tSource!.value = kernel.output.texture;
+      stage.gather.uniforms.uWeight!.value = kernel.plan.weight;
+      stage.gather.blending = index === 0 ? THREE.NoBlending : THREE.CustomBlending;
+      pass(stage.gather, targets.spread!);
+    });
+  } finally {
+    renderer.autoClear = cleared;
   }
 }
