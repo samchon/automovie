@@ -1,3 +1,4 @@
+import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 import type * as THREE from "three";
 
 /** Lit scene of one figure with its camera and world bounds. */
@@ -16,4 +17,7 @@ export interface IHumanMatrixStage {
 
   /** Diagonal of the figure's world bounds, metres. */
   readonly size: number;
+
+  /** Camera response and shadow policy the stage's lamps are drawn under. */
+  readonly response: Required<Pick<IAutoMovieRenderDrawScene, "optics" | "beforeDraw">>;
 }

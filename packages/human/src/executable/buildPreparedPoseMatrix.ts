@@ -87,7 +87,7 @@ export function buildPreparedPoseMatrix(
 
   phase("bounds");
   // Measure the bare figure, so a finished person keeps the shape's cameras.
-  const { root: rootGroup, scene, camera, centre, size }: IHumanMatrixStage =
+  const { root: rootGroup, scene, camera, centre, size, response }: IHumanMatrixStage =
     createHumanMatrixStage(person, instance.model.object);
 
   // An authored person wears hair, brows and lashes in every pose. The listed
@@ -107,11 +107,16 @@ export function buildPreparedPoseMatrix(
       throw error;
     }
   }
-  /** Follow each placement of a matrix with the brows and lashes. */
+  /** Draw a matrix under the stage's own response and shadow policy. */
+  function light<Scene extends IAutoMovieRenderDrawScene>(matrix: Scene): Scene {
+    return { ...matrix, ...response };
+  }
+
+  /** Light a matrix and follow each of its placements with the brows and lashes. */
   function wear<Scene extends IAutoMovieRenderDrawScene>(matrix: Scene): Scene {
     const layers: IHumanCaptureFinish | undefined = finish;
-    return layers === undefined ? matrix : {
-      ...matrix,
+    return layers === undefined ? light(matrix) : {
+      ...light(matrix),
       seek: async (seconds: number): Promise<void> => {
         await matrix.seek(seconds);
         layers.update();
@@ -157,25 +162,25 @@ export function buildPreparedPoseMatrix(
     };
     try {
       if (pose === "underwear" || pose === "report-dressed")
-        return buildHumanUnderwearMatrix(input, centre, size, prepareHumanUnderwearMount, pose);
+        return light(buildHumanUnderwearMatrix(input, centre, size, prepareHumanUnderwearMount, pose));
       if (pose === "dressed")
-        return buildHumanDressedMatrix(input, centre, size, {
+        return light(buildHumanDressedMatrix(input, centre, size, {
           ...(appearance === undefined ? {} : { textured: appearance.textured }),
           paint: prepareHumanSkinPaint,
           appearance: prepareHumanAppearanceMount,
           lashes: prepareHumanLashMount,
           garment: prepareHumanUnderwearMount,
-        }, author);
+        }, author));
       if (pose === "hair-matrix")
-        return buildHumanCaptureHairMatrix(
+        return light(buildHumanCaptureHairMatrix(
           { ...input, mouth },
           prepareHumanDrawSource(appearance?.textured.sources),
-        );
+        ));
       if (pose === "lash-matrix")
-        return buildHumanCaptureLashMatrix(
+        return light(buildHumanCaptureLashMatrix(
           { ...input, mouth },
           prepareHumanDrawSource(appearance?.textured.sources),
-        );
+        ));
       if (pose === "abduction" || pose === "hip-flexion" || pose === "arm-closeups" || pose === "leg-closeups")
         return wear(buildHumanCaptureBodyMatrix(input, pose, centre, size));
       if (pose === "body-matrix" || pose === "body-closeups")
