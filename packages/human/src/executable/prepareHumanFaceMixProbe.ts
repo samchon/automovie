@@ -1,13 +1,18 @@
-import type { IAutoMovieHumanPreparedSkin, IAutoMovieMesh } from "@automovie/interface";
+import type {
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanPreparedSkinMouthPart,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
 import { deriveHumanLidMargins } from "../internal/eye-rig/deriveHumanLidMargins";
 import { viewPreparedMesh } from "../internal/skin-rig/archive/viewPreparedMesh";
 import { readHumanMouthRimSides } from "../internal/skin-rig/readHumanMouthRimSides";
 import type { IHumanFaceMixReading } from "./IHumanFaceMixReading";
+import { prepareHumanRigidClearance } from "./prepareHumanRigidClearance";
 
 /**
- * Read the gaps of the lips and the lids and the turned triangles of a mixed
- * expression.
+ * Read the gaps of the lips and the lids, the lips' clearance from the teeth and
+ * the turned triangles of a mixed expression.
  *
  * Self-contact finds edges that enter each other. An expression that leaves the
  * lids ajar or folds the skin over enters nothing, so read those here.
@@ -19,11 +24,16 @@ import type { IHumanFaceMixReading } from "./IHumanFaceMixReading";
  *
  * @param prepared The skin whose edges and targets are read.
  * @returns The reading of posed positions in metres. `singles` are the positions
- *   under each expression alone.
+ *   under each expression alone, and `part` gives the posed positions of a mouth
+ *   part by its name.
  */
 export function prepareHumanFaceMixProbe(
   prepared: IAutoMovieHumanPreparedSkin,
-): (posed: ArrayLike<number>, singles: readonly ArrayLike<number>[]) => IHumanFaceMixReading {
+): (
+  posed: ArrayLike<number>,
+  singles: readonly ArrayLike<number>[],
+  part: (name: string) => ArrayLike<number>,
+) => IHumanFaceMixReading {
   const mesh: IAutoMovieMesh = viewPreparedMesh(prepared.bodyMesh);
   const rest: ArrayLike<number> = mesh.positions;
   const indices: readonly number[] = mesh.indices as readonly number[];
@@ -43,12 +53,33 @@ export function prepareHumanFaceMixProbe(
   for (let t: number = 0; t < indices.length; t += 3)
     if (moved[indices[t]!] || moved[indices[t + 1]!] || moved[indices[t + 2]!]) faces.push(t);
 
+  // The teeth and the gums are rigid, so one query of each serves every pose.
+  const cavity: number = owners.indexOf(CAVITY);
+  const [outer, inner]: Uint8Array[] = [false, true].map((lining: boolean): Uint8Array =>
+    moved.map((value: number, v: number): number => value === 1 && (coordinates[3 * v] === cavity) === lining ? 1 : 0));
+  type Clearance = ReturnType<typeof prepareHumanRigidClearance>;
+  const hard: { name: string; lips: Clearance; lining: Clearance }[] = prepared.mouthMeshes
+    .filter(({ name }: IAutoMovieHumanPreparedSkinMouthPart): boolean => /^mouth\.(teeth|gum)\./.test(name))
+    .map(({ name, mesh: piece }: IAutoMovieHumanPreparedSkinMouthPart) => {
+      const shape: IAutoMovieMesh = viewPreparedMesh(piece);
+      return {
+        name,
+        lips: prepareHumanRigidClearance(shape, rest, outer!),
+        lining: prepareHumanRigidClearance(shape, rest, inner!),
+      };
+    });
+
   function against(posed: ArrayLike<number>, t: number): boolean {
     const [ax, ay, az] = area(rest, indices, t);
     const [bx, by, bz] = area(posed, indices, t);
     return ax * bx + ay * by + az * bz < 0;
   }
-  return (posed, singles) => {
+  return (posed, singles, part) => {
+    let [near, deep]: [number, number] = [Infinity, 0];
+    for (const { name, lips: outside, lining } of hard) {
+      near = Math.min(near, outside(posed, part(name), near));
+      deep = Math.min(deep, lining(posed, part(name), deep));
+    }
     const turned: number[] = [];
     let size: number = 0;
     for (const t of faces) {
@@ -59,10 +90,14 @@ export function prepareHumanFaceMixProbe(
     return {
       lips: measure(posed, lips),
       lids: { left: measure(posed, left), right: measure(posed, right) },
+      teeth: { lips: 1000 * near, lining: 0 - 1000 * deep },
       turned: { triangles: turned, area: size * 1e6 },
     };
   };
 }
+
+/** Owner of the cavity behind the lips. The slit between them is the lips' own. */
+const CAVITY: string = "mouth.sac";
 
 /** An upper and a lower edge that meet when closed, each toward +Z. */
 type IEdgePair = readonly [upper: readonly number[], lower: readonly number[]];
