@@ -106,9 +106,8 @@ export function prepareHumanHairMount(
       if (disposed) throw new Error("The scalp mount has been disposed.");
       if (hair === undefined || hair.length === 0) return null;
       const blend: IHumanHairBlend | null = blendHumanHair(hair.color, seed);
-      const key: string = [
-        hair.style, hair.length, hair.curl, hair.hairline, blend === null ? "" : `${hair.color} ${seed}`,
-      ].join(" ");
+      // Single dyes share their hairs, and a mixture dyes each hair by itself.
+      const key: string = JSON.stringify([{ ...hair, color: blend === null ? null : hair.color }, blend === null ? null : seed]);
       let cut: IHumanHairCut | undefined =
         shown?.key === key ? shown : staged?.key === key ? staged : undefined;
       if (cut === undefined) {

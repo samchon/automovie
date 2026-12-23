@@ -2,17 +2,18 @@ import type { AutoMovieHumanHairColor } from "./AutoMovieHumanHairColor";
 import type { AutoMovieHumanHairCurl } from "./AutoMovieHumanHairCurl";
 import type { AutoMovieHumanHairStyle } from "./AutoMovieHumanHairStyle";
 import type { AutoMovieHumanHairline } from "./AutoMovieHumanHairline";
+import type { IAutoMovieHumanHairDesign } from "./IAutoMovieHumanHairDesign";
 
 /** Scalp hair as length, curl, colour and hairline. */
 export interface IAutoMovieHumanScalpHair {
   /**
-   * Cut, one of a closed set of short styles: `crop` is even all over and
-   * leaves the crown's whorl, standing up to 30 mm and falling beyond; `short`
-   * has a longer top swept away from a side parting; `bob` is parted at the
-   * midline, sweeps clear of the face and hangs to a level cut, at most to the
-   * shoulders.
+   * Hairstyle given as data, or the name of one of three cuts: `crop` is even
+   * all over and leaves the crown's whorl, standing up to 30 mm and falling
+   * beyond; `short` has a longer top swept away from a side parting; `bob` is
+   * parted at the midline, sweeps clear of the face and hangs to a level cut,
+   * at most to the shoulders.
    */
-  style: AutoMovieHumanHairStyle;
+  style: AutoMovieHumanHairStyle | IAutoMovieHumanHairDesign;
 
   /** Hair colour. */
   color: AutoMovieHumanHairColor;
@@ -23,7 +24,8 @@ export interface IAutoMovieHumanScalpHair {
    * the scalp: a crop is even, a short cut tapers from this at the crown to
    * 0.77 of it at the sides and 0.52 at the back, and a bob ends at a level
    * this far below the vertex, so hair that crosses the head on its way there
-   * is longer.
+   * is longer. The locks and the cut line of a style given as data take shares
+   * of this length.
    *
    * @minimum 0
    * @maximum 1500

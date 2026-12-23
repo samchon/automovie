@@ -81,7 +81,10 @@ export function readHumanParameterGroup(
         break;
       }
       case "choice":
-        if (
+      case "variant":
+        if (rule.type === "variant" && typeof value === "object" && value !== null)
+          result[key] = rule.read(value, field, errors);
+        else if (
           external &&
           (typeof value !== "string" ||
           !Object.hasOwn(rule.values, value))

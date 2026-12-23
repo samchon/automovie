@@ -11,5 +11,5 @@ export interface IAutoMovieHumanHairPart {
    *
    * @minItems 2
    */
-  points: IAutoMovieHumanScalpPoint[];
+  points: readonly IAutoMovieHumanScalpPoint[];
 }

@@ -1,0 +1,125 @@
+import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
+import type { IHumanHairBody } from "./IHumanHairBody";
+
+/**
+ * Let a hair fall by its weight from a point on, outside the head and the body.
+ *
+ * Each step turns toward the ground by the weight of the hair below it, so a
+ * short end stands and a long one hangs. A step along the skin keeps its length.
+ *
+ * @reference GroomLab engine/gpu/shaders/look.slang at 2a830cf3 (Apache-2.0),
+ *   gravity: `bend = ds Lb² / (2 l³)` with the bending length `l` of 4.6 cm, and
+ *   the turned share `1 - exp(-2 bend / pi)`. The method alone is taken.
+ *
+ * @param path Points from the centre of the head, metres, filled from `from` on.
+ * @param from Index of the first point to fill, at least two.
+ * @param step Length of a step, metres.
+ * @param heading Unit direction of the step before, changed in place.
+ * @param shell Skin of the head.
+ * @param body Body under it.
+ * @param margin Clearance from both, metres.
+ * @param turn Turn of the ends toward the head over the last third, radians.
+ * @param stiff Index of the first point that the weight acts on.
+ * @returns Side of the body it went down on, zero above it.
+ */
+export function dropHumanHair(
+  path: Float64Array,
+  from: number,
+  step: number,
+  heading: Float64Array,
+  shell: IHumanHairShell,
+  body: IHumanHairBody,
+  margin: number,
+  turn: number,
+  stiff: number,
+): number {
+  const last: number = path.length / 3 - 1;
+  const bent: number = Math.max(1, Math.min(last - from + 1, Math.round(last / 3)));
+  const way: Float64Array = new Float64Array(3);
+  let side: number = 0;
+  for (let k: number = from; k <= last; ++k) {
+    const at: number = 3 * k;
+    const x: number = path[at - 3]!;
+    const y: number = path[at - 2]!;
+    const z: number = path[at - 1]!;
+    const below: number = (last - k + 1) * step;
+    const share: number = k < stiff ? 0 : 1 - Math.exp(-step * below * below / (Math.PI * BENDING ** 3));
+    heading[0]! *= 1 - share;
+    heading[1] = (1 - share) * heading[1]! - share;
+    heading[2]! *= 1 - share;
+    if (k > last - bent && turn !== 0) curlIn(heading, x, z, turn / bent);
+    const far: number = Math.hypot(x, y, z);
+    // Near the skin nothing goes into it.
+    if (far - shell.radius(x, y, z) < 1.5 * margin && y > NECK) {
+      const inward: number = (heading[0]! * x + heading[1]! * y + heading[2]! * z) / far;
+      if (inward < 0) {
+        heading[0]! -= inward * x / far;
+        heading[1]! -= inward * y / far;
+        heading[2]! -= inward * z / far;
+      }
+    }
+    unit(heading);
+    for (let axis: number = 0; axis < 3; ++axis) path[at + axis] = path[at - 3 + axis]! + step * heading[axis]!;
+    if (side === 0 && path[at + 1]! < body.roof + 0.03) side = body.side(path[at]!, path[at + 2]!);
+    way.set(heading);
+    const flat: number = Math.max(1e-6, Math.hypot(x, z));
+    const out: number = Math.max(0, (heading[0]! * x + heading[2]! * z) / flat);
+    let met: boolean = false;
+    for (let pass: number = 0; pass < 3; ++pass) {
+      shell.clear(path, at, margin);
+      if (side !== 0 && body.clear(path, at, margin, side)) {
+        met = true;
+        // On the shoulder the hair slides to its side.
+        path[at]! += 0.5 * step * side;
+      }
+      for (let axis: number = 0; axis < 3; ++axis) way[axis] = path[at + axis]! - path[at - 3 + axis]!;
+      unit(way);
+      for (let axis: number = 0; axis < 3; ++axis) path[at + axis] = path[at - 3 + axis]! + step * way[axis]!;
+    }
+    // The body only holds the hair off. It gives it no way of its own. An ear
+    // likewise, or a short end would stand out below it.
+    if (met) {
+      heading[0]! *= 0.5;
+      heading[1] = 0.5 * heading[1]! - 0.5;
+      heading[2]! *= 0.5;
+      unit(heading);
+    } else {
+      heading.set(way);
+      const more: number = (way[0]! * x + way[2]! * z) / flat - out;
+      if (more > 0 && way[1]! < 0) {
+        heading[0]! -= more * x / flat;
+        heading[2]! -= more * z / flat;
+        unit(heading);
+      }
+    }
+  }
+  return side;
+}
+
+/** Turn a heading about the level line round the head, from down toward the head. */
+function curlIn(heading: Float64Array, x: number, z: number, angle: number): void {
+  const away: number = Math.max(1e-6, Math.hypot(x, z));
+  // The axis is the ground's direction crossed with the way to the head.
+  const ax: number = z / away;
+  const az: number = -x / away;
+  const [hx, hy, hz]: number[] = [heading[0]!, heading[1]!, heading[2]!];
+  const c: number = Math.cos(angle);
+  const s: number = Math.sin(angle);
+  const dot: number = (1 - c) * (ax * hx! + az * hz!);
+  heading[0] = c * hx! - s * az * hy! + dot * ax;
+  heading[1] = c * hy! + s * (az * hx! - ax * hz!);
+  heading[2] = c * hz! + s * ax * hy! + dot * az;
+}
+
+function unit(v: Float64Array): void {
+  const size: number = Math.hypot(v[0]!, v[1]!, v[2]!) || 1;
+  v[0]! /= size;
+  v[1]! /= size;
+  v[2]! /= size;
+}
+
+/** Length at which a hair bends under its own weight, metres. */
+const BENDING: number = 0.046;
+
+/** Lowest height at which the shell stands for the skin, metres. */
+const NECK: number = -0.13;

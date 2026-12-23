@@ -1,10 +1,10 @@
-import type { IAutoMovieHumanScalpHair } from "@automovie/interface";
+import type { AutoMovieHumanHairStyle } from "@automovie/interface";
 
 import type { IHumanHairHelix } from "./IHumanHairHelix";
 
 /** What the growth of a cut by length reads. */
 export interface IHumanHairCut {
-  readonly style: Exclude<IAutoMovieHumanScalpHair["style"], "bob">;
+  readonly style: Exclude<AutoMovieHumanHairStyle, "bob">;
 
   /**
    * Longest hair, straightened, metres.

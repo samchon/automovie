@@ -1,10 +1,12 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieHumanHairDesign,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanScalpHair,
 } from "@automovie/interface";
 
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
+import { dressHumanHair } from "../hair-style/dressHumanHair";
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
 import { HUMAN_HAIR_HELICES } from "./HUMAN_HAIR_HELICES";
@@ -45,7 +47,8 @@ import { standHumanHair } from "./standHumanHair";
  * share as the source's portrait pass takes every second, and widens their
  * hair by as much. A bob, and a crop too long to lie where it is combed, falls
  * from its part as charbaby's does and takes its follicles where they show, and a crop that
- * stands rises in that repository's tufts.
+ * stands rises in that repository's tufts. A style given as data goes to
+ * `dressHumanHair` with the same follicles and budget.
  *
  * @param skin Immutable prepared rest body in figure metres.
  * @param hair Authored hair.
@@ -67,6 +70,7 @@ export function prepareHumanHeadHair(
   const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
   const centre: AutoMovieVector3Tuple = cranium.centre;
   const length: number = hair.length / 1000;
+  const design: IAutoMovieHumanHairDesign | null = typeof hair.style === "object" ? hair.style : null;
   const hem: number | null = hair.style === "bob"
     ? centre[1] + cranium.height - length
     : null;
@@ -80,7 +84,7 @@ export function prepareHumanHeadHair(
   const roots: IHumanHairRoots = plantHumanHairRoots(
     skin,
     (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre),
-    parted === null ? DENSITY : PARTED_DENSITY,
+    parted === null && design === null ? DENSITY : PARTED_DENSITY,
   );
   if (hem !== null)
     for (let i: number = 1; i < roots.positions.length; i += 3)
@@ -93,15 +97,16 @@ export function prepareHumanHeadHair(
   const count: number = Math.min(roots.count, room);
   const stands: boolean = hair.style === "crop" && helix === null && length >= BUZZ && length <= STANDING;
   const ears: readonly IHumanHairEar[] = parted === null ? [] : listHumanHairEars(skin, centre);
-  const strands: IHumanHairStrands = parted !== null
+  const shown = (i: number): number => showHumanScalp(
+    roots.positions[3 * i]! - centre[0], roots.positions[3 * i + 1]! - centre[1],
+    roots.positions[3 * i + 2]! - centre[2], roots.edges[i]!,
+  );
+  const strands: IHumanHairStrands = design !== null
+    ? dressHumanHair(design, skin, cranium, shell, roots, shown, VERTICES, length, helix)
+    : parted !== null
     ? spreadHumanHairUndercoat(
       fillHumanHair(
-        roots, count,
-        (i: number): number => showHumanScalp(
-          roots.positions[3 * i]! - centre[0], roots.positions[3 * i + 1]! - centre[1],
-          roots.positions[3 * i + 2]! - centre[2], roots.edges[i]!,
-        ),
-        centre,
+        roots, count, shown, centre,
         (picked: IHumanPickedHairRoots): IHumanHairStrands =>
           hangHumanHair(cranium, shell, ears, picked, roots.count, points, parted, helix),
       ),
@@ -112,8 +117,8 @@ export function prepareHumanHeadHair(
       { style: hair.style as IHumanHairCut["style"], length, helix, points },
     );
   const { positions }: IHumanHairStrands = strands;
-  // Longer hair would lie on shoulders that move apart from the head.
-  for (let i: number = 1; i < positions.length; i += 3)
+  // A longer cut would lie on shoulders that move apart from the head.
+  for (let i: number = 1; design === null && i < positions.length; i += 3)
     if (positions[i]! < cranium.neck) throw new RangeError(shoulders);
   const shade: IHumanHairShade = shadeHumanHair(strands, centre);
   return {

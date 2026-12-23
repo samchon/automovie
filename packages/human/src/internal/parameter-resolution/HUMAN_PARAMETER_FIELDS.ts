@@ -1,5 +1,6 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
+import { readHumanHairDesign } from "../hair-style/readHumanHairDesign";
 import { HUMAN_PARAMETER_HAIR_COLOR } from "./HUMAN_PARAMETER_HAIR_COLOR";
 import { HUMAN_PARAMETER_SKIN_MARK } from "./HUMAN_PARAMETER_SKIN_MARK";
 import type { IHumanParameterLayout } from "./IHumanParameterLayout";
@@ -221,7 +222,7 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
       hair: {
         type: "group", fields: {
           style: {
-            type: "choice", values: { crop: true, short: true, bob: true },
+            type: "variant", values: { crop: true, short: true, bob: true }, read: readHumanHairDesign,
           },
           color: HUMAN_PARAMETER_HAIR_COLOR,
           length: { type: "range", min: 0, max: 1500 },

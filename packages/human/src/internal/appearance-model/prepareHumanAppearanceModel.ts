@@ -85,11 +85,7 @@ export function prepareHumanAppearanceModel(
     skin,
   );
   let scalp: {
-    readonly dye: string;
-    readonly style: IAutoMovieHumanScalpHair["style"];
-    readonly length: number;
-    readonly curl: IAutoMovieHumanScalpHair["curl"];
-    readonly hairline: IAutoMovieHumanScalpHair["hairline"];
+    readonly key: string;
     readonly worn: IWornHair | null;
 
     /** The dressed body in the light that the cut leaves it. */
@@ -238,16 +234,8 @@ export function prepareHumanAppearanceModel(
   function cut(hair: IAutoMovieHumanScalpHair, seed: number): IWornHair | null {
     // Single dyes share their strands. A mixture dyes each strand by itself.
     const blend: IHumanHairBlend | null = blendHumanHair(hair.color, seed);
-    const dye: string = blend === null ? "" : `${hair.color} ${seed}`;
-    if (
-      scalp !== undefined &&
-      scalp.dye === dye &&
-      scalp.style === hair.style &&
-      scalp.length === hair.length &&
-      scalp.curl === hair.curl &&
-      scalp.hairline === hair.hairline
-    )
-      return scalp.worn;
+    const key: string = JSON.stringify([{ ...hair, color: blend === null ? null : hair.color }, blend === null ? null : seed]);
+    if (scalp?.key === key) return scalp.worn;
     const prepared: IHumanScalpHair | null = prepareHumanHeadHair(skin, hair);
     let worn: IWornHair | null = null;
     let body: IAutoMovieModelPart | null = null;
@@ -279,7 +267,7 @@ export function prepareHumanAppearanceModel(
         const { atlas }: { readonly atlas: IHumanHairAtlas } = cards;
         const [shadow, flow]: IAutoMovieImage[] = (["shade", "flow"] as const).map((kind): IAutoMovieImage =>
           carryHumanHairPicture(
-            kind, [revision, dye, hair.style, String(hair.length), hair.curl, hair.hairline],
+            kind, [revision, key],
             atlas.size, atlas.size, atlas[kind],
           ));
         worn = {
@@ -291,11 +279,7 @@ export function prepareHumanAppearanceModel(
       body = shade(prepared);
     }
     scalp = {
-      dye,
-      style: hair.style,
-      length: hair.length,
-      curl: hair.curl,
-      hairline: hair.hairline,
+      key,
       worn,
       body,
     };
@@ -385,7 +369,7 @@ function digest(appearance: IHumanAppearanceSource): string {
   push("h.u", hair?.curl);
   push("h.l", hair?.hairline);
   push("h.n", hair?.length);
-  push("h.s", hair?.style);
+  push("h.s", typeof hair?.style === "object" ? JSON.stringify(hair.style, sortFields) : hair?.style);
   push("l.l.c", lashPair?.left.color);
   push("l.l.n", lashPair?.left.length);
   push("l.r.c", lashPair?.right.color);
@@ -394,4 +378,11 @@ function digest(appearance: IHumanAppearanceSource): string {
   return AutoMovieGeometryPicture.digestAutoMovieBytes(
     Uint8Array.from(AutoMovieGeometryPicture.utf8Bytes(tokens.join("|"))),
   ).slice("sha256:".length);
+}
+
+/** Write the fields of every object in one order. */
+function sortFields(_key: string, value: unknown): unknown {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([a], [b]): number => a < b ? -1 : 1))
+    : value;
 }

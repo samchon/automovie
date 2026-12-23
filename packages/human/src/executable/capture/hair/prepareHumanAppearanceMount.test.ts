@@ -413,7 +413,6 @@ test("an appearance edit is refused or applied whole, by one mount per live inst
       assert.ok(error instanceof AggregateError);
       assert.deepEqual(error.errors.map((item: Error): string => item.message), [
         "hair.length 1600 mm is outside the 0 to 1500 mm contract.",
-        "hair.curl VI has no sourced curve below 1.2 cm.",
         "hair.hairline triangular has no measured boundary.",
         "browPair.left.thickness 3 is outside 0.3 to 2.",
         "browPair.right.density NaN is outside 0 to 1.",

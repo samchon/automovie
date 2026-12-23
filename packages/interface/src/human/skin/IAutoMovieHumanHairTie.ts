@@ -13,6 +13,7 @@ export interface IAutoMovieHumanHairTie {
    * Distance of the tie off the skin, millimetres.
    *
    * @minimum 0
+   * @maximum 500
    */
   off: number;
 
