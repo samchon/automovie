@@ -219,6 +219,17 @@ describe("prepareMeshSelfContact", () => {
     );
   });
 
+  it("reports a face that is listed twice, whichever way round", () => {
+    const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+    for (const again of [[0, 1, 2], [2, 1, 0]])
+      assert.deepStrictEqual(
+        prepareMeshSelfContact({
+          positions, indices: [0, 1, 2, ...again], normals: null, uvs: null, skin: null,
+        })(positions).crossings,
+        [{ triangle: 0, other: 1, coplanar: true }],
+      );
+  });
+
   it("reports nothing on a contact-free surface", () => {
     const mesh: IAutoMovieMesh = strip(12, 4, 0.01);
     const measure = prepareMeshSelfContact(mesh);

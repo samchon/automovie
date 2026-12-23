@@ -36,8 +36,7 @@ describe("measureMeshCrossings", () => {
 
   test("lists every pair when asked and stops at the first witness on a decision", () => {
     // A coplanar probe whose corner lies inside the floor and which holds the
-    // patch's corner overlaps both; an identical copy of a triangle shares its
-    // corners and edges and so overlaps it nowhere strictly.
+    // patch's corner overlaps both, and so does an identical copy of the floor.
     const PROBE: number[][] = [[0.1, 0.1, 0], [1.5, 0.1, 0], [0.1, 1.5, 0]];
     assert.deepEqual(
       measureMeshCrossings(resident.hierarchy, Infinity, mesh(PROBE), { allPairs: true }, false),
@@ -45,7 +44,7 @@ describe("measureMeshCrossings", () => {
     );
     assert.deepEqual(
       measureMeshCrossings(resident.hierarchy, Infinity, mesh(FLOOR), { allPairs: true }, false),
-      [{ triangle: 0, other: 0, coplanar: true }],
+      [{ triangle: 0, other: 0, coplanar: true }, { triangle: 0, other: 1, coplanar: true }],
     );
     assert.equal(measureMeshCrossings(resident.hierarchy, Infinity, mesh(FLOOR, WALL), undefined, true).length, 1);
   });

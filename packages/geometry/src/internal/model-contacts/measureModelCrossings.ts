@@ -38,17 +38,21 @@ export function measureModelCrossings(
   for (let first: number = 0; first < parts.length; first++) {
     const here: IPlacedPart = parts[first]!;
     if (options.withinParts === true) {
-      const own: IAutoMovieMeshCrossing[] =
-        AutoMovieGeometryMeshCrossingQuery.measure(here.mesh, here.mesh);
-      if (own.length > 0)
+      // Whether each crossed triangle is only overlapped in its plane. Every
+      // triangle lies on itself, which is no crossing.
+      const own: Map<number, boolean> = new Map();
+      for (const { triangle, other, coplanar } of AutoMovieGeometryMeshCrossingQuery.measure(
+        here.mesh, here.mesh, { allPairs: true },
+      ))
+        if (triangle !== other)
+          own.set(triangle, coplanar && own.get(triangle) !== false);
+      if (own.size > 0)
         contacts.push({
           part: here.id,
           other: here.id,
-          triangles: own.length,
-          otherTriangles: own.length,
-          coplanar: own.filter(
-            (entry: IAutoMovieMeshCrossing): boolean => entry.coplanar,
-          ).length,
+          triangles: own.size,
+          otherTriangles: own.size,
+          coplanar: [...own.values()].filter(Boolean).length,
         });
     }
     for (let second: number = first + 1; second < parts.length; second++) {

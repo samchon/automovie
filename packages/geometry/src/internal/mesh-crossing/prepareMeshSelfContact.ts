@@ -25,7 +25,8 @@ import { visitMeshSelfPairs } from "./visitMeshSelfPairs";
  * The SAH hierarchy is built once over the given positions; each
  * measurement refits its boxes to the posed positions bottom-up, as FCL refits
  * a moved model, and walks the tree against itself. A pair sharing a vertex or
- * a physical vertex (`resolveMeshPhysicalVertices`) is skipped. Every other
+ * a physical vertex (`resolveMeshPhysicalVertices`) is skipped, except that a
+ * face listed twice, on the same three of them, overlaps itself. Every other
  * pair whose boxes meet is tested by the crossing query's strict predicate,
  * and, within `margin`, by whether the two faces point against each other and
  * lie within that distance (`triangleDistance2`).
@@ -339,8 +340,18 @@ export function prepareMeshSelfContact(
           s0 === t0 || s0 === t1 || s0 === t2 ||
           s1 === t0 || s1 === t1 || s1 === t2 ||
           s2 === t0 || s2 === t1 || s2 === t2
-        )
+        ) {
+          if (
+            s0 !== s1 && s1 !== s2 && s2 !== s0 &&
+            (s0 === t0 || s0 === t1 || s0 === t2) &&
+            (s1 === t0 || s1 === t1 || s1 === t2) &&
+            (s2 === t0 || s2 === t1 || s2 === t2)
+          )
+            crossings.push({
+              triangle: Math.min(s, t), other: Math.max(s, t), coplanar: true,
+            });
           return;
+        }
 
         const triangle: number = s < t ? s : t;
         const other: number = s < t ? t : s;

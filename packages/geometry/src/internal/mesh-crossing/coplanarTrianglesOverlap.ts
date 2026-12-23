@@ -1,18 +1,15 @@
-import { segmentsCrossProperly2D } from "../planar-intersection/segmentsCrossProperly2D";
 import { COPLANAR_DISTANCE } from "./COPLANAR_DISTANCE";
 import { dominantAxis } from "./dominantAxis";
 import { dropAxis } from "./dropAxis";
-import { strictlyInsideTriangle2D } from "./strictlyInsideTriangle2D";
+import { planarTrianglesOverlap } from "./planarTrianglesOverlap";
 
 /**
  * True when two triangles lie in one plane and their areas overlap.
  *
  * Coplanarity alone is not a crossing: two triangles can share a plane and sit
- * apart. Overlap is decided in the plane by properly crossing edges or by
- * either triangle strictly containing the other's first corner, which together
- * cover partial overlap and full containment, and both tests are strict so a
- * shared corner or edge is touching, not overlapping. Normals shorter than
- * 1e-15 never count, and plane distances below 1e-9 count as in-plane.
+ * apart. Overlap means that their interiors meet, so an exact copy overlaps,
+ * while a shared corner or edge is touching. Normals shorter than 1e-15 never
+ * count, and plane distances below 1e-9 count as in-plane.
  */
 export function coplanarTrianglesOverlap(
   first: number[][],
@@ -46,27 +43,8 @@ export function coplanarTrianglesOverlap(
     )
       return false;
   const drop: number = dominantAxis([nx, ny, nz]);
-  const here: number[][] = first.map((point: number[]): number[] =>
-    dropAxis(point, drop),
+  return planarTrianglesOverlap(
+    first.map((point: number[]): number[] => dropAxis(point, drop)),
+    second.map((point: number[]): number[] => dropAxis(point, drop)),
   );
-  const there: number[][] = second.map((point: number[]): number[] =>
-    dropAxis(point, drop),
-  );
-  if (
-    strictlyInsideTriangle2D(here, there[0]!) ||
-    strictlyInsideTriangle2D(there, here[0]!)
-  )
-    return true;
-  for (let a: number = 0; a < 3; a++)
-    for (let b: number = 0; b < 3; b++)
-      if (
-        segmentsCrossProperly2D(
-          here[a]!,
-          here[(a + 1) % 3]!,
-          there[b]!,
-          there[(b + 1) % 3]!,
-        )
-      )
-        return true;
-  return false;
 }
