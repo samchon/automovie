@@ -258,7 +258,7 @@ export namespace AutoMoviePhysicsImpact {
    * its share of the push, and no energy appears.
    *
    * Every joint gives way unless it is stiff. So how much of a body is behind a
-   * blow follows from the pose and from which joints are firm, and is no number
+   * touch follows from the pose and from which joints are firm, and is no number
    * that somebody sets.
    *
    * With `wanted` it also answers the reverse: which arrival gives the wanted
@@ -271,8 +271,8 @@ export namespace AutoMoviePhysicsImpact {
    */
   export function resolve(props: IProps): IAutoMovieStagingResult<IImpact> {
     // @todo Write the change of all speeds as pushes along the touches and joins,
-    // and solve them with their bounds. A blow, a catch, a landing and a kick of a
-    // ball take their speeds from it.
+    // and solve them with their bounds. Every touch that is not at rest takes its
+    // speeds from it.
     return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsImpact.resolve", props);
   }
 }

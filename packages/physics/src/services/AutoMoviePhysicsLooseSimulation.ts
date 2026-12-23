@@ -366,8 +366,8 @@ export namespace AutoMoviePhysicsLooseSimulation {
    */
   export function simulate(props: IProps): IAutoMovieStagingResult<ISimulated> {
     // @todo Step points, sheets, volumes, loose joints and free bodies together
-    // with their touches, and store places and speeds. Clothes, hair, ropes, falling
-    // heaps and everything that a person knocks over need it.
+    // with their touches, and store places and speeds. Everything needs it whose
+    // motion no formula gives and no statement tells.
     return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsLooseSimulation.simulate", props);
   }
 }

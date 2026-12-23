@@ -1,5 +1,5 @@
 /**
- * They stay together where they first touch, as something thrown that clings.
+ * They stay together where they first touch.
  *
  * It needs no place that anybody knows beforehand. Where the place or the moment is
  * known, a relation states it.

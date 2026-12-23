@@ -44,8 +44,8 @@ export interface IAutoMovieRigSite {
   readonly load?: number;
 
   /**
-   * Greatest force that it can hold against its normal, newtons, such as a grip
-   * or a hook. Absent, no limit is stated and none is assumed.
+   * Greatest force that it can hold against its normal, newtons. Absent, no
+   * limit is stated and none is assumed.
    *
    * @exclusiveMinimum 0
    */

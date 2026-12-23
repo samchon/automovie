@@ -304,8 +304,8 @@ export namespace AutoMoviePhysicsFlight {
    */
   export function fly(props: IProps): IAutoMovieStagingResult<IFlight> {
     // @todo Fix the begin from the wishes, write the way as a formula, turn the
-    // body by its momentum and stop at the first proven touch. Throws, jumps, falls
-    // and everything that rolls away need it.
+    // body by its momentum and stop at the first proven touch. Every body that no
+    // relation holds needs it.
     return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsFlight.fly", props);
   }
 }
