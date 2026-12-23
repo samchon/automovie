@@ -3,6 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test, vi } from "vitest";
 
+import { SCENES } from "../scenes/SCENES";
 import { SceneTrack } from "../scenes/SceneTrack";
 import { readPerformance } from "../takes/package/readPerformance";
 import type { ITake } from "../takes/structures/ITake";
@@ -149,30 +150,17 @@ describe("partner contacts", () => {
   /**
    * The registered readings.
    *
-   * Every played scene that lands a bare hand on a partner registers every
-   * take, and the scene checks run them.
+   * Every take of every composed scene with a partner is read, so a new act
+   * that touches one needs no entry.
    */
-  test("every played scene that lands a bare hand on a partner registers every take", () => {
+  test("every composed scene with two or more performers registers every take", () => {
     const checks = sceneChecks.CHECKS.filter(({ readers }) => readers === checkPartnerContacts.READERS);
     assert.equal(checks.length, 1);
-    const order = (a: string, b: string): number => a.localeCompare(b);
-    // Farewell's pat and comfort and the partner dance's hold name a site
-    // offset, so they land off the region's own point and are not read here.
     assert.deepEqual(
-      checkPartnerContacts.READERS.map(({ scene }) => scene).sort(order),
-      [
-        "bar-fight", "carried-off", "chokehold", "doorway", "goodnight", "partner-stretch",
-        "pursuit", "scuffle", "stage-brawl", "stage-slap", "victory-lap", "victory-lap-low-five",
-      ].sort(order),
+      checkPartnerContacts.READERS.map(({ scene, takes }) => [scene, takes]),
+      SCENES.filter(({ composition }) => composition !== null && composition.performers.length > 1)
+        .map(({ id, takes }) => [id, takes.map((_take, index) => index)]),
     );
-    for (const reader of checkPartnerContacts.READERS) {
-      assert(sceneChecks.PLAYED.includes(reader.scene), reader.scene);
-      assert.deepEqual(
-        reader.takes,
-        checkSceneTakes.list([reader.scene]).map(({ index }) => index),
-        reader.scene,
-      );
-    }
   });
 
   /**
