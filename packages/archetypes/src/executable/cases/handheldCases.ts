@@ -6,6 +6,7 @@ import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/Auto
 import { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
+import { refusalCases } from "./internal/refusalCases";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -51,6 +52,28 @@ function stands(
   };
 }
 
+/** A large die of an author's size. */
+function ownDie(change: Partial<AutoMovieArchetypeDie.IParams>) {
+  return AutoMovieArchetypeDie.create({
+    location: { file: "src/executable/cases/handheldCases.ts", line: 57, column: 10 },
+    mass: 0.019,
+    fixed: { side: 0.025 },
+    ...change,
+  });
+}
+
+/** A second board: smaller squares, a wider border and a thicker plate. */
+function ownBoard(change: Partial<AutoMovieArchetypeChessBoard.IParams>) {
+  return AutoMovieArchetypeChessBoard.create({
+    location: { file: "src/executable/cases/handheldCases.ts", line: 67, column: 10 },
+    square: 0.05,
+    border: 0.03,
+    thickness: 0.02,
+    mass: 1.6,
+    ...change,
+  });
+}
+
 /** The facts that make each handheld or tabletop object right. */
 export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
   "handheld-die": {
@@ -63,6 +86,25 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       stands("another die stacks on its upper face", "top", "y", 0.016),
     ],
   },
+  "handheld-die-of-an-own-size": {
+    create: () => ownDie({}),
+    promises: [
+      RESTING,
+      spans("the author's die is 25 mm wide", "x", 0.025),
+      spans("the author's die is 25 mm high", "y", 0.025),
+      spans("the author's die is 25 mm deep", "z", 0.025),
+    ],
+  },
+  ...refusalCases(ownDie, {
+    "handheld-die-with-pips-over-the-edge-refused": [
+      { fixed: { side: 0.025, pip: 0.006, pipSpacing: 0.01 } },
+      "The pips lie on the flat of a face.",
+    ],
+    "handheld-die-with-merged-pips-refused": [
+      { fixed: { side: 0.025, pip: 0.006, pipSpacing: 0.005 } },
+      "Neighbouring pips stand apart.",
+    ],
+  }),
   "handheld-playing-card": {
     create: () => AutoMovieArchetypePlayingCard.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 67, column: 19 }, ...TABLETOP_INPUTS.card }),
     promises: [
@@ -87,6 +129,27 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       stands("a1 is three and a half squares to White's left, toward +X", "a1", "x", 0.1925),
     ],
   },
+  "handheld-chess-board-of-an-own-size": {
+    create: () => ownBoard({}),
+    promises: [
+      RESTING,
+      spans("eight squares and two borders are 46 cm wide", "x", 0.46),
+      spans("eight squares and two borders are 46 cm deep", "z", 0.46),
+      stands("e4 is half a square to White's right of the centre, toward -X", "e4", "x", -0.025),
+      stands("a piece stands on the playing surface", "e4", "y", 0.02),
+      stands("a1 is three and a half squares to White's left, toward +X", "a1", "x", 0.175),
+    ],
+  },
+  ...refusalCases(ownBoard, {
+    "handheld-chess-board-of-large-squares-refused": [
+      { square: 0.07 },
+      "Value outside FIDE Standards of Chess Equipment, section 3.3, through February 2026.",
+    ],
+    "handheld-chess-board-without-a-border-refused": [
+      { border: 0 },
+      "Value outside Measured border of this specimen.",
+    ],
+  }),
   "handheld-radio": {
     create: () => AutoMovieArchetypeRadio.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 91, column: 19 },  model: "nimh1400" }),
     promises: [

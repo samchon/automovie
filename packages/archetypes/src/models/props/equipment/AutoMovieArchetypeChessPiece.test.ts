@@ -4,6 +4,9 @@ import { describe, test } from "vitest";
 import { TABLETOP_INPUTS } from "../../../executable/cases/internal/TABLETOP_INPUTS";
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { publishedParts } from "../../../executable/cases/internal/publishedParts";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeChessPiece } from "./AutoMovieArchetypeChessPiece";
 
 /**
@@ -32,6 +35,38 @@ describe("AutoMovieArchetypeChessPiece", (): void => {
         assert.ok(archetypeExtent(reader, "x").size <= base + 1e-12, `${kind} ${side} the base is the widest part`);
         assert.equal(stationerySite(piece, "base").frame.translation.y, 0, `${kind} ${side} base socket on the floor`);
       }
+  });
+
+  test("turns each knight's face to the other side", (): void => {
+    for (const [side, toward] of [["white", 1], ["black", -1]] as const) {
+      const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeChessPiece.create({
+        location: { file: "src/models/props/equipment/AutoMovieArchetypeChessPiece.test.ts", line: 43, column: 75 },
+        mass: TABLETOP_INPUTS.pieces.knight, kind: "knight", side,
+      })));
+      const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["mesh"], sites: [] }));
+      // The ears stand ahead of the head's middle and the mane behind it.
+      let ears = { y: -Infinity, z: 0 };
+      for (const id of publishedParts({ compiler, publication }, "head")) {
+        const { mesh } = requireArchetypeFixture(reader.read({ type: "mesh", part: id, state: {} }));
+        for (let index = 0; index < mesh.positions.length; index += 3)
+          if (mesh.positions[index + 1]! > ears.y)
+            ears = { y: mesh.positions[index + 1]!, z: mesh.positions[index + 2]! };
+      }
+      assert.ok(ears.z * toward > 0, `${side}: ${ears.z}`);
+    }
+  });
+
+  test("crowns the queen with eight points and the rook with six merlons", (): void => {
+    for (const [kind, part, count] of [["queen", "point-", 8], ["rook", "merlon-", 6]] as const) {
+      const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeChessPiece.create({
+        location: { file: "src/models/props/equipment/AutoMovieArchetypeChessPiece.test.ts", line: 63, column: 75 },
+        mass: TABLETOP_INPUTS.pieces[kind], kind, side: "black",
+      })));
+      const copies = new Set(requireArchetypeFixture(compiler.model.product(publication, { type: "features" }))
+        .map(({ source }) => String(source.path[0]))
+        .filter((id) => id.startsWith(part)));
+      assert.equal(copies.size, count, kind);
+    }
   });
 
   test("pinches the piece below the head", (): void => {

@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
+} from "@automovie/interface";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createBanknoteArchetype } from "../../../internal/handheld-accessories/createBanknoteArchetype";
 
@@ -11,6 +15,10 @@ export namespace AutoMovieArchetypeBanknote {
    * centre of its underside. Notes bundle by the shared tabletop contacts
    * (`TabletopStack`): one note's `base` mounted on the next one's `top`, so a
    * counted note is taken from the top of the bundle.
+   *
+   * The sizes are those of a United States note unless `fixed` states others.
+   * With a measured `sheet` the note is limp and hangs from its `grip`; without
+   * one it is a stiff slab.
    *
    * @param params Source, scene identity and specimen inputs.
    * @returns A model declaration with handling sites.
@@ -45,6 +53,12 @@ export namespace AutoMovieArchetypeBanknote {
     location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `banknote` when absent. */
     id?: string;
+
+    /** Sizes of another note in place of the United States one's. */
+    fixed?: Readonly<Partial<INote>>;
+
+    /** The measured bending of the note's paper, its warp along the long side. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /** The note's size, metres and kilograms. */
@@ -55,10 +69,10 @@ export namespace AutoMovieArchetypeBanknote {
     /** The note's width across its short side, metres, as measured. */
     width: number;
 
-    /** The paper's thickness, read. */
+    /** The paper's thickness, metres. */
     thickness: number;
 
-    /** The note's mass, read. */
+    /** The note's mass, kilograms. */
     mass: number;
   }
 }

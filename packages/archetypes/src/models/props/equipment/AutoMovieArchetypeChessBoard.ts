@@ -5,7 +5,9 @@ import { createChessBoardArchetype } from "../../../internal/handheld-accessorie
 export namespace AutoMovieArchetypeChessBoard {
   /**
    * White plays from -Z toward +Z. The files run from a at White's left hand, +X,
-   * to h at -X, and the ranks from 1 to 8 along +Z, on the upper surface.
+   * to h at -X, and the ranks from 1 to 8 along +Z, on the upper surface. The
+   * 32 dark squares are painted on the light board, a1 and h8 among them.
+   *
    * @param params Source, scene identity and specimen inputs.
    * @returns A model declaration with handling sites.
    */

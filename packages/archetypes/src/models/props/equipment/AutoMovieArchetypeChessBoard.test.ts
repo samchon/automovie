@@ -4,6 +4,9 @@ import { describe, test } from "vitest";
 import { TABLETOP_INPUTS } from "../../../executable/cases/internal/TABLETOP_INPUTS";
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { markCentre } from "../../../internal/test/archetypes/markCentre";
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeChessBoard } from "./AutoMovieArchetypeChessBoard";
 
 /** FIDE Handbook C.02 section 3.3: a square 5 to 6 cm on its side. */
@@ -25,6 +28,22 @@ describe("AutoMovieArchetypeChessBoard", (): void => {
     const sockets = board.affordances.filter((affordance): boolean => /^[a-h][1-8]$/.test(affordance.id));
     assert.equal(sockets.length, 64);
     for (const socket of sockets) assert.ok(Math.abs(socket.frame.translation.y - top) <= 1e-12, socket.id);
+  });
+
+  test("paints a1 and every second square after it dark, each under its own socket", (): void => {
+    const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeChessBoard.create({
+      location: { file: "src/models/props/equipment/AutoMovieArchetypeChessBoard.test.ts", line: 35, column: 73 },
+      square: 0.05, border: 0.03, thickness: 0.02, mass: 1.6,
+    })));
+    const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["mesh"], sites: [] }));
+    const dark = publication.model.parts.map(({ id }) => id).filter((id) => id.startsWith("dark-"));
+    assert.equal(dark.length, 32);
+    assert.ok(dark.includes("dark-a1") && dark.includes("dark-h8") && !dark.includes("dark-h1"), "a light square at White's right");
+    for (const id of dark) {
+      const at = markCentre(reader, id);
+      const socket = stationerySite(publication.model, id.slice("dark-".length)).frame.translation;
+      for (const axis of ["x", "y", "z"] as const) assert.ok(Math.abs(at[axis] - socket[axis]) <= 1e-9, `${id} ${axis}`);
+    }
   });
 
   test("lays the playing surface over the whole square board, a border ringing the squares", (): void => {

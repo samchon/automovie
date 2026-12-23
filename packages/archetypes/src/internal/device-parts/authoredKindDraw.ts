@@ -10,8 +10,8 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 
 /**
  * The draw of a family of several kinds whose dimensions are authored: each
- * kind requires its own dimensions, except those with a measured band, and
- * refuses those of the others.
+ * kind requires its own dimensions, except those with a measured band or a
+ * law, and refuses those of the others.
  */
 export function authoredKindDraw<D extends string, K extends string>(
   family: string,
@@ -24,6 +24,7 @@ export function authoredKindDraw<D extends string, K extends string>(
   bands?: Readonly<
     Record<K, Readonly<Partial<Record<D, IAutoMovieModelBand>>>>
   >,
+  laws?: IAutoMovieModelDraw<D>["laws"],
 ): IAutoMovieModelDraw<D> {
   const options = {} as Record<
     K,
@@ -38,7 +39,7 @@ export function authoredKindDraw<D extends string, K extends string>(
       | undefined = bands?.[name];
     const limits: Partial<Record<D, IAutoMovieModelLimit<D>>> = {};
     for (const key of kinds[name])
-      if (measured?.[key] === undefined)
+      if (measured?.[key] === undefined && laws?.[key] === undefined)
         limits[key] = authoredLimit(units[key], `A ${name} has a ${key}.`);
     options[name] = { bands: measured, limits };
   }
@@ -48,6 +49,7 @@ export function authoredKindDraw<D extends string, K extends string>(
     seed,
     fixed,
     choices: { kind: { value: kind, options } },
+    laws,
     constraints,
   };
 }

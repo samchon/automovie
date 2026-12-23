@@ -4,8 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { paintedMark } from "../device-parts/paintedMark";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { CHESS_BOARD_FILES } from "./CHESS_BOARD_FILES";
 import { CHESS_BOARD_RANKS } from "./CHESS_BOARD_RANKS";
+
+type Dimension = AutoMovieArchetypeChessBoard.Dimension;
 
 /**
  * A square wooden board resting on its underside, its 64 squares inside a
@@ -16,7 +22,7 @@ export function createChessBoardArchetype(
   params: AutoMovieArchetypeChessBoard.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeChessBoard.Affordance,
-  AutoMovieArchetypeChessBoard.Dimension
+  Dimension
 > {
   const { square, border, thickness, mass } = params;
   const side = { dimension: "side" } as const;
@@ -24,6 +30,27 @@ export function createChessBoardArchetype(
     operator: "+", left: { dimension: "border" },
     right: { operator: "*", left: index + 0.5, right: { dimension: "square" } },
   } as const);
+  // The first square of the first file is dark, and dark squares touch dark
+  // ones by their corners only.
+  const field = quantity<Dimension>("square");
+  const dark = CHESS_BOARD_FILES.flatMap((file, i) =>
+    CHESS_BOARD_RANKS.flatMap((rank, j) =>
+      (i + j) % 2 === 0
+        ? [
+            paintedMark<Dimension>(
+              `dark-${file}${rank}`,
+              "board",
+              "top",
+              rectangleOutline<Dimension>(field, field, {
+                x: scaled(3.5 - i, field),
+                y: scaled(3.5 - j, field),
+              }),
+              "#7a4a2a",
+            ),
+          ]
+        : [],
+    ),
+  );
   return {
     type: "model", location: params.location,
     id: params.id ?? "chessBoard",
@@ -46,14 +73,16 @@ export function createChessBoardArchetype(
       {
         id: "board",
         shape: { type: "box", width: side, height: { dimension: "thickness" }, depth: side },
-        color: "#b58b5a",
+        color: "#d9b988",
       },
+      ...dark.map((mark) => mark.part),
     ],
     connections: [
       {
         parent: { part: null },
         child: { part: "board", align: { y: "min" } },
       },
+      ...dark.map((mark) => mark.connection),
     ],
     sites: [
       {

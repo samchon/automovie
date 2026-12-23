@@ -1,7 +1,8 @@
 import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
 
 /**
- * FIDE's Standards of Chess Equipment, section 2.3: "King – 9.5 cm", "Queen –
+ * The heights of a tournament set, taken when no height is stated. FIDE's
+ * Standards of Chess Equipment, section 2.3: "King – 9.5 cm", "Queen –
  * 8.5 cm", "Bishop – 7 cm", "Knight – 6 cm", "Rook – 5.5 cm", "Pawn – 5 cm";
  * section 2.4: "The diameter of a piece's base should measure 40-50% of its
  * height" (handbook.fide.com, version effective until 28 February 2026, read

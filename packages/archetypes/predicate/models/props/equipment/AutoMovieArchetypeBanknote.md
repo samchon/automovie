@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A note is a stiff thin slab with a pinch and an underside and top that stack. It neither folds nor curls, and no print is drawn.
+A note is one thin slab with a pinch and an underside and top that stack. Given a measured paper, the slab is a limp sheet held at the pinch, and the compiler bends it; without one it stays stiff. No print is drawn.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its four figures are those of a US one-dollar bill, each held in a band of a single value, so no input can change them.
+Length, width, thickness and mass are inputs. A US one-dollar bill, whose source stands beside the record, fills the ones left out.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A test lays it 156 by 66.3 mm, 0.11 mm thick and 1 g, and another sets one note's base on the next one's top.
+A test lays the US note 156 by 66.3 mm, 0.11 mm thick and 1 g, and another sets one note's base on the next one's top. A case builds a note of 133 by 72 mm, another refuses one without width, and `limpProps.test.ts` finds the sheet only where its paper is given. Those three have not run.
 
-- satisfied: true
+- satisfied: false

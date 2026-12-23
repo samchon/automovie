@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
 import { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
 import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
 import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
@@ -75,6 +76,16 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
     parts: ["strap"],
     along: "x",
     held: ["buckle"],
+  },
+  banknote: {
+    create: (sheet) =>
+      AutoMovieArchetypeBanknote.create({
+        location: { file: FILE, line: 82, column: 7 },
+        sheet,
+      }),
+    parts: ["note"],
+    along: "x",
+    held: ["grip"],
   },
   ...Object.fromEntries(
     (["pleatedSurgical", "cloth", "respirator"] as const).map(

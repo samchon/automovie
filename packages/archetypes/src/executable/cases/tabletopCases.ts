@@ -7,6 +7,8 @@ import { AutoMovieArchetypeGamingChip } from "../../models/props/equipment/AutoM
 import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
 import { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
 import { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
+import { refusalCases } from "./internal/refusalCases";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -34,6 +36,51 @@ function measures(
     equals: { read: { type: "dimension", id: dimension } },
     within: 1e-9,
   };
+}
+
+/** What crowns a piece rises one of its dimensions above its head. */
+function above(part: string, dimension: string): IArchetypePromise {
+  return {
+    name: `the ${part} rises its ${dimension} above the head`,
+    read: {
+      type: "distance",
+      from: { parts: ["head"], align: { y: "max" } },
+      to: { parts: [part], align: { y: "max" } },
+      along: "y",
+    },
+    equals: { read: { type: "dimension", id: dimension } },
+    within: 1e-9,
+  };
+}
+
+/** The knight's head is a horse's: long along the board and thin across it. */
+const HORSE_HEAD: readonly IArchetypePromise[] = [
+  {
+    name: "the horse's head is as long as stated along the board",
+    read: { type: "extent", along: "z", parts: ["head"] },
+    equals: { read: { type: "dimension", id: "head" } },
+    within: 1e-9,
+  },
+  {
+    name: "the horse's head is as thick as stated across it",
+    read: { type: "extent", along: "x", parts: ["head"] },
+    equals: { read: { type: "dimension", id: "headThickness" } },
+    within: 1e-9,
+  },
+];
+
+/** A white piece of the tournament set with an author's changes. */
+function piece(
+  kind: AutoMovieArchetypeChessPiece.Kind,
+  fixed?: AutoMovieArchetypeChessPiece.IParams["fixed"],
+) {
+  return AutoMovieArchetypeChessPiece.create({
+    location: { file: "src/executable/cases/tabletopCases.ts", line: 92, column: 10 },
+    mass: TABLETOP_INPUTS.pieces[kind],
+    kind,
+    side: "white",
+    fixed,
+  });
 }
 
 /** Another piece or food rests on the top at the stated height. */
@@ -156,10 +203,128 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
       measures("z", "width"),
     ],
   },
+  "tabletop-banknote-of-an-own-size": {
+    create: () =>
+      AutoMovieArchetypeBanknote.create({
+        location: { file: "src/executable/cases/tabletopCases.ts", line: 230, column: 7 },
+        fixed: { length: 0.133, width: 0.072, thickness: 0.0001, mass: 0.0009 },
+      }),
+    promises: [
+      RESTING,
+      measures("x", "length"),
+      measures("y", "thickness"),
+      measures("z", "width"),
+      {
+        name: "the author's note is 133 mm long",
+        read: { type: "extent", along: "x" },
+        equals: 0.133,
+      },
+    ],
+  },
+  "tabletop-banknote-without-width-refused": {
+    create: () =>
+      AutoMovieArchetypeBanknote.create({
+        location: { file: "src/executable/cases/tabletopCases.ts", line: 248, column: 7 },
+        fixed: { width: 0 },
+      }),
+    refused: "Value outside The object has a width.",
+  },
   "tabletop-chess-king": {
     create: () => AutoMovieArchetypeChessPiece.create({ location: { file: "src/executable/cases/tabletopCases.ts", line: 116, column: 19 }, mass: TABLETOP_INPUTS.pieces.king, kind: "king", side: "white" }),
-    promises: [RESTING, measures("y", "height")],
+    promises: [
+      RESTING,
+      measures("y", "height"),
+      above("cross", "finial"),
+      {
+        name: "the king's cross spreads across the board, not along it",
+        read: { type: "extent", along: "x", parts: ["cross"] },
+        least: { read: { type: "extent", along: "z", parts: ["cross"] }, times: 2 },
+      },
+    ],
   },
+  "tabletop-chess-queen": {
+    create: () => piece("queen"),
+    promises: [
+      RESTING,
+      measures("y", "height"),
+      above("ball", "finial"),
+      {
+        name: "a point stands on the coronet's rim",
+        each: "point-",
+        read: {
+          type: "distance",
+          from: { parts: ["head"], align: { y: "max" } },
+          to: { parts: ["$"] },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "tabletop-chess-bishop": {
+    create: () => piece("bishop"),
+    promises: [RESTING, measures("y", "height"), above("ball", "finial")],
+  },
+  "tabletop-chess-knight": {
+    create: () => piece("knight"),
+    promises: [RESTING, measures("y", "height"), ...HORSE_HEAD],
+  },
+  "tabletop-chess-knight-of-an-own-size": {
+    create: () =>
+      piece("knight", {
+        height: 0.055,
+        base: 0.026,
+        head: 0.025,
+        headThickness: 0.009,
+        headHeight: 0.03,
+      }),
+    promises: [
+      RESTING,
+      measures("y", "height"),
+      {
+        name: "the base is as wide as stated",
+        read: { type: "extent", along: "x", parts: ["base"] },
+        equals: 0.026,
+        within: 1e-9,
+      },
+      ...HORSE_HEAD,
+    ],
+  },
+  "tabletop-chess-rook": {
+    create: () => piece("rook"),
+    promises: [
+      RESTING,
+      measures("y", "height"),
+      above("merlon-0", "merlon"),
+      above("merlon-5", "merlon"),
+    ],
+  },
+  ...refusalCases(
+    (fixed: AutoMovieArchetypeChessPiece.IParams["fixed"]) => piece("king", fixed),
+    {
+      "tabletop-chess-king-without-a-stem-refused": [
+        { headHeight: 0.06, finial: 0.03 },
+        "The stem rises between the foot and the head.",
+      ],
+      "tabletop-chess-king-with-a-wide-collar-refused": [
+        { collar: 0.05 },
+        "The collar stays within the base.",
+      ],
+      "tabletop-chess-king-with-a-wide-head-refused": [
+        { head: 0.05 },
+        "The head stays within the base.",
+      ],
+      "tabletop-chess-king-with-a-sunk-collar-refused": [
+        { collar: 0.01 },
+        "The collar stands out from the stem.",
+      ],
+      "tabletop-chess-king-with-merlons-refused": [
+        { merlon: 0.005 },
+        OTHER_KIND_REASON,
+      ],
+    },
+  ),
   "tabletop-chess-pawn": {
     create: () => AutoMovieArchetypeChessPiece.create({ location: { file: "src/executable/cases/tabletopCases.ts", line: 120, column: 19 }, mass: TABLETOP_INPUTS.pieces.pawn, kind: "pawn", side: "white" }),
     promises: [RESTING, measures("y", "height")],
