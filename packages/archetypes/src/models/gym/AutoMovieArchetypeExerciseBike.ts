@@ -21,7 +21,8 @@ export namespace AutoMovieArchetypeExerciseBike {
    * (`+X`) straight up at rest and a positive travel pedalling forward; each
    * pedal rides it and stays level. The rider sits astride the `saddle`, behind
    * and above the bracket, and holds `leftGrip` and `rightGrip` at the
-   * handlebar's ends.
+   * handlebar's ends. A `flywheel` turns with the crank at its gear's ratio, and a
+   * `saddleSlide` or a `barSlide` lets the rider set the saddle or the handlebar.
    *
    * @param params Measured machine and contact dimensions.
    * @param seed Selects any free catalogue dimensions.
@@ -38,8 +39,8 @@ export namespace AutoMovieArchetypeExerciseBike {
   }
 
   /**
-   * The floor footprint, metres: the 120 x 60 cm of the Peloton Bike user
-   * manual's specifications.
+   * The floor footprint, metres, of a bike whose author states none: the 120 x 60
+   * cm of the Peloton Bike user manual's specifications.
    */
   export const FOOTPRINT: Readonly<IFootprint> = EXERCISE_BIKE_FOOTPRINT;
 
@@ -51,6 +52,9 @@ export namespace AutoMovieArchetypeExerciseBike {
    * - `crank`: the crank's axle, out of the left side.
    * - `leftSpindle`, `rightSpindle`: counter-rotate the pedal plates about the crank pins.
    * - `leftPedal`, `rightPedal`: the pedals, riding the crank.
+   * - `flywheel`: the flywheel's axle, driven by the crank, when there is one.
+   * - `saddleRise`, `barRise`: draw the post up from where it is at rest.
+   * - `saddleShift`, `barShift`: slide forward, and backward by a negative travel.
    */
   export type Affordance =
     | "saddle"
@@ -60,17 +64,31 @@ export namespace AutoMovieArchetypeExerciseBike {
     | "leftPedal"
     | "rightPedal"
     | "leftSpindle"
-    | "rightSpindle";
+    | "rightSpindle"
+    | "flywheel"
+    | "saddleRise"
+    | "saddleShift"
+    | "barRise"
+    | "barShift";
 
   /**
    * The free dimensions, metres unless stated:
    *
-   * - `saddleHeight`: the saddle's top above the floor.
-   * - `handlebarHeight`: the handlebar's axis above the floor.
+   * - `saddleHeight`: the saddle's top above the floor, at its lowest when it rises.
+   * - `handlebarHeight`: the handlebar's axis above the floor, at its lowest when
+   *   it rises.
    * - `handlebarWidth`: end to end.
    * - `saddleWidth`: the saddle's.
    * - `crank`: the arm's length.
-   * - `mass`: kilograms.
+   * - `bracket`: the crank's axle above the floor.
+   * - `reach`, `setback`: the handlebar ahead of the crank and the saddle behind it.
+   * - `stance`: between the two crank arms.
+   * - `tube`, `crankRadius`: radii of the frame's tubes and of a crank arm.
+   * - `mass`: the whole bike's, kilograms.
+   * - `length`, `width`: the floor base's.
+   * - `flywheelDiameter`, `flywheelThickness`, `flywheelAhead`, `flywheelRatio`,
+   *   `flywheelMass`, `stay`: the flywheel's, as `IFlywheel` names them.
+   * - `saddleRise`, `saddleShift`, `barRise`, `barShift`: how far each slides.
    */
   export type Dimension =
     | "saddleHeight"
@@ -92,7 +110,10 @@ export namespace AutoMovieArchetypeExerciseBike {
     | "baseHeight"
     | "tube"
     | "crankRadius"
-    | "mass";
+    | "mass"
+    | "length" | "width"
+    | "flywheelDiameter" | "flywheelThickness" | "flywheelAhead" | "flywheelRatio" | "flywheelMass" | "stay"
+    | "saddleRise" | "saddleShift" | "barRise" | "barShift";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -100,10 +121,55 @@ export namespace AutoMovieArchetypeExerciseBike {
   > = EXERCISE_BIKE_UNITS;
 
   /** Measured machine and contact dimensions. */
-  export interface IParams extends Record<Exclude<Dimension, "mass">, number> {
+  export interface IParams
+    extends Record<
+        Exclude<Dimension, "mass" | "length" | "width" | "stay" | "flywheelDiameter" | "flywheelThickness" | "flywheelAhead"
+          | "flywheelRatio" | "flywheelMass" | "saddleRise" | "saddleShift" | "barRise" | "barShift">,
+        number
+      >,
+      Partial<Record<"mass" | "length" | "width", number>> {
     location: IAutoMovieCompilerLocation;
+
+    /** The flywheel the crank drives; none when absent. */
+    flywheel?: IFlywheel;
+
+    /** How the saddle is set to the rider; it stays where it is when absent. */
+    saddleSlide?: ISlide;
+
+    /** How the handlebar is set to the rider; it stays where it is when absent. */
+    barSlide?: ISlide;
     /** The model's id, unique in a scene; `exerciseBike` when absent. */
     id?: string;
+  }
+
+  /** A flywheel between two stays, metres unless stated. */
+  export interface IFlywheel {
+    /** Across its rim. */
+    diameter: number;
+
+    /** Along its axle. */
+    thickness: number;
+
+    /** Its axle's place ahead of the crank's, at the same height. */
+    ahead: number;
+
+    /** Its turns for one turn of the crank. */
+    ratio: number;
+
+    /** Its weight, kilograms, a part of the bike's. */
+    mass: number;
+
+    /** Radius of the two tubes that hold it. */
+    stay: number;
+  }
+
+  /** How far a saddle or a handlebar can be set, metres. */
+  export interface ISlide {
+    /** Up from its place at rest; it does not rise when absent. */
+    rise?: number;
+
+    /** Forward and as far backward; it does not slide when absent. */
+    shift?: number;
   }
 
   /** The band of each free dimension. */

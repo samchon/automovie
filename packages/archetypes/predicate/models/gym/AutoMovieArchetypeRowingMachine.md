@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Seat and handle slide along the rail on their own joints, and the two foot plates are fixed. No chain joins the handle to the flywheel, whose housing is a still box, and the pull has no resistance.
+Seat and handle slide along the rail on their own joints, and the two foot plates are fixed. A chain runs from the handle into the housing and is drawn out with it. A fan turns in the housing's round opening when the author gives one. The handle does not drive the fan and the pull has no resistance: `src/internal/training-apparatus/declareRowingMachine.ts` names the engine's one-way clutch and resistance of a joint, which join the two.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The rail's top is the seat's height less its thickness. Eight constraints keep both travels on the machine and the plates within its width.
+The rail's top is the seat's height less its thickness. The published machine gives the length, the width and, by its legs, the seat's height and the weight that the author leaves out. The opening's rim lies midway between the fan and the housing's nearest side. Inequalities written by hand in `src/internal/training-apparatus/createRowingMachineArchetype.ts` keep both travels on the machine, the plates within its width and the fan inside its housing; geometry's relation between parts replaces them.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A mechanism test moves the seat, then the handle, then both, on either leg height, while the foot plates stay where they were. The gym case reads the seat's height and the grips' spacing.
+A mechanism test moves the seat, then the handle, then both, on either leg height, while the foot plates stay where they were. Unit tests build the published machine and a short one of an author's own, draw the chain out as far as the handle goes, centre the fan in its housing, and refuse five layouts that cannot meet. The gym case reads the seat's height and the grips' spacing. Until continuous integration runs them on this source, the section stays open.
 
-- satisfied: true
+- satisfied: false

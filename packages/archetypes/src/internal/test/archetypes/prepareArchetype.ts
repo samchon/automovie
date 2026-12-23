@@ -10,8 +10,9 @@ import { requireArchetypeFixture } from "../../seeded-parameters/requireArchetyp
 /**
  * Compile one model and read its parts and sites in any state of its joints.
  *
- * `site` gives a site's origin in the model's frame and `affordance` its
- * published record; both fail on an id the model does not have.
+ * `site` gives a site's origin in the model's frame, `affordance` its published
+ * record and `line` a taut line's ends and length; each fails on an id the model
+ * does not have.
  */
 export function prepareArchetype<Id extends string, Dimension extends string>(
   declaration: IAutoMovieModelDeclaration<Id, Dimension>,
@@ -21,7 +22,7 @@ export function prepareArchetype<Id extends string, Dimension extends string>(
   );
   const { model } = publication;
   const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(publication, {
-    tables: ["pose", "extent", "gap"],
+    tables: ["pose", "extent", "gap", "span"],
     sites: model.affordances.map(({ id }) => id),
   }));
   const affordance = (id: Id) => {
@@ -35,5 +36,7 @@ export function prepareArchetype<Id extends string, Dimension extends string>(
     assert.ok(found, id);
     return found.frame.translation;
   };
-  return { model, reader, affordance, site };
+  const line = (id: string, state: IAutoMovieModelReader.IState = {}) =>
+    requireArchetypeFixture(reader.read({ type: "span", line: id, state })).span;
+  return { model, reader, affordance, site, line };
 }

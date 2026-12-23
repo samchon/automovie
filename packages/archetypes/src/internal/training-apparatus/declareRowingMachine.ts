@@ -7,10 +7,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 /**
  * A rail on two feet with a sliding seat, a flywheel housing at the front, two
- * tilted foot plates and a handle drawn back along the rail.
+ * tilted foot plates and a handle drawn back along the rail on its chain.
+ *
+ * A fan turns in the round opening of its housing. Without one the housing is
+ * closed.
  */
 export function declareRowingMachine(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeRowingMachine.Dimension>,
@@ -54,6 +61,18 @@ export function declareRowingMachine(
   const handleZ = { operator: "*", left: -1, right: handleInset } as const;
   const back = { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } };
   const heldFrame = { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } };
+  const { fan } = params;
+  const fanThickness = quantity<Dimension>("fanThickness");
+  const fanRadius = scaled(0.5, quantity<Dimension>("fanDiameter"));
+  // The opening's rim lies midway between the fan's and the housing's nearest side.
+  const opening = scaled(0.25, sum(quantity<Dimension>("fanDiameter"), { operator: "min", left: caseDepth, right: caseHeight }));
+  const beside = scaled(0.5, difference(caseWidth, fanThickness));
+  const stayAt = sum(scaled(0.5, fanThickness), scaled(0.5, beside));
+  const stayRadius = scaled(0.25, beside);
+  const axle = {
+    part: "rail", align: { y: "max", z: "max" },
+    offset: { y: scaled(0.5, caseHeight), z: scaled(-0.5, caseDepth) },
+  } as const;
   const feet = [
     { name: "rearFoot", end: "min" },
     { name: "frontFoot", end: "max" },
@@ -107,8 +126,38 @@ export function declareRowingMachine(
       {
         id: "flywheel",
         color: "#3a3d42",
-        shape: { type: "box", width: caseWidth, height: caseHeight, depth: caseDepth },
+        shape: fan === undefined
+          ? { type: "box", width: caseWidth, height: caseHeight, depth: caseDepth }
+          : {
+              type: "extrusion", depth: caseWidth,
+              outer: [{ x: 0, y: 0 }, { x: caseDepth, y: 0 }, { x: caseDepth, y: caseHeight }, { x: 0, y: caseHeight }],
+              holes: [[{
+                center: { x: scaled(0.5, caseDepth), y: scaled(0.5, caseHeight) },
+                radii: { x: opening, y: opening }, from: 0, to: 360, segments: 24,
+              }]],
+            },
       },
+      ...(fan === undefined ? [] : [
+        ...([
+          ["fan", "#8a8d91", fanRadius, scaled(-0.5, fanThickness), scaled(0.5, fanThickness)],
+          ["fanAxle", "#55595f", stayRadius, scaled(-1, stayAt), stayAt],
+        ] as const).map(([id, color, radius, from, to]): Part => ({
+          id, color,
+          shape: {
+            type: "strut", radius,
+            from: { ...axle, offset: { ...axle.offset, x: from } },
+            to: { ...axle, offset: { ...axle.offset, x: to } },
+          },
+        })),
+        ...([["fanStay-left", 1], ["fanStay-right", -1]] as const).map(([id, sign]): Part => ({
+          id, color: "#55595f",
+          shape: {
+            type: "strut", radius: stayRadius,
+            from: { ...axle, offset: { z: axle.offset.z, x: scaled(sign, stayAt) } },
+            to: { ...axle, offset: { ...axle.offset, x: scaled(sign, stayAt) } },
+          },
+        })),
+      ]),
       ...plates.map(
         ({ name }): Part => ({
           id: `${name}Plate`,
@@ -160,7 +209,9 @@ export function declareRowingMachine(
       },
       {
         parent: { part: "rail", align: { y: "max", z: "max" } },
-        child: { part: "flywheel", align: { y: "min", z: "max" } },
+        child: fan === undefined
+          ? { part: "flywheel", align: { y: "min", z: "max" } }
+          : { part: "flywheel", align: { x: "max", y: "min" }, turn: { y: 90 } },
       },
       ...plates.map(({ name, x, side }) => ({
         parent: {
@@ -175,7 +226,29 @@ export function declareRowingMachine(
         },
       })),
     ],
+    // The chain runs from the handle into the housing, level with the handle at rest.
+    lines: [
+      {
+        id: "chain", color: "#a9adb3",
+        radius: scaled(0.5, quantity<Dimension>("chain")),
+        from: { part: "handle" },
+        to: {
+          part: "rail", align: { y: "max", z: "max" },
+          offset: { y: { operator: "min", left: handleRise, right: caseHeight }, z: scaled(-1, caseDepth) },
+        },
+      },
+    ],
     joints: [
+      // @todo The handle does not drive the fan and the pull has no resistance. It
+      // waits for the engine's one-way clutch and resistance of a joint: then the
+      // fan follows the handle on the pull, runs on in the return, and slows the pull.
+      ...(fan === undefined ? [] : [{
+        id: "fan", kind: "crank",
+        at: { ...axle, facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } },
+        radius: fanRadius,
+        carries: ["fan"],
+        rides: null,
+      } satisfies Joint]),
       {
         id: "seatTravel",
         kind: "slider",
