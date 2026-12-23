@@ -140,7 +140,25 @@ export function shadeHumanHair(
       const away: number = far * step;
       depth += SKIN[ring]! * wide(x + away * nx, y + away * ny, z + away * nz, far * spread);
     }
-    return 0.4 + 0.6 * Math.exp(-2.9 * step * depth);
+    // Light also comes in from the side, and the source lets four tenths through
+    // whatever lies over the skin. Skin between hairs on every side has none.
+    const [ax, ay, az]: AutoMovieVector3Tuple = nx * nx < 0.5 ? [0, nz, -ny] : [-nz, 0, nx];
+    const flat: number = Math.hypot(ax, ay, az);
+    let least: number = Infinity;
+    for (let turn: number = 0; turn < 8; ++turn) {
+      const c: number = Math.cos(turn * Math.PI / 4) / flat;
+      const s: number = Math.sin(turn * Math.PI / 4) / flat;
+      const dx: number = 0.5 * nx + 0.866 * (c * ax + s * (ny * az - nz * ay));
+      const dy: number = 0.5 * ny + 0.866 * (c * ay + s * (nz * ax - nx * az));
+      const dz: number = 0.5 * nz + 0.866 * (c * az + s * (nx * ay - ny * ax));
+      let side: number = 0;
+      for (let ring: number = 0; ring < SKIN.length; ring += 2) {
+        const away: number = SKIN[ring + 1]! * step;
+        side += SKIN[ring]! * wide(x + away * dx, y + away * dy, z + away * dz, 0);
+      }
+      least = Math.min(least, side);
+    }
+    return 0.4 * Math.exp(-2.9 * step * least) + 0.6 * Math.exp(-2.9 * step * depth);
   }
 
   return { sky, tilts, reach };

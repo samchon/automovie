@@ -33,8 +33,10 @@ function block(radii: readonly number[]): IHumanHairStrands {
 test("skin inside even hair takes the light of the source's depth, however wide the hairs are drawn", (): void => {
   // Every hair shadows 55 micrometres at 20,000 hairs, so a 5 mm cell holds this depth.
   const mass: number = 0.005 * 0.000055 * 20_000 / (SIDE * SIDE) / (STEP * STEP);
-  // The four samples weigh 1.7, 1.46, 2.4 and 2.75 and all lie inside the block.
-  const light: number = 0.4 + 0.6 * Math.exp(-2.9 * mass * (1.7 + 1.46 + 2.4 + 2.75));
+  // The four samples weigh 1.7, 1.46, 2.4 and 2.75 and all lie inside the block,
+  // as do the last three of them to every side.
+  const light: number = 0.4 * Math.exp(-2.9 * mass * (1.46 + 2.4 + 2.75)) +
+    0.6 * Math.exp(-2.9 * mass * (1.7 + 1.46 + 2.4 + 2.75));
   for (const radii of [[0.00003], [0.0002], [0.0001, 0.0003, 0.0002]]) {
     const { reach }: ReturnType<typeof shadeHumanHair> = shadeHumanHair(block(radii), [0.2, 0.2, 0.2]);
     for (const normal of [[0, 1, 0], [1, 0, 0]] as const)
@@ -42,4 +44,15 @@ test("skin inside even hair takes the light of the source's depth, however wide 
     // Skin off the block keeps its light.
     assert.equal(reach([0.2, 0.6, 0.2], [0, 1, 0]), 1);
   }
+});
+
+test("skin beside the hair keeps the light that comes from its open side", (): void => {
+  const { reach }: ReturnType<typeof shadeHumanHair> = shadeHumanHair(block([0.00003]), [0.2, 0.2, 0.2]);
+  const deep: number = reach([0.2, 0.2, 0.2], [0, 1, 0]);
+  // The wall of the block, seen along it: hair over the skin, none to one side.
+  const edge: number = reach([0.003, 0.2, 0.2], [0, 1, 0]);
+  const mass: number = 0.005 * 0.000055 * 20_000 / (SIDE * SIDE) / (STEP * STEP);
+  // The light from the side comes in whole, less what the border's own cells hold.
+  const side: number = 0.4 * (1 - Math.exp(-2.9 * mass * (1.46 + 2.4 + 2.75)));
+  assert.ok(edge - deep > 0.7 * side && edge < 1, `${edge} over ${deep}, ${side}`);
 });

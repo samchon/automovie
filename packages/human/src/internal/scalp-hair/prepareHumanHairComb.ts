@@ -164,7 +164,7 @@ export function prepareHumanHairComb(
           path[at + 2]! += 0.45 * side * step;
           measure(path, at, step);
         }
-        const layer: number = Math.min(0.0035 + 0.48 * loft * LOFT * (1 - 0.55 * t), RISE * k * step);
+        const layer: number = Math.min(0.0035 + loft * (LOFT - 0.0035) * (1 - 0.55 * t), RISE * k * step);
         shell.clear(path, at, layer);
         rest(path, at, shell, layer);
         measure(path, at, step);

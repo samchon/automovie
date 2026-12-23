@@ -10,26 +10,29 @@ import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium
 import { HUMAN_HAIR_HELICES } from "./HUMAN_HAIR_HELICES";
 import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairCut } from "./IHumanHairCut";
+import type { IHumanHairEar } from "./IHumanHairEar";
 import type { IHumanHairHelix } from "./IHumanHairHelix";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
 import type { IHumanHairShade } from "./IHumanHairShade";
 import type { IHumanHairShell } from "./IHumanHairShell";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
+import type { IHumanPickedHairRoots } from "./IHumanPickedHairRoots";
 import type { IHumanScalpHair } from "./IHumanScalpHair";
 import { coverHumanHair } from "./coverHumanHair";
+import { fillHumanHair } from "./fillHumanHair";
 import { growHumanHair } from "./growHumanHair";
 import { hangHumanHair } from "./hangHumanHair";
 import { isHumanHairlineShaped } from "./isHumanHairlineShaped";
 import { listHumanHairEars } from "./listHumanHairEars";
 import { listHumanScalpHairRefusals } from "./listHumanScalpHairRefusals";
-import { pickHumanHairRoots } from "./pickHumanHairRoots";
 import { plantHumanHairRoots } from "./plantHumanHairRoots";
 import { prepareHumanHairShell } from "./prepareHumanHairShell";
 import { prepareHumanHairline } from "./prepareHumanHairline";
 import { reachHumanHair } from "./reachHumanHair";
 import { shadeHumanHair } from "./shadeHumanHair";
 import { showHumanScalp } from "./showHumanScalp";
+import { spreadHumanHairUndercoat } from "./spreadHumanHairUndercoat";
 import { standHumanHair } from "./standHumanHair";
 
 /**
@@ -89,14 +92,20 @@ export function prepareHumanHeadHair(
   const room: number = Math.floor(VERTICES / (2 * points));
   const count: number = Math.min(roots.count, room);
   const stands: boolean = hair.style === "crop" && helix === null && length >= BUZZ && length <= STANDING;
+  const ears: readonly IHumanHairEar[] = parted === null ? [] : listHumanHairEars(skin, centre);
   const strands: IHumanHairStrands = parted !== null
-    ? hangHumanHair(
-      cranium, shell, listHumanHairEars(skin, centre),
-      pickHumanHairRoots(roots, count, (i: number): number => showHumanScalp(
-        roots.positions[3 * i]! - centre[0], roots.positions[3 * i + 1]! - centre[1],
-        roots.positions[3 * i + 2]! - centre[2], roots.edges[i]!,
-      )),
-      roots.count, points, parted, helix,
+    ? spreadHumanHairUndercoat(
+      fillHumanHair(
+        roots, count,
+        (i: number): number => showHumanScalp(
+          roots.positions[3 * i]! - centre[0], roots.positions[3 * i + 1]! - centre[1],
+          roots.positions[3 * i + 2]! - centre[2], roots.edges[i]!,
+        ),
+        centre,
+        (picked: IHumanPickedHairRoots): IHumanHairStrands =>
+          hangHumanHair(cranium, shell, ears, picked, roots.count, points, parted, helix),
+      ),
+      shell, centre,
     )
     : stands ? standHumanHair(cranium, shell, roots, count, points, length) : growHumanHair(
       cranium, shell, roots, count,
@@ -109,7 +118,7 @@ export function prepareHumanHeadHair(
   const shade: IHumanHairShade = shadeHumanHair(strands, centre);
   return {
     generation: skin.bodyMesh,
-    guides: count,
+    guides: strands.count,
     strands,
     shade,
     create: (blend: IHumanHairBlend | null = null): IHumanHairCover =>
