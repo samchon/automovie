@@ -39,11 +39,37 @@ describe("applyGraphicsMode", (): void => {
     applyGraphicsMode(stage);
     const holdout: THREE.Material | THREE.Material[] = glass.material;
     assert.ok(holdout instanceof THREE.MeshBasicMaterial);
-    // dst·(1 - opacity) for colour and alpha alike: the stored colour scales, the coverage drops.
+    // The colour beneath takes the share that passes, the coverage its largest channel.
     assert.deepEqual(
       [holdout.opacity, holdout.depthWrite, holdout.side, holdout.blending, holdout.blendSrc, holdout.blendDst, holdout.blendSrcAlpha, holdout.blendDstAlpha],
-      [0.25, false, THREE.DoubleSide, THREE.CustomBlending, THREE.ZeroFactor, THREE.OneMinusSrcAlphaFactor, THREE.ZeroFactor, THREE.OneMinusSrcAlphaFactor],
+      [0.25, false, THREE.DoubleSide, THREE.CustomBlending, THREE.ZeroFactor, THREE.SrcColorFactor, THREE.ZeroFactor, THREE.SrcAlphaFactor],
     );
+  });
+
+  test("passes light through a transmissive body by its colour and hides behind metal", (): void => {
+    const [stage, , , glass] = scene();
+    const read = (parameters: THREE.MeshPhysicalMaterialParameters): THREE.MeshBasicMaterial => {
+      glass.material = new THREE.MeshPhysicalMaterial(parameters);
+      const handle: IAutoMovieRenderModeHandle = applyGraphicsMode(stage);
+      const holdout: THREE.Material | THREE.Material[] = glass.material;
+      handle.restore();
+      assert.ok(holdout instanceof THREE.MeshBasicMaterial);
+      return holdout;
+    };
+    const clear: THREE.MeshBasicMaterial = read({ transmission: 1, color: 0xffffff });
+    assert.deepEqual([clear.color.toArray(), clear.colorWrite, clear.depthWrite], [[1, 1, 1], true, false]);
+    assert.deepEqual(read({ transmission: 1, color: 0xff0000 }).color.toArray(), [1, 0, 0]);
+    assert.deepEqual(
+      read({
+        transmission: 1,
+        color: 0xffffff,
+        thickness: 0.02,
+        attenuationDistance: 0.01,
+        attenuationColor: new THREE.Color(1, 0.5, 0.25),
+      }).color.toArray(),
+      [1, 0.25, 0.0625],
+    );
+    assert.equal(read({ transmission: 1, metalness: 1 }).colorWrite, false);
   });
 
   test("restores every material and the background, once", (): void => {
