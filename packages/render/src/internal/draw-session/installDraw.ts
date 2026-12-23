@@ -52,9 +52,9 @@ import { speakDrawPlacement } from "./speakDrawPlacement";
  * is created on the first call, with one WebGL renderer on a canvas that is
  * never attached to the document, without antialiasing. A draw then:
  *
- * 1. Admits the background: `transparent` only for `beauty`; the `graphics`
- *    plate is always drawn over a transparent background, so its alpha is the
- *    graphics' coverage. Before each layer is drawn the canvas is sized to
+ * 1. Reads the background: over a `transparent` one every pass keeps its
+ *    coverage as alpha, and the `graphics` plate is always drawn so.
+ *    Before each layer is drawn the canvas is sized to
  *    the drawn raster, the call's raster or for the `beauty` shade twice each
  *    side, and cleared to alpha 0 for a transparent picture or 1 otherwise;
  * 2. For a fitted view, places and inspects each framing second through

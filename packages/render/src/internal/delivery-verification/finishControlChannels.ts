@@ -41,6 +41,9 @@ export function finishControlChannels(
           pose: writer.pose,
           landmarks: writer.landmarks,
         }),
+        ...(writer.transparent === true && pass !== "graphics"
+          ? { alpha: "coverage" as const }
+          : {}),
         inputPattern: guidePassFramePattern(pass),
         frameCount: frames.length,
         sequenceSha256: readSha256Hex(

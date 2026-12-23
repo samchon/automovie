@@ -102,13 +102,6 @@ export async function renderDrawnVideo(
     );
   // A transparent layer carries no sound; the film it is composited into does.
   const transparent: boolean = props.background === "transparent";
-  if (transparent && (props.controls?.passes.length ?? 0) !== 0)
-    return refuseVideoEncoding(
-      "controls", "$input.controls.passes", props.controls?.passes,
-      "Control passes drawn over their own black background.",
-      `Subject "${subject.name}" cannot draw control passes over a transparent background; guide passes keep their own black background`,
-      "Render the transparent layer without control passes.",
-    );
   const soundtrack: string | null = transparent
     ? null
     : filmSound === undefined
@@ -283,6 +276,7 @@ export async function renderDrawnVideo(
           passes,
           frameDir: props.controls.frameDir,
           write: props.write,
+          ...(transparent ? { transparent } : {}),
           ...(depth === undefined ? {} : { depth }),
           ...(props.controls.pose === undefined
             ? {}

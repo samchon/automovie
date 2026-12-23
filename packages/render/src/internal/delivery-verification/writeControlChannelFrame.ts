@@ -34,9 +34,10 @@ export async function writeControlChannelFrame(
       );
     if (pass === "mask")
       admitControlChannelMask(writer, index, drawn.semanticMask ?? null);
-    // The graphics plate keeps its straight alpha as the compositing matte.
+    // The graphics plate's alpha is its compositing matte; a transparent
+    // channel's alpha is its coverage.
     const bytes: Uint8Array = await encodeRasterPng(drawn.picture, {
-      alpha: pass === "graphics",
+      alpha: writer.transparent === true || pass === "graphics",
     });
     await writer.write(
       `${writer.frameDir}/${guidePassFrameName(index, pass)}`,

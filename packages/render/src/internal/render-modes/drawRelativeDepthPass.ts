@@ -17,7 +17,8 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * The reduction is order-independent, so the bytes repeat for a repeated
  * frame. A pixel nothing covered reads zero inverse depth and normalizes to
  * black; a frame whose covered pixels share one depth flattens to black, as
- * `(v - min) / max(max - min, …)` with a zero span. The renderer's framebuffer
+ * `(v - min) / max(max - min, …)` with a zero span. Alpha is 1 where a surface
+ * was drawn and what the scene's own clear left elsewhere. The renderer's framebuffer
  * selection, raster rectangle, clear and tone-mapping state are captured
  * before and restored after the pipeline, every independent restoration
  * attempted after a failure.
@@ -232,13 +233,14 @@ uniform highp sampler2D inverse;
 uniform highp sampler2D bounds;
 out vec4 fragColor;
 void main() {
-  float v = texelFetch(inverse, ivec2(gl_FragCoord.xy), 0).r;
+  vec4 drawn = texelFetch(inverse, ivec2(gl_FragCoord.xy), 0);
+  float v = drawn.r;
   vec2 mm = texelFetch(bounds, ivec2(0, 0), 0).rg;
   float span = mm.g - mm.r;
   float t = v > 0.0 && span > 0.0
     ? clamp((v - mm.r) / span, 0.0, 1.0)
     : 0.0;
-  fragColor = vec4(vec3(t), 1.0);
+  fragColor = vec4(vec3(t), v > 0.0 ? 1.0 : drawn.a);
 }`;
 
 type IRelativeDepthRenderer = Omit<

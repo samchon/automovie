@@ -26,6 +26,7 @@ import { appendInspectionMarkFindings } from "../diagnostic-overlays/appendInspe
 import { renderWithInspectionDiagnostics } from "../diagnostic-overlays/renderWithInspectionDiagnostics";
 import { trackSurfacePoints } from "../diagnostic-overlays/trackSurfacePoints";
 import { drawBeautyOverlay } from "../film-compositing/drawBeautyOverlay";
+import { renderWithoutBackdrop } from "../film-compositing/renderWithoutBackdrop";
 import { withFrozenSceneMatrices } from "../film-compositing/withFrozenSceneMatrices";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
@@ -76,15 +77,13 @@ export async function submitDrawCall(
       : undefined;
   if (bound !== undefined) checkPoseLandmarks(bound);
 
-  // 1. The background, admitted before anything is placed or drawn.
-  if (call.background === "transparent" && shade !== "beauty")
-    throw new Error(
-      `A transparent background is drawn only in the beauty pass, not ${shade}`,
-    );
+  // 1. The background. The graphics plate is transparent by itself.
   const transparent: boolean =
     call.background === "transparent" || shade === "graphics";
   const alpha: AutoMovieRenderFilmAlpha | undefined =
-    call.background === "transparent" ? "transparent" : undefined;
+    call.background === "transparent" && shade !== "graphics"
+      ? "transparent"
+      : undefined;
 
   // The supersampled surface keeps marks at the requested output-pixel width.
   const beautyScale: number = call.supersample ?? SUPERSAMPLE;
@@ -275,8 +274,12 @@ export async function submitDrawCall(
             if (shade === "beauty" || shade === "graphics")
               drawPicture(resolved.camera);
             else {
-              loaded.shadeDraw ??= AutoMovieRenderInspection.prepareShadeDraw();
-              loaded.shadeDraw.draw({
+              const shadeDraw: AutoMovieRenderInspection.IPreparedShadeDraw =
+                (loaded.shadeDraw ??=
+                  AutoMovieRenderInspection.prepareShadeDraw());
+              // A pass writes alpha 1 where it draws, so over a clear to
+              // alpha 0 its alpha is the coverage.
+              renderWithoutBackdrop(scene.scene, alpha, (): void => shadeDraw.draw({
                 renderer,
                 webgl: true,
                 scene: scene.scene,
@@ -296,7 +299,7 @@ export async function submitDrawCall(
                         drawnLandmarks = states;
                       },
                     }),
-              });
+              }));
             }
           });
       },

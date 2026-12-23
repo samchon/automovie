@@ -90,8 +90,9 @@ export interface IAutoMovieDrawCall {
    * render's `AutoMovieRenderFilmAlpha` states. A transition's fade falls to alpha 0.
    * Absent draws the opaque picture.
    *
-   * The page refuses it for any other pass, whose black background is part of
-   * its convention.
+   * Any other pass keeps its own values and answers its coverage as alpha: 1
+   * where it drew something, 0 and black elsewhere. The `graphics` plate is
+   * drawn over a transparent background with or without it.
    */
   background?: "transparent";
 }

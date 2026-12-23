@@ -24,6 +24,12 @@ export interface IControlChannelWriterProps {
   write: (path: string, data: Uint8Array) => Promise<void>;
 
   /**
+   * Whether the passes are drawn over a transparent background and keep their
+   * coverage as alpha; opaque when absent.
+   */
+  transparent?: boolean;
+
+  /**
    * The depth pass's normalization the channels are drawn with; the `linear`
    * preset when absent.
    */

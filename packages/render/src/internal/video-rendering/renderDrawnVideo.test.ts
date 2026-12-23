@@ -554,19 +554,15 @@ describe("renderDrawnVideo", (): void => {
     assert.deepEqual(events, []);
   });
 
-  test("refuses control passes over a transparent background before any effect", async (): Promise<void> => {
-    const { events, props }: IHost = host(SUBJECT, {
+  test("keeps the coverage of control passes drawn over a transparent background", async (): Promise<void> => {
+    const { files, props }: IHost = host(SUBJECT, {
       background: "transparent",
-      controls: { passes: ["depth"], frameDir: "controls" },
+      controls: { passes: ["normal"], frameDir: "controls" },
     });
-    const result: Awaited<ReturnType<typeof renderDrawnVideo>> = await renderDrawnVideo(props);
-    assert.equal(result.success, false);
-    assert.equal(result.value, null);
-    assert.equal(result.errors[0]?.kind, "controls");
-    assert.equal(result.errors[0]?.reason,
-        'Subject "clip" cannot draw control passes over a transparent background; guide passes keep their own black background',
-    );
-    assert.deepEqual(events, []);
+    const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
+    assert.equal(result.controls?.[0]?.alpha, "coverage");
+    // Colour type 6 is RGBA.
+    assert.equal(files.get("controls/frame_00000.normal.png")?.[25], 6);
   });
 
   test("records every frame's cameras beside the control channels it draws", async (): Promise<void> => {

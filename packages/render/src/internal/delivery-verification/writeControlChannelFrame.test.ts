@@ -67,6 +67,12 @@ describe("writeControlChannelFrame", (): void => {
     assert.equal(colourType(files.get("out/controls/frame_00000.graphics.png")), 6);
   });
 
+  test("keeps the coverage of every pass of a transparent render", async (): Promise<void> => {
+    const { writer, files } = open(["normal"]);
+    await writeControlChannelFrame({ ...writer, transparent: true }, 0, 0, [drawn("normal")]);
+    assert.equal(colourType(files.get("out/controls/frame_00000.normal.png")), 6);
+  });
+
   test("adopts the first mask palette and refuses a later frame painted with another", async (): Promise<void> => {
     const mask = (digest: string): IAutoMovieSemanticMask => ({
       version: 2,

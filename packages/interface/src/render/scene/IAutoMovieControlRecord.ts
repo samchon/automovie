@@ -102,6 +102,14 @@ export namespace IAutoMovieControlRecord {
     convention: IConvention;
 
     /**
+     * `coverage` when the frames are RGBA over a transparent background: alpha
+     * is 1 where the pass drew something and 0 elsewhere, where the colour is
+     * 0 too. Absent for opaque frames and for the graphics plate, whose
+     * convention states its alpha.
+     */
+    alpha?: "coverage";
+
+    /**
      * FFmpeg-style input pattern of the frame files, relative to the record's
      * folder, such as `frame_%05d.depth.png`.
      */
