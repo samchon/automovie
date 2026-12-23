@@ -5,7 +5,6 @@ import { DOOR_BANDS } from "./DOOR_BANDS";
 import { DOOR_DRAW_UNITS } from "./DOOR_DRAW_UNITS";
 import { DOOR_SIZES } from "./DOOR_SIZES";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
-import { constrainDoorDeadbolt } from "./constrainDoorDeadbolt";
 import { declareDoor } from "./declareDoor";
 
 /** Declare a framed door with a moving leaf and its hardware. */
@@ -99,11 +98,6 @@ export function createDoorArchetype(
             deadboltTurn: deadbolt.turn,
           }),
     },
-    ...(kind === "sliding" || deadbolt === undefined
-      ? {}
-      : {
-          constraints: constrainDoorDeadbolt(hardware),
-        }),
     ...(kind === "sliding"
       ? {}
       : {

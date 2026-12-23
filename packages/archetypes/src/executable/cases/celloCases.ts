@@ -123,11 +123,6 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
     { neckWidth: 0.03 },
     "Four strings fit over the neck.",
   ),
-  "cello-wide-bridge": refusal(
-    "cello",
-    { stringSpacing: 0.02 },
-    "The bridge stands between the sound holes.",
-  ),
   "cello-bow-long-frog": refusal(
     "bow",
     { frogLength: 0.3 },

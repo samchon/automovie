@@ -74,8 +74,4 @@ export const hammockCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "hammock-on-the-ground": {
-    create: () => hammock({ sag: 0.95 }),
-    refused: "The cloth hangs clear of the ground.",
-  },
 };

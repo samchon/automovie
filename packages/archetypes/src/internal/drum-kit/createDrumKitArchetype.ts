@@ -231,68 +231,7 @@ export function createDrumKitArchetype(
     location: params.location,
     id: params.id ?? "drumKit",
     name: "drum kit",
-    draw: authoredDraw<Dimension>("drumKit", DRUM_UNITS, params, seed, [
-      {
-        terms: { throneHeight: 1, throneDiameter: -0.7 },
-        minimum: 0,
-        reason: "The throne's legs leave its column below the seat.",
-      },
-      {
-        terms: { snareHeight: 1, snareDepth: -1, snareDiameter: -0.45 },
-        minimum: 0,
-        reason: "The snare drum stands above its legs.",
-      },
-      {
-        terms: { snareHeight: 1, floorTomDepth: -1, floorTomDiameter: -0.05 },
-        minimum: 0,
-        reason: "The floor tom stands above the floor.",
-      },
-      {
-        terms: { snareBack: 1, snareDiameter: -0.52, bassDepth: -0.02 },
-        minimum: 0,
-        reason: "The snare drum stands clear of the bass drum.",
-      },
-      {
-        terms: { floorTomBack: 1, floorTomDiameter: -0.52, bassDepth: -0.02 },
-        minimum: 0,
-        reason: "The floor tom stands clear of the bass drum.",
-      },
-      {
-        terms: { floorTomSide: 1, floorTomDiameter: -0.52, pedalLength: -0.26 },
-        minimum: 0,
-        reason: "The floor tom stands clear of the kick pedal.",
-      },
-      {
-        terms: { hiHatHeight: 1, hiHatGap: -1, hiHatDiameter: -0.05, snareHeight: -1 },
-        minimum: 0,
-        reason: "The hi-hat hangs above the snare drum.",
-      },
-      {
-        terms: { crashHeight: 1, bassDiameter: -1.04, tomDiameter: -0.15, tomDepth: -1 },
-        minimum: 0,
-        reason: "The crash cymbal hangs above the high tom.",
-      },
-      {
-        terms: { throneBack: 1, pedalLength: -1.28, throneDiameter: -0.5 },
-        minimum: 0,
-        reason: "The throne stands behind the kick pedal.",
-      },
-      {
-        terms: { bassDiameter: 0.175, pedalHeight: -1, pedalLength: -0.045 },
-        minimum: 0,
-        reason: "The beater's axle stands above the pedal.",
-      },
-      {
-        terms: { pedalHeight: 1, pedalLength: -0.24 },
-        minimum: 0,
-        reason: "A pressed pedal's toe stays above the floor.",
-      },
-      {
-        terms: { pedalTravel: -1 },
-        minimum: -12,
-        reason: "A pedal goes down at most 12 degrees.",
-      },
-    ]),
+    draw: authoredDraw<Dimension>("drumKit", DRUM_UNITS, params, seed),
     stands: true,
     parts: [
       {

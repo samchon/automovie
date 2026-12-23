@@ -6,7 +6,9 @@ The kind declares a rod with sliding rings, the cloth that hangs from them, or a
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Rings share the curtain's width and travel evenly by arithmetic on the dimensions. Each slat names the one below that picks it up and the pitch of the stack, and only the highest states where it stops, below the head rail; the compiler works out when each slat starts and how far the bar rises.
+Rings share the curtain's width and travel evenly by arithmetic on the dimensions. Each slat names the one below that picks it up and the pitch of the stack, and only the highest states where it stops, below the head rail; the compiler works out when each slat starts and how far the bar rises. Nothing in `drawWindowCovering.ts` states that rings, hems, wands and slats keep clear of one another, the wall and the floor, so a curtain longer than its mounting height is accepted. The repair is a declared relation that keeps parts clear of one another, which the SDK does not have yet.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

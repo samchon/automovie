@@ -77,19 +77,9 @@ export function createHammockArchetype(
       }),
       constraints: [
         {
-          terms: { span: 1, bedLength: -1, postDiameter: -1 },
-          minimum: 0,
-          reason: "The ropes run between the bars and the posts.",
-        },
-        {
           terms: { anchorHeight: 1, barHeight: -1 },
           minimum: 0,
           reason: "The bars hang below the anchors.",
-        },
-        {
-          terms: { barHeight: 1, sag: -1, bedThickness: -1 },
-          minimum: 0,
-          reason: "The cloth hangs clear of the ground.",
         },
       ],
     },

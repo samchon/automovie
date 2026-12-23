@@ -23,7 +23,7 @@ export function declareSeesaw(
       units: SEESAW_UNITS,
       fixed: { pivot, length, mass },
       limits: {
-        pivot: { unit: "m", required: true, minimum: beamDepth / 2, open: "minimum", maximum: null, source: "Beam above the ground" },
+        pivot: { unit: "m", required: true, minimum: 0, open: "minimum", maximum: null, source: "Positive pivot height above the ground" },
         length: { unit: "m", required: true, minimum: postWidth, open: "minimum", maximum: null, source: "Beam extends beyond the support" },
       },
     },

@@ -300,7 +300,7 @@ function declareNeck(color: string, outer: Length, wall: Length): IFittings {
   };
 }
 
-/** Resolve kind-scoped bands, limits, stock bottle models and fit constraints. */
+/** Resolve kind-scoped bands, limits, stock bottle models and walls that fit. */
 function drawDrinkware(
   params: AutoMovieArchetypeDrinkware.IParams,
   seed: number | undefined,
@@ -450,11 +450,6 @@ function drawDrinkware(
         terms: { stemLength: 1, wall: 1, height: -1 },
         maximum: 0,
         reason: "Wine glass stem and bowl floor must fit inside the total height.",
-      },
-      {
-        terms: { handleLoop: 1, handleDiameter: 2, height: -1 },
-        maximum: 0,
-        reason: "Both handle mounts must fit on the body.",
       },
     ],
   };

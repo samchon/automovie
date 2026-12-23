@@ -51,10 +51,6 @@ export function declareSwingSeat(
         clearance: { unit: "m", minimum: "thickness", maximum: "pivot", open: "both", required: true, source: "Suspended seat clearance" },
         gripLength: { unit: "m", minimum: 0, maximum: null, open: "minimum", required: true, source: "Usable chain length" },
       },
-      constraints: [
-        { terms: { length: 1, grip: -1, gripLength: -0.5 }, minimum: 0, reason: "The full grip must lie below the pivot." },
-        { terms: { grip: 1, gripLength: -0.5 }, minimum: 0, reason: "The grip must clear the seat." },
-      ],
     },
     parts: [
       {

@@ -135,26 +135,6 @@ export const cameraStandCases: Readonly<Record<string, IArchetypeCase>> = {
     { ringDiameter: 0.3 },
     OTHER_KIND_REASON,
   ),
-  "cameraStand-short-sleeve": refusal(
-    "tripod",
-    { hubHeight: 0.7 },
-    "The sleeve has room above the hub for its grip and switch.",
-  ),
-  "cameraStand-column-out-of-sleeve": refusal(
-    "tripod",
-    { columnTravel: 0.3 },
-    "The raised column stays in its sleeve.",
-  ),
-  "cameraStand-sunk-switch": refusal(
-    "tripod",
-    { switchTravel: 0.01 },
-    "The pressed switch stays proud of the sleeve.",
-  ),
-  "cameraStand-clamp-through-ring": refusal(
-    "ringLightStand",
-    { clampTravel: 0.12 },
-    "The open clamp stands inside the ring.",
-  ),
   "cameraStand-ring-clamp-open": {
     create: () => stand("ringLightStand"),
     state: travelEndState("clampOpening"),

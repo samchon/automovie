@@ -115,23 +115,7 @@ export function createDeskBoomMicArchetype(
     location: params.location,
     id: params.id ?? "deskBoomMic",
     name: "desk boom microphone",
-    draw: authoredDraw<Dimension>("deskBoomMic", BOOM_MIC_UNITS, params, seed, [
-      {
-        terms: { lowerRise: 1, upperDrop: -1 },
-        minimum: 0,
-        reason: "The arm's end stays above the shoulder.",
-      },
-      {
-        terms: { clampDepth: 1, armDiameter: -1.4 },
-        minimum: 0,
-        reason: "The post stands on the upper jaw.",
-      },
-      {
-        terms: { lowerRise: 0.5, gripLength: -1 },
-        minimum: 0,
-        reason: "The hand's grip fits below the springs of the lower arm.",
-      },
-    ]),
+    draw: authoredDraw<Dimension>("deskBoomMic", BOOM_MIC_UNITS, params, seed),
     parts: [
       bevelledBlock(
         "topJaw",

@@ -2,13 +2,13 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-By kind this declares a cello on its endpin, with body, neck, bridge, pegs and four strings, or its bow. The author gives every measure, and five constraints on the bouts, strings, bridge and frog are left for the compiler to test.
+By kind this declares a cello on its endpin, with body, neck, bridge, pegs and four strings, or its bow. The author gives every measure, and four constraints on the bouts, strings and frog are left for the compiler to test.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The outline and every fitting stand at authored shares of the body, the neck, the bridge or the string spacing, composed as expressions. The fingerboard and neck lie on the straight line from the nut to the author's projection on the bridge, so they stay under the strings at any neck length. No playing law is implied: a string is a straight rod between bridge and nut. That the bridge stands between the sound holes is still a sum of sizes, because a declaration cannot yet state that parts stay clear of one another.
+The outline and every fitting stand at authored shares of the body, the neck, the bridge or the string spacing, composed as expressions. The fingerboard and neck lie on the straight line from the nut to the author's projection on the bridge, so they stay under the strings at any neck length. No playing law is implied: a string is a straight rod between bridge and nut. Nothing in `createCelloArchetype.ts` states that the bridge stands between the sound holes, so strings set far apart are accepted although the bridge then covers them. The repair is a declared relation that keeps parts clear of one another, which the SDK does not have yet.
 
 - satisfied: false
 

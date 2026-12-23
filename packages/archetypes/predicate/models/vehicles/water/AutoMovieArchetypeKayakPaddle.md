@@ -6,7 +6,9 @@ Two blades in one plane end a straight shaft that both hands hold. It has no fer
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Length runs through the range one touring paddle is sold in, with its blade fixed. Hand spacing is the author's, limited by arithmetic to the bare shaft between the blades.
+Length runs through the range one touring paddle is sold in, with its blade fixed. Hand spacing is the author's. Nothing in `createKayakPaddleArchetype.ts` states that both hands stay on the bare shaft, so a spacing that puts them on the blades is accepted. The repair is to leave the hands' places to the motion and declare only the shaft that can be gripped.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

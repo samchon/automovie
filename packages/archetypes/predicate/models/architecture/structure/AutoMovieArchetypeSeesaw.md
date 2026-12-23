@@ -2,7 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This declares the post that a seesaw rocks on and the ground under it. Limits keep the pivot above half the beam and the beam longer than the post is wide.
+This declares the post that a seesaw rocks on and the ground under it. A limit keeps the beam longer than the post is wide. Nothing in `declareSeesaw.ts` states that the level or rocking beam stays above the ground, so a pivot lower than half the beam is accepted. The repair is a declared relation that keeps parts clear of one another, which the SDK does not have yet.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -16,7 +18,9 @@ The test `AutoMovieArchetypeSeesaw.test.ts` rocks the beam about its pivot over 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The beam is centred on its pivot with a seat and a handle bar at each end. Rocking it is a motion's business; a limit keeps the two handles from meeting at the pivot.
+The beam is centred on its pivot with a seat and a handle bar at each end. Rocking it is a motion's business. Nothing in `declareSeesawBeam.ts` states that the two handles keep clear of each other, so on a short beam they are accepted although they meet at the pivot. The repair is a declared relation that keeps parts clear of one another, which the SDK does not have yet.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

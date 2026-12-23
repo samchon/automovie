@@ -237,17 +237,6 @@ test("refuses cross-kind, missing, and geometrically impossible drinkware inputs
 
   assert.ok(
     !archetypeFamilyCompiler.model.compile(
-      AutoMovieArchetypeDrinkware.create({
-        location,
-        ...MUG_INPUTS,
-        handleLoop: 0.09,
-      }),
-    ).success,
-    "mug handle loop exceeding height",
-  );
-
-  assert.ok(
-    !archetypeFamilyCompiler.model.compile(
       AutoMovieArchetypeDrinkware.create(
         { location, kind: "wineGlass", wall: 0.06, mass: 0.19 },
         1,

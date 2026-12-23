@@ -58,11 +58,6 @@ export function createCelloArchetype(
         reason: "Four strings fit over the neck.",
       },
       {
-        terms: { waist: 0.3, stringSpacing: -3.75 },
-        minimum: 0,
-        reason: "The bridge stands between the sound holes.",
-      },
-      {
         terms: { length: 1, frogLength: -3 },
         minimum: 0,
         reason: "The frog is short beside the stick.",
