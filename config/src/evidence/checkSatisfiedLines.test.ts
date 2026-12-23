@@ -4,7 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "vitest";
 
-import type { ISatisfiedInspection, ISatisfiedProblem } from "./ISatisfiedInspection";
+import type { ISatisfiedInspection } from "./ISatisfiedInspection";
+import type { ISatisfiedProblem } from "./ISatisfiedProblem";
 import { checkSatisfiedLines } from "./checkSatisfiedLines";
 import { inspectSatisfiedLines } from "./inspectSatisfiedLines";
 

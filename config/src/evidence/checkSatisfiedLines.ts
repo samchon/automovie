@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import type { ISatisfiedInspection, ISatisfiedProblem } from "./ISatisfiedInspection.ts";
+import type { ISatisfiedInspection } from "./ISatisfiedInspection.ts";
+import type { ISatisfiedProblem } from "./ISatisfiedProblem.ts";
 import { inspectSatisfiedLines } from "./inspectSatisfiedLines.ts";
 
 /** Characters of a section's text that one error line shows. */
@@ -26,7 +27,7 @@ export function checkSatisfiedLines(root: string, base: string, print: (line: st
         .readdirSync(folder, { recursive: true, withFileTypes: true })
         .filter((entry: fs.Dirent): boolean => entry.isFile() && entry.name.toLowerCase().endsWith(".md"))
         .map((entry: fs.Dirent): string => relative(path.join(entry.parentPath, entry.name), base))
-        .sort()
+        .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0))
     : [];
   if (files.length === 0) {
     print(`Satisfied lines: ${relative(folder, base)} is missing or holds no statement.`);

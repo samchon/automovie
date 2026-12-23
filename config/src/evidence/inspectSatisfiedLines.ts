@@ -1,4 +1,5 @@
-import type { ISatisfiedInspection, ISatisfiedProblem } from "./ISatisfiedInspection.ts";
+import type { ISatisfiedInspection } from "./ISatisfiedInspection.ts";
+import type { ISatisfiedProblem } from "./ISatisfiedProblem.ts";
 
 /**
  * Finds the `##` sections of a statement document that do not end with
