@@ -6,7 +6,7 @@ Choose the exact endpoint or checkpoint that will run, for the role the film nee
 
 <!-- @reference The [Hugging Face model list](https://huggingface.co/models) filters open models by task, such as text-to-speech or text-to-video. -->
 
-Start with the providers and tools the user already has. Search other providers' documentation, and a model registry filtered by task, for the role.
+Start with the providers and tools the user already has, then the models the [image](../image/diffusion/models.md), [video](../video/diffusion/models.md) and [audio](../audio/diffusion/models.md) pages name. Search other providers' documentation, and a model registry filtered by task, for the role.
 
 Judge a candidate only by the schema, guide, model card and license its owner publishes for that release. A remembered limit, language count or license may belong to an earlier one.
 

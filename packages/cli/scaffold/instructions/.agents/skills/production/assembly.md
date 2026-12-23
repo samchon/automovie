@@ -25,7 +25,7 @@ Before rendering, return the applicable checks from the film's `inspectionChecks
 | `custody` | Each prop that changes hands |
 | `continuity` | Tracks that span a cut |
 
-Bind each grip and support to a socket with a rigid, right-handed world frame. Custody reads the holder from the scene graph, so parent a held prop under its holder's socket for each hold.
+Bind each grip and support to a socket with a rigid, right-handed world frame. A socket of the Human representation is mirrored: apply `AutoMovieHumanCanonicalBody.REFLECTION` to it to cancel the mirror. For other rigs verify the actual socket transforms. Custody reads the holder from the scene graph, so parent a held prop under its holder's socket for each hold.
 
 Mark each check `required: true`. A required check that fails, or that the render cannot observe, blocks the render.
 

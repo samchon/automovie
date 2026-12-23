@@ -1,6 +1,6 @@
 # Estimation
 
-Estimate quality only on request, read-only. Do not research external facts, prescribe repairs or change stages or reviews. Never feed an estimate to an approval reviewer or present them as human judgment or approval.
+Estimate quality only on request, read-only. Do not research external facts, prescribe repairs or change stages or reviews. Never feed an estimate to an approval reviewer or present it as human judgment or approval.
 
 ## Scope
 
@@ -48,7 +48,19 @@ Its axes are arrival of the intended experience, upstream handoff, whole-work rh
 
 For each axis, report the effects and losses the judge experienced, each with the passage that caused it. Count each cause once. Mark an axis without evidence as unassessed.
 
-Give a single edition no number. Describe its quality by these findings.
+When the request asks for a score, give each assessed axis one of these anchors.
+
+| Anchor | Experienced effect | Reference share of weak units |
+| --- | --- | --- |
+| 100 | Exceptional effect sustained | Almost none |
+| 80 | Clear effect with a few weaknesses | At most one tenth |
+| 60 | Functional but weak or uneven | Over one tenth through three tenths |
+| 40 | Weakness dominates | Over three tenths through half |
+| 20 | The experience or handoff fails | Over half |
+
+An 80 or 100 needs two supported effects. A 20 or 40 needs two supported losses. Otherwise score 60.
+
+Average judgments by axis, then axes by card. Report the judges' range beside each average. Leave unassessed axes unscored. Never rank editions by these scores.
 
 ## Comparison and report
 
@@ -58,4 +70,4 @@ Compare editions in pairs. On each axis, choose the edition with the stronger ex
 
 Count wins, losses and ties for each pair and axis, and report judges who chose differently as disagreement. With three or more editions, rank them by a paired comparison model such as Bradley-Terry when a chain of wins leads from every edition to every other. Otherwise report the counts alone.
 
-Report scope, editions, intended experience, axes, models, judge counts, reading inventory, unavailable checks and human judgment status. Per card, report reactions, effects, losses and comparisons. Compare only matching models, scope, editions, axes and method.
+Report scope, editions, intended experience, axes, models, judge counts, reading inventory, unavailable checks and human judgment status. Per card, report reactions, effects, losses, requested scores and comparisons. Compare only matching models, scope, editions, axes and method.
