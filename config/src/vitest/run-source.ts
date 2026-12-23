@@ -1,11 +1,11 @@
 import * as path from "node:path";
 
-import { runSource } from "./src/vitest/runSource.ts";
+import { runSource } from "./runSource.ts";
 
 /**
  * Runs a TypeScript program of the package in the working directory.
  *
- *   node ../../config/run-source.ts <program> [<argument>...]
+ *   node ../../config/src/vitest/run-source.ts <program> [<argument>...]
  *
  * The program reads its arguments from `process.argv` as if Node ran it
  * directly.

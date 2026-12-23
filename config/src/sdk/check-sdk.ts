@@ -4,11 +4,11 @@ import path from "node:path";
 import type { SourceFile } from "typescript/ast";
 import { API, type Project, type Snapshot } from "typescript/sync";
 
-import type { ISdkInventory } from "./src/sdk/ISdkInventory.ts";
-import { crossPackageImports } from "./src/sdk/crossPackageImports.ts";
-import { inspectSdk } from "./src/sdk/inspectSdk.ts";
-import type { ISdkPackage } from "./src/sdk/ISdkPackage.ts";
-import { readSdkPackage } from "./src/sdk/readSdkPackage.ts";
+import type { ISdkInventory } from "./ISdkInventory.ts";
+import { crossPackageImports } from "./crossPackageImports.ts";
+import { inspectSdk } from "./inspectSdk.ts";
+import type { ISdkPackage } from "./ISdkPackage.ts";
+import { readSdkPackage } from "./readSdkPackage.ts";
 
 /** Read the same package entry contracts before and after declaration emission. */
 function inspectRepository(project: Project, root: string, built: boolean): string[] {

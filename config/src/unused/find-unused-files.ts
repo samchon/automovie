@@ -3,9 +3,9 @@ import path from "node:path";
 import { isStringLiteralLikeNode, type SourceFile } from "typescript/ast";
 import { API, type Project, type Snapshot } from "typescript/sync";
 
-import { readSdkPackage } from "./src/sdk/readSdkPackage.ts";
-import type { IUnusedFiles } from "./src/unused/IUnusedFiles.ts";
-import { classifyUnusedFiles } from "./src/unused/classifyUnusedFiles.ts";
+import { readSdkPackage } from "../sdk/readSdkPackage.ts";
+import type { IUnusedFiles } from "./IUnusedFiles.ts";
+import { classifyUnusedFiles } from "./classifyUnusedFiles.ts";
 
 /**
  * Lists, and with `--apply` deletes, the source files of the named packages

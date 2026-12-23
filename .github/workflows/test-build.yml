@@ -49,7 +49,7 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=8192
       - name: Check SDK roots and workspace source imports
-        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/check-sdk.ts
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/src/sdk/check-sdk.ts
       # ttsc builds its plugins before it checks a type, so a run that fails
       # still saves them; the next push then skips the minutes a plugin build
       # costs.

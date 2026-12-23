@@ -15,7 +15,7 @@
     "automovie": "ttsx --no-plugins -P packages/cli/tsconfig.json packages/cli/src/bin.ts",
     "build": "pnpm --filter-prod=./packages/** -r build",
     "evidence": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/check-predicate.ts",
-    "unused": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/find-unused-files.ts",
+    "unused": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/src/unused/find-unused-files.ts",
     "test": "pnpm --filter @automovie/test start",
     "test:unit": "pnpm --filter=./config --filter=./packages/** --filter=./gallery -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test",
     "test:types:watch": "pnpm --filter @automovie/test exec ttsc --watch > type.watch.log 2>&1",

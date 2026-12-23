@@ -1,6 +1,6 @@
 # Config
 
-`@automovie/config` is the private workspace package that owns shared TypeScript, lint, Vitest and ESM build configuration, shared pure test helpers, the SDK boundary check (`check-sdk.ts`), the predicate check (`check-predicate.ts` for the repository, `check-evidence.ts` for one package) and the unused-file sweep (`find-unused-files.ts`) for this repository. Production-shipped configs belong to `packages/cli/scaffold`.
+`@automovie/config` is the private workspace package that owns shared TypeScript, lint, Vitest and ESM build configuration, shared pure test helpers, the SDK boundary check (`src/sdk/check-sdk.ts`), the predicate check (`check-predicate.ts` for the repository, `check-evidence.ts` for one package) and the unused-file sweep (`src/unused/find-unused-files.ts`) for this repository. Production-shipped configs belong to `packages/cli/scaffold`.
 
 | Task | Skill |
 | --- | --- |

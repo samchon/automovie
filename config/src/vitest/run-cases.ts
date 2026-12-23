@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { runCases } from "./src/vitest/runCases.ts";
+import { runCases } from "./runCases.ts";
 
 /**
  * Plays the case suites of the package in the working directory.

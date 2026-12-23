@@ -72,7 +72,7 @@ test("runs a program from its current sources with one instance of each module, 
     const run = (): string => {
       const { status, stdout, stderr } = spawnSync(
         process.execPath,
-        [path.join(process.cwd(), "run-source.ts"), "main.ts", "one", "two"],
+        [path.join(process.cwd(), "src", "vitest", "run-source.ts"), "main.ts", "one", "two"],
         { cwd: app, encoding: "utf8" },
       );
       assert.equal(status, 0, stderr);

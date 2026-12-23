@@ -150,7 +150,7 @@ jobs:
         run: pnpm run build
       - name: Check published SDK declarations
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/check-sdk.ts --declarations
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/src/sdk/check-sdk.ts --declarations
       - name: Install and build a production
         if: ${{ !cancelled() && (success() || failure()) && steps.build.outcome == 'success' }}
         timeout-minutes: 15
