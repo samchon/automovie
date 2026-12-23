@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Three legs repeated round a sleeve, a column, a sprung clamp and, on one kind, a ring light stand by the author's sizes of the legs, column, clamp, knob and ring. The column's slider, the pan knob, the tilt hinge, the clamp and the switch are declared joints whose poses the compiler works out.
+Three legs repeated round a sleeve, a column, a sprung clamp and, on one kind, a ring light stand by the author's sizes of the legs, column, clamp, knob and ring. The column's slider, the pan knob, the tilt hinge, the clamp and the switch are declared joints whose poses the compiler works out. The legs in `camera-stand/createCameraStandArchetype.ts` are fixed to the hub and neither spread, fold nor draw out; a hinge and a slider on each leg replace the fixed parts.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -14,6 +14,6 @@ Heights up the column are sums of the measures that make them. `createCameraStan
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The column keeps its overlap at rest and loses only its travel when raised, the jaws hold a phone's width and widen by theirs, and the lens looks through the ring's middle. The reference clamp stays 3 cm inside the ring when open. A sleeve without room for its switch, a column pulled out of its sleeve, a clamp opened through the ring and a ring on the plain tripod are each refused.
+The column keeps its overlap at rest and loses only its travel when raised, the jaws hold a phone's width and widen by theirs, and the lens looks through the ring's middle. The reference clamp stays 3 cm inside the ring when open. A sleeve without room for its switch, a column pulled out of its sleeve, a clamp opened through the ring and a ring on the plain tripod are each refused. Each kind is accepted at one size in `cameraStandCases.ts`; a second size of each closes the gap.
 
-- satisfied: true
+- satisfied: false

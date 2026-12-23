@@ -8,9 +8,9 @@ This is one named ceramic bowl of the maker, open at the top and held from benea
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Diameter, height and mass are one row of the maker's. Halving the diameter, taking the foot's share of it and leaving out the wall's 5 mm are single operations on those values, declared for the compiler to resolve.
+Diameter, height and mass are one row of the maker's. Halving the diameter, taking the foot's share of it and leaving out the wall's 5 mm are single operations on those values, declared for the compiler to resolve. No parameter reaches the foot's share or the wall; both become inputs with a default.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

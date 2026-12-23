@@ -14,6 +14,6 @@ Every outer measure is the author's, and holes, slots and profiles are fixed sha
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bar cases seat the cap at the foot of the shaker's neck, point the locked handle to the front and find it 135 degrees from `+X` once freed. They refuse a machine without room for a cup, a handle shorter than a hand, a cap that leaves the neck bare and a neck wider than its tin.
+The bar cases seat the cap at the foot of the shaker's neck, point the locked handle to the front and find it 135 degrees from `+X` once freed. They refuse a machine without room for a cup, a handle shorter than a hand, a cap that leaves the neck bare and a neck wider than its tin. One shaker, one cap and one machine are accepted in `barHospitalityCases.ts`; a second size of each closes the gap.
 
-- satisfied: true
+- satisfied: false

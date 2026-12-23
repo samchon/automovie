@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A cartridge box is a hollow leather box with a hinged flap, belt and strap hooks, and the floor of its tins' upper parts inside, on which the cartridges stand. The sheet-metal sides between the tins are not drawn, and belt and strap take hold of the same loops.
+A cartridge box is a hollow leather box with a hinged flap, belt and strap hooks, and the floor of its tins' upper parts inside, on which the cartridges stand. The sheet-metal sides between the tins are not drawn, and belt and strap take hold of the same loops. A wall between the tins and a pair of loops for each strap in `costume-fittings/declareCartridgeBox.ts` add them.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A carton is a closed block until the author gives its flaps. Then it is hollow, and four hinged flaps shut over it in two layers. Its load is an invisible body of the stated mass that fills the block or lies on the hollow carton's floor. Bars on the sides are optional, and without them two hands press the walls.
+A carton is a closed block until the author gives its flaps. Then it is hollow, and four hinged flaps shut over it in two layers. Its load is an invisible body of the stated mass that fills the block or lies on the hollow carton's floor. Bars on the sides are optional, and without them two hands press the walls. A closed block has no inside, while every real carton is hollow. The hollow form of `container-geometry/createBoxArchetype.ts` becomes the only one, with or without flaps.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

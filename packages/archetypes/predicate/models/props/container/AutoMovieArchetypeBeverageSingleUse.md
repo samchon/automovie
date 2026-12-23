@@ -14,6 +14,6 @@ Sizes are the author's and the rest are named shares of them. The `constraints` 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases run a line from the cup through its spout and through the straw and find the can shut before the tab lifts. After it they find the hole free, the flap hanging straight down, the tab's finger end off the lid and the rivet's plate still on it. Each refusal states its reason.
+The cases run a line from the cup through its spout and through the straw and find the can shut before the tab lifts. After it they find the hole free, the flap hanging straight down, the tab's finger end off the lid and the rivet's plate still on it. Each refusal states its reason. Cup and can are accepted at one size each in `beverageSingleUseCases.ts`; a second size of each closes the gap.
 
-- satisfied: true
+- satisfied: false

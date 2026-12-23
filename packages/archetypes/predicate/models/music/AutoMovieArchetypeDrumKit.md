@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A right-handed kit is declared as one model: four drums, a hi-hat pair, a ride and a crash cymbal, a throne and two pedals. The beater and the hi-hat's rod each follow their pedal by a declared relation, so the compiler moves them.
+A right-handed kit is declared as one model: four drums, a hi-hat pair, a ride and a crash cymbal, a throne and two pedals. The beater and the hi-hat's rod each follow their pedal by a declared relation, so the compiler moves them. Ride and crash are rigid on their stands in `drum-kit/declareCymbal.ts`, where a struck cymbal tips on its felt; a hinge at the felt replaces the fixed part.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -14,6 +14,6 @@ The author gives every drum's size and the place of each drum, cymbal and the th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The drum cases press the kick pedal, close the hi-hat with its rod going down, and measure that each pair of the reference kit's pieces stands clear. Each of the twelve constraints has a refused size, and the unit test refuses a pedal at the floor and a floor tom that reaches the bass drum.
+The drum cases press the kick pedal, close the hi-hat with its rod going down, and measure that each pair of the reference kit's pieces stands clear. Each of the twelve constraints has a refused size, and the unit test refuses a pedal at the floor and a floor tom that reaches the bass drum. The list of pieces in `drumKitCases.ts` leaves out the columns of the stands, and only the reference kit is accepted; whole pieces and a second kit close the gap.
 
-- satisfied: true
+- satisfied: false

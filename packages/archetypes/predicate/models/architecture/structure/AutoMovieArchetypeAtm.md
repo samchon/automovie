@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A cabinet with a shelf has the middle key, the card, cash and receipt slots and the screen where the maker's planning guide puts them. The key is a cap that its button joint carries on a keypad block, and each slot opens in a bezel on the cabinet's front. The cabinet's mass is required from the author.
+A cabinet with a shelf has the middle key, the card, cash and receipt slots and the screen where the maker's planning guide puts them. The key is a cap that its button joint carries on a keypad block, and each slot opens in a bezel on the cabinet's front. The cabinet's mass is required from the author. In `cabinet-and-appliance/createAtmArchetype.ts` the cabinet behind each bezel is solid, so no card or note goes in; a hollow behind each slot replaces it.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The guide gives a slot's height, its depth from the shelf and its straight distance from the key. The declaration states these three, and the compiler's cast finds how far to the side the slot lies. Bezels, keypad and the key's travel are named authored values.
+The guide gives a slot's height, its depth from the shelf and its straight distance from the key. The declaration states these three, and the compiler's cast finds how far to the side the slot lies. Bezels, keypad and the key's travel are named authored values. No parameter reaches them; each becomes an input with a default.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

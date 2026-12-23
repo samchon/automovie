@@ -8,9 +8,9 @@ A crossbow is handed over with a trigger, a stirrup that a foot goes through and
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-With the crank, the string's stroke is declared to follow it over the crank's whole travel; for stirrup spanning that link is left out. Trigger travel is always the author's, and the stirrup's opening is an authored size.
+With the crank, the string's stroke is declared to follow it over the crank's whole travel; for stirrup spanning that link is left out. Trigger travel is always the author's, and the stirrup's opening is an authored size. No parameter reaches it in `stage-prop-geometry/BOW_CROSSBOW.ts`; it becomes an input with a default.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

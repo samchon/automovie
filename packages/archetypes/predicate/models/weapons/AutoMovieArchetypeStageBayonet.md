@@ -8,9 +8,9 @@ A foam socket bayonet is declared as a blade, a crank and four walls round an op
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The socket is bored for the barrel its author names, the family's musket when none is named, plus half a millimetre all round. The walls stand on the crank's rear end by connections, and blade, crank and mass are authored figures.
+The socket is bored for the barrel its author names, the family's musket when none is named, plus half a millimetre all round. The walls stand on the crank's rear end by connections, and blade, crank and mass are authored figures. No parameter reaches the blade, the crank, the socket's length, its wall or the mass in `stage-prop-geometry/STAGE_BAYONET_SIZES.ts`; each becomes an input with a default.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

@@ -8,9 +8,9 @@ An open fridge with four glass shelves stands over an open freezer, parted by a 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The freezer takes the maker's share of the volume as its share of the inside height, written as the quotient of the two litre figures. Wall, shelf and handle thicknesses are named authored values, and the other heights are sums and differences of them and the author's measures.
+The freezer takes the maker's share of the volume as its share of the inside height, written as the quotient of the two litre figures. Wall, shelf and handle thicknesses are named authored values, and the other heights are sums and differences of them and the author's measures. No parameter of `cabinet-and-appliance/createRefrigeratorArchetype.ts` reaches those thicknesses, the four shelves or the glass's density; each becomes an input with a default.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

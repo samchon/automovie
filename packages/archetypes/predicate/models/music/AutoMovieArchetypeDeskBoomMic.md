@@ -14,6 +14,6 @@ Shoulder, elbow and head are sums of the author's rises and reaches, and the spr
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The boom cases turn, lower, fold and tip the arm and check that the lower arm leans by the asked angle and the tipped microphone clears it. They refuse a post wider than its jaw and a grip that reaches the springs, and the unit test refuses an arm whose end hangs below its shoulder.
+The boom cases turn, lower, fold and tip the arm and check that the lower arm leans by the asked angle and the tipped microphone clears it. They refuse a post wider than its jaw and a grip that reaches the springs, and the unit test refuses an arm whose end hangs below its shoulder. Every arm that `deskBoomMicCases.ts` accepts is the reference arm, so a model that ignored its sizes would pass; an arm of other sizes closes the gap.
 
-- satisfied: true
+- satisfied: false

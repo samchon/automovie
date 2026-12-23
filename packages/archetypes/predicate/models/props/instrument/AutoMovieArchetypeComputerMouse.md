@@ -14,6 +14,6 @@ Outline and plates are named shares of the author's measures. `WHEEL_TOP` in `co
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The mouse cases turn the wheel clear of both buttons, keep each finger's place on its sloped plate and press one button without the other. Refusals keep a click shorter than its plate is thick, leave a button on each side of the wheel, lift the wheel off the desk and reject the measures of the other kind.
+The mouse cases turn the wheel clear of both buttons, keep each finger's place on its sloped plate and press one button without the other. Refusals keep a click shorter than its plate is thick, leave a button on each side of the wheel, lift the wheel off the desk and reject the measures of the other kind. One mouse and one pad are measured in `computerMouseCases.ts`; a second size of each closes the gap.
 
-- satisfied: true
+- satisfied: false

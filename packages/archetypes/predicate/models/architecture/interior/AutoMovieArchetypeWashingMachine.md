@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The body holds a round tub behind a narrower lip. An eight-sided hollow drum turns in it without end on a shaft, carrying its back, and the round door swings on its edge. The laundry's place lies on the drum's floor and stays there while the drum turns. Hinge, handle and openings are declared for the hands and the cloth.
+The body holds a round tub behind a narrower lip. An eight-sided hollow drum turns in it without end on a shaft, carrying its back, and the round door swings on its edge. The laundry's place lies on the drum's floor and stays there while the drum turns. Hinge, handle and openings are declared for the hands and the cloth. The dial in `cabinet-and-appliance/createWashingMachineArchetype.ts` is a fixed bar without a joint, so nobody sets the machine; a knob joint replaces it.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

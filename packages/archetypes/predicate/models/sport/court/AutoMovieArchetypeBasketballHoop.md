@@ -8,9 +8,9 @@ Backboard, bracket and ring are a box, a strut and a torus with an opening for t
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The ring's middle circle is the drawn inside radius plus half a rod, and its level is the drawn height less half a rod, both evaluated by the compiler. The two side holds lie at the author's angle from the front.
+The ring's middle circle is the drawn inside radius plus half a rod, and its level is the drawn height less half a rod, both evaluated by the compiler. The two side holds lie at the author's angle from the front. The board's sizes, the ring's height and its offset hold one value each in `sport-implements/GOAL_BANDS.ts`, and the board's drop below the ring is a constant. The author's own sizes open the bands and an input replaces the constant.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

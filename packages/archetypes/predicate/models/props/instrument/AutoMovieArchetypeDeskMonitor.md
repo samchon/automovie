@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-One panel, or two on a crossbar, hangs on a tilt head over a column that slides in a sleeve. Each panel has a glass set in its frame and a power button under its edge, and both panels tilt and rise together. No cable or picture belongs to the model.
+One panel, or two on a crossbar, hangs on a tilt head over a column that slides in a sleeve. Each panel has a glass set in its frame and a power button under its edge, and both panels tilt and rise together. No cable or picture belongs to the model. A monitor without a cord cannot be plugged in; a cord from the back of `desk-monitor/createDeskMonitorArchetype.ts` with a plug at its end adds it.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

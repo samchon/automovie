@@ -14,6 +14,6 @@ No pan was measured, so the nine main dimensions are required and the loop bring
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cases weigh the pan, measure rim, floor and the climb of the handle, turn the hold's axis across the handle, and check the loop's reach and clear width. The refusals cover a rim inside the floor, a bracket under the floor, a handle shorter than a hand and a loop that misses the wall.
+The cases weigh the pan, measure rim, floor and the climb of the handle, turn the hold's axis across the handle, and check the loop's reach and clear width. The refusals cover a rim inside the floor, a bracket under the floor, a handle shorter than a hand and a loop that misses the wall. One pan is accepted in `fryingPanCases.ts`; a second pan of other sizes closes the gap.
 
-- satisfied: true
+- satisfied: false

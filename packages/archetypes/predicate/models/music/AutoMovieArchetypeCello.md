@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-By kind this declares a cello on its endpin, with body, neck, bridge, pegs and four strings, or its bow. The author gives the sizes of the body, neck, fingerboard, bridge and bow and where the bridge stands. The fittings have no inputs of their own. Five constraints on the bouts, strings, bridge and frog are left for the compiler to test.
+By kind this declares a cello on its endpin, with body, neck, bridge, pegs and four strings, or its bow. The author gives the sizes of the body, neck, fingerboard, bridge and bow and where the bridge stands. The fittings have no inputs of their own. Five constraints on the bouts, strings, bridge and frog are left for the compiler to test. The pegs and the endpin in `cello/declareCelloBody.ts` have no joints, so the cello can be neither tuned nor set to its player; a knob for each peg and a slider for the pin replace the fixed parts.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

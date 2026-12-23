@@ -8,9 +8,9 @@ A pleated or cloth mask is a lofted shell and a respirator a cup, each with a no
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The nose wire, the pleats and a cup's loops end where the compiler's casts meet the shell, so no place on it is worked out here. The other places are sums and shares of the author's measures. The one constraint compares two stated thicknesses of the same sheet.
+The nose wire, the pleats and a cup's loops end where the compiler's casts meet the shell, so no place on it is worked out here. The wire's lean and thickness and the heights of loops and pleats are authored numbers of `face-mask/createFaceMaskArchetype.ts` that no parameter reaches; each becomes an input with a default. The one constraint compares two stated thicknesses of the same sheet. That comparison is particular to this mask and leaves once the compiler checks that parts at rest lie clear of one another.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

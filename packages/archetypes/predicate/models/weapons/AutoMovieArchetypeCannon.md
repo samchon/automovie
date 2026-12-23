@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Four pieces are declared: a field gun that elevates by its screw, recoils and turns its wheels; a naval gun that elevates and rolls back on its trucks; a fixed mortar; and a swivel gun that traverses and tilts. Tubes are solid, with the muzzle marked as a socket, and firing itself belongs to a motion.
+Four pieces are declared: a field gun that elevates by its screw, recoils and turns its wheels; a naval gun that elevates and rolls back on its trucks; a fixed mortar; and a swivel gun that traverses and tilts. Tubes are solid, with the muzzle marked as a socket, and firing itself belongs to a motion. No charge or ball enters a solid tube; a bored tube in `firearm-geometry/declareFieldGunTube.ts` and its fellows replaces it.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Printed ordnance tables give the field gun and both mortars; recoil, truck diameters and the swivel gun's length and mass are the author's. Elevation follows the screw by a declared level relation and each naval truck follows the recoil by one turn for each circumference, so the compiler finds the positions.
+Printed ordnance tables give the field gun and both mortars; recoil, truck diameters and the swivel gun's length and mass are the author's. Elevation follows the screw by a declared level relation and each naval truck follows the recoil by one turn for each circumference, so the compiler finds the positions. The naval carriage, the tube's thickness, the trunnions and the shares of mortar and swivel gun are constants of `stage-mechanisms/CANNON_PIECES_SIZES.ts` and `firearm-geometry/FIELD_GUN_SHARES.ts` that no parameter reaches; each becomes an input with a default.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
