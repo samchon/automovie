@@ -129,6 +129,9 @@ export const wornTopicCaptures: Readonly<
     }),
   scarf: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      flat: Scarf.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 130, column: 13 }, ...Scarf.REFERENCE }, 1),
+      flat: Scarf.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 130, column: 13 }, ...Scarf.REFERENCE.flat }, 1),
+      drapedOpen: Scarf.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 130, column: 13 }, ...Scarf.REFERENCE.drapedOpen }, 1),
+      singleLoop: Scarf.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 130, column: 13 }, ...Scarf.REFERENCE.singleLoop }, 1),
+      parisKnot: Scarf.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 130, column: 13 }, ...Scarf.REFERENCE.parisKnot }, 1),
     }),
 };

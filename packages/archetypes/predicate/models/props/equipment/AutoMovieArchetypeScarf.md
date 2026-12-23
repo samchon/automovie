@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-One flat panel with a mass per square metre, a neck seat and four pinches at its ends declares the scarf. Wrapping it round a neck is the textile solver's work.
+How the scarf lies is named by `drape`. Flat, it is one panel with a neck seat and four pinches, which a performance's textile law lays. Open, looped once more or in a Paris knot it stands as it is worn: a stiff gathered roll with both ends hanging in front.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The areal mass is passed on as it was measured and the compiler multiplies it by the area. The panel stays flat here.
+Every drape weighs its area at the stated mass per square metre. The turns a worn scarf takes round the neck are an authored table, and the right end's length is a declared law: what those turns and the left end leave of the cloth.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The scarf weighs its length times its width times its areal mass, and a panel wider than long or as thick as wide is refused.
+All four drapes weigh the same cloth. The worn cases measure both ends, find them before the neck and the knot facing forward, and refuse a scarf too short for its turns, a tail wider than the cloth and a knot smaller than the roll.

@@ -1,24 +1,56 @@
 import { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { refusalCases } from "./internal/refusalCases";
 import { spanPromise }from "./internal/spanPromise";
 
-const REFERENCE = AutoMovieArchetypeScarf.REFERENCE;
+const { flat: FLAT, drapedOpen, singleLoop, parisKnot } = AutoMovieArchetypeScarf.REFERENCE;
+const FILE = "src/executable/cases/scarfCases.ts";
+const WEIGHT = FLAT.length * FLAT.width * FLAT.arealMass;
+
+type Change = Partial<Record<AutoMovieArchetypeScarf.Dimension, number>>;
+
+const worn = (drape: AutoMovieArchetypeScarf.IWornParams, change: Change = {}) =>
+  AutoMovieArchetypeScarf.create({ ...drape, ...change });
+
+const place = (line: number) => ({ location: { file: FILE, line, column: 3 } });
+
+const open = (change?: Change) => worn({ ...drapedOpen, ...place(26) }, change);
+const loop = (change?: Change) => worn({ ...singleLoop, ...place(27) }, change);
+const knot = (change?: Change) => worn({ ...parisKnot, ...place(28) }, change);
+
+/** What every worn drape promises: its weight, its ends and where they hang. */
+const WORN: readonly IArchetypePromise[] = [
+  RESTING_PROMISE,
+  { name: "the cloth weighs its area", read: { type: "mass" }, equals: WEIGHT },
+  spanPromise("y", "leftTailLength", ["left-tail"]),
+  spanPromise("y", "rightTailLength", ["right-tail"]),
+  spanPromise("x", "tailWidth", ["left-tail"]),
+  spanPromise("y", "gatherDiameter", ["roll"]),
+  {
+    name: "the ends hang before the neck",
+    read: { type: "distance", from: { site: "wear" }, to: { site: "leftTail" }, along: "z" },
+    least: { read: { type: "dimension", id: "neckRadius" } },
+  },
+  facingPromise("wear", "y", 0),
+  facingPromise("leftTail", "y", 180),
+  facingPromise("rightTail", "y", 180),
+];
 
 const scarf = (changes: { width?: number; thickness?: number } = {}) =>
   AutoMovieArchetypeScarf.create({
     location: {
-      file: "src/executable/cases/scarfCases.ts",
+      file: FILE,
       line: 11,
       column: 3,
     },
-    ...REFERENCE,
+    ...FLAT,
     ...changes,
   });
 
-/** What the woven scarf promises. */
+/** What the woven scarf promises, flat and in each worn drape. */
 export const scarfCases: Readonly<Record<string, IArchetypeCase>> = {
   "scarf-flat": {
     create: () => scarf(),
@@ -29,13 +61,51 @@ export const scarfCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the cloth weighs its area",
         read: { type: "mass" },
-        equals: REFERENCE.length * REFERENCE.width * REFERENCE.arealMass,
+        equals: WEIGHT,
       },
       facingPromise("wear", "y", 180),
       facingPromise("leftTail", "z", 0),
       facingPromise("rightTail", "z", 180),
     ],
   },
+  "scarf-draped-open": {
+    create: () => open(),
+    promises: [
+      ...WORN,
+      {
+        name: "the left end hangs on the wearer's left of the right one",
+        read: { type: "distance", from: { site: "rightTail" }, to: { site: "leftTail" }, along: "x" },
+        least: { read: { type: "dimension", id: "tailWidth" } },
+      },
+    ],
+  },
+  "scarf-single-loop": {
+    create: () => loop(),
+    promises: [...WORN, facingPromise("neckFront", "z", 0)],
+  },
+  "scarf-paris-knot": {
+    create: () => knot(),
+    promises: [
+      ...WORN,
+      spanPromise("y", "knotSize", ["knot"]),
+      facingPromise("knot", "z", 0),
+      {
+        name: "the left end hangs before the right one",
+        read: { type: "distance", from: { site: "rightTail" }, to: { site: "leftTail" }, along: "z" },
+        least: 0.001,
+      },
+    ],
+  },
+  ...refusalCases(open, {
+    "scarf-open-tails-too-wide": [{ tailWidth: 0.12 }, "The open tails hang side by side."],
+  }),
+  ...refusalCases(loop, {
+    "scarf-loop-too-short": [{ length: 1.2 }, "What the neck and the left end leave hangs below the roll."],
+    "scarf-tail-wider-than-cloth": [{ tailWidth: 0.3 }, "A tail is the cloth's width or folded narrower."],
+  }),
+  ...refusalCases(knot, {
+    "scarf-knot-inside-its-roll": [{ knotSize: 0.05 }, "The knot closes round the roll."],
+  }),
   ...refusalCases(scarf, {
     "scarf-wider-than-long": [{ width: 1.2 }, "A scarf is a long strip."],
     "scarf-as-thick-as-wide": [{ thickness: 0.08 }, "The strip is wider than it is thick."],
