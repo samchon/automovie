@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/A
  */
 export const SURFBOARD_MODELS: Readonly<
   Record<
-    AutoMovieArchetypeSurfboard.Model,
+    Exclude<AutoMovieArchetypeSurfboard.Model, "specimen">,
     Readonly<Partial<Record<AutoMovieArchetypeSurfboard.Dimension, number>>>
   >
 > = {

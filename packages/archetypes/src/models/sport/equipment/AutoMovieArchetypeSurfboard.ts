@@ -5,6 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import { SURFBOARD_MODELS } from "../../../internal/wearable-geometry/SURFBOARD_MODELS";
+import {
+  SURFBOARD_FIN_REFERENCE,
+  SURFBOARD_REFERENCE,
+} from "../../../internal/wearable-geometry/SURFBOARD_REFERENCE";
 import { SURFBOARD_UNITS } from "../../../internal/wearable-geometry/SURFBOARD_UNITS";
 import { createSurfboardArchetype } from "../../../internal/wearable-geometry/createSurfboardArchetype";
 
@@ -14,12 +18,17 @@ export namespace AutoMovieArchetypeSurfboard {
    * A shortboard lying flat on the ground, its length along `Z` and its nose
    * toward `-Z`.
    *
-   * It is one of the maker's three boards read, whole: the model given, or one
-   * drawn from the seed. `deck` is its top, the surface the feet stand on and
-   * the chest lies on. An author who wants fixed places on it for a rider gives
+   * It is one of the maker's three boards read, the model given or one drawn
+   * from the seed, or a `specimen` of the author's own sizes. It is widest at
+   * its middle, level along its deck, and narrows, thins and bends up toward its
+   * nose and tail. `deck` is the level top, the surface the feet stand on and the
+   * chest lies on. An author who wants fixed places on it for a rider gives
    * their distances, and a board without them has the deck alone. `rail` is the
    * carry grip on the `+X` edge. Both lower rail lines can be sampled on a
    * moving prop.
+   *
+   * The makers sell the fins apart, so a board has none until `fins` says which.
+   * They reach below the origin, into the water or the sand.
    *
    * @param params The board and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -36,14 +45,32 @@ export namespace AutoMovieArchetypeSurfboard {
   }
 
   /**
-   * The boards read, Lost's Driver 2.0 by length: `5'10`, `6'0` and `6'2`.
+   * The boards read, Lost's Driver 2.0 by length: `5'10`, `6'0` and `6'2`. A
+   * `specimen` is another board, of which the author states length, width and
+   * thickness.
    */
-  export type Model = "5'10" | "6'0" | "6'2";
+  export type Model = "5'10" | "6'0" | "6'2" | "specimen";
+
+  /**
+   * The fins under the tail: `none`, `single` in the middle, two at the `side`s,
+   * or all three of a `thruster`.
+   */
+  export type Fins = "none" | "single" | "side" | "thruster";
 
   /**
    * The dimensions, metres unless stated:
    *
    * - `length`, `width`, `thickness`: the board's, its model's.
+   * - `deckLength`, `deckWidth`: the level deck, and the breadth that a body may
+   *   rest on all along it.
+   * - `frontWidth`, `rearWidth`: the board where its level deck ends.
+   * - `gauge`: how far from either end `noseWidth` and `tailWidth` are measured.
+   * - `noseWidth`, `tailWidth`, `tipWidth`, `tailBlock`: the board there and at
+   *   its very ends.
+   * - `tipThickness`: at the very ends.
+   * - `noseRise`, `noseRocker`, `tailRise`, `tailRocker`: the underside above the
+   *   ground at the gauge and at the end.
+   * - `railRound`: the edge cut from a rail's corners.
    * - `mass`: kilograms.
    * - `frontFoot`, `rearFoot`: the middle of each foot's place, ahead of and
    *   behind the board's middle. Each is optional.
@@ -51,8 +78,55 @@ export namespace AutoMovieArchetypeSurfboard {
    *   between their middles. State both or neither.
    * - `proneBehind`: the middle of the trunk's place behind the board's middle.
    *   Optional.
+   * - `footLength`, `palmLength`, `palmWidth`, `trunkLength`: those places along
+   *   the board, and a palm's across it.
+   * - `finHeight`, `finBase`, `finTip`, `finSweep`, `finThickness`: a fin down,
+   *   along its root and its tip, the tip's front behind the root's, and across.
+   * - `finRoot`: the fin's tab in the board.
+   * - `finInset`, `sideFinInset`: the middle fin's root and the side ones' before
+   *   the tail's end.
+   * - `sideFinSpacing`: between the side fins.
+   * - `finMass`: one fin, kilograms.
    */
-  export type Dimension = "length" | "width" | "thickness" | "mass" | Place;
+  export type Dimension =
+    | "length"
+    | "width"
+    | "thickness"
+    | "mass"
+    | Place
+    | Shape;
+
+  /** The sizes that a share of the board or a reference gives when absent. */
+  export type Shape =
+    | "deckLength"
+    | "deckWidth"
+    | "frontWidth"
+    | "rearWidth"
+    | "gauge"
+    | "noseWidth"
+    | "tailWidth"
+    | "tipWidth"
+    | "tailBlock"
+    | "tipThickness"
+    | "noseRise"
+    | "noseRocker"
+    | "tailRise"
+    | "tailRocker"
+    | "railRound"
+    | "footLength"
+    | "palmLength"
+    | "palmWidth"
+    | "trunkLength"
+    | "finHeight"
+    | "finBase"
+    | "finTip"
+    | "finSweep"
+    | "finThickness"
+    | "finRoot"
+    | "finInset"
+    | "sideFinInset"
+    | "sideFinSpacing"
+    | "finMass";
 
   /** The distances that give a rider's places on the deck. */
   export type Place =
@@ -73,13 +147,22 @@ export namespace AutoMovieArchetypeSurfboard {
    * (https://lostsurfboards.com/surfboards/driver/).
    */
   export const MODELS: Readonly<
-    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+    Record<
+      Exclude<Model, "specimen">,
+      Readonly<Partial<Record<Dimension, number>>>
+    >
   > = SURFBOARD_MODELS;
+
+  /** What a size is that neither its author nor a share of the board gives. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...SURFBOARD_REFERENCE,
+    ...SURFBOARD_FIN_REFERENCE,
+  };
 
   /**
    * The affordance ids:
    *
-   * - `deck`: the top, the surface the feet and the chest meet.
+   * - `deck`: the level top, the surface the feet and the chest meet.
    * - `rail`: the `+X` edge at the board's middle and half its thickness, a
    *   handle whose `+X` runs along the edge and whose aperture is the
    *   thickness.
@@ -88,8 +171,8 @@ export namespace AutoMovieArchetypeSurfboard {
    *   nose, `palmSpacing` apart and `palmAhead` of the middle.
    * - `frontStance`, `rearStance`: the feet's deck patches, `frontFoot` ahead of
    *   the middle and `rearFoot` behind it.
-   * - `leftRail`, `rightRail`: the lower long edges for pose readings, on the
-   *   left and right of a surfer facing the nose.
+   * - `leftRail`, `rightRail`: the lower edges beside the level deck for pose
+   *   readings, on the left and right of a surfer facing the nose.
    *
    * The model has a rider's place only when its distances are given.
    */
@@ -105,14 +188,26 @@ export namespace AutoMovieArchetypeSurfboard {
     | "rightRail";
 
   /** The board, its measured mass and any fixed places on it for a rider. */
-  export interface IParams extends Partial<Record<Place, number>> {
+  export interface IParams extends Partial<Record<Place | Shape, number>> {
     location: IAutoMovieCompilerLocation;
+
+    /** Nose to tail, metres; a specimen's alone. */
+    length?: number;
+
+    /** Rail to rail at the widest, metres; a specimen's alone. */
+    width?: number;
+
+    /** Deck to underside at the middle, metres; a specimen's alone. */
+    thickness?: number;
 
     /** The board's measured mass, kilograms. */
     mass: number;
 
-    /** Which board; drawn from the seed when absent. */
+    /** Which board; one of the maker's, drawn from the seed, when absent. */
     model?: Model;
+
+    /** Which fins it carries; `none` when absent. */
+    fins?: Fins;
 
     /** The model's id, unique in a scene; `surfboard` when absent. */
     id?: string;

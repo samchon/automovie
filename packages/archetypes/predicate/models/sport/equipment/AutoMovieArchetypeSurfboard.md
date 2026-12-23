@@ -2,20 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-One flat rectangular board stands for a surfboard, with no rounded outline, rocker or fins. It has a deck, a carry grip and both lower rails, the left one on the left of a surfer who faces the nose. A rider's places are declared on the deck only when the author gives their distances, so the board needs no rider.
+A shortboard has a level deck, a nose and a tail that narrow, thin and bend up, round rails and, where its author asks for them, one, two or three fins. It has a carry grip and both lower rail edges, the left one on the left of a surfer who faces the nose. A rider's places are declared on the deck only when the author gives their distances, so the board needs no rider.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The feet, the palms and the chest go where the author measures them from the middle. Each patch is an authored share of the board.
+Length, width and thickness are one of the maker's three boards or the author's own. The outline, the bend, the patches and the fins are dimensions that an authored share or reference holds until the author states them. The feet, the palms and the chest go where the author measures them from the middle. Relations keep every patch on the level deck and the palms apart; no sum of this board's sizes stands in for them.
 
-Six constraints in `createSurfboardArchetype.ts` keep the patches on the deck and the palms apart, by sums over those shares that are particular to this board. The repair is a general check in the compiler that a site lies wholly on its face; the sums stay until it refuses the same distances.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The gliding cases lay the board flat at its length, put seven of the rider's distances where the author does, find each rail on the side of its palm and open the carry grip as wide as the board is thick. A board without a rider keeps its whole deck. One palm distance alone and a foot past the nose are refused.
+The gliding cases lay a maker's board flat at its length, put seven of the rider's distances where the author does and open the carry grip as wide as the board is thick. A second board has its author's sizes, a bent nose and tail and three fins, each measured. Refused are a foot, palms or a deck that leave the level part, palms that meet, a nose that dips, a rail rounder than the board and a maker's board with a length of its own. The cases are written and have not run.
 
-- satisfied: true
+- satisfied: false

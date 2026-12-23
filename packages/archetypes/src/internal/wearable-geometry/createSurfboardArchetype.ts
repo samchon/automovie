@@ -1,193 +1,155 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { openLaws } from "../authored-measures/openLaws";
+import { statedLimits } from "../authored-measures/statedLimits";
+import { withReference } from "../authored-measures/withReference";
+import { SURFBOARD_LAWS } from "./SURFBOARD_LAWS";
 import { SURFBOARD_MODELS } from "./SURFBOARD_MODELS";
+import {
+  SURFBOARD_FIN_REFERENCE,
+  SURFBOARD_REFERENCE,
+} from "./SURFBOARD_REFERENCE";
 import { SURFBOARD_UNITS } from "./SURFBOARD_UNITS";
+import { declareSurfboard } from "./declareSurfboard";
 
-const PLACE = {
-  minimum: 0, maximum: null, open: "minimum", unit: "m",
+type Dimension = AutoMovieArchetypeSurfboard.Dimension;
+
+/** A distance of the rider's from the board's middle, which an author may give. */
+const place = (required: boolean): IAutoMovieModelLimit<Dimension> => ({
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  unit: "m",
   source: "An authored distance on the deck from the board's middle.",
-} as const;
+  ...(required ? { required: true } : {}),
+});
 
-/** Length of the trunk's, a palm's and a foot's patch as a share of the board's. */
-const PRONE: number = 1 / 3;
-const PALM: number = 1 / 6;
-const STANCE: number = 1 / 5;
-
-/** Width of a palm's patch as a share of the board's. */
-const PALM_WIDTH: number = 1 / 3;
-
-/**
- * A shortboard lying flat on the ground, its length along `Z` and its nose
- * toward `-Z`.
- */
+/** Declare a shortboard, a maker's or one of its author's own sizes. */
 export function createSurfboardArchetype(
   params: AutoMovieArchetypeSurfboard.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSurfboard.Affordance,
-  AutoMovieArchetypeSurfboard.Dimension
+  Dimension
 > {
-  const width = { dimension: "width" } as const;
-  const thickness = { dimension: "thickness" } as const;
-  const length = { dimension: "length" } as const;
-  const mass = { dimension: "mass" } as const;
-  const stated = (dimension: AutoMovieArchetypeSurfboard.Place): boolean =>
-    params[dimension] !== undefined;
+  const { model, fins = "none" } = params;
   // The palms stand by both of their distances or not at all.
-  const palms: boolean = stated("palmAhead") || stated("palmSpacing");
-  const palmPlace = palms ? ({ ...PLACE, required: true } as const) : PLACE;
-  return {
-    type: "model",
-    location: params.location,
-    id: params.id ?? "surfboard",
-    name: "surfboard",
-    draw: {
-      family: "surfboard",
-      units: SURFBOARD_UNITS,
-      seed,
-      fixed: params,
-      limits: {
-        mass: {
-          minimum: 0, maximum: null, open: "minimum", unit: "kg", required: true,
-          source: "Weigh the finished item in kilograms.",
+  const palms: boolean =
+    params.palmAhead !== undefined || params.palmSpacing !== undefined;
+  return declareSurfboard(
+    withReference<Dimension>(
+      {
+        family: "surfboard",
+        units: SURFBOARD_UNITS,
+        seed,
+        fixed: params,
+        laws: openLaws<Dimension>(params, SURFBOARD_LAWS),
+        limits: {
+          ...statedLimits<Dimension>(
+            params,
+            SURFBOARD_UNITS,
+            Object.fromEntries(
+              Object.keys(SURFBOARD_LAWS).map((key) => [
+                key,
+                `The board has a ${key}.`,
+              ]),
+            ),
+          ),
+          mass: authoredLimit("kg", "Weigh the finished item in kilograms."),
+          frontFoot: place(false),
+          rearFoot: place(false),
+          palmAhead: place(palms),
+          palmSpacing: place(palms),
+          proneBehind: place(false),
         },
-        frontFoot: PLACE,
-        rearFoot: PLACE,
-        palmAhead: palmPlace,
-        palmSpacing: palmPlace,
-        proneBehind: PLACE,
-      },
-      // @todo The compiler has no check that a site's extent lies wholly on the
-      // face that carries it, nor that two sites on one face keep apart. Once
-      // it has, these six sums over the patches' shares go.
-      constraints: [
-        { terms: { length: (1 - STANCE) / 2, frontFoot: -1 }, minimum: 0, reason: "The front foot's patch lies on the deck." },
-        { terms: { length: (1 - STANCE) / 2, rearFoot: -1 }, minimum: 0, reason: "The rear foot's patch lies on the deck." },
-        { terms: { length: (1 - PALM) / 2, palmAhead: -1 }, minimum: 0, reason: "The palms' patches end before the nose." },
-        { terms: { width: 1 - PALM_WIDTH, palmSpacing: -1 }, minimum: 0, reason: "The palms' patches lie inside the rails." },
-        { terms: { width: -PALM_WIDTH, palmSpacing: 1 }, minimum: 0, reason: "The palms' patches lie side by side." },
-        { terms: { length: (1 - PRONE) / 2, proneBehind: -1 }, minimum: 0, reason: "The trunk's patch lies on the deck." },
-      ],
-      choices: {
-        model: {
-          value: params.model,
-          options: {
-            "5'10": { figures: SURFBOARD_MODELS["5'10"] },
-            "6'0": { figures: SURFBOARD_MODELS["6'0"] },
-            "6'2": { figures: SURFBOARD_MODELS["6'2"] },
+        constraints: [
+          {
+            terms: { length: 0.5, deckLength: -0.5, gauge: -1 },
+            minimum: 0,
+            reason: "The level deck ends before the nose and tail are measured.",
           },
-        },
-      },
-    },
-    parts: [
-      {
-        id: "board",
-        shape: { type: "box", width, height: thickness, depth: length },
-        color: "#f4f1e8",
-      },
-    ],
-    connections: [
-      { parent: { part: null }, child: { part: "board", align: { y: "min" } } },
-    ],
-    sites: [
-      ...(
-        [
-          { id: "deck", offset: {}, width, depth: length },
-          ...(stated("proneBehind")
-            ? ([
-                {
-                  id: "prone",
-                  offset: { z: { dimension: "proneBehind" } },
-                  width,
-                  depth: { operator: "*", left: PRONE, right: length },
-                },
-              ] as const)
-            : []),
-          ...(palms
-            ? ([
-                {
-                  id: "leftPalm",
-                  offset: {
-                    x: { operator: "*", left: -0.5, right: { dimension: "palmSpacing" } },
-                    z: { operator: "*", left: -1, right: { dimension: "palmAhead" } },
+          {
+            terms: { width: 1, frontWidth: -1 },
+            minimum: 0,
+            reason: "The board is widest at its middle.",
+          },
+          {
+            terms: { width: 1, rearWidth: -1 },
+            minimum: 0,
+            reason: "The board is widest at its middle.",
+          },
+          {
+            terms: { noseRocker: 1, noseRise: -1 },
+            minimum: 0,
+            reason: "The nose rises to its tip.",
+          },
+          {
+            terms: { tailRocker: 1, tailRise: -1 },
+            minimum: 0,
+            reason: "The tail rises to its end.",
+          },
+          {
+            terms: { thickness: 0.5, railRound: -1 },
+            minimum: 0,
+            reason: "A rail is rounded within half the thickness.",
+          },
+        ],
+        choices: {
+          model: {
+            value: model,
+            // A board drawn from the seed is one of the maker's.
+            options:
+              model === "specimen"
+                ? {
+                    specimen: {
+                      limits: authoredLimits<Dimension>(SURFBOARD_UNITS, {
+                        length: "The specimen has a length.",
+                        width: "The specimen has a width.",
+                        thickness: "The specimen has a thickness.",
+                      }),
+                    },
+                  }
+                : {
+                    "5'10": { figures: SURFBOARD_MODELS["5'10"] },
+                    "6'0": { figures: SURFBOARD_MODELS["6'0"] },
+                    "6'2": { figures: SURFBOARD_MODELS["6'2"] },
                   },
-                  width: { operator: "*", left: PALM_WIDTH, right: width },
-                  depth: { operator: "*", left: PALM, right: length },
-                },
-                {
-                  id: "rightPalm",
-                  offset: {
-                    x: { operator: "*", left: 0.5, right: { dimension: "palmSpacing" } },
-                    z: { operator: "*", left: -1, right: { dimension: "palmAhead" } },
+          },
+          // A board without fins refuses the size of one.
+          ...(fins === "none"
+            ? {
+                fins: {
+                  value: fins,
+                  options: {
+                    none: {},
+                    finned: {
+                      limits: authoredLimits<Dimension>(
+                        SURFBOARD_UNITS,
+                        Object.fromEntries(
+                          Object.keys(SURFBOARD_FIN_REFERENCE).map((key) => [
+                            key,
+                            `A fin has a ${key}.`,
+                          ]),
+                        ),
+                      ),
+                    },
                   },
-                  width: { operator: "*", left: PALM_WIDTH, right: width },
-                  depth: { operator: "*", left: PALM, right: length },
                 },
-              ] as const)
-            : []),
-          ...(stated("frontFoot")
-            ? ([
-                {
-                  id: "frontStance",
-                  offset: { z: { operator: "*", left: -1, right: { dimension: "frontFoot" } } },
-                  width,
-                  depth: { operator: "*", left: STANCE, right: length },
-                },
-              ] as const)
-            : []),
-          ...(stated("rearFoot")
-            ? ([
-                {
-                  id: "rearStance",
-                  offset: { z: { dimension: "rearFoot" } },
-                  width,
-                  depth: { operator: "*", left: STANCE, right: length },
-                },
-              ] as const)
-            : []),
-        ] as const
-      ).map(
-        ({ offset, ...patch }) =>
-          ({
-            ...patch,
-            kind: "surface",
-            at: { part: "board", align: { y: "max" }, offset },
-          }) as const,
-      ),
-      {
-        id: "rail",
-        kind: "handle",
-        symmetry: "none",
-        at: {
-          part: "board",
-          align: { x: "max" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+              }
+            : {}),
         },
-        grip: "power",
-        aperture: thickness,
       },
       {
-        // The nose points to `-Z`, so the surfer's left is `-X`.
-        id: "leftRail",
-        kind: "ledge",
-        at: {
-          part: "board",
-          align: { x: "min", y: "min" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-        length,
+        ...SURFBOARD_REFERENCE,
+        ...(fins === "none" ? {} : SURFBOARD_FIN_REFERENCE),
       },
-      {
-        id: "rightRail",
-        kind: "ledge",
-        at: {
-          part: "board",
-          align: { x: "max", y: "min" },
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
-        },
-        length,
-      },
-    ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
-  };
+    ),
+    params,
+  );
 }

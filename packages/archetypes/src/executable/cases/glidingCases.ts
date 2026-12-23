@@ -7,6 +7,7 @@ import { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMo
 import { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
@@ -22,6 +23,53 @@ const INCH: number = 0.0254;
 const POUND: number = 0.45359237;
 
 const FILE: string = "src/executable/cases/glidingCases.ts";
+
+/** An author's own longboard with three fins, its rider set back. */
+const ownSurfboard = (
+  changes: Partial<AutoMovieArchetypeSurfboard.IParams> = {},
+) =>
+  AutoMovieArchetypeSurfboard.create({
+    location: { file: FILE, line: 30, column: 3 },
+    model: "specimen",
+    fins: "thruster",
+    mass: 5.5,
+    length: 2.4,
+    width: 0.56,
+    thickness: 0.07,
+    deckLength: 1.5,
+    deckWidth: 0.46,
+    frontWidth: 0.52,
+    rearWidth: 0.53,
+    noseWidth: 0.44,
+    tailWidth: 0.42,
+    tipWidth: 0.1,
+    tailBlock: 0.2,
+    tipThickness: 0.025,
+    noseRise: 0.04,
+    noseRocker: 0.135,
+    tailRise: 0.012,
+    tailRocker: 0.055,
+    railRound: 0.02,
+    footLength: 0.15,
+    palmLength: 0.2,
+    palmWidth: 0.1,
+    trunkLength: 0.7,
+    rearFoot: 0.6,
+    palmAhead: 0.4,
+    palmSpacing: 0.34,
+    proneBehind: 0.2,
+    finHeight: 0.12,
+    finBase: 0.1,
+    finTip: 0.03,
+    finSweep: 0.08,
+    finThickness: 0.008,
+    finRoot: 0.01,
+    finInset: 0.12,
+    sideFinInset: 0.3,
+    sideFinSpacing: 0.3,
+    finMass: 0.08,
+    ...changes,
+  });
 
 /** An author's own figure-like skate: a longer runner, a deeper hollow. */
 const iceSkate = (changes: Partial<AutoMovieArchetypeIceSkate.IParams> = {}) =>
@@ -661,20 +709,95 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 188, column: 19 }, model: "6'0", mass: 3 }),
     promises: [
       {
-        name: "the deck is the board's whole top",
+        name: "the deck is the board's level half",
         read: { type: "size", site: "deck", of: "depth" },
-        equals: { read: { type: "dimension", id: "length" } },
+        equals: { read: { type: "dimension", id: "length" }, times: 0.5 },
+        within: 1e-9,
+      },
+      {
+        name: "the nose bends up from the ground",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["nose"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0.07 * 1.8288 + 0.35 * 0.06096,
         within: 1e-9,
       },
     ],
   },
+  "gliding-surfboard-own-sizes-with-fins": {
+    create: () => ownSurfboard(),
+    promises: [
+      MASS_PROMISE,
+      spanPromise("z", "length"),
+      spanPromise("x", "width", ["board"]),
+      ...placedAt("rearStance", { x: 0, y: 0.07, z: 0.6 }),
+      partReaches("nose", "y", "min", 0),
+      partReaches("nose", "y", "max", 0.16),
+      partReaches("tail", "z", "max", 1.2),
+      partReaches("tail", "y", "max", 0.08),
+      // Two fins stand a foot before the tail, one near its end.
+      {
+        name: "the side fins stand their spacing apart",
+        read: {
+          type: "distance",
+          from: { parts: ["fin-left"] },
+          to: { parts: ["fin-right"] },
+          along: "x",
+        },
+        equals: 0.3,
+        within: 1e-9,
+      },
+      partReaches("fin-left", "z", "min", 1.2 - 0.3 - 0.1),
+      partReaches("fin-middle", "z", "min", 1.2 - 0.12 - 0.1),
+      {
+        name: "a fin reaches its height and its tab",
+        read: { type: "extent", parts: ["fin-middle"], along: "y" },
+        equals: 0.13,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownSurfboard, {
+    "gliding-surfboard-foot-off-the-level-deck": [
+      { rearFoot: 0.75 },
+      "over the edge of a face of",
+    ],
+    "gliding-surfboard-palms-that-meet": [{ palmSpacing: 0.09 }, "leftPalm"],
+    "gliding-surfboard-palms-over-the-rails": [
+      { palmSpacing: 0.46 },
+      "over the edge of a face of",
+    ],
+    "gliding-surfboard-deck-into-the-nose": [
+      { deckLength: 1.82 },
+      "The level deck ends before the nose and tail are measured.",
+    ],
+    "gliding-surfboard-nose-that-dips": [
+      { noseRise: 0.15 },
+      "The nose rises to its tip.",
+    ],
+    "gliding-surfboard-sharp-in-the-middle": [
+      { railRound: 0.036 },
+      "A rail is rounded within half the thickness.",
+    ],
+    "gliding-surfboard-fin-size-without-fins": [
+      { fins: "none" },
+      OTHER_KIND_REASON,
+    ],
+    "gliding-surfboard-maker-with-a-length": [
+      { model: "6'2" },
+      "A selected option fixes this measurement.",
+    ],
+  }),
   "gliding-surfboard-one-palm-distance": {
     create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 200, column: 19 }, model: "6'0", mass: 3, palmAhead: 0.3 }),
     refused: true,
   },
   "gliding-surfboard-foot-past-the-nose": {
     create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 204, column: 19 }, model: "6'0", mass: 3, frontFoot: 0.8 }),
-    refused: "The front foot's patch lies on the deck.",
+    refused: true,
   },
   "gliding-snowboard": {
     create: () => AutoMovieArchetypeSnowboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 163, column: 19 },  ...SPORT_INPUTS.snowboard, }, 1),
