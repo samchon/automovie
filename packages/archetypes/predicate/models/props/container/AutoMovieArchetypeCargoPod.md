@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A fictional pod is three solid eight-sided sections, with a cap to stack on and a mount under its base. It has no hatch and no hold.
+The fictional pod is a hollow shell of eight sides between a tapered base and cap. Two of its sides are a hatch hinged at the right, with a grip near its free edge, and a relation keeps the hatch out of the shell at both ends of its swing. Nothing latches the shut hatch: `createCargoPodArchetype.ts` needs a joint that another joint locks.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each section is a listed share of the author's height, width and depth. The shares are design figures and claim no source.
+Every share, the hatch's opening and its grip are inputs of `IBuild` over a published default. The grip's distance from the hatch is the lesser of the author's figure and a share of the depth, written as a declared minimum. The pod is invented and claims no source.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The carrier case spans the three given sizes and puts the cap's top at the height. A unit test finds the mount here and not on the saved pod.
+`scenicContainerCases.ts` finds the hold empty, the front closed by the shut hatch and free with the hatch open, and the rear closed in both, at two layouts. None of these has run yet.
 
 - satisfied: false

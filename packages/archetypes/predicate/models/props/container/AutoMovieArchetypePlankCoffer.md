@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Three solid planks and an overhanging lid stand for a closed chest. The lid has no hinge and there is no room under it, so the coffer serves to stack on and to be seen.
+Courses of four boards stand round a hollow, held by a post in each corner, on a bottom board that is `inside`. The lid turns about barrels behind the chest's back, and a relation keeps it out of the walls shut and open. No stay or lock holds it: `createPlankCofferArchetype.ts` needs a joint that rests on another part before it can declare one.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The lid is a named share of the height, and the planks divide the rest by three. No measured coffer stands behind the shares.
+Lid, courses, boards, barrels and opening are the inputs of `IBuild` over a published default, and each size of a part is a share of the author's width, depth or height. The defaults are authored and claim no measured coffer.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The carrier case reads width, height and depth as given, with the lid's top at the height.
+`scenicContainerCases.ts` finds the hollow under the shut lid, the open lid behind the chest's back, a second layout and two courses under a lower lid. None of these has run yet.
 
 - satisfied: false

@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An open crate has a floor, ribs and a rim. The ribs are one part per wall that the compiler repeats. Hand holds are asked for, and then the side walls keep a single middle rib so that hands find room.
+An open crate has a floor, ribs that the compiler repeats, and a rim. With hand holds each side wall opens under the rim over a sill, with one post between two hands, and the ribs carry the sill.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Floor, rail and wall are authored shares of the crate, the wall of the shorter side through a declared minimum. The posts take what is left between floor and rail.
+Without sizes it is the published crate, and a `specimen` states its own four figures. Floor, rail, wall, ribs and the hand holds are inputs of `IBuild` over authored defaults. Two linear rows say when the openings fit the walls and the hands the rim.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The container case stands the crate at its height with the inside on the floor's top. The lifting cases take a crate by its rims.
+`scenicContainerCases.ts` looks through the openings and at the sill below them in a crate of an author's own size, counts on another build, and has the crate refused where hands do not fit. `containerCases.ts` and `furnitureLiftCases.ts` keep the published crate. None of these has run yet.
 
-- satisfied: true
+- satisfied: false

@@ -210,7 +210,12 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
         depth: 0.3,
         mass: 1,
       }),
-    promises: [RESTING, spans("x", "width"), spans("y", "height")],
+    promises: [
+      RESTING,
+      spans("x", "width"),
+      spans("y", "height"),
+      spans("z", "depth"),
+    ],
   },
   "carrier-zipper-pouch-shut": {
     create: () =>

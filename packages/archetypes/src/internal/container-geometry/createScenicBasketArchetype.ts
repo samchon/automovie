@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { SCENIC_BASKET_BUILDS } from "./SCENIC_BASKET_BUILDS";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicStack } from "./declareScenicStack";
 import { declareScenicSupport } from "./declareScenicSupport";
@@ -22,21 +23,17 @@ type RoundSection = IAutoMovieModelDeclaration.IBind<
 >;
 type Body = Pick<
   IAutoMovieModelDeclaration<Affordance, Dimension>,
-  "parts" | "connections" | "sites"
+  "parts" | "connections" | "joints" | "relations" | "sites"
 >;
 
-/** The fish basket's floor as a share of its rim, and its hollow of its outside. */
-const FLOOR: number = 0.62;
-const HOLLOW: number = 0.88;
-
-/** The fish basket's floor height as a share of the basket's. */
-const FLOOR_HEIGHT: number = 0.1;
+/** Sides of the coil basket, enough to look round. */
+const SIDES: number = 24;
 
 /** The flaring wall's eight willow panels, in two alternating colours. */
 const PANELS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
 const WILLOW: readonly string[] = ["#a68752", "#967744"];
 
-/** A lidded coil basket, or an open fish basket flaring to its rim. */
+/** A coil basket under a lid that lifts off, or an open fish basket flaring to its rim. */
 export function createScenicBasketArchetype(
   params: AutoMovieArchetypeScenicBasket.IParams,
   seed?: number,
@@ -52,25 +49,125 @@ export function createScenicBasketArchetype(
     name: SCENIC_CONTAINER_NAMES[params.kind],
     draw: drawScenicContainer(params.kind, params, seed),
     ...(params.kind === "coilBasket"
-      ? declareCoilBasket(width, depth, height)
-      : declareFishBasket(width, depth, height)),
+      ? declareCoilBasket(width, depth, height, {
+          ...SCENIC_BASKET_BUILDS.coilBasket,
+          ...params.build,
+        })
+      : declareFishBasket(width, depth, height, {
+          ...SCENIC_BASKET_BUILDS.woodenFishBasket,
+          ...params.build,
+        })),
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }
 
-function declareCoilBasket(width: Value, depth: Value, height: Value): Body {
+function declareCoilBasket(
+  width: Value,
+  depth: Value,
+  height: Value,
+  build: AutoMovieArchetypeScenicBasket.ICoilBuild,
+): Body {
+  const inner = 1 - build.wall;
+  // The lip hangs in the mouth with a little slack, straight under the lid.
+  const lip = inner * (1 - build.slack);
+  const ring = (y: Value, share: number): RoundSection => ({
+    y,
+    radius: { x: scaled(share * 0.5, width), z: scaled(share * 0.5, depth) },
+    segments: SIDES,
+  });
+  const lipRings = (share: number): RoundSection[] =>
+    [0, scaled(build.lip, height)].map((y) => ring(y, share));
+  const stack = declareScenicStack(width, depth, height, SIDES, [
+    {
+      id: "foot",
+      color: "#a87947",
+      height: build.foot,
+      lower: build.footWidth,
+      upper: 1,
+      inner,
+      plate: { at: "foot", share: build.floor },
+    },
+    {
+      id: "body",
+      color: "#c49a61",
+      height: 1 - build.foot - build.lid,
+      lower: 1,
+      upper: 1,
+      inner,
+      coils: { count: build.coils, groove: build.groove },
+    },
+    {
+      id: "lid",
+      color: "#b58a50",
+      height: build.lid,
+      lower: 1,
+      upper: build.lidWidth,
+      inner: lip * inner,
+      plate: { at: "head", share: build.roof },
+    },
+  ]);
   return {
-    ...declareScenicStack(width, depth, height, [
-      { id: "foot", color: "#a87947", height: 0.22, lower: 0.82, upper: 1 },
-      { id: "body", color: "#c49a61", height: 0.64, lower: 1, upper: 1 },
-      { id: "lid", color: "#b58a50", height: 0.14, lower: 1, upper: 0.88 },
-    ]),
-    sites: [declareScenicSupport("top", "lid")],
+    parts: [
+      ...stack.parts,
+      {
+        id: "lid-lip",
+        shape: {
+          type: "loft",
+          outer: lipRings(lip),
+          inner: lipRings(lip * inner),
+          closed: true,
+        },
+        color: "#a87947",
+      },
+    ],
+    connections: [
+      ...stack.connections,
+      {
+        parent: { part: "lid-wall", align: { y: "min" } },
+        child: { part: "lid-lip", align: { y: "max" } },
+      },
+    ],
+    relations: [
+      { type: "apart", things: ["lid-wall", "lid-lip"], from: ["body"] },
+    ],
+    joints: [
+      {
+        id: "lift",
+        kind: "slider",
+        at: {
+          part: "lid",
+          align: { y: "min" },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        carries: ["lid", "lid-wall", "lid-lip"],
+        rides: null,
+        travel: scaled(build.lift, height),
+      },
+    ],
+    sites: [
+      declareScenicSupport("top", "lid"),
+      declareScenicSupport("inside", "foot", ["foot-wall"]),
+      {
+        id: "lid",
+        kind: "handle",
+        symmetry: "none",
+        at: { part: "lid-wall", align: { y: "center" } },
+        grip: "two-hand",
+        length: width,
+      },
+    ],
   };
 }
 
-function declareFishBasket(width: Value, depth: Value, height: Value): Body {
-  const floor: Value = scaled(FLOOR_HEIGHT, height);
+function declareFishBasket(
+  width: Value,
+  depth: Value,
+  height: Value,
+  build: AutoMovieArchetypeScenicBasket.IFishBuild,
+): Body {
+  const foot = build.floorWidth;
+  const hollow = 1 - build.wall;
+  const floor: Value = scaled(build.floor, height);
   const flare: Value = difference(height, floor);
   const section = (share: number, y: Value): RoundSection => ({
     y,
@@ -86,7 +183,7 @@ function declareFishBasket(width: Value, depth: Value, height: Value): Body {
         id: "floor",
         shape: {
           type: "loft",
-          outer: [section(FLOOR, 0), section(FLOOR, floor)],
+          outer: [section(foot, 0), section(foot, floor)],
         },
         color: "#806342",
       },
@@ -106,8 +203,8 @@ function declareFishBasket(width: Value, depth: Value, height: Value): Body {
             id: `willow-panel-${panel}`,
             shape: {
               type: "loft",
-              outer: [side(FLOOR, 0), side(1, flare)],
-              inner: [side(FLOOR * HOLLOW, 0), side(HOLLOW, flare)],
+              outer: [side(foot, 0), side(1, flare)],
+              inner: [side(foot * hollow, 0), side(hollow, flare)],
             },
             color: WILLOW[panel % 2]!,
           };

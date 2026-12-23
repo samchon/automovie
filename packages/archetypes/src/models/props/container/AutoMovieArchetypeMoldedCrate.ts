@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { MOLDED_CRATE_BUILD } from "../../../internal/container-geometry/MOLDED_CRATE_BUILD";
 import { createMoldedCrateArchetype } from "../../../internal/container-geometry/createMoldedCrateArchetype";
 import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
@@ -10,11 +11,10 @@ export namespace AutoMovieArchetypeMoldedCrate {
   /**
    * Build a ribbed crate around a flat floor, with its bottom at Y zero.
    *
-   * The upward `inside` rectangle lies on the floor inside the side walls. The
-   * floor top sits at twelve percent of the outer height.
+   * The upward `inside` rectangle lies on the floor inside the side walls.
    *
-   * @param params Optional scene ID and finite width, depth, height and mass in
-   *   their bands. The default ID is `scenicContainer`.
+   * @param params Optional scene ID, sizes, mass, build and hand holds. Without
+   *   sizes it is the published crate. The default ID is `scenicContainer`.
    * @param seed Explicit seed for any sourced ranges.
    * @returns The model declaration.
    */
@@ -44,17 +44,56 @@ export namespace AutoMovieArchetypeMoldedCrate {
     | "rearLeftLift"
     | "rearRightLift";
 
-  /**
-   * Optional scene ID and finite outside dimensions and mass within the
-   * molded-crate bands.
-   */
-  export interface IParams extends Pick<
-    AutoMovieArchetypeScenicContainer.IParams,
-    "location" | "id" | "width" | "depth" | "height" | "mass"
-  > {
+  /** How a crate is made; shares are of its outside sizes. */
+  export interface IBuild {
+    /** Heights of the floor and of the rail round the rim. */
+    floor: number;
+    rail: number;
+
+    /** Thickness of rails and ribs as a share of the shorter side. */
+    wall: number;
+
+    /** Ribs of a front or back wall, the outer two at its ends. */
+    ribs: number;
+
+    /** Ribs of a side wall, whose ends the front and back walls hold. */
+    sideRibs: number;
+
+    /** The openings of the side walls, which {@link IParams.handHolds} makes. */
+    hold: IHold;
+  }
+
+  /** An opening under a side rim for two hands, metres. */
+  export interface IHold {
+    /** Its height. */
+    height: number;
+
+    /** Height of the bar under it, which the side ribs carry. */
+    sill: number;
+
+    /** Distance of the middle of a hand from the end of the side rim. */
+    fromEnd: number;
+  }
+
+  /** The build of a crate whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = MOLDED_CRATE_BUILD;
+
+  /** Optional scene ID, outside sizes, mass and build. */
+  export interface IParams extends AutoMovieArchetypeScenicContainer.IBase {
     /**
-     * Opens each side wall for two hands with a single middle rib and adds the
-     * corner lift grips. Absent, the side ribs leave no room for a hand.
+     * Whose sizes these are. `published` is the crate of the measured bands. A
+     * `specimen` states its own width, depth, height and mass.
+     *
+     * @default "published"
+     */
+    sizes?: "published" | "specimen";
+
+    /** What the crate is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
+    /**
+     * Opens each side wall under its rim for two hands, over a sill, and adds
+     * the corner lift grips. Absent, the side ribs leave no room for a hand.
      */
     handHolds?: true;
   }

@@ -1,16 +1,18 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { PLANK_COFFER_BUILD } from "../../../internal/container-geometry/PLANK_COFFER_BUILD";
 import { createPlankCofferArchetype } from "../../../internal/container-geometry/createPlankCofferArchetype";
 import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";
 
-/** Constructs a closed plank coffer with a full rectangular support on its lid. */
+/** Constructs a hollow plank coffer with a hinged lid that things rest on. */
 export namespace AutoMovieArchetypePlankCoffer {
   /**
    * Build a plank coffer with a projecting lid at the drawn overall height.
    *
-   * The `top` footprint spans the whole lid across X and Z.
+   * The `top` footprint spans the whole lid across X and Z. The lid turns up
+   * about its rear edge and opens the hollow, whose floor is `inside`.
    *
-   * @param params Optional scene ID and finite width, depth, height and mass in
-   *   their bands. The default ID is `scenicContainer`.
+   * @param params The sizes and mass of the coffer, optional scene ID and
+   *   build. The default ID is `scenicContainer`.
    * @param seed Explicit seed for any sourced ranges.
    * @returns The model declaration.
    */
@@ -30,15 +32,45 @@ export namespace AutoMovieArchetypePlankCoffer {
    */
   export type Dimension = "depth" | "height" | "mass" | "width";
 
-  /** Upward `top` footprint over the coffer's full lid. */
-  export type Affordance = "top";
-
   /**
-   * Optional scene ID and finite outer measurements and mass within the
-   * closed-coffer bands.
+   * - `top`: the upward footprint over the full lid.
+   * - `inside`: the bottom board between the walls and the corner posts.
+   * - `lid`: the front edge of the lid, which overhangs the chest.
+   * - `hinge`: the lid's hinge along the rear, which opens as it turns.
    */
-  export type IParams = Pick<
-    AutoMovieArchetypeScenicContainer.IParams,
-    "location" | "id" | "width" | "depth" | "height" | "mass"
-  >;
+  export type Affordance = "top" | "inside" | "lid" | "hinge";
+
+  /** How a coffer is made; shares are of its outside sizes. */
+  export interface IBuild {
+    /** The lid's height as a share of the coffer's. */
+    lid: number;
+
+    /** Courses of planks from the ground to the lid. */
+    courses: number;
+
+    /** Width and depth of the chest under the lid as shares of the lid's. */
+    bodyWidth: number;
+    bodyDepth: number;
+
+    /** Thickness of a board as a share of the shorter of width and depth. */
+    board: number;
+
+    /** Radius of a hinge's barrel as a share of the lid's rear overhang. */
+    barrel: number;
+
+    /**
+     * How far the lid opens, degrees. With the default barrel its rear edge
+     * meets the chest's back at 126 degrees.
+     */
+    opening: number;
+  }
+
+  /** The build of a coffer whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = PLANK_COFFER_BUILD;
+
+  /** Outside sizes and mass, all of them needed, optional scene ID and build. */
+  export interface IParams extends AutoMovieArchetypeScenicContainer.IBase {
+    /** What the coffer is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+  }
 }
