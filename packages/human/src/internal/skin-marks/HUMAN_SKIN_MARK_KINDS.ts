@@ -47,7 +47,7 @@ export const HUMAN_SKIN_MARK_KINDS: Readonly<
   lentigo: {
     stream: 5,
     population: { type: "density", perSquareCm: 0.35 },
-    diameterMm: 10, spread: 3.3, variation: 0.6, softness: 0.2, irregularity: 0.35, relief: 0,
+    diameterMm: 10, spread: 3.3, variation: 0.6, softness: 0.3, irregularity: 0.35, relief: 0,
     pigment: { melanin: { scale: 1.6, add: 0.04 }, haemoglobin: { scale: 1, add: 0 } },
     sites: {
       forehead: 0.8, nose: 0.4, cheeks: 1, perioral: 0.3, scalp: 0.3, neck: 0.3, chest: 0.4, back: 0.5,
@@ -56,7 +56,7 @@ export const HUMAN_SKIN_MARK_KINDS: Readonly<
   },
   mole: {
     stream: 6,
-    population: { type: "ranked", count: 200 },
+    population: { type: "ranked", count: 400 },
     diameterMm: 5, spread: 5, variation: 0.5, softness: 0.25, irregularity: 0.15, relief: 0,
     pigment: { melanin: { scale: 1, add: 0.25 }, haemoglobin: { scale: 1, add: 0 } },
     sites: {
@@ -82,7 +82,7 @@ export const HUMAN_SKIN_MARK_KINDS: Readonly<
   },
   angioma: {
     stream: 9,
-    population: { type: "density", perSquareCm: 0.03 },
+    population: { type: "density", perSquareCm: 0.05 },
     diameterMm: 4, spread: 4, variation: 0.3, softness: 0.15, irregularity: 0.1, relief: 0,
     pigment: { melanin: { scale: 1, add: 0 }, haemoglobin: { scale: 1, add: 0.25 } },
     sites: { neck: 0.2, chest: 1, back: 1, abdomen: 1, arms: 0.4, legs: 0.2 },
@@ -91,19 +91,19 @@ export const HUMAN_SKIN_MARK_KINDS: Readonly<
     stream: 10,
     population: { type: "ranked", count: 10 },
     diameterMm: 60, spread: 5, variation: 0.3, softness: 0.05, irregularity: 0.4, relief: 0,
-    pigment: { melanin: { scale: 1.4, add: 0.025 }, haemoglobin: { scale: 1, add: 0 } },
+    pigment: { melanin: { scale: 1.5, add: 0.035 }, haemoglobin: { scale: 1, add: 0 } },
     sites: { neck: 0.5, chest: 1, back: 1, abdomen: 1, arms: 1, legs: 1 },
   },
   portWine: {
     stream: 11,
     population: { type: "ranked", count: 4 },
     diameterMm: 90, spread: 2, variation: 0.3, softness: 0.08, irregularity: 0.5, relief: 0,
-    pigment: { melanin: { scale: 1, add: 0 }, haemoglobin: { scale: 2.5, add: 0.05 } },
+    pigment: { melanin: { scale: 1, add: 0 }, haemoglobin: { scale: 4, add: 0.1 } },
     sites: { forehead: 1, cheeks: 1, neck: 1, chest: 0.2, back: 0.2, arms: 0.2, legs: 0.2 },
   },
   vitiligo: {
     stream: 12,
-    population: { type: "ranked", count: 80 },
+    population: { type: "ranked", count: 160 },
     diameterMm: 100, spread: 8, variation: 0, softness: 0.04, irregularity: 0.5, relief: 0,
     pigment: { melanin: { scale: 0, add: 0 }, haemoglobin: { scale: 1, add: 0 } },
     sites: {
@@ -113,9 +113,9 @@ export const HUMAN_SKIN_MARK_KINDS: Readonly<
   },
   melasma: {
     stream: 13,
-    population: { type: "density", perSquareCm: 0.5 },
+    population: { type: "density", perSquareCm: 0.4 },
     diameterMm: 26, spread: 3, variation: 0.6, softness: 0.4, irregularity: 0.5, relief: 0,
-    pigment: { melanin: { scale: 1.3, add: 0.012 }, haemoglobin: { scale: 1, add: 0 } },
+    pigment: { melanin: { scale: 1.4, add: 0.018 }, haemoglobin: { scale: 1, add: 0 } },
     sites: { forehead: 0.7, nose: 0.3, cheeks: 1, perioral: 0.4 },
   },
   mottling: {
