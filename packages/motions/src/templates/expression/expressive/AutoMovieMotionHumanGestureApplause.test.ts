@@ -29,3 +29,17 @@ test("a cheer with a hop leaves the floor at the first pump", () => {
   assert.equal(base.props.time, "pump1");
   assert.equal(base.props.feet, "both");
 });
+
+test("a cheer with a hop dips again with each drop after the landing", () => {
+  const work = Applause.cheer({ ...beats, count: 3, dip: 0.05, hop: { apex: 0.08, recover: 0.35 } }).binding?.groups?.work ?? [];
+  assert.deepEqual(work.flatMap((part) => part.type === "trunkCrouch" ? [part.props] : []), [
+    {
+      start: "landedLeave", end: "pump2", rise: { start: "landedLeave", end: "drop2" }, fall: { start: "drop2", end: "pump2" },
+      depth: 0.05, pitch: 0,
+    },
+    {
+      start: "pump2", end: "pump3", rise: { start: "pump2", end: "drop3" }, fall: { start: "drop3", end: "pump3" },
+      depth: 0.05, pitch: 0,
+    },
+  ]);
+});

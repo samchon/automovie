@@ -17,6 +17,7 @@ import { handPlace } from "../../../internal/gesture/handPlace";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFlight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 const { other } = AutoMovieMotionHumanSide;
@@ -30,8 +31,9 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  * Applause, cheers and hands rubbed together.
  *
  * Each plays with free hands over whatever stand, walk or seat the performer
- * entered on, except the cheer, which bounces on planted feet. Named manners are
- * exported values spread into the parameters.
+ * entered on, except a cheer that dips or hops, which stands. Each gesture has places
+ * of its own for the hands, which the author changes in part or as a whole. Named
+ * manners are exported values spread into the parameters.
  *
  * @example
  *   ```ts
@@ -74,6 +76,18 @@ export namespace AutoMovieMotionHumanGestureApplause {
 
     /** The number of claps and the seconds of one, closed and open again. */
     readonly repeat: IHandPhrase.IRepeat;
+
+    /** What differs from the clap's own places; nothing when absent. */
+    readonly places?: {
+      /** Where the struck palm waits. */
+      readonly waits?: Partial<IHandPlace>;
+
+      /** Where it is struck. The other hand lands on it there. */
+      readonly struck?: Partial<IHandPlace>;
+
+      /** Where the striking hand opens to. */
+      readonly opens?: Partial<IHandPlace>;
+    };
   }
 
   /** Ways to clap. The numbers are authored choices. */
@@ -116,8 +130,13 @@ export namespace AutoMovieMotionHumanGestureApplause {
     opens: { out: 1.1, up: 0.3, ahead: 1, fingers: { x: -0.1, y: 1, z: 0.7 }, palm: { x: -1, y: -0.3, z: 0 } },
   };
 
-  function struck(name: string, props: ISlowClap, places: IStruck): IAutoMovieMotionHumanPlay {
+  function struck(name: string, props: ISlowClap, own: IStruck): IAutoMovieMotionHumanPlay {
     const { striking, repeat } = props;
+    const places: IStruck = {
+      waits: { ...own.waits, ...props.places?.waits },
+      struck: { ...own.struck, ...props.places?.struck },
+      opens: { ...own.opens, ...props.places?.opens },
+    };
     const under: AutoMovieHumanSide = other(striking);
     return handGesture(name, props, [
       { side: under, fingers: "saluteFlat", at: places.waits, to: places.struck },
@@ -143,13 +162,18 @@ export namespace AutoMovieMotionHumanGestureApplause {
    */
   export function cheer(props: ICheer): IAutoMovieMotionHumanPlay {
     const { count, drop, drive, dip, hop, approach, hold, retract, body, manner } = props;
+    const fists = (own: IHandPlace, change?: Partial<IHandPlace>): readonly Hand[] => SIDES.map((side): Hand => ({
+      side, surface: "fist", fingers: "fist", at: { ...own, ...change },
+    }));
+    const up: readonly Hand[] = fists(RAISED_FIST, props.up);
+    const down: readonly Hand[] = fists(LOWERED_FIST, props.down);
     const launch = hop === undefined ? undefined : { type: "course", apex: hop.apex } as const;
     const flight = launch === undefined ? undefined : AutoMovieMotionHumanFlight.arc<string>({
       start: "pump1", end: "landed", launch, landing: "feet",
     });
     const pumps: readonly IHandPhrase.IBeat[] = Array.from({ length: count }, (_, i): readonly IHandPhrase.IBeat[] => [
-      { name: `drop${i + 1}`, hands: LOWERED_FISTS, approach: drop },
-      { name: `pump${i + 1}`, hands: RAISED_FISTS, approach: drive },
+      { name: `drop${i + 1}`, hands: down, approach: drop },
+      { name: `pump${i + 1}`, hands: up, approach: drive },
       ...(i > 0 || flight === undefined || hop === undefined ? [] : [{
         name: "landed", hands: [], hold: hop.recover,
         approach: { type: "operation", operation: flight } satisfies IAutoMovieMotionHumanPhases.Length,
@@ -157,7 +181,7 @@ export namespace AutoMovieMotionHumanGestureApplause {
     ]).flat();
     const { clock, operations } = handPhrase({
       beats: [
-        { name: "raised", hands: RAISED_FISTS, ...(approach === undefined ? {} : { approach }) },
+        { name: "raised", hands: up, ...(approach === undefined ? {} : { approach }) },
         ...pumps,
         // The fists stay up for the hold.
         { name: "cheered", hands: [], approach: hold },
@@ -178,13 +202,22 @@ export namespace AutoMovieMotionHumanGestureApplause {
             start: "start", end: "end", steps: [],
             sink: [
               { time: "raised", depth: 0 },
-              ...pumps.map(({ name, hands }) => ({ time: name, depth: hands === LOWERED_FISTS ? dip : 0 })),
+              ...pumps.map(({ name, hands }) => ({ time: name, depth: hands === down ? dip : 0 })),
             ],
           }),
       work: [
         ...(flight === undefined ? [] : [
           flight,
           AutoMovieMotionHumanFlight.land<string>({ time: "landed", end: "landedLeave", feet: "both" }),
+          // The first drop is the crouch the hop jumps from. The body dips again with each one after.
+          ...(dip === undefined ? [] : Array.from({ length: count - 1 }, (_, i) => {
+            const start: string = i === 0 ? "landedLeave" : `pump${i + 1}`;
+            const lowest: string = `drop${i + 2}`;
+            const end: string = `pump${i + 2}`;
+            return AutoMovieMotionHumanTrunk.crouch<string>({
+              start, end, rise: { start, end: lowest }, fall: { start: lowest, end }, depth: dip, pitch: 0,
+            });
+          })),
         ]),
         ...operations,
         ...besides({ ...body, reached: "raised", leave: "cheered" }),
@@ -226,7 +259,8 @@ export namespace AutoMovieMotionHumanGestureApplause {
 
     /**
      * How far the hips sink with each drop. The body stays on the supports it
-     * enters with when absent. A hop finds its own crouch.
+     * enters with when absent. With a `hop` the first drop is the crouch of the
+     * jump, as deep as its height asks for, and this is the depth of the others.
      */
     readonly dip?: IAutoMovieMotionHumanTrunk.Depth;
 
@@ -242,6 +276,12 @@ export namespace AutoMovieMotionHumanGestureApplause {
        */
       readonly recover: number;
     };
+
+    /** What differs from the place of the raised fists; nothing when absent. */
+    readonly up?: Partial<IHandPlace>;
+
+    /** What differs from the place they come down to; nothing when absent. */
+    readonly down?: Partial<IHandPlace>;
   }
 
   /** Cheers with the chest out and the chin up. The numbers are authored choices. */
@@ -256,14 +296,8 @@ export namespace AutoMovieMotionHumanGestureApplause {
     },
   } as const satisfies Record<string, ICheer>;
 
-  const RAISED_FISTS: readonly Hand[] = SIDES.map((side): Hand => ({
-    side, surface: "fist", fingers: "fist",
-    at: { out: 1.35, up: 1.95, ahead: 0.25, fingers: { x: 0, y: 1, z: 0 }, palm: { x: -0.5, y: 0, z: 1 } },
-  }));
-  const LOWERED_FISTS: readonly Hand[] = SIDES.map((side): Hand => ({
-    side, surface: "fist",
-    at: { out: 1.5, up: 1.15, ahead: 0.45, fingers: { x: 0, y: 1, z: 0 }, palm: { x: -0.5, y: 0, z: 1 } },
-  }));
+  const RAISED_FIST: IHandPlace = { out: 1.35, up: 1.95, ahead: 0.25, fingers: { x: 0, y: 1, z: 0 }, palm: { x: -0.5, y: 0, z: 1 } };
+  const LOWERED_FIST: IHandPlace = { out: 1.5, up: 1.15, ahead: 0.45, fingers: { x: 0, y: 1, z: 0 }, palm: { x: -0.5, y: 0, z: 1 } };
 
   /**
    * Pull a raised fist down in triumph and drive it up again.
@@ -274,8 +308,8 @@ export namespace AutoMovieMotionHumanGestureApplause {
   export function fistPump(props: IFistPump): IAutoMovieMotionHumanPlay {
     return handGesture("fistPump", props, [{
       side: props.side, surface: "fist", fingers: "fist", events: "pulled",
-      at: { out: 1.05, up: 0.65, ahead: 0.75, fingers: { x: 0, y: 1, z: 0.15 }, palm: { x: -0.3, y: 0, z: -1 } },
-      to: { out: 1.15, up: 0, ahead: 0.7, fingers: { x: 0, y: 1, z: 0.35 }, palm: { x: -0.3, y: 0, z: -1 } },
+      at: { out: 1.05, up: 0.65, ahead: 0.75, fingers: { x: 0, y: 1, z: 0.15 }, palm: { x: -0.3, y: 0, z: -1 }, ...props.at },
+      to: { out: 1.15, up: 0, ahead: 0.7, fingers: { x: 0, y: 1, z: 0.35 }, palm: { x: -0.3, y: 0, z: -1 }, ...props.to },
     }], props.repeat);
   }
 
@@ -286,6 +320,12 @@ export namespace AutoMovieMotionHumanGestureApplause {
 
     /** The number of pumps and the seconds of one, down and up. */
     readonly repeat: IHandPhrase.IRepeat;
+
+    /** What differs from the place of the raised fist; nothing when absent. */
+    readonly at?: Partial<IHandPlace>;
+
+    /** What differs from the place it is pulled down to; nothing when absent. */
+    readonly to?: Partial<IHandPlace>;
   }
 
   /** A triumph. The numbers are authored choices. */
@@ -302,7 +342,7 @@ export namespace AutoMovieMotionHumanGestureApplause {
   export function rubHands(props: IRubHands): IAutoMovieMotionHumanPlay {
     const { form, over, slide, repeat } = props;
     const under: AutoMovieHumanSide = other(over);
-    const middle: IAutoMovieMotionFrameTarget = handPlace(under, RUBBED[form]);
+    const middle: IAutoMovieMotionFrameTarget = handPlace(under, { ...RUBBED[form], ...props.at });
     // Each hand goes half of the slide to either side of the middle, one against the other.
     return handGesture("rubHands", props, [
       { side: under, fingers: "saluteFlat", at: along(middle, slide / 2), to: along(middle, -slide / 2) },
@@ -330,6 +370,9 @@ export namespace AutoMovieMotionHumanGestureApplause {
 
     /** The number and the seconds of the rubs, there and back. */
     readonly repeat: IHandPhrase.IRepeat;
+
+    /** What differs from the middle of the rubs, stated for the lower hand; nothing when absent. */
+    readonly at?: Partial<IHandPlace>;
   }
 
   /** Ways to rub the hands. The numbers are authored choices. */
