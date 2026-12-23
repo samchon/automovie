@@ -423,7 +423,7 @@ describe("render checkpoint resume", () => {
 });
 
 describe("lip-sync release gate", () => {
-  /** A failed line at one 250 ms frame of lag, outside the -45 to +125 ms window. */
+  /** A line that its measurement failed at one 250 ms frame of lag. */
   const late: IAutoMovieDialogueLipSync = {
     line: "late",
     actor: "ann",
@@ -440,7 +440,7 @@ describe("lip-sync release gate", () => {
       const message: string = await rejectedWith(host, [late]);
       assert.match(
         message,
-        /lip-sync late: the sound is 250\.0 ms after the mouth, outside -45 to \+125 ms/u,
+        /lip-sync late: the sound is 250\.0 ms after the picture; at most 45 ms before and 125 ms after are accepted/u,
       );
       assert.equal((await host.readReport()).status, "blocked");
     });

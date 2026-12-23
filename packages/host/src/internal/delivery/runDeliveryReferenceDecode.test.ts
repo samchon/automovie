@@ -44,7 +44,7 @@ describe("runDeliveryReferenceDecode", () => {
 
   test("cuts the soundtrack at the film's length", async () => {
     const calls: (readonly string[])[] = [];
-    await runDeliveryReferenceDecode("ffmpeg", { ...plan, soundtrack: "voice.wav" }, expected, thresholds, async (_binary, args) => {
+    await runDeliveryReferenceDecode("ffmpeg", { ...plan, soundtrack: "voice.wav", soundFormat: { sampleRate: 48_000, channels: 2 } }, expected, thresholds, async (_binary, args) => {
       calls.push(args);
       return deliveryDecodeRecordings.sourcePlain;
     });

@@ -12,4 +12,13 @@ export interface IAutoMovieHostDeliveryReferencePlan {
    *   stream by stream.
    */
   soundtrack: string | null;
+
+  /**
+   * The rate and the number of channels the encoder converted the soundtrack
+   * to. Omit it to measure the soundtrack in its own format.
+   */
+  soundFormat?: {
+    readonly sampleRate: number;
+    readonly channels: number;
+  };
 }

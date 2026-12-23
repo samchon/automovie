@@ -61,6 +61,7 @@ export async function runDeliveryReferenceDecode(
           binary,
           plan.soundtrack,
           (expected.frameCount * denominator) / numerator,
+          plan.soundFormat ?? null,
           thresholds.silence,
           run,
         );

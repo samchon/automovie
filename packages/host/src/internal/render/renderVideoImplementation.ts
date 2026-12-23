@@ -1,4 +1,4 @@
-import { AutoMovieFilmSound } from "@automovie/film";
+import { AutoMovieFilmLipSync, AutoMovieFilmSound } from "@automovie/film";
 import type {
   IAutoMovieCaptureSubject,
   IAutoMovieControlRecord,
@@ -29,6 +29,7 @@ import { auditDeliveryProfile } from "../delivery/auditDeliveryProfile";
 import { createDeliveryVideoLog } from "../delivery/createDeliveryVideoLog";
 import { decodeDelivery } from "../delivery/decodeDelivery";
 import { planDeliveryRawPipeDecode } from "../delivery/planDeliveryRawPipeDecode";
+import { readDeliverySoundFormat } from "../delivery/readDeliverySoundFormat";
 import { runDeliverySourceAudioDecode } from "../delivery/runDeliverySourceAudioDecode";
 import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
@@ -663,6 +664,10 @@ export async function renderVideoImplementation(
                 encodedSound,
                 (result.frames.length * result.frameRate.denominator) /
                   result.frameRate.numerator,
+                await readDeliverySoundFormat(
+                  candidate,
+                  props.host.render.AutoMovieRenderMp4SrgbColour,
+                ),
                 thresholds.silence,
                 run,
               );
@@ -729,14 +734,15 @@ export async function renderVideoImplementation(
           (finding: IDeliveryProfileFinding): string =>
             `unsupported-${finding.media}-profile.${finding.field}: expected ${finding.expected}, observed ${finding.observed}`,
         ),
-        // A phoneme-driven line whose sound and mouth part by more than the
-        // detectability window blocks; unmeasured and inconclusive lines are
-        // only reported.
+        // A line that its measurement fails blocks; unmeasured and inconclusive
+        // lines are only reported.
+        // @todo Waits for a measured entry in `interface` that carries the
+        // limits it was held to. Then the message takes them from the entry.
         ...(attempt.sound?.lipSync ?? []).flatMap(
           (entry: IAutoMovieDialogueLipSync): string[] =>
             entry.status === "measured" && entry.verdict === "fail"
               ? [
-                  `lip-sync ${entry.line}: the sound is ${entry.lagMilliseconds.toFixed(1)} ms after the mouth, outside -45 to +125 ms`,
+                  `lip-sync ${entry.line}: the sound is ${Math.abs(entry.lagMilliseconds).toFixed(1)} ms ${entry.lagMilliseconds < 0 ? "before" : "after"} the picture; at most ${-AutoMovieFilmLipSync.leadMilliseconds} ms before and ${AutoMovieFilmLipSync.lagMilliseconds} ms after are accepted`,
                 ]
               : [],
         ),
