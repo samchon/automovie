@@ -1,24 +1,225 @@
 import type {
+  AutoMovieCompilerSide,
   IAutoMovieCompilerReader,
   IAutoMovieResolvedStaging,
+  IAutoMovieRig,
+  IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
+  IAutoMovieStagedSamplePresent,
   IAutoMovieStaging,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
+import { EXCAVATOR_RIG } from "../internal/test/EXCAVATOR_RIG";
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { carryMotion } from "../internal/test/carryMotion";
+import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { readStaged } from "../internal/test/readStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { writeRest } from "../internal/test/writeRest";
 import { AutoMovieKinematicsMotionPlaying } from "./AutoMovieKinematicsMotionPlaying";
 import { AutoMovieKinematicsTreeSweep } from "./AutoMovieKinematicsTreeSweep";
 
+/** A wheel of one hinge on an axle, or any other rig of one hinge. */
+const WHEEL_RIG: IAutoMovieRig = {
+  type: "rig", id: "wheel", location: { file: "rigs.ts", line: 5, column: 1 },
+  materials: [{ id: "rubber", friction: 0.8, restitution: 0, compliance: 0, damping: 0 }],
+  links: [{ id: "axle", mass: null, solids: [] }, { id: "wheel", mass: null, solids: [] }],
+  joints: [{
+    id: "roll", parent: "axle", child: "wheel", frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    motion: { type: "axes", axes: [{ id: "roll", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0 }] },
+  }],
+  sites: [],
+};
+
 describe("Playing a motion", (): void => {
+  const play = (motion: IAutoMovieStagedMotion, bodies?: Int32Array): IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample> =>
+    acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion, ...(bodies ? { bodies } : {}) }));
+  const present = (sample: IAutoMovieStagedSample, body: number): IAutoMovieStagedSamplePresent => {
+    const one = sample.bodies[body];
+    assert.ok(one?.type === "present");
+    return one;
+  };
+  const alone = (rig: IAutoMovieRig, curves: readonly IAutoMovieStagedCurve[]): IAutoMovieStagedMotion => {
+    const { bodies: [body], ...rest } = carryMotion(1, [rig, rig, rig, rig]);
+    const { start, end } = { start: curves[0]!.times[0]!, end: curves[0]!.times.at(-1)! };
+    return {
+      ...rest, interval: { start, end }, curves, relations: [], events: [], instants: [], orders: [{ interval: { start, end }, bodies: Int32Array.of(0) }],
+      bodies: [{ ...body!, exists: [{ start, end }], placements: [{ type: "free", interval: { start, end }, place: 0, attitude: 1 }], coordinates: body!.coordinates.map((_, index) => (index + 2 < curves.length ? index + 2 : -1)) }],
+    };
+  };
+  const curve = (kind: IAutoMovieStagedCurve["kind"], times: readonly number[], rows: readonly (readonly number[])[]): IAutoMovieStagedCurve => ({
+    kind, width: (rows.length / (times.length - 1)) as IAutoMovieStagedCurve["width"], times: Float64Array.from(times), coefficients: Float64Array.from(rows.flat()),
+  });
+  const upright = (end: number): IAutoMovieStagedCurve => curve("attitude", [0, end], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0]]);
+
+  test("each value and rate is that of its polynomial, from both sides of each knot and outside", (): void => {
+    const motion: IAutoMovieStagedMotion = carryMotion(3);
+    const player = play(motion);
+    for (const second of [0, 0.05, 0.3, 0.65, 0.9, 1, 1.55, 2, 2.9])
+      for (const side of ["left", "right"] as const)
+        motion.bodies.forEach((body, number) => {
+          const { values, rates } = present(player.read({ second, side, rates: true }), number);
+          body.coordinates.forEach((index, coordinate) => {
+            if (index < 0) {
+              assert.equal(values[coordinate], body.still[coordinate]);
+              assert.equal(rates![coordinate], 0);
+              return;
+            }
+            const own: IAutoMovieStagedCurve = motion.curves[index]!;
+            const [first, last] = [own.times[0]!, own.times.at(-1)!];
+            const read: number = Math.min(Math.max(second, first), last);
+            const left: boolean = side === "left" && second > 0;
+            const before = (order: 0 | 1): number => {
+              const piece: number = Math.max(0, own.times.findIndex((time) => time >= read) - 1);
+              return evaluateStagedCurve({ ...own, times: own.times.slice(piece, piece + 2), coefficients: own.coefficients.slice(4 * piece, 4 * piece + 4) }, read, order)[0]!;
+            };
+            const outside: boolean = left ? second <= first || second > last : second < first || second >= last;
+            const [value, rate] = left ? [before(0), before(1)] : [evaluateStagedCurve(own, read)[0]!, evaluateStagedCurve(own, read, 1)[0]!];
+            assert.ok(Math.abs(values[coordinate]! - value) < 1e-12 * 100);
+            assert.ok(Math.abs(rates![coordinate]! - (outside ? 0 : rate)) < 1e-12 * 1000);
+          });
+        });
+  });
+
+  test("a jump of a value and of a rate is read exactly on each side", (): void => {
+    const player = play(alone(WHEEL_RIG, [
+      curve("place", [0, 1, 2], [[0, 1, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [1, -2, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]),
+      upright(2), curve("scalar", [0, 1, 2], [[5, 30, 0, 0], [45, -30, 0, 0]]),
+    ]));
+    const read = (second: number, side: AutoMovieCompilerSide): readonly (number | undefined)[] => {
+      const { values, rates, velocities } = present(player.read({ second, side, rates: true }), 0);
+      return [values[0], rates![0], velocities![0]];
+    };
+    assert.deepEqual(read(1, "left"), [35, 30, 1]);
+    assert.deepEqual(read(1, "right"), [45, -30, -2]);
+    assert.ok(Math.abs(read(1 - 1e-9, "right")[0]! - 35) <= 30.1e-9);
+  });
+
+  test("velocities are the slopes of the frames, free and held, on three unlike rigs", (): void => {
+    const motion: IAutoMovieStagedMotion = carryMotion(5);
+    const player = play(motion);
+    const h: number = 1e-5;
+    for (const second of [0.21, 0.77, 1.31, 1.73, 2.18, 2.71]) {
+      const [before, at, after] = [second - h, second, second + h].map((one) => player.read({ second: one, rates: true }));
+      motion.bodies.forEach((body, number) => {
+        const [a, b, c] = [before!, at!, after!].map((sample) => present(sample, number));
+        body.rig.links.forEach((_, link) => {
+          for (let axis: number = 0; axis < 3; ++axis)
+            assert.ok(Math.abs((c!.frames[7 * link + axis]! - a!.frames[7 * link + axis]!) / (2 * h) - b!.velocities![6 * link + axis]!) < 1e-4);
+          const [p, q] = [a!, c!].map((sample) => [...sample.frames.subarray(7 * link + 3, 7 * link + 7)]);
+          const [x, y, z, w] = p!;
+          const [u, v, s, t] = q!;
+          const turn: readonly number[] = [u! * w! - t! * x! - v! * z! + s! * y!, v! * w! - t! * y! - s! * x! + u! * z!, s! * w! - t! * z! - u! * y! + v! * x!];
+          const sign: number = u! * x! + v! * y! + s! * z! + t! * w! < 0 ? -1 : 1;
+          turn.forEach((one, axis) => assert.ok(Math.abs((sign * one * 180) / Math.PI / h - b!.velocities![6 * link + 3 + axis]!) < 1e-2));
+        });
+      });
+    }
+  });
+
+  test("the lowest point of a rolling wheel stands still and its highest one is twice as fast", (): void => {
+    const [radius, speed] = [0.4, 3];
+    const turn: number = (speed / radius) * (180 / Math.PI);
+    const player = play(alone(WHEEL_RIG, [
+      curve("place", [0, 2], [[0, 0, 0, 0], [radius, 0, 0, 0], [0, speed, 0, 0]]), upright(2), curve("scalar", [0, 2], [[0, turn, 0, 0]]),
+    ]));
+    for (const second of [0, 0.3, 1.9]) {
+      const velocities = present(player.read({ second, rates: true }), 0).velocities!;
+      const forward = (height: number): number => velocities[8]! - (velocities[9]! * Math.PI * -height) / 180;
+      assert.ok(Math.abs(forward(-radius)) < 1e-12);
+      assert.ok(Math.abs(forward(radius) - 2 * speed) < 1e-12);
+    }
+  });
+
+  test("a held body stands in its holder where its curve says, three holders deep", (): void => {
+    const motion: IAutoMovieStagedMotion = carryMotion(9);
+    const player = play(motion);
+    for (const second of [0.4, 1.2, 1.9, 2.6]) {
+      const sample: IAutoMovieStagedSample = player.read({ second });
+      motion.bodies.forEach((body, number) => {
+        const placement = body.placements.find((one) => one.interval.start <= second && one.interval.end > second)!;
+        const root: readonly number[] = [...present(sample, number).frames.subarray(0, 3)];
+        const stated: readonly number[] = evaluateStagedCurve(motion.curves[placement.place], second);
+        const holder = placement.type === "held" ? [...present(sample, placement.body).frames.subarray(7 * placement.link, 7 * placement.link + 7)] : [0, 0, 0, 0, 0, 0, 1];
+        const [x, y, z] = root.map((one, axis) => one - holder[axis]!) as [number, number, number];
+        const [a, b, c, w] = holder.slice(3).map((one, axis) => (axis === 3 ? one : -one)) as [number, number, number, number];
+        const [p, q, r] = [2 * (b * z - c * y), 2 * (c * x - a * z), 2 * (a * y - b * x)];
+        const local: readonly number[] = [x + w * p + b * r - c * q, y + w * q + c * p - a * r, z + w * r + a * q - b * p];
+        local.forEach((one, axis) => assert.ok(Math.abs(one - stated[axis]!) < 1e-12 * 20));
+      });
+    }
+  });
+
+  test("a choice of bodies gives the numbers of the whole, and an array belongs to who read it", (): void => {
+    const motion: IAutoMovieStagedMotion = carryMotion(2);
+    const [all, some] = [play(motion), play(motion, Int32Array.of(3))];
+    for (const second of [2.4, 0.3, 1.5]) {
+      const chosen: IAutoMovieStagedSample = some.read({ second, rates: true });
+      assert.deepEqual(chosen.bodies[3], all.read({ second, rates: true }).bodies[3]);
+      assert.deepEqual(chosen.bodies.map((one) => one.type), ["absent", "absent", "absent", "present"]);
+      const again: IAutoMovieStagedSample = some.read({ second, rates: true });
+      const own: IAutoMovieStagedSamplePresent = present(chosen, 3);
+      for (const array of [own.frames, own.velocities!, own.values, own.rates!]) array.fill(7);
+      assert.deepEqual(some.read({ second, rates: true }), again);
+    }
+    assert.equal(refuseStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion, bodies: Int32Array.of(4) }))[0]?.kind, "reference");
+  });
+
+  test("seconds in any order, twice, in one batch and from two readers give the same bits", (): void => {
+    const motion: IAutoMovieStagedMotion = carryMotion(8);
+    const requests = Array.from({ length: 60 }, (_, index) => ({
+      second: ((index * 37) % 61) / 20, side: index % 3 ? ("right" as const) : ("left" as const), rates: index % 2 === 0,
+    }));
+    const [ahead, back] = [play(motion), play(motion)];
+    const first = requests.map((request) => ahead.read(request));
+    assert.deepEqual([...requests].reverse().map((request) => back.read(request)).reverse(), first);
+    assert.deepEqual(ahead.batch(requests), first);
+  });
+
+  test("a body and a relation begin from the right and end from the left", (): void => {
+    const motion: IAutoMovieStagedMotion = carryMotion(4);
+    const third = motion.bodies[2]!;
+    const interval = { start: 1, end: 2 };
+    const player = play({
+      ...motion, bodies: [...motion.bodies.slice(0, 2), { ...third, exists: [interval], placements: [third.placements[1]!] }],
+      orders: [[0, 1], [0, 1, 2], [0, 1]].map((bodies, start) => ({ interval: { start, end: start + 1 }, bodies: Int32Array.from(bodies) })),
+    });
+    const seen = (second: number, side: AutoMovieCompilerSide): string => player.read({ second, side }).bodies[2]!.type;
+    assert.deepEqual([seen(0.5, "right"), seen(1, "left"), seen(1, "right"), seen(2, "left"), seen(2, "right")], ["absent", "absent", "present", "present", "absent"]);
+    const holds = (second: number, side: AutoMovieCompilerSide): number => player.read({ second, side }).relations.length;
+    assert.deepEqual([holds(0.5, "left"), holds(0.5, "right"), holds(2.5, "left"), holds(2.5, "right")], [0, 1, 1, 0]);
+  });
+
+  test("a motion without length gives its one pose at every second and side", (): void => {
+    const motion: IAutoMovieStagedMotion = alone(EXCAVATOR_RIG, [curve("place", [2, 3], [[1, 0, 0, 0], [2, 0, 0, 0], [3, 0, 0, 0]]), { ...upright(1), times: Float64Array.of(2, 3) }]);
+    const interval = { start: 2, end: 2 };
+    const player = play({
+      ...motion, interval, orders: [{ interval, bodies: Int32Array.of(0) }],
+      bodies: motion.bodies.map((body) => ({ ...body, exists: [interval], placements: body.placements.map((one) => ({ ...one, interval })) })),
+    });
+    const first = player.read({ second: 2 }).bodies;
+    assert.deepEqual([...present(player.read({ second: 2 }), 0).frames.subarray(0, 3)], [1, 2, 3]);
+    for (const second of [-1, 2, 3]) for (const side of ["left", "right"] as const) assert.deepEqual(player.read({ second, side }).bodies, first);
+  });
+
+  test("lengths scale the places alone", (): void => {
+    const motion: IAutoMovieStagedMotion = carryMotion(6, [WHEEL_RIG, WHEEL_RIG, WHEEL_RIG, WHEEL_RIG]);
+    const player = play(motion);
+    for (const scale of [0.01, 100]) {
+      const scaled = play({ ...motion, curves: motion.curves.map((one) => (one.kind === "place" ? { ...one, coefficients: one.coefficients.map((number) => scale * number) } : one)) });
+      for (const second of [0.7, 1.4]) {
+        const [small, large] = [player, scaled].map((one) => present(one.read({ second }), 3).frames);
+        small!.forEach((one, index) => assert.ok(Math.abs((index % 7 < 3 ? scale : 1) * one - large![index]!) < 1e-13 * Math.max(1, scale)));
+      }
+    }
+  });
+
   const reader = (declared: IAutoMovieStaging): IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample> =>
     acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion: acceptStaged(writeRest(declared, 4)) }));
 

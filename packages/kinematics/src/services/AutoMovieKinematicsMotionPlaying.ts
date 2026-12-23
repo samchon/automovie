@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerReader,
@@ -6,6 +5,8 @@ import type {
   IAutoMovieStagedSample,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { prepareMotionReader } from "../internal/staged-motion/prepareMotionReader";
 
 /** Read a written motion at any second. */
 export namespace AutoMovieKinematicsMotionPlaying {
@@ -54,9 +55,6 @@ export namespace AutoMovieKinematicsMotionPlaying {
   export function prepare(
     props: IProps,
   ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample>> {
-    // @todo Evaluate the curves, place the bodies in their
-    // stored order and fill the frames of all links. Playback, film, render and
-    // the judge all read bodies through it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMotionPlaying.prepare", props);
+    return prepareMotionReader(props);
   }
 }

@@ -1,5 +1,6 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedMotion, IAutoMovieStagingResult } from "@automovie/interface";
+
+import { checkStagedMotion } from "../internal/staged-motion/checkStagedMotion";
 
 /** Tell whether a written motion is whole. */
 export namespace AutoMovieKinematicsMotionChecking {
@@ -23,9 +24,6 @@ export namespace AutoMovieKinematicsMotionChecking {
    * loads a motion asks here. The cost grows with the size of the motion.
    */
   export function check(props: IProps): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
-    // @todo Walk the motion once and test every number that points at another part
-    // and every length that follows from another one. A cut file is then found
-    // before a player reads outside its curves.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMotionChecking.check", props);
+    return checkStagedMotion(props.motion);
   }
 }

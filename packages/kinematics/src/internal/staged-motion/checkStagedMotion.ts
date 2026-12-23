@@ -1,0 +1,91 @@
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+import type { ReportDamage } from "./ReportDamage";
+import { checkCurve } from "./checkCurve";
+import { checkFrame } from "./checkFrame";
+import { checkOrders } from "./checkOrders";
+import { checkPlacements } from "./checkPlacements";
+import { checkRigNumbers } from "./checkRigNumbers";
+import { findUnsupported } from "./findUnsupported";
+import { pointsAt } from "./pointsAt";
+import { stagedFinding } from "./stagedFinding";
+
+const PRODUCER: string = "AutoMovieKinematicsMotionChecking.check";
+
+/**
+ * Walk a motion once and note every place whose number or length does not fit.
+ *
+ * The findings stand in the order of the motion. A rule that needs a member that
+ * another rule has refused is left out, so one fault gives one finding.
+ *
+ * @reference animgraph `f2f8fb5a` (MIT or Apache-2.0): a stored form is tested as a
+ *   whole before anything plays it. Only the method is taken.
+ */
+export function checkStagedMotion(motion: IAutoMovieStagedMotion): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
+  const unsupported = findUnsupported(motion, PRODUCER);
+  if (unsupported.length) return { success: false, value: null, errors: unsupported };
+  const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+  const report: ReportDamage = (segments, found, expected) => {
+    errors.push(stagedFinding(PRODUCER, {
+      kind: "damaged", segments, value: found, expected,
+      reason: `The motion states ${found === null ? "nothing" : String(found)} there, so it was cut or changed after it was written.`,
+      fix: "Compile the staging again, or load an undamaged file.",
+    }));
+  };
+  const { start, end } = motion.interval;
+  if (start <= end) walk(motion, report);
+  else report(["interval", "end"], end, `A second from ${start} on`);
+  return errors.length ? { success: false, value: null, errors } : { success: true, value: motion };
+}
+
+function walk(motion: IAutoMovieStagedMotion, report: ReportDamage): void {
+  const { start, end } = motion.interval;
+  const curve = (segments: readonly (string | number)[], value: number, kind: "scalar" | "place"): void => {
+    if (value !== -1 && (!pointsAt(value, motion.curves.length) || motion.curves[value]!.kind !== kind))
+      report(segments, value, `-1 or the number of a curve of the kind ${kind}, of ${motion.curves.length} curves`);
+  };
+  motion.curves.forEach((one, index) => checkCurve(one, ["curves", index], report));
+  let broken: boolean = false;
+  const watched: ReportDamage = (...found) => {
+    broken = true;
+    report(...found);
+  };
+  const ids: Set<string> = new Set();
+  motion.bodies.forEach((body, index) => {
+    if (ids.has(body.id)) report(["bodies", index, "id"], body.id, "An id that no body before it has");
+    ids.add(body.id);
+    checkRigNumbers(body.rig, ["bodies", index, "rig"], watched);
+    checkPlacements(motion, index, watched);
+  });
+  if (!broken) checkOrders(motion, report);
+  motion.relations.forEach((relation, index) => {
+    const path: readonly (string | number)[] = ["relations", index];
+    const inside: boolean = relation.interval.start >= start && relation.interval.start <= relation.interval.end && relation.interval.end <= end;
+    if (!inside) report([...path, "interval"], relation.interval.start, `An interval inside ${start} to ${end} s`);
+    checkFrame(motion, relation.a, [...path, "a"], report);
+    checkFrame(motion, relation.b, [...path, "b"], report);
+    curve([...path, "lead"], relation.lead, "scalar");
+    curve([...path, "point"], relation.point, "place");
+    curve([...path, "force"], relation.force, "place");
+    curve([...path, "moment"], relation.moment, "place");
+  });
+  let reached: number = start;
+  motion.events.forEach((event, index) => {
+    if (event.second >= reached && event.second <= end) reached = event.second;
+    else report(["events", index, "second"], event.second, `A second from ${reached} to ${end}`);
+    event.bodies.forEach((body, at) => {
+      if (!pointsAt(body, motion.bodies.length)) report(["events", index, "bodies", at], body, `The number of one of ${motion.bodies.length} bodies`);
+    });
+    if (event.relation !== -1 && !pointsAt(event.relation, motion.relations.length))
+      report(["events", index, "relation"], event.relation, `-1 or the number of one of ${motion.relations.length} relations`);
+  });
+  motion.instants.forEach((instant, index) => {
+    if (instant.second === null || (instant.second >= start && instant.second <= end)) return;
+    report(["instants", index, "second"], instant.second, `Nothing, or a second from ${start} to ${end}`);
+  });
+}

@@ -1,0 +1,45 @@
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
+
+import type { ReportDamage } from "./ReportDamage";
+
+/** Tolerance of the length of a quaternion, that of `IAutoMovieRigidTransform`. */
+const UNIT: number = 1e-6;
+
+/**
+ * Least length of a quaternion in the middle of a piece. Brought to unit length, a
+ * rounding error there grows by a factor of 2 at most.
+ */
+const MIDDLE: number = 0.5;
+
+const WIDTHS: Readonly<Record<IAutoMovieStagedCurve["kind"], number>> = { scalar: 1, place: 3, attitude: 4 };
+
+/** Test the lengths and the times of one curve, and the lengths of its quaternions. */
+export function checkCurve(
+  curve: IAutoMovieStagedCurve,
+  segments: readonly (string | number)[],
+  report: ReportDamage,
+): void {
+  const { width, times, coefficients } = curve;
+  const pieces: number = times.length - 1;
+  if (width !== WIDTHS[curve.kind]) return report([...segments, "width"], width, `${WIDTHS[curve.kind]} for a curve of the kind ${curve.kind}`);
+  if (pieces < 1) return report([...segments, "times"], times.length, "At least two times");
+  if (coefficients.length !== 4 * width * pieces)
+    return report([...segments, "coefficients"], coefficients.length, `${4 * width * pieces} numbers for ${pieces} pieces of width ${width}`);
+  const rising: number = times.findIndex((second, index) => index > 0 && (times[index - 1]! < second) === false);
+  if (rising > 0) return report([...segments, "times", rising], times[rising]!, `A second behind ${times[rising - 1]!}`);
+  if (curve.kind !== "attitude") return;
+  for (let i: number = 0; i < pieces; ++i) {
+    const span: number = times[i + 1]! - times[i]!;
+    const [begin, middle, end] = [0, span / 2, span].map((u) => {
+      let squared: number = 0;
+      for (let first: number = 16 * i; first < 16 * (i + 1); first += 4) {
+        const value: number = ((coefficients[first + 3]! * u + coefficients[first + 2]!) * u + coefficients[first + 1]!) * u + coefficients[first]!;
+        squared += value * value;
+      }
+      return Math.sqrt(squared);
+    });
+    if (Math.abs(begin! - 1) <= UNIT && Math.abs(end! - 1) <= UNIT && middle! >= MIDDLE) continue;
+    const found: number = Math.abs(begin! - 1) <= UNIT ? (Math.abs(end! - 1) <= UNIT ? middle! : end!) : begin!;
+    return report([...segments, "coefficients", 16 * i], found, `A quaternion of length 1 within ${UNIT} at both ends of the piece and of at least ${MIDDLE} in its middle`);
+  }
+}
