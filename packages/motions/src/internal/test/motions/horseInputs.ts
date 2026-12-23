@@ -13,6 +13,8 @@ const horse = {
 /** Distinguish unladen, nursing, newborn and fitted subjects at declaration time. */
 export const HORSE_INPUTS = {
   horse,
+  // Independent synthetic input: shorter in the leg and rounder than the cohort.
+  cob: { ...horse, withersHeight: 1.42, girth: 1.84, mass: 480 },
   mare: { ...horse, udder: { station: 0.3, drop: 0.15 } },
   // Semina Ciências Agrárias 47(1), Table 6, colts at birth.
   // https://ojs.uel.br/revistas/uel/index.php/semagrarias/article/download/52486/53369/305878#page=12
