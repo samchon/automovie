@@ -193,18 +193,18 @@ export interface IProfileCheck {
   /** Frames a second of the judged recording. */
   fps: number;
   /**
-   * Checks that judged the take's motion. Zero admits it without judging any,
-   * or stops before the checks reported.
+   * Checks that judged the take's motion. Zero is a failure: none judged it,
+   * or the case stopped before the checks reported.
    *
    * @minimum 0
    */
   readers: number;
   /**
-   * `passed`: admitted and every reading held. `unread`: admitted with no
-   * reading, so unverified. `failed`: admission or a reading failed, or the
-   * scene rate was refused. `timeout`: the case deadline stopped the check.
+   * `passed`: admitted, and every reading of it held. `failed`: admission or
+   * a reading failed, no check judged it, or the scene rate was refused.
+   * `timeout`: the case deadline stopped the check.
    */
-  verdict: "passed" | "unread" | "failed" | "timeout";
+  verdict: "passed" | "failed" | "timeout";
   failure?: string;
   /**
    * Scene-rate frames found on the film clock and compared there.

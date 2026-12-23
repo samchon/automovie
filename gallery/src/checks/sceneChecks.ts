@@ -11,6 +11,7 @@ import { checkChariotDrive } from "./checkChariotDrive";
 import { checkColumnToSquare } from "./checkColumnToSquare";
 import { checkDigitContacts } from "./checkDigitContacts";
 import { checkDrivingScrew } from "./checkDrivingScrew";
+import { checkEntityMotion } from "./checkEntityMotion";
 import { checkEverydayScenes } from "./checkEverydayScenes";
 import { checkFarewellScene } from "./checkFarewellScene";
 import { checkHumanMotion } from "./checkHumanMotion";
@@ -23,7 +24,7 @@ import { checkParkourCourse } from "./checkParkourCourse";
 import { checkPartnerContacts } from "./checkPartnerContacts";
 import { checkPropGrips } from "./checkPropGrips";
 import { checkReadOrder } from "./checkReadOrder";
-import type { checkSceneTakes } from "./checkSceneTakes";
+import { checkSceneTakes } from "./checkSceneTakes";
 import { checkSledEffort } from "./checkSledEffort";
 import { checkSportImpacts } from "./checkSportImpacts";
 import { checkTextileScenes } from "./checkTextileScenes";
@@ -122,6 +123,7 @@ export namespace sceneChecks {
     { name: "Grips held without slip", readers: checkPropGrips.READERS, probe: null },
     { name: "Digits on what they pick up", readers: checkDigitContacts.READERS, probe: null },
     { name: "Physical bounds of human motion", readers: checkHumanMotion.READERS, probe: null },
+    { name: "Entity motion without a jump", readers: checkEntityMotion.READERS, probe: null },
     { name: "Wardrobe footwear worn on the foot", readers: checkWardrobeFootwear.READERS, probe: null },
     { name: "Balance responses and bus braking", readers: [checkBalanceScene], probe: null },
     {
@@ -131,14 +133,31 @@ export namespace sceneChecks {
     },
   ];
 
+  /**
+   * The published takes that no check is registered to read. A visitor can play such a
+   * take and nothing has judged it, so a unit test asks for none before anything plays.
+   *
+   * @param jobs The takes, every take of {@link PLAYED} by default.
+   * @param checks The registry.
+   * @returns The unread takes.
+   */
+  export function unread(
+    jobs: readonly checkSceneTakes.ITakeJob[] = checkSceneTakes.list(PLAYED),
+    checks: readonly ICheck[] = CHECKS,
+  ): checkSceneTakes.ITakeJob[] {
+    return jobs.filter(({ id, index }: checkSceneTakes.ITakeJob): boolean =>
+      !checks.some(({ readers }: ICheck): boolean =>
+        readers.some(({ scene, takes }): boolean => scene === id && takes.includes(index))));
+  }
+
   /** What the checks said of one take. */
   export interface IInspection {
     /** Every failure, one per line, or null when the take played and every reading held. */
     failure: string | null;
 
     /**
-     * The checks that judged the take's motion, by name. Empty leaves an
-     * admitted take unverified, never passed.
+     * The checks that judged the take's motion, by name. A played take that none
+     * of them judged is a failure.
      *
      * @todo The compiler audits only people. Once its audit reads the contacts,
      *   custody and clearance of every subject of a take, it judges each take
@@ -192,8 +211,7 @@ export namespace sceneChecks {
           try {
             const { performance, ...played } = result.value;
             if ("readTrack" in reader) {
-              reader.readTrack(played);
-              readings.push(name);
+              if (reader.readTrack({ ...played, compiler }) !== 0) readings.push(name);
               continue;
             }
             if (performance === undefined)
@@ -214,6 +232,8 @@ export namespace sceneChecks {
       } catch (error: unknown) {
         failures.push(`Read order: ${reason(error)}`);
       }
+    if (readings.length === 0)
+      failures.push(`${job.id} "${job.label}": no check in sceneChecks.CHECKS judged anything of this take`);
     return { failure: failures.length === 0 ? null : failures.join("\n"), readings };
   }
 

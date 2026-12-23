@@ -320,10 +320,7 @@ test("a played take counts as judged only when it held, matched the film take an
   const report = (row: IProfileRow): IProfileSummary => summarizeProfiles([row], "local");
   assert.equal(checkFailure(passed), undefined);
   assert.equal(report(passed).status, 0);
-  // An admitted take without a reading is unverified, reported and never passed.
-  const unread: IProfileRow = { ...passed, check: { ...check, readers: 0, verdict: "unread" } };
-  assert.equal(checkFailure(unread), undefined);
-  assert.ok(report(unread).lines.includes("1 played takes, 1 with a completed timing. passed 0, unverified without a reading 1, failed 0, timeout 0, unjudged 0."));
+  assert.ok(report(passed).lines.includes("1 played takes, 1 with a completed timing. passed 1, failed 0, timeout 0, unjudged 0."));
   const failures: [Partial<IProfileRow>, RegExp][] = [
     [{ check: undefined }, /^not judged$/],
     [{ check: { ...check, verdict: "failed", failure: "Tourists: camera\nsecond line" } }, /^failed Tourists: camera$/],
@@ -525,14 +522,14 @@ test("reports compare case by case, so a fix cannot hide a new failure of equal 
     row("trial:gone", 3, "measured"),
   ];
   const after: IProfileRow[] = [
-    row("scene:a:0", 0, "refused"), row("scene:b:0", 1, "measured", "unread"), row("trial:c", 2, "measured"),
+    row("scene:a:0", 0, "refused"), row("scene:b:0", 1, "measured", "passed"), row("trial:c", 2, "measured"),
     row("trial:new", 3, "timeout"),
   ].map((entry: IProfileRow): IProfileRow => ({ ...entry, revision: "after" }));
   const transitions = compareProfiles(before, after);
   assert.deepEqual(Object.fromEntries(transitions.status), {
     "measured → refused": ["scene:a:0"], "refused → measured": ["scene:b:0"],
   });
-  assert.deepEqual(Object.fromEntries(transitions.check), { "none → unread": ["scene:b:0"] });
+  assert.deepEqual(Object.fromEntries(transitions.check), { "none → passed": ["scene:b:0"] });
   assert.deepEqual([transitions.added, transitions.removed], [["trial:new"], ["trial:gone"]]);
   const lines: string[] = describeTransitions(transitions, "before");
   assert.ok(lines.includes("- measured → refused (1): scene:a:0"));

@@ -99,14 +99,14 @@ test("the scene verdict fails a performance whose sample depends on its last rea
   assert(prepared !== undefined && "track" in baked);
   const performance: IAutoMoviePerformanceReader = prepared;
   const shown: ITake = baked;
-  // No named check reads a job of this id, so the verdict is the order's alone.
+  // No named check reads a job of this id, so the verdict is the order's and that nothing else judged it.
   const scene = SCENES[0]!;
   const job: checkSceneTakes.ITakeJob = { id: "read-order", index: 0, label: "read order" };
   const result: checkSceneTakes.IResult = {
     success: true,
     value: { scene, take: scene.takes[0]!, composition, performance, baked },
   };
-  assert.equal(sceneChecks.judge(job, result), null);
+  assert.equal(sceneChecks.judge(job, result), "read-order \"read order\": no check in sceneChecks.CHECKS judged anything of this take");
 
   const originalRead = performance.read.bind(performance);
   /** The verdict on a reader whose sample is changed by the second it was read at before. */

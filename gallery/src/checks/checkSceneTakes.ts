@@ -97,7 +97,8 @@ export namespace checkSceneTakes {
 
   /** A check on the baked track, including scenes with no human performer. */
   export interface ITrackReader extends ISelection {
-    readTrack: (played: Omit<IPlayed, "performance">) => void;
+    /** Assert on one played take, and return what {@link IReader.read} returns. */
+    readTrack: (played: Omit<IPlayed, "performance">) => number | void;
   }
 
   /** A check that requires a prepared human performance. */

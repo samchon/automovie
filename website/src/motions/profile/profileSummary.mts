@@ -112,8 +112,6 @@ function incomplete(row: IProfileRow): string {
 
 /**
  * Why a played take's check cannot count as judged, or undefined when it can.
- * A take without a reading is admitted but unverified; it is not a failure
- * here and never counts as passed.
  */
 export function checkFailure(row: IProfileRow): string | undefined {
   if (row.played !== true || row.timing === null) return undefined;
@@ -423,11 +421,11 @@ export function summarizeProfiles(
     "",
     "### Scene checks",
     "",
-    "Each timed take of a played scene is recorded again at the scene rate from its timed preparation, compared with the film take at every shared second, and judged by the scene checks. A take no check reads is admitted but unverified.",
+    "Each timed take of a played scene is recorded again at the scene rate from its timed preparation, compared with the film take at every shared second, and judged by the scene checks. A take that no check reads fails.",
     "",
     `${played.length} played takes, ${judged.length} with a completed timing. ` +
-      ["passed", "unread", "failed", "timeout", "unjudged"]
-        .map((verdict: string): string => `${verdict === "unread" ? "unverified without a reading" : verdict} ${verdicts.get(verdict) ?? 0}`)
+      ["passed", "failed", "timeout", "unjudged"]
+        .map((verdict: string): string => `${verdict} ${verdicts.get(verdict) ?? 0}`)
         .join(", ") + ".",
     `${judged.reduce((sum: number, row: IProfileRow): number => sum + (row.check?.compared ?? 0), 0)} scene frames compared with film frames. ` +
       `${judged.filter((row: IProfileRow): boolean => (row.check?.mismatches ?? 0) > 0).length} takes differ. ` +

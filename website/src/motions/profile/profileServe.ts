@@ -208,7 +208,7 @@ function judge(
   return {
     fps: SCENE_FPS,
     readers: readings.length,
-    verdict: failure !== null ? "failed" : readings.length === 0 ? "unread" : "passed",
+    verdict: failure !== null ? "failed" : "passed",
     ...(failure === null ? {} : { failure }),
     compared: comparison.compared,
     mismatches: comparison.mismatches,

@@ -384,6 +384,20 @@ describe("sceneChecks.CHECKS", () => {
     assert.notEqual(readings, 0, "the named checks read some take");
     assert.deepEqual(offenders, []);
   });
+
+  test("a check is registered for every published take", () => {
+    assert.deepEqual(sceneChecks.unread(), [], "register a reader in sceneChecks.CHECKS for each take named here");
+  });
+
+  test("a new take that no check reads is named", () => {
+    const reader: checkSceneTakes.ITrackReader = { scene: "a", takes: [1], readTrack: (): void => undefined };
+    const jobs: checkSceneTakes.ITakeJob[] = [["a", 0], ["a", 1], ["b", 1]].map(([id, index]) =>
+      ({ id: id as string, index: index as number, label: "take" }));
+    assert.deepEqual(
+      sceneChecks.unread(jobs, [{ name: "one", readers: [reader], probe: null }]).map(({ id, index }) => [id, index]),
+      [["a", 0], ["b", 1]],
+    );
+  });
 });
 
 /** Reject a validly encoded multi-frame track that holds an authored motion still. */

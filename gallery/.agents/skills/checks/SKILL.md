@@ -13,7 +13,7 @@ Request one compiled take for the bake and all its checks. Run every check even 
 
 ### Takes no check reads
 
-An [admitted](../takes/SKILL.md#exact-storage) take is judged for its other motion only by a check registered in `sceneChecks.CHECKS`. `sceneChecks.inspect` names the checks that judged something of the take. Report a take that none judged as unverified, never as passed.
+An [admitted](../takes/SKILL.md#exact-storage) take is judged for its other motion only by a check registered in `sceneChecks.CHECKS`. `sceneChecks.inspect` names the checks that judged something of the take. A take that none judged fails, and `sceneChecks.unread` names it before anything plays.
 
 - Read what the take declares, such as its contacts and custody, so that a check reads every scene without a list. Return how many declarations it judged.
 - Register a check of one scene for every take of it. A reading made only in a unit test leaves the take unverified, because the bake, the scene checks and the profile run registered checks alone.
