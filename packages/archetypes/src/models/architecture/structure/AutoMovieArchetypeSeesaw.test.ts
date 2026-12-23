@@ -46,7 +46,22 @@ describe("AutoMovieArchetypeSeesaw.beam", (): void => {
     });
 
     test(`keeps the shared model laws (length ${length})`, (): void => {
+      assert.deepEqual(inspectArchetypeModel(compiler, base), []);
       assert.deepEqual(inspectArchetypeModel(compiler, beam), []);
     });
   }
+
+  test("refuses a beam on the ground, inside its post or with crossing handles", (): void => {
+    const location = { file: "src/models/architecture/structure/AutoMovieArchetypeSeesaw.test.ts", line: 57, column: 5 };
+    const { seesaw } = PLAYGROUND_INPUTS;
+    for (const [declaration, reason] of [
+      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, pivot: seesaw.beamDepth / 4 }), /pivot/],
+      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, length: seesaw.postWidth / 2 }), /length/],
+      [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, length: 2 * seesaw.seatDepth }), /length/],
+    ] as const) {
+      const result = compiler.model.compile<string, string>(declaration);
+      assert.ok(!result.success);
+      assert.match(JSON.stringify(result.errors), reason);
+    }
+  });
 });

@@ -2,30 +2,38 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This declares the post that a seesaw rocks on and the ground under it. A limit keeps the beam longer than the post is wide. Nothing in `declareSeesaw.ts` states that the level or rocking beam stays above the ground, so a pivot lower than half the beam is accepted. The repair is a declared relation that keeps parts clear of one another, which the SDK does not have yet.
+This declares the post that a seesaw rocks on and the ground under it. Limits keep the pivot above half the beam's depth and the beam longer than the post is wide. The rocking beam is a model of its own.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The post ends half a beam below the pivot. Every measure is an author's parameter, and there is no seed.
+The post ends half a beam below the pivot. Every measure is an author's parameter, and there is no seed. The least pivot in `declareSeesaw.ts` is a clearance formula particular to this model: it keeps the level beam off the ground and says nothing of the rocking one. The repair is a declared relation that keeps parts clear of one another over a joint's travel, which the SDK does not have yet.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeSeesaw.test.ts` rocks the beam about its pivot over this post for two beam lengths.
+The test `AutoMovieArchetypeSeesaw.test.ts` holds this post to the shared model laws for two beam lengths. It refuses a pivot too low for the level beam and a beam shorter than the post is wide.
+
+- satisfied: true
 
 # src/models/architecture/structure/AutoMovieArchetypeSeesaw.ts#AutoMovieArchetypeSeesaw.beam
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The beam is centred on its pivot with a seat and a handle bar at each end. Rocking it is a motion's business. Nothing in `declareSeesawBeam.ts` states that the two handles keep clear of each other, so on a short beam they are accepted although they meet at the pivot. The repair is a declared relation that keeps parts clear of one another, which the SDK does not have yet.
+The beam is centred on its pivot with a seat and a handle bar at each end. Rocking it is a motion's business; a limit keeps the two handles from meeting at the pivot.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Seat tops, bar height and grips add up the author's rises, insets and offsets. The two ends come from one table with opposite signs.
+Seat tops, bar height and grips add up the author's rises, insets and offsets. The two ends come from one table with opposite signs. The least length in `declareSeesawBeam.ts` is a clearance formula particular to this model, added up from seat, inset and handle. The repair is a declared relation that keeps parts clear of one another, which the SDK does not have yet.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit test seats a rider at each end behind a handle, facing the pivot. The seat case checks how far the front seat lies in from the end and above the beam.
+The unit test seats a rider at each end behind a handle, facing the pivot. The seat case checks how far the front seat lies in from the end and above the beam. A beam so short that its handles would meet is refused, and the beam keeps the shared model laws.
+
+- satisfied: true

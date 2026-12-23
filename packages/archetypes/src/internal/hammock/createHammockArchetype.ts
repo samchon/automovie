@@ -75,11 +75,24 @@ export function createHammockArchetype(
         ropeDiameter: "A rope carries the load.",
         mass: "The hammock weighs something.",
       }),
+      // @todo The first and the last row are clearances of this one model. They
+      // go when the compiler can hold declared parts clear of one another and of
+      // the ground over a joint's travel; that relation then takes their place.
       constraints: [
+        {
+          terms: { span: 1, bedLength: -1, postDiameter: -1 },
+          minimum: 0,
+          reason: "The ropes run between the bars and the posts.",
+        },
         {
           terms: { anchorHeight: 1, barHeight: -1 },
           minimum: 0,
           reason: "The bars hang below the anchors.",
+        },
+        {
+          terms: { barHeight: 1, sag: -1, bedThickness: -1 },
+          minimum: 0,
+          reason: "The cloth hangs clear of the ground.",
         },
       ],
     },

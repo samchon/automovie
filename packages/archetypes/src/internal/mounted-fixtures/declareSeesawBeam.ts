@@ -51,7 +51,10 @@ export function declareSeesawBeam(
       units: { length: "m", mass: "kg" },
       fixed: { length, mass },
       limits: {
-        length: { unit: "m", required: true, minimum: 0, open: "minimum", maximum: null, source: "Positive beam length" },
+        // @todo The least length is a clearance of the two handle posts added up
+        // by hand. It goes when the compiler can hold declared parts clear of one
+        // another; that relation then takes its place.
+        length: { unit: "m", required: true, minimum: 2 * (seatDepth + handleInset + handleDiameter / 2), open: "minimum", maximum: null, source: "Opposing handle posts clear the pivot" },
       },
     },
     connections: [

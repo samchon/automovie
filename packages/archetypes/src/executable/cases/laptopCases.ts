@@ -119,6 +119,10 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "laptop-palm-rest-too-deep": {
+    create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/laptopCases.ts", line: 123, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: { ...PALM_REST, depth: 0.12 } }),
+    refused: true,
+  },
   "laptop-trackpad-deeper-than-its-strip": {
     create: () => AutoMovieArchetypeLaptop.create({ location: { file: "src/executable/cases/laptopCases.ts", line: 128, column: 19 }, ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: { ...PALM_REST, trackpadDepth: 0.08 } }),
     refused: true,

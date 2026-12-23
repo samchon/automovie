@@ -28,6 +28,14 @@ export function createSwingArchetype(
         seatDepth: { unit: "m", minimum: 0, maximum: null, open: "minimum", required: true, source: "Seat depth" },
         seatWidth: { unit: "m", minimum: 0, maximum: null, open: "minimum", required: true, source: "Seat width" },
       },
+      // @todo These rows are fits of this one model. They go when the compiler
+      // can hold a grip's whole length on its bar and one model's parts clear of
+      // another's; those relations then take their place.
+      constraints: [
+        { terms: { pivot: 1, clearance: -1, grip: -1 }, minimum: params.gripLength / 2, reason: "The full grip must lie below the pivot." },
+        { terms: { grip: 1 }, minimum: params.gripLength / 2, reason: "The grip must clear the seat." },
+        { terms: { seatWidth: 1 }, maximum: span - params.postDiameter, reason: "The seat must fit between the posts." },
+      ],
     },
     parts: [
       {

@@ -23,7 +23,10 @@ export function declareSeesaw(
       units: SEESAW_UNITS,
       fixed: { pivot, length, mass },
       limits: {
-        pivot: { unit: "m", required: true, minimum: 0, open: "minimum", maximum: null, source: "Positive pivot height above the ground" },
+        // @todo The least pivot is a clearance of the level beam only. It goes
+        // when the compiler can hold a rocking model clear of the ground; that
+        // relation then takes its place.
+        pivot: { unit: "m", required: true, minimum: beamDepth / 2, open: "minimum", maximum: null, source: "Beam above the ground" },
         length: { unit: "m", required: true, minimum: postWidth, open: "minimum", maximum: null, source: "Beam extends beyond the support" },
       },
     },

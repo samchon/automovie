@@ -8,9 +8,13 @@ import type {
 import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
 import { declareLaptop } from "./declareLaptop";
 import { drawKeyboardHardware } from "./drawKeyboardHardware";
+import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
+
+/** Depth of the five key rows, metres. */
+const KEY_FIELD = 5 * KEYBOARD_HARDWARE_PITCH;
 
 /** Dimensions that author the palm rest strip and its trackpad, metres. */
-type PalmRestDimension = "palmRestDepth" | "trackpadDepth";
+type PalmRestDimension = "palmRestDepth" | "trackpadWidth" | "trackpadDepth";
 
 /** The laptop draw with the palm rest strip's authored dimensions. */
 type PalmRestDrawDimension =
@@ -65,7 +69,7 @@ export function createLaptopArchetype(
   };
 }
 
-/** The draw with the palm rest strip's depth and that of the trackpad in it. */
+/** The draws with the palm rest strip's own dimensions and fit constraints. */
 function withPalmRestDraw(
   base: IAutoMovieModelDraw<AutoMovieArchetypeLaptop.Dimension>,
   palmRest: AutoMovieArchetypeLaptop.IPalmRest,
@@ -73,15 +77,30 @@ function withPalmRestDraw(
   const units: Readonly<Record<PalmRestDrawDimension, AutoMovieModelUnit>> = {
     ...base.units,
     palmRestDepth: "m",
+    trackpadWidth: "m",
     trackpadDepth: "m",
   };
   const fixed: Readonly<Partial<Record<PalmRestDrawDimension, number | undefined>>> = {
     ...base.fixed,
     palmRestDepth: palmRest.depth,
+    trackpadWidth: palmRest.trackpadWidth,
     trackpadDepth: palmRest.trackpadDepth,
   };
   const constraints: readonly IAutoMovieModelConstraint<PalmRestDrawDimension>[] = [
     ...(base.constraints ?? []),
+    // @todo These two rows add up one deck by hand. They go when the compiler can
+    // hold declared sites and parts inside the face that carries them; that
+    // relation then takes their place.
+    {
+      terms: { depth: 1, margin: -2 },
+      minimum: KEY_FIELD + palmRest.depth,
+      reason: "The palm rest, the five key rows and the rear margin fit the deck's depth.",
+    },
+    {
+      terms: { width: 1, margin: -2 },
+      minimum: palmRest.trackpadWidth,
+      reason: "The trackpad and the palm strips fit between the deck's side margins.",
+    },
     {
       terms: { palmRestDepth: 1, trackpadDepth: -1 },
       minimum: 0,

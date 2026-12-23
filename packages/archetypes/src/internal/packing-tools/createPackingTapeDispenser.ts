@@ -163,6 +163,34 @@ export function createPackingTapeDispenser(
           minimum: 0,
           reason: "Tape is wound round the core.",
         },
+        // @todo The rows below are clearances and fits of this one model. They go
+        // when the compiler can hold declared parts clear of one another and
+        // inside another part's outline; those relations then take their place.
+        {
+          terms: { leadLength: 1, rollerDiameter: -0.5 },
+          minimum: 0,
+          reason: "The cutter stands above the roller.",
+        },
+        {
+          terms: { rollerDrop: 1, leadLength: -1 },
+          minimum: 0,
+          reason: "The tape's free end stays below the hub's axis.",
+        },
+        {
+          terms: { rollerDiameter: 1, cutterDepth: -1 },
+          minimum: 0,
+          reason: "The cutter reaches no farther back than the roller.",
+        },
+        {
+          terms: { rollDiameter: 0.5, rollerDrop: -1, rollerDiameter: 0.5 },
+          minimum: 0,
+          reason: "The roller hangs no lower than the frame that holds it.",
+        },
+        {
+          terms: { rollWidth: 1, handleWidth: -1 },
+          minimum: 0,
+          reason: "The handle stands under the roll.",
+        },
       ],
     },
     parts: [
