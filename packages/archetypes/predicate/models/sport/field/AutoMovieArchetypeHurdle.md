@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Two feet reach toward the runner from two uprights that carry the top bar, the side the rule puts them on. The sliding counterweights of a real hurdle are not modelled, so the rule's tipping force is not claimed.
+Two feet reach toward the runner, an upright stands on the far end of each, and the top bar and a cross bar join them. A counterweight of its own mass slides on each foot, from the upright to the runner's end, and the compiler finds where the hurdle balances from the masses and places of its parts. It refuses a weight that hangs over its foot or enters its upright, at rest and at both ends of the slide.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each race fixes the height within the rule's three millimetres. Uprights reach the bar's underside by one difference, and feet, posts and densities are the author's.
+A race fixes the height within the rule's three millimetres and bounds the width, the base, the top bar and the least mass. Feet, posts, weights, cross bar and rounded edges are sizes the author can state, and what stands in for them otherwise is one record that names the rule or says it is authored. `specimen` drops the rule for a hurdle of any other size.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The 110 m case measures the bar's height, width and centre, the uprights under its ends, and feet on the track reaching 0.3 to 0.7 m toward the runner. Nine kilograms and a one metre height are refused.
+`hurdleCases.ts` measures the 110 m hurdle's bar, uprights and feet, and checks that its centre of mass lies where the rule's 3.6 to 4 kg at the top bar tilts it. A training hurdle half a metre high keeps every size of its author, and its two weights go to opposite ends of their slides. A light hurdle, a height off the race, a long base, a high bar, a cross bar inside the top bar and an own hurdle without a height are refused. The new cases were written and not run. Repair: run the suite.
 
-- satisfied: true
+- satisfied: false

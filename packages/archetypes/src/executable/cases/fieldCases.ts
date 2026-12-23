@@ -12,15 +12,45 @@ import { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMo
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { refusalCases } from "./internal/refusalCases";
+import { spanPromise } from "./internal/spanPromise";
+import { travelEndState } from "./internal/travelEndState";
 
 /** One inch, metres. */
 const INCH: number = 0.0254;
 
 const DEGREE: number = Math.PI / 180;
+
+/** A low block of its author's own sizes, its rear plate steeper. */
+const ownBlock = (
+  changes: Partial<AutoMovieArchetypeStartingBlock.IParams> = {},
+) =>
+  AutoMovieArchetypeStartingBlock.create({
+    location: { file: "src/executable/cases/fieldCases.ts", line: 31, column: 3 },
+    model: "specimen",
+    setback: 0.15,
+    spacing: 0.3,
+    angle: 30,
+    rearAngle: 20,
+    rail: 0.06,
+    railHeight: 0.045,
+    railLength: 0.7,
+    plateWidth: 0.1,
+    plateHeight: 0.16,
+    plateThickness: 0.015,
+    coverThickness: 0.004,
+    clampLength: 0.05,
+    clampHeight: 0.03,
+    spikeLength: 0.012,
+    spikeDiameter: 0.005,
+    spikes: 3,
+    mass: 4,
+    ...changes,
+  });
 
 /** A practice circle for the shot with a wider sector and a deeper board. */
 const shotCircle = (
@@ -327,6 +357,50 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "field-starting-block-own-sizes": {
+    create: () => ownBlock(),
+    promises: [
+      MASS_PROMISE,
+      spanPromise("x", "rail", ["rail"]),
+      spanPromise("y", "railHeight", ["rail"]),
+      spanPromise("z", "railLength", ["rail"]),
+      spanPromise("z", "clampLength", ["rearClamp"]),
+      spanPromise("y", "clampHeight", ["rearClamp"]),
+      spanPromise("x", "plateWidth", ["frontCover"]),
+      facingPromise("front", "z", 30),
+      facingPromise("rear", "z", 20),
+      partReaches("spike-1", "y", "min", -0.012),
+      partReaches("spike-3", "y", "max", 0),
+      partReaches("frontClamp", "z", "max", -0.15),
+      partReaches("rearClamp", "z", "max", -0.45),
+      partReaches("rearPlate", "y", "min", 0.045, 1e-6),
+      partReaches("rearPlate", "x", "min", 0.03, 1e-6),
+    ],
+  },
+  "field-starting-block-plates-apart": {
+    create: () => ownBlock(),
+    state: travelEndState({ frontSlide: "travel", rearSlide: "reverse" }),
+    promises: [
+      partReaches("frontClamp", "z", "max", 0),
+      partReaches("rearClamp", "z", "min", -0.7),
+    ],
+  },
+  "field-starting-block-plates-together": {
+    create: () => ownBlock(),
+    state: travelEndState({ frontSlide: "reverse", rearSlide: "travel" }),
+    promises: [
+      partReaches("frontClamp", "z", "min", -0.325),
+      partReaches("rearClamp", "z", "max", -0.325),
+    ],
+  },
+  ...refusalCases(ownBlock, {
+    "field-starting-block-overturned-plate": [{ angle: 95 }, "Footplate tilt from upright"],
+    "field-starting-block-without-a-rail": [{ rail: undefined }, "The specimen's rail has a width."],
+    "field-starting-block-of-a-maker-resized": [
+      { model: "PBS-01" },
+      "A selected option fixes this measurement.",
+    ],
+  }),
   "field-ice-patch": {
     create: () => AutoMovieArchetypeIcePatch.create({ location: { file: "src/executable/cases/fieldCases.ts", line: 265, column: 55 },  width: 2.4, length: 4, thickness: 0.025 }, 1),
     promises: [

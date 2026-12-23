@@ -371,7 +371,8 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeHelicopter: AIR_INPUTS.helicopter,
   AutoMovieArchetypeHurdle: SPORT_INPUTS.hurdle,
   AutoMovieArchetypeJavelin: SPORT_INPUTS.javelin,
-  AutoMovieArchetypeJumpPit: SPORT_INPUTS.jumpPit,
+  // Far enough for either event.
+  AutoMovieArchetypeJumpPit: { ...SPORT_INPUTS.jumpPit, reach: 22 },
   AutoMovieArchetypeKayakPaddle: { gripSpacing: 0.54 },
   AutoMovieArchetypeKeyRing: { keyCount: 3 },
   AutoMovieArchetypeLiddedCase: {

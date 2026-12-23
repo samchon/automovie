@@ -1,6 +1,10 @@
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { partReaches } from "./internal/partReaches";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise } from "./internal/spanPromise";
 
 /** The long jump's take-off board and the sand beyond it. */
 export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -112,4 +116,64 @@ export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "jump-pit-triple": {
+    create: () =>
+      AutoMovieArchetypeJumpPit.create(
+        {
+          location: { file: "src/executable/cases/jumpPitCases.ts", line: 130, column: 33 },
+          ...SPORT_INPUTS.jumpPit,
+          kind: "tripleJump",
+          reach: 24,
+        },
+        3,
+      ),
+    promises: [
+      partReaches("sand", "z", "min", 13),
+      partReaches("sand", "z", "max", 24),
+      partReaches("board", "y", "min", -0.1),
+      MASS_PROMISE,
+    ],
+  },
+  "jump-pit-school": {
+    create: () =>
+      AutoMovieArchetypeJumpPit.create({
+        location: { file: "src/executable/cases/jumpPitCases.ts", line: 149, column: 33 },
+        kind: "specimen",
+        boardLength: 1,
+        boardWidth: 0.3,
+        boardDepth: 0.05,
+        gap: 0.5,
+        reach: 6,
+        width: 2,
+        sandDepth: 0.4,
+        mass: 7000,
+      }),
+    promises: [
+      spanPromise("x", "boardLength", ["board"]),
+      spanPromise("z", "boardWidth", ["board"]),
+      spanPromise("y", "boardDepth", ["board"]),
+      spanPromise("x", "width", ["sand"]),
+      spanPromise("y", "sandDepth", ["sand"]),
+      partReaches("sand", "z", "min", 0.5),
+      partReaches("sand", "z", "max", 6),
+      MASS_PROMISE,
+    ],
+  },
+  ...refusalCases(
+    (changes: Partial<AutoMovieArchetypeJumpPit.IParams>) =>
+      AutoMovieArchetypeJumpPit.create(
+        {
+          location: { file: "src/executable/cases/jumpPitCases.ts", line: 178, column: 33 },
+          ...SPORT_INPUTS.jumpPit,
+          ...changes,
+        },
+        3,
+      ),
+    {
+      "jump-pit-short": [{ reach: 9 }, "World Athletics TR30.4"],
+      "jump-pit-triple-short": [{ kind: "tripleJump", reach: 20 }, "World Athletics TR31.3"],
+      "jump-pit-deep-board": [{ boardDepth: 0.2 }, "board depth"],
+      "jump-pit-specimen-without-a-board": [{ kind: "specimen" }, "The specimen's board has a length."],
+    },
+  ),
 };

@@ -3,31 +3,31 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
+import type { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+
+type Dimension = AutoMovieArchetypeJumpPit.Dimension;
 
 /**
  * The take-off board, its far edge on the origin, and the sand beyond it, both
  * sunk flush with the runway.
  */
 export function declareJumpPit(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeJumpPit.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeJumpPit.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeJumpPit.Affordance,
-  AutoMovieArchetypeJumpPit.Dimension
-> {
-  const boardLength = { dimension: "boardLength" } as const;
-  const boardWidth = { dimension: "boardWidth" } as const;
-  const gap = { dimension: "gap" } as const;
-  const width = { dimension: "width" } as const;
-  const mass = { dimension: "mass" } as const;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeJumpPit.Affordance, Dimension> {
+  const boardLength = quantity<Dimension>("boardLength");
+  const boardWidth = quantity<Dimension>("boardWidth");
+  const gap = quantity<Dimension>("gap");
+  const width = quantity<Dimension>("width");
   // The sand runs from the gap's far side to the reach.
-  const length = ({ operator: "+", left: { dimension: "reach" }, right: { operator: "*", left: { dimension: "gap" }, right: -1 } } as const);
+  const length = difference(quantity<Dimension>("reach"), gap);
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "jumpPit",
-    name: "long jump pit",
+    name: `${params.kind === "tripleJump" ? "triple" : "long"} jump pit`,
     draw,
     parts: [
       {
@@ -36,19 +36,20 @@ export function declareJumpPit(
         shape: {
           type: "box",
           width: boardLength,
-          height: AutoMovieArchetypeJumpPit.BOARD_DEPTH,
+          height: quantity<Dimension>("boardDepth"),
           depth: boardWidth,
         },
       },
       {
+        // @todo Waits for the engine to keep the hollow a body leaves in loose
+        // filling: `yields` gives way under a load and comes back after it, so
+        // no mark of the landing stays in the sand.
         id: "sand",
         color: "#d8c08a",
-        shape: {
-          type: "box",
-          width,
-          height: params.sandDepth,
-          depth: length,
-        },
+        shape: { type: "box", width, height: quantity<Dimension>("sandDepth"), depth: length },
+        ...(params.sand === undefined
+          ? {}
+          : { yields: { type: "squeeze", ...params.sand } }),
       },
     ],
     connections: [
@@ -77,6 +78,6 @@ export function declareJumpPit(
         depth: length,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "soft" },
+    physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };
 }

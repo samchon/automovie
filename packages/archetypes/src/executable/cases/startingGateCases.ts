@@ -1,8 +1,10 @@
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { partReaches } from "./internal/partReaches";
+import { refusalCases } from "./internal/refusalCases";
 
-const PITCH: number = AutoMovieArchetypeStartingGate.PITCH;
+const PITCH: number = AutoMovieArchetypeStartingGate.REFERENCE.pitch!;
 
 /** The horse-racing starting gate: stalls, front leaves and rear doors. */
 export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -74,6 +76,50 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  // Two narrower stalls: a leaf is 0.56 m wide between posts 0.08 m thick, and
+  // turns about the face it opens to.
+  "starting-gate-own-pitch": {
+    create: () =>
+      AutoMovieArchetypeStartingGate.create({
+        location: { file: "src/executable/cases/startingGateCases.ts", line: 81, column: 38 },
+        ...SPORT_INPUTS.startingGate,
+        stalls: 2,
+        pitch: 1.2,
+        swing: 90,
+      }),
+    state: { door0: 90, rear1: 90 },
+    promises: [
+      {
+        name: "the two stalls are the author's pitch apart",
+        read: {
+          type: "distance",
+          from: { site: "stall0" },
+          to: { site: "stall1" },
+          along: "x",
+        },
+        equals: 1.2,
+        within: 1e-9,
+      },
+      partReaches("leafLeft0", "x", "min", -1.16),
+      partReaches("leafLeft0", "x", "max", -1.13),
+      partReaches("leafLeft0", "z", "max", 0.575),
+      partReaches("rear-leaf1", "x", "max", 1.16),
+      partReaches("rear-leaf1", "z", "min", -2.6 - 0.015 - 1.12),
+    ],
+  },
+  ...refusalCases(
+    (changes: Partial<AutoMovieArchetypeStartingGate.IParams>) =>
+      AutoMovieArchetypeStartingGate.create({
+        location: { file: "src/executable/cases/startingGateCases.ts", line: 114, column: 38 },
+        ...SPORT_INPUTS.startingGate,
+        stalls: 2,
+        ...changes,
+      }),
+    {
+      "starting-gate-partition-in-the-beam": [{ doorHeight: 2.4 }, "into beam-front"],
+      "starting-gate-door-past-its-neighbour": [{ swing: 200 }, "at most flat against its neighbour"],
+    },
+  ),
   "starting-gate-stalls-not-a-count": {
     create: () => AutoMovieArchetypeStartingGate.create({ location: { file: "src/executable/cases/startingGateCases.ts", line: 78, column: 19 },  ...SPORT_INPUTS.startingGate, stalls: 2.5 }, 1),
     refused: "up to twenty stalls for racing gates",

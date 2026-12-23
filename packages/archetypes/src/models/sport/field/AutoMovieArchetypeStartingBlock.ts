@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { STARTING_BLOCK_MODELS } from "../../../internal/track-apparatus/STARTING_BLOCK_MODELS";
+import { STARTING_BLOCK_REFERENCE } from "../../../internal/track-apparatus/STARTING_BLOCK_REFERENCE";
 import { STARTING_BLOCK_UNITS } from "../../../internal/track-apparatus/STARTING_BLOCK_UNITS";
 import { createStartingBlockArchetype } from "../../../internal/track-apparatus/createStartingBlockArchetype";
 
@@ -17,9 +18,10 @@ export namespace AutoMovieArchetypeStartingBlock {
    * The rail runs back along `-Z` from its front end at the origin, the runner
    * facing `+Z`. The front plate stands `setback` behind the front end and the
    * rear plate `spacing` behind that, each tilted back by `angle` from upright
-   * and set a little to its own side of the rail. `front` and `rear` are the
+   * and set to its own side of the rail. `front` and `rear` are the
    * plates the soles press, each `+Y` out of its plate toward the sole and `+X`
-   * across the foot; which foot goes forward is the runner's.
+   * across the foot; which foot goes forward is the runner's. Each plate slides
+   * along the rail with its clamp, and pins under the rail go into the track.
    *
    * @param params The block's model and any setting the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -36,12 +38,15 @@ export namespace AutoMovieArchetypeStartingBlock {
   }
 
   /**
-   * Polanik's competition starting blocks, each picked whole:
+   * Polanik's competition starting blocks, each picked whole, and an author's
+   * own:
    *
-   * - `PBS-01`: a 75 mm rail and 115 by 190 mm plates, 7.7 kg.
-   * - `PBS15-02-W`: an 80 mm rail and 130 by 245 mm plates, 5.4 kg.
+   * - `PBS-01`: an 850 by 75 mm rail and 115 by 190 mm plates, 7.7 kg.
+   * - `PBS15-02-W`: a 908 by 80 mm rail and 130 by 245 mm plates, 5.4 kg.
+   * - `specimen`: another block, whose `rail`, `railLength`, `plateWidth`,
+   *   `plateHeight` and `mass` are then required.
    */
-  export type Model = "PBS-01" | "PBS15-02-W";
+  export type Model = "PBS-01" | "PBS15-02-W" | "specimen";
 
   /**
    * Each block's figures, metres and kilograms: the steel
@@ -54,34 +59,58 @@ export namespace AutoMovieArchetypeStartingBlock {
    * across the foot.
    */
   export const MODELS: Readonly<
-    Record<Model, Readonly<Partial<Record<Dimension, number>>>>
+    Record<
+      Exclude<Model, "specimen">,
+      Readonly<Partial<Record<Dimension, number>>>
+    >
   > = STARTING_BLOCK_MODELS;
+
+  /** What each size is where its author says nothing. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    STARTING_BLOCK_REFERENCE;
 
   /**
    * The affordance ids:
    *
    * - `front`: the front plate's face.
    * - `rear`: the rear plate's face.
+   * - `frontSlide`, `rearSlide`: a plate's slide with its clamp along the rail,
+   *   forward. Each has half of the free rail between the two clamps.
    */
-  export type Affordance = "front" | "rear";
+  export type Affordance = "front" | "rear" | "frontSlide" | "rearSlide";
 
   /**
    * The free dimensions, metres unless stated:
    *
    * - `setback`: the front plate behind the rail's front end.
    * - `spacing`: the rear plate behind the front plate.
-   * - `angle`: each plate tilted back from upright, degrees.
-   * - `rail`: the bar's width; the rail is half as high as it is wide.
+   * - `angle`: the plates tilted back from upright, degrees.
+   * - `rearAngle`: the rear plate's own tilt; the front one's when absent.
+   * - `rail`, `railLength`: the bar's width and length.
+   * - `railHeight`: the bar's height; half its width when absent, an authored
+   *   proportion.
    * - `plateWidth`, `plateHeight`: each plate across the foot and along its face.
+   * - `plateThickness`: a plate; `coverThickness`: the rubber on its face.
+   * - `clampLength`, `clampHeight`: a clamp along the rail and up.
+   * - `spikeLength`, `spikeDiameter`: a pin under the rail.
    * - `mass`: kilograms.
    */
   export type Dimension =
     | "setback"
     | "spacing"
     | "angle"
+    | "rearAngle"
     | "rail"
+    | "railHeight"
+    | "railLength"
     | "plateWidth"
     | "plateHeight"
+    | "plateThickness"
+    | "coverThickness"
+    | "clampLength"
+    | "clampHeight"
+    | "spikeLength"
+    | "spikeDiameter"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -90,20 +119,27 @@ export namespace AutoMovieArchetypeStartingBlock {
   > = STARTING_BLOCK_UNITS;
 
   /** The settings a sprinter adjusts. */
-  export type Setting = "setback" | "spacing" | "angle";
+  export type Setting = "setback" | "spacing" | "angle" | "rearAngle";
 
   /**
    * The parameters: the block, and any setting fixed to a value inside its
    * band.
    */
-  export interface IParams extends Partial<Record<Setting, number>> {
+  export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     setback: number;
     spacing: number;
     angle: number;
     plateThickness: number;
-    /** Polanik's block; drawn from the seed when absent. */
+    /** The block; one of Polanik's drawn from the seed when absent. */
     model?: Model;
+    /**
+     * How many pins the rail stands on; 5 when absent, an authored count.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    spikes?: number;
 
     /** The model's id, unique in a scene; `startingBlock` when absent. */
     id?: string;

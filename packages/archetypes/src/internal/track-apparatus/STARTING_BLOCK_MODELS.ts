@@ -13,13 +13,22 @@ import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/A
  */
 export const STARTING_BLOCK_MODELS: Readonly<
   Record<
-    AutoMovieArchetypeStartingBlock.Model,
-    Readonly<Record<"rail" | "plateWidth" | "plateHeight" | "mass", number>>
+    Exclude<AutoMovieArchetypeStartingBlock.Model, "specimen">,
+    Readonly<
+      Record<"rail" | "railLength" | "plateWidth" | "plateHeight" | "mass", number>
+    >
   >
 > = {
-  "PBS-01": { rail: 0.075, plateWidth: 0.115, plateHeight: 0.19, mass: 7.7 },
+  "PBS-01": {
+    rail: 0.075,
+    railLength: 0.85,
+    plateWidth: 0.115,
+    plateHeight: 0.19,
+    mass: 7.7,
+  },
   "PBS15-02-W": {
     rail: 0.08,
+    railLength: 0.908,
     plateWidth: 0.13,
     plateHeight: 0.245,
     mass: 5.4,

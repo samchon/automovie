@@ -7,7 +7,11 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
+import type { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
 type Contact = AutoMovieArchetypeStartingGate.Affordance;
 
@@ -30,20 +34,21 @@ export function declareStartingGate(
   const doorFoot = { dimension: "doorFoot" } as const;
   const partition = { dimension: "partition" } as const;
   const leafThickness = { dimension: "leafThickness" } as const;
-  const pitch: number = AutoMovieArchetypeStartingGate.PITCH;
-  const travel: number = AutoMovieArchetypeStartingGate.SWING;
+  type Dimension = AutoMovieArchetypeStartingGate.Dimension;
+  const pitch = quantity<Dimension>("pitch");
+  const travel = quantity<Dimension>("swing");
   // A stall's clear width is its pitch less one partition.
-  const clear = ({ operator: "+", left: pitch, right: { operator: "*", left: { dimension: "partition" }, right: -1 } } as const);
-  const leafWidth = ({ operator: "+", left: pitch / 2, right: { operator: "*", left: { dimension: "partition" }, right: -0.5 } } as const);
-  const beam = ({ operator: "+", left: stalls * pitch, right: { dimension: "partition" } } as const);
-  const spread = (stalls - 1) * pitch;
+  const clear = difference(pitch, partition);
+  const leafWidth = scaled(0.5, clear);
+  const beam = sum(scaled(stalls, pitch), partition);
   const fewer = stalls - 1;
+  const spread = scaled(fewer, pitch);
   const more = stalls + 1;
   const middle = ({ operator: "*", left: { dimension: "depth" }, right: -0.5 } as const);
   const rear = ({ operator: "*", left: { dimension: "depth" }, right: -1 } as const);
   const post = ({ operator: "*", left: { dimension: "partition" }, right: 0.5 } as const);
   // A leaf's width to the left of the middle it hangs beside.
-  const inward = ({ operator: "+", left: -pitch / 2, right: { operator: "*", left: { dimension: "partition" }, right: 0.5 } } as const);
+  const inward = scaled(-1, leafWidth);
   const total = { dimension: "mass" } as const;
   const white: string = "#d8d8d8";
   const red: string = "#c8102e";
@@ -76,7 +81,7 @@ export function declareStartingGate(
       ? {
           parts: ["leafLeft"],
           course: row,
-          at: { part: null, offset: { x: pitch / 2 } },
+          at: { part: null, offset: { x: scaled(0.5, pitch) } },
           count: fewer,
           spacing: pitch,
           first: 2,
@@ -88,7 +93,7 @@ export function declareStartingGate(
               kind: "hinge",
               at: {
                 part: "leafLeft",
-                align: { x: "min" },
+                align: { x: "min", z: "max" },
                 facing: {
                   out: { x: 0, y: -1, z: 0 },
                   along: { x: 1, y: 0, z: 0 },
@@ -205,7 +210,7 @@ export function declareStartingGate(
             kind: "hinge",
             at: {
               part: "leafRight",
-              align: { x: "max" },
+              align: { x: "max", z: "max" },
               facing: {
                 out: { x: 0, y: 1, z: 0 },
                 along: { x: -1, y: 0, z: 0 },
@@ -231,7 +236,7 @@ export function declareStartingGate(
             kind: "hinge",
             at: {
               part: "rear-leaf",
-              align: { x: "max" },
+              align: { x: "max", z: "min" },
               facing: {
                 out: { x: 0, y: -1, z: 0 },
                 along: { x: -1, y: 0, z: 0 },
@@ -282,14 +287,15 @@ export function declareStartingGate(
       },
     ],
     // A positive travel turns a front leaf out toward +Z and a rear door back
-    // toward -Z.
+    // toward -Z. Each hinge lies on the face the leaf opens to, so that an open
+    // leaf stands beside its post and not in it.
     joints: [
       {
         id: "door0",
         kind: "hinge",
         at: {
           part: "leafLeft0",
-          align: { x: "min" },
+          align: { x: "min", z: "max" },
           facing: {
             out: { x: 0, y: -1, z: 0 },
             along: { x: 1, y: 0, z: 0 },
@@ -299,6 +305,12 @@ export function declareStartingGate(
         rides: null,
         travel,
       },
+    ],
+    // One leaf, one rear door and one partition stand for the row.
+    relations: [
+      { type: "apart", things: ["leafLeft0"], from: ["post-front-0"] },
+      { type: "apart", things: ["rear-leaf0"], from: ["post-rear-1"] },
+      { type: "apart", things: ["partition-0"], from: ["beam-front", "beam-rear"] },
     ],
     physics: { mass: total, material: "steel" },
   };

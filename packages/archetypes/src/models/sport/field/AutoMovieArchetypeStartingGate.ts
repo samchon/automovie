@@ -5,6 +5,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { STARTING_GATE_REFERENCE } from "../../../internal/track-apparatus/STARTING_GATE_REFERENCE";
+import { STARTING_GATE_UNITS } from "../../../internal/track-apparatus/STARTING_GATE_UNITS";
 import { createStartingGateArchetype } from "../../../internal/track-apparatus/createStartingGateArchetype";
 
 /** Constructs the starting gate archetype from its recipe. */
@@ -16,13 +18,12 @@ export namespace AutoMovieArchetypeStartingGate {
    *
    * The gate stands on level ground with the middle of its front at the origin,
    * facing `+Z`, the way the field runs; the stalls reach back toward `-Z` by
-   * the stall's depth, numbered from `-X` to `+X`. The stall pitch is the
-   * 20-stall Derby gate's 65 feet over its stalls. Each stall's two front
+   * the stall's depth, numbered from `-X` to `+X`. Each stall's two front
    * leaves meet at its middle, each hinged at its partition; `door0` is the
    * first stall's leaf on `-X` and every other front leaf follows it, so one
-   * travel opens the whole front together up to 90 degrees, where each leaf
-   * lies along its partition and the stall's full clear width is open toward
-   * `+Z`. `rear<k>` is the k-th stall's rear door, hinged at its `+X` partition
+   * travel opens the whole front together up to `swing`. At 90 degrees each leaf
+   * lies along its partition and the stall is open toward `+Z` but for the two
+   * leaves' thickness. `rear<k>` is the k-th stall's rear door, hinged at its `+X` partition
    * and swinging back toward `-Z` as far, set independently for loading.
    * `stall<k>` is the floor of the k-th stall where a horse stands, facing
    * `+Z`.
@@ -47,12 +48,12 @@ export namespace AutoMovieArchetypeStartingGate {
    * - `door<n>`: the front leaves' hinges, `door<2k>` on the stall's `-X` side
    *   and `door<2k+1>` on its `+X` side; every leaf follows `door0`, so
    *   `door0`'s travel opens the whole front toward `+Z`. Each hinge sits at
-   *   the leaf's partition halfway up the door, its `+Y` the vertical turning
-   *   axis and its `+X` along the leaf toward the stall's middle; it travels up
-   *   to `SWING` degrees.
+   *   the leaf's partition halfway up the door, on the face it opens to, its `+Y`
+   *   the vertical turning axis and its `+X` along the leaf toward the stall's
+   *   middle; it travels up to `swing` degrees.
    * - `rear<k>`: the stall's rear door, hinged at its `+X` partition halfway up
    *   the door with `+X` along the leaf toward `-X`, swinging back toward `-Z`
-   *   up to `SWING` degrees, set on its own for loading.
+   *   up to `swing` degrees, set on its own for loading.
    * - `stall<k>`: the stall's floor at ground level, its frame at the stall's
    *   middle with `+Y` up and `+X` along the model's `+X`, where a horse stands
    *   facing `+Z`; it is the stall's clear width along `X` and its `depth`
@@ -64,13 +65,15 @@ export namespace AutoMovieArchetypeStartingGate {
    * The dimensions, metres unless stated:
    *
    * - `stalls`: the number of stalls, a count.
-   * - `pitch`: the distance from one partition to the next, read.
+   * - `pitch`: the distance from one partition to the next; the 20-stall Derby
+   *   gate's when absent.
    * - `depth`: a stall's length from the front doors to the rear door.
    * - `height`: the overhead frame's top.
    * - `doorHeight`: the doors' and the partitions' height; `doorFoot`: their foot
    *   above the ground.
    * - `partition`: a partition's and a post's thickness; `leafThickness`: a door
    *   leaf's.
+   * - `swing`: how far each door opens, degrees; 90 when absent.
    * - `mass`: the complete gate's mass, kilograms.
    */
   export type Dimension =
@@ -82,30 +85,16 @@ export namespace AutoMovieArchetypeStartingGate {
     | "doorFoot"
     | "partition"
     | "leafThickness"
+    | "swing"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: Readonly<
-    Record<Dimension, AutoMovieModelUnit>
-  > = {
-    stalls: "",
-    pitch: "m",
-    depth: "m",
-    height: "m",
-    doorHeight: "m",
-    doorFoot: "m",
-    partition: "m",
-    leafThickness: "m",
-    mass: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    STARTING_GATE_UNITS;
 
-  /**
-   * The stall pitch, metres: the 20-stall Derby gate's 65 feet over its 20
-   * stalls (Daily Racing Form, "Churchill to debut new 20-stall starting gate
-   * for 2020 Kentucky Derby": "The 20-stall gate is 65 feet wide",
-   * https://www.drf.com/news/churchill-debut-new-20-stall-starting-gate-2020-kentucky-derby).
-   */
-  export const PITCH: number = (65 * 0.3048) / 20;
+  /** What each size is where its author says nothing. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    STARTING_GATE_REFERENCE;
 
   /**
    * The most stalls a racing gate carries: "up to twenty stalls for racing
@@ -114,20 +103,11 @@ export namespace AutoMovieArchetypeStartingGate {
    */
   export const MOST_STALLS: number = 20;
 
-
-  /**
-   * A door's opening, degrees: a front leaf lies along its partition at 90,
-   * which opens the stall's full clear width; the rear door opens as far.
-   */
-  export const SWING: number = 90;
-
   /**
    * The parameters: the stalls, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<
-    Record<Exclude<Dimension, "pitch">, number>
-  > {
+  export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     mass: number;
     depth: number;
