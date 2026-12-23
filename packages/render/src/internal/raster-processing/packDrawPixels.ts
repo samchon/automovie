@@ -1,4 +1,4 @@
-import { SRGBToLinear } from "three";
+import { decodeSrgb } from "./decodeSrgb";
 
 /**
  * Flip WebGL bottom-up RGBA bytes to top-down output rows and average each
@@ -58,7 +58,7 @@ export function packDrawPixels(
   const area: number = factor * factor;
   const light: Float64Array = Float64Array.from(
     { length: 256 },
-    (_: unknown, byte: number): number => SRGBToLinear(byte / 255),
+    (_: unknown, byte: number): number => decodeSrgb(byte / 255),
   );
   const sum: [number, number, number] = [0, 0, 0];
   for (let row: number = 0; row < outHeight; row++)
@@ -79,7 +79,7 @@ export function packDrawPixels(
               cover *
               (cover === 255
                 ? light[byte]!
-                : SRGBToLinear(Math.min(1, byte / cover)));
+                : decodeSrgb(Math.min(1, byte / cover)));
           }
         }
       }
