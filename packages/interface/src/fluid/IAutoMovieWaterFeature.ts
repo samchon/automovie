@@ -1,4 +1,3 @@
-import type { AutoMovieWaterFeatureKind } from "./AutoMovieWaterFeatureKind";
 import type { AutoMovieWaterFeatureMode } from "./AutoMovieWaterFeatureMode";
 
 /**
@@ -19,7 +18,7 @@ import type { AutoMovieWaterFeatureMode } from "./AutoMovieWaterFeatureMode";
  * building's features together with every fluid domain of the shot, after
  * refusing a feature whose `environment` names no staged building; no product
  * code calls it. The validator refuses a blank or
- * repeated id, an unknown `kind` or `mode`, a blank `material`, an
+ * repeated id, an unknown `mode`, a blank `material`, an
  * `environment` other than the building being validated, a space or rim
  * boundary that does not resolve there, a rim boundary that does not bound the
  * space, a domain that is absent or itself invalid, and lattice cell centres at
@@ -50,8 +49,11 @@ export interface IAutoMovieWaterFeature {
    */
   domain: string;
 
-  /** Semantic label; it selects nothing in the solver. */
-  kind: AutoMovieWaterFeatureKind;
+  /**
+   * What the author calls the feature, such as a pond or a mill race. No
+   * program reads it: the domain states how the water behaves.
+   */
+  kind: string;
 
   /**
    * How the feature is evaluated over shot time by `lowerWaterFeature`.

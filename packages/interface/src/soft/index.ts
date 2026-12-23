@@ -1,8 +1,5 @@
-export type * from "./AutoMoviePlantingInstallationKind";
-export type * from "./AutoMoviePlantingIrrigationMedium";
 export type * from "./AutoMovieSoftAnalysisKind";
 export type * from "./AutoMovieSoftAnalysisStatus";
-export type * from "./AutoMovieSoftFurnishingKind";
 export type * from "./AutoMovieSoftFurnishingMode";
 export type * from "./AutoMovieSoftTetherDistance";
 export type * from "./IAutoMovieApplySoftBodyFriction";

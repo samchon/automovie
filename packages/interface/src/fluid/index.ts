@@ -1,5 +1,4 @@
 export type * from "./AutoMovieFluidBoundaryKind";
-export type * from "./AutoMovieWaterFeatureKind";
 export type * from "./AutoMovieWaterFeatureMode";
 export type * from "./IAutoMovieFluidBoundaries";
 export type * from "./IAutoMovieFluidBudget";

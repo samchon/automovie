@@ -1,4 +1,3 @@
-import type { AutoMoviePlantingInstallationKind } from "./AutoMoviePlantingInstallationKind";
 import type { IAutoMoviePlantingIrrigation } from "./IAutoMoviePlantingIrrigation";
 import type { IAutoMoviePlantingSupport } from "./IAutoMoviePlantingSupport";
 
@@ -24,8 +23,12 @@ export interface IAutoMoviePlantingInstallation {
   /** Id of the independent planting cluster this installation places. */
   cluster: string;
 
-  /** Semantic label; it selects nothing in the derivation. */
-  kind: AutoMoviePlantingInstallationKind;
+  /**
+   * What the author calls the planting, such as a planter or a green wall. No
+   * program reads it: {@link support} states what carries the planting, and
+   * {@link IAutoMoviePlantingIrrigation.fluidDomain} the water it stands in.
+   */
+  kind: string;
 
   /** What the planting stands on, hangs from, or is trained against. */
   support: IAutoMoviePlantingSupport;
