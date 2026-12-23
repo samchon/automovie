@@ -6,13 +6,18 @@ import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { modelSolidCore } from "../model-runtime/modelSolidCore";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { axis } from "../rigid-transforms/transform/axis";
 import { identity } from "../rigid-transforms/transform/identity";
+import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
+import { prepareSeparationFace } from "../shape-separation/prepareSeparationFace";
 import type { IRelationBody } from "./IRelationBody";
 import type { IRelationThing } from "./IRelationThing";
+import { relationEnd } from "./relationEnd";
 
-/** Find the solids of a named part, or the corners of a named site, at rest. */
+/** Find the solids of a named part, its end, or the face of a named site, at rest. */
 export function relationThing(record: IModelRecord, thing: IAutoMovieModelRelation.Thing): IRelationThing {
   const { parts, affordances } = record.model;
+  if (typeof thing === "object" && "part" in thing) return relationEnd(relationThing(record, thing.part), thing.end);
   if (typeof thing === "object") {
     const index: number = affordances.findIndex((item) => item.id === thing.site);
     if (index < 0) throw new RangeError(`A relation names a missing site ${thing.site}`);
@@ -22,9 +27,7 @@ export function relationThing(record: IModelRecord, thing: IAutoMovieModelRelati
       carrier: { type: "site", index, rest: site },
       joints: chain(record.joints.some((joint) => joint.id === site.id) ? site.id : site.rides),
       points, radius: 0,
-      shapes: points.map((position): IAutoMoviePhysicalShape => ({
-        kind: "sphere", id: site.id, material: "", radius: 0, transform: { position, rotation: identity().rotation },
-      })),
+      core: () => prepareSeparationFace(points, axis(site.frame, "y"), 0),
     }] };
   }
   if (record.model.spans.some((line) => line.id === thing))
@@ -36,7 +39,7 @@ export function relationThing(record: IModelRecord, thing: IAutoMovieModelRelati
     const joints: readonly string[] = chain(record.links[part.id]);
     for (const shape of solids(part)) {
       const { points, radius } = modelSolidCore(shape);
-      bodies.push({ carrier: { type: "part", index, rest: part }, joints, points, radius, shapes: [shape] });
+      bodies.push({ carrier: { type: "part", index, rest: part }, joints, points, radius, core: () => prepareSeparationCore(shape) });
     }
   }
   if (!bodies.length) throw new RangeError(`A relation names a missing part ${thing}`);

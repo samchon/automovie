@@ -6,7 +6,6 @@ import { createSeparationWorkspace } from "../shape-separation/createSeparationW
 import type { ISeparation } from "../shape-separation/ISeparation";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorkspace";
-import { prepareSeparationCore } from "../shape-separation/prepareSeparationCore";
 import { separateCores } from "../shape-separation/separateCores";
 import type { IRelationBody } from "./IRelationBody";
 import type { IRelationMiss } from "./IRelationMiss";
@@ -26,21 +25,19 @@ export function prepareRelationApart(
 ): (pose: ILinePose) => IRelationMiss {
   interface ICores {
     readonly body: IRelationBody;
-    readonly cores: readonly ISeparationCore[];
+    readonly core: ISeparationCore;
   }
   const [a, b]: readonly ICores[][] = [first, second].map(({ bodies }) =>
-    bodies.map((body) => ({ body, cores: body.shapes.map(prepareSeparationCore) })));
-  const work: ISeparationWorkspace = createSeparationWorkspace([...a!, ...b!].flatMap(({ cores }) => cores));
+    bodies.map((body) => ({ body, core: body.core() })));
+  const work: ISeparationWorkspace = createSeparationWorkspace([...a!, ...b!].map(({ core }) => core));
   const read: ISeparation = createSeparation();
   return (pose: ILinePose): IRelationMiss => {
     const places: readonly Float64Array[] = b!.map(({ body }) => placement(body, pose));
     let least: number = Infinity;
-    for (const { body, cores } of a!) {
+    for (const { body, core } of a!) {
       const place: Float64Array = placement(body, pose);
       for (const [i, other] of b!.entries())
-        for (const core of cores)
-          for (const against of other.cores)
-            if (separateCores(core, place, 0, against, places[i]!, 0, least, work, read)) least = Math.min(least, read.distance);
+        if (separateCores(core, place, 0, other.core, places[i]!, 0, least, work, read)) least = Math.min(least, read.distance);
     }
     return {
       missing: distance - least,

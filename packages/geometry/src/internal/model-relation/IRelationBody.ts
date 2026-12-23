@@ -1,6 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-/** One solid of a named thing, or the corners of a site, in the model at rest. */
+import type { ISeparationCore } from "../shape-separation/ISeparationCore";
+
+/** One solid of a named thing, or its flat face or a site's, in the model at rest. */
 export interface IRelationBody {
   /** Where the pose lists what carries it. */
   readonly carrier:
@@ -11,6 +13,6 @@ export interface IRelationBody {
   /** Points whose convex hull, grown by the radius, is the solid. */
   readonly points: readonly IAutoMovieVector3[];
   readonly radius: number;
-  /** The same as shapes, one for each point of a site. */
-  readonly shapes: readonly IAutoMoviePhysicalShape[];
+  /** Prepare the same for separation from others. */
+  readonly core: () => ISeparationCore;
 }

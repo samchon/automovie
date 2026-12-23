@@ -5,7 +5,8 @@ import type { IAutoMovieModelRelation } from "./IAutoMovieModelRelation";
  * column in its sleeve.
  *
  * The part counts as the convex hull of its solids, so a tube holds what stands
- * in its bore. A repeated part holds the things repeated with it, copy by copy.
+ * in its bore. What slides straight between two places inside it stays inside. A
+ * repeated part holds the things repeated with it, copy by copy.
  */
 export interface IAutoMovieModelRelationInside<Id extends string = string> {
   readonly type: "inside";
