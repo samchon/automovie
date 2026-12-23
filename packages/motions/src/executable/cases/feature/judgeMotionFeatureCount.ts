@@ -49,7 +49,9 @@ export function judgeMotionFeatureCount(
         const angle = Math.atan2(y - middle.y, x - middle.x);
         if (last !== undefined) {
           const step = angle - last;
-          turned += step - 2 * Math.PI * Math.round(step / (2 * Math.PI));
+          const least = step - 2 * Math.PI * Math.round(step / (2 * Math.PI));
+          // A point that comes out on the far side went through the middle, not round it.
+          if (Math.abs(least) < THROUGH) turned += least;
         }
         last = angle;
       }
@@ -173,6 +175,9 @@ const FRAME: number = 1 / 24;
 
 /** Seconds to either side at which a turning point must have been left. */
 const BESIDE: number = 0.125;
+
+/** The turn from one reading to the next, radians, which no circle reaches: some forty rounds a second. */
+const THROUGH: number = 0.75 * Math.PI;
 
 /** Readings a second, four to a film frame. */
 const RATE: number = 96;

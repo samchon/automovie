@@ -53,6 +53,10 @@ test("circles count the turns of a point round the middle of its own path", () =
   // To and fro is no circle.
   const nods = film({ leftHand: (t) => ({ x: Math.sin(2 * Math.PI * t), y: 0, z: 0 }), hips: REST }, 2);
   assert.equal(judgeMotionFeatureCount("", promise, nods).passed, false);
+  assert.equal(judgeMotionFeatureCount("", { ...promise, count: 0 }, nods).passed, true);
+  // A slim round is still a round.
+  const slim = film({ leftHand: (t) => ({ x: Math.sin(2 * Math.PI * t), y: 0, z: 0.1 * Math.cos(2 * Math.PI * t) }), hips: REST }, 2);
+  assert.equal(judgeMotionFeatureCount("", promise, slim).passed, true);
 });
 
 test("an extreme is a turn at its instant, not a place on the way", () => {

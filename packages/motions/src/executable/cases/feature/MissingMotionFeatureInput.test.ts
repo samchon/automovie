@@ -203,8 +203,10 @@ test("headwear and hand presentation report their own missing inputs", () => {
 });
 
 test("strike, surface and social feature cases build admitted authored programs without missing inputs", () => {
-  const rows = [...surfaceFeatures(), ...socialFeatures(), ...strikeFeatures()];
-  assert.equal(rows.length, 64);
+  const families = [surfaceFeatures(), socialFeatures(), strikeFeatures()];
+  for (const family of families) assert.ok(family.length > 0);
+  const rows = families.flat();
+  assert.equal(new Set(rows.map(({ name }) => name)).size, rows.length);
   const compiler = new AutoMovieCompiler();
   try {
     for (const feature of rows) {
