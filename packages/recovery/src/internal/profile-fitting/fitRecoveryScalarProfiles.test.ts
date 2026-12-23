@@ -59,13 +59,13 @@ describe("fitRecoveryScalarProfiles", (): void => {
   test("refuses invalid policies, rows, support and charts", (): void => {
     const outsideChart: Sample[] = linearSamples();
     outsideChart[1] = { yMm: -1, values: [200] };
-    const invalid: readonly [Sample[], number, number, RegExp][] = [
+    const invalid: readonly [Sample[], number, number, RegExp | { termination: string }][] = [
       [linearSamples(), 0, 1e-10, /invalid-fit-policy/u],
       [linearSamples(), 1, 1, /invalid-fit-policy/u],
       [linearSamples(), 1, 0, /invalid-fit-policy/u],
       [[], 1, 1e-10, /Complete scalar profile rows required/u],
       [[...linearSamples(), { yMm: 400, values: [1, 2] }], 1, 1e-10, /Complete scalar profile rows required/u],
-      [linearSamples().slice(1), 1, 1e-10, /insufficient-fit-support/u],
+      [linearSamples().slice(1), 1, 1e-10, { termination: "missingEvidence" }],
       [sampled([0, 0, 0, 0], (): number => 1), 1, 1e-10, /invalid-fit-chart/u],
       [outsideChart, 1, 1e-10, /invalid-fit-chart/u],
     ];
@@ -76,7 +76,7 @@ describe("fitRecoveryScalarProfiles", (): void => {
   test("refuses a fit whose spline columns fall below the admitted rank ratio", (): void => {
     assert.throws(
       () => fitRecoveryScalarProfiles(linearSamples(), 1, 0.999),
-      /ill-conditioned-fit/u,
+      { termination: "singular" },
     );
   });
 });

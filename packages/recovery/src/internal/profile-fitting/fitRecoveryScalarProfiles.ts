@@ -1,5 +1,7 @@
 import type { IAutoMovieRecoveryScalarProfilesFitting } from "@automovie/interface";
 
+import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+
 /** Fits co-charted scalar profiles in a clamped uniform cubic spline space. */
 export function fitRecoveryScalarProfiles(
   samples: IAutoMovieRecoveryScalarProfilesFitting.ISamples,
@@ -19,7 +21,8 @@ export function fitRecoveryScalarProfiles(
   }
   const count: number = spans + 3;
   if (sampleCount < count)
-    throw new Error(
+    throw new RecoverySolverRefusal(
+      "missingEvidence",
       "insufficient-fit-support: more physical rows than spline coefficients required",
     );
   const lower: number = samples[0]!.yMm;
@@ -95,13 +98,15 @@ export function fitRecoveryScalarProfiles(
     for (let row: number = column; row < sampleCount; row++)
       norm = Math.hypot(norm, current[row]!);
     if (norm <= 0)
-      throw new Error(
+      throw new RecoverySolverRefusal(
+        "singular",
         "rank-deficient-fit: a spline column has no independent support",
       );
     if (norm > maximum) maximum = norm;
     if (norm < minimum) minimum = norm;
     if (minimum / maximum < minimumRankRatio)
-      throw new Error(
+      throw new RecoverySolverRefusal(
+        "singular",
         "ill-conditioned-fit: spline QR diagonal ratio is below the admitted threshold",
       );
     const alpha: number = current[column]! >= 0 ? -norm : norm;
@@ -112,7 +117,7 @@ export function fitRecoveryScalarProfiles(
       squared += value * value;
     }
     if (squared <= 0)
-      throw new Error("singular-fit: unresolved Householder reflector");
+      throw new RecoverySolverRefusal("singular", "singular-fit: unresolved Householder reflector");
     for (let target: number = column + 1; target < count + fields; target++) {
       const values: Float64Array =
         target < count ? matrix[target]! : right[target - count]!;

@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { createRecoveryChartPhysicalJet } from "./createRecoveryChartPhysicalJet";
 
 /**
@@ -246,9 +247,13 @@ export function collectRecoveryChartAreaObservations(
             finding,
           ): IAutoMovieRecoveryError.IAdmission => ({
             ...finding,
-            path: finding.path === "$input.lengthMm"
-              ? "$input.physicalGradientLengthMm"
-              : `$input.triangles[${face}]`,
+            path: relocateRecoveryPath(finding.path, {
+              "$input.lengthMm": "$input.physicalGradientLengthMm",
+              "$input.bounds": `$input.rectangles[${patch}]`,
+              "$input.pointsMm": `$input.triangles[${face}]`,
+              "$input.parameters": `$input.triangles[${face}]`,
+              $input: `$input.triangles[${face}]`,
+            }),
             value: { patch, measured: finding.value },
           })),
         });

@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";
+import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
 import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceSupport";
 
@@ -147,7 +148,7 @@ export function observeRecoverySection(
         const findings: IAutoMovieRecoveryError[] = fitted.errors.map(
           (finding): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
             ...finding,
-            path: finding.path.replace(/^\$input/, `$input.contours[${ci}]`),
+            path: relocateRecoveryPath(finding.path, { $input: `$input.contours[${ci}]` }),
           }),
         );
         (report.findings ??= []).push(...findings);

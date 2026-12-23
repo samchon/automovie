@@ -9,6 +9,7 @@ import type {
 
 import { relateRecoveryChartControls } from "../chart-constraints/relateRecoveryChartControls";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { computeRecoveryCubicBasis } from "./computeRecoveryCubicBasis";
 
 /**
@@ -161,9 +162,10 @@ export function prepareRecoveryChartFit(
         finding,
       ): IAutoMovieRecoveryError.IAdmission => ({
         ...finding,
-        path: finding.path === "$input.maxTerms" || finding.path === "$input.maxDepth"
-          ? finding.path.replace("$input.", "$input.relationBudget.")
-          : finding.path,
+        path: relocateRecoveryPath(finding.path, {
+          "$input.maxTerms": "$input.relationBudget.maxTerms",
+          "$input.maxDepth": "$input.relationBudget.maxDepth",
+        }),
       })),
     };
   const reduced: IAutoMovieRecoveryChartControlRelations.IResult = relations.value;

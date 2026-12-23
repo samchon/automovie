@@ -9,6 +9,7 @@ import type {
 
 import { parameterizeRecoveryChart } from "../chart-topology/parameterizeRecoveryChart";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
 import { fitRecoveryChartLeaf } from "./fitRecoveryChartLeaf";
@@ -126,7 +127,7 @@ export function fitRecoveryChartSurface(
           finding,
         ): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
           ...finding,
-          path: finding.path.replace(/^\$input\.pointsMm/, `$input.sides[${side}]`),
+          path: relocateRecoveryPath(finding.path, { "$input.pointsMm": `$input.sides[${side}]` }),
         })),
       };
     const fitted: IAutoMoviePolylineFit = boundaryFit.value;

@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
+import type { RecoveryExtentRefusal } from "../profile-fitting/RecoveryExtentRefusal";
 import { recoveryReasons } from "../test/recoveryReasons";
 import { fitRecoveryImageLoft } from "./fitRecoveryImageLoft";
 
@@ -97,6 +98,39 @@ describe("fitRecoveryImageLoft", (): void => {
     assert.deepEqual(result.warnings, completed.warnings);
     assert.deepEqual(recoveryReasons(result), ["Cancelled before fit transfer"]);
   });
+
+  test("names the height where a radius falls to zero and fits the waist with more spans", (): void => {
+    const policy: typeof ellipse = { ...ellipse, maxRows: 600, maximumResidualPx: 1 };
+    const refused: ReturnType<typeof fitRecoveryImageLoft> = fitRecoveryImageLoft(waist(), { ...policy, maxSpans: 1 });
+    assert.ok(!refused.success && refused.type === "refused" && refused.value === null);
+    const finding: (typeof refused.errors)[number] = refused.errors[0]!;
+    assert.ok(finding.kind === "admission" && finding.path === "$input.policy.maxSpans");
+    const extent = finding.value as RecoveryExtentRefusal.IExtent;
+    assert.equal(extent.profile, "radiusX");
+    assert.ok(Math.abs(extent.lowerYMm - 0.5) < 1e-9 && Math.abs(extent.upperYMm - 199.5) < 1e-9);
+    assert.ok(extent.lowestMm < 0);
+    const fitted: ReturnType<typeof fitRecoveryImageLoft> = fitRecoveryImageLoft(waist(), { ...policy, maxSpans: 8 });
+    assert.ok(fitted.value !== null && fitted.value.recipe.loft.spans.length > 1);
+  });
+
+  /** A round body of 200 rows whose half width falls from 80 to 1 pixel and back. */
+  function waist(): IAutoMovieRecoveryImageObservation {
+    const observation: IAutoMovieRecoveryImageObservation = measuredSections();
+    return {
+      ...observation,
+      views: observation.views.map((view: (typeof observation.views)[number]) => ({
+        ...view,
+        width: 200,
+        height: 200,
+        camera: { ...view.camera, pixelPitchMm: 1, principalPointPx: [100, 200] },
+        quantizationMm: 0.5,
+        rows: Array.from({ length: 200 }, (_: unknown, row: number) => {
+          const half: number = Math.max(1, Math.round(80 * (Math.abs(row - 99.5) / 100) ** 6));
+          return { yMm: row + 0.5, lowerMm: -half, upperMm: half, runs: 1 };
+        }),
+      })),
+    };
+  }
 
   function assertRefusal(result: IAutoMovieRecoveryResult<unknown>, diagnostic: RegExp, label: string): void {
     assert.equal(result.type, "refused", label);

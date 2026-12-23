@@ -33,6 +33,7 @@ import {
 } from "../mesh-measurement/findRecoverySourceOrientation";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import {
@@ -378,7 +379,7 @@ export function resumeRecoveryContours<
           finding,
         ): IAutoMovieRecoveryError => ({
           ...finding,
-          path: finding.path.replace(/^\$input/, `$input.targets[${targetIndex}]`),
+          path: relocateRecoveryPath(finding.path, { $input: `$input.targets[${targetIndex}]` }),
         })));
         stopped = checkpoint("contour-resume-fit");
         if (stopped?.success === false) return interrupted(stopped);

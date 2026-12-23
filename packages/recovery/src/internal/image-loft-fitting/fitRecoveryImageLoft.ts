@@ -22,7 +22,9 @@ import {
 } from "../image-observations/prepareRecoveryImageSupports";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
+import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
+import { RecoveryExtentRefusal } from "../profile-fitting/RecoveryExtentRefusal";
 import { fitRecoveryImageProfiles } from "../profile-fitting/fitRecoveryImageProfiles";
 
 /**
@@ -197,6 +199,7 @@ export function fitRecoveryImageLoft(
         1000 * (w0 * cz[0] + w1 * cz[1] + w2 * cz[2] + w3 * cz[3]);
     }
     let last: string = `the views share ${samples.length} common heights, and one cubic span needs 4`;
+    let extent: RecoveryExtentRefusal | null = null;
     for (
       let spans: number = 1;
       spans <= policy.maxSpans && spans + 3 <= samples.length;
@@ -216,14 +219,12 @@ export function fitRecoveryImageLoft(
           policy.minimumSplineRatio,
         );
       } catch (failure: unknown) {
-        if (
-          !(failure instanceof Error) ||
-          !failure.message.startsWith("unsupported-profile:")
-        )
-          throw failure;
-        last = failure.message;
+        // More spans can follow the silhouette without crossing zero.
+        if (!(failure instanceof RecoveryExtentRefusal)) throw failure;
+        extent = failure;
         continue;
       }
+      extent = null;
       let residual: number = 0;
       for (let row: number = 0; row < stationCount; row++) {
         evaluateInto(candidate.loft, stations[row]!);
@@ -306,6 +307,18 @@ export function fitRecoveryImageLoft(
         cancelled ? [recoveryFinding(operator, "cancelled", "Cancelled before fit transfer")] : [],
       );
     }
+    if (extent !== null)
+      return {
+        ...refuseRecoveryAdmission(
+          "$input.policy.maxSpans",
+          { maxSpans: policy.maxSpans, ...extent.extent },
+          "Both radii of every section are positive.",
+          extent.message,
+          "Allow more spans, or fit only the heights where the subject has a positive width.",
+        ),
+        operator,
+        type: "refused",
+      };
     throw new Error(
       `fit-budget-exhausted: ${last}; no candidate met every support constraint`,
     );

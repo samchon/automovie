@@ -11,6 +11,7 @@ import {
 import {
   refineRecoveryChartBoundaryChords,
 } from "../chart-boundaries/refineRecoveryChartBoundaryChords";
+import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { fitRecoveryChartSurface } from "./fitRecoveryChartSurface";
 
 /**
@@ -71,10 +72,9 @@ export function* assembleRecoveryChartBatch(
           errors: independent.errors.map(
             (finding): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
               ...finding,
-              path: finding.path.replace(
-                /^\$input\.charts\[0\]/,
-                `$input.charts[${index}]`,
-              ),
+              path: relocateRecoveryPath(finding.path, {
+                "$input.charts[0]": `$input.charts[${index}]`,
+              }),
             }),
           ),
           ...(warnings.length === 0 ? {} : { warnings }),

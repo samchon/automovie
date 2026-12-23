@@ -15,6 +15,7 @@ import {
   prepareRecoveryChartLeafBoundary,
 } from "../chart-boundaries/prepareRecoveryChartLeafBoundary";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
 import { closeRecoveryChartRefinement } from "./closeRecoveryChartRefinement";
 import {
   collectRecoveryChartAreaObservations,
@@ -22,6 +23,11 @@ import {
 import { createRecoveryChartLeafControls } from "./createRecoveryChartLeafControls";
 import { fitRecoveryChart } from "./fitRecoveryChart";
 import { prepareRecoveryChartCollar } from "./prepareRecoveryChartCollar";
+
+/** One leaf of the collar carries one patch of the caller's budget. */
+const LEAF_PLACES: Readonly<Record<string, string>> = {
+  "$input.maxLeaves": "$input.maxPatches",
+};
 
 /**
  * Fit a boundary collar and its bicubic leaf fields to observed
@@ -108,7 +114,7 @@ export function fitRecoveryChartLeaf(
         finding,
       ): IAutoMovieRecoveryError.IAdmission => ({
         ...finding,
-        path: finding.path === "$input.maxLeaves" ? "$input.maxPatches" : finding.path,
+        path: relocateRecoveryPath(finding.path, LEAF_PLACES),
       })),
     }, round);
     const layout: IAutoMovieRecoveryChartCollar.IResult = prepared.value;
@@ -542,9 +548,7 @@ export function fitRecoveryChartLeaf(
             for (const finding of closure.errors) {
               refinementWarnings.push({
                 ...finding,
-                path: finding.path === "$input.maxLeaves"
-                  ? "$input.maxPatches"
-                  : finding.path,
+                path: relocateRecoveryPath(finding.path, LEAF_PLACES),
                 severity: "warning",
               });
               joint.diagnostics.push(

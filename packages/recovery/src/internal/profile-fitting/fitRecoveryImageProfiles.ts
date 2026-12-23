@@ -4,14 +4,15 @@ import type {
   IAutoMovieRecoveryScalarProfilesFitting,
 } from "@automovie/interface";
 
+import { RecoveryExtentRefusal } from "./RecoveryExtentRefusal";
 import { fitRecoveryScalarProfiles } from "./fitRecoveryScalarProfiles";
 
 /**
  * Fits aligned ellipse centres and radii in one cubic spline chart.
  *
  * Each millimetre row lists radii before centres. First and last stations set
- * the chart. Controls use metres. Invalid input, insufficient rank or
- * nonpositive radii throw.
+ * the chart. Controls use metres. Invalid input and insufficient rank throw. A
+ * radius whose controls reach zero throws a {@link RecoveryExtentRefusal}.
  */
 export function fitRecoveryImageProfiles(
   samples: IAutoMovieRecoveryImageProfilesFitting.ISamples,
@@ -28,19 +29,16 @@ export function fitRecoveryImageProfiles(
     const span = fittedSpans[i]!;
     const rx = span.profiles[0]!;
     const rz = span.profiles[1]!;
-    if (
-      rx[0] <= 0 ||
-      rx[1] <= 0 ||
-      rx[2] <= 0 ||
-      rx[3] <= 0 ||
-      rz[0] <= 0 ||
-      rz[1] <= 0 ||
-      rz[2] <= 0 ||
-      rz[3] <= 0
-    )
-      throw new Error(
-        "unsupported-profile: fitted radius Bernstein controls must remain positive",
-      );
+    for (const [profile, controls] of [["radiusX", rx], ["radiusZ", rz]] as const) {
+      const lowest: number = Math.min(...controls);
+      if (lowest <= 0)
+        throw new RecoveryExtentRefusal({
+          profile,
+          lowerYMm: span.interval[0] * 1000,
+          upperYMm: span.interval[1] * 1000,
+          lowestMm: lowest * 1000,
+        });
+    }
     outSpans[i] = {
       interval: {
         lowerY: span.interval[0],
