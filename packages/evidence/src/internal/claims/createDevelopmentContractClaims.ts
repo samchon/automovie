@@ -4,13 +4,11 @@ import type {
 } from "@wrtnlabs/evidence";
 
 import type { IAutoMovieEvidenceDevelopmentProps } from "../../development/IAutoMovieEvidenceDevelopmentProps";
-import {
-  DEVELOPMENT_SOURCES,
-  ENTITY_FILES,
-  FILM_FILES,
-  SCENE_FILES,
-  SCREENPLAY_TEXT,
-} from "./DEVELOPMENT_SOURCES";
+import { DEVELOPMENT_SOURCES } from "./DEVELOPMENT_SOURCES";
+import { ENTITY_FILES } from "./ENTITY_FILES";
+import { FILM_FILES } from "./FILM_FILES";
+import { SCENE_FILES } from "./SCENE_FILES";
+import { SCREENPLAY_TEXT } from "./SCREENPLAY_TEXT";
 import type { IDevelopmentSource } from "./IDevelopmentSource";
 import { createChecklistReference } from "./createChecklistReference";
 

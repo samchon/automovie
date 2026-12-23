@@ -7,7 +7,7 @@ import type { IAutoMovieEvidenceSource } from "../../development/IAutoMovieEvide
 import type { IAutoMovieEvidenceCitation } from "../../narrative/IAutoMovieEvidenceCitation";
 import { assertFilmCatalogLayout } from "../assertFilmCatalogLayout";
 import { assertProductionContractLayout } from "../assertProductionContractLayout";
-import { ENTITY_FILES } from "../claims/DEVELOPMENT_SOURCES";
+import { ENTITY_FILES } from "../claims/ENTITY_FILES";
 import type { IDevelopmentSource } from "../claims/IDevelopmentSource";
 import { RESEARCH_FILES } from "../claims/RESEARCH_FILES";
 import { createDevelopmentContractClaims } from "../claims/createDevelopmentContractClaims";

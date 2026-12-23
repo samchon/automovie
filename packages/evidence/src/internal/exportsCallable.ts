@@ -53,7 +53,7 @@ function exportsFrom(statements: readonly Statement[]): boolean {
         (specifier): boolean =>
           specifier.type !== "ExportSpecifier" ||
           (specifier.exportKind !== "type" &&
-            (statement.source != null || named(specifier.local.name))),
+            (Boolean(statement.source) || named(specifier.local.name))),
       );
     }
     if (statement.type !== "ExportDefaultDeclaration") return false;
@@ -68,51 +68,50 @@ function exportsFrom(statements: readonly Statement[]): boolean {
 
 /** List the names a declaration binds, and whether each may be callable. */
 function declare(statement: Statement): [name: string, callable: boolean][] {
-  switch (statement.type) {
-    case "ImportDeclaration":
-      return statement.specifiers.map(({ local }): [string, boolean] => [
-        local.name,
-        statement.importKind !== "type",
-      ]);
-    case "FunctionDeclaration":
-      return statement.id ? [[statement.id.name, true]] : [];
-    case "TSDeclareFunction":
-    case "TSInterfaceDeclaration":
-    case "TSTypeAliasDeclaration":
-    case "TSEnumDeclaration":
-      return statement.id ? [[statement.id.name, false]] : [];
-    case "ClassDeclaration":
-      return statement.id
-        ? [[statement.id.name, !statement.declare && holdsMethod(statement)]]
-        : [];
-    case "TSModuleDeclaration":
-      return statement.id.type === "Identifier"
-        ? [
-            [
-              statement.id.name,
-              !statement.declare &&
-                statement.body?.type === "TSModuleBlock" &&
-                exportsFrom(statement.body.body),
-            ],
-          ]
-        : [];
-    case "VariableDeclaration":
-      return statement.declarations.flatMap(
-        ({ id, init }): [string, boolean][] =>
-          id.type === "Identifier"
-            ? [[id.name, !statement.declare && mayCall(init)]]
-            : // A destructured value comes from elsewhere.
-              [["", true]],
-      );
-    default:
-      return [];
-  }
+  if (statement.type === "ImportDeclaration")
+    return statement.specifiers.map(({ local }): [string, boolean] => [
+      local.name,
+      statement.importKind !== "type",
+    ]);
+  if (statement.type === "FunctionDeclaration")
+    return statement.id ? [[statement.id.name, true]] : [];
+  if (
+    statement.type === "TSDeclareFunction" ||
+    statement.type === "TSInterfaceDeclaration" ||
+    statement.type === "TSTypeAliasDeclaration" ||
+    statement.type === "TSEnumDeclaration"
+  )
+    return statement.id ? [[statement.id.name, false]] : [];
+  if (statement.type === "ClassDeclaration")
+    return statement.id
+      ? [[statement.id.name, !statement.declare && holdsMethod(statement)]]
+      : [];
+  if (statement.type === "TSModuleDeclaration")
+    return statement.id.type === "Identifier"
+      ? [
+          [
+            statement.id.name,
+            !statement.declare &&
+              statement.body?.type === "TSModuleBlock" &&
+              exportsFrom(statement.body.body),
+          ],
+        ]
+      : [];
+  if (statement.type === "VariableDeclaration")
+    return statement.declarations.flatMap(
+      ({ id, init }): [string, boolean][] =>
+        id.type === "Identifier"
+          ? [[id.name, !statement.declare && mayCall(init)]]
+          : // A destructured value comes from elsewhere.
+            [["", true]],
+    );
+  return [];
 }
 
 /** Tell whether a class offers something callable to its users. */
 function holdsMethod(declaration: ClassDeclaration): boolean {
   return (
-    declaration.superClass != null ||
+    Boolean(declaration.superClass) ||
     declaration.body.body.some((member): boolean => {
       if (
         (member.type !== "ClassMethod" && member.type !== "ClassProperty") ||
@@ -129,36 +128,38 @@ function holdsMethod(declaration: ClassDeclaration): boolean {
 
 /** Tell whether an expression can yield a function. */
 function mayCall(expression: Expression | null | undefined): boolean {
-  switch (expression?.type) {
-    case undefined:
-    case "StringLiteral":
-    case "NumericLiteral":
-    case "BooleanLiteral":
-    case "BigIntLiteral":
-    case "NullLiteral":
-    case "RegExpLiteral":
-    case "TemplateLiteral":
-    case "UnaryExpression":
-    case "BinaryExpression":
-      return false;
-    case "TSAsExpression":
-    case "TSNonNullExpression":
-    case "TSSatisfiesExpression":
-    case "TSTypeAssertion":
-    case "ParenthesizedExpression":
-      return mayCall(expression.expression);
-    case "ArrayExpression":
-      return expression.elements.some(
-        (element): boolean =>
-          element?.type === "SpreadElement" || mayCall(element),
-      );
-    case "ObjectExpression":
-      return expression.properties.some(
-        (property): boolean =>
-          property.type !== "ObjectProperty" ||
-          mayCall(property.value as Expression),
-      );
-    default:
-      return true;
-  }
+  if (!expression || VALUES.has(expression.type)) return false;
+  if (
+    expression.type === "TSAsExpression" ||
+    expression.type === "TSNonNullExpression" ||
+    expression.type === "TSSatisfiesExpression" ||
+    expression.type === "TSTypeAssertion" ||
+    expression.type === "ParenthesizedExpression"
+  )
+    return mayCall(expression.expression);
+  if (expression.type === "ArrayExpression")
+    return expression.elements.some(
+      (element): boolean =>
+        element?.type === "SpreadElement" || mayCall(element),
+    );
+  if (expression.type === "ObjectExpression")
+    return expression.properties.some(
+      (property): boolean =>
+        property.type !== "ObjectProperty" ||
+        mayCall(property.value as Expression),
+    );
+  return true;
 }
+
+/** Expressions whose value is never a function. */
+const VALUES: ReadonlySet<Expression["type"]> = new Set<Expression["type"]>([
+  "StringLiteral",
+  "NumericLiteral",
+  "BooleanLiteral",
+  "BigIntLiteral",
+  "NullLiteral",
+  "RegExpLiteral",
+  "TemplateLiteral",
+  "UnaryExpression",
+  "BinaryExpression",
+]);

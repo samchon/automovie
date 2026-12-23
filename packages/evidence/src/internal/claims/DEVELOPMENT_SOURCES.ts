@@ -1,30 +1,10 @@
-import type { IEvidenceMarkdownReference } from "@wrtnlabs/evidence";
-
 import type { IAutoMovieEvidenceDevelopmentProps } from "../../development/IAutoMovieEvidenceDevelopmentProps";
-import { BODY_ROOT } from "../manuscript/BODY_ROOT";
 import { CATALOG_FILES } from "./CATALOG_FILES";
+import { ENTITY_FILES } from "./ENTITY_FILES";
+import { FILM_FILES } from "./FILM_FILES";
 import type { IDevelopmentSource } from "./IDevelopmentSource";
-
-/** Screenplay files, which scenes and films cite. */
-export const SCREENPLAY_TEXT: Omit<IEvidenceMarkdownReference, "symbol"> = {
-  type: "markdown",
-  files: [`${BODY_ROOT}/screenplay/**/*.md`],
-};
-
-/** Scene sources without the review catalog's cases. */
-export const SCENE_FILES: readonly string[] = [
-  "src/composition/scenes/**/*.ts",
-  `!${CATALOG_FILES.cases}`,
-];
-
-/** Film sources without the review catalog's film. */
-export const FILM_FILES: readonly string[] = [
-  "src/composition/films/**/*.ts",
-  `!${CATALOG_FILES.film}`,
-];
-
-/** Entity sources. */
-export const ENTITY_FILES: readonly string[] = ["src/entities/**/*.ts"];
+import { SCENE_FILES } from "./SCENE_FILES";
+import { SCREENPLAY_TEXT } from "./SCREENPLAY_TEXT";
 
 /** A named stage's kinds of source. */
 type DevelopmentStage = Exclude<
