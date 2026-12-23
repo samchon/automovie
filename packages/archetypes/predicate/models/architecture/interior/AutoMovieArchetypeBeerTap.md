@@ -2,12 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A column under a lying tee head carries two faucets, each with a spout to fill from and a stud to hold. The tower's and the faucet's sizes are two makers' drawings, and the plate, head width, bar widths and mass are the author's. The handles are fixed: the family declares no joint for pouring.
+A column under a lying tee head carries two faucets, each with a spout to fill from and a stud that a pull toward the bartender turns on a hinge. The handle that screws on a stud is another object, and its place is a site.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Anchors add and subtract the drawings' own lengths, such as the stud's top above the spout's tip less the spout's drop. Inches and millimetres are converted by the shared unit constants.
+The tower's and the faucet's sizes are two makers' drawings or the author's own, and the rest is always the author's. Anchors add and subtract those lengths. Rows in `src/internal/plumbing-fixtures/createBeerTap.ts` keep both faucets on the head and the spouts above the base by hand. A `@todo` there names geometry's relation between parts, which replaces them.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The beer tap case measures the tower and its faucets' spacing against the tower's drawing and the stud's height over the spout against the faucet's. The family has no bands and stands outside the shared sweep.
+The beer tap cases measure the published tower and faucet, pull one lever forward past the other and build a second tower of its author's own sizes. They refuse a head too narrow for two faucets, a base that swallows the column and a faucet thicker than its length. They have not run since the tower changed.
+
+- satisfied: false

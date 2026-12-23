@@ -1,12 +1,16 @@
-import type {
-  IAutoMovieModelDeclaration,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
 import type { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import { SANITARY_CONSTRUCTION_CHROME as CHROME } from "./SANITARY_CONSTRUCTION_CHROME";
 import { drawSanitary } from "./drawSanitary";
+
+type Dimension = AutoMovieArchetypeSanitary.Dimension;
 
 /**
  * The valve handle's turn from closed to full hot, degrees.
@@ -18,49 +22,36 @@ import { drawSanitary } from "./drawSanitary";
 const TURN: number = 150;
 
 /**
- * How far the seat stops short of the entry, metres.
- *
- * @reference 2010 ADA Standards 610.3,
- *   https://www.access-board.gov/ada/chapter/ch06/: the seat ends at most 3 in
- *   (75 mm) from the compartment entry.
- */
-const SHORT: number = 0.075;
-
-/**
- * A front-entry transfer shower with a threshold, floor, wall seat and opposite
- * valve.
+ * A front-entry transfer shower with a threshold, a drained floor, a wall seat,
+ * and a valve and a head on the wall opposite.
  */
 export function createShowerArchetype(
   params: AutoMovieArchetypeShower.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeShower.Affordance,
-  AutoMovieArchetypeSanitary.Dimension
-> {
-  const interior = { dimension: "interior" } as const;
-  const wallHeight = { dimension: "wallHeight" } as const;
-  const threshold = { dimension: "threshold" } as const;
-  const seat = { dimension: "seat" } as const;
-  const seatDepth = { dimension: "seatDepth" } as const;
-  const control = { dimension: "control" } as const;
-  const mass = { dimension: "mass" } as const;
-  const { wall, seatThickness, valveRadius, valveProjection } = params;
-  const across = (factor: number, constant: number = 0) => ({
-    operator: "+", left: { operator: "*", left: factor, right: interior }, right: constant,
-  }) as const;
-  const outer = across(1, 2 * wall);
-  const rise = { operator: "-", left: wallHeight, right: threshold } as const;
-  const run = across(1, -SHORT);
-  const side = across(-0.5);
-  const knob = across(0.5, wall - SHORT / 2);
-  const controlY = { operator: "+", left: threshold, right: control } as const;
-  const seatY = { operator: "+", left: threshold, right: seat } as const;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeShower.Affordance, Dimension> {
+  const interior = quantity<Dimension>("interior");
+  const wall = quantity<Dimension>("wall");
+  const threshold = quantity<Dimension>("threshold");
+  const seatDepth = quantity<Dimension>("seatDepth");
+  const outer = sum(interior, scaled(2, wall));
+  const rise = difference(quantity<Dimension>("wallHeight"), threshold);
+  const run = difference(interior, quantity<Dimension>("seatGap"));
+  const side = scaled(-0.5, interior);
+  // The seat's middle, out from the back wall's own back.
+  const knob = sum(wall, scaled(0.5, run));
+  const controlY = sum(threshold, quantity<Dimension>("control"));
+  const seatY = sum(threshold, quantity<Dimension>("seat"));
+  const armRadius = quantity<Dimension>("armRadius");
+  const headThickness = quantity<Dimension>("headThickness");
+  const headX = sum(side, quantity<Dimension>("sprayReach"));
+  const headY = sum(threshold, quantity<Dimension>("sprayHeight"));
+  const armY = sum(sum(headY, headThickness), armRadius);
   return {
     type: "model",
     id: params.id ?? "shower",
     location: params.location,
     name: "transfer shower",
-    draw: drawSanitary("shower", params, seed),
+    draw: drawSanitary("shower", { valveTurn: TURN, ...params }, seed),
     parts: [
       {
         id: "tray",
@@ -68,7 +59,7 @@ export function createShowerArchetype(
           type: "box",
           width: outer,
           height: threshold,
-          depth: across(1, wall),
+          depth: sum(interior, wall),
         },
         color: CHINA,
       },
@@ -92,7 +83,7 @@ export function createShowerArchetype(
         shape: {
           type: "box",
           width: seatDepth,
-          height: seatThickness,
+          height: quantity<Dimension>("seatThickness"),
           depth: run,
         },
         color: "#d8d4cc",
@@ -101,17 +92,61 @@ export function createShowerArchetype(
         id: "valve",
         shape: {
           type: "strut",
-          radius: valveRadius,
+          radius: quantity<Dimension>("valveRadius"),
           from: { part: null, offset: { x: side, y: controlY, z: knob } },
           to: {
             part: null,
-            offset: { x: across(-0.5, valveProjection), y: controlY, z: knob },
+            offset: {
+              x: sum(side, quantity<Dimension>("valveProjection")),
+              y: controlY,
+              z: knob,
+            },
           },
+        },
+        color: CHROME,
+      },
+      {
+        id: "arm",
+        shape: {
+          type: "strut",
+          radius: armRadius,
+          from: { part: null, offset: { x: side, y: armY, z: knob } },
+          to: { part: null, offset: { x: headX, y: armY, z: knob } },
+        },
+        color: CHROME,
+      },
+      {
+        id: "head",
+        shape: {
+          type: "cylinder",
+          radius: quantity<Dimension>("headRadius"),
+          height: headThickness,
+        },
+        color: CHROME,
+      },
+      {
+        id: "drain",
+        shape: {
+          type: "cylinder",
+          radius: quantity<Dimension>("drainRadius"),
+          height: quantity<Dimension>("drainRise"),
         },
         color: CHROME,
       },
     ],
     connections: [
+      {
+        parent: { part: null, offset: { x: headX, y: headY, z: knob } },
+        child: { part: "head", align: { y: "min" } },
+      },
+      {
+        parent: {
+          part: "tray",
+          align: { y: "max", z: "max" },
+          offset: { z: side },
+        },
+        child: { part: "drain", align: { y: "min" } },
+      },
       {
         parent: { part: null },
         child: { part: "tray", align: { y: "min", z: "min" } },
@@ -129,7 +164,10 @@ export function createShowerArchetype(
         child: { part: "wall-right", align: { x: "min", z: "min" } },
       },
       {
-        parent: { part: null, offset: { x: across(0.5), y: seatY, z: wall } },
+        parent: {
+          part: null,
+          offset: { x: scaled(0.5, interior), y: seatY, z: wall },
+        },
         child: { part: "seat", align: { x: "max", y: "max", z: "min" } },
       },
     ],
@@ -144,7 +182,7 @@ export function createShowerArchetype(
         },
         carries: ["valve"],
         grip: "power",
-        travel: TURN,
+        travel: quantity<Dimension>("valveTurn"),
       },
     ],
     sites: [
@@ -187,7 +225,20 @@ export function createShowerArchetype(
         width: run,
         depth: seatDepth,
       },
+      {
+        id: "spray",
+        kind: "socket",
+        at: {
+          part: "head",
+          align: { y: "min" },
+          facing: { out: { x: 0, y: -1, z: 0 } },
+        },
+      },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

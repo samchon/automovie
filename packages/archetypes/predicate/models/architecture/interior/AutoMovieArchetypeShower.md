@@ -2,12 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A tray with a threshold, three walls, a wall seat and a valve on the wall opposite are declared, with an opening to step through. The valve is a knob that turns as far as its maker's cartridge does.
+A tray with a threshold and a drain, three walls and a wall seat are declared, with an opening to step through. The wall opposite the seat carries the valve, a knob with a stated turn, and a head on an arm that gives the water at a socket.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Outer sizes add the author's wall thickness to the read interior, and the seat stops 75 mm short of the entry. Seat and control heights are measured from the threshold, as the accessibility rule gives them.
+Outer sizes add the author's wall to the interior, and the seat stops the author's gap short of the entry. The rule's most for the threshold and that gap are limits, not sizes. Valve and head hang opposite the seat's middle. Rows in `src/internal/plumbing-fixtures/drawSanitary.ts` keep seat, valve and head apart and on their wall by hand. A `@todo` there names geometry's relation between parts, which replaces them.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The plumbing cases turn the valve 150 degrees and see a turn past full hot refused. The sweep moves every read size to both ends of its band.
+The plumbing cases turn the valve 150 degrees and refuse a turn past it, a threshold or a gap past the rule, a valve or an arm above the wall and a head in its wall. A second shower of its author's own sizes is measured at its head, its water and its valve. They have not run.
+
+- satisfied: false

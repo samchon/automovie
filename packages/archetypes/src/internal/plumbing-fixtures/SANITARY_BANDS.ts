@@ -9,7 +9,10 @@ import { SANITARY_HIGHLINE } from "./SANITARY_HIGHLINE";
 import { SANITARY_KINGSTON } from "./SANITARY_KINGSTON";
 import { SANITARY_TAP } from "./SANITARY_TAP";
 
-/** The band of each free dimension, by kind. */
+/**
+ * The figures of a published fixture of each kind, and the ranges that the
+ * accessibility standard gives.
+ */
 export const SANITARY_BANDS: Readonly<
   Record<
     AutoMovieArchetypeSanitary.Kind,
@@ -19,11 +22,6 @@ export const SANITARY_BANDS: Readonly<
   >
 > = {
   washbasin: {
-    rim: AutoMovieArchetypeBand.metres(
-      0.865,
-      0.865,
-      `${SANITARY_ADA} 606.3, the front of the rim or counter at most 34 in (865 mm) above the floor; the model takes the limit`,
-    ),
     width: AutoMovieArchetypeBand.metres(0.54, 0.54, SANITARY_KINGSTON),
     depth: AutoMovieArchetypeBand.metres(0.46, 0.46, SANITARY_KINGSTON),
     bowlWidth: AutoMovieArchetypeBand.metres(0.406, 0.406, SANITARY_KINGSTON),
@@ -39,6 +37,7 @@ export const SANITARY_BANDS: Readonly<
     ),
     length: AutoMovieArchetypeBand.metres(0.756, 0.756, SANITARY_HIGHLINE),
     seatDepth: AutoMovieArchetypeBand.metres(0.422, 0.422, SANITARY_HIGHLINE),
+    wallGap: AutoMovieArchetypeBand.metres(0.019, 0.019, SANITARY_HIGHLINE),
     tankWidth: AutoMovieArchetypeBand.metres(0.46, 0.46, SANITARY_HIGHLINE),
     tankDepth: AutoMovieArchetypeBand.metres(0.219, 0.219, SANITARY_HIGHLINE),
     tankTop: AutoMovieArchetypeBand.metres(0.794, 0.794, SANITARY_HIGHLINE),
@@ -66,11 +65,7 @@ export const SANITARY_BANDS: Readonly<
       0.915,
       `${SANITARY_ADA} 608.2.1, a transfer shower 36 x 36 in (915 x 915 mm) inside`,
     ),
-    threshold: AutoMovieArchetypeBand.metres(
-      0.013,
-      0.013,
-      `${SANITARY_ADA} 608.7, a transfer shower's threshold at most 1/2 in (13 mm) high; the model takes the limit`,
-    ),
+
     seat: AutoMovieArchetypeBand.metres(
       0.43,
       0.485,

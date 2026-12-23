@@ -40,10 +40,14 @@ export const PROFILE_SPECIMENS = {
   toothbrush: { length: 0.185, width: 0.011, mass: 0.021, headLength: 0.028, headHeight: 0.017 },
   razor: { model: "gilletteMach3", width: 0.014, headWidth: 0.04, headHeight: 0.0224, headLength: 0.015 },
   washbasin: {
-    mass: 16, floorThickness: 0.015, tapDiameter: 0.04, spoutDiameter: 0.02,
+    mass: 16, rim: 0.865, floorThickness: 0.015, tapDiameter: 0.04, spoutDiameter: 0.02,
     leverWidth: 0.015, leverHeight: 0.012, leverDepth: 0.09,
   },
-  shower: { wallHeight: 2, wall: 0.05, seatThickness: 0.03, mass: 85, valveRadius: 0.03, valveProjection: 0.04 },
+  shower: {
+    threshold: 0.013, wallHeight: 2, wall: 0.05, seatThickness: 0.03, seatGap: 0.075,
+    mass: 85, valveRadius: 0.03, valveProjection: 0.04, sprayHeight: 1.9, sprayReach: 0.15,
+    headRadius: 0.06, headThickness: 0.03, armRadius: 0.01, drainRadius: 0.05, drainRise: 0.002,
+  },
   handTowel: { model: "towel", width: 0.5, length: 0.7, thickness: 0.0045, arealMass: 0.55 },
   /** 24 by 36 inches, its glass starting 40 inches above the floor. */
   wallMirror: { kind: "wall", size: "24x36", bottom: 1.016, mass: 9 },

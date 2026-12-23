@@ -5,9 +5,16 @@ import type {
 
 import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
 import type { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import { SANITARY_CONSTRUCTION_CHROME as CHROME } from "./SANITARY_CONSTRUCTION_CHROME";
 import { drawSanitary } from "./drawSanitary";
+
+type Dimension = AutoMovieArchetypeSanitary.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /**
  * The mixer lever's turn to either side of the middle, degrees.
@@ -27,50 +34,52 @@ export function createWashbasinArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWashbasin.Affordance,
-  AutoMovieArchetypeSanitary.Dimension
+  Dimension
 > {
-  const rim = { dimension: "rim" } as const;
-  const width = { dimension: "width" } as const;
-  const depth = { dimension: "depth" } as const;
-  const basinDepth = { dimension: "basinDepth" } as const;
-  const bowlWidth = { dimension: "bowlWidth" } as const;
-  const bowlDepth = { dimension: "bowlDepth" } as const;
-  const tapHeight = { dimension: "tapHeight" } as const;
-  const tapReach = { dimension: "tapReach" } as const;
-  const tapOutlet = { dimension: "tapOutlet" } as const;
-  const mass = { dimension: "mass" } as const;
-  type D = AutoMovieArchetypeSanitary.Dimension;
-  type Value = IAutoMovieModelDeclaration.IBind<number, D>;
-  const { floorThickness, tapDiameter, spoutDiameter, leverWidth, leverHeight, leverDepth } = params;
-  const half = (right: Value): Value => ({ operator: "*", left: 0.5, right });
-  const deck = half(half({ operator: "-", left: depth, right: bowlDepth }));
-  const mouth: Value = { operator: "+", left: deck, right: tapReach };
-  const spoutAxis: Value = { operator: "+", left: tapOutlet, right: spoutDiameter / 2 };
-  const mixer = (y: Value, z: Value): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, D> => ({
+  const width = quantity<Dimension>("width");
+  const depth = quantity<Dimension>("depth");
+  const basinDepth = quantity<Dimension>("basinDepth");
+  const bowlWidth = quantity<Dimension>("bowlWidth");
+  const bowlDepth = quantity<Dimension>("bowlDepth");
+  const tapHeight = quantity<Dimension>("tapHeight");
+  const tapOutlet = quantity<Dimension>("tapOutlet");
+  const mixerRadius = scaled(0.5, quantity<Dimension>("tapDiameter"));
+  const spoutRadius = scaled(0.5, quantity<Dimension>("spoutDiameter"));
+  const turn = quantity<Dimension>("leverTurn");
+  // The middle of the deck that the centred bowl leaves behind itself.
+  const deck = scaled(0.25, difference(depth, bowlDepth));
+  const mouth = sum(deck, quantity<Dimension>("tapReach"));
+  const spoutAxis = sum(tapOutlet, spoutRadius);
+  const back = difference(deck, mixerRadius);
+  const mixer = (
+    y: Value,
+    z: Value,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
     part: "basin",
     align: { y: "max", z: "min" },
     offset: { y, z },
   });
-  // The wall hanger leaves the floor clear. Only the bottom closes the bowl.
-  const rectangle = (w: Value, d: Value) => [
-    { x: { operator: "*", left: -0.5, right: w }, z: { operator: "*", left: -0.5, right: d } },
-    { x: half(w), z: { operator: "*", left: -0.5, right: d } },
-    { x: half(w), z: half(d) },
-    { x: { operator: "*", left: -0.5, right: w }, z: half(d) },
-  ] as const;
   const section = (w: Value, d: Value) =>
-    [0, basinDepth].map((y) => rectangle(w, d).map((point) => ({ ...point, y })));
+    [0, basinDepth].map((y) =>
+      CORNERS.map(({ x, z }) => ({ x: scaled(x, w), y, z: scaled(z, d) })),
+    );
   return {
     type: "model",
     id: params.id ?? "washbasin",
     location: params.location,
     name: "washbasin",
-    draw: drawSanitary("washbasin", params, seed),
+    draw: drawSanitary(
+      "washbasin",
+      { leverTurn: TURN, leverLift: LIFT, ...params },
+      seed,
+    ),
     parts: [
       {
+        // The wall carries it. Only its own bottom closes the bowl.
         id: "basin",
         shape: {
-          type: "loft", closed: true,
+          type: "loft",
+          closed: true,
           outer: section(width, depth),
           inner: section(bowlWidth, bowlDepth),
         },
@@ -78,14 +87,19 @@ export function createWashbasinArchetype(
       },
       {
         id: "floor",
-        shape: { type: "box", width, height: floorThickness, depth },
+        shape: {
+          type: "box",
+          width,
+          height: quantity<Dimension>("floorThickness"),
+          depth,
+        },
         color: CHINA,
       },
       {
         id: "tap-body",
         shape: {
           type: "strut",
-          radius: tapDiameter / 2,
+          radius: mixerRadius,
           from: mixer(0, deck),
           to: mixer(tapHeight, deck),
         },
@@ -95,15 +109,21 @@ export function createWashbasinArchetype(
         id: "tap-spout",
         shape: {
           type: "strut",
-          radius: spoutDiameter / 2,
-          from: mixer(spoutAxis, { operator: "+", left: deck, right: tapDiameter / 2 }),
+          radius: spoutRadius,
+          // Out of the round body's axis, so the two join all round the spout.
+          from: mixer(spoutAxis, deck),
           to: mixer(spoutAxis, mouth),
         },
         color: CHROME,
       },
       {
         id: "tap-lever",
-        shape: { type: "box", width: leverWidth, height: leverHeight, depth: leverDepth },
+        shape: {
+          type: "box",
+          width: quantity<Dimension>("leverWidth"),
+          height: quantity<Dimension>("leverHeight"),
+          depth: quantity<Dimension>("leverDepth"),
+        },
         color: "#b9bcc0",
       },
     ],
@@ -113,12 +133,13 @@ export function createWashbasinArchetype(
         child: { part: "floor", align: { y: "max" } },
       },
       {
-        parent: { part: null, offset: { y: rim } },
+        parent: { part: null, offset: { y: quantity<Dimension>("rim") } },
         child: { part: "basin", align: { y: "max", z: "min" } },
       },
       {
-        parent: mixer(tapHeight, deck),
-        child: { part: "tap-lever", align: { y: "min" } },
+        // Forward from the mixer's back edge, where it lifts.
+        parent: mixer(tapHeight, back),
+        child: { part: "tap-lever", align: { y: "min", z: "min" } },
       },
     ],
     joints: [
@@ -128,19 +149,19 @@ export function createWashbasinArchetype(
         at: mixer(tapHeight, deck),
         carries: [],
         grip: "precision",
-        travel: TURN,
-        reverse: TURN,
+        travel: turn,
+        reverse: turn,
       },
       {
         id: "lift",
         kind: "hinge",
         at: {
-          ...mixer(tapHeight, deck),
+          ...mixer(tapHeight, back),
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         carries: ["tap-lever"],
         rides: "tap",
-        travel: LIFT,
+        travel: quantity<Dimension>("leverLift"),
       },
     ],
     sites: [
@@ -166,6 +187,18 @@ export function createWashbasinArchetype(
         },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "stone",
+    },
   };
 }
+
+/** The corners of a rectangle round the origin, as shares of its sides. */
+const CORNERS = [
+  { x: -0.5, z: -0.5 },
+  { x: 0.5, z: -0.5 },
+  { x: 0.5, z: 0.5 },
+  { x: -0.5, z: 0.5 },
+] as const;

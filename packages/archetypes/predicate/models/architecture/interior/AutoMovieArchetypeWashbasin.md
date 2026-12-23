@@ -2,12 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An open basin on the wall is a loft between two rectangles, closed by a floor, with a mixer on its back deck. The lever turns on one joint and lifts on a second that rides on it.
+An open basin on the wall is a loft between two rectangles, closed by a floor, with a mixer on its back deck. The lever turns on one joint and lifts at the mixer's back edge on a second that rides on it.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The mixer stands in the middle of the deck that the bowl leaves at the back, and the rectangles' corners are halves of the stated widths. The turn and lift are the maker's angles.
+The mixer stands in the middle of the deck that the centred bowl leaves at the back. The lever turns 50 degrees as its maker draws it and lifts 39 by an authored default, unless the author states others. Rows in `src/internal/plumbing-fixtures/drawSanitary.ts` keep the mixer on its deck and its water in the bowl by hand. A `@todo` there names geometry's relation between parts, which replaces them.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The washbasin case turns the lever 50 degrees to both sides and lifts it 39. The sanitary test refuses a rim above the read band.
+The washbasin cases turn the lever 50 degrees to both sides, lift it 39 and find it on the mixer's edge, and build a second basin of its author's own sizes. They refuse a mixer wider than its deck, a basin on the floor and a spout that misses the bowl. They have not run since the basin changed.
+
+- satisfied: false

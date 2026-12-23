@@ -5,7 +5,8 @@ import { createToiletArchetype } from "../../../internal/plumbing-fixtures/creat
 /** Public operations for Auto Movie Archetype Toilet. */
 export namespace AutoMovieArchetypeToilet {
   /**
-   * A wall-backed toilet with a forward-facing seat and a lowering lid.
+   * A wall-backed toilet with a hollow bowl, a forward-facing seat and a lowering
+   * lid.
    *
    * The open lid moves on its existing hinge to the seat. The seat offer keeps
    * the recorded front edge at the drawn height. The fixture is centred on X,
@@ -40,26 +41,42 @@ export namespace AutoMovieArchetypeToilet {
    */
   export type Affordance = "lid" | "seat";
 
-  /** The dimensions the author may fix inside the producer's bands. */
-  export type Dimension =
+  /** The dimensions of the published toilet, which only a specimen states. */
+  export type Published =
     | "length"
-    | "mass"
     | "seat"
     | "seatDepth"
     | "tankDepth"
     | "tankTop"
     | "tankWidth"
+    | "wallGap";
+
+  /** The dimensions no sheet gives, which the author always states. */
+  export type Authored =
+    | "floorDepth"
+    | "floorWidth"
+    | "footDepth"
+    | "footWidth"
+    | "lid"
+    | "mass"
+    | "openingDepth"
+    | "openingWidth"
+    | "ring"
+    | "wellDepth"
     | "width";
 
-  /** The numeric overrides and optional scene identifier. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** The dimensions, as `AutoMovieArchetypeSanitary.Dimension` explains them. */
+  export type Dimension = Published | Authored;
+
+  /** The author's measures and an optional scene identifier. */
+  export interface IParams
+    extends Partial<Record<Published, number>>, Record<Authored, number> {
     location: IAutoMovieCompilerLocation;
-    mass: number;
-    width: number;
-    ring: number;
-    lid: number;
-    openingWidth: number;
-    openingDepth: number;
+    /**
+     * `published`, when absent, is the toilet of the read sheet. `specimen` is
+     * one the author measured, who then states every dimension.
+     */
+    source?: "published" | "specimen";
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }

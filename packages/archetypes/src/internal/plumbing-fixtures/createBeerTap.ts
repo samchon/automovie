@@ -6,52 +6,37 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBeerTap } from "../../models/architecture/interior/AutoMovieArchetypeBeerTap";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { specimenChoice } from "../authored-measures/specimenChoice";
+import { BEER_TAP_BANDS } from "./BEER_TAP_BANDS";
 import { BEER_TAP_UNITS } from "./BEER_TAP_UNITS";
 
-const INCH: number = AutoMovieArchetypeUnits.INCH;
-const MILLIMETRE: number = AutoMovieArchetypeUnits.MILLIMETRE;
+type Dimension = AutoMovieArchetypeBeerTap.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Declaration = IAutoMovieModelDeclaration<
+  AutoMovieArchetypeBeerTap.Affordance,
+  Dimension
+>;
+
 const CHROME: string = "#c9ccd1";
-
-/**
- * The tower's sizes, metres.
- *
- * `height` runs from the counter to the top of the head, `column` and `base` are
- * diameters, `head` is the tee head's depth and `spacing` the distance between
- * the faucets' centres.
- *
- * @reference Perlick, Air Cooled Tee Towers specification Z2459, EA2110,
- *   https://api.perlick.com/Data/PDFFiles//EA2110-6Bfba2768c662b1c0d5b52433686318804b7918c83_Z2459_Air_Cooled_Tee_Towers_Spec_Rev_07_12_24.pdf:
- *   all five sizes, the spacing that of a two-faucet tower.
- */
-const TOWER = {
-  height: (12 + 15 / 16) * INCH,
-  column: (4 + 5 / 8) * INCH,
-  base: 6 * INCH,
-  head: (6 + 7 / 16) * INCH,
-  spacing: 5.5 * INCH,
-} as const;
-
-/**
- * A faucet's sizes, metres.
- *
- * `length` and `spout` run out from the shank's face, `drop` down from the
- * shank's centre to the spout's tip, and `stud` up from that tip to the top of
- * the lever's stud.
- *
- * @reference Micro Matic, 4933 standard faucet drawing,
- *   https://res.katom.com/products/711/711-4933BR/711-4933BR.pdf: all four
- *   sizes.
- */
-const FAUCET = {
-  length: 62.67 * MILLIMETRE,
-  spout: 44.03 * MILLIMETRE,
-  drop: 42.15 * MILLIMETRE,
-  stud: 97.64 * MILLIMETRE,
-} as const;
 const SIDES = [
-  { side: "left", spout: "leftSpout", tap: "leftTap", x: TOWER.spacing / 2 },
-  { side: "right", spout: "rightSpout", tap: "rightTap", x: -TOWER.spacing / 2 },
+  {
+    side: "left",
+    spout: "leftSpout",
+    tap: "leftTap",
+    pull: "leftPull",
+    share: 0.5,
+  },
+  {
+    side: "right",
+    spout: "rightSpout",
+    tap: "rightTap",
+    pull: "rightPull",
+    share: -0.5,
+  },
 ] as const;
 
 /**
@@ -61,42 +46,101 @@ const SIDES = [
 export function createBeerTap(
   params: AutoMovieArchetypeBeerTap.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeBeerTap.Affordance,
-  AutoMovieArchetypeBeerTap.Dimension
-> {
-  const { mass } = params;
-  const middle: number = TOWER.height - TOWER.head / 2;
-  const half: number = params.headWidth / 2;
+): Declaration {
+  const { location, id, source, ...fixed } = params;
+  const height = quantity<Dimension>("height");
+  const head = quantity<Dimension>("headDiameter");
+  const spacing = quantity<Dimension>("spacing");
+  const out = quantity<Dimension>("faucetOut");
+  const drop = quantity<Dimension>("faucetDrop");
+  const bar = scaled(0.5, quantity<Dimension>("bodyWidth"));
+  const under = difference(height, head);
+  const middle = difference(height, scaled(0.5, head));
+  const top = difference(quantity<Dimension>("studRise"), drop);
 
   /** A place on a faucet, up from its shank's centre and out from its face. */
-  const shank = (x: number, y: number, out: number): IAutoMovieModelAnchor => ({
+  const shank = (
+    share: number,
+    y: Value,
+    z: Value,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
     part: "head",
     align: { z: "max" },
     axes: "model",
-    offset: { x, y, z: out },
+    offset: { x: scaled(share, spacing), y, z },
   });
   return {
     type: "model",
-    location: params.location,
-    id: params.id ?? "beerTap",
+    location,
+    id: id ?? "beerTap",
     name: "beer tower",
     draw: {
       family: "beerTap",
       units: BEER_TAP_UNITS,
       seed,
-      fixed: { mass },
+      fixed,
       limits: {
-        mass: { unit: "kg", minimum: 0, maximum: null, open: "minimum", required: true, source: "Installed tower mass" },
+        plate: authoredLimit("m", "The base has a thickness."),
+        bodyWidth: authoredLimit("m", "The faucet's body has a width."),
+        studWidth: authoredLimit("m", "The lever's stud has a width."),
+        headWidth: authoredLimit("m", "The head has a width."),
+        pull: authoredLimit("degrees", "A pulled lever opens its faucet."),
+        mass: authoredLimit("kg", "The installed tower has a mass."),
       },
+      choices: {
+        source: specimenChoice<Dimension>(
+          source,
+          BEER_TAP_BANDS,
+          BEER_TAP_UNITS,
+        ),
+      },
+      // @todo Waits for geometry's relation between named parts and sites of a
+      // model: keep apart, rest on. Then that relation replaces these rows.
+      constraints: [
+        {
+          terms: { headWidth: 1, spacing: -1, bodyWidth: -1 },
+          minimum: 0,
+          reason: "Both faucets leave the head's front.",
+        },
+        {
+          terms: { baseDiameter: 1, columnDiameter: -1 },
+          minimum: 0,
+          reason: "The column stands on its base.",
+        },
+        {
+          terms: { height: 1, headDiameter: -1, plate: -1 },
+          minimum: 0.001,
+          reason: "The column stands between its base and its head.",
+        },
+        {
+          terms: { height: 1, headDiameter: -0.5, faucetDrop: -1, plate: -1 },
+          minimum: 0,
+          reason: "The spouts hang above the tower's base.",
+        },
+        {
+          terms: { faucetDrop: 1, bodyWidth: -0.5 },
+          minimum: 0.001,
+          reason: "The spout hangs out of the faucet's body.",
+        },
+        {
+          terms: { studRise: 1, faucetDrop: -1, bodyWidth: -0.5 },
+          minimum: 0.001,
+          reason: "The stud rises out of the faucet's body.",
+        },
+        {
+          terms: { faucetLength: 1, faucetOut: -1, bodyWidth: -0.5 },
+          minimum: 0,
+          reason: "The spout leaves the faucet before its end.",
+        },
+      ],
     },
     parts: [
       {
         id: "base",
         shape: {
           type: "cylinder",
-          radius: TOWER.base / 2,
-          height: params.plate,
+          radius: scaled(0.5, quantity<Dimension>("baseDiameter")),
+          height: quantity<Dimension>("plate"),
         },
         color: CHROME,
       },
@@ -104,10 +148,10 @@ export function createBeerTap(
         id: "column",
         shape: {
           type: "strut",
-          radius: TOWER.column / 2,
+          radius: scaled(0.5, quantity<Dimension>("columnDiameter")),
           // From the base's top to the underside of the head.
           from: { part: "base", align: { y: "max" } },
-          to: { part: null, offset: { y: TOWER.height - TOWER.head } },
+          to: { part: null, offset: { y: under } },
         },
         color: CHROME,
       },
@@ -115,59 +159,88 @@ export function createBeerTap(
         id: "head",
         shape: {
           type: "strut",
-          radius: TOWER.head / 2,
-          from: { part: null, offset: { x: -half, y: middle } },
-          to: { part: null, offset: { x: half, y: middle } },
+          radius: scaled(0.5, head),
+          from: {
+            part: null,
+            offset: { x: scaled(-0.5, quantity<Dimension>("headWidth")), y: middle },
+          },
+          to: {
+            part: null,
+            offset: { x: scaled(0.5, quantity<Dimension>("headWidth")), y: middle },
+          },
         },
         color: CHROME,
       },
-      ...SIDES.flatMap(({ side, x }): readonly IAutoMovieModelElement[] => [
-        {
-          id: `${side}-body`,
-          shape: {
-            type: "strut",
-            radius: params.bodyWidth / 2,
-            from: shank(x, 0, 0),
-            to: shank(x, 0, FAUCET.length),
+      ...SIDES.flatMap(
+        ({
+          side,
+          share,
+        }): readonly IAutoMovieModelDeclaration.IBind<
+          IAutoMovieModelElement,
+          Dimension
+        >[] => [
+          {
+            id: `${side}-body`,
+            shape: {
+              type: "strut",
+              radius: bar,
+              from: shank(share, 0, 0),
+              to: shank(share, 0, quantity<Dimension>("faucetLength")),
+            },
+            color: CHROME,
           },
-          color: CHROME,
-        },
-        {
-          id: `${side}-spout`,
-          shape: {
-            type: "strut",
-            radius: params.bodyWidth / 2,
-            from: shank(x, -FAUCET.drop, FAUCET.spout),
-            to: shank(x, -params.bodyWidth / 2, FAUCET.spout),
+          {
+            id: `${side}-spout`,
+            shape: {
+              type: "strut",
+              radius: bar,
+              from: shank(share, scaled(-1, drop), out),
+              to: shank(share, scaled(-1, bar), out),
+            },
+            color: CHROME,
           },
-          color: CHROME,
-        },
-        {
-          id: `${side}-stud`,
-          shape: {
-            type: "strut",
-            radius: params.studWidth / 2,
-            from: shank(x, params.bodyWidth / 2, FAUCET.spout),
-            to: shank(x, FAUCET.stud - FAUCET.drop, FAUCET.spout),
+          {
+            id: `${side}-stud`,
+            shape: {
+              type: "strut",
+              radius: scaled(0.5, quantity<Dimension>("studWidth")),
+              from: shank(share, bar, out),
+              to: shank(share, top, out),
+            },
+            color: CHROME,
           },
-          color: CHROME,
-        },
-      ]),
+        ],
+      ),
     ],
     connections: [
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
     ],
+    joints: SIDES.map(({ side, pull, share }) => ({
+      id: pull,
+      kind: "hinge" as const,
+      at: {
+        ...shank(share, 0, out),
+        facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+      },
+      carries: [`${side}-stud`],
+      rides: null,
+      travel: quantity<Dimension>("pull"),
+    })),
     sites: SIDES.flatMap(
       ({
         spout,
         tap,
-        x,
-      }): readonly IAutoMovieModelSite<AutoMovieArchetypeBeerTap.Affordance>[] => [
+        pull,
+        share,
+      }): readonly IAutoMovieModelDeclaration.IBind<
+        IAutoMovieModelSite<AutoMovieArchetypeBeerTap.Affordance>,
+        Dimension
+      >[] => [
         {
           id: spout,
           kind: "socket",
           at: {
-            ...shank(x, -FAUCET.drop, FAUCET.spout),
+            ...shank(share, scaled(-1, drop), out),
             facing: { out: { x: 0, y: -1, z: 0 } },
           },
         },
@@ -176,13 +249,18 @@ export function createBeerTap(
           kind: "handle",
           symmetry: "round",
           at: {
-            ...shank(x, FAUCET.stud - FAUCET.drop, FAUCET.spout),
+            ...shank(share, top, out),
             facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
           },
           grip: "power",
+          rides: pull,
         },
       ],
     ),
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

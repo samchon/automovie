@@ -41,8 +41,7 @@ export namespace AutoMovieArchetypeSanitary {
    *   `AutoMovieArchetypeWashbasin`.
    * - `toilet`: a close-coupled toilet, `AutoMovieArchetypeToilet`.
    * - `bathtub`: a recessed bath, `AutoMovieArchetypeBathtub`.
-   * - `shower`: a transfer shower with a folding seat,
-   *   `AutoMovieArchetypeShower`.
+   * - `shower`: a transfer shower with a wall seat, `AutoMovieArchetypeShower`.
    */
   export type Kind = "washbasin" | "toilet" | "bathtub" | "shower";
 
@@ -62,14 +61,14 @@ export namespace AutoMovieArchetypeSanitary {
    *   lifted, riding `tap`), `spout` (socket, the mixer's mouth facing down);
    * - Toilet: `seat` (seat, facing `+Z`), `lid` (hinge, lowering the lid from
    *   open);
-   * - Bathtub: `rim` (ledge, the apron's top edge), `edge` (ledge, the same edge
-   *   a step over clears), `top` (surface, the apron's top face), `bottom`
-   *   (surface, the well's floor), `seat` (seat, on the well's floor against
-   *   its `-X` end, facing `+X`), `backrest` (surface, that end wall's inner
-   *   face up to the rim);
+   * - Bathtub: `rim` (ledge, the apron's top edge), `top` (surface, the apron's
+   *   top face), `bottom` (surface, the well's floor), `seat` (seat, on the
+   *   well's floor against its `-X` end, facing `+X`), `backrest` (surface,
+   *   that end wall's inner face up to the rim);
    * - Shower: `tray` (surface, the floor), `threshold` (ledge, the front edge),
    *   `entry` (aperture, the opening, its `+Z` into the stall), `seat` (seat,
-   *   facing `-X`), `control` (knob, the valve).
+   *   facing `-X`), `control` (knob, the valve), `spray` (socket, the shower
+   *   head's face, facing down).
    */
   export type Affordance =
     | "rim"
@@ -84,8 +83,8 @@ export namespace AutoMovieArchetypeSanitary {
     | "threshold"
     | "entry"
     | "control"
+    | "spray"
     | "backrest"
-    | "edge"
     | "top";
 
   /**
@@ -96,17 +95,37 @@ export namespace AutoMovieArchetypeSanitary {
    * - `width`, `depth`, `length`: the fixture along `X`, out from the wall along
    *   `Z`, and a toilet's bowl front or a bath's length.
    * - `bowlWidth`, `bowlDepth`: a basin's opening.
-   * - `tapHeight`, `tapReach`, `tapOutlet`: a basin mixer's, as
-   *   `AutoMovieArchetypeTap`'s `height`, `reach` and `outlet`.
+   * - `floorThickness`: a basin's bottom.
+   * - `tapHeight`, `tapReach`, `tapOutlet`, `tapDiameter`, `spoutDiameter`,
+   *   `leverWidth`, `leverHeight`, `leverDepth`: a basin mixer's, as
+   *   `AutoMovieArchetypeTap`'s `height`, `reach`, `outlet`, `diameter` and the
+   *   same names.
+   * - `leverTurn`, `leverLift`: that lever's turn to either side and its lift,
+   *   degrees.
    * - `seat`: a toilet's or a shower seat's top above the floor.
    * - `seatDepth`: a toilet seat's from its hinge line to its front; a shower
    *   seat's out from its wall.
+   * - `seatThickness`, `seatGap`: a shower seat's, and what it leaves to the
+   *   entry.
+   * - `ring`, `lid`: a toilet seat ring's thickness and its lid's.
+   * - `openingWidth`, `openingDepth`: the ring's opening, which is the bowl's.
+   * - `floorWidth`, `floorDepth`: the bowl's floor inside.
+   * - `footWidth`, `footDepth`: a toilet's foot on the floor.
+   * - `wallGap`: a toilet's back out from the wall.
    * - `tankWidth`, `tankDepth`, `tankTop`: a toilet tank's.
    * - `wellLength`, `wellWidth`, `waterDepth`: a bath well's floor and its depth
-   *   of water to the overflow. The wellDepth includes the rim freeboard.
-   * - `interior`, `wallHeight`, `threshold`: a shower's inside, square, its
-   *   walls' height and its front step.
+   *   of water to the overflow.
+   * - `wellDepth`: a bath's rim to the well's floor, with the freeboard over the
+   *   overflow, or a toilet bowl's under its ring.
+   * - `interior`, `wall`, `wallHeight`, `threshold`: a shower's inside, square,
+   *   its walls' thickness and height and its front step.
    * - `control`: a shower valve's height above the floor.
+   * - `valveRadius`, `valveProjection`, `valveTurn`: that valve's handle and its
+   *   turn, degrees.
+   * - `sprayHeight`, `sprayReach`: the shower head's face above the floor and its
+   *   middle out from its wall.
+   * - `headRadius`, `headThickness`, `armRadius`: that head and its arm.
+   * - `drainRadius`, `drainRise`: the drain's cover and its height on the floor.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -117,11 +136,30 @@ export namespace AutoMovieArchetypeSanitary {
     | "length"
     | "bowlWidth"
     | "bowlDepth"
+    | "floorThickness"
     | "tapHeight"
     | "tapReach"
     | "tapOutlet"
+    | "tapDiameter"
+    | "spoutDiameter"
+    | "leverWidth"
+    | "leverHeight"
+    | "leverDepth"
+    | "leverTurn"
+    | "leverLift"
     | "seat"
     | "seatDepth"
+    | "seatThickness"
+    | "seatGap"
+    | "ring"
+    | "lid"
+    | "openingWidth"
+    | "openingDepth"
+    | "floorWidth"
+    | "floorDepth"
+    | "footWidth"
+    | "footDepth"
+    | "wallGap"
     | "tankWidth"
     | "tankDepth"
     | "tankTop"
@@ -130,19 +168,27 @@ export namespace AutoMovieArchetypeSanitary {
     | "waterDepth"
     | "wellDepth"
     | "interior"
+    | "wall"
     | "wallHeight"
     | "threshold"
     | "control"
+    | "valveRadius"
+    | "valveProjection"
+    | "valveTurn"
+    | "sprayHeight"
+    | "sprayReach"
+    | "headRadius"
+    | "headThickness"
+    | "armRadius"
+    | "drainRadius"
+    | "drainRise"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     SANITARY_UNITS;
 
-  /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
-   */
+  /** The parameters: the kind, and that kind's own. */
   export type IParams =
     | ({ kind: "washbasin" } & AutoMovieArchetypeWashbasin.IParams)
     | ({ kind: "bathtub" } & AutoMovieArchetypeBathtub.IParams)
@@ -155,7 +201,7 @@ export namespace AutoMovieArchetypeSanitary {
   export const LIFT: number = SANITARY_CONSTRUCTION_LIFT;
 
 
-  /** The band of each free dimension, by kind. */
+  /** The published figures and ranges, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = SANITARY_BANDS;

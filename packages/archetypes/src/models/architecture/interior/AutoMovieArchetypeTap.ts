@@ -40,39 +40,60 @@ export namespace AutoMovieArchetypeTap {
    * The affordance ids:
    *
    * - `lever`: the lever's hub, a knob turned about `+Y`.
+   * - `lift`: the lever's lift about a level axis across the body's back edge, a
+   *   hinge that lets the water run. It rides `lever`, so a turned lever lifts
+   *   in its turned plane.
    * - `spout`: the spout's mouth, facing down.
    */
-  export type Affordance = "lever" | "spout";
+  export type Affordance = "lever" | "lift" | "spout";
+
+  /** The dimensions of the published series. */
+  export type Published = "height" | "reach" | "outlet";
 
   /**
-   * The free dimensions, metres unless stated:
+   * The dimensions, metres unless stated:
    *
    * - `height`: the body's top above the counter.
    * - `diameter`: the body's.
    * - `reach`: the spout's mouth out from the body's axis.
    * - `outlet`: the spout's mouth above the counter.
+   * - `spoutDiameter`: the spout's.
+   * - `leverWidth`, `leverHeight`, `leverDepth`: the lever's, across, up and
+   *   along itself.
+   * - `turn`: the lever's from cold to hot, degrees.
+   * - `lift`: the lever's from closed to full flow, degrees.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "diameter" | "reach" | "outlet" | "mass";
+  export type Dimension =
+    | Published
+    | "diameter"
+    | "spoutDiameter"
+    | "leverWidth"
+    | "leverHeight"
+    | "leverDepth"
+    | "turn"
+    | "lift"
+    | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     TAP_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** The parameters: the author's measures and any published one to fix. */
+  export interface IParams
+    extends Partial<Record<Published, number>>,
+      Record<Exclude<Dimension, Published>, number> {
     /** The model's id, unique in a scene; `tap` when absent. */
     id?: string;
     location: IAutoMovieCompilerLocation;
-    mass: number;
-    diameter: number;
-    spoutDiameter: number;
-    /** Cold-to-hot rotation in degrees. */
-    turn: number;
-    lever: { width: number; height: number; depth: number };
+    /**
+     * `published`, when absent, is a mixer of the read series. `specimen` is one
+     * the author measured, who then states every dimension.
+     */
+    source?: "published" | "specimen";
   }
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<"height" | "outlet" | "reach", IAutoMovieModelBand>> =
+  /** The published series' range of each dimension it gives. */
+  export const BANDS: Readonly<Record<Published, IAutoMovieModelBand>> =
     TAP_BANDS;
 }

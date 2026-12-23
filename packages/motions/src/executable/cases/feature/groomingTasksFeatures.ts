@@ -153,7 +153,7 @@ function underSpout(left: number): IAutoMovieMotionFrameTargetProportional {
 
 function basin():IAutoMovieMotionPerformance.IProp {
   return fixture("basin", AutoMovieArchetypeWashbasin.create({
-    location: LOCATION, mass: 16, floorThickness: 0.015, tapDiameter: 0.04, spoutDiameter: 0.02,
+    location: LOCATION, mass: 16, rim: 0.865, floorThickness: 0.015, tapDiameter: 0.04, spoutDiameter: 0.02,
     leverWidth: 0.015, leverHeight: 0.012, leverDepth: 0.09,
   }, 1), at(0, 0, 0.74, 180));
 }
@@ -167,8 +167,10 @@ function mirror(): IAutoMovieMotionPerformance.IProp {
 /** The valve wall stands ahead of the bather and the tray is set flush with the floor. */
 function shower(): IAutoMovieMotionPerformance.IProp {
   return fixture("shower", AutoMovieArchetypeShower.create({
-    location: LOCATION, wallHeight: 2, wall: 0.05, seatThickness: 0.03, mass: 85,
-    valveRadius: 0.03, valveProjection: 0.04,
+    location: LOCATION, threshold: 0.013, wallHeight: 2, wall: 0.05, seatThickness: 0.03,
+    seatGap: 0.075, mass: 85, valveRadius: 0.03, valveProjection: 0.04,
+    sprayHeight: 1.9, sprayReach: 0.15, headRadius: 0.06, headThickness: 0.03,
+    armRadius: 0.01, drainRadius: 0.05, drainRise: 0.002,
   }, 1), at(-0.5, -0.013, 0, 90));
 }
 

@@ -103,12 +103,7 @@ export function createBathtubArchetype(
         at: { part: "apron", align: { y: "max", z: "max" } },
         length,
       },
-      {
-        id: "edge",
-        kind: "ledge",
-        at: { part: "apron", align: { y: "max", z: "max" } },
-        length,
-      },
+
       {
         id: "top",
         kind: "surface",

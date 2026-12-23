@@ -38,36 +38,63 @@ export namespace AutoMovieArchetypeShower {
    * - `entry`: the opening across the front from the tray's edge to the walls'
    *   top, an aperture the interior's width wide and the walls' height above
    *   the tray tall. Its `+Y` points up and its `+Z` into the stall.
-   * - `seat`: the folding seat on the `+X` wall at the `seat` height, running
-   *   from the back wall to 75 mm short of the entry, `seatDepth` deep; it
-   *   faces `-X`, its front edge at its frame, which sits at the seat's middle
-   *   with `+Y` up.
+   * - `seat`: the wall seat on the `+X` wall at the `seat` height, running from
+   *   the back wall to `seatGap` short of the entry, `seatDepth` deep; it faces
+   *   `-X`, its front edge at its frame, which sits at the seat's middle with
+   *   `+Y` up. It does not fold.
    * - `control`: the valve on the `-X` wall across from the seat's middle, at the
    *   `control` height, a knob a hand grips in a power grip, its `+Y` out of
    *   the wall along `+X`. It turns 150 degrees from closed to full hot, a
    *   pressure-balance valve's turn (Newport Brass NWP-1-684).
+   * - `spray`: the face of the head above the valve, a socket whose `+Y` points
+   *   down where the water leaves.
    */
-  export type Affordance = "control" | "entry" | "seat" | "threshold" | "tray";
-
-  /** The dimensions the author may fix inside the producer's bands. */
-  export type Dimension =
+  export type Affordance =
     | "control"
-    | "interior"
-    | "mass"
+    | "entry"
     | "seat"
-    | "seatDepth"
+    | "spray"
     | "threshold"
+    | "tray";
+
+  /** The dimensions the accessibility standard gives a range or a size. */
+  export type Published = "control" | "interior" | "seat" | "seatDepth";
+
+  /**
+   * The dimensions the author always states. The standard gives `threshold` and
+   * `seatGap` only the most they may be.
+   */
+  export type Authored =
+    | "armRadius"
+    | "drainRadius"
+    | "drainRise"
+    | "headRadius"
+    | "headThickness"
+    | "mass"
+    | "seatGap"
+    | "seatThickness"
+    | "sprayHeight"
+    | "sprayReach"
+    | "threshold"
+    | "valveProjection"
+    | "valveRadius"
+    | "wall"
     | "wallHeight";
 
-  /** The numeric overrides and optional scene identifier. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** The dimensions, as `AutoMovieArchetypeSanitary.Dimension` explains them. */
+  export type Dimension = Published | Authored | "valveTurn";
+
+  /** The author's measures and an optional scene identifier. */
+  export interface IParams
+    extends Partial<Record<Published, number>>, Record<Authored, number> {
     location: IAutoMovieCompilerLocation;
-    mass: number;
-    wall: number;
-    wallHeight: number;
-    seatThickness: number;
-    valveRadius: number;
-    valveProjection: number;
+    /**
+     * `published`, when absent, is a stall that keeps the read standard.
+     * `specimen` is one the author measured, who then states every dimension.
+     */
+    source?: "published" | "specimen";
+    /** The valve's turn from closed to full hot, degrees; 150 when absent. */
+    valveTurn?: number;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
   }
