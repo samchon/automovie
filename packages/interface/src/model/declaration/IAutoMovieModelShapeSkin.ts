@@ -210,8 +210,8 @@ export namespace IAutoMovieModelShapeSkin {
    * A surface drawn taut over several solids, the convex hull of their corners:
    * a crown over its sectors.
    *
-   * Its vertices follow `bones` by the heat each gives the surface, as Baran and
-   * Popović weigh a skin in Pinocchio's `attachment.cpp`.
+   * Its vertices follow `bones` by the heat each gives the surface (Baran and
+   * Popović 2007, "Automatic rigging and animation of 3D characters", section 4).
    */
   export interface ICover {
     /** Discriminator. */

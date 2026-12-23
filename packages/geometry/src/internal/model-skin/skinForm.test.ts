@@ -209,6 +209,14 @@ test("a convex cover diffuses heat across faces and splits coincident sources ev
   assert.throws(() => build([tube], [box, stem("left", 3), stem("right", -3)]), /visible/);
 });
 
+test("a corner of a cover that stands on a bone follows it alone", (): void => {
+  const mesh = drawing(build([{ type: "cover", parts: ["box"], bones: ["left", "right"] }], [
+    { id: "box", shape: { type: "box", width: 2, height: 2, depth: 2 } },
+    bar("left", { x: 0.5 }, { x: 1, y: 1, z: 1 }), bar("right", { x: -0.5, y: -0.5 }, { x: -0.5, y: 0.5 }),
+  ]).model.parts);
+  assert.ok(nclose(weight(mesh.partSkin, vertex(mesh, 1, 1, 1), "left"), 1));
+});
+
 test("three ellipsoid sectors contribute one cover vertex per ring station and pole", (): void => {
   const sectors = [0, 120, 240].map((from): IAutoMovieModelElement => ({
     id: `sector-${from}`,
