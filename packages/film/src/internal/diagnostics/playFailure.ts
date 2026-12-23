@@ -2,13 +2,15 @@ import type { AutoMovieFilmFindingKind, IAutoMovieCompilerFinding, IAutoMovieRes
 
 import { filmPath } from "./filmPath";
 
+/** Locate the findings of a shot at the entry, or at the path, that plays it. */
 export function playFailure(
-  index: number,
+  at: number | readonly (string | number)[],
   failure: IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>>,
 ): IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>> {
   function locate(finding: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>):
     IAutoMovieCompilerFinding<AutoMovieFilmFindingKind> {
-    const segments: (string | number)[] = ["entries", index, "shot", ...finding.segments];
+    const segments: (string | number)[] =
+      [...(typeof at === "number" ? ["entries", at] : at), "shot", ...finding.segments];
     return { ...finding, segments, path: filmPath(segments) };
   }
   return { ...failure, errors: failure.errors.map(locate),

@@ -17,11 +17,22 @@ export interface IAutoMovieSequenceDisplay {
   /** Half-open output span in production seconds, starting at zero. */
   readonly duration: number;
   readonly entries: readonly IAutoMovieSequenceDisplay.IEntry[];
+  /**
+   * Layers above the entries, from the bottom to the top. Absent without any.
+   * Positions of clips follow those of the entries, layer by layer.
+   */
+  readonly layers?: readonly IAutoMovieSequenceDisplay.ILayer[];
 }
 
 export namespace IAutoMovieSequenceDisplay {
   /** Entry identity survives repeated shots, gaps and overlapping handles. */
   export type IEntry = IAutoMovieSequenceDisplayPlay | IAutoMovieSequenceDisplayGap;
+
+  /** One level above the entries. */
+  export interface ILayer {
+    readonly id: string;
+    readonly clips: readonly IAutoMovieSequenceDisplayPlay[];
+  }
 
   export interface ISpan {
     readonly entryId: string;

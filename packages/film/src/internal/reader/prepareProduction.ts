@@ -52,6 +52,12 @@ export function prepareProduction(
       continued.push({ entryId: input.id, node, component, tolerance, ...found });
     }
   }
+  for (const span of edit.layers) {
+    const { entryId } = span.entry;
+    const prepared: IFilmResult<IShotReader> = preparePlay(request, queries, bound.bindings.get(entryId)!, edit, span);
+    if (!prepared.success) return playFailure(span.segments, prepared);
+    plays.set(entryId, prepared.value);
+  }
   events.sort((a: IAutoMovieCompilerFilm.IEvent, b: IAutoMovieCompilerFilm.IEvent): number => a.productionSecond - b.productionSecond);
   return { success: true, value: new ProductionReader(bound, plays, events, continued) };
 }

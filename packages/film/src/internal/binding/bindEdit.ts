@@ -4,7 +4,7 @@ import type {
   IAutoMovieFilmSequenceKey, IAutoMovieSequence,
 } from "@automovie/interface";
 
-import type { playFailure } from "../diagnostics/playFailure";
+import { playFailure } from "../diagnostics/playFailure";
 import { refuse } from "../diagnostics/refuse";
 import type { ISourceRange } from "../edit-clock/ISourceRange";
 import { layoutEdit } from "../edit-clock/layoutEdit";
@@ -39,10 +39,13 @@ export function bindEdit(
       for (const entry of entries)
         if (entry.type === "play") selected.push(findScope(context, "shot", entry.shot,
           [...scope, { type: "play", id: entry.id }]));
+      const layers: IBoundEdit["sequence"]["layers"] = member.field("layers")?.value;
+      for (const layer of layers ?? []) for (const clip of layer.clips)
+        selected.push(findScope(context, "shot", clip.shot, scope));
       const profile: IBoundEdit["sequence"]["propagationProfile"] = member.field("propagationProfile")?.value;
       return { success: true, value: { type: "sequence", id: selection.id, name: member.field("name")!.value,
         ...(profile ? { propagationProfile: profile } : {}),
-        rate: member.field("rate")!.value, entries } };
+        rate: member.field("rate")!.value, entries, ...(layers ? { layers } : {}) } };
     });
   if (!projection.success) return projection;
   if (!projection.value) return refuse("film.edit", "edit", ["sequence"], selection.id,
@@ -59,6 +62,12 @@ export function bindEdit(
       bindings.set(entry.id, bound.value);
       ranges.set(entry.id, bound.value.range);
     }
+  }
+  for (const [i, layer] of (projection.value.layers ?? []).entries()) for (const [j, clip] of layer.clips.entries()) {
+    const bound: IFilmResult<IBinding> = bindShot(request, selected[next++]!);
+    if (!bound.success) return playFailure(["layers", i, "clips", j], bound);
+    bindings.set(clip.id, bound.value);
+    ranges.set(clip.id, bound.value.range);
   }
   const result: ReturnType<typeof layoutEdit> = layoutEdit(projection.value, ranges, failures);
   if (!result.success) return result;

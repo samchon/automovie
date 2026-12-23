@@ -29,7 +29,7 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   readonly sequenceId: string;
   /** Retained occurrence order and active spans. Entry indices include gaps. */
   readonly layout: IAutoMovieSequenceDisplay;
-  /** Retained position including gaps, or undefined for an unknown entry. */
+  /** Retained position including gaps, with clips of layers after all entries, or undefined for an unknown id. */
   entryIndex(entryId: string): number | undefined;
   /**
    * Identify a play without copying the edit. A gap, absent index or
@@ -170,7 +170,7 @@ export namespace IAutoMovieProductionReader {
     readonly productionSecond: number;
     /** Entry owning this instant on the central edit, null in a gap. */
     readonly live: string | null;
-    /** Entry with the greatest picture weight, live on ties and null in a gap. */
+    /** Entry or clip with the greatest weight among the plays, live on ties and null without a play. */
     readonly shown: string | null;
     readonly picture:
       | IAutoMovieFilmLayer<View>

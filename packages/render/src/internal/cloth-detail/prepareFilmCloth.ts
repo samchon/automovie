@@ -16,7 +16,8 @@ export function prepareFilmCloth(
   props: IFilmClothProps,
 ): (seconds: number, placed?: IShotEffectPlacement) => readonly IAutoMovieRenderSoftPropFrame[] {
   const { production } = props;
-  const entries: IAutoMovieSequenceDisplay["entries"] = production.layout.entries;
+  const { entries, layers = [] }: IAutoMovieSequenceDisplay = production.layout;
+  const all: IAutoMovieSequenceDisplay["entries"] = [...entries, ...layers.flatMap(({ clips }) => clips)];
   const plays: Map<string, ReturnType<typeof preparePlayCloth>> = new Map();
 
   function playOf(seconds: number, placed: IShotEffectPlacement | undefined): IAutoMovieSequenceDisplay.IEntry | null {
@@ -26,7 +27,7 @@ export function prepareFilmCloth(
       return live?.type === "play" ? live : null;
     }
     const { shot, time } = placed;
-    const entry: IAutoMovieSequenceDisplay.IEntry | undefined = entries.find((one) =>
+    const entry: IAutoMovieSequenceDisplay.IEntry | undefined = all.find((one) =>
       one.type === "play" && one.play.shotId === shot &&
       production.layerClock(one.entryId, seconds).value?.shotSecond === time);
     if (entry === undefined)

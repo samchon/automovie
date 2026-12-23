@@ -24,6 +24,7 @@ import { exactSeconds } from "./exactSeconds";
 import { frameIndex } from "./frameIndex";
 import { frameTime } from "./frameTime";
 import { isTransitionCurve } from "./isTransitionCurve";
+import { layoutLayers } from "./layoutLayers";
 import { scaleTime } from "./scaleTime";
 import { subtractTime } from "./subtractTime";
 
@@ -189,5 +190,12 @@ export function layoutEdit(
       }
       boundaries.set(index, time);
     }
-  return { success: true, value: { display, spans, count, boundaries } };
+  if (!sequence.layers?.length) return { success: true, value: { display, spans, layers: [], count, boundaries } };
+  const layers: ReturnType<typeof layoutLayers> =
+    layoutLayers(sequence.layers, sources, { display, spans, count, boundaries });
+  if (!layers.success) return layers;
+  return { success: true, value: { spans, layers: layers.value, count, boundaries, display: { ...display,
+    layers: sequence.layers.map(({ id }, i: number): IAutoMovieSequenceDisplay.ILayer => ({ id,
+      clips: layers.value.flatMap(({ segments, entry }) => segments[1] === i && entry.type === "play" ? [entry] : []) })),
+  } } };
 }

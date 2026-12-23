@@ -12,6 +12,7 @@ import type { ISpan } from "../edit-clock/ISpan";
 import { addTime } from "../edit-clock/addTime";
 import { displayTime } from "../edit-clock/displayTime";
 import { localTime } from "../edit-clock/localTime";
+import { spanAt } from "../edit-clock/spanAt";
 import type { IShotReader } from "../reader/IShotReader";
 import { ProductionReader } from "../reader/ProductionReader";
 import { editInstant } from "../reader/editInstant";
@@ -43,11 +44,12 @@ export function inspectFilm(
     if (!bound.success) return bound;
     const { edit, bindings } = bound.value;
     const index: number = edit.spans.findIndex((item): boolean => item.entry.entryId === subject.entryId);
-    const span: ISpan | undefined = edit.spans[index];
+    const clip = edit.layers.find((item): boolean => item.entry.entryId === subject.entryId);
+    const span: ISpan | undefined = edit.spans[index] ?? clip;
     const binding = bindings.get(subject.entryId);
     if (!binding || !span || start < span.entry.activeStart || end > span.entry.activeEnd) return invalid();
     const play: IFilmResult<IShotReader> = preparePlay(request, queries, binding, edit, span, check);
-    if (!play.success) return playFailure(index, play);
+    if (!play.success) return playFailure(clip?.segments ?? index, play);
     occurrence = { edit, span };
     reader = play.value;
   } else if (subject.type === "retained") {
@@ -56,7 +58,7 @@ export function inspectFilm(
     if (!(production.value instanceof ProductionReader)) return invalid();
     const edit: IEdit = production.value.bound.edit;
     const index: number | undefined = production.value.entryIndex(subject.entryId);
-    const span: ISpan | undefined = index === undefined ? undefined : edit.spans[index];
+    const span: ISpan | undefined = index === undefined ? undefined : spanAt(edit, index);
     const play: IShotReader | undefined = production.value.plays.get(subject.entryId);
     if (!play || !span || start < span.entry.activeStart || end > span.entry.activeEnd) return invalid();
     occurrence = { edit, span };

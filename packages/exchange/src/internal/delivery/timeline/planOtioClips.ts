@@ -23,7 +23,18 @@ export function planOtioClips(props: IAutoMovieExportTimeline): {
   losses: IAutoMovieExportTimeline.ILoss[];
 } {
   const { cut, media, frameRate }: IAutoMovieExportTimeline = props;
-  const losses: IAutoMovieExportTimeline.ILoss[] = [];
+  const losses: IAutoMovieExportTimeline.ILoss[] = (
+    props.sequence.layers ?? []
+  ).map(
+    ({ id }, index: number): IAutoMovieExportTimeline.ILoss => ({
+      kind: "layer",
+      path: `sequence.layers[${index}]`,
+      reason:
+        media.type === "delivered"
+          ? `The delivered picture shows layer "${id}", but the timeline does not list its clips.`
+          : `The timeline holds one track of entries, so the clips of layer "${id}" are left out.`,
+    }),
+  );
   if (media.type === "delivered") {
     const duration: number = cut.at(-1)!.liveFrames[1];
     const clips: IOtioClip[] = [];

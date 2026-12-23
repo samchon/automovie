@@ -10,8 +10,8 @@ export interface IAutoMovieSequenceRenderPlay
   /** Outgoing tail while two plays overlap. */
   blend: IAutoMovieSequenceRenderFrame.IOutgoingBlend | null;
   /**
-   * Every play of this frame in the order of the edit. Present exactly when
-   * more than two overlap, and `blend` is then null.
+   * Every play of this frame from the bottom to the top. Present when more
+   * than two overlap or a layer has an active clip, and `blend` is then null.
    */
   layers?: IAutoMovieSequenceRenderFrame.ILayer[];
 }

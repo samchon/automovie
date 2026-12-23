@@ -32,9 +32,16 @@ export function takePrefix(reader: ProductionReader, anchor: IAutoMovieMotionTak
       transition: included(span.entry.end - (span.entry.play?.transition?.inOffset ?? 0)) ? span.entry.play?.transition : null,
     });
   }
+  const layers: unknown[] = [];
+  for (const { entry, offset, origin, speed, weights } of reader.bound.edit.layers) {
+    if (!included(entry.start)) continue;
+    const { shot, scene, sceneName, performance, environment } = reader.bound.bindings.get(entry.entryId)!;
+    layers.push({ shot, scene, sceneName, performance, environment, entry: entry.entryId, start: entry.start,
+      end: Math.min(through, entry.end), offset: displayTime(offset), origin: displayTime(origin), speed: displayTime(speed), weights });
+  }
   const join: ReturnType<IAutoMovieProductionReader["read"]> = anchor.side === "before" ?
     reader.present(through, "left") : reader.read(through);
   if (!join.success) return null;
   return { sequence: reader.sequenceId, rate: reader.rate, profile: reader.bound.sequence.propagationProfile ?? null,
-    entries, events, picture: join.value.picture };
+    entries, layers, events, picture: join.value.picture };
 }

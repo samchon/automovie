@@ -456,11 +456,11 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly shown: string | null;
     /** Present exactly when two plays overlap. */
     readonly transition: IAutoMovieCompilerFilm.ITransition | null;
-    /** One gap or play, or all overlapping plays in the order of the edit. */
+    /** One gap or play, or all active entries and clips from the bottom to the top. */
     readonly entries: readonly [string, ...string[]];
     /**
      * Weight of each entry in the finished picture, in the order of `entries`.
-     * Present exactly when more than two plays overlap.
+     * Present when more than two plays overlap or a layer has an active clip.
      */
     readonly weights?: readonly number[];
     /** Source times per play. Empty for a gap. */

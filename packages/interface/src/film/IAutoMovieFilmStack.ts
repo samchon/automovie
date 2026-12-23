@@ -1,10 +1,13 @@
+import type { IAutoMovieFilmFiller } from "./IAutoMovieFilmFiller";
 import type { IAutoMovieFilmLayer } from "./IAutoMovieFilmLayer";
 import type { IAutoMovieFilmView } from "./IAutoMovieFilmView";
 
-/** Three or more pictures active together, where blends overlap. */
+/** Pictures active together where blends overlap or a layer lies over the entries. */
 export interface IAutoMovieFilmStack<View = IAutoMovieFilmView> {
   readonly type: "stack";
-  /** Every active picture in the order of the edit, those of weight 0 included. */
+  /** The gap under the pictures and its final weight. Absent over plays. */
+  readonly filler?: Pick<IAutoMovieFilmFiller, "entryId" | "filler"> & { readonly weight: number };
+  /** Every active picture from the bottom to the top, those of weight 0 included. */
   readonly layers: readonly IAutoMovieFilmStack.IShare<View>[];
 }
 

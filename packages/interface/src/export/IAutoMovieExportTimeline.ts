@@ -87,9 +87,9 @@ export namespace IAutoMovieExportTimeline {
      * `transition`: a fade written as a custom transition, a weight curve left
      * out, or two blends that overlap. `media`: a clip with no media. `handle`: media shorter than the clip and its transition read.
      * `frame`: a boundary between two frames, written at the nearest. `marker`:
-     * a marker outside every written clip.
+     * a marker outside every written clip. `layer`: clips above the entries.
      */
-    readonly kind: "transition" | "media" | "handle" | "frame" | "marker";
+    readonly kind: "transition" | "media" | "handle" | "frame" | "marker" | "layer";
 
     /** Input path of the affected entry or marker. */
     readonly path: string;

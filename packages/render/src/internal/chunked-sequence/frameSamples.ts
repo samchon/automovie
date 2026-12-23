@@ -27,8 +27,8 @@ export function frameSamples(
         kind: frame.transition.kind,
       },
       ...(frame.weights === undefined ? {} : {
-        layers: frame.sources.map(({ shotId, shotSecond }, i: number): IAutoMovieSequenceRenderFrame.ILayer => ({
-          shot: shotId, shotTimeSeconds: shotSecond, weight: frame.weights![i]!,
+        layers: frame.sources.map(({ entryId, shotId, shotSecond }): IAutoMovieSequenceRenderFrame.ILayer => ({
+          shot: shotId, shotTimeSeconds: shotSecond, weight: frame.weights![frame.entries.indexOf(entryId)]!,
         })),
       }),
     };

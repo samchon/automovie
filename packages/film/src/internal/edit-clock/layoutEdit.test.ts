@@ -122,6 +122,36 @@ test("takes the weights of a blend from its curve and refuses keys that leave th
   }
 });
 
+test("lays clips over plays and gaps by their weights without changing the length of the film", (): void => {
+  const clip = { id: "over", shot: { type: "reference", target: "shot", id: "s" }, trim: { type: "seconds", start: 1, duration: 1 },
+    playbackRate: 1, start: 0.5, weights: [{ at: 0, weight: 0 }, { at: 0.5, weight: 0.5 }] } as const;
+  const one: typeof play = { ...play, playbackRate: 1, trim: { type: "seconds", start: 1, duration: 1 } };
+  const base: typeof edit = { ...edit, entries: [one,
+    { type: "gap", id: "black", frames: 4, filler: { r: 0, g: 0, b: 0, a: 1, hex: null } }] };
+  const all: Map<string, ISourceRange> = new Map([...sources, ["over", range]]);
+  const result: ReturnType<typeof layoutEdit> = layoutEdit({ ...base, layers: [{ id: "top", clips: [clip] }] }, all);
+  assert.ok(result.success);
+  assert.equal(result.value.display.duration, 2);
+  assert.deepEqual(result.value.display.layers?.map(({ id, clips }) => [id, clips.map(({ start, end }) => [start, end])]),
+    [["top", [[0.5, 1.5]]]]);
+  const frames = scheduleEdit(result.value).value!.frames;
+  assert.deepEqual(frames.map(({ live, shown, weights }) => [live, shown, weights]), [
+    ["a", "a", undefined], ["a", "a", undefined], ["a", "a", [1, 0]], ["a", "a", [0.75, 0.25]],
+    [null, "over", [0.5, 0.5]], [null, "over", [0.5, 0.5]], [null, null, undefined], [null, null, undefined],
+  ]);
+  assert.deepEqual(frames[5]!.sources, [{ entryId: "over", shotId: "s", shotSecond: 1.75, filmSecond: 4.75 }]);
+  // Without layers the display keeps its form.
+  assert.equal(layoutEdit(base, all).value?.display.layers, undefined);
+  for (const [bad, field] of [
+    [{ ...clip, id: "a" }, "id"], [{ ...clip, start: 2 }, "start"], [{ ...clip, start: 1.5 }, "trim"],
+    [{ ...clip, playbackRate: 0 }, "playbackRate"], [{ ...clip, weights: [{ at: 0, weight: 2 }] }, "weights"],
+  ] as const) {
+    const refused: ReturnType<typeof layoutEdit> = layoutEdit({ ...base, layers: [{ id: "top", clips: [bad] }] }, all);
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map((error) => error.segments), [["layers", 0, "clips", 0, field]]);
+  }
+});
+
 test("projects each occurrence through its own handles and preserves the clipped witness clock", (): void => {
   const sequence: typeof edit = { ...edit, entries: [
     { ...play, transition: { kind: "crossDissolve", inOffset: 0.25, outOffset: 0.5 } },

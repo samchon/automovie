@@ -6,14 +6,17 @@ import type {
 import type { IBoundEdit } from "../binding/IBoundEdit";
 import type { IFilmResult } from "../binding/IFilmResult";
 import { refuse } from "../diagnostics/refuse";
+import type { ILayerSpan } from "../edit-clock/ILayerSpan";
 import type { IRatio } from "../edit-clock/IRatio";
 import type { ISpan } from "../edit-clock/ISpan";
+import { activeLayers } from "../edit-clock/activeLayers";
 import { activeSpans } from "../edit-clock/activeSpans";
 import { addTime } from "../edit-clock/addTime";
 import { displayTime } from "../edit-clock/displayTime";
 import { frameTime } from "../edit-clock/frameTime";
 import { localTime } from "../edit-clock/localTime";
 import { pictureIdentity } from "../edit-clock/pictureIdentity";
+import { spanAt } from "../edit-clock/spanAt";
 import type { IShotReader } from "./IShotReader";
 import { editInstant } from "./editInstant";
 import { publishView } from "./publishView";
@@ -55,7 +58,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
     public readonly continuity: readonly IAutoMovieProductionReader.IContinuity[] = [],
   ) {
     this.sequenceId = bound.edit.display.id;
-    for (const [i, span] of bound.edit.spans.entries()) this.indices.set(span.entry.entryId, i);
+    for (const [i, span] of [...bound.edit.spans, ...bound.edit.layers].entries()) this.indices.set(span.entry.entryId, i);
     this.rate = { ...bound.edit.display.rate };
     this.duration = bound.edit.display.duration;
   }
@@ -65,7 +68,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
   }
 
   public playId(index: number, shotId?: string): string | undefined {
-    const entry = this.bound.edit.spans[index]?.entry;
+    const entry = spanAt(this.bound.edit, index)?.entry;
     return entry?.type === "play" && (shotId === undefined || entry.play.shotId === shotId)
       ? entry.entryId : undefined;
   }
@@ -80,12 +83,11 @@ export class ProductionReader implements IAutoMovieProductionReader {
 
   public project(entryId: string, interval: IAutoMovieMotionInterval): ReturnType<IAutoMovieProductionReader["project"]> {
     const index: number | undefined = this.entryIndex(entryId);
-    const spans: readonly ISpan[] = this.bound.edit.spans;
-    const span: ISpan | undefined = index === undefined ? undefined : spans[index];
+    const span: ISpan | undefined = index === undefined ? undefined : spanAt(this.bound.edit, index);
     if (!span?.entry.play)
       return refuse("film.project", "edit", ["entryId"], entryId, "A retained play",
         "This entry has no source clock.", "Choose a play entry from this production.");
-    return projectInterval(span, index === spans.length - 1, interval);
+    return projectInterval(span, span.entry.end === this.duration, interval);
   }
 
   public frame(index: number): ReturnType<IAutoMovieProductionReader["frame"]> {
@@ -137,7 +139,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
   /** Where a shutter time falls in a play, held at the ends of its active span. */
   private shutter(entryId: string, second: number): IFilmResult<IShutter> {
     const index: number | undefined = this.entryIndex(entryId);
-    const span: ISpan | undefined = index === undefined ? undefined : this.bound.edit.spans[index];
+    const span: ISpan | undefined = index === undefined ? undefined : spanAt(this.bound.edit, index);
     if (!span?.entry.play)
       return refuse("film.layer", "presentation", ["entryId"], entryId, "A known play and finite shutter time",
         "There is no picture for this request.", "Select a play and specify a finite time.");
@@ -178,12 +180,14 @@ export class ProductionReader implements IAutoMovieProductionReader {
     const active: ISpan[] = activeSpans(this.bound.edit, time, side === "left");
     const productionSecond: number = displayTime(time);
     const first: ISpan = active[0]!;
-    const { live, shown, weights } = pictureIdentity(active, time, side === "left");
-    if (first.entry.type === "gap") return { success: true, value: {
+    const over: ILayerSpan[] = activeLayers(this.bound.edit, time, side === "left");
+    const { live, shown, weights } = pictureIdentity(active, time, side === "left", over);
+    if (first.entry.type === "gap" && !over.length) return { success: true, value: {
       productionSecond, live, shown, picture: { type: "gap", entryId: first.entry.entryId, filler: { ...first.entry.filler } },
     } };
     const layers: IAutoMovieFilmLayer<View>[] = [];
-    for (const span of active) {
+    const gap: boolean = first.entry.type === "gap";
+    for (const span of [...(gap ? [] : active), ...over]) {
       const local: IRatio = localTime(span, time);
       const entryId: string = span.entry.entryId;
       const view: IFilmResult<IAutoMovieFilmView> =
@@ -192,12 +196,15 @@ export class ProductionReader implements IAutoMovieProductionReader {
       layers.push({ type: "play", entryId, view: publish(view.value, displayTime(local)) });
     }
     const outgoing: IAutoMovieFilmLayer<View> = layers[0]!;
-    if (layers.length > 2) return { success: true, value: { productionSecond, live, shown, picture: {
-      type: "stack", layers: layers.map((layer: IAutoMovieFilmLayer<View>, i: number) => ({ layer, weight: weights[i]! })),
+    if (layers.length > 2 || over.length) return { success: true, value: { productionSecond, live, shown, picture: {
+      type: "stack",
+      ...(first.entry.type === "gap" ? { filler: {
+        entryId: first.entry.entryId, filler: { ...first.entry.filler }, weight: weights[0]! } } : {}),
+      layers: layers.map((layer: IAutoMovieFilmLayer<View>, i: number) => ({ layer, weight: weights[gap ? i + 1 : i]! })),
     } } };
     if (layers.length === 1) return { success: true, value: { productionSecond, live, shown, picture: outgoing } };
     return { success: true, value: { productionSecond, live, shown, picture: {
-      type: "blend", outgoing, incoming: layers[1]!, kind: first.entry.play.transition!.kind,
+      type: "blend", outgoing, incoming: layers[1]!, kind: first.entry.play!.transition!.kind,
       weights: [weights[0]!, weights[1]!],
     } } };
   }
