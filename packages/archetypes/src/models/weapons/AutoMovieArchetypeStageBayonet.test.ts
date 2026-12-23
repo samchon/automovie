@@ -17,41 +17,47 @@ const LOCATION: IAutoMovieCompilerLocation = {
 };
 
 test("slides its socket over the musket's barrel with half a millimetre to spare all round", (): void => {
-  const musket = requireArchetypeFixture(
-    compiler.model.compile(
-      AutoMovieArchetypeLongGun.create({
-        location: LOCATION,
-        ...FIREARM_SIEGE_INPUTS.longGun.musket,
-        model: "shortLand",
-      }),
-    ),
-  );
-  const musketReader = requireArchetypeFixture(
-    compiler.model.prepare(musket, { tables: ["extent"], sites: [] }),
-  );
-  const radius: number = archetypeExtent(musketReader, "x", ["barrel"]).size / 2;
-  const bayonet = requireArchetypeFixture(
-    compiler.model.compile(
-      AutoMovieArchetypeStageBayonet.create({ location: LOCATION }),
-    ),
-  );
-  const bayonetReader = requireArchetypeFixture(
-    compiler.model.prepare(bayonet, { tables: ["extent"], sites: [] }),
-  );
-  const axis = bayonet.model.affordances.find((site) => site.id === "socket")!
-    .frame.translation;
-  for (const [side, along] of [
-    ["left", "x"],
-    ["right", "x"],
-    ["upper", "z"],
-    ["lower", "z"],
-  ] satisfies [string, "x" | "z"][]) {
-    const slab = archetypeExtent(bayonetReader, along, [`socket-${side}`]);
-    const inner: number = Math.min(
-      Math.abs(slab.low - axis[along]),
-      Math.abs(slab.high - axis[along]),
+  for (const barrelRadius of [undefined, 0.013]) {
+    const musket = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeLongGun.create({
+          location: LOCATION,
+          ...FIREARM_SIEGE_INPUTS.longGun.musket,
+          model: "shortLand",
+          ...(barrelRadius === undefined ? {} : { build: { barrelRadius } }),
+        }),
+      ),
     );
-    assert.ok(Math.abs(inner - radius - 0.0005) <= 1e-12, side);
+    const musketReader = requireArchetypeFixture(
+      compiler.model.prepare(musket, { tables: ["extent"], sites: [] }),
+    );
+    const radius: number = archetypeExtent(musketReader, "x", ["barrel"]).size / 2;
+    const bayonet = requireArchetypeFixture(
+      compiler.model.compile(
+        AutoMovieArchetypeStageBayonet.create({
+          location: LOCATION,
+          ...(barrelRadius === undefined ? {} : { barrelRadius }),
+        }),
+      ),
+    );
+    const bayonetReader = requireArchetypeFixture(
+      compiler.model.prepare(bayonet, { tables: ["extent"], sites: [] }),
+    );
+    const axis = bayonet.model.affordances.find((site) => site.id === "socket")!
+      .frame.translation;
+    for (const [side, along] of [
+      ["left", "x"],
+      ["right", "x"],
+      ["upper", "z"],
+      ["lower", "z"],
+    ] satisfies [string, "x" | "z"][]) {
+      const slab = archetypeExtent(bayonetReader, along, [`socket-${side}`]);
+      const inner: number = Math.min(
+        Math.abs(slab.low - axis[along]),
+        Math.abs(slab.high - axis[along]),
+      );
+      assert.ok(Math.abs(inner - radius - 0.0005) <= 1e-12, side);
+    }
   }
 });
 

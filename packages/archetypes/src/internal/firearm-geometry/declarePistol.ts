@@ -27,13 +27,15 @@ export function declarePistol(
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHandgun.Affordance, Dimension> {
-  const { slide } = HANDGUN_ACTIONS_SIZES;
+  const { slide, grip } = HANDGUN_ACTIONS_SIZES;
   const steel: string = "#2c2f33";
   const width: Quantity = { dimension: "width" };
-  const hold = declareHandgunHold(
-    { operator: "-", left: { dimension: "height" }, right: slide.height },
-    steel,
-  );
+  const tall: Quantity = {
+    operator: "-",
+    left: { dimension: "height" },
+    right: slide.height,
+  };
+  const hold = declareHandgunHold(tall, steel);
   return {
     type: "model",
     location,
@@ -42,6 +44,18 @@ export function declarePistol(
     draw,
     parts: [
       ...hold.parts,
+      {
+        // The magazine fills the grip; an empty pistol's rounds weigh nothing.
+        id: "rounds",
+        mass: rounds,
+        opacity: 0,
+        shape: {
+          type: "box",
+          width: grip,
+          height: tall,
+          depth: { dimension: "gripDepth" },
+        },
+      },
       {
         id: "slide",
         color: steel,
@@ -55,6 +69,7 @@ export function declarePistol(
     ],
     connections: [
       ...hold.connections,
+      { parent: { part: "grip" }, child: { part: "rounds" } },
       {
         parent: {
           part: "grip",
@@ -131,10 +146,7 @@ export function declarePistol(
       },
     ],
     physics: {
-      mass:
-        rounds > 0
-          ? { operator: "+", left: { dimension: "mass" }, right: rounds }
-          : { dimension: "mass" },
+      mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
       material: "composite",
       acoustic: "metal",
     },

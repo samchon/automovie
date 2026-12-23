@@ -61,6 +61,37 @@ test("ends every receiver where the barrel starts, the barrel its drawn length t
   }
 });
 
+test("builds a specimen by its author's own figures and refuses one of them missing", (): void => {
+  const specimen = {
+    location: LOCATION,
+    kind: "leverAction",
+    sizes: "specimen",
+    length: 0.95,
+    barrel: 0.46,
+    lengthOfPull: 0.33,
+    sightHeight: 0.02,
+    mass: 2.7,
+    build: { barrelRadius: 0.009, stockHeight: 0.12, foreEndDiameter: 0.042 },
+  } as const;
+  const publication = requireArchetypeFixture(
+    compiler.model.compile(AutoMovieArchetypeLongGun.create(specimen)),
+  );
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+  );
+  const span = (axis: "x" | "y" | "z", part: string): number =>
+    archetypeExtent(reader, axis, [part]).size;
+  assert.ok(nclose(archetypeExtent(reader, "z").high, 0.95, 1e-9), "length");
+  assert.ok(nclose(span("x", "barrel"), 0.018, 1e-9), "barrel");
+  assert.ok(nclose(span("y", "stock"), 0.12, 1e-9), "butt");
+  assert.ok(nclose(span("x", "fore-end"), 0.042, 1e-9), "fore-end");
+  const { mass: _mass, ...weightless } = specimen;
+  assert.equal(
+    compiler.model.compile(AutoMovieArchetypeLongGun.create(weightless)).success,
+    false,
+  );
+});
+
 test("draws a musket's ramrod out of its front pipe", (): void => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(

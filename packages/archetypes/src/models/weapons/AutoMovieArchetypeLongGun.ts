@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { LONG_GUN_BANDS } from "../../internal/firearm-geometry/LONG_GUN_BANDS";
+import { LONG_GUN_BUILD } from "../../internal/firearm-geometry/LONG_GUN_BUILD";
 import { LONG_GUN_MODELS } from "../../internal/firearm-geometry/LONG_GUN_MODELS";
 import { LONG_GUN_FORE_END } from "../../internal/stage-mechanisms/LONG_GUN_FORE_END";
 import { LONG_GUN_KINDS } from "../../internal/stage-mechanisms/LONG_GUN_KINDS";
@@ -61,6 +62,66 @@ export namespace AutoMovieArchetypeLongGun {
 
   /** Authored diameter of the fore-end where the hand holds it, metres. */
   export const FORE_END: number = LONG_GUN_FORE_END;
+
+  /** The measures of a gun's build where its author gives none, authored, metres. */
+  export const BUILD: Readonly<IBuild> = LONG_GUN_BUILD;
+
+  /**
+   * How a long gun is built between its butt, its trigger and its muzzle, metres.
+   * No source was read for these, and guns differ in each.
+   */
+  export interface IBuild {
+    /** The barrel's outside radius. */
+    barrelRadius: number;
+
+    /** The stock's width. */
+    stockWidth: number;
+
+    /** The butt's height. */
+    stockHeight: number;
+
+    /** The stock's middle below the barrel's line. */
+    stockDrop: number;
+
+    /** The room behind the trigger that the stock leaves for the firing hand. */
+    handRoom: number;
+
+    /** The radius of the wrist or buffer tube. */
+    wristRadius: number;
+
+    /** The wrist's front end behind the trigger, inside the receiver. */
+    wristEnd: number;
+
+    /** The receiver's width. */
+    receiverWidth: number;
+
+    /** The receiver's height. */
+    receiverHeight: number;
+
+    /** The receiver's rear end behind the trigger. */
+    receiverBack: number;
+
+    /** The grip's radius. */
+    gripRadius: number;
+
+    /** The grip behind the trigger. */
+    gripBack: number;
+
+    /** The grip's upper end below the barrel's line. */
+    gripDrop: number;
+
+    /** The grip's length. */
+    gripLength: number;
+
+    /** The trigger's middle below the barrel's line. */
+    triggerDrop: number;
+
+    /** The fore-end's diameter where the hand holds it. */
+    foreEndDiameter: number;
+
+    /** The fore-end's length. */
+    foreEndLength: number;
+  }
 
   /** Authored pull of the trigger, metres. */
   export const TRIGGER: number = LONG_GUN_TRIGGER;
@@ -210,11 +271,20 @@ export namespace AutoMovieArchetypeLongGun {
      */
     model?: IKindModels[K];
 
+    /**
+     * `published` takes the read guns' figures and `specimen` the author's own,
+     * every one of which it then requires and no model; `published` when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** Measures of the build that differ from `BUILD`. */
+    build?: Readonly<Partial<IBuild>>;
+
     /** The model's id, unique in a scene; `longGun` when absent. */
     id?: string;
   }
 
-  /** The band of each free dimension a model leaves, by kind. */
+  /** The figures of each kind's published guns that no model holds, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = LONG_GUN_BANDS;

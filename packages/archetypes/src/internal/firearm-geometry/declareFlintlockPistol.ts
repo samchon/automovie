@@ -77,6 +77,24 @@ export function declareFlintlockPistol(
           to: { part: null, offset: { y: bore, z: length } },
         },
       },
+      {
+        // The ball on its charge at the breech.
+        id: "rounds",
+        mass: rounds,
+        opacity: 0,
+        shape: {
+          type: "strut",
+          radius: 0.5 * e.barrel,
+          from: { part: null, offset: { y: bore, z: breech } },
+          to: {
+            part: null,
+            offset: {
+              y: bore,
+              z: { operator: "+", left: breech, right: 2 * e.barrel },
+            },
+          },
+        },
+      },
       ...lock.parts,
     ],
     connections: [
@@ -94,10 +112,7 @@ export function declareFlintlockPistol(
       ...declareHandgunSights({ dimension: "sightRadius" }, 0, "socket"),
     ],
     physics: {
-      mass:
-        rounds > 0
-          ? { operator: "+", left: { dimension: "mass" }, right: rounds }
-          : { dimension: "mass" },
+      mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
       material: "composite",
       acoustic: "metal",
     },

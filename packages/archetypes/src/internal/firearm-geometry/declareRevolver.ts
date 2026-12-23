@@ -46,6 +46,20 @@ export function declareRevolver(
   /** The cylinder's turn after `chambers` chambers, degrees. */
   const turned = (chambers: number): number =>
     (360 * chambers) / HANDGUN_ACTIONS_CHAMBERS;
+  const cylinder = {
+    type: "strut",
+    radius: { operator: "*", left: width, right: 0.5 },
+    from: {
+      part: "frame",
+      align: { z: "max" },
+      offset: { y: -e.chamber },
+    },
+    to: {
+      part: "frame",
+      align: { z: "max" },
+      offset: { y: -e.chamber, z: e.cylinder },
+    },
+  } as const;
   const hold = declareHandgunHold(
     { operator: "-", left: bore, right: e.bore },
     color,
@@ -66,20 +80,14 @@ export function declareRevolver(
       {
         id: "cylinder",
         color,
-        shape: {
-          type: "strut",
-          radius: { operator: "*", left: width, right: 0.5 },
-          from: {
-            part: "frame",
-            align: { z: "max" },
-            offset: { y: -e.chamber },
-          },
-          to: {
-            part: "frame",
-            align: { z: "max" },
-            offset: { y: -e.chamber, z: e.cylinder },
-          },
-        },
+        shape: cylinder,
+      },
+      {
+        // The rounds lie in the chambers and turn with them.
+        id: "rounds",
+        mass: rounds,
+        opacity: 0,
+        shape: cylinder,
       },
       {
         id: "barrel",
@@ -147,7 +155,7 @@ export function declareRevolver(
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
         travel: 360,
-        carries: ["cylinder"],
+        carries: ["cylinder", "rounds"],
         rides: null,
         follows: { type: "stroke", id: "hammer", travel: turned(1) },
       },
@@ -196,10 +204,7 @@ export function declareRevolver(
       ),
     ],
     physics: {
-      mass:
-        rounds > 0
-          ? { operator: "+", left: { dimension: "mass" }, right: rounds }
-          : { dimension: "mass" },
+      mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
       material: "composite",
       acoustic: "metal",
     },

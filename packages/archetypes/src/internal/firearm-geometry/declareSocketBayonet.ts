@@ -6,22 +6,22 @@ import type {
 import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
 import { STAGE_BAYONET_SIZES } from "../stage-prop-geometry/STAGE_BAYONET_SIZES";
 import { STAGE_BAYONET_MASS } from "../stage-prop-geometry/STAGE_BAYONET_MASS";
-import { LONG_GUN_BARREL_RADIUS } from "./LONG_GUN_BARREL_RADIUS";
 
 /**
- * A socket bayonet for the musket of `AutoMovieArchetypeLongGun`: the blade up
+ * A socket bayonet for a musket whose barrel has a given radius: the blade up
  * from its shoulder at the origin, and the socket one crank behind it, bored a
  * gap wider than the barrel.
  */
 export function declareSocketBayonet(
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
+  barrelRadius: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageBayonet.Affordance,
   AutoMovieArchetypeStageBayonet.Dimension
 > {
   const { blade, socket, crank, width, wall, gap } = STAGE_BAYONET_SIZES;
-  const bore: number = LONG_GUN_BARREL_RADIUS + gap;
+  const bore: number = barrelRadius + gap;
   const outer: number = 2 * bore + 2 * wall;
   const half: number = 0.5 * width;
   const steel: string = "#8d9096";

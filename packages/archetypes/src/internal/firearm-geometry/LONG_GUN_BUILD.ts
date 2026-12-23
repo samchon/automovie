@@ -1,0 +1,24 @@
+import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { LONG_GUN_FORE_END } from "../stage-mechanisms/LONG_GUN_FORE_END";
+import { LONG_GUN_BARREL_RADIUS } from "./LONG_GUN_BARREL_RADIUS";
+
+/** Authored measures of a long gun's build where its author gives none, metres. */
+export const LONG_GUN_BUILD: Readonly<AutoMovieArchetypeLongGun.IBuild> = {
+  barrelRadius: LONG_GUN_BARREL_RADIUS,
+  stockWidth: 0.04,
+  stockHeight: 0.11,
+  stockDrop: 0.035,
+  handRoom: 0.175,
+  wristRadius: 0.015,
+  wristEnd: 0.08,
+  receiverWidth: 0.045,
+  receiverHeight: 0.07,
+  receiverBack: 0.1,
+  gripRadius: 0.02,
+  gripBack: 0.055,
+  gripDrop: 0.035,
+  gripLength: 0.095,
+  triggerDrop: 0.05,
+  foreEndDiameter: LONG_GUN_FORE_END,
+  foreEndLength: 0.2,
+};

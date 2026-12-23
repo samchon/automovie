@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeStageBayonet {
    * the blade below the barrel, parallel to it. The `handle` is the tube a hand
    * closes on to draw or fix the bayonet.
    *
-   * @param params The optional scene id.
+   * @param params The optional scene id and barrel radius.
    * @returns The inert model and its contact frames, metres.
    */
   export function create(
@@ -48,12 +48,18 @@ export namespace AutoMovieArchetypeStageBayonet {
   /** The blade length, the socket length and the socket's bore diameter, metres. */
   export type Dimension = "blade" | "socket" | "bore";
 
-  /** The scene id. */
+  /** The scene id and the barrel it goes over. */
   export interface IParams {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `stageBayonet` when absent. */
     id?: string;
+
+    /**
+     * Outside radius of the barrel its socket slides over, metres;
+     * `AutoMovieArchetypeLongGun.BUILD.barrelRadius` when absent.
+     */
+    barrelRadius?: number;
   }
 }
