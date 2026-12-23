@@ -15,6 +15,7 @@ import type {
   IAutoMoviePropRef,
 } from "@automovie/interface";
 
+import { rangeShare } from "../../../internal/exercise/shapes/rangeShare";
 import { BOW_HANDS } from "../../../internal/gesture/BOW_HANDS";
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
 import type { IHandPhrase } from "../../../internal/gesture/IHandPhrase";
@@ -211,8 +212,11 @@ export namespace AutoMovieMotionHumanRitual {
     /** Where the sole lies on the standing leg: hand lengths above the knee on the thigh, or above the ankle on the shank. */
     readonly brace: { readonly on: "thigh" | "shank"; readonly handsUp: number };
 
-    /** Degrees the hip of the raised leg bends, opens and turns out and its knee bends. */
-    readonly bent: { readonly hip: readonly [flexion: number, abduction: number, twist: number]; readonly knee: number };
+    /**
+     * How far the hip of the raised leg opens to the side and turns out, most of its own
+     * range when absent. How far it and the knee bend follows from where the sole lies.
+     */
+    readonly open?: Readonly<Record<"abduction" | "twist", IAutoMovieMotionHumanPose.Angle>>;
 
     /** The palms joined before the chest or over the head. */
     readonly hands: "sternum" | "overhead";
@@ -296,7 +300,7 @@ export namespace AutoMovieMotionHumanRitual {
      */
     readonly degrees: number;
 
-    /** Thigh lengths the hips move back meanwhile; over the feet when absent. */
+    /** Thigh lengths the hips move back meanwhile, against the weight of the trunk; none when absent. */
     readonly backThighs?: number;
 
     /** Where the hands rest: at the sides, one on the other in front, on the heart or joined. */
@@ -404,7 +408,7 @@ export namespace AutoMovieMotionHumanRitual {
   export const POSES = {
     warriorOne: { kind: "warriorOne", strideThighs: 2, liftMetres: 0.05, kneeDegrees: 85, turnOutDegrees: 45 },
     warriorTwo: { kind: "warriorTwo", strideThighs: 2.2, liftMetres: 0.05, kneeDegrees: 85, turnOutDegrees: 80 },
-    tree: { kind: "treePose", brace: { on: "thigh", handsUp: 1.1 }, bent: { hip: [50, 45, 40], knee: 125 } },
+    tree: { kind: "treePose", brace: { on: "thigh", handsUp: 1.1 } },
     twist: { kind: "seatedTwist", turnDegrees: 40, behind: { out: 0.6, back: 0.9 } },
   } as const;
 
@@ -519,13 +523,12 @@ export namespace AutoMovieMotionHumanRitual {
   }
 
   function tree(props: ITree): IAutoMovieMotionHumanPlay {
-    const { side, brace, bent, hands, holdSeconds, pace, body } = props;
+    const { side, brace, open = { abduction: rangeShare(0.9), twist: rangeShare(0.9) }, hands, holdSeconds, pace, body } = props;
     const stands: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
-    const [flexion, abduction, twist] = bent.hip;
     const posture: IAutoMovieMotionHumanPose.IBodyShape = {
       pitch: 0,
       joints: {
-        [`${side}UpperLeg`]: { flexion, abduction, twist }, [`${side}LowerLeg`]: { flexion: bent.knee }, [`${stands}LowerLeg`]: { flexion: 0 },
+        [`${side}UpperLeg`]: open, [`${stands}LowerLeg`]: { flexion: 0 },
       },
     };
     const { operations } = handPhrase({
@@ -546,6 +549,8 @@ export namespace AutoMovieMotionHumanRitual {
         ],
         selfContacts: [{
           effector: { type: "foot", side, point: "sole" }, start: "posed", end: "posedLeave",
+          // @todo Waits for the stance fit to lay a sole on `segmentSkin`, which it takes for a
+          // palm alone. The declaration then plays as it stands.
           on: {
             type: "place", name: "segmentSkin", bone: `${stands}${bone}`, child: `${stands}${child}`, inset: brace.handsUp,
             // The inside of the standing leg.
@@ -603,6 +608,8 @@ export namespace AutoMovieMotionHumanRitual {
     return gesturePlay("formalBowAndPrayer", phrase, "posed", [
       AutoMovieMotionHumanTrunk.lean<string>({
         toward: { type: "heading", azimuth: 0 }, angle: degrees, share: "hips",
+        // @todo Waits for a lean that takes the hips back as far as the weight needs to stay
+        // over the feet. It then replaces the shares of `FORMAL_BOWS`.
         ...(backThighs === undefined ? {} : { shift: { shares: { thigh: -backThighs } } }),
         start: "start", end: "end", rise: { start: "start", end: "posed" }, fall: { start: "posedLeave", end: "end" },
       }),

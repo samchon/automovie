@@ -23,7 +23,7 @@ const SIDES = ["left", "right"] as const;
 
 /** Every movement of an age shows what sets it apart: the hands that bear, the foot that hops, the wide step. */
 export function ageStateFeatures(): readonly IMotionFeatureCase[] {
-  return [...carefulRises(), carefulSit(), ...hops(), twirl(), tugSleeve(), toddlerWalk(), plopDown()];
+  return [...carefulRises(), carefulSit(), ...hops(), twirl(), tugSleeve(), ...toddlerWalks(), ...plops()];
 }
 
 const ARMRESTS = { left: siteOf("chair", "leftArm"), right: siteOf("chair", "rightArm") } as const;
@@ -82,7 +82,7 @@ function carefulSit(): IMotionFeatureCase {
 
 /** Three hops on each foot. */
 function hops(): readonly IMotionFeatureCase[] {
-  return SIDES.map((foot) => {
+  return ([["left", "f-small"], ["right", "m-tall"]] as const).map(([foot, body]) => {
     const other = foot === "left" ? "right" : "left";
     const x = foot === "left" ? 0.05 : -0.05;
     return scene(`age-hop-${foot}`, Age.childPlayfulLocomotion({
@@ -91,10 +91,13 @@ function hops(): readonly IMotionFeatureCase[] {
       actingOrder("tuck", "leave1", "land1", "leave2", "land2", "leave3", "land3"),
       ...[1, 2, 3].flatMap((k): IMotionFeaturePromise[] => [
         {
-          // Off the floor with both feet halfway through each hop.
-          type: "height", bones: ["leftFoot", "rightFoot", "leftToes", "rightToes"], minimum: 0,
-          during: { type: "at", instants: [{ type: "share", from: actingEvent(`leave${k}`), to: actingEvent(`land${k}`), share: 0.5 }] },
+          // Free fall rises by g t² / 8 to the middle of its time, 7 cm in 0.24 s, on a body of any size.
+          type: "travel", measure: "height", point: { type: "region", region: sided("sole", foot) }, minimum: 0.05,
+          from: actingEvent(`leave${k}`),
+          to: { type: "share", from: actingEvent(`leave${k}`), to: actingEvent(`land${k}`), share: 0.5 },
         },
+        // The leg is bent before the push: the hips come up to the instant they leave the floor.
+        actingRises(sided("hip", foot), k === 1 ? "tuck" : `land${k - 1}`, `leave${k}`, { minimum: 0.02 }),
         { type: "contact", part: `${foot}Foot`, open: true, during: actingAt(`land${k}`) },
         { type: "contact", part: `${other}Foot`, open: false, during: actingAt(`land${k}`) },
       ]),
@@ -106,7 +109,7 @@ function hops(): readonly IMotionFeatureCase[] {
         from: actingEvent("start"), to: actingEvent("end"), minimum: 0.6,
       },
       { type: "end", base: "standing" },
-    ]);
+    ], [], [], body);
   });
 }
 
@@ -117,8 +120,8 @@ function twirl(): IMotionFeatureCase {
     actingPast("sternum", "behind", "upperBack", actingAt("step3"), 0),
     actingPast("sternum", "ahead", "upperBack", actingAt("end"), 0.1),
     {
-      type: "apart", a: { type: "region", region: "palmLeft" }, b: { type: "region", region: "palmRight" }, minimum: 1,
-      during: actingDuring("step1", "step5"),
+      type: "apart", a: { type: "region", region: "palmLeft" }, b: { type: "region", region: "palmRight" },
+      per: { measures: ["upperArm", "forearm"] }, minimum: 1.8, during: actingDuring("step1", "step5"),
     },
     { type: "end", base: "standing" },
   ]);
@@ -171,9 +174,10 @@ function tugSleeve(): IMotionFeatureCase {
   };
 }
 
-function toddlerWalk(): IMotionFeatureCase {
+/** The same shares of the leg on a small body and on a tall one. */
+function toddlerWalks(): readonly IMotionFeatureCase[] {
   const carried = actingDuring("carried", "carriedEnd");
-  return scene("age-toddler-walk", Age.toddlerWalk({ ...Age.TODDLER, to: { x: 0, y: 0, z: 2 } }), [
+  return (["f-small", "m-tall"] as const).map((body) => scene(`age-toddler-walk-${body}`, Age.toddlerWalk({ ...Age.TODDLER, to: { x: 0, y: 0, z: 2 } }), [
     actingOrder("carried", "totter", "totterHeld", "carriedEnd"),
     {
       type: "meet", a: { type: "joint", bone: "hips" }, b: { type: "world", point: { x: 0, y: 0, z: 2 } }, on: "floor", within: 0.02,
@@ -181,18 +185,33 @@ function toddlerWalk(): IMotionFeatureCase {
     },
     // Both hands ride above the shoulders all the way, and the feet stay apart.
     ...SIDES.map((side) => actingPast(sided("palm", side), "above", sided("shoulder", side), carried)),
-    actingPast("heelLeft", "left", "heelRight", carried, 0.08),
+    {
+      type: "past", point: { type: "region", region: "heelLeft" }, of: { type: "region", region: "heelRight" }, along: { x: 1, y: 0, z: 0 },
+      per: { measures: ["hipHeight"] }, minimum: 0.1, during: carried,
+    },
     { type: "end", base: "standing" },
-  ]);
+  ], [], [], body));
 }
 
-function plopDown(): IMotionFeatureCase {
-  return scene("age-plop-down", Age.plopDown(Age.PLOP), [
+/** Short legs and long ones: the seat lands where they let it, the soles stay. */
+function plops(): readonly IMotionFeatureCase[] {
+  return (["f-small", "m-tall", "m-short-legged"] as const).map((body) => scene(`age-plop-down-${body}`, Age.plopDown(Age.PLOP), [
     { type: "contact", part: "seat", open: true, during: actingDuring("seatContact", "end") },
-    actingRises("hipLeft", "start", "seatContact", { maximum: -0.4 }),
+    {
+      type: "travel", measure: "height", point: { type: "region", region: "hipLeft" }, per: { measures: ["hipHeight"] }, maximum: -0.7,
+      from: actingEvent("start"), to: actingEvent("seatContact"),
+    },
+    ...SIDES.flatMap((side): IMotionFeaturePromise[] => [
+      {
+        type: "contact", part: `${side}Foot`, open: true, during: actingDuring("start", "end"),
+      },
+      // The knees stand up between the seat and the soles.
+      actingPast(sided("knee", side), "above", sided("hip", side), actingDuring("seatContact", "end"), 0.05),
+    ]),
+    ...feetStay(),
     { type: "last", from: actingEvent("start"), to: actingEvent("seatContact"), minimum: 0.45 - 1e-6, maximum: 0.45 + 1e-6 },
     { type: "end", base: "seated" },
-  ]);
+  ], [], [], body));
 }
 
 function feetStay(): readonly IMotionFeaturePromise[] {
@@ -213,11 +232,12 @@ function scene(
   promises: readonly IMotionFeaturePromise[],
   before: readonly IAutoMovieMotionHumanPlay[] = [],
   props: NonNullable<IMotionFeatureCase["props"]> = [],
+  body: string = "m-average",
 ): IMotionFeatureCase {
   let chain: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a", LOCATION);
   for (const [i, opening] of before.entries()) chain = chain.play({ id: `before${i + 1}`, ...opening });
   return {
-    name, location: LOCATION, promises, performers: [{ subject: "a", body: "m-average" }],
+    name, location: LOCATION, promises, performers: [{ subject: "a", body }],
     ...(props.length === 0 ? {} : { props }),
     composition: chain.play({ id: "act", ...play }),
   };

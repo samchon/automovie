@@ -11,7 +11,6 @@ import { exerciseArms } from "../../../internal/exercise/exerciseArms";
 import type { IExerciseMove } from "../../../internal/exercise/IExerciseMove";
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 
 /** Standing drills and held stretches of a warm-up, over the feet that bear. */
 export namespace AutoMovieMotionHumanDrill {
@@ -129,6 +128,12 @@ export namespace AutoMovieMotionHumanDrill {
                 { effector: { type: "foot" as const, side }, start: "release" },
               ] : [{ effector: { type: "foot" as const, side } }]),
             ],
+            ...(kind !== "treePose" ? {} : {
+              selfContacts: [{
+                effector: { type: "foot", side, point: "sole" }, on: { type: "site", site: sided("thighInner", other) },
+                start: effort, end: leave,
+              }],
+            }),
             keys: [
               { time: effort, ...reached },
               ...(props.hold === 0 ? [] : [{ time: returning, ...reached }]),
@@ -142,17 +147,6 @@ export namespace AutoMovieMotionHumanDrill {
             ...(move.hands === undefined ? [] : exerciseArms(move.hands, side, {
               opens: `${departure}1`, closes: "release", start: departure, reached: effort, leave, back: rest, next: rest,
             })),
-            ...(kind !== "treePose" ? [] : [AutoMovieMotionHumanReach.leg<string>({
-              side, start: departure, back: rest,
-              stages: [{
-                type: "goal", start: effort, ...(leave === effort ? {} : { end: leave }), touch: true,
-                goal: {
-                  effector: { type: "foot", side, point: "sole" },
-                  target: { type: "site", site: sided("thighInner", other) },
-                  align: "contact",
-                },
-              }],
-            })]),
           ],
         },
       },

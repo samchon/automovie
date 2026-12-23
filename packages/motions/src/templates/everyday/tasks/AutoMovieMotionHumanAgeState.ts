@@ -320,7 +320,11 @@ export namespace AutoMovieMotionHumanAgeState {
     /** The posture in the air of a hop on the right foot; one on the left is its reflection. */
     readonly posture: Posture;
 
-    /** The posture on the bent leg before and after a hop on the right foot, lower than `posture`. */
+    /**
+     * The posture on the bent leg before and after a hop on the right foot, lower than
+     * `posture`. State its knee and leave out its hip and ankle, which follow over the
+     * planted foot on a leg of any length.
+     */
     readonly bent: Posture;
 
     /**
@@ -578,7 +582,8 @@ export namespace AutoMovieMotionHumanAgeState {
         pitch: 6,
         joints: {
           leftUpperLeg: [5, 0, 0], leftLowerLeg: [80, 0, 0], leftUpperArm: [0, 60, 0], rightUpperArm: [0, 60, 0],
-          rightUpperLeg: [32, 0, 0], rightLowerLeg: [52, 0, 0], rightFoot: [26, 0, 0],
+          // The hip and the ankle follow over the planted foot.
+          rightLowerLeg: { flexion: 52 },
         },
       },
     },
@@ -614,8 +619,9 @@ export namespace AutoMovieMotionHumanAgeState {
   }
 
   /**
-   * First steps with the hands beside the ears, the trunk rolling from side to side and
-   * one near fall. The numbers are authored choices, for a body about 0.8 m tall.
+   * First steps with the hands beside the ears, the trunk rolling from side to side and one
+   * near fall. The numbers are authored choices. The width, the stride and the lift are
+   * shares of the performer's own legs.
    */
   export const TODDLER = {
     pace: AutoMovieMotionHumanPace.SLOW, stride: 0.6, armSwing: 0, width: 0.15, unevenness: 0.35,
@@ -626,6 +632,8 @@ export namespace AutoMovieMotionHumanAgeState {
         { side: "left", fingers: "eased", at: { out: 1.5, up: 0.2, ahead: 0.4, fingers: { x: 0.2, y: 1, z: 0.2 }, palm: { x: 0, y: 0, z: 1 } } },
         { side: "right", fingers: "eased", at: { out: 1.5, up: 0.2, ahead: 0.4, fingers: { x: 0.2, y: 1, z: 0.2 }, palm: { x: 0, y: 0, z: 1 } } },
       ],
+      // @todo Waits for the walk service to play `gait.list`. Then a `list` of 5 degrees over
+      // each leg replaces these rolls, which count over the route and not with the steps.
       swings: [{ angles: { spine: [0, 5, 0] }, repeat: { count: 3, opposite: true } }],
       moments: [
         { name: "totter", after: 0.5, rise: 0.2, hold: 0.1, fall: 0.3, angles: { spine: [9, 0, 0], head: [-6, 0, 0] } },
@@ -649,7 +657,7 @@ export namespace AutoMovieMotionHumanAgeState {
      */
     readonly settle: number;
 
-    /** The posture as the seat lands. */
+    /** The posture as the seat lands. The soles stay flat, so the hips and the ankles it leaves out follow. */
     readonly landed: Posture;
 
     /** The posture at rest. */
@@ -692,8 +700,9 @@ export namespace AutoMovieMotionHumanAgeState {
   /** The legs give way and the padded seat takes the fall. The numbers are authored choices. */
   export const PLOP = {
     drop: 0.45, settle: 0.4,
-    // The feet are flat on the floor with the seat, so the knees stand up between them.
-    landed: { trunk: { pitch: -15, spine: [25, 0, 0], neck: 8 }, both: { hip: 115, knee: 80, ankle: -40 } },
-    rested: { trunk: { pitch: -12, spine: [12, 0, 0] }, both: { hip: 118, knee: 80, ankle: -40 } },
+    // The soles and the seat bear on the floor, so the hips and the ankles follow from the
+    // knees on legs of any length.
+    landed: { trunk: { pitch: -15, spine: [25, 0, 0], neck: 8 }, both: { knee: 80 } },
+    rested: { trunk: { pitch: -12, spine: [12, 0, 0] }, both: { knee: 80 } },
   } as const satisfies IPlop;
 }

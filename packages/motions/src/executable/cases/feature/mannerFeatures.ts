@@ -36,7 +36,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
         location: here(),
         ...AutoMovieMotionHumanRitual.signOfCross({ hand: "right", rite: "latin", approach: 0.45, touch: 0.35, recover: 0.45 }),
       }),
-      order("forehead", "sternum", "shoulderLeft", "shoulderRight"),
+      [...order("forehead", "sternum", "shoulderLeft", "shoulderRight"), ...TOUCHES],
     ),
     play(
       "ritual-sign-of-cross-byzantine",
@@ -45,7 +45,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
         location: here(),
         ...AutoMovieMotionHumanRitual.signOfCross({ hand: "right", rite: "byzantine", approach: 0.45, touch: 0.35, recover: 0.45 }),
       }),
-      order("forehead", "sternum", "shoulderRight", "shoulderLeft"),
+      [...order("forehead", "sternum", "shoulderRight", "shoulderLeft"), ...TOUCHES],
     ),
     play(
       "ritual-genuflect",
@@ -56,6 +56,10 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       }),
       [
         ...order("stepBack", "kneeContact", "settled", "kneeOff", "stood"),
+        // The right knee alone comes down.
+        { type: "contact", part: "rightLowerLeg", open: true, during: { type: "between", from: "kneeContact", to: "settled" } },
+        { type: "contact", part: "rightLowerLeg", open: false, during: { type: "at", instants: ["stood"] } },
+        { type: "contact", part: "leftLowerLeg", open: false, during: { type: "at", instants: ["kneeContact", "settled"] } },
         { type: "end", base: "standing" },
       ],
     ),
@@ -129,6 +133,12 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
 }
 
 /** One act by one standing performer. */
+/** The middle finger lies on each place of the rite at the instant that bears its name. */
+const TOUCHES: IMotionFeatureCase["promises"] = (["forehead", "sternum", "shoulderLeft", "shoulderRight"] as const).map((place) => ({
+  type: "meet", a: { type: "region", region: "middlePadRight" }, b: { type: "region", region: place },
+  during: { type: "at", instants: [place] },
+}));
+
 function play(
   name: string,
   chain: () => AutoMovieMotionHumanChainCore,

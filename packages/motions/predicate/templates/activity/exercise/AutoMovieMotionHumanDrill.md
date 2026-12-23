@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One `Base.support` stands on the feet the drill leaves down and keys the effort and the way back in a repeated cycle. The kind brings its own movement from `DRILL_MOVES`. Over it a hand reaches the heel in the quadriceps stretch and the other elbow in the shoulder stretch, and in the tree the raised sole reaches the inner thigh. Each keeps its contact from the effort to the return.
+One `Base.support` stands on the feet the drill leaves down and keys the effort and the way back in a repeated cycle. The kind brings its own movement from `DRILL_MOVES`. Over it a hand reaches the heel in the quadriceps stretch and the other elbow in the shoulder stretch, and in the tree the support itself lays the raised sole on the inner thigh. Each keeps its contact from the effort to the return.
 
 - satisfied: true
 

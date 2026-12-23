@@ -99,8 +99,8 @@ export const DRILL_MOVES = {
       pitch: 0,
       joints: {
         leftLowerLeg: { flexion: 0 },
-        rightUpperLeg: { flexion: 45, abduction: rangeShare(0.9), twist: rangeShare(0.9) },
-        rightLowerLeg: { flexion: rangeShare(0.9) },
+        // How far the hip and the knee bend follows from the sole on the thigh.
+        rightUpperLeg: { abduction: rangeShare(0.9), twist: rangeShare(0.9) },
         ...overhead(5),
       },
     },

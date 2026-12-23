@@ -23,7 +23,7 @@ const { at, fixture, inHand } = socialActCase;
 /** Held poses on a seat, on the feet and on the knees, bows and prayers, and a flame and incense on a bench. */
 export function ritualFeatures(): readonly IMotionFeatureCase[] {
   return [
-    ...meditations(), warriorOne(), warriorTwo(), tree(), folds("childsPose"), folds("prostration"), twist(),
+    ...meditations(), warriorOne(), warriorTwo(), ...trees(), folds("childsPose"), folds("prostration"), twist(),
     ...bows(), kneelingPrayer("sternum"), kneelingPrayer("claspedChin"), match(), lighter(), incense(),
   ];
 }
@@ -138,23 +138,37 @@ function warriorTwo(): IMotionFeatureCase {
   });
 }
 
-function tree(): IMotionFeatureCase {
-  return workCase({
-    name: "ritual-tree",
+/** The sole lies above the knee of a small body and of a tall one, and below it on the shank. */
+function trees(): readonly IMotionFeatureCase[] {
+  return [tree("f-small"), tree("m-tall"), tree("m-average", { on: "shank", handsUp: 1 })];
+}
+
+function tree(body: string, brace: Ritual.ITree["brace"] = Ritual.POSES.tree.brace): IMotionFeatureCase {
+  const onThigh = brace.on === "thigh";
+  const posed = workCase({
+    name: `ritual-tree-${brace.on}-${body}`,
     play: Ritual.meditateAndYogaPoses({
-      ...Ritual.POSES.tree, side: "left", hands: "overhead", holdSeconds: 3, pace: { shift: 0.7, raise: 1.2, lower: 1, settle: 0.5 },
+      ...Ritual.POSES.tree, brace, side: "left", hands: "overhead", holdSeconds: 3, pace: { shift: 0.7, raise: 1.2, lower: 1, settle: 0.5 },
     }),
     promises: [
       actingOrder("lifted", "posed", "posedLeave", "landed"), lasts(3),
-      { type: "height", bones: ["leftFoot", "leftToes"], during: HELD, minimum: 0.2 },
       { type: "contact", part: "rightFoot", open: true, during: actingDuring("start", "end") },
-      // Somewhere on the inside of the standing thigh.
-      { type: "apart", a: region("soleLeft"), b: region("thighInnerRight"), during: HELD, maximum: 0.15 },
-      actingPast("kneeLeft", "left", "soleLeft", HELD, 0.2),
+      // Hand lengths of the performer above the joint, on the inside of the standing leg.
+      {
+        type: "past", point: region("soleLeft"), of: { type: "joint", bone: onThigh ? "rightLowerLeg" : "rightFoot" }, along: UP,
+        per: { measures: ["hand"] }, minimum: brace.handsUp - 0.3, maximum: brace.handsUp + 0.3, during: HELD,
+      },
+      {
+        type: "past", point: region("soleLeft"), of: region("kneeRight"), along: X, per: { measures: ["hand"] },
+        minimum: 0, maximum: 0.8, during: HELD,
+      },
+      // The raised knee opens to its own side.
+      { type: "past", point: region("kneeLeft"), of: region("soleLeft"), along: X, per: { measures: ["thigh"] }, minimum: 0.4, during: HELD },
       actingMeets("palmRight", "palmLeft", HELD), actingPast("palmLeft", "above", "crown", HELD), bent("rightLowerLeg", 0),
       { type: "end", base: "standing" },
     ],
   });
+  return { ...posed, performers: [{ subject: "a", body }] };
 }
 
 /** A child's pose on the floor, and a prostration on a mat it is laid out for. */
