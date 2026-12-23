@@ -405,6 +405,7 @@ test("registered guidance turns about the working condyle", (): void => {
   input.lateral = { left: excursion(1), right: excursion(-1) };
   // The lower edge comes forward under the upper one, half a millimetre below
   // the line that would graze it. How steep that line is follows from the bite.
+  // The meshes of the two edges each stop up to 0.23 mm from their placed tips.
   const cover: IAutoMovieHumanToothPlacement = mouth.teeth.find(
     (t: IAutoMovieHumanToothPlacement): boolean => t.name === "upper.left.centralIncisor",
   )!;

@@ -20,6 +20,14 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
  * groove 0.2. They make the biting surface readable when the mouth opens.
  * Bounds: both stay above the contacts, and the fossa ends within the marginal
  * ridges, so neither reaches a neighbour.
+ *
+ * Derived: three cells lie across the last sketch. Every ball as wide as the
+ * diagonal of a cubic lattice's cell holds a lattice point. A ball of
+ * sqrt(3) / 3 = 0.58 of the edge's thickness therefore does, so the mesh cannot
+ * lose the edge of an incisor and stops short of its tip by less than that.
+ *
+ * @reference J. H. Conway and N. J. A. Sloane, Sphere Packings, Lattices and
+ *   Groups, Springer, chapter 4: the covering radius of the cubic lattice.
  */
 export function sketchHumanTooth(
   tooth: IAutoMovieHumanToothPlacement,
@@ -31,8 +39,6 @@ export function sketchHumanTooth(
   ): AutoMovieVector3Tuple[] =>
     outline.filter((_: unknown, i: number): boolean => i % 4 === 0)
       .map(([side, front]): AutoMovieVector3Tuple => crown.at(above, [side * scale, front * scale]));
-  // Three cells lie across the last sketch. The edge of an incisor is about a
-  // millimetre thick, and fewer cells there let its mesh miss the edge.
   const fronts: number[] = crown.rows.at(-1)!.outline.map(([, front]): number => front);
   const body: AutoMovieGeometryLoftAssembly.INode = part(name, {
     detail: Math.min(DETAIL, (Math.max(...fronts) - Math.min(...fronts)) / 3),
