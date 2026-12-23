@@ -2,5 +2,5 @@
 export interface IDisplayTextureResidency {
   width: number;
   height: number;
-  copies: 3;
+  copies: readonly string[];
 }

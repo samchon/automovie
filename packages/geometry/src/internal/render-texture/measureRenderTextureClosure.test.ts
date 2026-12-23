@@ -325,7 +325,7 @@ describe("measureRenderTextureClosure", () => {
             depthTexture: true,
           },
         ],
-        displayCompositors: [{ owner: "view", width: 2, height: 3 }],
+        displayCompositors: [{ owner: "view", width: 2, height: 3, copies: ["incoming", "outgoing", "completed"] }],
       },
     });
     assert.ok(result.success);
@@ -380,8 +380,8 @@ describe("measureRenderTextureClosure", () => {
           { owner: "map", faces: 1, width: 4, height: 4, formats: ["rgba8"], mipmapped: false, samples: 0, depthBytesPerTexel: 0, depthTexture: false },
         ],
         displayCompositors: [
-          { owner: "view", width: 2, height: 2 },
-          { owner: "view", width: 4, height: 4 },
+          { owner: "view", width: 2, height: 2, copies: ["incoming", "completed"] },
+          { owner: "view", width: 4, height: 4, copies: ["incoming", "outgoing", "completed"] },
         ],
       },
     });
@@ -395,7 +395,6 @@ describe("measureRenderTextureClosure", () => {
       [
         ["display-compositor:view:completed", null, null],
         ["display-compositor:view:incoming", null, null],
-        ["display-compositor:view:outgoing", null, null],
         ["render-target:map", null, null],
       ],
     );

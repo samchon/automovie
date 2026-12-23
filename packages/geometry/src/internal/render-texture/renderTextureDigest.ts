@@ -223,8 +223,8 @@ export function renderTextureDigest(
             String(residency.pmremRetained.height),
           ],
       (residency?.displayCompositors ?? [])
-        .map((row: { owner: string; width: number; height: number }): string =>
-          JSON.stringify([row.owner, String(row.width), String(row.height)]),
+        .map((row): string =>
+          JSON.stringify([row.owner, String(row.width), String(row.height), row.copies]),
         )
         .sort(compareCodeUnits),
       (residency?.renderTargets ?? [])

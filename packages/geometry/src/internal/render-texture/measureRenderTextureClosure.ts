@@ -679,7 +679,7 @@ export function measureRenderTextureClosure(
         `Display compositor owner "${compositor.owner}" must be unique.`,
         "Name each independently owned display compositor once.",
       );
-      for (const role of ["incoming", "outgoing", "completed"])
+      for (const role of compositor.copies)
         conflictedVariants.add(`display-compositor:${compositor.owner}:${role}`);
       continue;
     }
@@ -689,7 +689,7 @@ export function measureRenderTextureClosure(
       bytesPerTexel: 4,
       mipmapped: false,
     });
-    for (const role of ["incoming", "outgoing", "completed"])
+    for (const role of compositor.copies)
       rows.push({
         asset: null,
         runtime: "display-compositor",

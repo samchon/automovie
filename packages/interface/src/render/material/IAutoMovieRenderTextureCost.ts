@@ -21,17 +21,11 @@ export interface IAutoMovieRenderTextureCost {
   assets?: string[];
 
   /**
-   * Renderer-owned representation, when this row has no project asset. The
-   * physically based material lookup is shared by all PBR draws in one
-   * context.
+   * What the renderer keeps, when this row has no project asset, such as
+   * `render-target` or `dfg-lut`, the lookup that all physically based draws of
+   * one context share.
    */
-  runtime?:
-    | "dfg-lut"
-    | "pmrem-blur"
-    | "display-compositor"
-    | "data-texture"
-    | "render-target"
-    | "transmission-target";
+  runtime?: string;
 
   /**
    * Texture allocations this row represents: one for a single resident
