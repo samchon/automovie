@@ -1,7 +1,7 @@
 /** Test-only hardware from independently chosen grip and support dimensions. */
 export const MOBILITY_INPUTS = {
   cane: { kind: "cane", handleDiameter: 0.032, handleLength: 0.13, mass: 0.39 },
-  walker: { kind: "walker", diameter: 0.027, depth: 0.4572, wheelWidth: 0.024 },
+  walker: { kind: "walker", variant: "standard", diameter: 0.027, depth: 0.4572, wheelWidth: 0.024 },
   infusionStand: { kind: "infusionStand" },
   Crutch: { shaft: 0.011, baseRadius: 0.023, baseHeight: 0.037, cuffSection: 0.007, topSetback: 0.06 },
   AxillaryCrutch: {

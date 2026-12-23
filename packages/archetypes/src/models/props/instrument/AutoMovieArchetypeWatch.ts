@@ -63,15 +63,27 @@ export namespace AutoMovieArchetypeWatch {
 
     /** Strap width in metres. */
     strapWidth: number;
+  }
 
-    /** Winding crown diameter in metres; no crown without it. */
-    crownDiameter?: number;
+  /** A case with a winding crown. */
+  export interface ICrowned {
+    /** Winding crown diameter in metres. */
+    crownDiameter: number;
 
     /**
-     * The case side the crown stands on: 3 o'clock (`right`, toward `+X`), the
-     * default, or 9 o'clock.
+     * The case side the crown stands on: 3 o'clock (`right`, toward `+X`) or 9
+     * o'clock (`left`).
      */
-    crownSide?: "right" | "left";
+    crownSide: "right" | "left";
+  }
+
+  /** A case without a winding crown. */
+  export interface IUncrowned {
+    /** No crown stands on this case. */
+    crownDiameter?: undefined;
+
+    /** A crown that is absent has no side. */
+    crownSide?: undefined;
   }
 
   /** A watch lying with its strap straight. */
@@ -93,5 +105,5 @@ export namespace AutoMovieArchetypeWatch {
   }
 
   /** Spans in metres and mass in kilograms, for a flat or closed strap. */
-  export type IParams = IFlat | IWorn;
+  export type IParams = (IFlat | IWorn) & (ICrowned | IUncrowned);
 }

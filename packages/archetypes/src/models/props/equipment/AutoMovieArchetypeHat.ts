@@ -7,7 +7,7 @@ export namespace AutoMovieArchetypeHat {
   /**
    * Build a hat with its crown toward `+Y`, the model's front toward `+Z`.
    *
-   * `brimHat`, the default, is felt and stands on a circular brim.
+   * `brimHat` is felt and stands on a circular brim.
    * `baseballCap` is a cloth dome with an arched visor standing forward.
    * `beanie` is a knitted dome on a turned-up cuff.
    *
@@ -70,10 +70,10 @@ export namespace AutoMovieArchetypeHat {
     mass: number;
   }
 
-  /** A hat with a round brim, the default. */
+  /** A hat with a round brim. */
   export interface IBrimHat extends IBase {
     /** The hat's cut. */
-    style?: "brimHat";
+    style: "brimHat";
 
     /** Brim diameter in metres. */
     width: number;

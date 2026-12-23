@@ -425,6 +425,7 @@ export function archetypeCaptureCatalog(): Readonly<
             line: 320,
             column: 15,
           },
+          hinge: "right",
         }),
         showcase: AutoMovieArchetypeShowcase.create({
           location: {

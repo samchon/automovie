@@ -17,7 +17,7 @@ export function createSafeArchetype(
   params: AutoMovieArchetypeSafe.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSafe.Affordance, Dimension> {
-  const right: boolean = params.hinge !== "left";
+  const right: boolean = params.hinge === "right";
   const height = { dimension: "height" } as const;
   const width = { dimension: "width" } as const;
   const depth = { dimension: "depth" } as const;

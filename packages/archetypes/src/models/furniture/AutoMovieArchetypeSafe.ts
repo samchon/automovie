@@ -61,8 +61,8 @@ export namespace AutoMovieArchetypeSafe {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 
-    /** `left` places the hinge on `-X` and `right` on `+X`. Defaults to `right`. */
-    hinge?: "left" | "right";
+    /** `left` places the hinge on `-X` and `right` on `+X`. */
+    hinge: "left" | "right";
 
     /** Scene object ID, defaulting to `safe`. */
     id?: string;

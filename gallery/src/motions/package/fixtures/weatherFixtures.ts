@@ -77,7 +77,7 @@ function wind(): readonly MotionFixture[] {
     }),
     work({
       props: [worn("hat", AutoMovieArchetypeHat.create({
-        location: LOCATION, id: "hat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14,
+        location: LOCATION, id: "hat", style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14,
       }, 1), "head", "crown")],
       play: act("braceAgainstWind", {
         azimuth: 90, newtons: 40, on: { type: "walk", route: LONG_ROUTE }, carriage: Weather.WINDS.side,

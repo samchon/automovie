@@ -13,7 +13,7 @@ const CAP = { depth: 0.176, height: 0.11, thickness: 0.003, visorLength: 0.07, m
 const BEANIE = { depth: 0.176, height: 0.19, thickness: 0.004, cuffHeight: 0.05, mass: 0.08 };
 
 const brimHat = (changes: Partial<typeof BRIM_HAT> = {}) =>
-  AutoMovieArchetypeHat.create({ location: { file: FILE, line: 16, column: 3 }, ...BRIM_HAT, ...changes });
+  AutoMovieArchetypeHat.create({ location: { file: FILE, line: 16, column: 3 }, style: "brimHat", ...BRIM_HAT, ...changes });
 
 const cap = (changes: Partial<typeof CAP> = {}) =>
   AutoMovieArchetypeHat.create({ location: { file: FILE, line: 19, column: 3 }, style: "baseballCap", ...CAP, ...changes });

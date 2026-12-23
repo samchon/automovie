@@ -6,7 +6,7 @@ import { travelPromise } from "./internal/travelPromise";
 
 const FILE = "src/executable/cases/watchStyleCases.ts";
 
-const crowned = (crownDiameter: number, crownSide?: "left") =>
+const crowned = (crownDiameter: number, crownSide: "left" | "right") =>
   AutoMovieArchetypeWatch.create({
     location: { file: FILE, line: 11, column: 3 },
     depth: 0.22,
@@ -42,7 +42,7 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "watch-crown-turned": {
-    create: () => crowned(0.004),
+    create: () => crowned(0.004, "right"),
     state: { crown: 360 },
     promises: [
       travelPromise("crown"),
@@ -84,11 +84,11 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "watch-crown-taller-than-the-case": {
-    create: () => crowned(0.02),
+    create: () => crowned(0.02, "right"),
     refused: "Measured wearable span.",
   },
   "watch-crown-past-a-turn": {
-    create: () => crowned(0.004),
+    create: () => crowned(0.004, "right"),
     state: { crown: 400 },
     refused: "Coordinate outside travel on crown",
   },

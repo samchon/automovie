@@ -43,7 +43,7 @@ export const wornTopicCaptures: Readonly<
     }),
   hat: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {
-      brimHat: Hat.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 46, column: 16 }, width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14 }, 1),
+      brimHat: Hat.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 46, column: 16 }, style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14 }, 1),
       baseballCap: Hat.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 47, column: 20 }, style: "baseballCap", depth: 0.176, height: 0.11, thickness: 0.003, visorLength: 0.07, mass: 0.09 }, 1),
       beanie: Hat.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 48, column: 15 }, style: "beanie", depth: 0.176, height: 0.19, thickness: 0.005, cuffHeight: 0.05, mass: 0.08 }, 1),
     }),
@@ -51,7 +51,7 @@ export const wornTopicCaptures: Readonly<
     createStillArchetypeCaptureSubject(compiler, {
       flat: Watch.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 52, column: 13 }, depth: 0.22, thickness: 0.002, strapWidth: 0.018 }, 1),
       worn: Watch.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 53, column: 13 }, wristDiameter: 0.055, thickness: 0.002, strapWidth: 0.018 }, 1),
-      crownTurned: { declaration: Watch.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 54, column: 35 }, depth: 0.22, thickness: 0.002, strapWidth: 0.018, crownDiameter: 0.004 }, 1), state: { crown: [360] } },
+      crownTurned: { declaration: Watch.create({ location: { file: "src/executable/internal/topics/wornTopicCaptures.ts", line: 54, column: 35 }, depth: 0.22, thickness: 0.002, strapWidth: 0.018, crownDiameter: 0.004, crownSide: "right" }, 1), state: { crown: [360] } },
     }),
   fingerRing: (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject =>
     createStillArchetypeCaptureSubject(compiler, {

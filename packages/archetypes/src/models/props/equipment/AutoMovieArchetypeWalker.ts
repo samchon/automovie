@@ -108,7 +108,7 @@ export namespace AutoMovieArchetypeWalker {
   export interface IParams {
     location: IAutoMovieCompilerLocation;
     id?: string;
-    variant?: "standard";
+    variant: "standard";
     height?: number;
     depth: number;
     diameter: number;

@@ -86,7 +86,7 @@ function glasses(): readonly MotionFixture[] {
 /** A hat on the crown, tilted by degrees from there, forward when positive. */
 function hats(): readonly MotionFixture[] {
   const hat = () => worn("hat", AutoMovieArchetypeHat.create({
-    location: LOCATION, id: "hat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14,
+    location: LOCATION, id: "hat", style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14,
   }, 1), "head", "crown");
   const onCrown = (degrees: number): IAutoMovieMotionFrameTarget =>
     ({ type: "offset", of: onFace("crown", UP, AHEAD), transform: at(0, 0, 0, degrees, X) });
@@ -110,7 +110,7 @@ function ties(): readonly MotionFixture[] {
 
 function fiddling(): readonly MotionFixture[] {
   const watch = () => worn("watch", AutoMovieArchetypeWatch.create({
-    location: LOCATION, id: "watch", wristDiameter: 0.062, thickness: 0.002, strapWidth: 0.018, crownDiameter: 0.007,
+    location: LOCATION, id: "watch", wristDiameter: 0.062, thickness: 0.002, strapWidth: 0.018, crownDiameter: 0.007, crownSide: "right",
   }, 1), "leftLowerArm", "wristLeft");
   const shared = { wears: "left", shown: Habit.AT_WAIST } as const;
   const pace = { reach: 0.6, turn: 0.35, settle: 0.2, withdraw: 0.5 };

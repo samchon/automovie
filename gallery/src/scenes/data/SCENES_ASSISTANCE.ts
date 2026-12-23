@@ -92,6 +92,7 @@ const AIDS: readonly IAidStage[] = [
     title: "Walking with a walker",
     body: "m1",
     aid: object("aid", "createMobilityAid", "walker", 0, 0.13, 0, 0, {
+      variant: "standard",
       diameter: 0.027, depth: 0.4572, wheelWidth: 0.024,
     }),
     walk: act("aidWalk", {
