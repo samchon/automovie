@@ -24,6 +24,21 @@ export namespace AutoMovieKinematicsMomentTimes {
 
     /** What is known of the moments that wait for an event. */
     readonly events: readonly IEvent[];
+
+    /**
+     * What is known of the distances that durations depend on. One without an entry
+     * counts as that of its measured case.
+     */
+    readonly distances: readonly IDistance[];
+  }
+
+  /** The distance that is covered in one duration. */
+  export interface IDistance {
+    /** Number of the duration. */
+    readonly duration: number;
+
+    /** Metres. */
+    readonly distance: number;
   }
 
   /** The answer of one event. */
@@ -56,8 +71,11 @@ export namespace AutoMovieKinematicsMomentTimes {
    * Bounds that contradict each other are refused as `conflict`. The finding
    * names every statement and limit of one ring and the seconds that are missing
    * in it. Each bound is met within the tolerance, so a ring that misses less is no
-   * contradiction. A
-   * moment that waits for one that never comes never comes either.
+   * contradiction. A moment that waits for one that never comes never comes either.
+   * What it would have ended lasts to the end of the staging.
+   *
+   * A wish that depends on a distance is read once for each call. The poses decide
+   * the distance, so the caller asks again when it has changed.
    *
    * The cost grows with the moments times the durations.
    */

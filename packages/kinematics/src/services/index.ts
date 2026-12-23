@@ -1,3 +1,4 @@
+export * from "./AutoMovieKinematicsApproachLaying";
 export * from "./AutoMovieKinematicsBaseChecking";
 export * from "./AutoMovieKinematicsBaseLaying";
 export * from "./AutoMovieKinematicsClipFitting";
@@ -7,6 +8,7 @@ export * from "./AutoMovieKinematicsFramePlaying";
 export * from "./AutoMovieKinematicsFrameReading";
 export * from "./AutoMovieKinematicsFrameVariation";
 export * from "./AutoMovieKinematicsHolderReading";
+export * from "./AutoMovieKinematicsLinkTravel";
 export * from "./AutoMovieKinematicsMassMovement";
 export * from "./AutoMovieKinematicsMassProof";
 export * from "./AutoMovieKinematicsMassSupport";

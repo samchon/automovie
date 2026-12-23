@@ -7,8 +7,8 @@ export interface IAutoMovieResolvedCoordinateUse {
   readonly coordinates: Int32Array;
 
   /**
-   * The part of each in the whole, which sums to 1, or `null` when comfort or
-   * inertia and the ranges decide it.
+   * The part of each in the whole, which sums to 1, or `null` when comfort
+   * and the ranges decide it.
    */
   readonly shares: Float64Array | null;
 }

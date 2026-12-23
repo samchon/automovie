@@ -11,6 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStatementMeasuring";
+
 /** Solve the poses of one part at one moment. */
 export namespace AutoMovieKinematicsPoseSolve {
   /** What is asked. */
@@ -40,7 +42,8 @@ export namespace AutoMovieKinematicsPoseSolve {
     /**
      * Weight of each freedom's departure from `near`, in the order of the
      * unknowns of the part: a root as three shifts and three turns, then its
-     * coordinates. Units are those of a stiffness.
+     * coordinates. They multiply the squares of radians and metres, and only their
+     * ratios count.
      */
     readonly costs: Float64Array;
 
@@ -52,6 +55,22 @@ export namespace AutoMovieKinematicsPoseSolve {
 
     /** Poses at other moments that the statements read, by number of moment. */
     readonly kept: readonly IKept[];
+
+    /** Places of the ways that the statements follow, at this second. */
+    readonly ways: readonly AutoMovieKinematicsStatementMeasuring.IWay[];
+
+    /**
+     * The bodies where only their bases place them, or `null` when no frame asks for
+     * it.
+     */
+    readonly bases: IAutoMovieResolvedPose | null;
+
+    /**
+     * Numbers of the bodies whose pose in `near` nobody has stated. The comfort of
+     * their rig and its rule for the free turn of a chain then decide what the
+     * statements leave open. For any other body `near` decides it.
+     */
+    readonly habits: Int32Array;
 
     /** Where the common mass of some bodies has to be, from its own movement. */
     readonly masses: readonly IMassPlace[];
@@ -82,6 +101,9 @@ export namespace AutoMovieKinematicsPoseSolve {
 
     /** Centre of mass, metres. A direction with `null` is free. */
     readonly centre: readonly [x: number | null, y: number | null, z: number | null];
+
+    /** Its velocity, metres per second, or `null` when no rates are asked. */
+    readonly velocity: IAutoMovieVector3 | null;
 
     /**
      * Borders that the centre of mass may not cross, as its contacts bear it.
@@ -136,6 +158,12 @@ export namespace AutoMovieKinematicsPoseSolve {
      * rounds were used up, so no miss in it is proven and none is a success.
      */
     readonly stopped: "settled" | "rounds";
+
+    /**
+     * Whether it is also the easiest of the poses that serve the wishes equally. A
+     * pose can meet every wish and still not have come to rest in this.
+     */
+    readonly eased: boolean;
   }
 
   /** What one statement got. */

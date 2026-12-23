@@ -14,7 +14,7 @@ export namespace AutoMovieKinematicsReach {
     /** The frame that moves. */
     readonly to: IAutoMovieResolvedRig.IFixed;
 
-    /** Numbers of the coordinates that may move, or \`null\` for all. */
+    /** Numbers of the coordinates that may move, or `null` for all. */
     readonly free: Int32Array | null;
 
     /** Values of the others, by number. */
@@ -29,7 +29,10 @@ export namespace AutoMovieKinematicsReach {
     /** Greatest distance between both origins, metres. */
     readonly most: number;
 
-    /** Greatest turn between both frames from that at rest, degrees. */
+    /**
+     * Greatest turn between both frames from that at rest, degrees. A coordinate that
+     * may not move counts with its own distance from rest.
+     */
     readonly turn: number;
   }
 

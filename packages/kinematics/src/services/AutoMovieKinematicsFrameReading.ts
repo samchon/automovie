@@ -24,7 +24,7 @@ export namespace AutoMovieKinematicsFrameReading {
 
     /**
      * The same bodies where only their bases place them, for frames that ask for
-     * it. \`null\` when none does.
+     * it. `null` when none does.
      */
     readonly bases: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[] | null;
 
@@ -47,7 +47,7 @@ export namespace AutoMovieKinematicsFrameReading {
     readonly at: IAutoMovieRigidTransform;
 
     /**
-     * Its velocity in world axes, or \`null\` when the links have none. It is the
+     * Its velocity in world axes, or `null` when the links have none. It is the
      * one of the frame itself, so a frame that slides over a surface moves
      * against the link that it lies on.
      */

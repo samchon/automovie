@@ -37,7 +37,7 @@ export namespace AutoMovieKinematicsHolderReading {
   /**
    * Find the holder of every body in every phase.
    *
-   * A stated \`lead\` decides. Without one a body that is fixed leads, then one with
+   * A stated `lead` decides. Without one a body that is fixed leads, then one with
    * a path of its own, then the one that is nearer to what bears both. When
    * several relations place one body, or none decides, its holder is the world and
    * its root is curved there.

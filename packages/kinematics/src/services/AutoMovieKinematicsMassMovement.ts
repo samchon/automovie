@@ -13,13 +13,54 @@ import type {
 
 /** Move the common mass of bodies as weight and contacts allow. */
 export namespace AutoMovieKinematicsMassMovement {
-  /** What is asked, for one group of bodies whose masses move together. */
+  /** What is asked. */
   export interface IProps {
-    /** Numbers of the bodies. */
-    readonly bodies: Int32Array;
-
     /** Acceleration of free fall in world axes, metres per second squared. */
     readonly gravity: IAutoMovieVector3;
+
+    /**
+     * The masses that depend on each other. A mass that no hold joins to another one
+     * is asked alone.
+     *
+     * @minItems 1
+     */
+    readonly groups: readonly IGroup[];
+
+    /** What passes a force between two of them. */
+    readonly holds: readonly IHold[];
+
+    /** Greatest error of a place, metres. */
+    readonly tolerance: number;
+  }
+
+  /** A hold between two groups. */
+  export interface IHold {
+    /** Number of the relation. */
+    readonly relation: number;
+
+    /** Number of one group. The force of the answer is the one on it. */
+    readonly a: number;
+
+    /** Number of the other group, on which the opposite force acts. */
+    readonly b: number;
+
+    /** Seconds. At a begin or an end inside the phases its force is 0. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /** Where it is in the world, metres. */
+    readonly at: IAutoMovieStagedCurve;
+
+    /** Whether it passes a moment too, or a force alone. */
+    readonly turns: boolean;
+
+    /** Greatest force that it bears, newtons, or `null` when none is stated. */
+    readonly most: number | null;
+  }
+
+  /** Bodies whose masses move as one. */
+  export interface IGroup {
+    /** Numbers of the bodies. */
+    readonly bodies: Int32Array;
 
     /** The phases that it is solved over, in order and without a gap. */
     readonly phases: readonly IPhase[];
@@ -50,9 +91,6 @@ export namespace AutoMovieKinematicsMassMovement {
      * on. Absent, it does not repeat.
      */
     readonly repeats?: IRepeat;
-
-    /** Greatest error of a place, metres. */
-    readonly tolerance: number;
   }
 
   /** The step from one pass to the next. */
@@ -172,6 +210,13 @@ export namespace AutoMovieKinematicsMassMovement {
 
     /** Angular momentum about it, kg m squared per second, or `null` when free. */
     readonly turning: IAutoMovieVector3 | null;
+
+    /**
+     * Where the force of all contacts together passes their plane, metres in the
+     * world. A movement that goes on from another one states it, so that the load on
+     * the contacts does not jump. Absent, it is free.
+     */
+    readonly press?: IAutoMovieVector3;
   }
 
   /** A place that is wanted at one second. */
@@ -192,7 +237,13 @@ export namespace AutoMovieKinematicsMassMovement {
     readonly weight: number;
   }
 
-  /** The movement that was found. */
+  /** The movements that were found. */
+  export interface IAnswer {
+    /** One for each group, in their order. */
+    readonly groups: readonly IMovement[];
+  }
+
+  /** The movement of one group. A hold stands among the loads of both. */
   export interface IMovement {
     /**
      * The formulas in order of time, one or several for each phase. Place and
@@ -231,11 +282,16 @@ export namespace AutoMovieKinematicsMassMovement {
    * Where a contact states the corners that are pressed by habit, the force stays
    * within them as far as the wishes allow.
    *
-   * It is computed once for each group. The unknowns are a few numbers for each
+   * Groups that hold each other are solved together, with one force of the hold that
+   * acts on both. It is the least that lets both stand and do what is wished. So two
+   * that can stand alone do not lean on each other, and one that is carried by the
+   * other is no other case. A lean is a wish for a place of the mass.
+   *
+   * It is computed once for groups that depend on each other. The unknowns are a few numbers for each
    * phase, whatever the bodies are, so the cost grows with the phases and with
    * the corners of the contacts.
    */
-  export function move(props: IProps): IAutoMovieStagingResult<IMovement> {
+  export function move(props: IProps): IAutoMovieStagingResult<IAnswer> {
     // @todo State each phase as one formula with few unknown numbers, bind them
     // by the contacts' regions and by continuity, and solve all phases at once.
     // Every body that no path and no holder places needs it for its root, and

@@ -1,3 +1,4 @@
+export * from "./AutoMovieCompilerMotionLayout";
 export * from "./AutoMovieCompilerMotionLoading";
 export * from "./AutoMovieCompilerMotionStoring";
 export * from "./AutoMovieCompilerRecording";

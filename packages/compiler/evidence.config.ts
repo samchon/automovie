@@ -7,6 +7,7 @@ const config = {
       type: "typescript",
       root: "src",
       files: [
+        "services/AutoMovieCompilerMotionLayout.ts",
         "services/AutoMovieCompilerMotionLoading.ts",
         "services/AutoMovieCompilerMotionStoring.ts",
         "services/AutoMovieCompilerRecording.ts",

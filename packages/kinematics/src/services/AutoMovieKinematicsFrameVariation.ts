@@ -20,7 +20,7 @@ export namespace AutoMovieKinematicsFrameVariation {
     /** The frame. */
     readonly frame: IAutoMovieResolvedFrame;
 
-    /** The frame from which it is seen, or \`null\` for the world. */
+    /** The frame from which it is seen, or `null` for the world. */
     readonly in: IAutoMovieResolvedFrame | null;
 
     /** Seconds within one piece of every curve above both frames. */

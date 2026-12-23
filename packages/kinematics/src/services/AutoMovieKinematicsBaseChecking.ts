@@ -46,7 +46,7 @@ export namespace AutoMovieKinematicsBaseChecking {
     readonly interval: IAutoMovieMotionInterval;
 
     /**
-     * What has changed since the last look, or \`null\` for the first one. Only what
+     * What has changed since the last look, or `null` for the first one. Only what
      * reads it is tested again.
      */
     readonly changed: readonly IChange[] | null;

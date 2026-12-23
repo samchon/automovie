@@ -45,13 +45,13 @@ export namespace AutoMovieKinematicsMeetingTime {
     /** Speed along its way when it arrives, metres per second. */
     readonly end: number;
 
-    /** Greatest speed, metres per second, or \`null\` for none that is stated. */
+    /** Greatest speed, metres per second, or `null` for none that is stated. */
     readonly speed: number | null;
 
-    /** Greatest gain of speed, metres per second squared, or \`null\`. */
+    /** Greatest gain of speed, metres per second squared, or `null`. */
     readonly acceleration: number | null;
 
-    /** Greatest loss of speed, metres per second squared, or \`null\`. */
+    /** Greatest loss of speed, metres per second squared, or `null`. */
     readonly braking: number | null;
 
     /**
@@ -79,9 +79,9 @@ export namespace AutoMovieKinematicsMeetingTime {
    * the author names a moving target and no second, and gets the earliest one. A
    * later target place changes the answer by itself.
    *
-   * A target that cannot be reached within the interval is refused as \`missed\`
+   * A target that cannot be reached within the interval is refused as `missed`
    * with the least distance that is left. A speed without any limit is refused as
-   * \`missing\`, because every second would do.
+   * `missing`, because every second would do.
    *
    * It reads no rig. The cost grows with the pieces of the target's curve.
    */

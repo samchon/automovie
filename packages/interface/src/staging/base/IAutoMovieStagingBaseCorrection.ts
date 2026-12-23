@@ -15,8 +15,9 @@ export interface IAutoMovieStagingBaseCorrection {
   /**
    * How dearly a coordinate leaves the base. One that is not listed costs what
    * the `comfort` of the rig says of its change. When no coordinate of the body
-   * states a comfort, each costs the inertia that it moves. A body with neither is
-   * refused.
+   * states a comfort, all turns cost the same, and a slide or a shift of the root
+   * costs that over the squared reach of the body. The report names what was so
+   * assumed.
    */
   readonly costs?: readonly IAutoMovieStagingBaseCorrection.ICost[];
 

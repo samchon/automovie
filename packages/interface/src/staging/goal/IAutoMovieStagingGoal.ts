@@ -3,6 +3,7 @@ import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
 import type { IAutoMovieCoordinateReference } from "../term/IAutoMovieCoordinateReference";
 import type { IAutoMovieStagingWindow } from "../term/IAutoMovieStagingWindow";
 import type { IAutoMovieStagingAim } from "./IAutoMovieStagingAim";
+import type { IAutoMovieStagingApproach } from "./IAutoMovieStagingApproach";
 
 /**
  * A wish that gives way to stronger ones.
@@ -24,6 +25,12 @@ export interface IAutoMovieStagingGoal
 
   /** What is wanted. */
   readonly aim: IAutoMovieStagingAim;
+
+  /**
+   * How the coordinates come to it. Absent, they go together from the last moment
+   * at which another statement decided them.
+   */
+  readonly approach?: IAutoMovieStagingApproach;
 
   /**
    * Coordinates that may move for it. Absent, all that move the wanted frame. The

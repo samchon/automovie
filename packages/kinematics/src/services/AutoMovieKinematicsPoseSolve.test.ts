@@ -36,7 +36,7 @@ describe("The pose of one moment", (): void => {
     acceptStaged(AutoMovieKinematicsPoseSolve.solve({
       staging, part, near, second: 0, side: "right", seconds: new Float64Array(staging.moments.length),
       costs: new Float64Array(part.unknowns.reduce((sum, one) => sum + (one.root ? 6 : 0) + one.coordinates.length, 0)).fill(1),
-      guess: null, kept: [], masses: [], reach: null, rounds: 60,
+      guess: null, kept: [], ways: [], bases: null, habits: new Int32Array(), masses: [], reach: null, rounds: 60,
     }));
 
   test("contacts of unlike bodies are met within the tolerance", (): void => {

@@ -1,5 +1,6 @@
 import type { IAutoMovieStagingMeasureAngle } from "./IAutoMovieStagingMeasureAngle";
 import type { IAutoMovieStagingMeasureClearance } from "./IAutoMovieStagingMeasureClearance";
+import type { IAutoMovieStagingMeasureComfort } from "./IAutoMovieStagingMeasureComfort";
 import type { IAutoMovieStagingMeasureCoordinate } from "./IAutoMovieStagingMeasureCoordinate";
 import type { IAutoMovieStagingMeasureCover } from "./IAutoMovieStagingMeasureCover";
 import type { IAutoMovieStagingMeasureDistance } from "./IAutoMovieStagingMeasureDistance";
@@ -23,6 +24,7 @@ export type IAutoMovieStagingMeasure =
   | IAutoMovieStagingMeasureAngle
   | IAutoMovieStagingMeasureCoordinate
   | IAutoMovieStagingMeasureClearance
+  | IAutoMovieStagingMeasureComfort
   | IAutoMovieStagingMeasureInside
   | IAutoMovieStagingMeasureCover
   | IAutoMovieStagingMeasureSupport

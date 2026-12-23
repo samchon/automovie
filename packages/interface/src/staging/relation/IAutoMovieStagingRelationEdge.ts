@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingApproach } from "../goal/IAutoMovieStagingApproach";
 import type { IAutoMovieCoordinateReference } from "../term/IAutoMovieCoordinateReference";
 
 /** How a relation begins or ends. */
@@ -33,4 +34,10 @@ export interface IAutoMovieStagingRelationEdge {
    * behind it. Absent, every coordinate gives way.
    */
   readonly stiff?: readonly IAutoMovieCoordinateReference[];
+
+  /**
+   * How the free end comes to the relation. Only at its begin; at its end it is
+   * refused. Absent, as for a goal without one.
+   */
+  readonly approach?: IAutoMovieStagingApproach;
 }

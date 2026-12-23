@@ -17,7 +17,7 @@ export namespace AutoMovieKinematicsMotionDemand {
     readonly reads: IAutoMovieResolvedReads;
 
     /**
-     * What is shown, heard or stored of it. \`null\` reads every body over the
+     * What is shown, heard or stored of it. `null` reads every body over the
      * whole time.
      */
     readonly outputs: readonly IOutput[] | null;
@@ -28,10 +28,10 @@ export namespace AutoMovieKinematicsMotionDemand {
     /** Number of the body. */
     readonly body: number;
 
-    /** Numbers of its links, or \`null\` for all. */
+    /** Numbers of its links, or `null` for all. */
     readonly links: Int32Array | null;
 
-    /** Numbers of its channels, or \`null\` for all. */
+    /** Numbers of its channels, or `null` for all. */
     readonly channels: Int32Array | null;
 
     /** Number of the first moment at which it is read. */

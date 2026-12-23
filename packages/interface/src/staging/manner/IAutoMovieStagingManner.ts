@@ -1,5 +1,5 @@
 import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
-import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieStagingInterval } from "../term/IAutoMovieStagingInterval";
 
 /**
@@ -26,8 +26,8 @@ export interface IAutoMovieStagingManner extends IAutoMovieCompilerNode {
   readonly during: IAutoMovieStagingInterval;
 
   /**
-   * Ids of the statements, cycles or groups that it bears on. Absent, all that
-   * the body takes part in.
+   * Ids of the statements, instants, cycles or groups that it bears on. Absent,
+   * all that the body takes part in.
    */
   readonly of?: readonly string[];
 
@@ -56,12 +56,34 @@ export namespace IAutoMovieStagingManner {
     readonly value: number;
   }
 
-  /** A shift that is the same at every occurrence. */
+  /**
+   * A shift of what is stated. It is the same at every occurrence, unless one of its
+   * numbers is drawn.
+   */
   export interface IShift {
-    /** Seconds later, negative for earlier. Absent, 0. */
-    readonly time?: number;
+    /**
+     * Seconds later, negative for earlier. Absent, 0.
+     *
+     * It moves each moment by itself. A later moment keeps its distance to where
+     * this one would have been, so a late start is made up for and chance does not
+     * add up from one moment to the next. Moments that shall be late together draw
+     * with one `key`. Stated bounds still hold.
+     */
+    readonly time?: IAutoMovieStagingNumber;
 
     /** Metres in the axes of the frame in which the place is stated. Absent, 0. */
-    readonly place?: IAutoMovieVector3;
+    readonly place?: IPlace;
+  }
+
+  /** Metres along each axis. An absent one is 0. */
+  export interface IPlace {
+    /** Along x. */
+    readonly x?: IAutoMovieStagingNumber;
+
+    /** Along y. */
+    readonly y?: IAutoMovieStagingNumber;
+
+    /** Along z. */
+    readonly z?: IAutoMovieStagingNumber;
   }
 }

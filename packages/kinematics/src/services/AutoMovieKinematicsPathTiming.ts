@@ -99,6 +99,13 @@ export namespace AutoMovieKinematicsPathTiming {
      */
     readonly least: number;
 
+    /**
+     * The greatest seconds that the stated speeds at both ends allow without a stop
+     * or a way back, or `null` when nothing bounds them. The solve of the moments
+     * takes them as a bound too.
+     */
+    readonly most: number | null;
+
     /** The parameter over the seconds since the begin. It never falls. */
     readonly progress: IAutoMovieStagedCurve;
 

@@ -12,7 +12,7 @@ export namespace AutoMovieKinematicsPathPlaying {
     /** Place over the way's own parameter from 0 to 1. */
     readonly place: IAutoMovieStagedCurve;
 
-    /** Attitude over the parameter, or \`null\`. */
+    /** Attitude over the parameter, or `null`. */
     readonly attitude: IAutoMovieStagedCurve | null;
 
     /** The parameter over the seconds since the begin. */
@@ -30,7 +30,7 @@ export namespace AutoMovieKinematicsPathPlaying {
     /** Place over seconds. */
     readonly place: IAutoMovieStagedCurve;
 
-    /** Attitude over seconds, or \`null\`. */
+    /** Attitude over seconds, or `null`. */
     readonly attitude: IAutoMovieStagedCurve | null;
 
     /** Greatest error, proven over the whole time. */

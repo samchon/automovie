@@ -7,6 +7,7 @@ const config = {
       type: "typescript",
       root: "src",
       files: [
+        "services/AutoMovieKinematicsApproachLaying.ts",
         "services/AutoMovieKinematicsBaseChecking.ts",
         "services/AutoMovieKinematicsBaseLaying.ts",
         "services/AutoMovieKinematicsClipFitting.ts",
@@ -16,6 +17,7 @@ const config = {
         "services/AutoMovieKinematicsFrameReading.ts",
         "services/AutoMovieKinematicsFrameVariation.ts",
         "services/AutoMovieKinematicsHolderReading.ts",
+        "services/AutoMovieKinematicsLinkTravel.ts",
         "services/AutoMovieKinematicsMassMovement.ts",
         "services/AutoMovieKinematicsMassProof.ts",
         "services/AutoMovieKinematicsMassSupport.ts",

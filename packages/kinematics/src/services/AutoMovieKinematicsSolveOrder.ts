@@ -21,7 +21,7 @@ export namespace AutoMovieKinematicsSolveOrder {
     readonly active: Int32Array;
 
     /**
-     * Roots and coordinates that may move, or \`null\` for all that the statements
+     * Roots and coordinates that may move, or `null` for all that the statements
      * let move. What is not in the list is known and joins nothing. A root that
      * the movement of its mass has placed is left out, and the chains behind it
      * then fall apart by themselves.

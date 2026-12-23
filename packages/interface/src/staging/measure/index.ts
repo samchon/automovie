@@ -1,6 +1,7 @@
 export type * from "./IAutoMovieStagingMeasure";
 export type * from "./IAutoMovieStagingMeasureAngle";
 export type * from "./IAutoMovieStagingMeasureClearance";
+export type * from "./IAutoMovieStagingMeasureComfort";
 export type * from "./IAutoMovieStagingMeasureCoordinate";
 export type * from "./IAutoMovieStagingMeasureCover";
 export type * from "./IAutoMovieStagingMeasureDistance";

@@ -27,7 +27,7 @@ describe("A statement on a pose", (): void => {
       }),
     };
     return acceptStaged(AutoMovieKinematicsStatementMeasuring.measure({
-      staging, statement, pose, second: 0, seconds: new Float64Array(staging.moments.length), kept: [], unknowns,
+      staging, statement, pose, second: 0, side: "right", seconds: new Float64Array(staging.moments.length), kept: [], ways: [], bases: null, unknowns,
     }));
   };
 

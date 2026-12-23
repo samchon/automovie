@@ -55,7 +55,7 @@ export namespace IAutoMovieResolvedRig {
     /** Numbers of the coordinates. */
     readonly coordinates: Int32Array;
 
-    /** The part of each, which sums to 1, or `null` when comfort or inertia decides it. */
+    /** The part of each, which sums to 1, or `null` when comfort decides it. */
     readonly shares: Float64Array | null;
   }
 

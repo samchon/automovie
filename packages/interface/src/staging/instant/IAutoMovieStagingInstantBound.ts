@@ -1,5 +1,6 @@
 import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
+import type { IAutoMovieStagingDuration } from "./IAutoMovieStagingDuration";
 
 /**
  * How long after another moment this one comes.
@@ -18,8 +19,10 @@ export interface IAutoMovieStagingInstantBound {
   readonly most?: IAutoMovieStagingNumber;
 
   /**
-   * Seconds that are wanted within the bounds. Absent, the least time that the
-   * limits allow.
+   * Seconds that are wanted within the bounds. Absent, nothing is wanted, and the
+   * moment comes as early as the bounds and the limits of the bodies allow. That
+   * is the hardest effort and no natural duration, so a warning names a moment
+   * that only limits place.
    */
-  readonly prefers?: IAutoMovieStagingNumber;
+  readonly prefers?: IAutoMovieStagingDuration;
 }

@@ -21,7 +21,8 @@ export namespace AutoMovieKinematicsPosePrice {
   /**
    * Count the operations of one round of a pose solve from its sizes.
    *
-   * It is a whole number that reads no clock, so two machines choose alike. It is
+   * It is a whole number that reads no clock, so two machines choose alike. The
+   * ranks share the freedoms among them, so their number hardly counts. It is
    * no promise about seconds. More of any size never costs less. It has no
    * refusal.
    */
