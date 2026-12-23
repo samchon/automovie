@@ -563,7 +563,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           },
           { sync: { of: "swing", offset: -0.2 } },
         ),
-        act("dodge", { length: 0.14, leadSeconds: 0.25, followSeconds: 0.25 }),
+        act("dodge", { side: "right", length: 0.14, leadSeconds: 0.25, followSeconds: 0.25 }),
       ]),
       person("ned", "f1", 2, 1, 270, [
         act("startle", {
