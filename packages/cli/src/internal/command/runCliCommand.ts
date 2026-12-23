@@ -3,6 +3,8 @@ import * as path from "node:path";
 
 import type { IAutoMovieCommand } from "../../command/IAutoMovieCommand";
 import { CLI_USAGE } from "./CLI_USAGE";
+import type { IProductionHost } from "./IProductionHost";
+import { PRODUCTION_HOST_SETUP } from "./PRODUCTION_HOST_SETUP";
 import { describeCliError } from "./describeCliError";
 import { readCliArguments } from "./readCliArguments";
 import { readCliPackageVersion } from "./readCliPackageVersion";
@@ -10,38 +12,19 @@ import { readCliPackageVersion } from "./readCliPackageVersion";
 /**
  * Dispatch a CLI invocation and report its exit status.
  *
- * Each command loads its own modules when it runs, as Vite's CLI imports a
- * command's chunk inside its action, so `help`, `version` and the scaffold
- * commands never load the SDK the production hosts use.
+ * Each command loads its own modules when it runs, so `version` and the
+ * scaffold commands never load the SDK the production hosts use.
  *
- * - `help` and `version` write to stdout; the version is read from this
- *   package's `package.json`.
+ * - `help` prints the launcher's part, then lets the working directory's host
+ *   print the production commands or says how to install one.
+ * - `version` is read from this package's `package.json`.
  * - `create` writes a single production, or with `--workspace` a workspace
  *   root, into the directory resolved against the working directory.
  * - `add` fills missing scaffold catalog entries in the working directory's
  *   `pnpm-workspace.yaml` and writes a production into
  *   `movies/<family>/<directory>`.
- * - `capture` runs the capture command in the working directory as the
- *   production, resolving to its status: 1 when a cell was not drawn.
- * - `inspect` runs the inspect command in the working directory, serving the
- *   inspector page until the process is interrupted.
- * - `check` reads the production's check module and prints the selected
- *   checks' observations, executing them with `--run`, resolving to 1 when a
- *   stage that `--require` gates has a required check that did not pass.
- * - `render` runs the render command in the working directory as the
- *   production, resolving to 0 once the video is written.
- * - `export` checks the production's typed delivery request in Node and
- *   previews the report or publishes the complete portable file set.
- * - `review` runs the review command, resolving to 1 when the recorded page
- *   reported a script error.
- * - `physics`, `candidate` and `motion-take` run their command in the working
- *   directory and print its JSON result: the playback archive's manifest, the
- *   candidate record's path and outcome or the rating, and the motion take,
- *   with its anchor poses when opened.
- * - `test` runs the production's tests in the working directory, resolving to
- *   1 when a test failed.
- * - `build` bundles the page with the working directory's own Vite, resolving
- *   to 0 once the bundle is written.
+ * - Every other command goes to the working directory's host with the original
+ *   vector, resolving to the host's status.
  *
  * `create` and `add` name the production by the typed `--name`, else by the
  * `name` of the target's `package.json`, which a reinstall keeps, else by the
@@ -73,17 +56,29 @@ export async function runCliCommand(
     const command: IAutoMovieCommand = readCliArguments(argv.slice(2));
     if (command.command === "help") {
       process.stdout.write(CLI_USAGE);
+      const { loadProductionHost } = await import("./loadProductionHost");
+      const host: IProductionHost | null = await loadProductionHost(cwd);
+      if (host !== null)
+        return await host.run(
+          [...argv.slice(0, 2), "--help"],
+          cwd,
+          commandDirectory,
+        );
+      process.stdout.write(`${PRODUCTION_HOST_SETUP}\n`);
       return 0;
     }
     if (command.command === "version") {
       process.stdout.write(`${readCliPackageVersion(commandDirectory)}\n`);
       return 0;
     }
-    if (command.command !== "create" && command.command !== "add") {
+    if (command.command === "production") {
       const { loadProductionHost } = await import("./loadProductionHost");
-      return await (
-        await loadProductionHost(cwd)
-      ).run(argv, cwd, commandDirectory);
+      const host: IProductionHost | null = await loadProductionHost(cwd);
+      if (host === null)
+        throw new Error(
+          `The launcher itself has no command ${JSON.stringify(command.args[0])}, and no @automovie/host is installed in ${cwd} to run it.\n${PRODUCTION_HOST_SETUP}`,
+        );
+      return await host.run(argv, cwd, commandDirectory);
     }
     const [
       { writeScaffold },

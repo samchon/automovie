@@ -1,4 +1,5 @@
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
+import type { IHostOption } from "../command/IHostOption";
 import { REVIEW_OPTIONS } from "./REVIEW_OPTIONS";
 
 /** Admit a production review operation and its host options. */
@@ -6,9 +7,11 @@ export function readReviewOptions(
   values: ReadonlyMap<string, string>,
 ): AutoMovieHostReview.IOptions {
   for (const [key, value] of values) {
-    if (!REVIEW_OPTIONS.includes(key))
+    if (
+      !REVIEW_OPTIONS.some((option: IHostOption): boolean => option.name === key)
+    )
       throw new Error(
-        `Review takes no option --${key}; it takes ${REVIEW_OPTIONS.map((option: string): string => `--${option}`).join(", ")}`,
+        `Review takes no option --${key}; it takes ${REVIEW_OPTIONS.map((option: IHostOption): string => `--${option.name}`).join(", ")}`,
       );
     if (value.trim() === "")
       throw new Error(`Review option --${key} needs a value`);

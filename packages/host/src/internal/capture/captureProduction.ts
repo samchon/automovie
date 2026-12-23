@@ -18,6 +18,8 @@ import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
 import { parseJsonFile } from "../file/parseJsonFile";
+import { PAGE_BACKEND_DEFAULT } from "../page/PAGE_BACKEND_DEFAULT";
+import { PAGE_TIMEOUT_DEFAULT } from "../page/PAGE_TIMEOUT_DEFAULT";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { createCaptureSdkReader } from "../production/imports/createCaptureSdkReader";
 import { readProductionRevision } from "../production/readProductionRevision";
@@ -55,8 +57,8 @@ export async function captureProduction(
           props: source.props ?? null,
           worldRoot: source.worldRoot ?? null,
           resume: source.resume ?? false,
-          timeout: source.timeout ?? 120000,
-          backend: source.backend ?? "gpu",
+          timeout: source.timeout ?? PAGE_TIMEOUT_DEFAULT,
+          backend: source.backend ?? PAGE_BACKEND_DEFAULT,
         }
       : {
           type: "video" as const,

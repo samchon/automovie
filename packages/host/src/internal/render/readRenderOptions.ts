@@ -1,5 +1,7 @@
 import type { AutoMovieHostCaptureBackend } from "../../capture/AutoMovieHostCaptureBackend";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
+import type { IHostOption } from "../command/IHostOption";
+import { readHostOption } from "../command/readHostOption";
 import type { IPageHostOptions } from "../page/IPageHostOptions";
 import { readPageBackend } from "../page/readPageBackend";
 import { readPageTimeout } from "../page/readPageTimeout";
@@ -7,7 +9,7 @@ import { readSupersample } from "../page/readSupersample";
 import { splitPageHostOptions } from "../page/splitPageHostOptions";
 import type { IRenderCommandOptions } from "./IRenderCommandOptions";
 import { RENDER_DRAFT_OPTIONS } from "./RENDER_DRAFT_OPTIONS";
-import { RENDER_DRAFT_SWITCHES } from "./RENDER_DRAFT_SWITCHES";
+
 import { RENDER_OPTIONS } from "./RENDER_OPTIONS";
 import { readRenderDraftOptions } from "./readRenderDraftOptions";
 import { readTrackSeeds } from "./readTrackSeeds";
@@ -16,17 +18,15 @@ import { readTrackSeeds } from "./readTrackSeeds";
 export function readRenderOptions(
   values: ReadonlyMap<string, string>,
 ): IRenderCommandOptions {
-  const draft: boolean = values.has("draft");
-  const rest: Map<string, string> = new Map(values);
-  for (const key of [...RENDER_DRAFT_SWITCHES, "flow"]) {
-    const value: string | undefined = rest.get(key);
-    if (value !== undefined && value !== "")
-      throw new Error(`Render --${key} is a switch and takes no value`);
-    rest.delete(key);
-  }
-  const draftOnly: string | undefined = ["overlay", ...RENDER_DRAFT_OPTIONS].find(
-    (key: string): boolean => values.has(key),
+  const { taken, request }: IPageHostOptions = splitPageHostOptions(
+    values,
+    [...RENDER_OPTIONS, ...RENDER_DRAFT_OPTIONS],
+    "Render",
   );
+  const draft: boolean = taken.has("draft");
+  const draftOnly: string | undefined = RENDER_DRAFT_OPTIONS.find(
+    (option: IHostOption): boolean => taken.has(option.name),
+  )?.name;
   if (!draft && draftOnly !== undefined)
     throw new Error(`Render --${draftOnly} needs --draft`);
   if (draft) {
@@ -43,12 +43,6 @@ export function readRenderOptions(
     if (unsupported !== undefined)
       throw new Error(`Render --draft does not take --${unsupported}`);
   }
-  const { taken, request }: IPageHostOptions =
-    splitPageHostOptions(
-      rest,
-      [...RENDER_OPTIONS, ...RENDER_DRAFT_OPTIONS],
-      "Render",
-    );
   const module: string | undefined = taken.get("module");
   if (module === undefined)
     throw new Error(
@@ -58,7 +52,11 @@ export function readRenderOptions(
     taken.get("backend"),
     "Render",
   );
-  const background: string = taken.get("background") ?? "scene";
+  const background: string = readHostOption(
+    taken.get("background"),
+    RENDER_OPTIONS,
+    "background",
+  );
   if (background !== "scene" && background !== "transparent")
     throw new Error(
       `Render --background "${background}" is not scene or transparent`,
@@ -80,7 +78,10 @@ export function readRenderOptions(
     );
   const track: string | undefined = taken.get("track");
   if (draft) {
-    request.set("rate", taken.get("fps") ?? "15");
+    request.set(
+      "rate",
+      readHostOption(taken.get("fps"), RENDER_DRAFT_OPTIONS, "fps"),
+    );
     if (!request.has("shade")) request.set("shade", "clay");
   }
   return {
@@ -94,13 +95,17 @@ export function readRenderOptions(
     background,
     checkpoint,
     ...(track === undefined ? {} : { tracks: readTrackSeeds(track) }),
-    ...(values.has("flow") ? { flow: true } : {}),
+    ...(taken.has("flow") ? { flow: true } : {}),
     ...(draft
       ? {
           draft: readRenderDraftOptions(
-            taken.get("size"),
-            taken.get("slow-motion"),
-            values.has("overlay"),
+            readHostOption(taken.get("size"), RENDER_DRAFT_OPTIONS, "size"),
+            readHostOption(
+              taken.get("slow-motion"),
+              RENDER_DRAFT_OPTIONS,
+              "slow-motion",
+            ),
+            taken.has("overlay"),
           ),
         }
       : {}),

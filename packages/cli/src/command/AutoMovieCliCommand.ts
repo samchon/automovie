@@ -8,20 +8,18 @@ export namespace AutoMovieCliCommand {
    * Parse command tokens after the executable and script.
    *
    * An empty list requests help. A version flag must stand alone. A help
-   * flag stands alone or follows a command name as its only argument.
+   * flag stands alone or follows `create` or `add` as its only argument.
    * `create` accepts one directory and `add` accepts one `shorts/` or
    * `series/` target. Options may precede or follow the target and may occur
    * once each. A name must be nonblank and cannot start with `-`.
    *
-   * The scaffold validates the chosen name during execution. Production
-   * commands receive the remaining tokens in order. `check --preflight`
-   * routes to `doctor`, which loads subjects in Node. The production host
-   * reads `export` options and loads the selected delivery module.
+   * The scaffold validates the chosen name during execution. Any other first
+   * token makes a production request, which keeps every token in order for the
+   * production's host.
    *
    * @param args Command tokens without the executable and script.
    * @returns A request discriminated by its command.
-   * @throws For an unknown command, excess standalone flags or invalid
-   * scaffold arguments.
+   * @throws For excess standalone flags or invalid scaffold arguments.
    */
   export function readArguments(args: readonly string[]): IAutoMovieCommand {
     return readCliArguments(args);

@@ -57,10 +57,36 @@ describe("runCliCommand", () => {
     });
   });
 
-  test("exits 1 for an unknown command", async () => {
+  test("without an installed host, prints help and exits 1 for a production command", async () => {
     await withRoot(async (root: string): Promise<void> => {
-      assert.equal(await runCliCommand(["node", "automovie", "unknown-command"], root, root), 1);
+      assert.equal(await runCliCommand(["node", "automovie", "--help"], root, root), 0);
+      assert.equal(await runCliCommand(["node", "automovie", "render", "--help"], root, root), 1);
       assert.deepEqual(fs.readdirSync(root), []);
+    });
+  });
+
+  test("forwards the original vector to the production's own host", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const host: string = path.join(root, "node_modules", "@automovie", "host");
+      fs.mkdirSync(host, { recursive: true });
+      fs.writeFileSync(
+        path.join(host, "package.json"),
+        JSON.stringify({ name: "@automovie/host", exports: { "./executable": "./run.cjs" } }),
+      );
+      fs.writeFileSync(
+        path.join(host, "run.cjs"),
+        `exports.run = async (argv, root) => {
+          require("node:fs").appendFileSync(require("node:path").join(root, "calls.txt"), JSON.stringify(argv) + "\\n");
+          return 7;
+        };`,
+      );
+      const request: string[] = ["node", "automovie", "later-command", "--out", "장면 1"];
+      assert.equal(await runCliCommand(request, root, root), 7);
+      assert.equal(await runCliCommand(["node", "automovie"], root, root), 7);
+      assert.deepEqual(
+        fs.readFileSync(path.join(root, "calls.txt"), "utf8").trimEnd().split("\n").map((line: string): unknown => JSON.parse(line)),
+        [request, ["node", "automovie", "--help"]],
+      );
     });
   });
 });

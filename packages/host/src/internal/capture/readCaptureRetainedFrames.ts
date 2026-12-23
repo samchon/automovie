@@ -12,6 +12,8 @@ import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import { hashBytes } from "../file/hashBytes";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import { RETAINED_FRAME_DEFAULT } from "./RETAINED_FRAME_DEFAULT";
+import { RETAINED_FRAME_MAXIMUM } from "./RETAINED_FRAME_MAXIMUM";
 
 /** Read a recorded capture using its retained documents. */
 export async function readCaptureRetainedFrames(
@@ -23,10 +25,15 @@ export async function readCaptureRetainedFrames(
     endFrame,
     source,
   }: AutoMovieHostCapture.IReadRetainedFramesProps = props;
-  const limit: number = props.limit ?? 32;
-  if (fromFrame < 0 || endFrame <= fromFrame || limit < 1 || limit > 256)
+  const limit: number = props.limit ?? RETAINED_FRAME_DEFAULT;
+  if (
+    fromFrame < 0 ||
+    endFrame <= fromFrame ||
+    limit < 1 ||
+    limit > RETAINED_FRAME_MAXIMUM
+  )
     throw new Error(
-      "Retained capture needs a nonempty native frame range and a limit from 1 through 256.",
+      `Retained capture needs a nonempty native frame range and a limit from 1 through ${RETAINED_FRAME_MAXIMUM}.`,
     );
   if (source.type === "drawn") {
     if (source.projectionKey.length === 0)

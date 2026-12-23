@@ -1,3 +1,6 @@
+import type { IHostOption } from "../command/IHostOption";
+import { TEST_OPTIONS } from "./TEST_OPTIONS";
+
 /** Select discovered production tests by command tokens. */
 export function selectProductionTestFiles(
   args: readonly string[],
@@ -19,7 +22,7 @@ export function selectProductionTestFiles(
   // Name what the command takes beside the token it refuses.
   function refuse(argument: string): never {
     throw new Error(
-      `Unexpected argument ${JSON.stringify(argument)}; automovie test takes only --include <term...> and --exclude <term...>.`,
+      `Unexpected argument ${JSON.stringify(argument)}; automovie test takes only ${TEST_OPTIONS.map((option: IHostOption): string => `--${option.name} ${option.value}`).join(" and ")}.`,
     );
   }
 

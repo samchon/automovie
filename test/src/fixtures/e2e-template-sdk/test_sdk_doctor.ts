@@ -34,8 +34,7 @@ export function test_sdk_doctor(): void {
   );
   const args: string[] = [
     executable,
-    "check",
-    "--preflight",
+    "doctor",
     "--module",
     entry,
     "--subject",

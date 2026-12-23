@@ -64,12 +64,12 @@ test("candidate presentation refuses ambiguous source and incomplete cost input"
     );
 });
 
-test("candidate run alone names its operations before its usage", () => {
+test("candidate names its operations and points to help", () => {
   assert.throws(() => readCandidateCommand([], NOW), {
     message:
-      /^candidate needs one of open, present, request, complete or rate\.\nUsage:\ncandidate open /u,
+      /^candidate needs one of open, present, request, complete or rate\.\nSee automovie candidate --help\.$/u,
   });
   assert.throws(() => readCandidateCommand(["publish"], NOW), {
-    message: /^Unknown command: publish\nUsage:\n/u,
+    message: /^Unknown command: publish\nSee automovie candidate --help\.$/u,
   });
 });

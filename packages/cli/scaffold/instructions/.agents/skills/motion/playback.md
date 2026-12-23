@@ -10,9 +10,9 @@ Resolve a cue through the SDK from the action's anchor and an event, such as a p
 
 ## Before capture
 
-<!-- @reference CLI doctor alias and production src/subjects.ts. -->
+<!-- @reference CLI doctor command and production src/subjects.ts. -->
 
-Run `pnpm run check --preflight --subject <name>` on the registered film. This checks frame zero. For a refused reach, use the reported range to move a free mark or add a step toward a fixed one. Recheck the affected joins.
+Run `pnpm exec automovie doctor --subject <name>` on the registered film. This checks frame zero. For a refused reach, use the reported range to move a free mark or add a step toward a fixed one. Recheck the affected joins.
 
 ## Passage review
 

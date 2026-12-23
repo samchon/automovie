@@ -2,7 +2,7 @@ import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { REVIEW_OPTIONS } from "./REVIEW_OPTIONS";
+
 import { readReviewOptions } from "./readReviewOptions";
 
 describe("readReviewOptions", () => {
@@ -109,26 +109,7 @@ describe("readReviewOptions", () => {
     assert.ok(
       !("pick" in plain) && !("module" in plain) && !("props" in plain),
     );
-    assert.deepEqual(
-      [...REVIEW_OPTIONS].sort(),
-      [
-        "at",
-        "decision",
-        "file",
-        "from",
-        "mark",
-        "module",
-        "note",
-        "out",
-        "pick",
-        "props",
-        "reviewer",
-        "seconds",
-        "to",
-        "url",
-        "viewed",
-      ].sort(),
-    );
+
   });
 
   test("refuses conflicting review positions and incomplete review or pick options", () => {

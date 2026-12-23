@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IHostOption } from "../command/IHostOption";
 import { splitPageHostOptions } from "./splitPageHostOptions";
+
+/** A host option that needs a value. */
+function valued(name: string): IHostOption {
+  return { name, value: "<text>", text: "" };
+}
 
 test("page option splitting preserves request order and isolates consumer mutation", () => {
   const input: Map<string, string> = new Map([
@@ -12,7 +18,7 @@ test("page option splitting preserves request order and isolates consumer mutati
   ]);
   const { request, taken } = splitPageHostOptions(
     input,
-    ["module", "backend", "missing"],
+    [valued("module"), valued("backend"), valued("missing")],
     "Capture",
   );
   assert.deepEqual(
@@ -39,11 +45,11 @@ test("only a configured host option refuses a blank value", () => {
     ["query", " "],
     ["port", "\t"],
   ]);
-  assert.throws(() => splitPageHostOptions(input, ["port"], "Inspect"), {
+  assert.throws(() => splitPageHostOptions(input, [valued("port")], "Inspect"), {
     message: "Inspect option --port needs a value",
   });
   assert.deepEqual(
-    [...splitPageHostOptions(input, ["module"], "Inspect").request],
+    [...splitPageHostOptions(input, [valued("module")], "Inspect").request],
     [
       ["query", " "],
       ["port", "\t"],

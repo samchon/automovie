@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IHostCommand } from "./IHostCommand";
+import type { IHostCommandContext } from "./IHostCommandContext";
+import { formatHostCommandHelp } from "./formatHostCommandHelp";
+import { formatHostHelp } from "./formatHostHelp";
+import { runHostCommand } from "./runHostCommand";
+
+test("runs the named command once with its tokens in order, even after a refusal", async (): Promise<void> => {
+  const calls: IHostCommandContext[] = [];
+  const commands: readonly IHostCommand[] = [
+    recorder("draw", calls, 1),
+    recorder("send", calls, 0),
+  ];
+  const first: readonly string[] = Object.freeze([
+    "node", "automovie", "draw", "--subject", "two words", "--help",
+  ]);
+  const second: readonly string[] = Object.freeze([
+    "node", "automovie", "send", "--out", "장면 1",
+  ]);
+  assert.equal(await runHostCommand(commands, first, "film", "bin"), 1);
+  assert.equal(await runHostCommand(commands, second, "other", "cli"), 0);
+  assert.deepEqual(calls, [
+    {
+      root: "film",
+      args: ["--subject", "two words", "--help"],
+      commandDirectory: "bin",
+    },
+    { root: "other", args: ["--out", "장면 1"], commandDirectory: "cli" },
+  ]);
+});
+
+test("writes help from the records and answers a lone help flag without running a command", async (): Promise<void> => {
+  const calls: IHostCommandContext[] = [];
+  const commands: readonly IHostCommand[] = [
+    {
+      ...recorder("draw", calls, 0),
+      options: [
+        {
+          name: "rate",
+          value: "<n>",
+          text: "Samples per second.",
+          default: "7",
+        },
+        { name: "tag", value: "<id>", text: "A label.", repeats: true },
+        { name: "quiet", value: null, text: "Print nothing." },
+      ],
+    },
+    recorder("send", calls, 0),
+  ];
+  const list: string = formatHostHelp(commands);
+  assert.match(list, /draw +Summary of draw\./u);
+  assert.match(list, /send +Summary of send\./u);
+  const one: string = formatHostCommandHelp(commands[0]!);
+  assert.match(one, /--rate <n> +Samples per second\. \[default: 7\]/u);
+  assert.match(one, /--tag <id> +A label\. Repeatable\.\n/u);
+  assert.match(one, /--quiet +Print nothing\.\n/u);
+  assert.doesNotMatch(one, /Summary of send/u);
+  for (const flag of ["-h", "--help"])
+    for (const tokens of [[flag], ["draw", flag]])
+      assert.equal(
+        await runHostCommand(
+          commands,
+          ["node", "automovie", ...tokens],
+          "film",
+          "bin",
+        ),
+        0,
+      );
+  assert.deepEqual(calls, []);
+});
+
+test("refuses a missing or unknown command by name", async (): Promise<void> => {
+  for (const name of ["", "paint"])
+    await assert.rejects(
+      runHostCommand(
+        [recorder("draw", [], 0)],
+        ["node", "automovie", ...(name === "" ? [] : [name])],
+        "film",
+        "bin",
+      ),
+      { message: `Unknown command "${name}". See automovie --help.` },
+    );
+});
+
+/** A command that records what it receives. */
+function recorder(
+  name: string,
+  calls: IHostCommandContext[],
+  status: number,
+): IHostCommand {
+  return {
+    name,
+    summary: `Summary of ${name}.`,
+    forms: [name],
+    options: [],
+    run: async (context: IHostCommandContext): Promise<number> => {
+      calls.push(context);
+      return status;
+    },
+  };
+}

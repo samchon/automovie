@@ -1,6 +1,6 @@
 # CLI
 
-`automovie` installs the scaffold, prints help and version information and launches production commands. The production's `@automovie/host` runs those commands. Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+`automovie` installs the scaffold, prints its version and forwards production commands. The production's `@automovie/host` runs those commands. Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
 | Task | Skill |
 | --- | --- |
@@ -11,9 +11,7 @@
 
 ## Commands
 
-Keep `IAutoMovieCommand`, `AutoMovieCliCommand.readArguments`, its JSDoc and [help](src/internal/command/CLI_USAGE.ts) in sync with [host dispatch](../host/src/internal/command/runHostCommand.ts).
-
-Define each alias, such as `check --preflight`, in both parsers and test it in the [argument parser](src/internal/command/readCliArguments.test.ts) and the [host executable](../host/src/executable/run.test.ts) tests.
+Declare a production command only in the host's [command table](../host/src/internal/command/HOST_COMMANDS.ts). Name no production command, option or default in this package.
 
 ## Shipped files
 

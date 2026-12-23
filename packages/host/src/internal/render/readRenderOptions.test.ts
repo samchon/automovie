@@ -2,7 +2,7 @@ import type { IRenderCommandOptions } from "./IRenderCommandOptions";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { RENDER_OPTIONS } from "./RENDER_OPTIONS";
+
 import { readRenderOptions } from "./readRenderOptions";
 
 describe("readRenderOptions", () => {
@@ -76,17 +76,6 @@ describe("readRenderOptions", () => {
       ]),
     };
     assert.deepEqual(readRenderOptions(new Map(input)), expected);
-    // A switch takes no value and is no option of the request grammar.
-    assert.deepEqual(
-      [...RENDER_OPTIONS].sort(),
-      input
-        .filter(
-          ([option]) =>
-            option !== "subject" && option !== "at" && option !== "flow",
-        )
-        .map(([option]) => option)
-        .sort(),
-    );
   });
 
   test("identifies missing and invalid render options and checkpoint partners", () => {

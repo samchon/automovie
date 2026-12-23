@@ -84,7 +84,7 @@ export async function renderProduction(
             JSON.stringify([
               options.module,
               options.backend,
-              options.supersample ?? 2,
+              options.supersample ?? null,
               props.env.CHROME_PATH ?? null,
               await sdkIdentity(),
             ]),

@@ -1,19 +1,22 @@
 import { parseArgs } from "node:util";
 
 import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
-import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
+import type { IHostOption } from "../command/IHostOption";
+import { parseHostOptions } from "../command/parseHostOptions";
+import { CANDIDATE_OPTIONS } from "./CANDIDATE_OPTIONS";
+import { CANDIDATE_VALUES } from "./CANDIDATE_VALUES";
 
 /**
- * Parse `pnpm run candidate` arguments.
+ * Parse `automovie candidate` arguments.
  *
  * Every operation except `rate` accepts `--at` as an ISO 8601 UTC instant and
  * defaults to `now`.
  *
- * @param args The arguments after the script name.
+ * @param args The arguments after the command name.
  * @param now The current ISO 8601 UTC instant.
  * @returns The parsed command.
  * @throws For a missing or unknown operation, unknown options, missing or
- * repeated values or invalid arguments, each followed by the usage.
+ * repeated values or invalid arguments.
  */
 export function readCandidateCommand(
   args: readonly string[],
@@ -37,8 +40,8 @@ export function readCandidateCommand(
       output: values.output,
       change: {
         type: "open",
-        commission: oneOf(values, "commission", COMMISSIONS),
-        production: oneOf(values, "production", PRODUCTIONS),
+        commission: oneOf(values, "commission", CANDIDATE_VALUES.commission),
+        production: oneOf(values, "production", CANDIDATE_VALUES.production),
         at: values.at,
       },
     };
@@ -75,11 +78,11 @@ export function readCandidateCommand(
           ? { type: "report", report }
           : { type: "file", file: file! },
       observed: {
-        mode: oneOf(values, "mode", MODES),
+        mode: oneOf(values, "mode", CANDIDATE_VALUES.mode),
         scope: required(values, "scope"),
       },
       decision: required(values, "decision"),
-      unresolved: values.unresolved,
+      unresolved: [...values.unresolved],
       cost: cost === undefined ? null : { amount: Number(cost), unit: unit! },
       at: values.at,
     };
@@ -92,7 +95,7 @@ export function readCandidateCommand(
       change: {
         type: "request",
         request: {
-          type: oneOf(values, "type", REQUESTS),
+          type: oneOf(values, "type", CANDIDATE_VALUES.type),
           note: required(values, "note"),
           at: values.at,
           mark: values.single.mark ?? null,
@@ -115,40 +118,6 @@ export function readCandidateCommand(
   );
 }
 
-const USAGE: string = [
-  "Usage:",
-  "candidate open --output <name> --commission <kind> --production <independent|assisted>",
-  "candidate present --output <name> (--report <path> | --file <path>) --mode <still|playback|listening|reading> --scope <text> --decision <text> [--unresolved <text>]... [--cost <amount> --cost-unit <unit>]",
-  "candidate request --output <name> --type <correction|revision> --note <text> [--mark <path>]",
-  "candidate complete --output <name>",
-  "candidate rate <record>...",
-  "Each command except rate takes --at <ISO 8601 UTC instant>.",
-].join("\n");
-
-const COMMISSIONS: readonly IAutoMovieHostCandidateRecord.Commission[] = [
-  "screenplay",
-  "motion-hint",
-  "direct-film",
-  "generated-film",
-  "asset",
-];
-
-const PRODUCTIONS: readonly IAutoMovieHostCandidateRecord.Production[] = [
-  "independent",
-  "assisted",
-];
-
-const MODES: readonly IAutoMovieHostCandidateRecord.ObservationMode[] = [
-  "still",
-  "playback",
-  "listening",
-  "reading",
-];
-
-const REQUESTS: readonly IAutoMovieHostCandidateRecord.RequestType[] = [
-  "correction",
-  "revision",
-];
 
 /** The parsed option values of one record command. */
 interface IValues {
@@ -159,30 +128,16 @@ interface IValues {
   at: string;
 
   /** Every `--unresolved` value in order. */
-  unresolved: string[];
+  unresolved: readonly string[];
 
   /** The other options, each given at most once. */
   single: Record<string, string | undefined>;
 }
 
-/** A repeatable string option of `parseArgs`. */
-interface IStringOption {
-  type: "string";
-  multiple: true;
-}
-
-/**
- * The raw result of `parseArgs` with every option declared as a repeatable
- * string, so each value is a string list.
- */
-interface IParsed {
-  values: Record<string, unknown>;
-  positionals: string[];
-}
 
 /**
  * Parse one record command's options. `--output` and `--at` belong to every
- * record command, and only `--unresolved` may repeat. The output name becomes
+ * record command. The output name becomes
  * a file name under `docs/acceptance/`, so it admits no path separator.
  */
 function read(
@@ -190,29 +145,23 @@ function read(
   names: readonly string[],
   now: string,
 ): IValues {
-  const parsed: IParsed = parseArgs({
-    args: [...args],
-    options: Object.fromEntries(
-      ["output", "at", ...names].map(
-        (option: string): [string, IStringOption] => [
-          option,
-          { type: "string", multiple: true },
-        ],
-      ),
+  const admitted: ReadonlySet<string> = new Set(["output", "at", ...names]);
+  const parsed: ReadonlyMap<string, readonly string[]> = parseHostOptions(
+    "candidate",
+    args,
+    CANDIDATE_OPTIONS.filter((option: IHostOption): boolean =>
+      admitted.has(option.name),
     ),
-    allowPositionals: true,
-    strict: true,
-  });
-  if (parsed.positionals.length !== 0)
-    refuse(`Unexpected argument: ${parsed.positionals[0]}`);
-  const single: Record<string, string | undefined> = {};
-  let unresolved: string[] = [];
-  for (const [option, given] of Object.entries(parsed.values)) {
-    const list: string[] = given as string[];
-    if (option === "unresolved") unresolved = list;
-    else if (list.length > 1) refuse(`--${option} takes one value.`);
-    else single[option] = list[0];
-  }
+  );
+  const single: Record<string, string | undefined> = Object.fromEntries(
+    [...parsed].map(
+      ([option, list]: [string, readonly string[]]): [
+        string,
+        string | undefined,
+      ] => [option, list[0]],
+    ),
+  );
+  const unresolved: readonly string[] = parsed.get("unresolved") ?? [];
   const output: string | undefined = single.output;
   if (output === undefined || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(output))
     refuse("--output must be a file-safe output name.");
@@ -242,7 +191,7 @@ function oneOf<T extends string>(
   return value as T;
 }
 
-/** Refuse the arguments with the usage text. */
+/** Refuse the arguments and point to help. */
 function refuse(message: string): never {
-  throw new Error(`${message}\n${USAGE}`);
+  throw new Error(`${message}\nSee automovie candidate --help.`);
 }

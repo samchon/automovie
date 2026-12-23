@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { MOTION_TAKE_FORMS } from "./MOTION_TAKE_FORMS";
+
 import { runMotionTakeCommand } from "./runMotionTakeCommand";
 
 describe("runMotionTakeCommand", () => {
@@ -56,7 +56,7 @@ describe("runMotionTakeCommand", () => {
     ];
     for (const [args, reason] of refused)
       await assert.rejects(runMotionTakeCommand({ root, args }), {
-        message: [reason, "Usage:", ...MOTION_TAKE_FORMS].join("\n"),
+        message: `${reason}\nSee automovie motion-take --help.`,
       });
   });
 
@@ -73,8 +73,12 @@ describe("runMotionTakeCommand", () => {
       await assert.rejects(
         runMotionTakeCommand({ root, args }),
         (error: Error): boolean => {
-          // A refusal names its argument before a "Usage:" line.
-          assert.doesNotMatch(error.message, /^Usage:$/mu, args.join(" "));
+          // A refused argument ends with the pointer to help.
+          assert.doesNotMatch(
+            error.message,
+            /motion-take --help\.$/u,
+            args.join(" "),
+          );
           return true;
         },
       );

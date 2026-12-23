@@ -2,11 +2,11 @@ import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 
 /** Admit an even H.264 draft raster and its separate playback speed. */
 export function readRenderDraftOptions(
-  size: string | undefined,
-  speed: string | undefined,
+  dimensions: string,
+  text: string,
   overlay: boolean,
 ): AutoMovieHostRender.IDraftRequest {
-  const dimensions: string = size ?? "480x270";
+
   const match: RegExpExecArray | null = /^([1-9]\d*)x([1-9]\d*)$/u.exec(
     dimensions,
   );
@@ -22,7 +22,7 @@ export function readRenderDraftOptions(
   )
     throw new Error(`Render --size "${dimensions}" needs positive even pixel dimensions`);
 
-  const text: string = speed ?? "1";
+
   const slowMotion: number = Number(text);
   if (!/^(?:0?\.\d+|1(?:\.0+)?)$/u.test(text) || slowMotion <= 0)
     throw new Error(`Render --slow-motion "${text}" needs a playback speed above 0 and at most 1`);

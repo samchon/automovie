@@ -2,63 +2,32 @@ import type { IAutoMovieCommand } from "../../command/IAutoMovieCommand";
 import { readScaffoldAddArguments } from "../scaffold/readScaffoldAddArguments";
 import { readScaffoldCreateArguments } from "../scaffold/readScaffoldCreateArguments";
 
-/** Route command tokens to their declared CLI input form. */
+/**
+ * Read a request the launcher runs itself, or keep it for the production's
+ * host.
+ *
+ * @reference git `git.c` at master, `run_argv`: a word that names no builtin
+ *   goes unread to an external command. Here the external command is the
+ *   production's host, and it also answers for words nobody knows.
+ */
 export function readCliArguments(args: readonly string[]): IAutoMovieCommand {
-  if (args.length === 0) return { command: "help" };
   const [command, ...rest]: readonly string[] = args;
-  if (command === "-h" || command === "--help")
-    return standalone(command, rest, { command: "help" });
+  if (command === undefined) return { command: "help" };
+  if (asksHelp(command)) return standalone(command, rest, { command: "help" });
   if (command === "-v" || command === "--version")
     return standalone(command, rest, { command: "version" });
-  // `automovie <command> --help` asks for the usage, as `git` and `npm` read
-  // it; any other token after the flag keeps the command's own meaning.
-  if (
-    COMMANDS.has(command!) &&
-    rest.length === 1 &&
-    (rest[0] === "-h" || rest[0] === "--help")
-  )
-    return { command: "help" };
-  if (command === "create") return readScaffoldCreateArguments(rest);
-  if (command === "add") return readScaffoldAddArguments(rest);
-  if (command === "capture") return { command: "capture", args: [...rest] };
-  if (command === "inspect") return { command: "inspect", args: [...rest] };
-  if (command === "render") return { command: "render", args: [...rest] };
-  if (command === "review") return { command: "review", args: [...rest] };
-  if (command === "doctor") return { command, args: rest };
-  if (command === "export") return { command, args: rest };
-  if (command === "check" && rest[0] === "--preflight")
-    return { command: "doctor", args: rest.slice(1) };
-  if (command === "check") return { command: "check", args: [...rest] };
-  if (command === "physics") return { command: "physics", args: [...rest] };
-  if (command === "candidate") return { command: "candidate", args: [...rest] };
-  if (command === "test") return { command: "test", args: [...rest] };
-  if (command === "build") return { command: "build", args: [...rest] };
-  if (command === "motion-take")
-    return { command: "motion-take", args: [...rest] };
-  throw new Error(
-    `Unknown command ${JSON.stringify(command)}. See automovie --help.`,
-  );
+  if (command !== "create" && command !== "add")
+    return { command: "production", args: [...args] };
+  if (rest.length === 1 && asksHelp(rest[0]!)) return { command: "help" };
+  return command === "create"
+    ? readScaffoldCreateArguments(rest)
+    : readScaffoldAddArguments(rest);
 }
 
-/**
- * The command names that print the usage when `-h` or `--help` alone follows.
- */
-const COMMANDS: ReadonlySet<string> = new Set([
-  "create",
-  "add",
-  "capture",
-  "inspect",
-  "render",
-  "review",
-  "check",
-  "doctor",
-  "export",
-  "physics",
-  "candidate",
-  "test",
-  "build",
-  "motion-take",
-]);
+/** Whether a token is a help flag. */
+function asksHelp(token: string): boolean {
+  return token === "-h" || token === "--help";
+}
 
 /**
  * Admit a standalone flag only when no other argument follows it.

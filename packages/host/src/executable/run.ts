@@ -1,4 +1,4 @@
-import { executeHostArguments } from "../internal/command/executeHostArguments";
+import { HOST_COMMANDS } from "../internal/command/HOST_COMMANDS";
 import { runHostCommand } from "../internal/command/runHostCommand";
 
 /** Execute one production operation with the original process arguments. */
@@ -7,5 +7,5 @@ export async function run(
   root: string,
   commandDirectory: string,
 ): Promise<number> {
-  return executeHostArguments(argv, root, commandDirectory, runHostCommand);
+  return runHostCommand(HOST_COMMANDS, argv, root, commandDirectory);
 }

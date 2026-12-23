@@ -1,5 +1,5 @@
-import { parseArgs } from "node:util";
-
+import { parseHostOptions } from "../../command/parseHostOptions";
+import { readHostOption } from "../../command/readHostOption";
 import { CHECK_OPTIONS } from "./CHECK_OPTIONS";
 import type { IReadCheckOptionsResult } from "./IReadCheckOptionsResult";
 
@@ -16,38 +16,18 @@ import type { IReadCheckOptionsResult } from "./IReadCheckOptionsResult";
 export function readCheckOptions(
   args: readonly string[],
 ): IReadCheckOptionsResult {
-  const parsed: ICheckOptionValues = parseArgs({
-    args: [...args],
-    options: CHECK_OPTIONS,
-  }).values;
-  if ((parsed.module?.length ?? 0) > 1 || (parsed.require?.length ?? 0) > 1)
-    throw new Error("check takes at most one --module and one --require.");
-  const texts: string[] = [
-    ...(parsed.module ?? []),
-    ...(parsed.subject ?? []),
-    ...(parsed.only ?? []),
-    ...(parsed.require ?? []),
-  ];
-  if (texts.some((text: string): boolean => text.trim().length === 0))
-    throw new Error("check option values must not be blank.");
-
+  const values: ReadonlyMap<string, readonly string[]> = parseHostOptions(
+    "check",
+    args,
+    CHECK_OPTIONS,
+  );
   return {
-    module: parsed.module?.[0] ?? "src/executable/check.ts",
-    explicitModule: parsed.module !== undefined,
-    subjects: [...new Set(parsed.subject ?? [])],
-    only: [...new Set(parsed.only ?? [])],
-    require: parsed.require?.[0] ?? null,
-    run: parsed.run ?? false,
-    json: parsed.json ?? false,
+    module: readHostOption(values.get("module")?.[0], CHECK_OPTIONS, "module"),
+    explicitModule: values.has("module"),
+    subjects: [...new Set(values.get("subject") ?? [])],
+    only: [...new Set(values.get("only") ?? [])],
+    require: values.get("require")?.[0] ?? null,
+    run: values.has("run"),
+    json: values.has("json"),
   };
-}
-
-/** The option values `parseArgs` reads with `CHECK_OPTIONS`. */
-interface ICheckOptionValues {
-  module?: string[] | undefined;
-  subject?: string[] | undefined;
-  only?: string[] | undefined;
-  require?: string[] | undefined;
-  run?: boolean | undefined;
-  json?: boolean | undefined;
 }

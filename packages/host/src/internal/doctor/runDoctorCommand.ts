@@ -2,12 +2,14 @@ import type { IAutoMoviePreparationHost } from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import { readFile } from "node:fs/promises";
 import * as path from "node:path";
-import { parseArgs } from "node:util";
 
 import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
+import { describeCliError } from "../command/describeCliError";
+import { parseHostOptions } from "../command/parseHostOptions";
+import { readHostOption } from "../command/readHostOption";
 import { parseJsonFile } from "../file/parseJsonFile";
+import { DOCTOR_OPTIONS } from "./DOCTOR_OPTIONS";
 import type { IDoctorModule } from "./IDoctorModule";
-import type { IDoctorOptions } from "./IDoctorOptions";
 import type { IPreparationReport } from "./IPreparationReport";
 import { inspectDoctorScene } from "./inspectDoctorScene";
 import { observeDoctorPreparation } from "./observeDoctorPreparation";
@@ -16,21 +18,18 @@ import { observeDoctorPreparation } from "./observeDoctorPreparation";
 export async function runDoctorCommand(
   root: string,
   args: readonly string[],
-  describeCliError: (error: unknown) => string,
 ): Promise<number> {
-  const options: IDoctorOptions = parseArgs({
-    args: [...args],
-    options: {
-      module: { type: "string", multiple: true },
-      subject: { type: "string", multiple: true },
-      props: { type: "string", multiple: true },
-    },
-  }).values;
-  for (const [key, values] of Object.entries(options))
-    if (values.length !== 1 || values[0]!.trim() === "")
-      throw new Error(`doctor needs one nonempty value for --${key}`);
-  const module: string = options.module?.[0] ?? "src/subjects.ts";
-  const file: string | undefined = options.props?.[0];
+  const options: ReadonlyMap<string, readonly string[]> = parseHostOptions(
+    "doctor",
+    args,
+    DOCTOR_OPTIONS,
+  );
+  const module: string = readHostOption(
+    options.get("module")?.[0],
+    DOCTOR_OPTIONS,
+    "module",
+  );
+  const file: string | undefined = options.get("props")?.[0];
   const props: unknown =
     file === undefined
       ? null
@@ -54,7 +53,8 @@ export async function runDoctorCommand(
     const offered: Readonly<
       Record<string, Render.IAutoMovieRenderDrawSubject>
     > = entry.subjects(props);
-    const names: readonly string[] = options.subject ?? Object.keys(offered);
+    const names: readonly string[] =
+      options.get("subject") ?? Object.keys(offered);
     if (names.length === 0) throw new Error(`${module} offers no subjects`);
     for (const name of names) {
       if (!Object.hasOwn(offered, name))

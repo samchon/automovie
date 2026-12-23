@@ -1,6 +1,7 @@
 import type { AutoMovieRenderCapture } from "@automovie/render";
 
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import { readHostOption } from "../command/readHostOption";
 import type { IPageHostOptions } from "../page/IPageHostOptions";
 import { readPageBackend } from "../page/readPageBackend";
 import { readPageTimeout } from "../page/readPageTimeout";
@@ -25,15 +26,8 @@ import type { ICaptureCommandOptions } from "./ICaptureCommandOptions";
 export function readCaptureHostOptions(
   values: ReadonlyMap<string, string>,
 ): ICaptureCommandOptions {
-  // `--resume` is a switch, read as the empty string, which the shared host
-  // split refuses as a missing value; so it is taken out first.
-  const resumeText: string | undefined = values.get("resume");
-  if (resumeText !== undefined && resumeText !== "")
-    throw new Error("Capture --resume is a switch and takes no value");
-  const rest: Map<string, string> = new Map(values);
-  rest.delete("resume");
   const { taken, request }: IPageHostOptions = splitPageHostOptions(
-    rest,
+    values,
     CAPTURE_OPTIONS,
     "Capture",
   );
@@ -68,13 +62,15 @@ export function readCaptureHostOptions(
     );
   // Only a drawn capture opens a page, seals a world root or journals its
   // stills; a video file's are one FFmpeg extraction.
-  const resume: boolean = resumeText !== undefined;
   if (module === null) {
-    const drawn: string | undefined = resume
-      ? "resume"
-      : ["props", "backend", "timeout-ms", "world-root", "supersample"].find(
-          (key: string): boolean => taken.has(key),
-        );
+    const drawn: string | undefined = [
+      "resume",
+      "props",
+      "backend",
+      "timeout-ms",
+      "world-root",
+      "supersample",
+    ].find((key: string): boolean => taken.has(key));
     if (drawn !== undefined)
       throw new Error(
         `Capture --${drawn} applies only to a drawn subject's --module`,
@@ -89,7 +85,7 @@ export function readCaptureHostOptions(
     props: taken.get("props") ?? null,
     out,
     worldRoot,
-    resume,
+    resume: taken.has("resume"),
     backend: readPageBackend(taken.get("backend"), "Capture"),
     timeout: readPageTimeout(taken.get("timeout-ms"), "Capture"),
     ...readSupersample(taken.get("supersample")),
@@ -151,7 +147,7 @@ function readRetained(
     recordSha256,
     subject,
     view: taken.get("view") ?? (projectionKey === undefined ? "file" : "film"),
-    pass: taken.get("pass") ?? "beauty",
+    pass: readHostOption(taken.get("pass"), CAPTURE_OPTIONS, "pass"),
     fromFrame,
     endFrame,
     ...(limit === undefined ? {} : { limit: whole(limit, "limit") }),
