@@ -25,7 +25,7 @@ import { prepareGltfNormals } from "./prepareGltfNormals";
 export function prepareGltfGeometry(
   buffer: IGltfBuffer,
   geometry: IAutoMovieGeometry,
-  slots: 4 | 8,
+  slots: number,
   address: string,
 ): IGltfGeometry | IAutoMovieExportError {
   const result: ReturnType<typeof AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometryResult> =

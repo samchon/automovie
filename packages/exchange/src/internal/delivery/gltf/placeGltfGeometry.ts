@@ -16,7 +16,7 @@ import { prepareGltfGeometry } from "./prepareGltfGeometry";
 export function placeGltfGeometry(
   buffer: IGltfBuffer,
   source: IAutoMovieGeometry,
-  slots: 4 | 8,
+  slots: number,
   address: string,
   cache: Map<IAutoMovieGeometry, IGltfGeometryBlock> | undefined,
 ): IGltfGeometry | IAutoMovieExportError {
