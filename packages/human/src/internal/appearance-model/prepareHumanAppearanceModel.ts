@@ -148,8 +148,10 @@ export function prepareHumanAppearanceModel(
     for (const set of outcome.value) {
       const { side, color }: IHumanLashSet = set;
       let cards: IHumanLashCards | undefined;
-      const cover = (): IHumanLashCards =>
+      const cover = (): IHumanLashCards => {
         cards ??= coverHumanLashes(set, readPreparedMeshBuffers(bodyMesh)?.positions ?? bodyMesh.positions);
+        return cards;
+      };
       attach(
         // The white lashes of a mixture show the material, and the others darken it.
         { ...humanHairMaterial(HUMAN_HAIR_MIXTURES[color]?.white ?? color, false), id: `lash.${side}` },

@@ -276,6 +276,14 @@ textures, measured data or learned weights.
   more density reveals, and a strength of its own. Ranks are the arrivals of a
   Poisson process on each triangle of the skin, not cells of a volume.
 
+  Files: internal/muscle-bellies/HUMAN_CALF_BELLIES, liftHumanMuscleBelly,
+  readHumanBellySection and prepareHumanCalfTargets
+  From: src/extremities/lower-leg-contours.js, calf-fibres.js and lower-leg.js
+  Changes: the bellies' sections, peaks and efforts are kept as one table. The
+  lift is prepared as one morph target per belly and leg at full effort, each
+  balanced in volume by itself, and joint angles weight it. The travel of a belly
+  along the bone by the pull of its tendon and the cover of fat are left out.
+
 MIT License
 
 Copyright (c) 2026 Avetis Zakharyan and Humanoit contributors

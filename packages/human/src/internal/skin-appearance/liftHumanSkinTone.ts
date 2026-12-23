@@ -41,7 +41,8 @@ export function liftHumanSkinTone(
     const c: number = i % 3;
     const color: number = base[c]! * factors[i]!;
     own[i] = color;
-    risen[i] = raised[i] = color * room(color, full[c]!);
+    risen[i] = color * room(color, full[c]!);
+    raised[i] = risen[i]!;
     most[c] = Math.max(most[c]!, raised[i]!);
   }
   const wallRise: number[] | null = wall === null
