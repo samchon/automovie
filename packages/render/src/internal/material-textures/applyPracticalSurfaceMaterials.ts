@@ -2,7 +2,7 @@ import type { IAutoMovieFilmView } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
-import { applyMaterialCasting } from "../environment-lighting/applyMaterialCasting";
+import { bindShadowMask } from "../environment-lighting/bindShadowMask";
 import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
 import { isMaterial } from "../three-kinds/isMaterial";
 import { isMesh } from "../three-kinds/isMesh";
@@ -66,6 +66,6 @@ export function applyPracticalSurfaceMaterials(
   for (const [target, material] of assignments)
     for (const drawn of [target, ...target.children.filter(isMorphRegionMesh)]) {
       drawn.material = material;
-      applyMaterialCasting(drawn);
+      bindShadowMask(drawn);
     }
 }

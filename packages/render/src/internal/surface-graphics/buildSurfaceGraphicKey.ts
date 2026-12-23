@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { fixShadowRole } from "../environment-lighting/fixShadowRole";
 import type { IBuildSurfaceGraphicKeyProps } from "./IBuildSurfaceGraphicKeyProps";
 import type { ISurfaceGraphicMesh } from "./ISurfaceGraphicMesh";
 import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
@@ -157,8 +158,7 @@ export function buildSurfaceGraphicKey(
         }),
       );
     owned.push(seal.material);
-    seal.castShadow = false;
-    seal.receiveShadow = false;
+    fixShadowRole(seal, { cast: false, receive: false });
     seal.renderOrder = SURFACE_GRAPHIC_ORDER + 1 + graphic.layers.length;
     group.add(seal);
   }

@@ -1,8 +1,9 @@
 import * as THREE from "three";
 
 import { isMesh } from "../three-kinds/isMesh";
-import { GUIDE_SURFACES } from "./GUIDE_SURFACES";
-import { applyMaterialCasting } from "./applyMaterialCasting";
+import type { IShadowRole } from "./IShadowRole";
+import { SHADOW_ROLES } from "./SHADOW_ROLES";
+import { bindShadowMask } from "./bindShadowMask";
 
 /**
  * Say which objects cast a shadow and which receive one.
@@ -24,11 +25,11 @@ import { applyMaterialCasting } from "./applyMaterialCasting";
  * The requirement asks for caster and receiver to be **distinguished** rather
  * than blanket-enabled, and the product knows the difference at exactly one
  * place, which is here. A model's parts are solids: they cast and they
- * receive, except that a mesh with a blended (transparent) material receives
- * but does not cast, since a shadow map draws it fully opaque. The standable
- * surfaces of a space are entered in {@link GUIDE_SURFACES} by their builder,
- * whatever they are called and wherever they hang: they are open patches for
- * structural guides and optional flat color. They neither cast nor receive. A
+ * receive, each material by its own coverage: glass and veils stop the share of
+ * light their opacity and transmission leave, and a glow stops none. A builder
+ * of anything else fixes its role in {@link SHADOW_ROLES}. The standable
+ * surfaces of a space are open patches for structural guides and optional flat
+ * color. They neither cast nor receive. A
  * volume-free patch casting onto its own plane produces depth acne, and its
  * basic material has no shadow response. Objects without geometry are
  * untouched.
@@ -50,8 +51,9 @@ export function applyShadowParticipation(root: THREE.Object3D): void {
     // compact population of several thousand members participate as one object
     // rather than not at all.
     if (!isMesh(object)) return;
-    const patch: boolean = GUIDE_SURFACES.has(object);
-    applyMaterialCasting(object, !patch);
-    object.receiveShadow = !patch;
+    const role: IShadowRole | undefined = SHADOW_ROLES.get(object);
+    object.castShadow = role?.cast ?? true;
+    object.receiveShadow = role?.receive ?? true;
+    bindShadowMask(object);
   });
 }

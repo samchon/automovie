@@ -104,8 +104,9 @@ export namespace AutoMovieRenderSceneShadow {
    * The requirement asks for caster and receiver to be **distinguished** rather
    * than blanket-enabled, and the product knows the difference at exactly one
    * place, which is here. A model's parts are solids: they cast and they
-   * receive, except that a mesh with a blended (transparent) material receives
-   * but does not cast, since a shadow map draws it fully opaque. The standable
+   * receive, each material by its own coverage: glass and veils stop the share
+   * of light their opacity and transmission leave, a mask cuts, and a glow stops
+   * none. The standable
    * surfaces that `AutoMovieRenderSceneSpace.buildObject` builds stay out of
    * shadows wherever they hang and whatever they are called: they are open
    * patches for structural guides and optional flat color. They neither cast nor receive. A

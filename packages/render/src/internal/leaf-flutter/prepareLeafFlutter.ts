@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderPrepareLeavesProps } from "../../scene/mesh/IAutoMovieRenderPrepareLeavesProps";
+import { BLENDED_PROJECTIONS } from "../environment-lighting/BLENDED_PROJECTIONS";
 import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
@@ -45,13 +46,14 @@ export function prepareLeafFlutter(
   }
   try {
     for (const { mesh, beam } of props.leaves) {
+      const { customDepthMaterial, customDistanceMaterial }: THREE.Mesh = mesh;
       if (
         isSkinnedMesh(mesh) ||
         isBatchedMesh(mesh) ||
         hasGeometryMorphTargets(mesh.geometry) ||
         readVertexDeformations(mesh).length !== 0 ||
-        mesh.customDepthMaterial !== undefined ||
-        mesh.customDistanceMaterial !== undefined
+        (customDepthMaterial ?? BLENDED_PROJECTIONS.depth) !== BLENDED_PROJECTIONS.depth ||
+        (customDistanceMaterial ?? BLENDED_PROJECTIONS.distance) !== BLENDED_PROJECTIONS.distance
       )
         throw new Error(
           `Leaves "${mesh.name}" are skinned, morphed, batched, marching, already turned or project their own shadow`,
@@ -140,8 +142,8 @@ export function prepareLeafFlutter(
       });
       undo.push((): void => {
         mesh.material = own;
-        mesh.customDepthMaterial = undefined;
-        mesh.customDistanceMaterial = undefined;
+        mesh.customDepthMaterial = customDepthMaterial;
+        mesh.customDistanceMaterial = customDistanceMaterial;
         bindVertexDeformations(mesh, []);
         for (const made of copies) made.dispose();
       });

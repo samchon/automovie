@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { GUIDE_SURFACES } from "../environment-lighting/GUIDE_SURFACES";
+import { fixShadowRole } from "../environment-lighting/fixShadowRole";
 import { SPACE_GROUP_NAME } from "./SPACE_GROUP_NAME";
 import { writeTessellationGeometry } from "./writeTessellationGeometry";
 
@@ -57,9 +57,7 @@ export function buildSceneSpace(space: IAutoMovieSpace): THREE.Group {
       ),
     );
     mesh.name = surface.id;
-    mesh.castShadow = false;
-    mesh.receiveShadow = false;
-    GUIDE_SURFACES.add(mesh);
+    fixShadowRole(mesh, { cast: false, receive: false });
     group.add(mesh);
   });
   return group;

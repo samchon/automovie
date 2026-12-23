@@ -14,6 +14,7 @@ import type { IShadowTextureTargetRecord } from "./IShadowTextureTargetRecord";
 import { guardShadowRetirement } from "./guardShadowRetirement";
 import { matchesShadowTextureProfile } from "./matchesShadowTextureProfile";
 import { planShadowTextureTarget } from "./planShadowTextureTarget";
+import { SHADOW_FILTERS } from "./SHADOW_FILTERS";
 import { readShadowLightSource } from "./readShadowLightSource";
 
 /**
@@ -60,6 +61,7 @@ export function readSceneShadowTextureTargets(
               renderer.shadowMap.type === THREE.VSMShadowMap ? "vsm" : "pcf",
           }
         : effectiveShadows,
+    filters: SHADOW_FILTERS,
   });
   if (!profile.success)
     throw new Error(

@@ -4,8 +4,8 @@ import type { IAutoMovieFilmView } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../index";
-import { GUIDE_SURFACES } from "../environment-lighting/GUIDE_SURFACES";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
+import { fixShadowRole } from "../environment-lighting/fixShadowRole";
 import { applyPracticalSurfaceMaterials } from "./applyPracticalSurfaceMaterials";
 
 describe("applyPracticalSurfaceMaterials", (): void => {
@@ -56,24 +56,21 @@ describe("applyPracticalSurfaceMaterials", (): void => {
     assert.equal(frame.material, idle);
   });
 
-  test("restores casting across blend and mask cues in either playback order", (): void => {
+  test("keeps a surface casting across blend and mask cues in either playback order", (): void => {
     const { idle, active, panel, apply } = fixture();
     idle.transparent = true;
     active.alphaTest = 0.5;
     applyShadowParticipation(panel);
-    assert.equal(panel.castShadow, false);
-    const previous = panel.onBeforeShadow;
-    apply([switching]);
-    const mask = panel.onBeforeShadow;
-    assert.notEqual(mask, previous);
     assert.equal(panel.castShadow, true);
+    const mask = panel.onBeforeShadow;
+    assert.notEqual(mask, THREE.Object3D.prototype.onBeforeShadow);
     for (const time of [0.75, 0, 0.5, 0.25]) {
       apply([{ ...switching, material: time >= 0.5 ? "active" : "idle" }]);
-      assert.equal(panel.castShadow, time >= 0.5);
+      assert.equal(panel.castShadow, true);
       assert.equal(panel.receiveShadow, true);
       assert.equal(panel.onBeforeShadow, mask);
     }
-    GUIDE_SURFACES.add(panel);
+    fixShadowRole(panel, { cast: false, receive: false });
     applyShadowParticipation(panel);
     apply([switching]);
     assert.equal(panel.castShadow, false);

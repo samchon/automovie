@@ -11,7 +11,7 @@ import { test } from "vitest";
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
-import { applyMaterialCasting } from "../environment-lighting/applyMaterialCasting";
+import { bindShadowMask } from "../environment-lighting/bindShadowMask";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { prepareGuideSlots } from "../render-modes/prepareGuideSlots";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
@@ -33,7 +33,7 @@ test("a turned leaf card keeps its cutout in colour, shadow and guide passes", (
   let leaves: IAutoMovieRenderLeavesObject | null = null;
   try {
     mesh.castShadow = true;
-    applyMaterialCasting(mesh);
+    bindShadowMask(mesh);
     leaves = instance.leaves(GUSTY);
     leaves.apply(1.25);
 
@@ -73,6 +73,8 @@ test("a turned leaf card keeps its cutout in colour, shadow and guide passes", (
       shadow.onBeforeCompile(shader, renderer);
       assert.ok(shader.vertexShader.includes(LEAF_FLUTTER_POSITION));
       assert.ok(shader.fragmentShader.includes("#include <color_pars_fragment>"));
+      // A cut card is solid where it is drawn.
+      assert.equal(shader.uniforms.automovieShadowPassing?.value, -1);
     }
 
     const slot = prepareGuideSlots(created, (): THREE.Material => new THREE.MeshBasicMaterial());
