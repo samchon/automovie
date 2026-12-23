@@ -10,32 +10,33 @@ import type { IBagFittings } from "./IBagFittings";
 type Dimension = AutoMovieArchetypeBag.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** Authored radius of the zip's track and of its pull, metres. */
-const RADIUS: number = 0.003;
-
 /**
  * An open tote's zipped pocket: a panel on the front wall, the zip's track along
  * the panel's upper edge and its pull hanging down in front of the panel.
  */
-export function declareTotePocket(): IBagFittings {
+export function declareTotePocket(
+  build: AutoMovieArchetypeBag.IBuild,
+): IBagFittings {
+  const { pocket } = build;
+  const { radius } = build.zip;
   const width = quantity<Dimension>("width");
   const height = quantity<Dimension>("height");
   const pull = quantity<Dimension>("zipPullLength");
-  const end: Bind = scaled(0.35, width);
-  const start: Bind = scaled(-0.35, width);
+  const end: Bind = scaled(pocket.width / 2, width);
+  const start: Bind = scaled(-pocket.width / 2, width);
   const wall = scaled<Dimension>(0.5, quantity("depth"));
-  const y = sum<Dimension>(scaled(0.6, height), RADIUS);
-  const z = sum<Dimension>(wall, RADIUS);
-  const front = sum<Dimension>(wall, 3 * RADIUS);
+  const y = sum<Dimension>(scaled(pocket.top, height), radius);
+  const z = sum<Dimension>(wall, radius);
+  const front = sum<Dimension>(wall, 3 * radius);
   return {
     parts: [
       {
         id: "zip-pocket",
         shape: {
           type: "box",
-          width: scaled(0.7, width),
-          height: scaled(0.35, height),
-          depth: 2 * RADIUS,
+          width: scaled(pocket.width, width),
+          height: scaled(pocket.height, height),
+          depth: 2 * radius,
         },
         color: "#a5834f",
       },
@@ -43,7 +44,7 @@ export function declareTotePocket(): IBagFittings {
         id: "zip-track",
         shape: {
           type: "strut",
-          radius: RADIUS,
+          radius,
           from: { part: null, offset: { x: start, y, z } },
           to: { part: null, offset: { x: end, y, z } },
         },
@@ -53,7 +54,7 @@ export function declareTotePocket(): IBagFittings {
         id: "zip-pull",
         shape: {
           type: "strut",
-          radius: RADIUS,
+          radius,
           from: { part: null, offset: { x: start, y, z: front } },
           to: {
             part: null,
@@ -65,7 +66,7 @@ export function declareTotePocket(): IBagFittings {
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: scaled(0.6, height), z: wall } },
+        parent: { part: null, offset: { y: scaled(pocket.top, height), z: wall } },
         child: { part: "zip-pocket", align: { y: "max", z: "min" } },
       },
     ],
@@ -78,7 +79,7 @@ export function declareTotePocket(): IBagFittings {
           offset: { x: start, y, z: front },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        travel: scaled(0.7, width),
+        travel: scaled(pocket.width, width),
         carries: ["zip-pull"],
         rides: null,
       },
@@ -106,7 +107,7 @@ export function declareTotePocket(): IBagFittings {
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
         },
         grip: "precision",
-        aperture: 2 * RADIUS,
+        aperture: 2 * radius,
         length: pull,
       },
     ],

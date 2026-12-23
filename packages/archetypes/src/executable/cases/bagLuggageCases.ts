@@ -24,12 +24,26 @@ function pullAt(share: number): IArchetypePromise {
 const WHEEL_FACTS: readonly IArchetypePromise[] = ["wheel-left", "wheel-right"].flatMap((wheel): IArchetypePromise[] => [
   { name: `${wheel} clears its fork`, read: { type: "gap", from: [wheel], to: [`${wheel}-arm-left`, `${wheel}-arm-right`] }, least: 0.003 },
   { name: `${wheel} clears its pin`, read: { type: "gap", from: [wheel], to: [`${wheel}-axle`] }, least: 0.001 },
-  { name: `${wheel} clears the case`, read: { type: "gap", from: [wheel], to: ["body"] }, least: 0.002 },
+  { name: `${wheel} clears the case`, read: { type: "gap", from: [wheel], to: ["body", "back"] }, least: 0.002 },
   ...["left", "right"].map((arm): IArchetypePromise => (
     { name: `${wheel}'s ${arm} arm stands on the case's back`, read: { type: "distance", from: { parts: [`${wheel}-arm-${arm}`], align: { z: "max" } }, to: { parts: ["body"], align: { z: "min" } }, along: "z" }, equals: 0 }
   )),
   { name: `${wheel} stands on the floor`, read: { type: "extent", parts: [wheel], along: "y", end: "min" }, equals: 0 },
 ]);
+
+/** A closed bag with its lid at the end of its travel shows its floor or back. */
+function opened(
+  create: IArchetypeCase["create"],
+  sight: { from: { x?: number; y?: number; z?: number }; to: { x?: number; y?: number; z?: number } },
+): IArchetypeCase {
+  return {
+    create,
+    state: travelEndState("lid"),
+    promises: [
+      { name: "nothing stands before the open hollow", read: { type: "crossings", from: { at: sight.from }, to: { at: sight.to } }, equals: 0 },
+    ],
+  };
+}
 
 /** What a traveller needs of a fitted suitcase, a worn backpack and a zipped tote. */
 export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -38,8 +52,46 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE, ...WHEEL_FACTS, pullAt(-0.4), facingPromise("handle", "y", 0), facingPromise("sideHandle", "x", 0), facingPromise("zipPull", "y", 0),
       { name: "fingers pass behind the side handle", read: { type: "gap", from: ["side-handle"], to: ["body"] }, least: 0.049 },
-      { name: "the pull tab ends on the bag's top", read: { type: "distance", from: { parts: ["zip-pull"], align: { z: "max" } }, to: { parts: ["body"], align: { z: "max" } }, along: "z" }, least: 0 },
+      { name: "the pull tab ends on the bag's top", read: { type: "distance", from: { parts: ["zip-pull"], align: { z: "max" } }, to: { parts: ["lid"], align: { z: "max" } }, along: "z" }, least: 0 },
     ],
+  },
+  "bag-luggage-suitcase-opened": opened(
+    () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 61, column: 11 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS }),
+    { from: { y: 0.275, z: 0.6 }, to: { y: 0.275, z: -0.1 } },
+  ),
+  "bag-luggage-backpack-opened": opened(
+    () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 65, column: 11 }, ...BAG.backpack }),
+    { from: { y: 0.21, z: 0.6 }, to: { y: 0.21, z: -0.08 } },
+  ),
+  "bag-luggage-briefcase-opened": opened(
+    () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 69, column: 11 }, ...BAG.briefcase }),
+    { from: { y: 0.185, z: 0.6 }, to: { y: 0.185, z: -0.05 } },
+  ),
+  "bag-luggage-handbag-opened": opened(
+    () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 73, column: 11 }, ...BAG.handbag }),
+    { from: { y: 0.6 }, to: { y: 0.01 } },
+  ),
+  "bag-luggage-duffel-opened": opened(
+    () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 77, column: 11 }, ...BAG.duffel }),
+    { from: { y: 0.8 }, to: { y: 0.01 } },
+  ),
+  "bag-luggage-toolbox-own-size-opened": opened(
+    () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 81, column: 11 }, ...BAG.toolbox, sizes: "specimen", width: 0.6, height: 0.3, depth: 0.32, build: { wall: 0.004, seam: 0.9 } }),
+    { from: { y: 0.8, z: 0.1 }, to: { y: 0.01, z: 0.1 } },
+  ),
+  "bag-luggage-suitcase-own-size": {
+    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 85, column: 19 }, ...BAG.suitcase, sizes: "specimen", width: 0.36, height: 0.5, depth: 0.2, pullHeight: 0.95, load: 5, build: { seam: 0.6 } }),
+    promises: [
+      RESTING_PROMISE,
+      { name: "the lid is as deep as its seam leaves it", read: { type: "extent", parts: ["lid"], along: "z" }, equals: 0.08 },
+      { name: "the case is as deep as given", read: { type: "extent", parts: ["body", "lid"], along: "z" }, equals: 0.2 },
+      { name: "the shut lid covers the hollow", read: { type: "crossings", from: { at: { y: 0.25, z: 0.6 } }, to: { at: { y: 0.25, z: 0.05 } } }, least: 1 },
+      { name: "the load clears the posts of the pull bar", read: { type: "gap", from: ["contents"], to: ["pull-post-left", "pull-post-right"] }, least: 0.001 },
+    ],
+  },
+  "bag-luggage-handbag-too-thin": {
+    create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 95, column: 19 }, ...BAG.handbag, sizes: "specimen", width: 0.3, height: 0.28, depth: 0.015 }),
+    refused: "The bag's walls fit before its seam.",
   },
   "bag-luggage-suitcase-in-use": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 43, column: 19 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS, zip: ZIP }),
@@ -55,7 +107,7 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE, facingPromise("wearBack", "z", 180), facingPromise("leftShoulderLoop", "z", 180), facingPromise("rightShoulderLoop", "z", 180),
       facingPromise("leftStrapOpening", "z", 180), facingPromise("rightStrapOpening", "z", 180),
       ...["left", "right"].map((side): IArchetypePromise => (
-        { name: `the ${side} strap leaves its clearance before the panel`, read: { type: "gap", from: [`strap-${side}`], to: ["body"] }, equals: { read: { type: "dimension", id: "strapClearance" } } }
+        { name: `the ${side} strap leaves its clearance before the panel`, read: { type: "gap", from: [`strap-${side}`], to: ["body", "back"] }, equals: { read: { type: "dimension", id: "strapClearance" } } }
       )),
       ...["left", "right"].map((side): IArchetypePromise => (
         { name: `the ${side} opening runs along its strap`, read: { type: "size", site: `${side}StrapOpening`, of: "width" }, most: { read: { type: "size", site: `${side}Strap`, of: "length" } }, least: { read: { type: "dimension", id: "height" }, times: 0.7 } }

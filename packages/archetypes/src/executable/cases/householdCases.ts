@@ -74,7 +74,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "it is 23 cm deep",
-        read: { type: "extent", parts: ["body"], along: "z" },
+        read: { type: "extent", parts: ["body", "lid"], along: "z" },
         equals: 0.23,
         within: 1e-9,
       },

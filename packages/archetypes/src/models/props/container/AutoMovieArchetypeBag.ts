@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { BAG_BUILDS } from "../../../internal/container-geometry/BAG_BUILDS";
 import { BAG_GROSS_LIMITS } from "../../../internal/container-geometry/BAG_GROSS_LIMITS";
 import { BAG_HANDLE } from "../../../internal/container-geometry/BAG_HANDLE";
 import { BAG_MODELS } from "../../../internal/container-geometry/BAG_MODELS";
@@ -26,8 +27,10 @@ export namespace AutoMovieArchetypeBag {
    * The bag stands on its base at the origin, its wide face toward `+Z`; a
    * suitcase's, a briefcase's, a toolbox's and a duffel's top handle is as long
    * and as clear of the top as the author gives, and without that as `HANDLE`;
-   * a handbag's stands its drop above the top. What a bag holds is a mass
-   * inside it. A backpack's straps are on its `-Z` face, against
+   * a handbag's stands its drop above the top. Every bag is hollow. A backpack,
+   * a suitcase and a briefcase open at the front by a `lid` hinged on their
+   * right edge, a toolbox, a handbag and a duffel at the top by one hinged at
+   * the back that carries the handle. What a bag holds is a mass inside it. A backpack's straps are on its `-Z` face, against
    * the back of a wearer who faces `-Z`. A suitcase's pull handle is a part on
    * the `telescope` slider, so drawing it out raises it to the height it is
    * pulled at.
@@ -50,6 +53,105 @@ export namespace AutoMovieArchetypeBag {
 
   /** Authored thickness of an open tote's wall and bottom, metres. */
   export const WALL: number = BAG_WALL;
+
+  /**
+   * How a bag is made, lengths in metres and the rest in shares. Every kind reads
+   * `wall`; the other fields name the kinds that read them.
+   */
+  export interface IBuild {
+    /** Thickness of the walls. */
+    wall: number;
+
+    /** The share of a closed bag's depth that lies behind its seam and zip. */
+    seam: number;
+
+    /** How far a closed bag's lid turns, degrees. A tote has no lid. */
+    opening: number;
+
+    /** A suitcase's telescopic handle. */
+    pull: IPull;
+
+    /** A backpack's shoulder straps. */
+    straps: IStraps;
+
+    /** Lengths of a tote's handle and strap, of its width. */
+    loops: ILoops;
+
+    /** The zip of a closed bag, and the thickness of a tote's. */
+    zip: IZipBuild;
+
+    /** A tote's zipped pocket. */
+    pocket: IPocket;
+
+    /** The forks of a suitcase's wheels. */
+    fork: IFork;
+  }
+
+  /** A retracted telescopic handle. */
+  export interface IPull {
+    /** Height of the bar above the top. */
+    rise: number;
+
+    /** Distance of the bar and its posts from the back. */
+    inset: number;
+
+    /** Length of the bar, of the case's width. */
+    reach: number;
+
+    /** Radius of each post. */
+    post: number;
+  }
+
+  /** Where shoulder straps run on the back panel. */
+  export interface IStraps {
+    /** Distance between the two, of the width. */
+    apart: number;
+
+    /** Height of the lower end, of the height. */
+    low: number;
+
+    /** Height of the upper end, of the height. */
+    high: number;
+  }
+
+  /** A tote's two loops. */
+  export interface ILoops {
+    handle: number;
+    strap: number;
+  }
+
+  /** A zip. */
+  export interface IZipBuild {
+    /** Radius of its track and of its pull. */
+    radius: number;
+
+    /** Length of a closed bag's track, of the width. */
+    reach: number;
+  }
+
+  /** A pocket on a tote's front wall. */
+  export interface IPocket {
+    /** Its width, of the tote's. */
+    width: number;
+
+    /** Its height, of the tote's. */
+    height: number;
+
+    /** Height of its upper edge, of the tote's. */
+    top: number;
+  }
+
+  /** A wheel's fork, in shares of the wheel's width. */
+  export interface IFork {
+    /** From the wheel's middle to an arm. */
+    gap: number;
+
+    /** Thickness of an arm. */
+    arm: number;
+  }
+
+  /** The build of a bag whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<Record<Kind, IBuild>> = BAG_BUILDS;
 
   /**
    * The kinds of bag:
@@ -113,7 +215,11 @@ export namespace AutoMovieArchetypeBag {
    *   across, through which a hand reaches in.
    * - `inside`: a tote's floor inside, on top of its bottom, an unrotated surface
    *   frame with `+Y` up, the inside width by the inside depth, where things
-   *   put in the bag rest.
+   *   put in the bag rest. In a closed bag it is the cavity that the lid shuts,
+   *   on the same floor.
+   * - `lid`: a closed bag's lid, a hinge shut at zero.
+   * - `lidEdge`: the free edge of a front lid, pinched to open it. A top lid is
+   *   raised by the `handle` that stands on it.
    * - `sideHandle`: with a suitcase's `hoist`, a second bar on the left (`+X`)
    *   face.
    * - `wheelSpinLeft`, `wheelSpinRight`: with `wheels`, each back wheel's spin.
@@ -137,6 +243,8 @@ export namespace AutoMovieArchetypeBag {
     | "pull"
     | "opening"
     | "inside"
+    | "lid"
+    | "lidEdge"
     | "sideHandle"
     | "wheelSpinLeft"
     | "wheelSpinRight"
@@ -210,6 +318,15 @@ export namespace AutoMovieArchetypeBag {
     /** Selects the suitcase. */
     kind: "suitcase";
 
+    /**
+     * Whose sizes these are. `published` takes the cited ones. A `specimen`
+     * states its own width, height and depth. A bag without cited sizes always
+     * states its own.
+     *
+     * @default "published"
+     */
+    sizes?: "published" | "specimen";
+
     /** Adds a second hoisting bar on the left face. */
     hoist?: boolean;
 
@@ -224,6 +341,9 @@ export namespace AutoMovieArchetypeBag {
   export interface IBackpackParams extends ISharedParams {
     /** Selects the backpack. */
     kind: "backpack";
+
+    /** Never present: a backpack always states its own sizes. */
+    sizes?: never;
 
     /**
      * Stands the shoulder straps off the back panel and adds the places a
@@ -246,6 +366,9 @@ export namespace AutoMovieArchetypeBag {
     /** Selects the tote. */
     kind: "tote";
 
+    /** Never present: a tote always states its own sizes. */
+    sizes?: never;
+
     /** Adds a pocket on the front wall, its zip along the upper edge. */
     zip?: IZip;
 
@@ -267,6 +390,15 @@ export namespace AutoMovieArchetypeBag {
   export interface IOtherBagParams extends ISharedParams {
     /** A closed bag other than the suitcase and backpack. */
     kind: Exclude<Kind, "suitcase" | "backpack" | "tote">;
+
+    /**
+     * Whose sizes these are. `published` takes the cited ones. A `specimen`
+     * states its own width, height and depth. A bag without cited sizes always
+     * states its own.
+     *
+     * @default "published"
+     */
+    sizes?: "published" | "specimen";
 
     /** Adds a zip track across the top with a sliding pull. */
     zip?: IZip;
@@ -372,11 +504,17 @@ export namespace AutoMovieArchetypeBag {
     /** A suitcase's cabin limit; drawn from the seed when absent. */
     model?: Model;
 
-    /** A suitcase's pull height; drawn from the seed when absent. */
+    /**
+     * A suitcase's pull height; drawn from the seed when neither this nor
+     * `pullHeight` is given.
+     */
     pull?: Pull;
 
-    /** The model's id, unique in a scene; `bag` when absent. */
+    /** The model's id, unique in a scene; the kind when absent. */
     id?: string;
+
+    /** What the bag is made to, over the kind's {@link BUILDS}. */
+    build?: Partial<IBuild>;
 
     /**
      * The mass of what the bag holds, kilograms. Absent, the bag is empty and

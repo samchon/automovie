@@ -10,7 +10,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { BAG_FORK } from "./BAG_FORK";
 import type { IBagFittings } from "./IBagFittings";
 
 type Dimension = AutoMovieArchetypeBag.Dimension;
@@ -31,7 +30,9 @@ const ARMS = [
  * A suitcase's two wheels behind its back face, each spinning on a pin between
  * the two arms of a fork that stands out of the case.
  */
-export function declareBagWheels(): IBagFittings {
+export function declareBagWheels(
+  fork: AutoMovieArchetypeBag.IFork,
+): IBagFittings {
   const radius = scaled<Dimension>(0.5, quantity("wheelDiameter"));
   const width = quantity<Dimension>("wheelWidth");
   const back = scaled<Dimension>(-0.5, quantity("depth"));
@@ -72,7 +73,7 @@ export function declareBagWheels(): IBagFittings {
             offset: {
               x: difference(
                 centre(wheel.sign),
-                scaled(BAG_FORK.gap + BAG_FORK.arm, width),
+                scaled(fork.gap + fork.arm, width),
               ),
               y: radius,
               z,
@@ -81,7 +82,7 @@ export function declareBagWheels(): IBagFittings {
           to: {
             part: null,
             offset: {
-              x: sum(centre(wheel.sign), scaled(BAG_FORK.gap + BAG_FORK.arm, width)),
+              x: sum(centre(wheel.sign), scaled(fork.gap + fork.arm, width)),
               y: radius,
               z,
             },
@@ -94,7 +95,7 @@ export function declareBagWheels(): IBagFittings {
           id: `${wheel.id}-arm-${arm.id}`,
           shape: {
             type: "box",
-            width: scaled(BAG_FORK.arm, width),
+            width: scaled(fork.arm, width),
             height: scaled(0.7, radius),
             depth: scaled(1.45, radius),
           },
@@ -116,7 +117,7 @@ export function declareBagWheels(): IBagFittings {
           parent: {
             part: null,
             offset: {
-              x: sum(centre(wheel.sign), scaled(arm.sign * BAG_FORK.gap, width)),
+              x: sum(centre(wheel.sign), scaled(arm.sign * fork.gap, width)),
               y: radius,
               z: back,
             },

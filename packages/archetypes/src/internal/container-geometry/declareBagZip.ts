@@ -9,24 +9,34 @@ import type { IBagFittings } from "./IBagFittings";
 type Dimension = AutoMovieArchetypeBag.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
-/** Authored radius of the zip's track and of its pull, metres. */
-const RADIUS: number = 0.003;
-
-/** A zip track along the top, its pull sliding from one end to the other. */
-export function declareBagZip(): IBagFittings {
+/**
+ * A zip track along the top, its pull sliding from one end to the other.
+ *
+ * @param build The bag's build.
+ * @param aside How far the track's middle stands before the seam, so that it
+ *   lies on the side of the seam that stays.
+ */
+export function declareBagZip(
+  build: AutoMovieArchetypeBag.IBuild,
+  aside: number,
+): IBagFittings {
+  const { radius, reach } = build.zip;
   const width = quantity<Dimension>("width");
-  const end: Bind = scaled(0.4, width);
-  const start: Bind = scaled(-0.4, width);
+  const end: Bind = scaled(reach / 2, width);
+  const start: Bind = scaled(-reach / 2, width);
   const y: Bind = quantity<Dimension>("height");
-  const z: Bind = scaled<Dimension>(0.3, quantity("depth"));
-  const lift: Bind = sum(y, 2 * RADIUS);
+  const z: Bind = sum<Dimension>(
+    scaled<Dimension>(build.seam - 0.5, quantity("depth")),
+    aside,
+  );
+  const lift: Bind = sum(y, 2 * radius);
   return {
     parts: [
       {
         id: "zip-track",
         shape: {
           type: "strut",
-          radius: RADIUS,
+          radius,
           from: { part: null, offset: { x: start, y, z } },
           to: { part: null, offset: { x: end, y, z } },
         },
@@ -36,7 +46,7 @@ export function declareBagZip(): IBagFittings {
         id: "zip-pull",
         shape: {
           type: "strut",
-          radius: RADIUS,
+          radius,
           from: { part: null, offset: { x: start, y: lift, z } },
           to: {
             part: null,
@@ -60,7 +70,7 @@ export function declareBagZip(): IBagFittings {
           offset: { x: start, y: lift, z },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        travel: scaled(0.8, width),
+        travel: scaled(reach, width),
         carries: ["zip-pull"],
         rides: null,
       },
@@ -84,7 +94,7 @@ export function declareBagZip(): IBagFittings {
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
-        aperture: 2 * RADIUS,
+        aperture: 2 * radius,
         length: quantity<Dimension>("zipPullLength"),
       },
     ],
