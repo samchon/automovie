@@ -10,7 +10,7 @@ import type { IAutoMovieDrawingStyle } from "./IAutoMovieDrawingStyle";
  * authored notes and a pen to a drawing derivation. Geometry comes from the
  * built-environment snapshot, but tessellation, clipping, rounding and
  * unimplemented derivations limit agreement with rendered geometry. The drawing
- * is output; {@link IAutoMovieDesignReference} is separately authored evidence,
+ * is output; a drawing a design was made from is a provenance record,
  * and neither is automatically read back into building source.
  *
  * `AutoMovieCoreDrawing.deriveAutoMovieDrawing` validates the design first

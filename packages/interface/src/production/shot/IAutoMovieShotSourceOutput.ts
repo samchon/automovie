@@ -1,7 +1,4 @@
 import type { IAutoMovieBuiltEnvironment } from "../../architecture/IAutoMovieBuiltEnvironment";
-import type { IAutoMovieDesignEvidence } from "../../architecture/IAutoMovieDesignEvidence";
-import type { IAutoMovieDesignLineage } from "../../architecture/IAutoMovieDesignLineage";
-import type { IAutoMovieDesignReference } from "../../architecture/IAutoMovieDesignReference";
 import type { IAutoMovieShotDisplay } from "../../cinematics/IAutoMovieShotDisplay";
 import type { IAutoMovieFluidDomain } from "../../fluid/IAutoMovieFluidDomain";
 import type { IAutoMovieWaterFeature } from "../../fluid/IAutoMovieWaterFeature";
@@ -17,6 +14,7 @@ import type { IAutoMovieSoftBodyDomain } from "../../soft/IAutoMovieSoftBodyDoma
 import type { IAutoMovieSoftFurnishing } from "../../soft/IAutoMovieSoftFurnishing";
 import type { IAutoMovieFormationMotion } from "../formation/IAutoMovieFormationMotion";
 import type { IAutoMovieFormationSlotMotion } from "../formation/IAutoMovieFormationSlotMotion";
+import type { IAutoMovieProvenanceRecord } from "../subject/IAutoMovieProvenanceRecord";
 import type { IAutoMovieShotEffectCue } from "./IAutoMovieShotEffectCue";
 
 /** Engine-compiled shot source with optional host-attached semantic carriers. */
@@ -30,14 +28,8 @@ export interface IAutoMovieShotSourceOutput {
   /** Structured buildings retained for spatial queries and evidence. */
   builtEnvironments?: IAutoMovieBuiltEnvironment[];
 
-  /** Observation documents the building source read, kept as provenance. */
-  designReferences?: IAutoMovieDesignReference[];
-
-  /** Citations from authored design members back to those observations. */
-  designEvidence?: IAutoMovieDesignEvidence[];
-
-  /** Phase, alternative and change-impact lineage over those identities. */
-  designLineages?: IAutoMovieDesignLineage[];
+  /** Where the things of this shot came from. */
+  provenance?: IAutoMovieProvenanceRecord[];
 
   /** Independent deterministic fluid domains this shot's source declares. */
   fluidDomains?: IAutoMovieFluidDomain[];

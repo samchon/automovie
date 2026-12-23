@@ -1,14 +1,15 @@
 /** The `kind: "design-reference"` variant of `IAutoMovieAssetConsumer`. */
 export interface IAutoMovieAssetConsumerDesignReference {
   /**
-   * Observed plan, section, elevation, detail, or generated design study.
+   * Document a design was made from, such as a plan, a costume sketch or a
+   * photograph.
    *
-   * The observation document owns this byte use; several buildings may cite
-   * readings from one sheet. Registration permits the document to cite exact
-   * image bytes and does not convert those bytes into built geometry.
+   * The document's provenance record owns this byte use; several designs may
+   * cite one sheet. Registration permits the record to cite the exact bytes and
+   * does not turn them into geometry.
    */
   kind: "design-reference";
 
-  /** Exact design-reference document id observing these bytes. */
+  /** Id of the provenance record whose digest these bytes have. */
   id: string;
 }
