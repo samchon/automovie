@@ -74,7 +74,7 @@ export function buildMediumShader(
     if (shadow !== null) {
       const { sampler, uniforms, visible } = MEDIUM_SHADOWS[shadow.kind];
       declarations.push(own(
-        `uniform float uBias#;\nuniform ${sampler} uShadow#;\n${uniforms}\nfloat shadow#(vec3 x) {\n  ${visible}\n}`,
+        `uniform float uBias#;\nuniform ${sampler} uShadow#;\n${uniforms(shadow.views.length)}\nfloat shadow#(vec3 x) {\n  ${visible(shadow.views.length)}\n}`,
       ));
     }
     const { reach, source, statements } = kind.medium;

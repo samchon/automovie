@@ -6,7 +6,8 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  */
 export interface IAutoMovieLightShadow {
   /**
-   * Square shadow-map resolution, a positive safe integer.
+   * Square shadow-map resolution, a positive safe integer. A directional light
+   * without fixed coverage has up to four maps of this size.
    *
    * @type int64
    * @minimum 1
@@ -17,11 +18,15 @@ export interface IAutoMovieLightShadow {
   /** Depth bias used to suppress surface acne. */
   bias: number;
 
-  /** Normal-relative depth bias. */
+  /**
+   * Normal-relative depth bias. A directional light without fixed coverage adds
+   * what its texels need.
+   */
   normalBias: number;
 
   /**
-   * Positive shadow-camera near distance.
+   * Positive shadow-camera near distance. Like `far`, it has no effect on a
+   * directional light without fixed coverage.
    *
    * @exclusiveMinimum 0
    */
@@ -30,7 +35,10 @@ export interface IAutoMovieLightShadow {
   /** Shadow-camera far distance, greater than `near`. */
   far: number;
 
-  /** Optional fixed coverage for a shadow-casting directional light. */
+  /**
+   * Optional fixed coverage for a shadow-casting directional light. Omitted, the
+   * coverage follows what each camera sees.
+   */
   directional?: IAutoMovieLightShadow.IDirectional;
 }
 

@@ -5,6 +5,7 @@ import * as THREE from "three";
 
 import { buildLight } from "./buildLight";
 import { applySceneLightState } from "./applySceneLightState";
+import { FittedSunShadow } from "./FittedSunShadow";
 
 const base: IAutoMovieLightBase = {
   id: "key",
@@ -42,8 +43,14 @@ describe("buildLight", (): void => {
       assert.ok(aim.distanceTo(new THREE.Vector3(Math.sin(turn), -Math.cos(turn), 0)) < 1e-12);
       assert.ok(sun.shadow.camera.projectionMatrix.equals(expected.projectionMatrix));
     }
+    // Without bounds its maps follow the camera, and it stands against its light.
     applySceneLightState(sun, { ...lamp, shadow });
     parent.updateMatrixWorld(true);
+    assert.ok(sun.shadow instanceof FittedSunShadow);
+    assert.ok(sun.getWorldPosition(new THREE.Vector3()).distanceTo(new THREE.Vector3(-Math.sin(-0.7), Math.cos(-0.7), 0)) < 1e-12);
+    applySceneLightState(sun, { ...lamp, castShadow: false, shadow });
+    parent.updateMatrixWorld(true);
+    assert.equal(sun.shadow instanceof FittedSunShadow, false);
     assert.deepEqual(sun.position.toArray(), [0, 3, 0]);
     assert.deepEqual([sun.shadow.camera.left, sun.shadow.camera.right], [-5, 5]);
     sun.dispose();

@@ -283,25 +283,22 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
         carrier.position.x = 0;
         applySceneLightState(directional, { ...sun, shadow: defaults });
         renderer.render(scene, camera);
-        shadowPixels("omitted bounds", [false, false]);
-        const projection: THREE.OrthographicCamera = directional.shadow.camera;
-        if (projection.left !== -5 || projection.right !== 5 || projection.bottom !== -5 || projection.top !== 5)
-          errors.push("default directional projection not restored");
+        shadowPixels("omitted bounds", expected);
         carrier.position.copy(anchor);
         renderer.render(scene, camera);
-        shadowPixels("omitted bounds inside", expected);
-        checkAim();
+        shadowPixels("omitted bounds under a moved parent", expected);
         carrier.position.set(0, 0, 0);
         applySceneLightState(directional, { ...sun, shadow: { ...shadow, directional: {
           ...shadow.directional!, anchor: identity.translation,
         } } });
         renderer.render(scene, camera);
         shadowPixels("outside bounds", [false, false]);
+        const fixed: THREE.RenderTarget | null = directional.shadow.map;
         applySceneLightState(directional, sun);
         camera.position.y = 0.1;
         renderer.render(scene, camera);
         camera.position.y = 0;
-        if (directional.shadow.map !== map || map?.width !== 128 || map.height !== 128)
+        if (directional.shadow.map !== fixed || fixed?.width !== 128 || fixed.height !== 128)
           errors.push("directional map reallocated");
         shadowPixels("fixed anchor", expected);
       }

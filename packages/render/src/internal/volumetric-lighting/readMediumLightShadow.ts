@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { FittedSunShadow } from "../environment-lighting/FittedSunShadow";
 import type { ILightKind } from "../light-kinds/ILightKind";
 import { isWebGLCubeRenderTarget } from "../three-kinds/isWebGLCubeRenderTarget";
 import type { IMediumLightShadow } from "./IMediumLightShadow";
@@ -29,7 +30,12 @@ export function readMediumLightShadow(
   return {
     kind: kind.faces === 6 ? "point" : moments ? "vsm" : compares ? "pcf" : "basic",
     map: texture,
-    matrix: shadow.matrix.clone(),
+    views:
+      kind.faces === 6
+        ? []
+        : shadow instanceof FittedSunShadow
+          ? shadow.views()
+          : [{ matrix: shadow.matrix.clone(), tile: new THREE.Vector4(0, 0, 1, 1) }],
     bias: shadow.bias,
     near: shadow.camera.near,
     far: shadow.camera.far,

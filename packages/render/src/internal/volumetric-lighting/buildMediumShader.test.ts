@@ -20,13 +20,13 @@ function light(type: IAutoMovieLight["type"], shadow: IMediumLightShadow["kind"]
     shadow:
       shadow === null
         ? null
-        : { kind: shadow, map: new THREE.Texture(), matrix: new THREE.Matrix4(), bias: 0, near: 0.1, far: 10 },
+        : { kind: shadow, map: new THREE.Texture(), views: shadow === "point" ? [] : [{ matrix: new THREE.Matrix4(), tile: new THREE.Vector4(0, 0, 1, 1) }], bias: 0, near: 0.1, far: 10 },
   };
 }
 
 function declared(shader: string): Map<string, string> {
   const names: Map<string, string> = new Map();
-  for (const [, type = "", name = ""] of shader.matchAll(/^uniform (\w+) (\w+);$/gmu)) names.set(name, type);
+  for (const [, type = "", name = ""] of shader.matchAll(/^uniform (\w+) (\w+)(?:\[\d+\])?;$/gmu)) names.set(name, type);
   return names;
 }
 

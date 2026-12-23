@@ -100,8 +100,10 @@ describe("collectMediumLights", (): void => {
     assert.equal(pcf.map, pcfMap.depthTexture);
     assert.equal(vsm.map, vsmMap.texture);
     assert.equal(basic.map, basicMap.depthTexture);
-    assert.ok(pcf.matrix.equals(lights[0].shadow.matrix));
-    assert.notEqual(pcf.matrix, lights[0].shadow.matrix);
+    const [view, ...others] = pcf.views;
+    assert.ok(view !== undefined && others.length === 0 && view.matrix.equals(lights[0].shadow.matrix));
+    assert.notEqual(view.matrix, lights[0].shadow.matrix);
+    assert.deepEqual(view.tile.toArray(), [0, 0, 1, 1]);
     assert.deepEqual([pcf.bias, pcf.near, pcf.far], [-0.002, 0.25, 40]);
   });
 
@@ -121,7 +123,7 @@ describe("collectMediumLights", (): void => {
     assert.ok(shadow !== null);
     assert.equal(shadow.kind, "point");
     assert.equal(shadow.map, cube.shadow.map.depthTexture);
-    assert.ok(shadow.matrix.equals(new THREE.Matrix4()));
+    assert.deepEqual(shadow.views, []);
     assert.equal(flatRead!.shadow, null);
   });
 });
