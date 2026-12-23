@@ -1,84 +1,112 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeSwing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { authoredDraw } from "../device-parts/authoredDraw";
 import { SWING_UNITS } from "./SWING_UNITS";
+
+type Dimension = AutoMovieArchetypeSwing.Dimension;
+
+const COLOR: string = "#2d6a4f";
+
+const SIDES = [
+  { post: "rightPost", hanger: "rightHanger", side: -1 },
+  { post: "leftPost", hanger: "leftHanger", side: 1 },
+] as const;
 
 /** Declare a playground swing's fixed frame. */
 export function createSwingArchetype(
   params: AutoMovieArchetypeSwing.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeSwing.Affordance,
-  AutoMovieArchetypeSwing.Dimension
-> {
-  const { pivot, seatWidth, mass, grip, clearance, seatDepth } = params;
-  const span = seatWidth + 2 * params.sideAllowance;
-  const left = span / 2;
-  const right = -left;
-  const color = "#2d6a4f";
+): IAutoMovieModelDeclaration<AutoMovieArchetypeSwing.Affordance, Dimension> {
+  const { location, id, seatMass: _seatMass, ...fixed } = params;
+  const pivot = quantity<Dimension>("pivot");
+  const half = scaled(0.5, quantity<Dimension>("seatWidth"));
+  const post = sum(half, quantity<Dimension>("sideAllowance"));
+  const beam = scaled(0.5, quantity<Dimension>("beamDiameter"));
   return {
     type: "model",
-    id: params.id ?? "swing",
-    location: params.location,
+    id: id ?? "swing",
+    location,
     name: "swing",
-    draw: {
-      family: "swing",
-      units: SWING_UNITS,
-      fixed: { pivot, seatWidth, mass, grip, clearance, seatDepth },
-      limits: {
-        clearance: { unit: "m", minimum: params.thickness, maximum: "pivot", open: "both", required: true, source: "Seat clear of the ground and below the suspension" },
-        seatDepth: { unit: "m", minimum: 0, maximum: null, open: "minimum", required: true, source: "Seat depth" },
-        seatWidth: { unit: "m", minimum: 0, maximum: null, open: "minimum", required: true, source: "Seat width" },
+    draw: authoredDraw<Dimension>("swing", SWING_UNITS, fixed, undefined, [
+      {
+        terms: { clearance: 1, thickness: -1 },
+        minimum: 0.001,
+        reason: "The seat hangs clear of the ground.",
       },
-      // @todo These rows are fits of this one model. They go when the compiler
-      // can hold a grip's whole length on its bar and one model's parts clear of
-      // another's; those relations then take their place.
-      constraints: [
-        { terms: { pivot: 1, clearance: -1, grip: -1 }, minimum: params.gripLength / 2, reason: "The full grip must lie below the pivot." },
-        { terms: { grip: 1 }, minimum: params.gripLength / 2, reason: "The grip must clear the seat." },
-        { terms: { seatWidth: 1 }, maximum: span - params.postDiameter, reason: "The seat must fit between the posts." },
-      ],
-    },
+      {
+        terms: { pivot: 1, clearance: -1 },
+        minimum: 0.001,
+        reason: "The seat hangs below its pivot.",
+      },
+      {
+        terms: { pivot: 1, beamDiameter: -0.5 },
+        minimum: 0.001,
+        reason: "The posts carry the beam.",
+      },
+      // @todo Waits for the engine's statements that a grip's whole length lies
+      // on its bar and that parts of two models stay clear of one another. Then
+      // they replace the three rows below.
+      {
+        terms: { pivot: 1, clearance: -1, grip: -1, gripLength: -0.5 },
+        minimum: 0,
+        reason: "The full grip must lie below the pivot.",
+      },
+      {
+        terms: { grip: 1, gripLength: -0.5 },
+        minimum: 0,
+        reason: "The grip must clear the seat.",
+      },
+      {
+        terms: { sideAllowance: 1, postDiameter: -0.5, chainDiameter: -0.5 },
+        minimum: 0,
+        reason: "The seat and its chains hang between the posts.",
+      },
+    ]),
     parts: [
-      {
-        id: "rightPost",
-        color,
-        shape: {
-          type: "strut",
-          radius: params.postDiameter / 2,
-          from: { part: null, offset: { x: right } },
-          to: { part: null, offset: { x: right, y: pivot - params.beamDiameter / 2 } },
-        },
-      },
-      {
-        id: "leftPost",
-        color,
-        shape: {
-          type: "strut",
-          radius: params.postDiameter / 2,
-          from: { part: null, offset: { x: left } },
-          to: { part: null, offset: { x: left, y: pivot - params.beamDiameter / 2 } },
-        },
-      },
+      ...SIDES.map(
+        ({
+          post: name,
+          side,
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
+          id: name,
+          color: COLOR,
+          shape: {
+            type: "strut",
+            radius: scaled(0.5, quantity<Dimension>("postDiameter")),
+            from: { part: null, offset: { x: scaled(side, post) } },
+            to: {
+              part: null,
+              offset: { x: scaled(side, post), y: difference(pivot, beam) },
+            },
+          },
+        }),
+      ),
       {
         id: "beam",
-        color,
+        color: COLOR,
         shape: {
           type: "strut",
-          radius: params.beamDiameter / 2,
-          from: { part: "rightPost", align: { y: "max" }, offset: { y: params.beamDiameter / 2 } },
-          to: { part: "leftPost", align: { y: "max" }, offset: { y: params.beamDiameter / 2 } },
+          radius: beam,
+          from: { part: null, offset: { x: scaled(-1, post), y: pivot } },
+          to: { part: null, offset: { x: post, y: pivot } },
         },
       },
     ],
-    sites: [
-      {
-        id: "ground",
-        kind: "surface",
-        at: { part: null },
-        width: span,
-        // The documented swing: twice the pivot height along Z.
-        depth: 2 * pivot,
-      },
-    ],
-    physics: { mass, material: "steel" },
+    sites: SIDES.map(({ hanger, side }) => ({
+      id: hanger,
+      kind: "socket" as const,
+      at: { part: null, offset: { x: scaled(side, half), y: pivot } },
+    })),
+    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

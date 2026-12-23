@@ -55,9 +55,11 @@ describe("AutoMovieArchetypeSeesaw.beam", (): void => {
     const location = { file: "src/models/architecture/structure/AutoMovieArchetypeSeesaw.test.ts", line: 57, column: 5 };
     const { seesaw } = PLAYGROUND_INPUTS;
     for (const [declaration, reason] of [
-      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, pivot: seesaw.beamDepth / 4 }), /pivot/],
-      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, length: seesaw.postWidth / 2 }), /length/],
-      [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, length: 2 * seesaw.seatDepth }), /length/],
+      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, pivot: seesaw.beamDepth / 4 }), /rocks above the ground/],
+      [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, length: seesaw.postWidth / 2 }), /reaches beyond its post/],
+      [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, length: 2 * seesaw.seatDepth }), /own sides of the pivot/],
+      [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, handleInset: 0.01 }), /inboard of its seat/],
+      [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, gripOffset: 0.05 }), /own side of the post/],
     ] as const) {
       const result = compiler.model.compile(declaration);
       assert.ok(!result.success);

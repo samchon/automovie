@@ -1,40 +1,56 @@
-import { SEESAW_UNITS } from "./SEESAW_UNITS";
-import type {
-  IAutoMovieModelDeclaration,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { authoredDraw } from "../device-parts/authoredDraw";
+import { SEESAW_UNITS } from "./SEESAW_UNITS";
 
-/** The fixed post a seesaw's beam rocks on, with the ground under the beam. */
+type Dimension = AutoMovieArchetypeSeesaw.Dimension;
+
+/** The fixed post a seesaw's beam rocks on. */
 export function declareSeesaw(
   params: AutoMovieArchetypeSeesaw.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeSeesaw.Affordance,
-  AutoMovieArchetypeSeesaw.Dimension
-> {
-  const { pivot, length, mass, beamDepth, postWidth, groundWidth } = params;
+): IAutoMovieModelDeclaration<AutoMovieArchetypeSeesaw.Affordance, Dimension> {
+  const { pivot, length, beamDepth, postWidth, mass } = params;
+  const post = quantity<Dimension>("postWidth");
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "seesaw",
     name: "seesaw",
-    draw: {
-      family: "seesaw",
-      units: SEESAW_UNITS,
-      fixed: { pivot, length, mass },
-      limits: {
-        // @todo The least pivot is a clearance of the level beam only. It goes
-        // when the compiler can hold a rocking model clear of the ground; that
-        // relation then takes its place.
-        pivot: { unit: "m", required: true, minimum: beamDepth / 2, open: "minimum", maximum: null, source: "Beam above the ground" },
-        length: { unit: "m", required: true, minimum: postWidth, open: "minimum", maximum: null, source: "Beam extends beyond the support" },
-      },
-    },
+    draw: authoredDraw<Dimension>(
+      "seesaw",
+      SEESAW_UNITS,
+      { pivot, length, beamDepth, postWidth, mass },
+      undefined,
+      [
+        {
+          terms: { pivot: 1, beamDepth: -0.5 },
+          minimum: 0.001,
+          reason: "The beam rocks above the ground.",
+        },
+        {
+          terms: { length: 1, postWidth: -1 },
+          minimum: 0.001,
+          reason: "The beam reaches beyond its post.",
+        },
+      ],
+    ),
     parts: [
       {
         id: "post",
         color: "#c1121f",
-        shape: { type: "box", width: postWidth, height: pivot - beamDepth / 2, depth: postWidth },
+        shape: {
+          type: "box",
+          width: post,
+          height: difference(
+            quantity<Dimension>("pivot"),
+            scaled(0.5, quantity<Dimension>("beamDepth")),
+          ),
+          depth: post,
+        },
       },
     ],
     connections: [
@@ -42,13 +58,11 @@ export function declareSeesaw(
     ],
     sites: [
       {
-        id: "ground",
-        kind: "surface",
-        at: { part: null },
-        width: groundWidth,
-        depth: length,
+        id: "bearing",
+        kind: "socket",
+        at: { part: "post", align: { y: "max" } },
       },
     ],
-    physics: { mass, material: "steel" },
+    physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }

@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeSeesaw {
    * origin is the pivot, so a rotation of its frame about the pivot axis rocks
    * it.
    *
-   * @param params Fixed dimensions.
+   * @param params Every dimension of the post and the beam.
    * @returns The fixed assembly declaration.
    */
   export function create(
@@ -34,14 +34,21 @@ export namespace AutoMovieArchetypeSeesaw {
 
   /* The seesaw's dimensions and its rocking beam. */
   /**
-   * The post's affordance id `ground`: the ground under the beam, an unrotated
-   * surface frame at the origin with `+Y` up, 1 m along `X` and the beam's
-   * `length` along `Z`, where riders stand, push off and land.
+   * The post's affordance id `bearing`: the top of the post, on which the beam's
+   * underside rests. The ground under the beam is the place's.
    */
-  export type Affordance = "ground";
+  export type Affordance = "bearing";
 
-  /** Pivot height and beam length in metres, and post mass in kilograms. */
-  export type Dimension = "pivot" | "length" | "mass";
+  /**
+   * The height of the `pivot`, the beam's `length` and `beamDepth` and the
+   * square post's `postWidth`, metres, and the post's own `mass`, kilograms.
+   */
+  export type Dimension =
+    | "pivot"
+    | "length"
+    | "beamDepth"
+    | "postWidth"
+    | "mass";
 
   /**
    * The beam's affordance ids, in the beam's own frame, whose origin is the
@@ -62,34 +69,46 @@ export namespace AutoMovieArchetypeSeesaw {
     | "rearLeftHandle"
     | "rearRightHandle";
 
-  /** The beam's length in metres and mass in kilograms. */
-  export type BeamDimension = "length" | "mass";
+  /**
+   * The beam's `length`, `beamWidth` and `beamDepth`, each seat's `seatWidth`,
+   * `seatDepth` and `seatThickness`, how far a handle bar stands over the seat's
+   * top (`handleRise`) and inboard of the seat (`handleInset`), its
+   * `handleDiameter`, how far a hand's middle lies beside the post
+   * (`gripOffset`) and the `gripLength` it holds, metres, and the beam's `mass`
+   * with its fittings, kilograms.
+   */
+  export type BeamDimension =
+    | "length"
+    | "beamWidth"
+    | "beamDepth"
+    | "seatWidth"
+    | "seatDepth"
+    | "seatThickness"
+    | "handleRise"
+    | "handleInset"
+    | "handleDiameter"
+    | "gripOffset"
+    | "gripLength"
+    | "mass";
 
-  /** Installed and moving parts, in metres and kilograms. */
-  export interface IParams extends Readonly<Record<Dimension, number>> {
+  /** Every size of the post and the beam, metres, and the post's mass. */
+  export interface IParams
+    extends Readonly<
+      Record<Dimension | Exclude<BeamDimension, "mass">, number>
+    > {
     location: IAutoMovieCompilerLocation;
+
     /** The scene's model identifier, `seesaw` when omitted. */
     id?: string;
+
+    /** The rocking beam's mass with its seats and handles, kilograms. */
     beamMass: number;
-    beamWidth: number;
-    beamDepth: number;
-    postWidth: number;
-    seatWidth: number;
-    seatDepth: number;
-    seatThickness: number;
-    handleRise: number;
-    handleInset: number;
-    handleDiameter: number;
-    gripOffset: number;
-    gripLength: number;
-    groundWidth: number;
   }
 
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = SEESAW_UNITS;
-
 
   /**
    * The beam with its seats and handles as one rigid model whose origin is the

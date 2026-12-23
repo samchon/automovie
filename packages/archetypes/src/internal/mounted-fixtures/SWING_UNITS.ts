@@ -10,6 +10,12 @@ export const SWING_UNITS: Readonly<
   clearance: "m",
   seatWidth: "m",
   seatDepth: "m",
+  thickness: "m",
+  chainDiameter: "m",
   grip: "m",
+  gripLength: "m",
+  sideAllowance: "m",
+  postDiameter: "m",
+  beamDiameter: "m",
   mass: "kg",
 };

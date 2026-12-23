@@ -5,6 +5,18 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { authoredDraw } from "../device-parts/authoredDraw";
+import { SWING_SEAT_UNITS } from "./SWING_SEAT_UNITS";
+
+type Dimension = AutoMovieArchetypeSwing.SeatDimension;
+
+const CHAINS = [
+  { id: "rightChain", link: "rightChainLink", side: "min", x: -0.5 },
+  { id: "leftChain", link: "leftChainLink", side: "max", x: 0.5 },
+] as const;
 
 /**
  * A seat hanging on a chain at each side from the pivot axis, which is the
@@ -14,64 +26,103 @@ export function declareSwingSeat(
   swing: AutoMovieArchetypeSwing.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSwing.SeatAffordance,
-  AutoMovieArchetypeSwing.SeatDimension
+  Dimension
 > {
-  const { seatWidth: width, seatDepth: depth, grip } = swing;
-  const { pivot, clearance, seatMass: mass, thickness, chainDiameter, gripLength } = swing;
-  const chains = [
-    {
-      id: "rightChain",
-      link: "rightChainLink",
-      side: "min",
-      x: -width / 2,
-    },
-    {
-      id: "leftChain",
-      link: "leftChainLink",
-      side: "max",
-      x: width / 2,
-    },
-  ] as const;
+  const {
+    pivot,
+    clearance,
+    seatWidth: width,
+    seatDepth: depth,
+    seatMass: mass,
+    grip,
+    gripLength,
+    thickness,
+    chainDiameter,
+  } = swing;
+  const across = quantity<Dimension>("width");
+  const deep = quantity<Dimension>("depth");
+  const chain = quantity<Dimension>("chainDiameter");
   return {
     type: "model",
     id: swing.id === undefined ? "swingSeat" : `${swing.id}-seat`,
     location: swing.location,
     name: "swing seat",
-    draw: {
-      family: "swingSeat",
-      units: {
-        pivot: "m", clearance: "m", length: "m", width: "m", depth: "m",
-        mass: "kg", grip: "m", gripLength: "m", thickness: "m", chainDiameter: "m",
+    draw: authoredDraw<Dimension>(
+      "swingSeat",
+      SWING_SEAT_UNITS,
+      {
+        pivot,
+        clearance,
+        width,
+        depth,
+        mass,
+        grip,
+        gripLength,
+        thickness,
+        chainDiameter,
       },
-      fixed: { pivot, clearance, width, depth, mass, grip, gripLength, thickness, chainDiameter },
-      laws: {
-        length: { operator: "-", left: { dimension: "pivot" }, right: { dimension: "clearance" } },
-      },
-      limits: {
-        clearance: { unit: "m", minimum: "thickness", maximum: "pivot", open: "both", required: true, source: "Suspended seat clearance" },
-        gripLength: { unit: "m", minimum: 0, maximum: null, open: "minimum", required: true, source: "Usable chain length" },
-      },
-      // @todo These rows go when the compiler can hold a grip's whole length on
-      // the bar that carries it; that relation then takes their place.
-      constraints: [
-        { terms: { length: 1, grip: -1, gripLength: -0.5 }, minimum: 0, reason: "The full grip must lie below the pivot." },
-        { terms: { grip: 1, gripLength: -0.5 }, minimum: 0, reason: "The grip must clear the seat." },
+      undefined,
+      [
+        {
+          terms: { clearance: 1, thickness: -1 },
+          minimum: 0.001,
+          reason: "The seat hangs clear of the ground.",
+        },
+        {
+          terms: { pivot: 1, clearance: -1 },
+          minimum: 0.001,
+          reason: "The seat hangs below its pivot.",
+        },
+        // @todo Waits for the engine's statement that a grip's whole length lies
+        // on the bar that carries it. Then it replaces the two rows below.
+        {
+          terms: { length: 1, grip: -1, gripLength: -0.5 },
+          minimum: 0,
+          reason: "The full grip must lie below the pivot.",
+        },
+        {
+          terms: { grip: 1, gripLength: -0.5 },
+          minimum: 0,
+          reason: "The grip must clear the seat.",
+        },
       ],
-    },
+      undefined,
+      {
+        length: difference(
+          quantity<Dimension>("pivot"),
+          quantity<Dimension>("clearance"),
+        ),
+      },
+    ),
     parts: [
       {
         id: "seat",
         color: "#222222",
-        shape: { type: "box", width, height: thickness, depth },
+        shape: {
+          type: "box",
+          width: across,
+          height: quantity<Dimension>("thickness"),
+          depth: deep,
+        },
       },
-      ...chains.map(
-        ({ link, side, x }): IAutoMovieModelElement => ({
+      ...CHAINS.map(
+        ({
+          link,
+          side,
+          x,
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelElement,
+          Dimension
+        > => ({
           id: link,
           color: "#9a9a9a",
+          // @todo Waits for a line in a model's declaration: a chain of a stated
+          // length and weight between two anchors that bends and slackens. Then
+          // it replaces this stiff rod and the grip rides it.
           shape: {
             type: "strut",
-            radius: chainDiameter / 2,
-            from: { part: null, offset: { x } },
+            radius: scaled(0.5, chain),
+            from: { part: null, offset: { x: scaled(x, across) } },
             to: { part: "seat", align: { x: side, y: "max" } },
           },
         }),
@@ -79,16 +130,22 @@ export function declareSwingSeat(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: { operator: "*", left: -1, right: { dimension: "length" } } } },
+        parent: {
+          part: null,
+          offset: { y: scaled(-1, quantity<Dimension>("length")) },
+        },
         child: { part: "seat", align: { y: "max" } },
       },
     ],
     sites: [
-      ...chains.map(
+      ...CHAINS.map(
         ({
           id,
           side,
-        }): IAutoMovieModelSite<AutoMovieArchetypeSwing.SeatAffordance> => ({
+        }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<AutoMovieArchetypeSwing.SeatAffordance>,
+          Dimension
+        > => ({
           id,
           kind: "handle",
           symmetry: "round",
@@ -96,24 +153,24 @@ export function declareSwingSeat(
           at: {
             part: "seat",
             align: { x: side, y: "max" },
-            offset: { y: grip },
+            offset: { y: quantity<Dimension>("grip") },
             facing: {
               out: { x: 0, y: 0, z: -1 },
               along: { x: 0, y: 1, z: 0 },
             },
           },
-          length: gripLength,
-          aperture: chainDiameter,
+          length: quantity<Dimension>("gripLength"),
+          aperture: chain,
         }),
       ),
       {
         id: "seat",
         kind: "seat",
         at: { part: "seat", align: { y: "max", z: "max" } },
-        width,
-        depth,
+        width: across,
+        depth: deep,
       },
     ],
-    physics: { mass, material: "rubber" },
+    physics: { mass: quantity<Dimension>("mass"), material: "rubber" },
   };
 }
