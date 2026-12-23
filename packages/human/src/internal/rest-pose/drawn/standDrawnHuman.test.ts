@@ -5,7 +5,8 @@ import { afterAll, describe, test } from "vitest";
 
 import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { prepareDrawnHumanInput } from "../../../executable/prepareDrawnHumanInput";
-import { HUMAN_LOFT_PRESET } from "../../profile-loft/HUMAN_LOFT_PRESET";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { HUMAN_DRAWN_JOINTS } from "./HUMAN_DRAWN_JOINTS";
 import { measureDrawnFoot } from "./measureDrawnFoot";
 
 const location = { file: "standDrawnHuman.test.ts", line: 1, column: 1 };
@@ -13,7 +14,8 @@ const person = { type: "human", id: "drawn", location, parameters: F_AVERAGE_PAR
 const compiler: AutoMovieCompiler = new AutoMovieCompiler();
 afterAll((): void => compiler.close());
 const human: IAutoMovieHumanInput = prepareDrawnHumanInput(compiler, person);
-const { joints } = HUMAN_LOFT_PRESET;
+const joints: typeof HUMAN_DRAWN_JOINTS = HUMAN_DRAWN_JOINTS;
+const body: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS);
 
 /** Rest places of the skeleton that a motion of the person turns, metres. */
 function placesOf(input: IAutoMovieHumanInput): Map<string, AutoMovieVector3Tuple> {
@@ -81,15 +83,13 @@ describe("the drawn body on its own joints", (): void => {
   });
 
   test("a foot has the same calipers wherever the drawing stands", (): void => {
-    const foot = measureDrawnFoot(HUMAN_LOFT_PRESET);
+    const foot = measureDrawnFoot(joints, body);
     assert.equal(foot.floor, -joints.leftFoot![1] / 1000);
     // The ball lies at the root of the big toe and is broader than the heel.
     assert.equal(foot.ball.station, (joints.leftHalluxProximal![2] - joints.leftFoot![2]) / 1000);
     assert.ok(foot.heel.station < 0 && foot.heel.breadth < foot.ball.breadth);
-    const moved = measureDrawnFoot({
-      parts: HUMAN_LOFT_PRESET.parts,
-      joints: Object.fromEntries(Object.entries(joints).map(([name, [x, y, z]]) => [name, [x + 40, y, z - 30]])),
-    });
+    const moved = measureDrawnFoot(
+      Object.fromEntries(Object.entries(joints).map(([name, [x, y, z]]) => [name, [x + 40, y, z - 30]])), body);
     for (const part of ["heel", "ball"] as const)
       for (const key of ["station", "middle", "breadth"] as const)
         assert.ok(Math.abs(moved[part][key] - foot[part][key]) < 1e-9, `${part} ${key}`);

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSharedSkeleton,
@@ -8,11 +9,14 @@ import type {
 
 import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
 import { humanCanonicalBindOf } from "../../canonical-body/canonical-bind/humanCanonicalBindOf";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { humanCalibrationRig } from "../../model/humanCalibrationRig";
 import type { humanFinding } from "../../model/humanFinding";
 import { humanParameterRig } from "../../model/humanParameterRig";
-import { HUMAN_LOFT_PRESET } from "../../profile-loft/HUMAN_LOFT_PRESET";
+import { drawHumanFace } from "../../profile-loft/face/drawHumanFace";
 import { standHumanDrawing } from "../../profile-loft/standHumanDrawing";
+import { HUMAN_DRAWN_JOINTS } from "./HUMAN_DRAWN_JOINTS";
 import type { IDrawnFoot } from "./IDrawnFoot";
 import { measureDrawnFoot } from "./measureDrawnFoot";
 
@@ -48,8 +52,10 @@ export function standDrawnHuman(
   const { bones } = humanCanonicalBindOf({
     ...parameters, body: { ...parameters.body, anatomy: AutoMovieHumanBodyAnatomy.resolve(parameters) },
   });
+  const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(parameters);
+  const { landmarks } = drawHumanFace(HUMAN_DRAWN_JOINTS, body, humanHeadAnatomyResolve(parameters, body));
   const drawn: ReturnType<typeof humanCalibrationRig> =
-    humanCalibrationRig(standHumanDrawing(HUMAN_LOFT_PRESET, bones), producer);
+    humanCalibrationRig(standHumanDrawing(HUMAN_DRAWN_JOINTS, landmarks, bones), producer);
   if (!drawn.success) return drawn;
   const measured: ReturnType<typeof humanParameterRig> = humanParameterRig(parameters);
   if (!measured.success) return measured;
@@ -59,7 +65,7 @@ export function standDrawnHuman(
     measured.value.observations.map((row): [string, IObservation] => [row.joint, row]));
   const ends: ReadonlyMap<string, IAutoMovieVector3> = new Map(
     canonical.map(({ joint, toward }): [string, IAutoMovieVector3] => [joint, toward!]));
-  const foot: IDrawnFoot = measureDrawnFoot(HUMAN_LOFT_PRESET);
+  const foot: IDrawnFoot = measureDrawnFoot(HUMAN_DRAWN_JOINTS, body);
   return { success: true, value: { skeleton, bind, observations: [...canonical.map((row): IObservation => {
     const { radius, section, wristRadius, foot: calipers }: IObservation = known.get(row.joint)!;
     return {

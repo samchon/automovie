@@ -4,19 +4,20 @@ import type { IAutoMovieRenderDrawScene, IAutoMovieRenderDrawSubject } from "@au
 
 import { humanSternoclavicularOf } from "../internal/arm/sternoclavicular/humanSternoclavicularOf";
 import { humanBodyAnatomyResolve } from "../internal/body-anatomy/body-anatomy/humanBodyAnatomyResolve";
-import { HUMAN_LOFT_PRESET } from "../internal/profile-loft/HUMAN_LOFT_PRESET";
-import type { IHumanLoftPreset } from "../internal/profile-loft/IHumanLoftPreset";
+import { humanHeadAnatomyResolve } from "../internal/head/head-anatomy/humanHeadAnatomyResolve";
+import { HUMAN_SKIN_ASSEMBLY } from "../internal/profile-loft/HUMAN_SKIN_ASSEMBLY";
+import type { IHumanSkinNode } from "../internal/profile-loft/IHumanSkinNode";
 import type { IHumanSurface } from "../internal/profile-loft/IHumanSurface";
 import { buildHumanSurface } from "../internal/profile-loft/buildHumanSurface";
 import { sketchHumanSkin } from "../internal/profile-loft/sketchHumanSkin";
+import { HUMAN_DRAWN_JOINTS } from "../internal/rest-pose/drawn/HUMAN_DRAWN_JOINTS";
 import { F1_PARAMETERS } from "./F1_PARAMETERS";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
 
 type ISketches = Readonly<Record<string, AutoMovieGeometryLoftAssembly.ISketch>>;
 
 /**
- * The skin of the woman of `F1_PARAMETERS` in clay, on the joints of the loft
- * preset, for `automovie capture --module src/executable/shapeSubjects.ts`.
+ * The skin of the woman of `F1_PARAMETERS` in clay, on her own joints, for `automovie capture --module src/executable/shapeSubjects.ts`.
  *
  * `shape` meshes every part. The others mesh the named parts alone, which shows
  * a corrected region sooner. Every part of the skin is one drawn object with the
@@ -34,28 +35,28 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
 }
 
 function sketchDrawnHuman(): ISketches {
-  const { joints } = HUMAN_LOFT_PRESET;
+  const joints: typeof HUMAN_DRAWN_JOINTS = HUMAN_DRAWN_JOINTS;
   const body: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(F1_PARAMETERS);
   const [left, up, ahead] = joints.leftUpperArm!;
   const [forward, height, lateral] = humanSternoclavicularOf(body, [ahead, up, left]);
-  return sketchHumanSkin(HUMAN_LOFT_PRESET, { ...joints, leftShoulder: [lateral, height, forward] }, body, (point) => point);
+  return sketchHumanSkin({ ...joints, leftShoulder: [lateral, height, forward] }, body, humanHeadAnatomyResolve(F1_PARAMETERS, body)).sketches;
 }
 
-const HEAD: readonly string[] = ["head", "ear", "lids", "globe", "nostril", "lips", "lipSlit"];
+const HEAD: readonly string[] = ["head", "ear", "concha", "lids", "globe", "nostril", "lips", "lipSlit"];
 const DIGITS: readonly string[] = ["thumb", "index", "middle", "ring", "pinky"];
 const TOES: readonly string[] = ["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"];
 
 const REGIONS: Readonly<Record<string, readonly string[]>> = {
-  shape: ["trunk", "arm", "leg", ...Object.keys(HUMAN_LOFT_PRESET.parts).filter((name) => !["hand", "foot"].includes(name))],
+  shape: ["trunk", "arm", "leg", "foot", ...HEAD, ...[...DIGITS, ...TOES].flatMap((name) => [name, `${name}Nail`])],
   "shape.head": HEAD,
   "shape.torso": ["trunk", "head", "arm", "leg"],
-  "shape.hand": ["arm", ...DIGITS.flatMap((name) => [name, `${name}Nail`, `${name}Web`])],
-  "shape.foot": ["leg", ...TOES.flatMap((name) => [name, `${name}Nail`])],
+  "shape.hand": ["arm", ...DIGITS.flatMap((name) => [name, `${name}Nail`])],
+  "shape.foot": ["leg", "foot", ...TOES.flatMap((name) => [name, `${name}Nail`])],
 };
 
 function drawShape(id: string, names: readonly string[], sketches: ISketches): IAutoMovieRenderDrawScene {
   const kept: ReadonlySet<string> = new Set(names.filter((name) => sketches[name]));
-  const surface: IHumanSurface = buildHumanSurface({ assembly: keep(HUMAN_LOFT_PRESET.assembly, kept)! }, sketches);
+  const surface: IHumanSurface = buildHumanSurface(keep(HUMAN_SKIN_ASSEMBLY, kept)!, sketches);
   const marks: IAutoMovieMark[] = [...kept].flatMap((name) => markSketches(name, sketches[name]!.rows));
   const drawn: number = [...kept].reduce((sum, name) => sum + sketches[name]!.rows.flat().length, 0);
   return {
@@ -66,16 +67,16 @@ function drawShape(id: string, names: readonly string[], sketches: ISketches): I
 }
 
 /** What is left of an assembly with the named parts alone. */
-function keep(node: IHumanLoftPreset.INode, names: ReadonlySet<string>): IHumanLoftPreset.INode | null {
+function keep(node: IHumanSkinNode, names: ReadonlySet<string>): IHumanSkinNode | null {
   if (typeof node === "string") return names.has(node) ? node : null;
   if (node.type === "pair") {
-    const child: IHumanLoftPreset.INode | null = keep(node.child, names);
+    const child: IHumanSkinNode | null = keep(node.child, names);
     return child && { ...node, child };
   }
-  const children: (IHumanLoftPreset.INode | null)[] = node.children.map((child) => keep(child, names));
+  const children: (IHumanSkinNode | null)[] = node.children.map((child) => keep(child, names));
   // Nothing is left to cut without the first child.
   if (node.type === "difference" && !children[0]) return null;
-  const left: IHumanLoftPreset.INode[] = children.filter((child) => child !== null);
+  const left: IHumanSkinNode[] = children.filter((child) => child !== null);
   return left.length ? { ...node, children: left } : null;
 }
 

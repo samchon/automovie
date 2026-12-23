@@ -5,30 +5,31 @@ import type {
 } from "@automovie/interface";
 
 import { humanMouthCreate } from "../head/mouth/humanMouthCreate";
-import type { IHumanLoftPreset } from "../profile-loft/IHumanLoftPreset";
-import { placeHumanLipBorder } from "./placeHumanLipBorder";
+import type { HumanFaceLandmark } from "../profile-loft/face/HumanFaceLandmark";
+import type { IHumanFace } from "../profile-loft/face/IHumanFace";
 
 /**
  * Place a person's face landmarks and the oral anatomy behind the closed lips, in
  * the skin's space: millimetres, +X forward, +Y up, +Z right.
  *
- * @param joints Joints of the person with the jaw, in the preset's frame.
- * @param carry New place of each drawn point on the person.
+ * @param face Landmarks and borders of the lips on the person: millimetres left, up and forward.
+ * @param joints Joints of the person with the jaw, in the same space.
  */
 export function registerHumanSkinFace(
-  { joints: drawn, landmarks, parts }: Pick<IHumanLoftPreset, "joints" | "landmarks" | "parts">,
-  joints: IHumanLoftPreset["joints"],
+  { landmarks, vermilion }: Pick<IHumanFace, "landmarks" | "vermilion">,
+  joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
   sex: "female" | "male",
-  carry: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple = (point) => point,
 ): { faceLandmarks: IAutoMovieHumanFaceLandmarks; mouth: IAutoMovieHumanOralAnatomy } {
   if (!joints.jaw) throw new RangeError("Missing joint: jaw");
-  const turn = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [z, y, -x];
-  const place = (name: IHumanLoftPreset.Landmark): AutoMovieVector3Tuple => turn(carry(landmarks[name]));
+  const turn = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [z, y, 0 - x];
+  const place = (name: HumanFaceLandmark): AutoMovieVector3Tuple => turn(landmarks[name]);
   const [jaw, eye] = [turn(joints.jaw), joints.leftEye!];
   const left: NonNullable<IAutoMovieHumanFaceLandmarks["leftEye"]> = {
     globe: turn(eye), endocanthion: place("endocanthion"), exocanthion: place("exocanthion"),
   };
   const reflect = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [x, y, -z];
+  /** A border from the left corner to the right one. */
+  const line = (points: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] => points.map(turn).sort((a, b) => a[2] - b[2]);
   const [stomion, upper, lower, menton, cervical, cheilion] = [
     place("stomion"), place("labraleSuperius"), place("labraleInferius"), place("menton"), place("cervical"), place("cheilion"),
   ];
@@ -49,10 +50,8 @@ export function registerHumanSkinFace(
     // The mouth reads the lips' front at their contact and at the labrale only.
     front: (y) => (y === stomion[1] ? stomion[0] : upper[0]),
   });
-  const vermilion: IAutoMovieHumanOralAnatomy["vermilion"] =
-    parts.lips && placeHumanLipBorder(parts.lips, drawn, carry);
   return {
-    mouth: { ...mouth, ...(vermilion && { vermilion }) },
+    mouth: { ...mouth, vermilion: { upper: line(vermilion.upper), lower: line(vermilion.lower) } },
     faceLandmarks: {
       globe: reflect(left.globe), endocanthion: reflect(left.endocanthion), exocanthion: reflect(left.exocanthion),
       leftEye: left,

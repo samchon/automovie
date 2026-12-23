@@ -4,7 +4,9 @@ import { F_AVERAGE_PARAMETERS } from "./F_AVERAGE_PARAMETERS";
 
 /**
  * The woman whose drawing stands behind the `f-drawn` capture subjects. The
- * girths and the height of the notch were taped on her skin. The average woman
+ * girths, the height of the notch, the stature, the inseam, the length of the foot
+ * and the measures of the head were taken on her skin. The other lengths are those
+ * that give the package's skeleton the lengths of her bones. The average woman
  * gives the measures that were not taken.
  */
 export const F1_PARAMETERS: IAutoMovieHumanParameters = {
@@ -12,6 +14,13 @@ export const F1_PARAMETERS: IAutoMovieHumanParameters = {
   body: {
     anatomy: {
       ...F_AVERAGE_PARAMETERS.body.anatomy,
+      stature: 1694.1,
+      inseam: 802.8,
+      cervicaleHeight: 1433.9,
+      acromialHeight: 1393.9,
+      biacromialBreadth: 327.5,
+      upperArmLength: 323.8,
+      forearmLength: 228.5,
       suprasternaleHeight: 1410,
       chestCircumference: 837.9,
       underbustCircumference: 746.7,
@@ -24,11 +33,46 @@ export const F1_PARAMETERS: IAutoMovieHumanParameters = {
       elbowCircumference: 226,
       forearmCircumference: 235.2,
       wristCircumference: 140.7,
+      handCircumference: 181,
       thighCircumference: 603.7,
       lowerThighCircumference: 380.8,
       kneeCircumference: 347.5,
       calfCircumference: 346.1,
       ankleCircumference: 207.4,
+      ballOfFootCircumference: 222.4,
+    },
+  },
+  head: {
+    ...F_AVERAGE_PARAMETERS.head,
+    length: 189.09, cephalicIndex: 84.72, circumference: 556.11, height: 215.25,
+    faceHeight: 112.35, faceWidth: 141.28, mandibularWidth: 110.24, minimumFrontalWidth: 109.28,
+    glabellaAheadOfNasion: 1.69, glabellaAboveNasion: 18.48, subnasaleAheadOfGlabella: 8.31,
+    pogonionAheadOfGlabella: -7.69, pogonionAboveMenton: 14,
+    bitragionBreadth: 145, tragionNasionDepth: 120.94, tragionTopOfHead: 132.25,
+    nasalBridgeLength: 46.96,
+    upperLipProtrusion: -0.57, lowerLipProtrusion: 2.91,
+    face: {
+      eyePair: {
+        left: { palpebralFissureLength: 31.7, palpebralFissureHeight: 12.4 },
+        right: { palpebralFissureLength: 31.7, palpebralFissureHeight: 12.4 },
+      },
+      intercanthalWidth: 33.2,
+      nose: { width: 37.4, height: 54.92, protrusion: 16.28 },
+      mouth: { width: 52.6, upperVermilionHeight: 11.9, lowerVermilionHeight: 12.4 },
+    },
+    earPair: {
+      left: { length: 60.1, breadth: 27.5, protrusion: 21 },
+      right: { length: 60.1, breadth: 27.5, protrusion: 21 },
+    },
+  },
+  extremities: {
+    hands: {
+      left: { handLength: 170.9, palmLength: 108.31, handBreadth: 69.3, thumbLength: 48.8 },
+      right: { handLength: 170.9, palmLength: 108.31, handBreadth: 69.3, thumbLength: 48.8 },
+    },
+    feet: {
+      left: { footLength: 245.9, footBreadth: 89.66, ankleHeight: 72.7 },
+      right: { footLength: 245.9, footBreadth: 89.66, ankleHeight: 72.7 },
     },
   },
 };

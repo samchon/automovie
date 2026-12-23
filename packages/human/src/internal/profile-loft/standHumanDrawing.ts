@@ -11,23 +11,28 @@ import type {
 } from "@automovie/interface";
 
 import { humanSternoclavicularOf } from "../arm/sternoclavicular/humanSternoclavicularOf";
-import type { IHumanLoftPreset } from "./IHumanLoftPreset";
+import { HUMAN_FINGER_FORMS } from "./limb/HUMAN_FINGER_FORMS";
+import { HUMAN_TOE_FORMS } from "./limb/HUMAN_TOE_FORMS";
+import { layHumanDigit } from "./limb/layHumanDigit";
+import type { IHumanFace } from "./face/IHumanFace";
 
 /**
  * Stand a person on the joints a body is drawn on, so its skin is the drawing.
  *
  * The drawing names most joints. The jaw takes the hinge axis of the face's own
  * landmarks. The clavicle meets the breastbone at the person's own notch. The
- * others, the middle of the foot and the last joints of the toes, keep the way
+ * others, the middle of the head and of the foot and the last joints of the toes, keep the way
  * that the other skeleton gives them between the drawn joints beside them.
  * ESTIMATE: no survey relates them to the drawn joints.
  *
+ * @param joints Joints that the drawing names, in millimetres: left, up and forward.
+ * @param landmarks Landmarks of the face on them.
  * @param bones Bones of a person of the same names, in the calibration frame:
  *   millimetres forward, up and left.
  * @returns The same bones on the drawn joints. The right side reflects the left.
  */
 export function standHumanDrawing(
-  { joints, landmarks, parts }: Pick<IHumanLoftPreset, "joints" | "landmarks" | "parts">,
+  joints: Readonly<Record<string, AutoMovieVector3Tuple>>, landmarks: Pick<IHumanFace["landmarks"], "tragion" | "exocanthion" | "menton" | "vertex">,
   bones: readonly IAutoMovieHumanCalibrationBone[],
 ): IAutoMovieHumanCalibrationBone[] {
   const known: Map<string, AutoMovieVector3Tuple> = new Map(bones.map(({ bone, position }) => [bone, turn(position)]));
@@ -56,7 +61,9 @@ export function standHumanDrawing(
   const cheek: AutoMovieVector3Tuple = [0, exocanthion[1] - tragion[1], exocanthion[2] - tragion[2]];
   placed.set("jaw", V.combine([[1, [0, tragion[1], tragion[2]]], [HINGE / V.norm(cheek), cheek]]));
   ends.set("jaw", menton);
-  const head: AutoMovieVector3Tuple = read(placed, "head");
+  const [, high, ahead] = between("atlas", "leftEye")(read(known, "head"));
+  const head: AutoMovieVector3Tuple = [0, high, ahead];
+  placed.set("head", head);
   ends.set("head", [head[0], vertex[1], head[2]]);
   const eye: AutoMovieVector3Tuple = read(placed, "leftEye");
   ends.set("leftEye", V.add(eye, V.sub(read(goals, "leftEye"), read(known, "leftEye"))));
@@ -70,11 +77,10 @@ export function standHumanDrawing(
   placed.set("leftMidfoot", foot(read(known, "leftMidfoot")));
   for (const name of ["leftFoot", "leftMidfoot"]) ends.set(name, foot(read(goals, name)));
 
-  // A drawn digit ends at the free end of its path. A drawn toe leaves its last joint out.
-  for (const { path } of Object.values(parts)) {
-    const { joint, offset } = path.at(-1)!;
-    if (!offset || !/^left(Thumb|Index|Middle|Ring|Little|Hallux|Toe)/.test(joint)) continue;
-    const end: AutoMovieVector3Tuple = V.add(read(placed, joint), offset);
+  // A digit ends where its skin does. The drawing leaves the last joint of a toe out.
+  for (const form of [...Object.values(HUMAN_FINGER_FORMS), ...Object.values(HUMAN_TOE_FORMS)]) {
+    const joint: string = form.joints.at(-1)!;
+    const end: AutoMovieVector3Tuple = layHumanDigit(form, joints, [0, 1, 0])[0].at(-1)!;
     const last: string = joint.replace(/Intermediate$/, "Distal");
     ends.set(last, end);
     if (last !== joint) placed.set(last, beside(joint, [read(goals, last), end])(read(known, last)));

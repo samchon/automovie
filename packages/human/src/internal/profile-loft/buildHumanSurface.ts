@@ -1,6 +1,6 @@
 import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 
-import type { IHumanLoftPreset } from "./IHumanLoftPreset";
+import type { IHumanSkinNode } from "./IHumanSkinNode";
 import type { IHumanSurface } from "./IHumanSurface";
 import { keepOuterSkin } from "./keepOuterSkin";
 
@@ -11,9 +11,9 @@ import { keepOuterSkin } from "./keepOuterSkin";
  * @param sketches Every part that the assembly names, on the person, in millimetres: left, up and forward.
  */
 export function buildHumanSurface(
-  { assembly }: Pick<IHumanLoftPreset, "assembly">, sketches: Readonly<Record<string, AutoMovieGeometryLoftAssembly.ISketch>>,
+  assembly: IHumanSkinNode, sketches: Readonly<Record<string, AutoMovieGeometryLoftAssembly.ISketch>>,
 ): IHumanSurface {
-  const compose = (node: IHumanLoftPreset.INode, mirrored: boolean): AutoMovieGeometryLoftAssembly.INode => {
+  const compose = (node: IHumanSkinNode, mirrored: boolean): AutoMovieGeometryLoftAssembly.INode => {
     if (typeof node === "string") {
       const sketch: AutoMovieGeometryLoftAssembly.ISketch | undefined = sketches[node];
       if (!sketch) throw new RangeError(`Missing part: ${node}`);

@@ -21,12 +21,13 @@ export function frameHumanLimb(
   const fronts: AutoMovieVector3Tuple[] = [direct(V.combine([[1, front], [-V.dot(front, bones[0]!), bones[0]!]]))];
   const bends: { readonly axis: AutoMovieVector3Tuple; readonly angle: number }[] = [];
   for (let i: number = 1; i < bones.length; ++i) {
+    const before: AutoMovieVector3Tuple = fronts[i - 1]!;
     const cross: AutoMovieVector3Tuple = V.cross(bones[i - 1]!, bones[i]!);
     const angle: number = Math.atan2(Math.hypot(...cross), V.dot(bones[i - 1]!, bones[i]!));
     // A straight joint turns about any axis by nothing.
-    const axis: AutoMovieVector3Tuple = V.unit(cross) ?? fronts[i - 1]!;
+    const axis: AutoMovieVector3Tuple = V.unit(cross) ?? before;
     bends.push({ axis, angle });
-    fronts.push(rotate(fronts[i - 1]!, axis, angle));
+    fronts.push(rotate(before, axis, angle));
   }
   return (place) => {
     const bone: number = Math.min(bones.length - 1, Math.max(0, Math.floor(place)));

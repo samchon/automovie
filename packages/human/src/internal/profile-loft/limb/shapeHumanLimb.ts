@@ -12,13 +12,13 @@ const SPANS: number = 4;
  *
  * Natural splines carry the ellipse from station to station. A swelling adds
  * its height along the radius and fades out by Gauss's bell curve in both
- * directions, so its neighbours follow it smoothly.
+ * directions, so its neighbours follow it smoothly. A free end closes round.
  *
  * @param radii Mean radius of the ellipse at each station, in millimetres.
  * @param heights Height of each swelling of the form, in millimetres.
  */
 export function shapeHumanLimb(
-  { stations, swellings }: Pick<IHumanLimbForm, "stations" | "swellings">, radii: readonly number[],
+  { stations, swellings, reach: { round = [] } }: IHumanLimbForm, radii: readonly number[],
   heights: Readonly<Record<string, number>>,
 ): IHumanLimbSkin {
   const line = (values: number[]): IAutoMovieNaturalCubicSpline => Spline.create(stations.map(({ place }) => place), values);
@@ -46,9 +46,15 @@ export function shapeHumanLimb(
         if (round > SPANS || round < -SPANS) continue;
         radius += height * Math.exp(-along * along - round * round);
       }
-      return radius;
+      return radius * round.reduce((share, end) => share * closeHumanLimb(end, place), 1);
     },
   };
+}
+
+/** Share of its radius that a limb keeps towards a free end. */
+function closeHumanLimb({ from, to, power }: IHumanLimbForm.IRound, place: number): number {
+  const way: number = Math.min(1, Math.max(0, (place - from) / (to - from)));
+  return (1 - way ** power) ** (1 / power);
 }
 
 /** Shortest turn from one direction to another, in degrees. */

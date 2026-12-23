@@ -10,18 +10,21 @@ import { F_AVERAGE_PARAMETERS } from "../../executable/F_AVERAGE_PARAMETERS";
 import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHumanBodyAnatomy";
 import { humanCanonicalBindOf } from "../canonical-body/canonical-bind/humanCanonicalBindOf";
 import { humanCalibrationRig } from "../model/humanCalibrationRig";
-import { HUMAN_LOFT_PRESET } from "./HUMAN_LOFT_PRESET";
+import { HUMAN_DRAWN_JOINTS } from "../rest-pose/drawn/HUMAN_DRAWN_JOINTS";
 import { standHumanDrawing } from "./standHumanDrawing";
 
 const parameters: IAutoMovieHumanParameters = structuredClone(F_AVERAGE_PARAMETERS) as IAutoMovieHumanParameters;
 parameters.body.anatomy = AutoMovieHumanBodyAnatomy.resolve(parameters);
 const known: readonly IAutoMovieHumanCalibrationBone[] = humanCanonicalBindOf(parameters).bones;
-const drawn: readonly IAutoMovieHumanCalibrationBone[] = standHumanDrawing(HUMAN_LOFT_PRESET, known);
+const landmarks: Parameters<typeof standHumanDrawing>[1] = {
+  tragion: [72, 1562, 24], exocanthion: [47, 1590, 94], menton: [0, 1479, 95], vertex: [0, 1694, 15],
+};
+const drawn: readonly IAutoMovieHumanCalibrationBone[] = standHumanDrawing(HUMAN_DRAWN_JOINTS, landmarks, known);
 const at: ReadonlyMap<string, IAutoMovieHumanCalibrationBone> = new Map(drawn.map((bone) => [bone.bone, bone]));
 
 describe("a person standing on the drawing", (): void => {
   test("holds every drawn joint in place", (): void => {
-    for (const [name, [left, up, forward]] of Object.entries(HUMAN_LOFT_PRESET.joints))
+    for (const [name, [left, up, forward]] of Object.entries(HUMAN_DRAWN_JOINTS))
       assert.deepEqual(at.get(name)!.position, [forward, up, left], name);
   });
 
@@ -56,7 +59,7 @@ describe("a person standing on the drawing", (): void => {
   });
 
   test("returns the skeleton that it already stands on", (): void => {
-    const again: readonly IAutoMovieHumanCalibrationBone[] = standHumanDrawing(HUMAN_LOFT_PRESET, drawn);
+    const again: readonly IAutoMovieHumanCalibrationBone[] = standHumanDrawing(HUMAN_DRAWN_JOINTS, landmarks, drawn);
     again.forEach(({ bone, position, toward }, i): void => {
       position.forEach((value, axis) => assert.ok(Math.abs(value - drawn[i]!.position[axis]!) < 1e-9, bone));
       toward.forEach((value, axis) => assert.ok(Math.abs(value - drawn[i]!.toward[axis]!) < 1e-9, bone));

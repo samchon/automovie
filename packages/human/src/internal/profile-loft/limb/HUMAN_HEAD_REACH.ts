@@ -2,7 +2,7 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
 
 /**
  * Where the head's skin passes into the trunk's, in the trunk's bones: 3 is the
- * joint at the root of the neck and 4 the one at the skull. The lengths are
+ * joint at the root of the neck and 4 the middle of the neck. The lengths are
  * shares of the neck's mean radius.
  *
  * Own: the band lies between the root of the neck and the skull, clear of the

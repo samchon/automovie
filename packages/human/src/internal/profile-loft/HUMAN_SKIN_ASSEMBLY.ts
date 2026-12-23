@@ -1,0 +1,31 @@
+import type { IHumanSkinNode } from "./IHumanSkinNode";
+
+const pair = (child: IHumanSkinNode, radius: number = 0): IHumanSkinNode => ({ type: "pair", radius, child });
+const union = (radius: number, ...children: IHumanSkinNode[]): IHumanSkinNode => ({ type: "union", radius, children });
+const cut = (radius: number, ...children: IHumanSkinNode[]): IHumanSkinNode => ({ type: "difference", radius, children });
+/** A digit with its nail. */
+const digit = (name: string): IHumanSkinNode => union(1, name, `${name}Nail`);
+
+/**
+ * How the parts of every person's skin join. Parts with a reflection are the
+ * left ones.
+ *
+ * Own: two skins pass into each other as widely as the fold between them does:
+ * the armpit and the groin 20 mm, the foot under the ankle 18 mm, the webs of
+ * the digits 5 mm. The lids and the lips lie on the skin of the head, so their
+ * join only closes the seam. A join narrower than the finest cell of the coarser
+ * part would break into specks.
+ */
+export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(20,
+  cut(0.4,
+    // The neck of the trunk ends inside the head, so the mouth opens both.
+    union(20, "trunk",
+      // The rims of the nostril and the concha are round. The other cuts are sharp.
+      cut(1, union(2.8, union(1, "head", "lips", pair("lids")), pair("ear")), pair("nostril"), pair("concha"))),
+    pair("globe"),
+    "lipSlit",
+    // Drawn from the size of the mouth where the surface is built.
+    "mouth.sac"),
+  pair(union(5, "arm", ...["thumb", "index", "middle", "ring", "pinky"].map(digit))),
+  pair(union(5, union(18, "leg", "foot"), ...["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"].map(digit)), 5.6),
+);

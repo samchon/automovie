@@ -20,8 +20,8 @@ export namespace IHumanLimbForm {
   /** Shares of the mean radius of the skin at the level. */
   export interface IStation {
     readonly place: number;
-    /** Girth at the level as a sum of shares of the person's girths. A girth that is taken here has the share 1. */
-    readonly girth: Readonly<Partial<Record<HumanLimbTape, number>>>;
+    /** Girth at the level as a sum of shares of the person's girths. A girth that is taken here has the share 1. Towards a free end it is that of the skin before it closes. */
+    readonly girth: Readonly<Partial<Record<HumanLimbTape | "headCircumference", number>>>;
     /** Depth against breadth of the skin without its swellings. */
     readonly ratio: number;
     /** How far the skin between the axes stands out of the ellipse. */
@@ -67,6 +67,22 @@ export namespace IHumanLimbForm {
     readonly near: number;
     /** Where a limb and the trunk are one skin. */
     readonly band?: IBand;
+    /** Free ends, which close round instead of diving. */
+    readonly round?: readonly IRound[];
+    /** The sections turn onto a line across the limb between these places, as the heads of the metacarpals lie. */
+    readonly lean?: ILean;
+  }
+
+  /** The skin narrows from the first place to nothing at the second one, as a superellipse of the power does. */
+  export interface IRound {
+    readonly from: number;
+    readonly to: number;
+    readonly power: number;
+  }
+
+  export interface ILean {
+    readonly from: number;
+    readonly to: number;
   }
 
   /** The limb takes the trunk's skin at the first place and has its own from the second one on. */

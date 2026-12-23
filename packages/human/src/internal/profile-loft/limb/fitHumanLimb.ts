@@ -13,16 +13,18 @@ const ROUNDS: number = 60;
  *
  * A tape rises with the radius of its own station almost alone, by a full turn
  * for each millimetre. Newton's method with that slope corrects all stations at
- * once until every tape agrees.
+ * once until every tape agrees. A free end closes round only after that, so a tape
+ * there is the one before the skin closes.
  */
 export function fitHumanLimb(
-  form: Pick<IHumanLimbForm, "stations" | "swellings">, { girths, swellings }: IHumanLimbMeasures,
+  form: IHumanLimbForm, { girths, swellings }: IHumanLimbMeasures,
 ): IHumanLimbSkin {
+  const open: IHumanLimbForm = { ...form, reach: { ...form.reach, round: undefined } };
   let radii: number[] = girths.map((girth) => girth / (2 * Math.PI));
   for (let round: number = 0; round < ROUNDS; ++round) {
-    const skin: IHumanLimbSkin = shapeHumanLimb(form, radii, swellings);
+    const skin: IHumanLimbSkin = shapeHumanLimb(open, radii, swellings);
     const errors: number[] = form.stations.map(({ place }, i) => girths[i]! - tapeHumanSkin((direction) => skin.radius(place, direction)));
-    if (errors.every((error) => Math.abs(error) <= TOLERANCE)) return skin;
+    if (errors.every((error) => Math.abs(error) <= TOLERANCE)) return shapeHumanLimb(form, radii, swellings);
     radii = radii.map((radius, i) => radius + errors[i]! / (2 * Math.PI));
   }
   throw new RangeError("The swellings of the limb leave no skin for its tapes.");

@@ -4,7 +4,7 @@ import { test } from "vitest";
 
 import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
 import { resolveHumanHeadCharts } from "../hair-surface/resolveHumanHeadCharts";
-import type { IHumanLoftPreset } from "../profile-loft/IHumanLoftPreset";
+import type { IHumanFace } from "../profile-loft/face/IHumanFace";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { createHumanClosedGrid } from "../test/skin-rig/createHumanClosedGrid";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
@@ -20,11 +20,10 @@ test("every part takes one owner per side and an unknown or one-sided part is re
   );
   assert.deepEqual(humanSurfaceOwners(["lipSlit", "mouth.sac"]), ["mouth.slit", "mouth.sac"]);
   assert.deepEqual(
-    humanSurfaceOwners(["head", "ear", "ear.right", "crotch", "armpit", "armpit.right", "bigtoeWeb", "bigtoeWeb.right"]),
-    ["head.mass", "auricle.left", "auricle.right", "trunk.crotch", "arm.left.pit", "arm.right.pit", "leg.left.web.1", "leg.right.web.1"],
+    humanSurfaceOwners(["head", "ear", "ear.right", "foot", "foot.right"]),
+    ["head.mass", "auricle.left", "auricle.right", "leg.left.foot", "leg.right.foot"],
   );
   assert.throws(() => humanSurfaceOwners(["tail"]), /tail/u);
-  assert.throws(() => humanSurfaceOwners(["armpit"]), /armpit/u);
   assert.throws(() => humanSurfaceOwners(["arm"]), /arm/u);
   assert.throws(() => humanSurfaceOwners(["trunk", "trunk.right"]), /trunk/u);
 });
@@ -34,12 +33,10 @@ test("every part of a whole body has an owner", (): void => {
     "thumb", "index", "middle", "ring", "pinky", "bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe",
   ];
   const pairs: string[] = [
-    "ear", "earFloor", "earFold", "lids", "globe", "nostril", "arm", "armpit", "leg",
-    ...digits, ...digits.map((digit) => `${digit}Nail`),
-    ...digits.filter((digit) => !["pinky", "littletoe"].includes(digit)).map((digit) => `${digit}Web`),
+    "ear", "concha", "lids", "globe", "nostril", "arm", "leg", "foot", ...digits, ...digits.map((digit) => `${digit}Nail`),
   ];
   const parts: string[] = [
-    "trunk", "crotch", "head", "nose", "noseTip", "lips", "lipSlit", "mouth.sac", ...pairs, ...pairs.map((pair) => `${pair}.right`),
+    "trunk", "head", "lips", "lipSlit", "mouth.sac", ...pairs, ...pairs.map((pair) => `${pair}.right`),
   ];
   const owners: string[] = humanSurfaceOwners(parts);
   // A chart is read by its owner's name, so no two parts share one.
@@ -53,32 +50,30 @@ test("every part of a whole body has an owner", (): void => {
   );
   assert.deepEqual(
     parts.filter((_, i) => HUMAN_EAR_OWNERS.has(owners[i]!)).sort(),
-    ["ear", "ear.right", "earFloor", "earFloor.right", "earFold", "earFold.right"],
+    ["concha", "concha.right", "ear", "ear.right"],
   );
 });
 
 test("a finished surface keeps its geometry and seats one globe in each pocket", (): void => {
   const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey();
-  // Millimetres left, up and forward, as presets hold their joints.
+  // Millimetres left, up and forward.
   const joint = (name: string): AutoMovieVector3Tuple => {
     const { x, y, z } = survey.bind!.flatMap(({ stations }) => stations)
       .find((station) => (station.joints as readonly string[]).includes(name))!.position;
     return [1000 * x, 1000 * y, 1000 * z];
   };
-  const joints: IHumanLoftPreset["joints"] = { head: joint("head"), leftEye: joint("leftEye"), rightEye: joint("rightEye") };
+  const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = { head: joint("head"), leftEye: joint("leftEye"), rightEye: joint("rightEye") };
   const [side, up, forward] = joints.leftEye!;
   const mark = (x: number, y: number, z: number): AutoMovieVector3Tuple => [x, up + y, forward + z];
-  const landmarks: IHumanLoftPreset["landmarks"] = {
+  const landmarks: IHumanFace["landmarks"] = {
     nasion: mark(0, 5, 18), pronasale: mark(0, -35, 38), subnasale: mark(0, -45, 25),
     labraleSuperius: mark(0, -57, 27), stomion: mark(0, -65, 23), labraleInferius: mark(0, -74, 25),
     sublabiale: mark(0, -83, 19), pogonion: mark(0, -98, 20), menton: mark(0, -108, 12), cervical: mark(0, -105, -30),
     endocanthion: mark(side - 15, -1, 8), exocanthion: mark(side + 15, 1, 2), cheilion: mark(25, -65, 12),
-    tragion: mark(70, -10, -90), gonion: mark(50, -85, -70),
-    vertex: mark(0, 115, -70), opisthocranion: mark(0, 30, -170), eurion: mark(75, 45, -90),
-    glabella: mark(0, 25, 20), frontotemporale: mark(52, 35, 2), zygion: mark(64, -20, -40),
-    alare: mark(17, -42, 22), palpebraleSuperius: mark(side, 6, 12), palpebraleInferius: mark(side, -5, 12.5),
-    superaurale: mark(88, 24, -105), subaurale: mark(74, -38, -98), postaurale: mark(88, 8, -125),
-    otobasionSuperius: mark(77, 15, -95), helix: mark(90, -10, -118), mastoid: mark(70, -10, -118),
+    tragion: mark(70, -10, -90), gonion: mark(50, -85, -70), vertex: mark(0, 115, -70),
+  };
+  const vermilion: IHumanFace["vermilion"] = {
+    upper: [mark(-25, -65, 12), mark(0, -57, 27), mark(25, -65, 12)], lower: [mark(-25, -65, 12), mark(0, -74, 25), mark(25, -65, 12)],
   };
 
   const size: number = 24;
@@ -98,7 +93,7 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
   }
   const built: IRegisteredHumanConstruction.IPacked = registerHumanSurface({
     surface: { positions, indices, owners, parts, normals: new Float64Array(positions.length), charts: new Float64Array(2 * owners.length).fill(0.25) },
-    face: registerHumanSkinFace({ joints, landmarks, parts: {} }, { ...joints, jaw: joint("jaw") }, "female"),
+    face: registerHumanSkinFace({ landmarks, vermilion }, { ...joints, jaw: joint("jaw") }, "female"),
     skeleton: survey.skeleton, bind: survey.bind!, sex: "female",
     options: { revision: "synthetic", contact: false },
   });
@@ -127,5 +122,7 @@ test("a finished surface keeps its geometry and seats one globe in each pocket",
       const [ahead, above] = [1000 * places[i]! - forward - 23, 1000 * places[i + 1]! - up + 65];
       assert.ok(ahead < 4 && ahead > -110 && Math.abs(above) < 45, `${name}: ${ahead}, ${above} mm from the stomion`);
     }
-  assert.deepEqual(faceLandmarks.stomion, [forward + 23, up - 65, 0].map((value, i) => (i === 2 ? -0 : value)));
+  assert.deepEqual(faceLandmarks.stomion, [forward + 23, up - 65, 0]);
+  // The borders of the lips run from the left corner to the right one.
+  assert.deepEqual(built.options.mouth!.vermilion!.upper.map(([, , right]) => right), [-25, 0, 25]);
 });

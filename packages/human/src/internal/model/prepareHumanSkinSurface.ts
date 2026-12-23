@@ -1,17 +1,18 @@
 import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieHumanBodyMeasures,
   IAutoMovieModelProducts,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
+import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
 import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouthSac";
-import { HUMAN_LOFT_PRESET } from "../profile-loft/HUMAN_LOFT_PRESET";
-import type { IHumanLoftPreset } from "../profile-loft/IHumanLoftPreset";
+import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
-import { prepareHumanPersonField } from "../profile-loft/prepareHumanPersonField";
+import { HUMAN_SKIN_JOINTS } from "../profile-loft/limb/HUMAN_SKIN_JOINTS";
 import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import { registerHumanSkinFace } from "../skin-rig/registerHumanSkinFace";
@@ -22,15 +23,10 @@ import { humanFinding } from "./humanFinding";
 /**
  * Build the neutral body surface that one skin preparation binds and draws.
  *
- * The trunk, the arms and the legs are drawn from the person's girths. The
- * preset's head, hands and feet follow the bind stations of the same joint names
- * and take the person's face.
- *
- * @param preset Sketches of the body. The package's own ones are the default.
+ * Every part is drawn from the person's measures round the bind stations.
  */
 export function prepareHumanSkinSurface(
   input: IAutoMovieModelProducts.ISkinPreparation,
-  preset: IHumanLoftPreset = HUMAN_LOFT_PRESET,
 ): IAutoMovieResult<IRegisteredHumanConstruction.IPacked, ReturnType<typeof humanFinding>, null> {
   const { bind, skeleton, identity, construction, jaw } = input;
   if (!bind?.length) return {
@@ -41,28 +37,26 @@ export function prepareHumanSkinSurface(
   const unpaired: ReturnType<typeof humanFinding>[] = humanBindFindings(input);
   if (unpaired.length) return { success: false, value: null, errors: unpaired };
 
-  // Metres become the preset's millimetres. Both measure left, up and forward.
+  // Metres become millimetres: left, up and forward.
   const joints: Record<string, AutoMovieVector3Tuple> = {};
   for (const { stations } of bind)
     for (const { position: { x, y, z }, joints: names } of stations)
       for (const name of names) joints[name] = [1000 * x, 1000 * y, 1000 * z];
-  const missing: string[] = Object.keys(preset.joints).filter((name) => !joints[name]);
+  const missing: string[] = HUMAN_SKIN_JOINTS.filter((name) => !joints[name]);
   if (missing.length) return {
     success: false, value: null,
     errors: missing.map((name) => humanFinding("human.skin", "reference", ["bind"],
-      "a bind station for every joint of the loft preset", "Missing bind station.", name)),
+      "a bind station for every joint of the skin", "Missing bind station.", name)),
   };
 
   try {
-    const carry: ReturnType<typeof prepareHumanPersonField> = prepareHumanPersonField(preset, joints, input.parameters);
+    const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(input.parameters);
     const sex: "female" | "male" = humanBodyAnatomySexOf(input.parameters);
+    const { sketches, face: drawn } = sketchHumanSkin(joints, measures, humanHeadAnatomyResolve(input.parameters, measures));
     // The lining of the mouth fits the person's own teeth and tongue.
-    const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(preset, joints, sex, carry);
+    const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(drawn, joints, sex);
     return { success: true, value: registerHumanSurface({
-      surface: buildHumanSurface(preset, {
-        ...sketchHumanSkin(preset, joints, humanBodyAnatomyResolve(input.parameters), carry),
-        "mouth.sac": turn(sketchHumanMouthSac(face.mouth)),
-      }),
+      surface: buildHumanSurface(HUMAN_SKIN_ASSEMBLY, { ...sketches, "mouth.sac": turn(sketchHumanMouthSac(face.mouth)) }),
       face, skeleton, bind, sex, feet: input.parameters.extremities?.feet,
       options: { revision: identity, contact: construction.detail === "contact", ...(jaw && { jaw }) },
     }) };
@@ -71,7 +65,7 @@ export function prepareHumanSkinSurface(
     return {
       success: false, value: null,
       errors: [humanFinding("human.skin", "unsupported", ["bind"],
-        "a bind on which the loft preset forms one skin with its openings", error.message)],
+        "a bind and measures that form one skin with its openings", error.message)],
     };
   }
 }

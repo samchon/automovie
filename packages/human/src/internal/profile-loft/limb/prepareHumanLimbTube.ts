@@ -1,8 +1,8 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
-import type { HumanLimbTape } from "./HumanLimbTape";
+import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
@@ -10,6 +10,7 @@ import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanLimb } from "./fitHumanLimb";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { measureHumanLimb } from "./measureHumanLimb";
+import { turnHumanLimbSections } from "./turnHumanLimbSections";
 
 /** A place is found to this share of a bone, which is far below a micrometre of skin. */
 const EXACT: number = 1e-7;
@@ -20,12 +21,14 @@ const ROUNDS: number = 40;
  *
  * @param joints Joints of the trunk or the limb, in millimetres.
  * @param front Direction that the front axis follows at the first bone.
+ * @param line Way across the limb onto which a form with a lean turns its sections.
  */
 export function prepareHumanLimbTube(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple,
-  body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>,
+  body: IHumanGirths, line?: AutoMovieVector3Tuple,
 ): IHumanLimbTube {
-  const frame: (place: number) => IHumanRigFrame = frameHumanLimb(joints, front);
+  const straight: (place: number) => IHumanRigFrame = frameHumanLimb(joints, front);
+  const frame: typeof straight = form.reach.lean && line ? turnHumanLimbSections(straight, form.reach.lean, line) : straight;
   const measures: IHumanLimbMeasures = measureHumanLimb(form, body);
   const skin: IHumanLimbSkin = fitHumanLimb(form, measures);
   const { reach, stations } = form;

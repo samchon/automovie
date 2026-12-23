@@ -1,7 +1,6 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
-import type { IHumanLoftPreset } from "../../profile-loft/IHumanLoftPreset";
-import { placeHumanLoftPart } from "../../profile-loft/placeHumanLoftPart";
+import { sketchHumanFoot } from "../../profile-loft/limb/sketchHumanFoot";
 import type { IDrawnFoot } from "./IDrawnFoot";
 
 /**
@@ -11,16 +10,16 @@ import type { IDrawnFoot } from "./IDrawnFoot";
  * little toe and the big toe, where the metatarsal heads lie. Its station is the
  * root of the big toe, as on a person built from measurements.
  *
- * @param preset The drawing, millimetres left, up and forward over the floor.
+ * @param joints Joints of the body, millimetres left, up and forward over the floor.
  * @returns The calipers in metres from the ankle.
  */
 export function measureDrawnFoot(
-  { joints, parts }: Pick<IHumanLoftPreset, "joints" | "parts">,
+  joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: IAutoMovieHumanBodyMeasures,
 ): IDrawnFoot {
   const [left, up, forward]: AutoMovieVector3Tuple = joints.leftFoot!;
-  const skin: AutoMovieVector3Tuple[] = Object.entries(parts)
-    .filter(([name]): boolean => /^foot$|toe$/.test(name))
-    .flatMap(([, part]): AutoMovieVector3Tuple[] => placeHumanLoftPart(part, joints).rows.flat())
+  const skin: AutoMovieVector3Tuple[] = Object.entries(sketchHumanFoot(joints, body))
+    .filter(([name]): boolean => !name.endsWith("Nail"))
+    .flatMap(([, { rows }]): AutoMovieVector3Tuple[] => rows.flat())
     .filter(([, y]): boolean => y < up);
   /** Middle and width of the foot over a stretch of its length. */
   function span(from: number, to: number): { middle: number; breadth: number } {

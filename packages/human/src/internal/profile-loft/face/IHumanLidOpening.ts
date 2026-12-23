@@ -1,0 +1,21 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+/** Opening between the left eye's lids, round the middle of the eyeball. */
+export interface IHumanLidOpening {
+  readonly eye: AutoMovieVector3Tuple;
+  /** Front edge of the lids' margin at a share of the way from the inner to the outer corner, from the eye: left, up and forward. */
+  margin(share: number, lid: "upper" | "lower"): AutoMovieVector3Tuple;
+  /** Back edge of the margin, which lies on the eyeball. */
+  inner(share: number, lid: "upper" | "lower"): AutoMovieVector3Tuple;
+  /** Forward place of a shell round the eyeball, from the eye. It goes on past the eyeball's sides to both corners. */
+  shell(radius: number, left: number, up: number): number;
+  /** Breadth of the lids' skin from the margin in a direction out of the opening. */
+  breadth(left: number, up: number): number;
+  /** Share of that breadth at which a place lies: 0 in the opening and 1 where the lids end. */
+  beside(left: number, up: number): number;
+  /** From this share of the breadth on the lids go under the skin of the head. */
+  readonly lap: number;
+  /** Middle of the opening from the eye, and half its length and its height. */
+  readonly middle: readonly [left: number, up: number];
+  readonly half: readonly [length: number, height: number];
+}

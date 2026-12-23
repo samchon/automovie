@@ -95,13 +95,18 @@ export function sketchHumanMouthSac(
     rows.push(inset(HUMAN_MOUTH_PRIOR_GINGIVA * (1 - Math.cos(turn)), HUMAN_MOUTH_PRIOR_GINGIVA * (1 - Math.sin(turn))));
   rows.push(inset((incisor.fornix - centre + HUMAN_MOUTH_PRIOR_GINGIVA) / 2, 0));
   return {
-    // Cells as wide as the clearance keep the wall off the gums.
-    detail: HUMAN_MOUTH_PRIOR_MUCOSA,
+    detail: DETAIL,
     start: [pharynx[0], pharynx[1], 0],
     end: [wall(0, centre), centre, 0],
     rows,
   };
 }
+
+/**
+ * Cells of the wall in millimetres. Own: across a cell the wall leaves its curve
+ * by a tenth of a millimetre, far less than the mucosa between it and the gums.
+ */
+const DETAIL: number = 2.8;
 
 /** The lining beside one tooth of the right side. Lengths across the mouth are distances from the midline. */
 interface IStation {
