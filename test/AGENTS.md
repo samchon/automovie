@@ -15,7 +15,7 @@ Put a case that needs installation or published exports in `src/fixtures/e2e-tem
 
 Import each new SDK package root in [typeCoverage.ts](src/features/typeCoverage.ts). Keep side-effecting binaries out of the coverage module. Keep the `@automovie/host/executable` import in the [host export test](../packages/host/src/internal/export/exportCommand.test.ts), which brings that entry into the [test program](tsconfig.json).
 
-`src/executable/` holds checks that Node runs directly. Git ignores the folder, so register a new check under the [commit rules](../.agents/skills/pull-request/SKILL.md#commits) and run it from a step of an existing CI job. [verifyHumanWarmWebGL2.mts](src/executable/verifyHumanWarmWebGL2.mts) has no CI step, so report it as unverified unless you ran it.
+Put a check that Node runs directly in `src/executable/`. Git ignores the folder, so register the check under the [commit rules](../.agents/skills/pull-request/SKILL.md#commits) and run it from a step of an existing CI job.
 
 Keep benchmarks in `src/benchmarks/` for local runs, outside E2E scenario discovery.
 
