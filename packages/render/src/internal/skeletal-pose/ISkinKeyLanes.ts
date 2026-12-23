@@ -1,5 +1,7 @@
 import type { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
 
+import type { ISkinKeyChoices } from "./ISkinKeyChoices";
+
 /** A skin's key solver whose poses are solved at once on several threads. */
 export interface ISkinKeyLanes {
   /** How many poses are worth solving at once. */
@@ -21,6 +23,9 @@ export interface ISkinKeyLanes {
     request: AutoMovieGeometrySkinKeys.IRequest,
     surface: AutoMovieGeometrySkinKeys.ISurface,
   ) => Promise<Int16Array>;
+
+  /** The choices of earlier motions, where a store keeps them. */
+  readonly choices?: ISkinKeyChoices;
 
   /** Let the threads forget the skin. */
   readonly close: () => void;

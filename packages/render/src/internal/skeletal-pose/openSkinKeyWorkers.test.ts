@@ -237,6 +237,23 @@ describe("a motion prepared in several threads", (): void => {
     assert.equal(hits, 0);
     assert.equal(await run(storeOf("a")), 0);
     assert.ok(hits > 0);
+
+    // A kept choice reads the keys alone, each with its normals. Without it the poses between them are judged again.
+    const keysAlone: number = hits;
+    const choices = [...kept].filter(([, bytes]): boolean => new TextDecoder().decode(bytes.subarray(64, 66)) === "[[");
+    assert.equal(choices.length, 1);
+    kept.delete(choices[0]![0]);
+    assert.equal(await run(storeOf("a")), 0);
+    assert.ok(hits > keysAlone);
+
+    // A chosen key that the store dropped is solved again.
+    const all: readonly [string, Uint8Array<ArrayBuffer>][] = [...kept];
+    kept.clear();
+    kept.set(...choices[0]!);
+    assert.ok((await run(storeOf("a"))) > 0);
+    assert.equal(hits, 1);
+    for (const [address, bytes] of all) kept.set(address, bytes);
+
     assert.ok((await run(storeOf("b"))) > 0);
     assert.equal(hits, 0);
     assert.equal(await run(storeOf("a")), 0);
@@ -256,10 +273,8 @@ describe("a motion prepared in several threads", (): void => {
     assert.ok((await run(storeOf("a"), edited, result)) > 0);
     assert.ok(hits > 0);
 
-    // A damaged entry is solved again and replaced.
-    const [address, bytes] = [...kept][0]!;
-    bytes[bytes.length - 1] = bytes.at(-1)! ^ 1;
-    kept.set(address, bytes);
+    // Damaged entries are solved again and replaced.
+    for (const bytes of kept.values()) bytes[bytes.length - 1] = bytes.at(-1)! ^ 1;
     assert.ok((await run(storeOf("a"))) > 0);
     assert.equal(await run(storeOf("a")), 0);
 

@@ -1,6 +1,7 @@
 import { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
 
 import type { IAutoMovieRenderSkinKeyStore } from "../../scene/mesh/IAutoMovieRenderSkinKeyStore";
+import type { ISkinKeyChoice } from "./ISkinKeyChoice";
 import type { ISkinKeyLanes } from "./ISkinKeyLanes";
 
 /**
@@ -11,6 +12,10 @@ import type { ISkinKeyLanes } from "./ISkinKeyLanes";
  * and a motion that was half prepared keeps that half. Each stored key follows
  * its own digest, so a damaged one is solved again. A store that fails costs time
  * and no result.
+ *
+ * A finished choice of keys is kept too, with a digest of every pose that it asked
+ * for. The same choice of the same surfaces ends alike, so a motion that was seen
+ * before reads its keys alone and judges nothing.
  *
  * @param open Start the threads, once a key is missing.
  */
@@ -28,11 +33,14 @@ export function keepSkinKeys(
   /** Surfaces that came from the store, without what their shading reads. */
   const read: WeakSet<AutoMovieGeometrySkinKeys.ISurface> = new WeakSet();
   const { index: _index, portable: _portable, ...plain } = source;
+  const coder: AutoMovieGeometrySkinKeys.ICoder = AutoMovieGeometrySkinKeys.prepareCoder(source);
   const skin: Promise<Uint8Array> = Promise.all([
     store.program,
     digest(AutoMovieGeometrySkinKeys.describe(plain)),
   ]).then(([program, mesh]): Uint8Array => AutoMovieGeometrySkinKeys.describe([program, mesh]));
   skin.catch((): void => undefined);
+  /** The digest of each request, which names its surface and its normals. */
+  const digests: WeakMap<AutoMovieGeometrySkinKeys.IRequest, Promise<Uint8Array>> = new WeakMap();
   return {
     count,
     solve: async (request, needed): Promise<AutoMovieGeometrySkinKeys.ISurface> => {
@@ -57,6 +65,23 @@ export function keepSkinKeys(
       keep("shading", request, { ...EMPTY, shading });
       return shading;
     },
+    choices: {
+      read: async (choice): Promise<readonly number[] | null> => {
+        const body: Uint8Array<ArrayBuffer> | undefined = await load(await nameOf(choice));
+        if (body === undefined) return null;
+        const [asked, keys]: readonly [number[], number[]] = JSON.parse(new TextDecoder().decode(body.subarray(DIGEST)));
+        return same(await digestOf(choice, asked), body) ? keys : null;
+      },
+      write: (choice, asked, keys): void => {
+        void (async (): Promise<void> => {
+          const list: Uint8Array = new TextEncoder().encode(JSON.stringify([asked, keys]));
+          const body: Uint8Array<ArrayBuffer> = new Uint8Array(DIGEST + list.length);
+          body.set(await digestOf(choice, asked));
+          body.set(list, DIGEST);
+          await save(await nameOf(choice), body);
+        })().catch((): void => undefined);
+      },
+    },
     close: (): void => lanes?.close(),
   };
 
@@ -68,11 +93,27 @@ export function keepSkinKeys(
     return lanes;
   }
 
+  function requestDigest(request: AutoMovieGeometrySkinKeys.IRequest): Promise<Uint8Array> {
+    let sum: Promise<Uint8Array> | undefined = digests.get(request);
+    if (sum === undefined) digests.set(request, (sum = digest(AutoMovieGeometrySkinKeys.describe(request))));
+    return sum;
+  }
+
   async function addressOf(kind: string, request: AutoMovieGeometrySkinKeys.IRequest): Promise<string> {
-    return Array.from(
-      await digest(AutoMovieGeometrySkinKeys.describe([await skin, kind, request])),
-      (byte: number): string => byte.toString(16).padStart(2, "0"),
-    ).join("");
+    return nameBy([await skin, kind, await requestDigest(request)]);
+  }
+
+  async function nameOf({ program, tolerance, poses }: ISkinKeyChoice): Promise<string> {
+    return nameBy([await skin, "choice", program, tolerance, poses]);
+  }
+
+  /** The digest of the poses that a choice asked for. */
+  async function digestOf({ requestOf }: ISkinKeyChoice, asked: readonly number[]): Promise<Uint8Array> {
+    return digest(
+      AutoMovieGeometrySkinKeys.describe(
+        await Promise.all(asked.map((pose: number): Promise<Uint8Array> => requestDigest(requestOf(pose)))),
+      ),
+    );
   }
 
   async function find(
@@ -80,16 +121,30 @@ export function keepSkinKeys(
     request: AutoMovieGeometrySkinKeys.IRequest,
   ): Promise<AutoMovieGeometrySkinKeys.ISurface | undefined> {
     try {
-      const bytes: Uint8Array<ArrayBuffer> | null = await store.read(await addressOf(kind, request));
-      if (bytes === null) return undefined;
-      const body: Uint8Array<ArrayBuffer> = bytes.subarray(DIGEST);
-      const sum: Uint8Array = await digest(body);
-      return sum.every((byte: number, i: number): boolean => byte === bytes[i])
-        ? AutoMovieGeometrySkinKeys.decode(body)
-        : undefined;
+      const body: Uint8Array<ArrayBuffer> | undefined = await load(await addressOf(kind, request));
+      return body === undefined ? undefined : coder.decode(body);
     } catch {
       return undefined;
     }
+  }
+
+  /** Read a whole entry, undefined where none is. */
+  async function load(address: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
+    try {
+      const bytes: Uint8Array<ArrayBuffer> | null = await store.read(address);
+      if (bytes === null) return undefined;
+      const body: Uint8Array<ArrayBuffer> = bytes.subarray(DIGEST);
+      return same(await digest(body), bytes) ? body : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  async function save(address: string, body: Uint8Array<ArrayBuffer>): Promise<void> {
+    const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(DIGEST + body.length);
+    bytes.set(await digest(body));
+    bytes.set(body, DIGEST);
+    await store.write(address, bytes);
   }
 
   /** Store a key while the motion goes on. */
@@ -98,18 +153,24 @@ export function keepSkinKeys(
     request: AutoMovieGeometrySkinKeys.IRequest,
     surface: AutoMovieGeometrySkinKeys.ISurface,
   ): void {
-    const body: Uint8Array<ArrayBuffer> = AutoMovieGeometrySkinKeys.encode(surface);
-    void (async (): Promise<void> => {
-      const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(DIGEST + body.length);
-      bytes.set(await digest(body));
-      bytes.set(body, DIGEST);
-      await store.write(await addressOf(kind, request), bytes);
-    })().catch((): void => undefined);
+    const body: Uint8Array<ArrayBuffer> = coder.encode(surface);
+    void (async (): Promise<void> => save(await addressOf(kind, request), body))().catch((): void => undefined);
   }
 }
 
 async function digest(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+}
+
+async function nameBy(parts: readonly unknown[]): Promise<string> {
+  return Array.from(await digest(AutoMovieGeometrySkinKeys.describe(parts)), (byte: number): string =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+/** Whether bytes begin with a digest. */
+function same(sum: Uint8Array, bytes: Uint8Array): boolean {
+  return bytes.length >= DIGEST && sum.every((byte: number, i: number): boolean => byte === bytes[i]);
 }
 
 /** Bytes of a digest. */

@@ -4,6 +4,9 @@ import type { ISkinSurface } from "./ISkinSurface";
  * Prepare the largest distance of a solved surface from the line between two
  * others, in metres.
  *
+ * A store names a choice of keys by this function's text, so nothing outside the
+ * function decides a measure.
+ *
  * @param reach Vertices whose position the correctives can change, increasing.
  * @param vertexCount The mesh's vertices.
  * @returns The measure. `share` runs from 0 at `from` to 1 at `to`.

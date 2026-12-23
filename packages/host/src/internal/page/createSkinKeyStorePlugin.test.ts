@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import * as fs from "node:fs";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
+import { gunzipSync } from "node:zlib";
 import { describe, test } from "vitest";
 
 import { createSkinKeyStorePlugin } from "./createSkinKeyStorePlugin";
@@ -77,16 +79,28 @@ describe("createSkinKeyStorePlugin", (): void => {
     });
   });
 
+  test("compresses an entry on the disk and for a client that opens it", async (): Promise<void> => {
+    await serve(1_000, async (ask): Promise<void> => {
+      const body: Buffer = Buffer.alloc(5_000, 7);
+      await ask("PUT", address("a"), body);
+      const [status, packed] = await ask("GET", address("a"), undefined, { "accept-encoding": "br, gzip" });
+      assert.equal(status, 200);
+      assert.ok(packed.length < 100);
+      assert.deepEqual(gunzipSync(packed), body);
+      assert.deepEqual(await ask("GET", address("a")), [200, body]);
+    });
+  });
+
   test("drops the entries read longest ago past its limit", async (): Promise<void> => {
     await serve(1_000, async (ask): Promise<void> => {
       const pause = (): Promise<unknown> => new Promise((resolve): void => void setTimeout(resolve, 30));
       for (const digit of ["a", "b", "c"]) {
-        await ask("PUT", address(digit), Buffer.alloc(300));
+        await ask("PUT", address(digit), randomBytes(300));
         await pause();
       }
       assert.equal((await ask("GET", address("a")))[0], 200);
       await pause();
-      await ask("PUT", address("d"), Buffer.alloc(300));
+      await ask("PUT", address("d"), randomBytes(300));
       // The store trims after it has answered.
       for (let tries: number = 0; tries < 50 && (await ask("GET", address("c")))[0] !== 204; ++tries) await pause();
       const left: number[] = [];

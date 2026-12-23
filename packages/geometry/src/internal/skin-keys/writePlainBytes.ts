@@ -6,10 +6,12 @@
  * serve a digest and are never read back.
  */
 export function writePlainBytes(input: unknown): Uint8Array<ArrayBuffer> {
-  let bytes: Uint8Array<ArrayBuffer> = new Uint8Array(1 << 16);
+  let bytes: Uint8Array<ArrayBuffer> = new Uint8Array(1 << 12);
   let view: DataView = new DataView(bytes.buffer);
   let at: number = 0;
   const encoder: TextEncoder = new TextEncoder();
+  /** The bytes of each text so far: the objects of a list repeat their fields. */
+  const texts: Map<string, Uint8Array> = new Map();
   put(input);
   return bytes.subarray(0, at);
 
@@ -39,7 +41,8 @@ export function writePlainBytes(input: unknown): Uint8Array<ArrayBuffer> {
     else if (typeof value === "boolean") open(2, Number(value), 0);
     else if (typeof value === "number") open(3, value, 0);
     else if (typeof value === "string") {
-      const text: Uint8Array = encoder.encode(value);
+      let text: Uint8Array | undefined = texts.get(value);
+      if (text === undefined) texts.set(value, (text = encoder.encode(value)));
       open(4, text.length, text.length);
       raw(text);
     } else if (ArrayBuffer.isView(value)) {

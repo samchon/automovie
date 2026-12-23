@@ -4,6 +4,8 @@ import { mkdir, readFile, rename, rm, stat, utimes } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 import { pipeline } from "node:stream/promises";
+import { promisify } from "node:util";
+import { createGzip, gunzip } from "node:zlib";
 import type { Plugin } from "vite";
 
 import { readErrorCode } from "../file/readErrorCode";
@@ -15,11 +17,12 @@ import { trimCacheFolder } from "./trimCacheFolder";
  * production's cache.
  *
  * The page names each entry by a digest of everything that decides it and checks
- * the entry's own digest when it reads it, so the host moves bytes alone. A file
- * takes its name only when it is whole. Past `limit` the entries that were not
- * read for longest go first.
+ * the entry's own digest when it reads it, so the host moves bytes alone. It
+ * compresses them on the way to the disk and the browser opens them, so the page
+ * spends no time on it. A file takes its name only when it is whole. Past `limit`
+ * the entries that were not read for longest go first.
  *
- * @param limit Bytes that the store keeps.
+ * @param limit Bytes that the store keeps on the disk.
  */
 export function createSkinKeyStorePlugin(root: string, port: number, limit: number = LIMIT): Plugin {
   const folder: string = readProductionLayout(root).cache("skin-keys");
@@ -61,6 +64,8 @@ export function createSkinKeyStorePlugin(root: string, port: number, limit: numb
         if (readErrorCode(error) === "ENOENT") return end(res, 204);
         throw error;
       }
+      if (/\bgzip\b/u.test(String(req.headers["accept-encoding"]))) res.setHeader("Content-Encoding", "gzip");
+      else bytes = await promisify(gunzip)(bytes);
       res.setHeader("Content-Type", "application/octet-stream");
       res.setHeader("Content-Length", bytes.length);
       res.end(bytes);
@@ -74,9 +79,23 @@ export function createSkinKeyStorePlugin(root: string, port: number, limit: numb
     if (!Number.isSafeInteger(length) || length <= 0 || length > ENTRY) return end(res, 413);
     await mkdir(folder, { recursive: true });
     const staged: string = path.join(folder, randomUUID());
+    let size: number;
     try {
-      await pipeline(req, createWriteStream(staged, { flags: "wx" }));
-      if ((await stat(staged)).size !== length) return end(res, 400);
+      let received: number = 0;
+      await pipeline(
+        req,
+        async function* (parts: AsyncIterable<Buffer>): AsyncGenerator<Buffer> {
+          for await (const part of parts) {
+            received += part.length;
+            yield part;
+          }
+        },
+        // A higher level takes twice the time for a thirtieth of the bytes.
+        createGzip({ level: 1 }),
+        createWriteStream(staged, { flags: "wx" }),
+      );
+      if (received !== length) return end(res, 400);
+      ({ size } = await stat(staged));
       await rename(staged, file);
     } finally {
       await rm(staged, { force: true });
@@ -86,7 +105,7 @@ export function createSkinKeyStorePlugin(root: string, port: number, limit: numb
       held === undefined
         ? trimCacheFolder(folder, limit)
         : held.then((sum): number | Promise<number> =>
-            sum + length > limit ? trimCacheFolder(folder, limit) : sum + length,
+            sum + size > limit ? trimCacheFolder(folder, limit) : sum + size,
           );
     await held;
   }
@@ -97,7 +116,7 @@ function end(res: ServerResponse, status: number): void {
   res.end();
 }
 
-/** Bytes that the store keeps: about 200 seconds of one person's film. */
+/** Bytes that the store keeps: about six minutes of one person's film. */
 const LIMIT: number = 4 * 1024 ** 3;
 
 /** The largest entry, bytes. */

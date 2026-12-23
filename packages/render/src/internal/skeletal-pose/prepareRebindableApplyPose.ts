@@ -30,6 +30,7 @@ import type { IContactMesh } from "./IContactMesh";
 import type { IContactPoser } from "./IContactPoser";
 import type { IPreparedPoseMorph } from "./IPreparedPoseMorph";
 import type { IRebindableApplyPose } from "./IRebindableApplyPose";
+import type { ISkinKeyChoice } from "./ISkinKeyChoice";
 import type { ISkinKeyLanes } from "./ISkinKeyLanes";
 import type { ISkinKeyWorkers } from "./ISkinKeyWorkers";
 import { POSE_IDENTITY_ROOT } from "./POSE_IDENTITY_ROOT";
@@ -260,25 +261,19 @@ export function prepareRebindableApplyPose(
       const lanes: ISkinKeyLanes = (workers as ISkinKeyWorkers).bind(source);
       /** The keys found so far, in their order, each with its normals. */
       let shaded: Promise<void> = Promise.resolve();
+      const requests: Map<number, AutoMovieGeometrySkinKeys.IRequest> = new Map();
+      const choice: ISkinKeyChoice = {
+        program: AutoMovieGeometryMotionKeys.describe() + AutoMovieGeometrySkinKeys.prepareMiss.toString(),
+        tolerance: SURFACE_TOLERANCE,
+        poses,
+        requestOf: (pose: number): AutoMovieGeometrySkinKeys.IRequest => {
+          let request: AutoMovieGeometrySkinKeys.IRequest | undefined = requests.get(pose);
+          if (request === undefined) requests.set(pose, (request = requestOf(pose)));
+          return request;
+        },
+      };
       solving.push(
-        AutoMovieGeometryMotionKeys.solve(
-          poses,
-          (pose: number, needed: Promise<void>): Promise<AutoMovieGeometrySkinKeys.ISurface> =>
-            lanes.solve(requestOf(pose), needed),
-          miss,
-          SURFACE_TOLERANCE,
-          lanes.count,
-          ({ pose, value }): void => {
-            shaded = Promise.all([lanes.shade(requestOf(pose), value), shaded]).then(
-              ([shading]): void => {
-                track.keys.push({ second: secondOf(pose), value: { ...value, shading, offsets: null } });
-                tell();
-              },
-            );
-            // The whole track fails with it below.
-            shaded.catch((): void => undefined);
-          },
-        )
+        choose()
           .then((): Promise<void> => shaded)
           .then((): void => {
             track.whole = true;
@@ -286,6 +281,50 @@ export function prepareRebindableApplyPose(
           })
           .finally(lanes.close),
       );
+
+      async function choose(): Promise<void> {
+        const known: readonly number[] | null = (await lanes.choices?.read(choice)) ?? null;
+        if (known !== null) {
+          // The first keys play first, so later ones only fill the lanes.
+          const values: Promise<AutoMovieGeometrySkinKeys.ISurface>[] = [];
+          for (const [i, pose] of known.entries()) {
+            while (values.length < Math.min(known.length, i + 1 + lanes.count)) {
+              const value = lanes.solve(choice.requestOf(known[values.length]!), Promise.resolve());
+              // A failure is met where the loop comes to it.
+              value.catch((): void => undefined);
+              values.push(value);
+            }
+            add(pose, await values[i]!);
+          }
+          return;
+        }
+        const asked: number[] = [];
+        const keys: number[] = [];
+        await AutoMovieGeometryMotionKeys.solve(
+          poses,
+          (pose: number, needed: Promise<void>): Promise<AutoMovieGeometrySkinKeys.ISurface> => {
+            void needed.then((): void => void asked.push(pose));
+            return lanes.solve(choice.requestOf(pose), needed);
+          },
+          miss,
+          SURFACE_TOLERANCE,
+          lanes.count,
+          ({ pose, value }): void => {
+            keys.push(pose);
+            add(pose, value);
+          },
+        );
+        lanes.choices?.write(choice, asked, keys);
+      }
+
+      function add(pose: number, value: AutoMovieGeometrySkinKeys.ISurface): void {
+        shaded = Promise.all([lanes.shade(choice.requestOf(pose), value), shaded]).then(([shading]): void => {
+          track.keys.push({ second: secondOf(pose), value: { ...value, shading, offsets: null } });
+          tell();
+        });
+        // The whole track fails with it.
+        shaded.catch((): void => undefined);
+      }
     });
     const done: Promise<void> = Promise.race([
       stopped,

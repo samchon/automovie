@@ -6,10 +6,10 @@ import type { ISkinKeySource } from "../internal/skin-keys/ISkinKeySource";
 import type { ISkinKeyWorkerInput } from "../internal/skin-keys/ISkinKeyWorkerInput";
 import type { ISkinKeyWorkerOutput } from "../internal/skin-keys/ISkinKeyWorkerOutput";
 import type { ISkinSurface } from "../internal/skin-keys/ISkinSurface";
-import { decodeSkinSurface } from "../internal/skin-keys/decodeSkinSurface";
-import { encodeSkinSurface } from "../internal/skin-keys/encodeSkinSurface";
+import type { ISkinSurfaceCoder } from "../internal/skin-keys/ISkinSurfaceCoder";
 import { prepareSkinKeyMiss } from "../internal/skin-keys/prepareSkinKeyMiss";
 import { prepareSkinKeySolver } from "../internal/skin-keys/prepareSkinKeySolver";
+import { prepareSkinSurfaceCoder } from "../internal/skin-keys/prepareSkinSurfaceCoder";
 import { sameResolvedBones } from "../internal/skin-keys/sameResolvedBones";
 import { serveSkinKeys } from "../internal/skin-keys/serveSkinKeys";
 import { writePlainBytes } from "../internal/skin-keys/writePlainBytes";
@@ -33,11 +33,8 @@ export namespace AutoMovieGeometrySkinKeys {
   /** Whether two poses are the same to the bit. */
   export const sameBones: typeof sameResolvedBones = sameResolvedBones;
 
-  /** Write a surface to bytes, without what its shading reads. */
-  export const encode: typeof encodeSkinSurface = encodeSkinSurface;
-
-  /** Read a surface that `encode` wrote. */
-  export const decode: typeof decodeSkinSurface = decodeSkinSurface;
+  /** Prepare the bytes that a skin's surfaces are stored as. */
+  export const prepareCoder: typeof prepareSkinSurfaceCoder = prepareSkinSurfaceCoder;
 
   /** Write a source or a request to the bytes that a digest of it reads. */
   export const describe: typeof writePlainBytes = writePlainBytes;
@@ -53,6 +50,9 @@ export namespace AutoMovieGeometrySkinKeys {
 
   /** What one pose did to the rest surface. */
   export type ISurface = ISkinSurface;
+
+  /** Writes and reads the surfaces of one skin. */
+  export type ICoder = ISkinSurfaceCoder;
 
   /** Solves surfaces one at a time. */
   export type ISolver = ISkinKeySolver;

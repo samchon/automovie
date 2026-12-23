@@ -20,7 +20,7 @@ import type { IMotionKeyAsk } from "./IMotionKeyAsk";
  * the bound and the misses at the gap's ends exceed the tolerance together,
  * the gap's middle is solved. Inside a pose step the span is split at an end
  * that misses instead, and the middle is solved only where the bound alone
- * exceeds the tolerance, down to `FINEST` of a step. An event that begins and
+ * exceeds the tolerance, down to `finest` of a step. An event that begins and
  * ends inside one gap bends nothing and stays unseen.
  *
  * A key then reaches over as many settled spans as stay within the same
@@ -29,6 +29,9 @@ import type { IMotionKeyAsk } from "./IMotionKeyAsk";
  * final long before the last ones.
  *
  * A span whose poses never change is not solved.
+ *
+ * A store names a choice by this function's text, so nothing outside the function
+ * decides a choice.
  *
  * @param poses One list of numbers per pose, all of one length, in even steps.
  * @param miss How far a value lies from the line between two others.
@@ -43,6 +46,11 @@ export function* chooseMotionKeys<T>(
   tolerance: number,
   found: (key: IMotionKey<T>) => void,
 ): Generator<IMotionKeyAsk, void, T> {
+  /**
+   * The narrowest gap that is solved again, in pose steps. A value that still
+   * jumps there keeps a key on each side of the jump.
+   */
+  const finest: number = 1 / 16;
   const last: number = poses.length - 1;
   const values: Map<number, T> = new Map();
   /** The solved poses, increasing. */
@@ -191,7 +199,7 @@ export function* chooseMotionKeys<T>(
     for (let i: number = low; i < high; ++i) {
       const a: number = solved[i]!;
       const b: number = solved[i + 1]!;
-      if (b - a <= FINEST || held.has(a)) continue;
+      if (b - a <= finest || held.has(a)) continue;
       const off: number = Math.max(misses[i - low]!, misses[i + 1 - low]!);
       const bent: number = Math.max(bend(i, b - a), bend(i + 1, b - a));
       if (off + bent <= worst) continue;
@@ -265,9 +273,3 @@ export function* chooseMotionKeys<T>(
     return equal && most === 0 ? null : found;
   }
 }
-
-/**
- * The narrowest gap that is solved again, in pose steps. A value that still
- * jumps there keeps a key on each side of the jump.
- */
-const FINEST: number = 1 / 16;
