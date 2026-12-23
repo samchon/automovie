@@ -1,7 +1,6 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerMotion } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryText } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieClip,
   IAutoMovieExternalMotionNodeInspection,
@@ -15,6 +14,7 @@ import type {
 
 import { assertPositiveScale } from "../gltf/rig/assertPositiveScale";
 import { composeLocalTransform } from "../gltf/rig/composeLocalTransform";
+import { moveTranslationValues } from "../gltf/rig/moveTranslationValues";
 import { turnRotationValues } from "../gltf/rig/turnRotationValues";
 import { recordImportedMotion } from "./recordImportedMotion";
 
@@ -38,6 +38,12 @@ const STILL: IAutoMovieTransform = {
  * `_parseAnimation` of `VRMAnimationLoaderPlugin.ts` in pixiv's three-vrm at
  * 52e006029a for the hips and the ignored translations. MIT License, Copyright
  * (c) 2019-2026 pixiv Inc.
+ *
+ * @todo The compiler has no transfer between two rigs of any body. Its
+ *   `motion.author.adopt` reads human clinical angles below one `hips`. With a
+ *   function that turns, moves, scales and weights every mapped joint of any number
+ *   of roots, the rule on `hips` below, `omission` and the check in
+ *   `admitMapping` go, and so does the normalized source rig.
  *
  * @throws On a pinned file other than the one read, an unknown take, an invalid
  *   mapping, a scale that is not positive at or above a mapped node, or an
@@ -63,7 +69,7 @@ export function prepareImportedMotion(
       ): [string, IAutoMovieExternalMotionNodeInspection] => [node.id, node],
     ),
   );
-  const boneOf: Map<string, AutoMovieHumanoidBone> = admitMapping(
+  const boneOf: Map<string, IAutoMovieBone["bone"]> = admitMapping(
     mapping,
     nodes,
   );
@@ -107,6 +113,7 @@ export function prepareImportedMotion(
             `Imported motion take "${take.id}" animates node "${above}", which has no mapped bone, above "${bone}".`,
           );
       }
+      // @todo Any root is admitted once the transfer named above exists.
       if ((parent === null) !== (bone === "hips"))
         throw new Error(
           bone === "hips"
@@ -174,7 +181,7 @@ export function prepareImportedMotion(
       values:
         path === "rotation"
           ? normalizeRotations(track, above.rotation, worldOf(node).rotation)
-          : normalizeTranslations(track, above),
+          : moveTranslationValues(track, above),
     });
   }
 
@@ -227,9 +234,9 @@ export function prepareImportedMotion(
 function admitMapping(
   mapping: readonly IAutoMovieImportedNodeBoneMapping[],
   nodes: ReadonlyMap<string, IAutoMovieExternalMotionNodeInspection>,
-): Map<string, AutoMovieHumanoidBone> {
-  const boneOf: Map<string, AutoMovieHumanoidBone> = new Map();
-  const taken: Set<AutoMovieHumanoidBone> = new Set();
+): Map<string, IAutoMovieBone["bone"]> {
+  const boneOf: Map<string, IAutoMovieBone["bone"]> = new Map();
+  const taken: Set<IAutoMovieBone["bone"]> = new Set();
   for (const { node, bone } of mapping) {
     if (nodes.has(node) === false)
       throw new Error(
@@ -242,15 +249,20 @@ function admitMapping(
     boneOf.set(node, bone);
     taken.add(bone);
   }
+  // @todo No joint is required once the transfer named above exists.
   if (taken.has("hips") === false)
     throw new Error('Imported motion mapping needs the bone "hips".');
   return boneOf;
 }
 
-/** Why a clinical motion cannot carry a track, or null when it can. */
+/**
+ * Why a clinical motion cannot carry a track, or null when it can.
+ *
+ * @todo Only an unmapped node is left out once the transfer named above exists.
+ */
 function omission(
   source: IAutoMovieMotionImport.ISelection["source"],
-  bone: AutoMovieHumanoidBone | undefined,
+  bone: IAutoMovieBone["bone"] | undefined,
   node: string,
   path: IAutoMovieMotionImport.IOmitted["path"],
 ): IAutoMovieMotionImport.IOmitted["reason"] | null {
@@ -295,30 +307,4 @@ function normalizeRotations(
         for (let axis: number = 0; axis < 4; ++axis) turned[at + axis]! /= length;
   }
   return turned;
-}
-
-function normalizeTranslations(
-  { values, interpolation }: IAutoMovieTrack,
-  above: IAutoMovieTransform,
-): number[] {
-  const moved: number[] = [];
-  for (let at: number = 0; at < values.length; at += 3) {
-    // Cubic-spline triplets are in-tangent, value, out-tangent. A tangent is a
-    // velocity, which the position of the parent does not move.
-    const velocity: boolean =
-      interpolation === "cubicspline" && (at / 3) % 3 !== 1;
-    const { x, y, z }: IAutoMovieVector3 = composeLocalTransform(
-      velocity ? { ...above, translation: STILL.translation } : above,
-      {
-        ...STILL,
-        translation: {
-          x: values[at]!,
-          y: values[at + 1]!,
-          z: values[at + 2]!,
-        },
-      },
-    ).translation;
-    moved.push(x, y, z);
-  }
-  return moved;
 }

@@ -79,7 +79,9 @@ export namespace AutoMovieIngestExternalModel {
    * same bytes. The caller binds the SHA-256 digest to the bytes. Adoption
    * checks its spelling, path and byte length. Supply the source rig and
    * explicit mapping for each animated node. Mapped parents and rests must
-   * match the inspected hierarchy by exact comparison.
+   * match the inspected hierarchy by exact comparison. The rig may be of any body
+   * and have several roots. The take keeps every translation, rotation, scale and
+   * weight channel of a mapped node.
    *
    * Native use omits target identity and translation scale. Retarget use
    * supplies a non-blank target and finite positive dimensionless scale.

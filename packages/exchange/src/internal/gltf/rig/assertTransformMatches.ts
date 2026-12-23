@@ -1,11 +1,8 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieTransform } from "@automovie/interface";
 
 /** Reject nonfinite components and any departure from the inspected rest pose. */
 export function assertTransformMatches(
-  bone: AutoMovieHumanoidBone,
+  bone: string,
   actual: IAutoMovieTransform,
   expected: IAutoMovieTransform,
 ): void {

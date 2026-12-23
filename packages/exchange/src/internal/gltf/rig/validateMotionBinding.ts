@@ -1,12 +1,11 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieExternalMotionNativeHandoff,
   IAutoMovieExternalMotionNodeInspection,
   IAutoMovieImportedNodeBoneMapping,
-  IAutoMovieQuaternion,
   IAutoMovieSkeleton,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { IInspectedBoneBasisResult } from "./IInspectedBoneBasisResult";
@@ -14,21 +13,22 @@ import type {
   IValidateMotionBindingProps,
 } from "./IValidateMotionBindingProps";
 import { assertTransformMatches } from "./assertTransformMatches";
-import { cloneSkeleton } from "./cloneSkeleton";
 import { inspectedBoneBasis } from "./inspectedBoneBasis";
 
 /**
  * Verify all animated nodes and mapped rests before detaching the source rig.
  *
- * `helpers` holds, by mapped node, the rotation of the static nodes its rest
- * folds.
+ * The rig may be of any body, with any number of roots. Every channel of a mapped
+ * node is admitted, because the receipt carries the take unchanged and only a later
+ * conversion can lose a part of it. `helpers` holds, by mapped node, the static
+ * nodes its rest folds, nearest first.
  */
 export function validateMotionBinding(props: IValidateMotionBindingProps): {
   binding: Pick<
     IAutoMovieExternalMotionNativeHandoff,
     "sourceRig" | "mapping"
   >;
-  helpers: Map<string, IAutoMovieQuaternion>;
+  helpers: Map<string, IAutoMovieTransform[]>;
 } {
   const sourceRig: IAutoMovieSkeleton = props.decision.sourceRig;
   if (sourceRig.id.trim().length === 0)
@@ -36,10 +36,7 @@ export function validateMotionBinding(props: IValidateMotionBindingProps): {
   if (sourceRig.bones.length === 0)
     throw new Error("External motion source rig has no bones.");
 
-  const sourceBones: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map<
-    AutoMovieHumanoidBone,
-    IAutoMovieBone
-  >();
+  const sourceBones: Map<IAutoMovieBone["bone"], IAutoMovieBone> = new Map();
   for (const bone of sourceRig.bones) {
     if (sourceBones.has(bone.bone))
       throw new Error(
@@ -47,10 +44,6 @@ export function validateMotionBinding(props: IValidateMotionBindingProps): {
       );
     sourceBones.set(bone.bone, bone);
   }
-  if (sourceBones.has("hips") === false)
-    throw new Error(
-      'External motion source rig is missing required bone "hips".',
-    );
 
   const mapping: IAutoMovieImportedNodeBoneMapping[] = props.decision.mapping;
   if (mapping.length === 0)
@@ -63,12 +56,8 @@ export function validateMotionBinding(props: IValidateMotionBindingProps): {
         ): [string, IAutoMovieExternalMotionNodeInspection] => [node.id, node],
       ),
     );
-  const nodeToBone: Map<string, AutoMovieHumanoidBone> = new Map<
-    string,
-    AutoMovieHumanoidBone
-  >();
-  const mappedBones: Set<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>();
+  const nodeToBone: Map<string, IAutoMovieBone["bone"]> = new Map();
+  const mappedBones: Set<IAutoMovieBone["bone"]> = new Set();
   for (const entry of mapping) {
     if (availableNodes.has(entry.node) === false)
       throw new Error(
@@ -94,23 +83,12 @@ export function validateMotionBinding(props: IValidateMotionBindingProps): {
       throw new Error(
         "External motion semantic conversion supports only node tracks.",
       );
-    const bone: AutoMovieHumanoidBone | undefined = nodeToBone.get(
-      track.channel.node,
-    );
-    if (bone === undefined)
+    if (nodeToBone.has(track.channel.node) === false)
       throw new Error(
         `External motion track node "${track.channel.node}" has no explicit semantic mapping.`,
       );
-    if (track.channel.path === "translation" && bone !== "hips")
-      throw new Error(
-        `External motion translation for node "${track.channel.node}" must map to hips.`,
-      );
-    if (track.channel.path === "scale" || track.channel.path === "weights")
-      throw new Error(
-        `External motion ${track.channel.path} channel for node "${track.channel.node}" is unsupported by humanoid motion conversion.`,
-      );
   }
-  const helpers: Map<string, IAutoMovieQuaternion> = new Map();
+  const helpers: Map<string, IAutoMovieTransform[]> = new Map();
   for (const entry of mapping) {
     const bone: IAutoMovieBone = sourceBones.get(entry.bone)!;
     const expected: IInspectedBoneBasisResult = inspectedBoneBasis(
@@ -123,11 +101,11 @@ export function validateMotionBinding(props: IValidateMotionBindingProps): {
         `External motion source rig bone "${entry.bone}" parent ${JSON.stringify(bone.parent)} does not match inspected parent ${JSON.stringify(expected.parent)}.`,
       );
     assertTransformMatches(entry.bone, bone.rest, expected.rest);
-    if (expected.helper !== null) helpers.set(entry.node, expected.helper);
+    helpers.set(entry.node, expected.helpers);
   }
   return {
     binding: {
-      sourceRig: cloneSkeleton(sourceRig),
+      sourceRig: structuredClone(sourceRig),
       mapping: mapping
         .map(
           (
