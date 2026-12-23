@@ -748,6 +748,32 @@ test("a lead palm follows the named partner during the declared bearing interval
   assert.deepEqual(goalSites([a], "b"), ["sternum"]);
 });
 
+test("a hand of a link closes and opens on its own instants and grips what it holds", () => {
+  const a = action("a", { type: "meetingLink", props: {
+    start: "start", end: "next", role: "lead", partner: "b",
+    holds: [{ kind: "grip", effector: right, on: { type: "site", site: "sternum" },
+      start: "meet", end: "release", freedom: { type: "fixed" } }],
+  } });
+  const result = prepare(a);
+  assert.ok(result.success);
+  const [track] = result.value.arms;
+  assert.equal(result.value.arms.length, 1);
+  assert.equal(track!.start, 1);
+  assert.equal(track!.end, 3);
+  assert.ok(vclose(read(track!, 1.5).point, { ...palm, z: 1 }, precision));
+  assert.deepEqual(result.value.contacts, [{ performer: "a", action: "offer", part: "rightHand", start: 1, end: 2,
+    kind: "grip", counterpart: "b", support: { kind: "person", subject: "b", type: "bone", bone: "chest" } }]);
+});
+
+test("one hand on a body cannot take that body to a declared place", () => {
+  const result = prepare(action("a", { type: "meetingLink", props: {
+    start: "meet", end: "release", role: "lead", partner: "b",
+    holds: [{ kind: "bear", effector: right, on: { type: "site", site: "sternum" }, at: { type: "world", transform: origin } }],
+  } }));
+  assert.ok(!result.success && result.errors[0]?.kind === "service");
+  assert.deepEqual(result.errors[0].segments, ["offer", "holds", "sternum", "at"]);
+});
+
 test("an unsettled hand cannot use its own palm as an independent carrier", () => {
   const a = action("a", { type: "limb", props: {
     limb: "rightArm", start: "start", end: "end", on: { type: "site", site: "palmRight" },

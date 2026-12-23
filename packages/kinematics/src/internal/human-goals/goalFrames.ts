@@ -204,9 +204,13 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         }
       }
       if (part.type === "meetingLink") {
-        for (const { effector, on } of part.props.holds) {
-          if (row.performer === id && effector.type === "hand")
+        for (const { effector, kind, on, at } of part.props.holds) {
+          if (row.performer === id && effector.type === "hand") {
             sites.add(handSite(effector.side, effector.surface));
+            // Closing fingers hold with the palm, whatever surface the effector names.
+            if (kind === "grip") sites.add(handSite(effector.side));
+          }
+          if (at) visit(at, row.performer);
           if (row.performer === id && effector.type === "forearm") {
             sites.add(effector.side === "left" ? "forearmLeft" : "forearmRight");
             sites.add(effector.side === "left" ? "wristLeft" : "wristRight");

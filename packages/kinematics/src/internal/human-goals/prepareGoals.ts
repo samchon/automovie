@@ -29,7 +29,9 @@ import { prepareLinkedWalk } from "./prepareLinkedWalk";
 import { prepareCollarReach } from "./prepareCollarReach";
 import { prepareMeetings } from "./prepareMeetings";
 import { prepareBracedMeeting } from "./prepareBracedMeeting";
+import { prepareJoinedHands } from "./prepareJoinedHands";
 import { preparePartnerGrip } from "./preparePartnerGrip";
+import { preparePartnerReaches } from "./preparePartnerReaches";
 import { prepareReach } from "./prepareReach";
 import { prepareReachFace } from "./prepareReachFace";
 import { prepareReachPoint } from "./prepareReachPoint";
@@ -81,8 +83,10 @@ export function prepareGoals(
   const resolvedMeetings = meetings.value;
   const links = prepareLinkedWalk(context, actions);
   if (!links.success) return links;
-  const arms: IGoalTrack[] = [...links.value.arms];
-  const contacts: Reader.IContact[] = [...(links.value.contacts ?? [])];
+  const joined = prepareJoinedHands(context, actions, links.value.consumed);
+  if (!joined.success) return joined;
+  const arms: IGoalTrack[] = [...links.value.arms, ...joined.value.arms];
+  const contacts: Reader.IContact[] = [...(links.value.contacts ?? []), ...joined.value.contacts];
   const digits = new Map<string, ReturnType<typeof contactHands>>();
   const consumed = new Set<IHumanAction.Part>(links.value.consumed);
   const braced = new Map<string, Map<string, IGoalTrack>>();
@@ -342,7 +346,7 @@ export function prepareGoals(
       if (track.value.start <= track.value.end) arms.push(track.value);
     } else if (part.type === "meetingLink") {
       if (consumed.has(part)) continue;
-      const { partner, start, end, holds, role, compliance, delay, anchor } = part.props;
+      const { partner, holds, role, compliance, delay, anchor } = part.props;
       if (!actors.has(partner) || partner === row.performer)
         return motionFailure("motion.link", "reference", partner, "a distinct bound partner and one or more holds",
           "The partner, action or holds are missing.", [row.action, "partner"]);
@@ -362,27 +366,10 @@ export function prepareGoals(
       if (delay !== undefined)
         return motionFailure("motion.link", "service", role, "a lead on its own gait",
           "Following, delay and compliance require the partner's resolved gait.", [row.action, "delay"]);
-      const approachStart = rigs.get(row.performer)?.human ? undefined : start;
-      for (const { effector, kind, on } of holds) {
-        if (kind !== "bear" || effector.type !== "hand" || (on.entity !== undefined && on.entity !== partner))
-          return motionFailure("motion.link", "service", kind, "a hand bearing on its partner",
-            "The hold requires a different chain or a grip solution.", [row.action, partner]);
-        const track = prepareReach(context, meetings.value, row, {
-          side: effector.side,
-          ...(approachStart !== undefined ? { start: approachStart } : {}),
-          back: end,
-          stages: [{ type: "goal", start, end, touch: true,
-            goal: {
-              effector,
-              target: { ...on, entity: partner },
-              align: "contact",
-              track: "live",
-              freedom: { type: "sphere", normal: { x: 0, y: 1, z: 0 } },
-            } }],
-        });
-        if (!track.success) return track;
-        if (track.value.start <= track.value.end) arms.push(track.value);
-      }
+      const reaches = preparePartnerReaches(context, meetings.value, row, part.props, joined.value.holds);
+      if (!reaches.success) return reaches;
+      arms.push(...reaches.value.arms);
+      contacts.push(...reaches.value.contacts);
     } else continue;
     consumed.add(part);
   }
