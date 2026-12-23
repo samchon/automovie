@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 
 /**
  * The upper parts of the two tins that hold the loose cartridges of a cartridge
@@ -13,7 +14,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  * 1.35 in square for 4. The read counts fill the read sizes as three rows of two
  * and two of two.
  */
-export const CARTRIDGE_BOX_PLACES = {
+export const CARTRIDGE_BOX_PLACES: AutoMovieArchetypeHolster.ITins = {
   tins: [
     { start: -3.35 * AutoMovieArchetypeUnits.INCH, length: 2 * AutoMovieArchetypeUnits.INCH, rows: 3 },
     { start: -1.35 * AutoMovieArchetypeUnits.INCH, length: 1.35 * AutoMovieArchetypeUnits.INCH, rows: 2 },
@@ -24,4 +25,4 @@ export const CARTRIDGE_BOX_PLACES = {
   across: 1.35 * AutoMovieArchetypeUnits.INCH,
   along: 6.7 * AutoMovieArchetypeUnits.INCH,
   deep: 2.7 * AutoMovieArchetypeUnits.INCH,
-} as const;
+};

@@ -2,6 +2,10 @@ import { AutoMovieArchetypeStagePouch } from "../../models/weapons/AutoMovieArch
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 const LOCATION = {
   file: "src/executable/cases/stagePouchCases.ts",
@@ -68,6 +72,29 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     promises: [inTin("slot7")],
   },
+  "stage-pouch-own-sizes": {
+    create: () =>
+      AutoMovieArchetypeStagePouch.create({
+        location: LOCATION,
+        ...COSTUME_INPUTS.pouch,
+        sizes: "specimen",
+        length: 0.22,
+        thickness: 0.06,
+        depth: 0.16,
+        width: 0.23,
+        wall: 0.004,
+        slots: 3,
+      }),
+    state: travelEndState("lid"),
+    promises: [
+      travelPromise("lid"),
+      inTin("slot3"),
+      partReaches("box", "x", "max", 0.06),
+      partReaches("beltLoopFront", "x", "min", -0.011),
+      partReaches("strapLoopRear", "y", "max", 0.0475),
+      ...placedAt("belt", { x: -0.003, y: 0.1, z: 0 }),
+    ],
+  },
   "stage-pouch-no-places": {
     create: () =>
       AutoMovieArchetypeStagePouch.create({
@@ -93,7 +120,7 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
         ...COSTUME_INPUTS.pouch,
         wall: 0.004,
       }),
-    refused: "The cartridge box, wide enough for its tins, is open between its walls.",
+    refused: true,
   },
   "stage-pouch-part-of-a-place": {
     create: () =>

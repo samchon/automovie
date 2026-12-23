@@ -5,10 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CARTRIDGE_BOX_BUILD } from "../../internal/costume-fittings/CARTRIDGE_BOX_BUILD";
 import { HOLSTER_MODELS } from "../../internal/costume-fittings/HOLSTER_MODELS";
 import { HOLSTER_SCABBARD_BLADES } from "../../internal/costume-fittings/HOLSTER_SCABBARD_BLADES";
 import { HOLSTER_SHEATH_BLADES } from "../../internal/costume-fittings/HOLSTER_SHEATH_BLADES";
 import { HOLSTER_SLOTS } from "../../internal/costume-fittings/HOLSTER_SLOTS";
+import { HOLSTER_STRAP } from "../../internal/costume-fittings/HOLSTER_STRAP";
 import { HOLSTER_UNITS } from "../../internal/costume-fittings/HOLSTER_UNITS";
 import { createHolsterArchetype } from "../../internal/seeded-parameters/createHolsterArchetype";
 import { HOLSTER_BANDS } from "../../internal/wearable-geometry/HOLSTER_BANDS";
@@ -37,7 +39,8 @@ export namespace AutoMovieArchetypeHolster {
    *   and the mouth lies `exposed` lower. The pouch is open at both ends: a
    *   holstered pistol lies muzzle down in it, which the holstering act places,
    *   and no frame of `AutoMovieArchetypeHandgun` seats coincident on the
-   *   socket to give that.
+   *   socket to give that. With a `strap` the pistol goes in and out only while
+   *   `snap` is open.
    * - A scabbard and a sheath stand on their tip (the chape) at the origin, the
    *   mouth straight up along `+Y` at the drawn length, the blade's flats
    *   toward `X`. `mouth` is the opening, facing up: a sheathed blade stands
@@ -54,9 +57,9 @@ export namespace AutoMovieArchetypeHolster {
    *   the loose cartridges standing: `slot1` to `slot<slots>` are their places,
    *   facing up on the parts' floor 2.7 in below the box's top, the 2 x 1.35 in part's 6 in three rows of two
    *   and the 1.35 in square part's 4 in two of two. The `lid`, its flap, turns
-   *   up and outward on a hinge along the box's back top edge; `strap` is the
-   *   shoulder belt's loops at its back, and `belt` the same loops on a waist
-   *   belt.
+   *   up and outward on a hinge along the box's back top edge. At its back,
+   *   behind `x = 0`, `belt` is where a waist belt lies in its two loops and
+   *   `strap` where a shoulder belt lies in the two below.
    *
    * @param params Source location, kind, a holster's ride, the blade a
    *   scabbard or a sheath is made to, the slot count, and authored dimensions.
@@ -172,6 +175,8 @@ export namespace AutoMovieArchetypeHolster {
    *   loose cartridge in a cartridge box, facing up.
    * - `lid`: a cartridge box's flap, a hinge along its back top edge; a positive
    *   travel lifts it up and outward.
+   * - `snap`: a holster's `strap`; a positive travel swings it off the pistol, away
+   *   from the wearer.
    */
   export type Affordance =
     | "socket"
@@ -179,6 +184,7 @@ export namespace AutoMovieArchetypeHolster {
     | "belt"
     | "strap"
     | "lid"
+    | "snap"
     | `slot${number}`;
 
   /**
@@ -311,6 +317,9 @@ export namespace AutoMovieArchetypeHolster {
     /** A holster's ride; picked from the seed when absent. */
     model?: Ride;
 
+    /** A retention strap over {@link STRAP}; an open top when absent. */
+    strap?: Partial<IStrap>;
+
     /** Never present: a holster is not made to a blade. */
     blade?: never;
 
@@ -378,12 +387,118 @@ export namespace AutoMovieArchetypeHolster {
      */
     slots: number;
 
+    /**
+     * `published` is the 1841 manual's box. A `specimen` states its own length,
+     * thickness, depth and flap width.
+     *
+     * @default "published"
+     */
+    sizes?: "published" | "specimen";
+
+    /** The inside and back of the box, over {@link BOX_BUILD}. */
+    build?: Partial<IBoxBuild>;
+
     /** Never present: a cartridge box has no ride. */
     model?: never;
 
     /** Never present: a cartridge box is not made to a blade. */
     blade?: never;
   }
+
+  /** A strap over a holstered pistol, on a snap at the wearer's side. */
+  export interface IStrap {
+    /** Height of its top over the mouth, of `exposed`. */
+    rise: number;
+
+    /** Its breadth along `Z`, metres. */
+    breadth: number;
+
+    /** Its thickness, metres. */
+    leather: number;
+
+    /** How far it runs down the pouch's front to its hinge, metres. */
+    lap: number;
+
+    /** How far it swings open, degrees. */
+    open: number;
+  }
+
+  /** The strap of a holster that asks for one; all of it is authored. */
+  export const STRAP: Readonly<IStrap> = HOLSTER_STRAP;
+
+  /** What a cartridge box holds and hangs by. */
+  export interface IBoxBuild {
+    /** The tins' upper parts. */
+    tins: ITins;
+
+    /** Thickness of the tins' sheet, metres. */
+    sheet: number;
+
+    /** The loops at its back. */
+    loops: ILoops;
+
+    /** Height of the middle of a waist belt, metres. */
+    belt: number;
+
+    /** Height of the middle of the shoulder belt's loops, metres. */
+    strap: number;
+  }
+
+  /** The upper parts of the tins, which hold the loose cartridges. */
+  export interface ITins {
+    /** The parts in filling order, end to end. */
+    tins: readonly ITin[];
+
+    /** How far each cartridge stands from the middle across, metres. */
+    column: number;
+
+    /** Outside size across the box, metres. */
+    across: number;
+
+    /** Outside size of all of them along the box, metres. */
+    along: number;
+
+    /** Their depth below the box's top, metres. */
+    deep: number;
+  }
+
+  /** One upper part. */
+  export interface ITin {
+    /** Where it starts along the box from its middle, metres. */
+    start: number;
+
+    /** Its outside length, metres. */
+    length: number;
+
+    /**
+     * Rows of two cartridges.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    rows: number;
+  }
+
+  /** The four loops, two for each belt; all sizes in metres. */
+  export interface ILoops {
+    /** Room for a belt's thickness. */
+    gap: number;
+
+    /** Thickness of the leather. */
+    leather: number;
+
+    /** Breadth of a loop along the belt. */
+    breadth: number;
+
+    /** Room for a belt's breadth. */
+    reach: number;
+
+    /** Distance between the middles of a pair. */
+    apart: number;
+  }
+
+  /** The tins of the 1841 manual in an authored sheet, and authored loops. */
+  export const BOX_BUILD: Readonly<IBoxBuild> = CARTRIDGE_BOX_BUILD;
 
   /** Published ranges by kind; the author states a dimension without one. */
   export const BANDS: Readonly<

@@ -8,12 +8,12 @@ Open, closed and brimmed helmets are hollow domes with the openings of their kin
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The author picks the kind and gives the plate, and the pad when a wearer is named. Openings, rim, crown and visor are inputs with authored defaults. No size is computed outside the declaration.
+The author picks the kind and gives the plate, and the pad when a wearer is named. Openings, rim, crown and visor are inputs with authored defaults. The compiler refuses a visor that meets the crown on its way up.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-All three kinds are compiled in the costume test, which refuses an open one without a thickness. Named cases hold two visored helmets to their records' width, height and depth, raise a visor to the end of its travel, and read an armet and a cabasset of an author's own rim and crown. These cases have not run in CI.
+All three kinds are compiled in the costume test, which refuses an open one without a thickness. Named cases hold two visored helmets to their records' width, height and depth, raise a visor to the end of its travel, refuse one set too close to its crown, and read an armet and a cabasset of an author's own rim and crown. These cases have not run in CI.
 
 - satisfied: false

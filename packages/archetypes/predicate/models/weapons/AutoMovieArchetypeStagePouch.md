@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A cartridge box is a hollow leather box with a hinged flap, belt and strap hooks, and the floor of its tins' upper parts inside, on which the cartridges stand. The sheet-metal sides between the tins are not drawn, and belt and strap take hold of the same loops. A wall between the tins and a pair of loops for each strap in `costume-fittings/declareCartridgeBox.ts` add them.
+A cartridge box is a hollow leather box with a hinged flap. Inside stand the walled upper parts of its two tins, on whose floor the cartridges stand. At its back two loops take a waist belt and two a shoulder belt.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The 1841 manual gives the box's size and its limit of twenty places. How thick the leather and the flap are, how far it opens and what the box weighs come from the author. `declareCartridgeBox.ts` still cuts its list of places to the number of `slots` in TypeScript, because no declaration lets a site depend on a count; a condition on `slots`, or a repeat over listed places, replaces that line.
+The 1841 manual gives the box's size, its tins and its limit of twenty places; a specimen states its own. How thick the leather and the flap are, how far it opens and what the box weighs come from the author, and the sheet and the loops are inputs with authored defaults. The compiler fills the listed places to the count, and refuses walls that reach the tins and a flap that meets a loop.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Named cases put the first, seventh and twentieth places 2.7 inches below the box's top and turn both hooks to the wearer. Counts of zero, twenty-one and two and a half are refused, as are a flap that cannot open and walls that leave the tins no room.
+Named cases put the first, seventh and twentieth places 2.7 inches below the box's top and turn both hooks to the wearer. Counts of zero, twenty-one and two and a half are refused, as are a flap that cannot open and walls that leave the tins no room. A specimen's case reads its box, its loops and its open flap. The changed cases have not run in CI.
 
-- satisfied: true
+- satisfied: false

@@ -18,8 +18,9 @@ export namespace AutoMovieArchetypeWeaponLoop {
    * baton hangs through, or a back sleeve a bat stands in.
    *
    * It stands on its lower end at the origin, its opening straight up along
-   * `+Y`: a belt loop is a short square ring under a strap up to the belt, a
-   * back sleeve a long square channel with the strap at its middle. `socket` is
+   * `+Y`: a belt loop is a short round ring on a strap up to the belt, a back
+   * sleeve a long square channel with the strap at its middle; `section` draws
+   * either of them the other way. `socket` is
    * the opening's top, facing up: the club stands grip up through it, drawn out
    * upward by its grip. `belt` is where the strap meets the wearer, facing the
    * body on `-X`.
@@ -141,6 +142,17 @@ export namespace AutoMovieArchetypeWeaponLoop {
      * A back sleeve has none.
      */
     model?: IKindModels[K];
+
+    /** The opening's shape: a belt loop is `round` and a back sleeve `square`. */
+    section?: "round" | "square";
+
+    /**
+     * `published` is one of the read rings. A `specimen` belt loop states its own
+     * `aperture`; a back sleeve always does.
+     *
+     * @default "published"
+     */
+    sizes?: "published" | "specimen";
 
     /** The model's id, unique in a scene; `weaponLoop` when absent. */
     id?: string;

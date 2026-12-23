@@ -586,6 +586,17 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       travelPromise("visor"),
     ],
   },
+  "personal-armour-visor-in-its-crown-refused": {
+    create: () =>
+      AutoMovieArchetypeArmour.create({
+        location: { file: "src/executable/cases/personalCases.ts", line: 580, column: 7 },
+        kind: "closedHelmet",
+        model: "met26508",
+        thickness: 0.0015,
+        build: { visor: { proud: 1.003, temple: 10, pin: 0.006, lift: 70 } },
+      }, 1),
+    refused: true,
+  },
   "personal-armour-sallet-visor": {
     create: () =>
       AutoMovieArchetypeArmour.create({ location: { file: "src/executable/cases/personalCases.ts", line: 580, column: 19 }, kind: "openHelmet", model: "met25388", thickness: 0.0015 }, 1),

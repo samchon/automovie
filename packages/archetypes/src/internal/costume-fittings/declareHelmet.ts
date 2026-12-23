@@ -169,5 +169,12 @@ export function declareHelmet(
       carries: moving,
       when,
     })),
+    relations: visored.map(({ when }): IArmourShell.Relation => ({
+      type: "apart",
+      things: ["visor", ...temples.map(({ id }) => id)],
+      from: ["bowl", "upper", "lower"],
+      through: true,
+      when,
+    })),
   };
 }

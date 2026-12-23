@@ -64,11 +64,32 @@ function bore(built: ReturnType<typeof build>, axis: "x" | "z"): number {
 }
 
 describe("AutoMovieArchetypeWeaponLoop", (): void => {
+  test("rings a belt loop round its read opening, tangent to the strap behind it", (): void => {
+    for (const [sizes, aperture] of [
+      [{ model: "safariland692s" }, 0.035],
+      [{ sizes: "specimen", aperture: 0.05 }, 0.05],
+    ] as const) {
+      const built = build(
+        AutoMovieArchetypeWeaponLoop.create(
+          { location, kind: "belt", ...sizes, ...COSTUME_INPUTS.beltLoop },
+          3,
+        ),
+      );
+      const { wall } = COSTUME_INPUTS.beltLoop;
+      const ring = archetypeExtent(built.reader, "x", ["ring"]);
+      const foot = archetypeExtent(built.reader, "x", ["strapFoot"]);
+      near(ring.low, -(aperture / 2 + wall), "ring's face at the strap");
+      near(foot.high, ring.low, "strap on the ring");
+      near(archetypeExtent(built.reader, "y", ["strapFoot"]).low, 0, "strap from the ring's foot");
+      assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
+    }
+  });
+
   test("rings a belt loop's read opening with four walls standing on the origin, under the strap to the belt", (): void => {
     // Rothco's two-ring baton holder: a 1.5 in ring.
     const built = build(
       AutoMovieArchetypeWeaponLoop.create(
-        { location, kind: "belt", model: "rothco", ...COSTUME_INPUTS.beltLoop },
+        { location, kind: "belt", model: "rothco", section: "square", ...COSTUME_INPUTS.beltLoop },
         3,
       ),
     );

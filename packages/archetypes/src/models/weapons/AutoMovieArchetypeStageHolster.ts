@@ -33,8 +33,8 @@ export namespace AutoMovieArchetypeStageHolster {
 
   /**
    * The carriers' shared affordance ids, documented on
-   * `AutoMovieArchetypeHolster.Affordance`. This producer builds `belt` and
-   * `socket`.
+   * `AutoMovieArchetypeHolster.Affordance`. This producer builds `belt`,
+   * `socket` and, with a `strap`, `snap`.
    */
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 
@@ -52,6 +52,7 @@ export namespace AutoMovieArchetypeStageHolster {
     | "loopHeight"
     | "loopWidth"
     | "mass"
+    | "strap"
   > {
     /** A ride height from Safariland's catalogue. */
     model?: AutoMovieArchetypeHolster.Ride;

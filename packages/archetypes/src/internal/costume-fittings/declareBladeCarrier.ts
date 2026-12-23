@@ -54,7 +54,7 @@ export function declareBladeCarrier(
         "body",
         leather,
         { across: thickness, along: width, height: body },
-        slot,
+        wall,
       ),
       {
         id: "tip",
@@ -70,7 +70,12 @@ export function declareBladeCarrier(
         "throat",
         "#8a8d91",
         { across: lippedWidth, along: lippedDepth, height: throat },
-        slot,
+        // The blade's slot runs on through the lipped metal.
+        {
+          operator: "+",
+          left: wall,
+          right: { operator: "*", left: 0.5, right: throatLip },
+        },
       ),
     ],
     connections: [

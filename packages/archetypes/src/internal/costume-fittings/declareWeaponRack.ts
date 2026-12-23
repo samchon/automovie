@@ -6,12 +6,17 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
+import { difference } from "../authored-measures/difference";
+import { scaled } from "../authored-measures/scaled";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { UPRIGHT } from "./UPRIGHT";
+import { WEAPON_RACK_BUILD } from "./WEAPON_RACK_BUILD";
 import { WEAPON_RACK_SLOTS } from "./WEAPON_RACK_SLOTS";
 
 /**
  * A base on the floor, a round post at each end and a top rail between them.
- * Six equal bays between the posts each have a slot on the base and a notch in
- * the rail's front.
+ * Six equal bays between the posts each have a seat sunk into the base and a
+ * notch between two teeth on the rail's front.
  */
 export function declareWeaponRack(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeWeaponRack.Dimension>,
@@ -36,7 +41,8 @@ export function declareWeaponRack(
     left: between,
     right: WEAPON_RACK_SLOTS,
   } as const;
-  const stem = { operator: "-", left: height, right: base } as const;
+  const { seat, notch } = { ...WEAPON_RACK_BUILD, ...params.build };
+  const stem = difference(difference(height, base), post);
   const postRadius = { operator: "*", left: 0.5, right: post } as const;
   const posts = [
     { id: "leftPost", end: "min", inset: postRadius },
@@ -59,8 +65,24 @@ export function declareWeaponRack(
         shape: {
           type: "box",
           width,
-          height: base,
+          height: difference(base, seat.recess),
           depth,
+        },
+      },
+      {
+        id: "seats",
+        color: "#5a3e2b",
+        shape: {
+          type: "extrusion",
+          outer: rectangleOutline(width, depth),
+          holes: Array.from({ length: WEAPON_RACK_SLOTS }, (_, slot) =>
+            rectangleOutline<AutoMovieArchetypeWeaponRack.Dimension>(
+              seat.width,
+              seat.depth,
+              { x: scaled(slot - 0.5 * (WEAPON_RACK_SLOTS - 1), bay), y: 0 },
+            ),
+          ),
+          depth: seat.recess,
         },
       },
       ...posts.map(
@@ -86,23 +108,47 @@ export function declareWeaponRack(
           type: "box",
           width,
           height: post,
-          depth: post,
+          depth: difference(post, notch.depth),
+        },
+      },
+      {
+        id: "tooth",
+        color: "#5a3e2b",
+        shape: {
+          type: "box",
+          width: difference(bay, notch.width),
+          height: post,
+          depth: notch.depth,
         },
       },
     ],
+    repeats: [
+      {
+        parts: ["tooth"],
+        at: { part: "rail", align: { z: "max" } },
+        course: { type: "line", along: "x", align: "center", length: between },
+        count: WEAPON_RACK_SLOTS + 1,
+      },
+    ],
+    relations: [{ type: "apart", things: ["leftPost"], from: ["rightPost"] }],
     connections: [
+      {
+        parent: { part: "base", align: { y: "max" } },
+        child: { part: "seats", align: { z: "min" }, turn: UPRIGHT },
+      },
+      { parent: { part: null }, child: { part: "tooth", align: { z: "min" } } },
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
       ...posts.map((side) => ({
         parent: {
           part: "base",
           align: { x: side.end, y: "max" } as const,
-          offset: { x: side.inset },
+          offset: { x: side.inset, y: seat.recess },
         },
         child: { part: side.id, align: { y: "min" } as const },
       })),
       {
-        parent: { part: null, offset: { y: height } },
-        child: { part: "rail", align: { y: "max" } },
+        parent: { part: null, offset: { y: height, z: scaled(-0.5, post) } },
+        child: { part: "rail", align: { y: "max", z: "min" } },
       },
     ],
     sites: ([1, 2, 3, 4, 5, 6] as const).flatMap(
@@ -128,8 +174,8 @@ export function declareWeaponRack(
             id: `slot${slot}`,
             kind: "surface",
             at: { part: "base", align: { y: "max" }, spread },
-            width: bay,
-            depth,
+            width: seat.width,
+            depth: seat.depth,
           },
           {
             id: `rail${slot}`,

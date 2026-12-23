@@ -8,9 +8,9 @@ Five carriers share this entry: holster, scabbard, sheath, quiver and cartridge 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The kind selects one of the carrier declarations and its limits from a shared draw. A measure belonging to another kind is refused rather than ignored. One line of the cartridge box, in `declareCartridgeBox.ts`, cuts its places to the count in TypeScript until a site can depend on a count.
+The kind selects one of the carrier declarations and its limits from a shared draw. A measure belonging to another kind is refused rather than ignored. Each wall is a stated thickness round its opening, and the compiler refuses one that fills it.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

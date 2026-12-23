@@ -13,13 +13,13 @@ type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
  * The part's `+Z` is up, as `UPRIGHT` turns it, and its `X` stays the carrier's.
  *
  * @param outer Size across `X` and along the carrier's `Z`, and its height.
- * @param opening Size of the opening across `X` and along the carrier's `Z`.
+ * @param wall Thickness round the opening. One that fills it is refused.
  */
 export function declareSleeve<D extends string>(
   id: string,
   color: string,
   outer: Readonly<{ across: Value<D>; along: Value<D>; height: Value<D> }>,
-  opening: Readonly<{ across: Value<D>; along: Value<D> }>,
+  wall: Value<D>,
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> {
   return {
     id,
@@ -27,7 +27,7 @@ export function declareSleeve<D extends string>(
     shape: {
       type: "extrusion",
       outer: rectangle(outer),
-      holes: [rectangle(opening)],
+      wall: { thickness: wall },
       depth: outer.height,
     },
   };

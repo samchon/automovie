@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { WEAPON_LOOP_MODELS } from "./WEAPON_LOOP_MODELS";
 import { WEAPON_LOOP_UNITS } from "./WEAPON_LOOP_UNITS";
 import { declareWeaponLoop } from "./declareWeaponLoop";
@@ -77,14 +78,25 @@ export function createWeaponLoopArchetype(
           belt: {
             limits: { strap: POSITIVE_LENGTH },
             choices: {
-              model: {
-                value: params.model,
-                options: {
-                  safariland692s: { figures: rings.safariland692s },
-                  rothco: { figures: rings.rothco },
-                  highSpeedGear: { figures: rings.highSpeedGear },
+              sizes: specimenChoice(
+                params.sizes,
+                {},
+                WEAPON_LOOP_UNITS,
+                undefined,
+                {
+                  choices: {
+                    model: {
+                      value: params.model,
+                      options: {
+                        safariland692s: { figures: rings.safariland692s },
+                        rothco: { figures: rings.rothco },
+                        highSpeedGear: { figures: rings.highSpeedGear },
+                      },
+                    },
+                  },
+                  fixes: ["aperture"],
                 },
-              },
+              ),
             },
           },
           back: {

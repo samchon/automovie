@@ -20,6 +20,7 @@ import { AutoMovieArchetypeStageQuiver } from "../../models/weapons/AutoMovieArc
 import { AutoMovieArchetypeStageShaftToken } from "../../models/weapons/AutoMovieArchetypeStageShaftToken";
 import { AutoMovieArchetypeStageStockBowProp } from "../../models/weapons/AutoMovieArchetypeStageStockBowProp";
 import { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
+import { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
@@ -120,6 +121,45 @@ const deepCrosse = (
   });
 
 /** The implements a player carries, wears or swings: a flag, crosse, lariat, mallet and baton. */
+/** A small steel buckler of its author's own sizes. */
+const fistBuckler = (
+  changes: Partial<AutoMovieArchetypeShield.IKindParams<"buckler">> = {},
+) =>
+  AutoMovieArchetypeShield.create({
+    location: { file: "src/executable/cases/carriedCases.ts", line: 124, column: 3 },
+    kind: "buckler",
+    model: "specimen",
+    edge: "bound",
+    diameter: 0.3,
+    mass: 1.1,
+    boardThickness: 0.0015,
+    binding: 0.003,
+    bossRadius: 0.06,
+    bossHeight: 0.045,
+    bossWall: 0.0015,
+    holeRadius: 0.05,
+    gripDiameter: 0.024,
+    gripLength: 0.13,
+    ...changes,
+  });
+
+/** A strapped shield for a longer forearm. */
+const longArmed = (
+  changes: Partial<AutoMovieArchetypeShield.IKindParams<"strapped">> = {},
+) =>
+  AutoMovieArchetypeShield.create({
+    location: { file: "src/executable/cases/carriedCases.ts", line: 146, column: 3 },
+    ...BLADE_PROP_INPUTS.shield.strapped,
+    gripOffset: 0.2,
+    gripRoom: 0.04,
+    strapOffset: 0.15,
+    strapSpan: 0.13,
+    armRoom: 0.11,
+    strapWidth: 0.06,
+    strapThickness: 0.005,
+    ...changes,
+  });
+
 export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   "carried-football-flag": {
     create: () => AutoMovieArchetypeFootballFlag.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 28, column: 19 },  ...SPORT_INPUTS.footballFlag,  }, 1),
@@ -541,6 +581,65 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "carried-shield-buckler-specimen": {
+    create: () => fistBuckler(),
+    promises: [
+      MASS_PROMISE,
+      partReaches("binding", "x", "max", 0.15),
+      partReaches("board", "x", "max", 0.147),
+      partReaches("boss", "z", "min", 0.00075),
+      partReaches("boss", "z", "max", 0.04575),
+      partReaches("grip", "z", "max", -0.00075),
+      {
+        name: "the fist has the width of its hole on the grip",
+        read: { type: "size", site: "grip", of: "length" },
+        equals: 0.1,
+        within: 1e-9,
+      },
+    ],
+  },
+  "carried-shield-strapped-long-arm": {
+    create: () => longArmed(),
+    promises: [
+      MASS_PROMISE,
+      partReaches("grip", "x", "center", 0.2),
+      partReaches("grip", "z", "max", -0.0575),
+      partReaches("grip-low", "z", "max", -0.0175),
+      partReaches("forearm-strap", "x", "center", -0.15),
+      partReaches("forearm-strap", "z", "max", -0.1275),
+      partReaches("strap-high", "y", "min", 0.065),
+      partReaches("strap-low", "y", "max", -0.065),
+      ...placedAt("forearm", { x: -0.15, y: 0, z: -0.1275 }),
+    ],
+  },
+  ...refusalCases(fistBuckler, {
+    "carried-shield-boss-inside-its-hole": [
+      { holeRadius: 0.06 },
+      "The boss's edge sits on the board round the hand's hole.",
+    ],
+    "carried-shield-grip-through-its-hole": [
+      { gripLength: 0.09 },
+      "The grip spans the hand's hole.",
+    ],
+    "carried-shield-grip-past-its-edge": [
+      { gripLength: 0.3 },
+      "over the edge of a face of",
+    ],
+    "carried-shield-plain-edge-with-a-binding": [
+      { edge: "plain" },
+      OTHER_KIND_REASON,
+    ],
+    "carried-shield-buckler-with-a-forearm-loop": [
+      { armRoom: 0.1 },
+      OTHER_KIND_REASON,
+    ],
+  }),
+  ...refusalCases(longArmed, {
+    "carried-shield-loop-past-its-edge": [
+      { strapOffset: 0.4 },
+      "over the edge of a face of",
+    ],
+  }),
   "carried-holster-low-ride": {
     create: () =>
       AutoMovieArchetypeHolster.create(
@@ -939,7 +1038,98 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         1,
       ),
-    refused: "The pouch is open between its walls.",
+    refused: true,
+  },
+  "carried-stage-holster-strapped": {
+    create: () =>
+      AutoMovieArchetypeStageHolster.create(
+        {
+          location: { file: "src/executable/cases/carriedCases.ts", line: 855, column: 7 },
+          model: "lowRide",
+          ...COSTUME_INPUTS.holster,
+          strap: { open: 90 },
+        },
+        1,
+      ),
+    state: travelEndState("snap"),
+    promises: [
+      travelPromise("snap"),
+      // The hinge lies 47 mm out and 20 mm below a mouth 88.1 mm under the belt.
+      partReaches("strapTop", "x", "max", 0.097),
+      partReaches("strapTop", "y", "max", -0.0661),
+      partReaches("strapTab", "y", "max", -0.0601),
+    ],
+  },
+  "weapon-rack-own-sizes": {
+    create: () =>
+      AutoMovieArchetypeWeaponRack.create({
+        location: { file: "src/executable/cases/carriedCases.ts", line: 952, column: 7 },
+        sizes: "specimen",
+        width: 0.8,
+        depth: 0.3,
+        height: 0.9,
+        base: 0.04,
+        post: 0.05,
+        mass: 10,
+      }),
+    promises: [
+      ...placedAt("slot1", { x: -7 / 24, y: 0.03, z: 0 }),
+      ...placedAt("rail1", { x: -7 / 24, y: 0.875, z: 0.013 }),
+      partReaches("seats", "y", "max", 0.04),
+      partReaches("leftPost", "y", "max", 0.85),
+      partReaches("tooth-0", "z", "max", 0.025),
+    ],
+  },
+  "weapon-rack-posts-meet-refused": {
+    create: () =>
+      AutoMovieArchetypeWeaponRack.create({
+        location: { file: "src/executable/cases/carriedCases.ts", line: 973, column: 7 },
+        sizes: "specimen",
+        width: 0.3,
+        depth: 0.3,
+        height: 0.9,
+        base: 0.04,
+        post: 0.2,
+        mass: 10,
+      }),
+    refused: true,
+  },
+  "carried-stage-quiver-own-sizes": {
+    create: () =>
+      AutoMovieArchetypeStageQuiver.create({
+        location: { file: "src/executable/cases/carriedCases.ts", line: 875, column: 7 },
+        length: 0.62,
+        diameter: 0.12,
+        wall: 0.005,
+        slots: 5,
+        mass: 0.8,
+      }),
+    promises: [
+      partReaches("tube", "x", "max", 0.06),
+      partReaches("tube", "y", "max", 0.62),
+      ...placedAt("slot5", { y: 0.005 }),
+      ...placedAt("strap", { x: -0.06, y: 0.31 }),
+    ],
+  },
+  "carried-stage-quiver-solid-refused": {
+    create: () =>
+      AutoMovieArchetypeStageQuiver.create({
+        location: { file: "src/executable/cases/carriedCases.ts", line: 892, column: 7 },
+        ...COSTUME_INPUTS.quiver,
+        wall: 0.045,
+      }),
+    refused: true,
+  },
+  "carried-stage-scabbard-solid-refused": {
+    create: () =>
+      AutoMovieArchetypeStageBladeCarrier.create({
+        location: { file: "src/executable/cases/carriedCases.ts", line: 901, column: 7 },
+        kind: "scabbard",
+        blade: "knight",
+        ...COSTUME_INPUTS.scabbard,
+        wall: 0.01,
+      }),
+    refused: true,
   },
   "carried-stage-quiver": {
     create: () =>

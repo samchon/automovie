@@ -1,12 +1,11 @@
 import type {
-  IAutoMovieModelConstraint,
   IAutoMovieModelDraw,
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
-import { CARTRIDGE_BOX_PLACES } from "../stage-mechanisms/CARTRIDGE_BOX_PLACES";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
 import { HOLSTER_MODELS } from "./HOLSTER_MODELS";
 import { HOLSTER_UNITS } from "./HOLSTER_UNITS";
@@ -66,38 +65,6 @@ const FLAP_OPEN: IAutoMovieModelLimit<Dimension> = {
   source: "Authored cartridge-box flap opening angle in degrees.",
 };
 
-/** The opening each kind keeps between its walls. */
-const OPENINGS: Readonly<
-  Record<
-    AutoMovieArchetypeHolster.Kind,
-    readonly IAutoMovieModelConstraint<Dimension>[]
-  >
-> = {
-  holster: opening({ thickness: 0, width: 0 }, "pouch"),
-  scabbard: opening({ thickness: 0, width: 0 }, "scabbard"),
-  sheath: opening({ thickness: 0, width: 0 }, "sheath"),
-  quiver: opening({ diameter: 0 }, "quiver"),
-  pouch: opening(
-    {
-      thickness: CARTRIDGE_BOX_PLACES.across,
-      length: CARTRIDGE_BOX_PLACES.along,
-    },
-    "cartridge box, wide enough for its tins,",
-  ),
-};
-
-/** Each outer size less two walls leaves at least the stated opening. */
-function opening(
-  least: Readonly<Partial<Record<Dimension, number>>>,
-  carrier: string,
-): readonly IAutoMovieModelConstraint<Dimension>[] {
-  return (Object.keys(least) as Dimension[]).map((outer) => ({
-    terms: { [outer]: 1, wall: -2 },
-    minimum: least[outer]!,
-    reason: `The ${carrier} is open between its walls.`,
-  }));
-}
-
 /**
  * Shared draw specification for all five worn weapon and ammunition carriers:
  * belt holster, scabbard, sheath, quiver and cartridge box.
@@ -107,6 +74,7 @@ export function drawHolster(
   params: Partial<Record<Dimension, number>> & {
     model?: AutoMovieArchetypeHolster.Ride;
     blade?: AutoMovieArchetypeHolster.Blade;
+    sizes?: "published" | "specimen";
   },
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
@@ -230,17 +198,22 @@ export function drawHolster(
             },
           },
           pouch: {
-            bands: HOLSTER_BANDS.pouch,
             limits: {
               wall: POSITIVE_LENGTH,
               flapThickness: POSITIVE_LENGTH,
               flapOpen: FLAP_OPEN,
               mass: POSITIVE_MASS,
             },
+            choices: {
+              sizes: specimenChoice(
+                params.sizes,
+                HOLSTER_BANDS.pouch,
+                HOLSTER_UNITS,
+              ),
+            },
           },
         },
       },
     },
-    constraints: OPENINGS[kind],
   };
 }

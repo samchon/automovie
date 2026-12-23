@@ -7,8 +7,9 @@ import type {
 import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 
 /**
- * Four leather walls about an upright square opening, with a strap on the
- * wearer's side: above a belt loop, along the middle of a back sleeve.
+ * A round ring or four walls about an upright opening, with a strap on the
+ * wearer's side: from a belt loop's foot to above it, along the middle of a back
+ * sleeve.
  */
 export function declareWeaponLoop(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeWeaponLoop.Dimension>,
@@ -24,6 +25,9 @@ export function declareWeaponLoop(
   const strapWidth = { dimension: "strapWidth" } as const;
   const mass = { dimension: "mass" } as const;
   const belt: boolean = params.kind === "belt";
+  const round: boolean =
+    (params.section ?? (belt ? "round" : "square")) === "round";
+  const beside = round ? "ring" : "wallRight";
   const span = {
     operator: "+",
     left: aperture,
@@ -33,12 +37,12 @@ export function declareWeaponLoop(
   const opposite = { operator: "*", left: -0.5, right: aperture } as const;
   const across = { width: span, depth: wall } as const;
   const along = { width: wall, depth: aperture } as const;
-  const walls = [
+  const walls = ([
     { id: "wallFront", size: across, at: { z: half }, inner: { z: "min" } },
     { id: "wallBack", size: across, at: { z: opposite }, inner: { z: "max" } },
     { id: "wallLeft", size: along, at: { x: half }, inner: { x: "min" } },
     { id: "wallRight", size: along, at: { x: opposite }, inner: { x: "max" } },
-  ] as const;
+  ] as const).filter(() => !round);
   return {
     type: "model",
     location: params.location,
@@ -58,16 +62,38 @@ export function declareWeaponLoop(
           shape: { type: "box", height: length, ...side.size },
         }),
       ),
-      {
-        id: "strap",
+      ...(round
+        ? [
+            {
+              id: "ring",
+              color: "#3a2a1e",
+              shape: {
+                type: "tube" as const,
+                // An odd number turns the middle of a face to the strap.
+                segments: 17,
+                radii: "face" as const,
+                stations: [0, length].map((y) => ({
+                  y,
+                  outer: { operator: "+" as const, left: half, right: wall },
+                  inner: half,
+                })),
+              },
+            },
+          ]
+        : []),
+      ...[
+        { id: "strap", height: strap },
+        ...(belt ? [{ id: "strapFoot", height: length }] : []),
+      ].map(({ id, height }) => ({
+        id,
         color: "#3a2a1e",
         shape: {
-          type: "box",
+          type: "box" as const,
           width: wall,
-          height: strap,
+          height,
           depth: strapWidth,
         },
-      },
+      })),
     ],
     connections: [
       ...walls.map((side) => ({
@@ -76,7 +102,7 @@ export function declareWeaponLoop(
       })),
       {
         parent: {
-          part: "wallRight",
+          part: beside,
           align: { x: "min", y: belt ? "max" : "center" },
         },
         child: {
@@ -84,6 +110,20 @@ export function declareWeaponLoop(
           align: { x: "max", y: belt ? "min" : "center" },
         },
       },
+      ...(belt
+        ? [
+            {
+              parent: {
+                part: beside,
+                align: { x: "min" as const, y: "min" as const },
+              },
+              child: {
+                part: "strapFoot",
+                align: { x: "max" as const, y: "min" as const },
+              },
+            },
+          ]
+        : []),
     ],
     sites: [
       {
