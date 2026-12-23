@@ -16,8 +16,10 @@ export namespace AutoMovieArchetypeSurfboard {
    *
    * It is one of the maker's three boards read, whole: the model given, or one
    * drawn from the seed. `deck` is its top, the surface the feet stand on and
-   * the chest lies on. The author gives the rider's places on it. `rail` is the carry grip on the `+X` edge. Both lower rail lines can be
-   * sampled on a moving prop.
+   * the chest lies on. An author who wants fixed places on it for a rider gives
+   * their distances, and a board without them has the deck alone. `rail` is the
+   * carry grip on the `+X` edge. Both lower rail lines can be sampled on a
+   * moving prop.
    *
    * @param params The board and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -44,16 +46,16 @@ export namespace AutoMovieArchetypeSurfboard {
    * - `length`, `width`, `thickness`: the board's, its model's.
    * - `mass`: kilograms.
    * - `frontFoot`, `rearFoot`: the middle of each foot's place, ahead of and
-   *   behind the board's middle.
+   *   behind the board's middle. Each is optional.
    * - `palmAhead`, `palmSpacing`: the two palms' places ahead of the middle, and
-   *   between their middles.
+   *   between their middles. State both or neither.
    * - `proneBehind`: the middle of the trunk's place behind the board's middle.
+   *   Optional.
    */
-  export type Dimension =
-    | "length"
-    | "width"
-    | "thickness"
-    | "mass"
+  export type Dimension = "length" | "width" | "thickness" | "mass" | Place;
+
+  /** The distances that give a rider's places on the deck. */
+  export type Place =
     | "frontFoot"
     | "rearFoot"
     | "palmAhead"
@@ -86,7 +88,10 @@ export namespace AutoMovieArchetypeSurfboard {
    *   nose, `palmSpacing` apart and `palmAhead` of the middle.
    * - `frontStance`, `rearStance`: the feet's deck patches, `frontFoot` ahead of
    *   the middle and `rearFoot` behind it.
-   * - `leftRail`, `rightRail`: the lower long edges for pose readings.
+   * - `leftRail`, `rightRail`: the lower long edges for pose readings, on the
+   *   left and right of a surfer facing the nose.
+   *
+   * The model has a rider's place only when its distances are given.
    */
   export type Affordance =
     | "deck"
@@ -99,10 +104,12 @@ export namespace AutoMovieArchetypeSurfboard {
     | "leftRail"
     | "rightRail";
 
-  /** The board, its measured mass and the rider's places on it. */
-  export interface IParams
-    extends Record<Exclude<Dimension, "length" | "width" | "thickness">, number> {
+  /** The board, its measured mass and any fixed places on it for a rider. */
+  export interface IParams extends Partial<Record<Place, number>> {
     location: IAutoMovieCompilerLocation;
+
+    /** The board's measured mass, kilograms. */
+    mass: number;
 
     /** Which board; drawn from the seed when absent. */
     model?: Model;

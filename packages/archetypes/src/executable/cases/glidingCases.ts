@@ -171,7 +171,35 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         equals,
         within: 1e-9,
       })),
+      ...([
+        ["leftRail", -0.5],
+        ["rightRail", 0.5],
+      ] as const).map(([site, times]) => ({
+        name: `${site} lies on the side of its palm`,
+        read: { type: "distance", from: { at: {} }, to: { site }, along: "x" } as const,
+        equals: { read: { type: "dimension", id: "width" } as const, times },
+        within: 1e-9,
+      })),
     ],
+  },
+  "gliding-surfboard-without-a-rider": {
+    create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 188, column: 19 }, model: "6'0", mass: 3 }),
+    promises: [
+      {
+        name: "the deck is the board's whole top",
+        read: { type: "size", site: "deck", of: "depth" },
+        equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "gliding-surfboard-one-palm-distance": {
+    create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 200, column: 19 }, model: "6'0", mass: 3, palmAhead: 0.3 }),
+    refused: true,
+  },
+  "gliding-surfboard-foot-past-the-nose": {
+    create: () => AutoMovieArchetypeSurfboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 204, column: 19 }, model: "6'0", mass: 3, frontFoot: 0.8 }),
+    refused: "The front foot's patch lies on the deck.",
   },
   "gliding-snowboard": {
     create: () => AutoMovieArchetypeSnowboard.create({ location: { file: "src/executable/cases/glidingCases.ts", line: 163, column: 19 },  ...SPORT_INPUTS.snowboard, }, 1),
