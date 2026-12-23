@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { createScreenPlane } from "../raster-processing/createScreenPlane";
+import { FILM_OCCLUSION_DEFAULTS } from "./FILM_OCCLUSION_DEFAULTS";
 import { FILM_OCCLUSION_SHADERS } from "./FILM_OCCLUSION_SHADERS";
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
@@ -62,12 +63,18 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
       uInverseProjection: { value: inverseProjection },
       uResolution: { value: resolution },
       uRadius: { value: 1 },
+      uFalloff: { value: FILM_OCCLUSION_DEFAULTS.falloff },
+      uThin: { value: FILM_OCCLUSION_DEFAULTS.thin },
+      uDirections: { value: FILM_OCCLUSION_DEFAULTS.directions },
+      uSteps: { value: FILM_OCCLUSION_DEFAULTS.steps },
       uSample: { value: 0 },
     },
   );
   const blur: THREE.RawShaderMaterial = material(FILM_OCCLUSION_SHADERS.blur, {
     tVisibility: { value: null },
     tDepth: { value: null },
+    tNormal: { value: null },
+    uProjection: { value: projection },
     uInverseProjection: { value: blurInverseProjection },
     uResolution: { value: blurResolution },
   });

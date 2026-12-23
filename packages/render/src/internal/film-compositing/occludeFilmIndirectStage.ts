@@ -7,6 +7,7 @@ import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
+import { FILM_OCCLUSION_DEFAULTS } from "./FILM_OCCLUSION_DEFAULTS";
 import type { FilmMaskSlots } from "./FilmMaskSlots";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmIndirectTargets } from "./IFilmIndirectTargets";
@@ -124,11 +125,17 @@ export function occludeFilmIndirectStage(
     stage.inverseProjection.copy(inverse);
     stage.resolution.set(props.width, props.height);
     o.uRadius!.value = occlusion.radius;
+    o.uFalloff!.value = occlusion.falloff ?? FILM_OCCLUSION_DEFAULTS.falloff;
+    o.uThin!.value = occlusion.thin ?? FILM_OCCLUSION_DEFAULTS.thin;
+    o.uDirections!.value =
+      occlusion.directions ?? FILM_OCCLUSION_DEFAULTS.directions;
+    o.uSteps!.value = occlusion.steps ?? FILM_OCCLUSION_DEFAULTS.steps;
     o.uSample!.value = props.sample;
     drawFilmIndirectPass(stage, renderer, stage.occlusion, targets.raw);
     const b: Record<string, THREE.IUniform> = stage.blur.uniforms;
     b.tVisibility!.value = targets.raw.texture;
     b.tDepth!.value = targets.normal.depthTexture;
+    b.tNormal!.value = targets.normal.texture;
     stage.blurInverseProjection.copy(inverse);
     stage.blurResolution.set(props.width, props.height);
     drawFilmIndirectPass(stage, renderer, stage.blur, targets.visibility);

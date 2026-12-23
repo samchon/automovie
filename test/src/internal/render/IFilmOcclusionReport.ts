@@ -8,6 +8,9 @@ export interface IFilmOcclusionReport {
 
   /** Mean visibility on a plane beside a cylinder lying on it. */
   readonly contact: readonly IFilmOcclusionReport.IContact[];
+
+  /** Visibility along a corner of two walls, one per size. */
+  readonly corners: readonly IFilmOcclusionReport.ICorner[];
 }
 
 export namespace IFilmOcclusionReport {
@@ -21,6 +24,15 @@ export namespace IFilmOcclusionReport {
 
     /** The least visibility of any pixel. */
     readonly least: number;
+  }
+
+  /** One size of a corner whose view and occlusion radius grow with it. */
+  export interface ICorner {
+    /** Metres from the camera to the crease. */
+    readonly distance: number;
+
+    /** Mean difference from traced rays, drawn minus traced, absolute. */
+    readonly error: number;
   }
 
   /** Visibility at one distance from the contact line. */

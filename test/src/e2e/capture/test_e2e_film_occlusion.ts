@@ -7,8 +7,9 @@ import type { IFilmOcclusionReport } from "../../internal/render/IFilmOcclusionR
 
 /**
  * Read the film's ambient occlusion back from WebGL2: a bare plane stays lit
- * at three angles and two distances, and the plane beside a fingertip-wide
- * cylinder lying on it darkens as the closed-form visibility says.
+ * at three angles and two distances, the plane beside a fingertip-wide
+ * cylinder lying on it darkens as the closed-form visibility says, and a corner
+ * of two walls darkens as traced rays say at every size.
  */
 export async function test_e2e_film_occlusion(): Promise<void> {
   const script: string = (
@@ -33,6 +34,10 @@ export async function test_e2e_film_occlusion(): Promise<void> {
     assert.equal(report.planes.length, 6);
     for (const { tilt, distance, least } of report.planes)
       assert.ok(least >= 0.99, `A plane at ${tilt} degrees and ${distance} m darkens itself to ${least}`);
+
+    assert.equal(report.corners.length, 3);
+    for (const { distance, error } of report.corners)
+      assert.ok(error < 0.05, `A corner ${distance} m away is off its traced rays by ${error}`);
 
     // Eight steps resolve the crease coarsely, so the law bounds the mean over
     // each range: the width of the crease, and the open plane.
