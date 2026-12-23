@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidCycle,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { solidCycleCentre } from "../../internal/solid-cycle/solidCycleCentre";
 import { solidCycleCopy } from "../../internal/solid-cycle/solidCycleCopy";
@@ -14,6 +10,7 @@ import { solidCyclePrepare } from "../../internal/solid-cycle/solidCyclePrepare"
 import { solidCycleRead } from "../../internal/solid-cycle/solidCycleRead";
 import { solidCycleShift } from "../../internal/solid-cycle/solidCycleShift";
 import { solidCycleStation } from "../../internal/solid-cycle/solidCycleStation";
+import type { IAutoMovieSolidCycle } from "./IAutoMovieSolidCycle";
 
 /**
  * A trim cycle of a face in its own chart: the closed boundary of the face's

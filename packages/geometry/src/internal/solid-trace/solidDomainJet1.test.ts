@@ -3,12 +3,7 @@ import { AutoMovieGeometryViewAxis } from "../../geometry/surface/AutoMovieGeome
 import { AutoMovieGeometryViewSection } from "../../geometry/surface/AutoMovieGeometryViewSection";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometryViewLoft } from "../../geometry/loft/AutoMovieGeometryViewLoft";
 
@@ -19,6 +14,8 @@ import { requireGeometryValue } from "../test/engine/geometry/requireGeometryVal
 import { solidDomainJet1 } from "./solidDomainJet1";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieViewLoft } from "../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewHermite } from "@automovie/interface";
 
 import { value } from "./value";
+import type { IAutoMovieViewHermite } from "../../../geometry/loft/IAutoMovieViewHermite";
 
 describe("value", () => {
   // y = x^2 / 4 on [0, 2]: t = x / 2 and y = t^2, so c = [0, 1, 0, 0, 0].

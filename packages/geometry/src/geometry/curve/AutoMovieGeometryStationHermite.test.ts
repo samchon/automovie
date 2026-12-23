@@ -2,8 +2,8 @@ import { AutoMovieGeometryStationHermite as Hermite } from "./AutoMovieGeometryS
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 import type { IAutoMovieStationHermite } from "./IAutoMovieStationHermite";
+import type { IAutoMovieLoftSectionFrame } from "../loft/IAutoMovieLoftSectionFrame";
 
 describe("station Hermite interpolation", () => {
   test("selects exact endpoint values or slope and omits curvature in cubic mode", () => {

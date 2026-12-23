@@ -2,11 +2,7 @@ import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operation
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometryViewSectionField } from "../../../geometry/surface/AutoMovieGeometryViewSectionField";
 import { AutoMovieGeometryViewSectionReading } from "../../../geometry/surface/AutoMovieGeometryViewSectionReading";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionJet,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { Direction } from "./Direction";
 import type { Reader } from "./Reader";
@@ -23,6 +19,7 @@ import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLo
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

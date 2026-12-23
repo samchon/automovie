@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { constructionSplitRealizeChordLoop } from "./constructionSplitRealizeChordLoop";
 import type {
   IAutoMovieConstructionSplitSeam,
 } from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("constructionSplitRealizeChordLoop", () => {
   // The unit cylinder (cos v, sin v, u).

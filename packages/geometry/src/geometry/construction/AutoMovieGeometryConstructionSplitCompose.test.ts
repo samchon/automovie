@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieConstructionNode,
-  IAutoMovieConstructionSplit,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionNode, IAutoMovieConstructionSplit } from "@automovie/interface";
 
 import {
   ConstructionRead,
@@ -17,6 +13,7 @@ import {
   ConstructionSplitCompose as C,
 } from "../../internal/test/engine/construction/ConstructionSplitCompose";
 import type { IAutoMovieGeometryRealization } from "./IAutoMovieGeometryRealization";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 describe("AutoMovieGeometryConstructionSplitCompose", (): void => {
   let composedSplit: IAutoMovieGeometryRealization.IRealization | undefined;

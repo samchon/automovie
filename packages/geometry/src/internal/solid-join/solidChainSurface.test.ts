@@ -2,7 +2,6 @@ import { AutoMovieGeometrySurfaceFrameOperations } from "../../operations/AutoMo
 import { AutoMovieGeometryViewAxis } from "../../geometry/surface/AutoMovieGeometryViewAxis";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftRelief, IAutoMovieViewAxis } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftJet } from "../../geometry/loft/AutoMovieGeometryLoftJet";
 import { AutoMovieGeometryLoftPoint } from "../../geometry/loft/AutoMovieGeometryLoftPoint";
@@ -11,6 +10,8 @@ import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingG
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { solidChainSurface } from "./solidChainSurface";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftRelief } from "../../geometry/loft/IAutoMovieLoftRelief";
+import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
 
 const retain = AutoMovieGeometrySurfaceFrameOperations.retain;
 

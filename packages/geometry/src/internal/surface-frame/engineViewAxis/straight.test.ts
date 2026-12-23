@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieLoftSectionFrame, IAutoMovieViewAxis, IAutoMovieViewAxisJet } from "@automovie/interface";
 
 import { straight } from "./straight";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
 
 void test("moves the station-0 plane along w = v x u by the station", (): void => {
   const u: [number, number, number] = [0, 1, 0];

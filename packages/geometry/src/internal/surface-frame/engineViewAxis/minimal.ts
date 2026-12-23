@@ -1,10 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
-  IAutoMovieLoftSectionFrame,
   IAutoMovieNaturalCubicSpline,
-  IAutoMovieViewAxis,
-  IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryNaturalSpline } from "../../../geometry/curve/AutoMovieGeometryNaturalSpline";
@@ -15,6 +12,9 @@ import { readNaturalSplineDerivative } from "../../curve-interpolation/readNatur
 import { readNaturalSplineValue } from "../../curve-interpolation/readNaturalSplineValue";
 import { locateSpan } from "../../sorted-search/locateSpan";
 import { projectUnitDirection } from "./projectUnitDirection";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
 
 /**
  * Curved axis through knots by natural cubic spline.

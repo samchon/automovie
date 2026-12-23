@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieQuarters } from "@automovie/interface";
 
 import { bare } from "../engineViewSection/bare";
 import { length } from "../engineViewSection/length";
@@ -8,6 +7,7 @@ import { of } from "../engineViewSection/of";
 import { fault } from "./fault";
 import { prepare } from "./prepare";
 import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+import type { IAutoMovieQuarters } from "../../../geometry/construction/IAutoMovieQuarters";
 
 const E: number = Math.SQRT2 - 1;
 const box: IAutoMovieViewSection.IBox = { extents: [3, 2, 3, 2] };

@@ -1,9 +1,4 @@
-import type {
-  AutoMovieSolidChartVector4,
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
 
@@ -11,6 +6,9 @@ import { preparePivotGate } from "../dense-linear-algebra/preparePivotGate";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidTraceSolveJacobian } from "./solidTraceSolveJacobian";
 import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import type { AutoMovieSolidChartVector4 } from "../../geometry/solid/AutoMovieSolidChartVector4";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /*
  * The point's jets from the two surfaces' jets at a solution.

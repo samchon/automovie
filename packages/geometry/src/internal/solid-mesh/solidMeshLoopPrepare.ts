@@ -1,10 +1,10 @@
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import type { ISolidMeshLoopState } from "./ISolidMeshLoopState";
 import { solidMeshLoopKeeps } from "./solidMeshLoopKeeps";
 import { solidMeshLoopState } from "./solidMeshLoopState";
 import type { IAutoMovieSolidMeshLoop } from "../../geometry/solid/IAutoMovieSolidMeshLoop";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function solidMeshLoopPrepare(
   loops: readonly IAutoMovieSolidMesh.ILoop[],

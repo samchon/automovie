@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IConstructionPortBandCurve2 } from "./IConstructionPortBandCurve2";
 import type { IConstructionPortBandJet2 } from "./IConstructionPortBandJet2";
 import { constructionPortBandSide } from "./constructionPortBandSide";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("constructionPortBandSide", () => {
   // F(u, v) = (u, v, u² + u v + v²) with its exact 2-jet.

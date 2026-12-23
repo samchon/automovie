@@ -7,7 +7,6 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionTrim,
   IAutoMovieConstructionView,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryConstruction } from "../../geometry/construction/AutoMovieGeometryConstruction";
@@ -19,6 +18,7 @@ import type {
   IAutoMovieGeometryRealization,
 } from "../../geometry/construction/IAutoMovieGeometryRealization";
 import type { IAutoMovieViewLoft } from "../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 const partConstructionViews = AutoMovieGeometrySolidConstructionOperations.partConstructionViews;
 

@@ -1,8 +1,9 @@
 import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
-import type { IAutoMovieLoftSectionJet, IAutoMovieLoftSectionPhase } from "@automovie/interface";
 
 import { phase } from "./phase";
 import type { ILoftSectionBasis } from "./ILoftSectionBasis";
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 /**
  * Read a prepared basis section's second-order jet at a phase.

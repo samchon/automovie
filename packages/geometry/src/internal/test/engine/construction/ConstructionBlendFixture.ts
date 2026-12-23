@@ -3,11 +3,7 @@ import {
 } from "../../../../geometry/construction/AutoMovieGeometryConstruction";
 import { AutoMovieGeometrySolidBody } from "../../../../geometry/solid/AutoMovieGeometrySolidBody";
 import { AutoMovieGeometrySolidChain } from "../../../../geometry/solid/AutoMovieGeometrySolidChain";
-import type {
-  IAutoMovieConstructionNode,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionNode } from "@automovie/interface";
 
 import { createConstructionRing } from "../../../solid-construction/createConstructionRing";
 import { signConstructionContinuation } from "../../../solid-construction/signConstructionContinuation";
@@ -19,6 +15,8 @@ import type {
 import type { IAutoMovieLoftChain } from "../../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieSolidBlendChain } from "../../../../geometry/solid/IAutoMovieSolidBlendChain";
 import type { IAutoMovieSolidBody } from "../../../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidJoin } from "../../../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSurface } from "../../../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * The smallest merge the body-level clip functions need: a post (radius 0.015

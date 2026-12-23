@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewCurves,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/curve/engineViewCurves";
+import type { IAutoMovieViewCurves } from "../loft/IAutoMovieViewCurves";
+import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
 
 /**
  * The four original view edges, evaluated independently of section/fullness

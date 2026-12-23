@@ -1,16 +1,13 @@
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieLoftViewSource,
-  IAutoMovieViewOutline,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { create } from "../../curve/engineViewOutline/create";
 import { values } from "./values";
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 const E: number = Math.SQRT2 - 1;
 

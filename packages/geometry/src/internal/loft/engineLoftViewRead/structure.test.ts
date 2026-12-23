@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
 import { create } from "../../curve/engineViewOutline/create";
 import { readMissingGeometryRefusal } from "../../test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { structure } from "./structure";
+import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 const constant = (v: number): IAutoMovieViewOutline.IOutline => {
   const out: IAutoMovieViewOutline.IResult = create({

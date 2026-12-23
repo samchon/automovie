@@ -1,17 +1,13 @@
 import { AutoMovieGeometryLoftReliefComposeOperations } from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftRelief,
-  IAutoMovieLoftSurfaceJet,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { prepareReliefJet1Station } from "./prepareReliefJet1Station";
 import { prepareReliefJetStation } from "./prepareReliefJetStation";
 import { prepareReliefPhaseStation } from "./prepareReliefPhaseStation";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
+import type { IAutoMovieLoftSurfaceJet } from "../../../geometry/loft/IAutoMovieLoftSurfaceJet";
 
 const jet = AutoMovieGeometryLoftReliefComposeOperations.jet;
 const phase = AutoMovieGeometryLoftReliefComposeOperations.phase;

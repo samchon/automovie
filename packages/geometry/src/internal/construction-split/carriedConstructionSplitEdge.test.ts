@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { carriedConstructionSplitEdge } from "./carriedConstructionSplitEdge";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 import type {
   IAutoMovieConstructionSkinCut,
 } from "../../geometry/construction/IAutoMovieConstructionSkinCut";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

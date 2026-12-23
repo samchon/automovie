@@ -1,6 +1,6 @@
 import { AutoMovieGeometryLoftSectionConnect } from "../../geometry/loft/AutoMovieGeometryLoftSectionConnect";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import type { IAutoMovieGeometryError, IAutoMovieLoftRelief, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ConstructionBoundaryFrameJets } from "./ConstructionBoundaryFrameJets";
 import { constructionBoundaryClose } from "./constructionBoundaryClose";
@@ -11,6 +11,7 @@ import { constructionBoundaryRegular } from "./constructionBoundaryRegular";
 import { constructionBoundaryRows } from "./constructionBoundaryRows";
 import type { IAutoMovieFamily } from "../../geometry/construction/IAutoMovieFamily";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftRelief } from "../../geometry/loft/IAutoMovieLoftRelief";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

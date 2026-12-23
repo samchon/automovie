@@ -1,5 +1,7 @@
 import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
-import type { IAutoMovieConstructionPortField } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionPortField,
+} from "../../geometry/construction/IAutoMovieConstructionPortField";
 
 const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 

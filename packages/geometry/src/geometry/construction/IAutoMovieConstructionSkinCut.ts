@@ -1,9 +1,5 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 /**
  * A face's skin cut by a surface fixed in space: the curve `u = rho(v)` on the

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewOutline } from "@automovie/interface";
 
 import { criticalStations } from "./criticalStations";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 // f(x) = 3x - 3x^2 on [0, 1]: f(0) = f(1) = 0 and f'' = -6 throughout, so
 // its only stationary point is x = 1/2.

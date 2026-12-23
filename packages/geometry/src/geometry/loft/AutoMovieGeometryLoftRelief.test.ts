@@ -1,7 +1,7 @@
 import { AutoMovieGeometryLoftRelief } from "./AutoMovieGeometryLoftRelief";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftRelief } from "@automovie/interface";
+import type { IAutoMovieLoftRelief } from "./IAutoMovieLoftRelief";
 
 describe("AutoMovieGeometryLoftRelief", (): void => {
   /**

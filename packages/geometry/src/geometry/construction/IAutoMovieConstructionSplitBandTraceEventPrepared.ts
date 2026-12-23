@@ -1,4 +1,5 @@
-import type { IAutoMovieBlendColumn } from "@automovie/interface";
+import type { IAutoMovieBlendColumn } from "../solid/IAutoMovieBlendColumn";
+
 
 /** The `kind: "prepared"` variant of `Event`. */
 export interface IAutoMovieConstructionSplitBandTraceEventPrepared {

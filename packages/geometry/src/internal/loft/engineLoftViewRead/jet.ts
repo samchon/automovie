@@ -1,4 +1,4 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieViewOutline } from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IOutlineStation } from "../../curve/engineViewOutlineRead/IOutlineStation";
 import { applyOutlineStation } from "../../curve/engineViewOutlineRead/applyOutlineStation";
@@ -6,6 +6,7 @@ import { readOutlinePolynomial } from "../../curve/engineViewOutlineRead/readOut
 import { readOutlineStation } from "../../curve/engineViewOutlineRead/readOutlineStation";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 /** Read an outline's required second-order station jet, never inferred. */
 export function jet(

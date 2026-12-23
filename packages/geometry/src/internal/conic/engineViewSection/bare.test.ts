@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieQuarters } from "@automovie/interface";
 
 import { geometryFault } from "../engineViewSectionConic/geometryFault";
 import { bare } from "./bare";
 import { ELLIPSE } from "./ELLIPSE";
 import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+import type { IAutoMovieQuarters } from "../../../geometry/construction/IAutoMovieQuarters";
 
 const box: IAutoMovieViewSection.IBox = { extents: [20, 15, 20, 15] };
 const shoulders: IAutoMovieQuarters<number> = [ELLIPSE, ELLIPSE, ELLIPSE, ELLIPSE];

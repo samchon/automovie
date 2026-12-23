@@ -1,9 +1,11 @@
 import type {
   IAutoMovieConstructionProfileLoop,
   IAutoMovieConstructionProfilePiece,
-  IAutoMovieConstructionProfileSource,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionProfileSource,
+} from "../../geometry/construction/IAutoMovieConstructionProfileSource";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /** One original interval and the surface chart built on it. */
 export interface ICreateConstructionProfilePiece {

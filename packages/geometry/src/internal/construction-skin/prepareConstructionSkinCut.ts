@@ -1,10 +1,5 @@
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
@@ -18,6 +13,7 @@ import type { IPreparedConstructionSkinCut } from "./IPreparedConstructionSkinCu
 import type {
   IAutoMovieConstructionSkinCut,
 } from "../../geometry/construction/IAutoMovieConstructionSkinCut";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 interface ISkinCutJet1Sample {
   readonly u: number;

@@ -1,8 +1,7 @@
-import type {
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieSolidAtlas } from "../solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+
 
 /** Data and callback contracts shared by the ConstructionWidths operations. */
 export namespace IAutoMovieConstructionWidths {

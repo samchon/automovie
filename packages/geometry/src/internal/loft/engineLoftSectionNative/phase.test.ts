@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionPhase } from "@automovie/interface";
 
 import { phase } from "./phase";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 const E: number = Math.SQRT2 - 1;
 

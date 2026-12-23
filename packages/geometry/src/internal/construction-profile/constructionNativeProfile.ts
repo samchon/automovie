@@ -3,22 +3,26 @@ import { AutoMovieGeometryLoftViewSource } from "../../geometry/loft/AutoMovieGe
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieConstructionNativeProfile,
   IAutoMovieConstructionProfile,
   IAutoMovieConstructionProfileGuide,
-  IAutoMovieConstructionProfileSource,
   IAutoMovieGeometryError,
-  IAutoMovieLoftSectionJet,
-  IAutoMovieLoftSectionPhase,
-  IAutoMovieLoftViewSource,
   IAutoMovieResult,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftSectionNative } from "../../geometry/loft/AutoMovieGeometryLoftSectionNative";
 
 import type { IConstructionNativeProfileStation } from "./IConstructionNativeProfileStation";
 import type { IAutoMovieLoftViewRead } from "../../geometry/loft/IAutoMovieLoftViewRead";
+import type {
+  IAutoMovieConstructionNativeProfile,
+} from "../../geometry/construction/IAutoMovieConstructionNativeProfile";
+import type {
+  IAutoMovieConstructionProfileSource,
+} from "../../geometry/construction/IAutoMovieConstructionProfileSource";
+import type { IAutoMovieLoftSectionJet } from "../../geometry/loft/IAutoMovieLoftSectionJet";
+import type { IAutoMovieLoftSectionPhase } from "../../geometry/loft/IAutoMovieLoftSectionPhase";
+import type { IAutoMovieLoftViewSource } from "../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

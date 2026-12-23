@@ -1,8 +1,6 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieViewAxisJet,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
 
 /** Jet of fixed chart directions and an analytically differentiated origin. */
 export function fixed(

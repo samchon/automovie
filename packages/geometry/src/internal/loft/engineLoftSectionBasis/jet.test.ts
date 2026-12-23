@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionJet } from "@automovie/interface";
 
 import { jet } from "./jet";
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 
 const close = (actual: number[], expected: number[]): void =>
   expected.forEach((v: number, k: number): void =>

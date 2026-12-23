@@ -2,17 +2,13 @@ import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySegmentGeometryOperations } from "../../operations/AutoMovieGeometrySegmentGeometryOperations";
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { constructionProbeIndex } from "./constructionProbeIndex";
 import type {
   IAutoMovieGeometryRealization,
 } from "../../geometry/construction/IAutoMovieGeometryRealization";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const segmentShare = AutoMovieGeometrySegmentGeometryOperations.segmentShare;

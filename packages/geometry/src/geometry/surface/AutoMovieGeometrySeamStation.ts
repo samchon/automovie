@@ -1,4 +1,3 @@
-import type { IAutoMovieSeamStation } from "@automovie/interface";
 
 import { readGeometryFailureReason } from "../../internal/geometry-result/readGeometryFailureReason";
 import { readLoftSeamCurvatures } from "../../internal/loft/loftSeamSpline/readLoftSeamCurvatures";
@@ -6,6 +5,7 @@ import { readLoftSeamSlopes } from "../../internal/loft/loftSeamSpline/readLoftS
 import { continueSeamStations } from "../../internal/seam-station/continueSeamStations";
 import { copySeamStation } from "../../internal/seam-station/copySeamStation";
 import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
+import type { IAutoMovieSeamStation } from "../solid/IAutoMovieSeamStation";
 
 /**
  * The station rule along a chain and the copy of a shared layer (rule J3).

@@ -1,8 +1,10 @@
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { IAutoMovieConstructionBandEdge } from "@automovie/interface";
 import type {
   IAutoMovieConstructionSplitSeam,
 } from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
+import type {
+  IAutoMovieConstructionBandEdge,
+} from "../../geometry/construction/IAutoMovieConstructionBandEdge";
 
 /*
  * A seam at an arclength share that runs at `rate` shares per radian of clock,

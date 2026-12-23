@@ -1,9 +1,5 @@
 import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionPhase,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { values as boundaryValues } from "../engineLoftSectionBoundary/values";
 import { phase } from "../engineLoftSectionNative/phase";
@@ -13,6 +9,7 @@ import type {
   IAutoMovieLoftSectionConnectSpanMixed,
 } from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 const viewValues = AutoMovieGeometryLoftViewReadOperations.values;
 

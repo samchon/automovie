@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftContract, IAutoMovieSolidJoin, IAutoMovieSolidRail, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieLoftContract } from "@automovie/interface";
 
 import { HumanSolidShapes } from "../test/engine/HumanSolidShapes";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { solidJoinCompose } from "./solidJoinCompose";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 // A column of radius 20 standing on the floor plane z = 0, seeded at phase 0.
 const RADIUS: number = 20;

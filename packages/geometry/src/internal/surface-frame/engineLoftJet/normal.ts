@@ -1,8 +1,6 @@
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieLoftSurfaceJet,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { IAutoMovieLoftSurfaceJet } from "../../../geometry/loft/IAutoMovieLoftSurfaceJet";
 
 /**
  * Unit normal `P_t × P_s` of a jet, or `null` when its length is at most 1e-12.

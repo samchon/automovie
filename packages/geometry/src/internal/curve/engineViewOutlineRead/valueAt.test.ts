@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewOutline } from "@automovie/interface";
 
 import { valueAt } from "./valueAt";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 const line: IAutoMovieViewOutline.IOutline = {
   knots: [],

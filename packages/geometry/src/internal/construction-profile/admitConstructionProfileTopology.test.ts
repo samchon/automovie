@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieConstructionProfile,
-  IAutoMovieConstructionProfileSource,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionProfile } from "@automovie/interface";
 
 import { admitConstructionProfileTopology } from "./admitConstructionProfileTopology";
+import type {
+  IAutoMovieConstructionProfileSource,
+} from "../../geometry/construction/IAutoMovieConstructionProfileSource";
 
 describe("admitConstructionProfileTopology", () => {
   const curve = (period: number | undefined): IAutoMovieConstructionProfileSource.ICurve => ({

@@ -1,7 +1,9 @@
-import type { IAutoMovieConstructionPortField } from "@automovie/interface";
 
 import { AutoMovieGeometrySplineCurve } from "../../geometry/curve/AutoMovieGeometrySplineCurve";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import type {
+  IAutoMovieConstructionPortField,
+} from "../../geometry/construction/IAutoMovieConstructionPortField";
 
 export function periodicConstructionPortField(
   values: readonly number[],

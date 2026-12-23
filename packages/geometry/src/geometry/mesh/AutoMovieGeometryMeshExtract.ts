@@ -1,6 +1,5 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionProfileSource,
   IAutoMovieConstructionRealization,
   IAutoMovieGeometryError,
   IAutoMovieMeshExtract,
@@ -24,6 +23,9 @@ import { positiveModulo } from "../../internal/scalar-arithmetic/scalarArithmeti
 import { locateSpan } from "../../internal/sorted-search/locateSpan";
 import { AutoMovieGeometryNaturalSpline } from "../curve/AutoMovieGeometryNaturalSpline";
 import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
+import type {
+  IAutoMovieConstructionProfileSource,
+} from "../construction/IAutoMovieConstructionProfileSource";
 
 /**
  * Reverse extraction of sparse 2D lines from a dense triangle mesh: exact plane

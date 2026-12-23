@@ -1,7 +1,8 @@
-import type { IAutoMovieConstructionNode, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieConstructionNode } from "@automovie/interface";
 import type {
   IAutoMovieGeometryRealization,
 } from "../../geometry/construction/IAutoMovieGeometryRealization";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /** Invocation-local inputs for selected emitted vertices. Never retained by an answer. */
 export interface IConstructionVertexTrace {

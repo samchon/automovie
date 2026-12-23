@@ -1,13 +1,10 @@
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISplitEdgeLoopJet1 } from "../construction-split/ISplitEdgeLoopJet1";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { ICarrySolidBlendRailCurve } from "./ICarrySolidBlendRailCurve";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /** Compose the owner's first-order (`D1`) jet with the boundary's chart curve. */
 export function carrySolidBlendRailOn1(

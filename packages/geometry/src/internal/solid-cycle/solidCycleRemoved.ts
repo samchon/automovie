@@ -1,6 +1,6 @@
-import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import { measureTuplePlanarArea } from "../planar-area/measureTuplePlanarArea";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 /**
  * Read the removed side of a cycle's directed chords as its owner built it.

@@ -1,14 +1,6 @@
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidRail,
-  IAutoMovieSolidRailPartWidth,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
@@ -28,6 +20,11 @@ import { solidRailSolveProject } from "./solidRailSolveProject";
 import { solidRailSquare } from "./solidRailSquare";
 import type { ISolidRailSolve } from "./ISolidRailSolve";
 import type { ISolidRailSolveAtlasSection } from "./ISolidRailSolveAtlasSection";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
+import type { IAutoMovieSolidRailPartWidth } from "../../geometry/solid/IAutoMovieSolidRailPartWidth";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 

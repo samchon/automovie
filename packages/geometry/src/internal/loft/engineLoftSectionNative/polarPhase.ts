@@ -1,6 +1,6 @@
-import type { IAutoMovieLoftSectionPhase } from "@automovie/interface";
 
 import type { Direction } from "./Direction";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 /** Read the value and two phase derivatives of `rho * e_r` along a ray. */
 export function polarPhase(

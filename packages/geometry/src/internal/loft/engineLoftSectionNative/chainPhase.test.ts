@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionPhase } from "@automovie/interface";
 
 import { chainPhase } from "./chainPhase";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { reader } from "./types/reader";
 import { valued } from "./valued";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 const E: number = Math.SQRT2 - 1;
 

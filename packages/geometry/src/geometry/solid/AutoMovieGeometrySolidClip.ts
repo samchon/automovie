@@ -1,9 +1,4 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidCycle,
-  IAutoMovieSolidRail,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { SOLID_CLIP_BISECTIONS } from "../../internal/solid-rail/SOLID_CLIP_BISECTIONS";
 import { SOLID_CLIP_CROSSING } from "../../internal/solid-rail/SOLID_CLIP_CROSSING";
@@ -14,6 +9,8 @@ import { solidClipTrim } from "../../internal/solid-rail/solidClipTrim";
 import type { IAutoMovieSolidClip } from "./IAutoMovieSolidClip";
 import type { IAutoMovieSolidBlendChain } from "./IAutoMovieSolidBlendChain";
 import type { IAutoMovieSolidBody } from "./IAutoMovieSolidBody";
+import type { IAutoMovieSolidCycle } from "./IAutoMovieSolidCycle";
+import type { IAutoMovieSolidRail } from "./IAutoMovieSolidRail";
 
 /**
  * A host rail laid onto the faces of a body: its points with the crossings

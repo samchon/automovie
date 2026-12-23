@@ -1,9 +1,5 @@
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionPhase,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieLoftSectionPhase } from "./IAutoMovieLoftSectionPhase";
 
 /**
  * Cartesian readings of a prepared native section in its two-dimensional chart.

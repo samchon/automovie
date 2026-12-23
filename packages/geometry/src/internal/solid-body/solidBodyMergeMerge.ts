@@ -7,9 +7,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftContract,
   IAutoMovieResult,
-  IAutoMovieSolidCycle,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { carrySolidBlendRail } from "../solid-blending/carrySolidBlendRail";
@@ -34,6 +31,9 @@ import { solidBodyMergeReverses } from "./solidBodyMergeReverses";
 import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
 import type { IAutoMovieSolidBlendChain } from "../../geometry/solid/IAutoMovieSolidBlendChain";
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

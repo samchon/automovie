@@ -2,12 +2,12 @@ import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { owner } from "./owner";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
 
 /**
  * Frame jet of an unchanged common-source interval.

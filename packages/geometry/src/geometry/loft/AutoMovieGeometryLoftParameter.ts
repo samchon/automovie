@@ -1,6 +1,6 @@
-import type { IAutoMovieLoftParameter } from "@automovie/interface";
 
 import * as implementation from "../../internal/surface-frame/engineLoftParameter";
+import type { IAutoMovieLoftParameter } from "./IAutoMovieLoftParameter";
 
 /**
  * Correspondence rules that assign a phase to each point of a closed section.

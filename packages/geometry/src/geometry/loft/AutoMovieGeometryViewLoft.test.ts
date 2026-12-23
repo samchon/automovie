@@ -6,12 +6,10 @@ import assert from "node:assert/strict";
 import { requireGeometryValue as admitted } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { readGeometryRefusal } from "../../internal/test/engine/geometry/readGeometryRefusal";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieLoftViewSource,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
+import type { IAutoMovieLoftViewSource } from "./IAutoMovieLoftViewSource";
+import type { IAutoMovieViewPart } from "./IAutoMovieViewPart";
 
 function add(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];

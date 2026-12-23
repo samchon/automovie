@@ -1,8 +1,8 @@
 import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import type { IAutoMovieBlendColumn } from "@automovie/interface";
 
 import { constructionSplitBandMonotone } from "./constructionSplitBandMonotone";
+import type { IAutoMovieBlendColumn } from "../../geometry/solid/IAutoMovieBlendColumn";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 const bracketedBisection = AutoMovieGeometryMath.bracketedBisection;

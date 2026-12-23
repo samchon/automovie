@@ -1,12 +1,12 @@
 import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionPhase } from "@automovie/interface";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 
 import { phaseFrom } from "./phaseFrom";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 const prepare = AutoMovieGeometryLoftSectionNativeOperations.prepare;
 

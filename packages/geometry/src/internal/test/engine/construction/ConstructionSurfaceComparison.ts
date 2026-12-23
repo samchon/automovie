@@ -1,7 +1,7 @@
 import { requireGeometryValue } from "../geometry/requireGeometryValue";
 
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 import type { IAutoMovieSolidBlendChain } from "../../../../geometry/solid/IAutoMovieSolidBlendChain";
+import type { IAutoMovieSolidSurface } from "../../../../geometry/solid/IAutoMovieSolidSurface";
 
 /** World vector in the caller's declared length unit. */
 type V3 = [number, number, number];

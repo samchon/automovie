@@ -1,9 +1,5 @@
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometrySplineCurve } from "../../geometry/curve/AutoMovieGeometrySplineCurve";
-import type {
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidJoin,
-} from "@automovie/interface";
 
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { solidIntersectionTrace } from "../solid-trace/solidIntersectionTrace";
@@ -12,6 +8,8 @@ import { SOLID_JOIN_CLAMP_LEAST } from "./SOLID_JOIN_CLAMP_LEAST";
 import { SOLID_JOIN_CLAMP_SHRINK } from "./SOLID_JOIN_CLAMP_SHRINK";
 import { SOLID_JOIN_CLAMP_SPREAD } from "./SOLID_JOIN_CLAMP_SPREAD";
 import { SOLID_JOIN_CLAMP_STEPS } from "./SOLID_JOIN_CLAMP_STEPS";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
 
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 

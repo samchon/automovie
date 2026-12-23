@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieConstructionPortField, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { extendKeptSideConstructionPortBand } from "../construction-port/extendKeptSideConstructionPortBand";
 import type { ICarrySolidBlendRailAcross } from "./ICarrySolidBlendRailAcross";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import { carrySolidBlendRailRibbon } from "./carrySolidBlendRailRibbon";
 import { carrySolidBlendRailRibbon1 } from "./carrySolidBlendRailRibbon1";
+import type {
+  IAutoMovieConstructionPortField,
+} from "../../geometry/construction/IAutoMovieConstructionPortField";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("carrySolidBlendRailRibbon", () => {
   const surface = (domain?: [number, number]): IAutoMovieSolidSurface => ({

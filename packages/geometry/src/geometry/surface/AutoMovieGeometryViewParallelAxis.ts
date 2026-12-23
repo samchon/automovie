@@ -3,11 +3,11 @@ import type {
   IAutoMovieConstructionParallelAxis,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieViewAxis,
-  IAutoMovieViewParallelAxis,
 } from "@automovie/interface";
 
 import * as implementation from "../../internal/surface-frame/engineViewParallelAxis";
+import type { IAutoMovieViewAxis } from "../loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewParallelAxis } from "../loft/IAutoMovieViewParallelAxis";
 
 /**
  * Parallel source planes: fixed chart axes translated by three admitted

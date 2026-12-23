@@ -1,9 +1,9 @@
-import type { IAutoMovieSolidIntersection } from "@automovie/interface";
 
 import { SOLID_INTERSECTION_CLOSING_STEPS } from "../../internal/solid-trace/SOLID_INTERSECTION_CLOSING_STEPS";
 import { SOLID_INTERSECTION_WALK_POINTS } from "../../internal/solid-trace/SOLID_INTERSECTION_WALK_POINTS";
 import { SOLID_INTERSECTION_WALK_STEPS } from "../../internal/solid-trace/SOLID_INTERSECTION_WALK_STEPS";
 import { solidIntersectionTrace } from "../../internal/solid-trace/solidIntersectionTrace";
+import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
 
 /**
  * The curve where an attached part's surface meets its host's: the

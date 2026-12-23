@@ -1,11 +1,8 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionProfileGrid,
   IAutoMovieConstructionProfileLoop,
   IAutoMovieGeometryError,
-  IAutoMoviePreparedConstructionProfile,
   IAutoMovieResult,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -15,6 +12,13 @@ import { createConstructionProfileGridDeviation } from "./createConstructionProf
 import { createConstructionProfileGridInterleave } from "./createConstructionProfileGridInterleave";
 import { createConstructionProfileGridMiddle } from "./createConstructionProfileGridMiddle";
 import { createConstructionProfileGridSame } from "./createConstructionProfileGridSame";
+import type {
+  IAutoMovieConstructionProfileGrid,
+} from "../../geometry/curve/IAutoMovieConstructionProfileGrid";
+import type {
+  IAutoMoviePreparedConstructionProfile,
+} from "../../geometry/construction/IAutoMoviePreparedConstructionProfile";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /** Grid one loop on its own, so its scratch dies before the next. */
 export function createConstructionProfileGridGrid(

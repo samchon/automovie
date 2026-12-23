@@ -1,4 +1,5 @@
-import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+
 
 /**
  * Horizontal frame at a world height in millimetres.

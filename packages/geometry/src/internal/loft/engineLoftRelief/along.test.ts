@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
 import { along } from "./along";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 const relief: IAutoMovieLoftRelief = {
   name: "ridge",

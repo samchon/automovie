@@ -1,15 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionJoin,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionJoin } from "@automovie/interface";
 
 import { raiseSolidBlendGuide } from "./raiseSolidBlendGuide";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import type { IAutoMovieSolidBlendChain } from "../../geometry/solid/IAutoMovieSolidBlendChain";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("raiseSolidBlendGuide", () => {
   // A flat strip (u, 0, v) across a blend 10 mm long.

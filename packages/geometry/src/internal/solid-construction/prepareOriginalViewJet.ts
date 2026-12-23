@@ -1,22 +1,19 @@
 import { AutoMovieGeometryLoftViewRead } from "../../geometry/loft/AutoMovieGeometryLoftViewRead";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometryViewLoftInputsOperations } from "../../operations/AutoMovieGeometryViewLoftInputsOperations";
-import type {
-  IAutoMovieAxis,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionJet,
-  IAutoMovieLoftViewSource,
-  IAutoMovieLoftWorldJetWorld,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-  IAutoMovieViewAxisJet,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftSectionNative } from "../../geometry/loft/AutoMovieGeometryLoftSectionNative";
 
 import { readOriginalViewJetFrameRows } from "./readOriginalViewJetFrameRows";
 import type { IAutoMovieLoftSectionNative } from "../../geometry/loft/IAutoMovieLoftSectionNative";
 import type { IAutoMovieLoftViewRead } from "../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieAxis } from "../../geometry/curve/IAutoMovieAxis";
+import type { IAutoMovieLoftSectionJet } from "../../geometry/loft/IAutoMovieLoftSectionJet";
+import type { IAutoMovieLoftViewSource } from "../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieLoftSurfaceJet } from "../../geometry/loft/IAutoMovieLoftSurfaceJet";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieViewAxisJet } from "../../geometry/loft/IAutoMovieViewAxisJet";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -159,7 +156,7 @@ export function prepareOriginalViewJet(
         local,
         (reason: string): string => `Original view world2: ${reason}`,
       );
-    const world: IAutoMovieLoftWorldJetWorld = loftWorldJet(
+    const world: IAutoMovieLoftSurfaceJet = loftWorldJet(
       local.value,
       prepared.value.rows,
     );

@@ -1,6 +1,6 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieSolidCycle } from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { SOLID_CLIP_SIDE } from "./SOLID_CLIP_SIDE";
 import type { SolidClipDisposition } from "./SolidClipDisposition";
@@ -10,6 +10,7 @@ import { solidClipLost } from "./solidClipLost";
 import { solidClipPlace } from "./solidClipPlace";
 import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidCyclePiece = AutoMovieGeometrySolidCycleOperations.solidCyclePiece;

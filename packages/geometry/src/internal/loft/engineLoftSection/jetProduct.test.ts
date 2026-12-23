@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionJet } from "@automovie/interface";
 
 import { jetProduct } from "./jetProduct";
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 
 describe("jetProduct", () => {
   const a: IAutoMovieLoftSectionJet = { p: [1, 2], t: [3, 4], tt: [5, 6], s: [7, 8], ss: [9, 10], st: [11, 12] };

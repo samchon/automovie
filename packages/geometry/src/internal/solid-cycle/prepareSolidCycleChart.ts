@@ -1,9 +1,9 @@
-import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import type { ISolidCyclePrepared } from "./ISolidCyclePrepared";
 import type { ISolidCycleWindingEnd } from "./ISolidCycleWindingEnd";
 import { solidCyclePhaseIndex } from "./solidCyclePhaseIndex";
 import { solidCycleWindingEnd } from "./solidCycleWindingEnd";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 /** Cache the chart invariants used by either cycle reader. */
 export function prepareSolidCycleChart(

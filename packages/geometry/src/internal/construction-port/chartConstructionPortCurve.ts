@@ -1,11 +1,13 @@
-import type {
-  IAutoMovieConstructionPortCurve,
-  IAutoMovieConstructionPortField,
-  IAutoMovieConstructionPortLoop,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionPortLoop } from "@automovie/interface";
 
 import { constructionPortAddress } from "./constructionPortAddress";
 import { periodicConstructionPortField } from "./periodicConstructionPortField";
+import type {
+  IAutoMovieConstructionPortCurve,
+} from "../../geometry/construction/IAutoMovieConstructionPortCurve";
+import type {
+  IAutoMovieConstructionPortField,
+} from "../../geometry/construction/IAutoMovieConstructionPortField";
 
 export function chartConstructionPortCurve(
   loop: IAutoMovieConstructionPortLoop,

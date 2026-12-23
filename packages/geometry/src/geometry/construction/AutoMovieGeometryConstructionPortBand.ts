@@ -1,16 +1,13 @@
-import type {
-  IAutoMovieConstructionBandEdge,
-  IAutoMovieConstructionPortBand,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IConstructionPortBandCurve2 } from "../../internal/construction-port/IConstructionPortBandCurve2";
 import type { IConstructionPortBandJet2 } from "../../internal/construction-port/IConstructionPortBandJet2";
 import { carriedConstructionPortBand } from "../../internal/construction-port/carriedConstructionPortBand";
 import { createConstructionPortBand } from "../../internal/construction-port/createConstructionPortBand";
 import { extendKeptSideConstructionPortBand } from "../../internal/construction-port/extendKeptSideConstructionPortBand";
+import type { IAutoMovieConstructionBandEdge } from "./IAutoMovieConstructionBandEdge";
+import type { IAutoMovieConstructionPortBand } from "./IAutoMovieConstructionPortBand";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 /**
  * A port's band whose seams are exact at every clock, each meeting its side G2.

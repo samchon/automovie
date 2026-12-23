@@ -1,11 +1,7 @@
 import { AutoMovieGeometryConicFieldJet } from "../../geometry/curve/AutoMovieGeometryConicFieldJet";
 import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { CARRY_SOLID_BLEND_RAIL_REPAIR_REACH } from "./CARRY_SOLID_BLEND_RAIL_REPAIR_REACH";
@@ -18,6 +14,7 @@ import { carrySolidBlendRailInterval } from "./carrySolidBlendRailInterval";
 import { carrySolidBlendRailPhaseJet } from "./carrySolidBlendRailPhaseJet";
 import { smootherstepJet } from "../unit-step/smootherstepJet";
 import { roundedTangent } from "./roundedTangent";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 

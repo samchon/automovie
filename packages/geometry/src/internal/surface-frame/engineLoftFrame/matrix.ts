@@ -1,4 +1,5 @@
-import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+
 
 /**
  * Rotation matrix of a frame.

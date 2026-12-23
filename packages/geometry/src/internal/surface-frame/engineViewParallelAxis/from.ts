@@ -2,12 +2,12 @@ import type {
   IAutoMovieConstructionParallelAxis,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieViewAxis,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryViewOutline } from "../../../geometry/surface/AutoMovieGeometryViewOutline";
 import { copy } from "./copy";
 import { create } from "./create";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
 
 /**
  * Prepare the source axis from its metre declaration.

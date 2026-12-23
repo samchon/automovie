@@ -1,9 +1,4 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftViewSource,
-  IAutoMovieResult,
-  IAutoMovieViewOutline,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import type { CapReading } from "./CapReading";
@@ -12,6 +7,8 @@ import { SPLIT } from "./SPLIT";
 import { cap } from "./cap";
 import { chained } from "./chained";
 import { structure } from "./structure";
+import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 /** Each read produces a fresh sample. Label only the outlines that fail. */
 export function sampleLoftViewSource<T>(

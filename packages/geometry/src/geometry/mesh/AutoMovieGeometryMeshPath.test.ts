@@ -3,7 +3,8 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { AutoMovieVector3Tuple, IAutoMovieMeshPath } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { IAutoMovieMeshPath } from "../surface/IAutoMovieMeshPath";
 
 test("AutoMovieGeometryMeshPath locates oriented section paths and computes independent polygon normals and centres", (): void => {
   function p(x: number, y: number, z: number): AutoMovieVector3Tuple {

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewOutline } from "@automovie/interface";
 
 import { supportStations } from "./supportStations";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 // f(x) = 3x - 3x^2 on [0, 1].
 const outline: IAutoMovieViewOutline.IOutline = {

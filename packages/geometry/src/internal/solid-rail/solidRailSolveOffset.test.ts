@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidRailSolveOffset } from "./solidRailSolveOffset";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /* The unit circle in z = 0 walked by arc length, with chart direction (1, 0). */
 const circle = (l: number): IAutoMovieSolidSurface.IJet => ({

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidAtlas, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidIntersectionTraceAtlas } from "./solidIntersectionTraceAtlas";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const surface: IAutoMovieSolidSurface = { name: "trunk", orientation: 1, jet: () => assert.fail("never evaluated") };
 

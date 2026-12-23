@@ -3,8 +3,6 @@ import type {
   IAutoMovieConstructionWidth,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type { CreateConstructionWidthsWidthLaw } from "./CreateConstructionWidthsWidthLaw";
@@ -17,6 +15,8 @@ import { createConstructionWidthsToward } from "./createConstructionWidthsToward
 import { createConstructionWidthsTurn } from "./createConstructionWidthsTurn";
 import { readSolidFoldContactChords } from "./readSolidFoldContactChords";
 import type { IAutoMovieConstructionWidths } from "../../geometry/construction/IAutoMovieConstructionWidths";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 

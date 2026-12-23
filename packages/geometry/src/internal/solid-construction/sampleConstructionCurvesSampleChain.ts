@@ -3,12 +3,12 @@ import type {
   IAutoMovieConstructionCurve,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { sampleConstructionCurvesSampleRing } from "./sampleConstructionCurvesSampleRing";
 import { sampleConstructionCurvesStationsOf } from "./sampleConstructionCurvesStationsOf";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

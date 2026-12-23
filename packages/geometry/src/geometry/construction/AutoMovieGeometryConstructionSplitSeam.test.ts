@@ -3,7 +3,7 @@ import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeo
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
-import type { IAutoMovieConstructionSplit, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieConstructionSplit } from "@automovie/interface";
 
 import {
   ConstructionRead,
@@ -13,6 +13,7 @@ import {
 } from "../../internal/test/engine/construction/ConstructionSplitSeam";
 import type { IAutoMovieConstructionSplitSeam } from "./IAutoMovieConstructionSplitSeam";
 import type { IAutoMovieGeometryRealization } from "./IAutoMovieGeometryRealization";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

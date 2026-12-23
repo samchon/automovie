@@ -1,11 +1,7 @@
 import { AutoMovieGeometryLoftCapSourceOperations } from "../../../operations/AutoMovieGeometryLoftCapSourceOperations";
 import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISectionJet1 } from "../engineLoftSectionNative/ISectionJet1";
 import { jet1 as nativeJet1 } from "../engineLoftSectionNative/jet1";
@@ -15,6 +11,7 @@ import type { IAutoMovieLoftCapSource } from "../../../geometry/loft/IAutoMovieL
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const at = AutoMovieGeometryLoftCapSourceOperations.at;

@@ -17,12 +17,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftContract,
   IAutoMovieResult,
-  IAutoMovieSolidCycle,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidSurface,
-  IAutoMovieSolidTrim,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeometrySolidBody";
@@ -87,6 +81,12 @@ import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChai
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieViewLoft } from "../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTrim } from "../../geometry/solid/IAutoMovieSolidTrim";
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

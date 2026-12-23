@@ -25,3 +25,4 @@ export type * from "./IAutoMovieSurfaceRegistry";
 export type * from "./IAutoMovieSurfaceSample";
 export type * from "./IAutoMovieHoldSurfaceGirths";
 export type * from "./IAutoMovieSurfacePoint";
+export type * from "./IAutoMovieMeshPath";

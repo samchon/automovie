@@ -3,10 +3,12 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieConstructionProfileLoop,
   IAutoMovieConstructionProfilePiece,
-  IAutoMovieConstructionProfileSource,
 } from "@automovie/interface";
 
 import { periodConstructionProfileTopology } from "./periodConstructionProfileTopology";
+import type {
+  IAutoMovieConstructionProfileSource,
+} from "../../geometry/construction/IAutoMovieConstructionProfileSource";
 
 describe("periodConstructionProfileTopology", () => {
   const piece = (clock: IAutoMovieConstructionProfilePiece["clock"]): IAutoMovieConstructionProfilePiece => ({ id: "a", source: "s", clock, direction: 1, branch: "b" });

@@ -1,10 +1,8 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieBlendColumn,
   IAutoMovieConstructionSplit,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type {
@@ -13,6 +11,8 @@ import type {
 import type { IAutoMovieConstructionSplitBandStretchArc } from "./IAutoMovieConstructionSplitBandStretchArc";
 import type { IAutoMovieConstructionSplitSeam } from "./IAutoMovieConstructionSplitSeam";
 import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
+import type { IAutoMovieBlendColumn } from "../solid/IAutoMovieBlendColumn";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 /**
  * Borrowed rail inputs and published strips for continuation, split and port

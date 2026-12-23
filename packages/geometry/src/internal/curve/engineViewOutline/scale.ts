@@ -1,7 +1,5 @@
-import type {
-  IAutoMovieConstructionOutlineParameter,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 /** Convert source units, keeping the interpolation coordinate. */
 export function scale(

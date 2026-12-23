@@ -1,11 +1,12 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
 import assert from "node:assert/strict";
-import type { IAutoMovieGeometryError, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieGeometryError } from "@automovie/interface";
 import { test } from "vitest";
 
 import { solidMeshCreate } from "./solidMeshCreate";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidMeshTessellateSeam = AutoMovieGeometrySolidMeshOperations.solidMeshTessellateSeam;

@@ -3,7 +3,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -12,6 +11,7 @@ import { solidMeshWriteEmit } from "./solidMeshWriteEmit";
 import { solidMeshWriteOwner } from "./solidMeshWriteOwner";
 import { solidMeshWriteVertex } from "./solidMeshWriteVertex";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function solidMeshTessellateSeam(
   mesh: IAutoMovieSolidMesh.IMesh,

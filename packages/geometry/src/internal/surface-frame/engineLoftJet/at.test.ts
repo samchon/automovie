@@ -4,15 +4,13 @@ import { test } from "vitest";
 import { readMissingGeometryRefusal } from "../../test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSurfaceJet,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError } from "@automovie/interface";
 import { ring } from "../../loft/engineLoftChain/ring";
 
 import { at } from "./at";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSurfaceJet } from "../../../geometry/loft/IAutoMovieLoftSurfaceJet";
+import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

@@ -1,6 +1,6 @@
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { AutoMovieGeometrySplineCurve } from "../../geometry/curve/AutoMovieGeometrySplineCurve";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftSurfaceJet } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftJet } from "../../geometry/loft/AutoMovieGeometryLoftJet";
 
@@ -8,6 +8,7 @@ import { SOLID_BLEND_CHAIN_LEVEL } from "./SOLID_BLEND_CHAIN_LEVEL";
 import { SOLID_BLEND_CHAIN_STILL } from "./SOLID_BLEND_CHAIN_STILL";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieSolidBlendChain } from "../../geometry/solid/IAutoMovieSolidBlendChain";
+import type { IAutoMovieLoftSurfaceJet } from "../../geometry/loft/IAutoMovieLoftSurfaceJet";
 
 export function solidBlendChainStrip(
   name: string,

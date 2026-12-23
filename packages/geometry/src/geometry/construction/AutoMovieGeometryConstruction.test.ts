@@ -21,12 +21,7 @@ import type {
   IAutoMovieConstructionOutline,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionView,
-  IAutoMovieLoftRelief,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidSurface,
   IAutoMovieVector3,
-  IAutoMovieViewPart,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -47,6 +42,11 @@ import {
 } from "../../internal/test/engine/construction/ConstructionSplitFan";
 import type { IAutoMovieGeometryRealization } from "./IAutoMovieGeometryRealization";
 import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftRelief } from "../loft/IAutoMovieLoftRelief";
+import type { IAutoMovieSolidIntersection } from "../solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
 
 type V3 = [number, number, number];
 

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionPhase } from "@automovie/interface";
 
 import { phase } from "./phase";
 import type { ILoftSectionBasis } from "./ILoftSectionBasis";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 describe("phase", () => {
   test("reads a constant section as a fixed point", () => {

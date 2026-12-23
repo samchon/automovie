@@ -1,12 +1,10 @@
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieConstructionKnownPortSide,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ConstructionKnownPortVector } from "./ConstructionKnownPortVector";
 import { constructionKnownPortChartPoint } from "./constructionKnownPortChartPoint";
+import type {
+  IAutoMovieConstructionKnownPortSide,
+} from "../../geometry/construction/IAutoMovieConstructionKnownPortSide";
 
 /*
  * Read one actual chart and preserve original field Point0 separately from its

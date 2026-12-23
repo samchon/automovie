@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewOutline,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { rootsViewPolynomial } from "../../exact-polynomials/rootsViewPolynomial";
 import { rootsViewSinPolynomial } from "../../exact-polynomials/rootsViewSinPolynomial";
@@ -10,6 +6,7 @@ import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailu
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { station as stationViewParameter } from "../engineViewParameter/station";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 /**
  * Candidate support stations of `slope + valueScale * value` on a subdomain.

@@ -1,11 +1,9 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieLoftSurfaceJet,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { constructionPhase } from "../../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { ILift } from "./ILift";
 import { applyLiftFirstOrder } from "./applyLiftFirstOrder";
+import type { IAutoMovieLoftSurfaceJet } from "../../../geometry/loft/IAutoMovieLoftSurfaceJet";
 
 /**
  * Add the lift `h(s, t) w(s)`, `w = v x u`, and its derivatives to a jet.

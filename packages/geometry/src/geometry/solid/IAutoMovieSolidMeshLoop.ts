@@ -1,4 +1,5 @@
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
+
 
 /** Data and callback contracts shared by the SolidMeshLoop operations. */
 export namespace IAutoMovieSolidMeshLoop {

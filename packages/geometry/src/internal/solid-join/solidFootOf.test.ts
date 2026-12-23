@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 
 import { solidFootOf } from "./solidFootOf";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /* A cylinder of radius 2 about z: u is height on the domain, v the phase. */
 const cylinder = (domain: [number, number]): IAutoMovieSolidSurface => ({

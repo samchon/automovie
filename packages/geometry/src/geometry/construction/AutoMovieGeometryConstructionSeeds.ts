@@ -2,14 +2,14 @@ import type {
   IAutoMovieConstructionSeed,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { CONSTRUCTION_SEEDS_GRID } from "../../internal/solid-construction/CONSTRUCTION_SEEDS_GRID";
 import { CONSTRUCTION_SEEDS_STEPS } from "../../internal/solid-construction/CONSTRUCTION_SEEDS_STEPS";
 import { createConstructionSeeds } from "../../internal/solid-construction/createConstructionSeeds";
 import type { IAutoMovieConstructionSeedTrace } from "./IAutoMovieConstructionSeedTrace";
+import type { IAutoMovieSolidIntersection } from "../solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 /**
  * A join's seed record as the trace's seed

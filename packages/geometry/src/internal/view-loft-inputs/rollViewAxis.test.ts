@@ -2,9 +2,10 @@ import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieViewAxis } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { rollViewAxis } from "./rollViewAxis";
+import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
 
 describe("rollViewAxis", () => {
   // A straight axis up y whose section plane spans x and z.

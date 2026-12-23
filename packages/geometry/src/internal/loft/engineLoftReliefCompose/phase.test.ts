@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { phase } from "./phase";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 const bump: IAutoMovieLoftRelief = {
   name: "bump",

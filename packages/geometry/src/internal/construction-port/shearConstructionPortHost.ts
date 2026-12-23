@@ -7,7 +7,6 @@ import type {
   IAutoMovieConstructionPortLoop,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
@@ -15,6 +14,7 @@ import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
 
 import { rangeConstructionPortBend } from "./rangeConstructionPortBend";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
 const bendConstructionPortLoop = AutoMovieGeometryConstructionPortOperations.bendConstructionPortLoop;

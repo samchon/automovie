@@ -17,8 +17,7 @@
  * across the band. The resulting piecewise quintic passes through those
  * supplied section jets and keeps the original rail jets; it is not the exact
  * normal-displaced plain surface between sections. Port realization converts
- * metre depths to IAutoMovieConstructionBandProfile64 millimetres once before
- * this kernel evaluation.
+ * metre depths to the kernel's millimetres once before this evaluation.
  *
  * Engine admission: at least one knot; every share finite in `(0, 1)` and above
  * the one before it; every depth finite; `start` and `end` finite with `start

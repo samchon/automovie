@@ -54,3 +54,6 @@ export type * from "./IAutoMovieGridSolidMeshGrid";
 export type * from "./IAutoMoviePolarSector";
 export type * from "./IAutoMovieSampleContourRing64";
 export type * from "./IAutoMovieStationHermite";
+export type * from "./IAutoMovieAxis";
+export type * from "./IAutoMovieAxisDirection";
+export type * from "./IAutoMovieConstructionProfileGrid";

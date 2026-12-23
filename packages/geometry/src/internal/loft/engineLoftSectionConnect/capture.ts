@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftViewSource,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { read } from "../engineLoftSectionBoundary/read";
@@ -20,6 +16,7 @@ import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftC
 import type { IAutoMovieLoftSectionBoundary } from "../../../geometry/loft/IAutoMovieLoftSectionBoundary";
 import type { IAutoMovieLoftSectionSource } from "../../../geometry/loft/IAutoMovieLoftSectionSource";
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
 
 /** Capture the complete endpoint family of a chain at a layer station. */
 export function capture(

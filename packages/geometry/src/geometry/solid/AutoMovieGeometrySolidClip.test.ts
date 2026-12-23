@@ -5,18 +5,15 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieResult,
-  IAutoMovieSolidCycle,
-  IAutoMovieSolidSurface,
-  IAutoMovieGeometryError,
-} from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieGeometryError } from "@automovie/interface";
 
 import {
   ConstructionBlendFixture as Fixture,
 } from "../../internal/test/engine/construction/ConstructionBlendFixture";
 import type { IAutoMovieSolidClip } from "./IAutoMovieSolidClip";
 import type { IAutoMovieSolidBody } from "./IAutoMovieSolidBody";
+import type { IAutoMovieSolidCycle } from "./IAutoMovieSolidCycle";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

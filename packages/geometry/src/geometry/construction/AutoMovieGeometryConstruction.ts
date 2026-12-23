@@ -4,39 +4,22 @@ import { AutoMovieGeometryExactPolynomialsOperations } from "../../operations/Au
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import { AutoMovieGeometryViewLoftInputsOperations } from "../../operations/AutoMovieGeometryViewLoftInputsOperations";
-import type {
+import type { IAutoMovieConstructionNodeProfile,
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
-  IAutoMovieAxis,
   IAutoMovieConstruction,
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionCurve,
-  IAutoMovieConstructionKnownPortSource,
-  IAutoMovieConstructionNativeProfile,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionProfile,
   IAutoMovieConstructionProfileLoop,
   IAutoMovieConstructionProfilePiece,
-  IAutoMovieConstructionProfileRealize,
-  IAutoMovieConstructionProfileSource,
   IAutoMovieConstructionSplit,
-  IAutoMovieFairSolidMesh,
   IAutoMovieGeometryError,
-  IAutoMovieLoftViewSource,
-  IAutoMovieLoftWorldJetLocal,
-  IAutoMovieLoftWorldJetWorld,
   IAutoMovieMark,
-  IAutoMoviePreparedConstructionKnownPort,
   IAutoMovieResult,
-  IAutoMovieSampleConstructionCurves,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidSurface,
-  IAutoMovieViewAxis,
-  IAutoMovieViewHermite,
-  IAutoMovieViewLoftInputsInputs,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { constructionKnownPort as constructionKnownPortImplementation } from "../../internal/construction-port/constructionKnownPort";
@@ -93,6 +76,22 @@ import type { IAutoMovieSolidBody } from "../solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidMesh } from "../solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidMeshConstraints } from "../solid/IAutoMovieSolidMeshConstraints";
 import type { IAutoMovieSolidMeshPlan } from "../solid/IAutoMovieSolidMeshPlan";
+import type { IAutoMovieAxis } from "../curve/IAutoMovieAxis";
+import type { IAutoMovieConstructionKnownPortSource } from "./IAutoMovieConstructionKnownPortSource";
+import type { IAutoMovieConstructionNativeProfile } from "./IAutoMovieConstructionNativeProfile";
+import type { IAutoMovieConstructionProfileSource } from "./IAutoMovieConstructionProfileSource";
+import type { IAutoMovieFairSolidMesh } from "../solid/IAutoMovieFairSolidMesh";
+import type { IAutoMovieLoftViewSource } from "../loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieLoftSectionJet } from "../loft/IAutoMovieLoftSectionJet";
+import type { IAutoMovieLoftSurfaceJet } from "../loft/IAutoMovieLoftSurfaceJet";
+import type { IAutoMoviePreparedConstructionKnownPort } from "./IAutoMoviePreparedConstructionKnownPort";
+import type { IAutoMovieSampleConstructionCurves } from "./IAutoMovieSampleConstructionCurves";
+import type { IAutoMovieSolidAtlas } from "../solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieViewAxis } from "../loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewHermite } from "../loft/IAutoMovieViewHermite";
+import type { IAutoMovieViewLoftInputsInputs } from "../loft/IAutoMovieViewLoftInputsInputs";
+import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
 
 const constructionPortAddressImplementation = AutoMovieGeometryConstructionPortOperations.constructionPortAddress;
 const constructionProfileSurfaceImplementation = AutoMovieGeometryConstructionProfileOperations.constructionProfileSurface;
@@ -455,7 +454,7 @@ export namespace AutoMovieGeometryConstruction {
    * operator policy.
    */
   export function constructionProfileRealize(
-    node: IAutoMovieConstructionProfileRealize.INode,
+    node: IAutoMovieConstructionNodeProfile,
     context: ReadonlyMap<string, IAutoMovieConstructionProfileSource> | undefined,
     body: IAutoMovieSolidBody.IBody,
     state: IAutoMovieConstructionState.IState,
@@ -589,9 +588,9 @@ export namespace AutoMovieGeometryConstruction {
    * overflows raises the existing numeric admission error.
    */
   export function loftWorldJet(
-    local: IAutoMovieLoftWorldJetLocal,
+    local: IAutoMovieLoftSectionJet,
     f: number[][],
-  ): IAutoMovieLoftWorldJetWorld {
+  ): IAutoMovieLoftSurfaceJet {
     return loftWorldJetImplementation(local, f);
   }
 

@@ -1,10 +1,8 @@
-import type {
-  IAutoMovieLoftSectionJet,
-  IAutoMovieLoftSectionPhase,
-} from "@automovie/interface";
 
 import type { Direction } from "./Direction";
 import { polarPhase } from "./polarPhase";
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 /**
  * Convert a radial Hessian along a ray to Cartesian vectors.

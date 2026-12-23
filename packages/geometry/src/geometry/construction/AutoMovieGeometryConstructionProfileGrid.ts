@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieConstructionProfileGrid,
-  IAutoMovieGeometryError,
-  IAutoMoviePreparedConstructionProfile,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { createConstructionProfileGrid } from "../../internal/construction-profile/createConstructionProfileGrid";
+import type { IAutoMovieConstructionProfileGrid } from "../curve/IAutoMovieConstructionProfileGrid";
+import type { IAutoMoviePreparedConstructionProfile } from "./IAutoMoviePreparedConstructionProfile";
 
 /**
  * Source-owned piece grids for the existing mesh consumer, without a fitted

@@ -1,7 +1,7 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieConstructionPortBand,
-} from "@automovie/interface";
+} from "../../geometry/construction/IAutoMovieConstructionPortBand";
 
 /** The exact band's input, with the rims a creased collar recesses its start to. */
 export interface ICreateConstructionPortBandInput

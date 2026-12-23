@@ -1,14 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidJoinWidthLaw,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
 import type { ISolidSurfaceJet1 } from "./ISolidSurfaceJet1";
@@ -16,6 +8,10 @@ import { SOLID_JOIN_CLAMP_LEAST } from "./SOLID_JOIN_CLAMP_LEAST";
 import { SOLID_JOIN_CLAMP_SHRINK } from "./SOLID_JOIN_CLAMP_SHRINK";
 import { solidJoinClampCreate } from "./solidJoinClampCreate";
 import { solidJoinCompose } from "./solidJoinCompose";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidJoinWidthLaw } from "../../geometry/solid/IAutoMovieSolidJoinWidthLaw";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const n: number = 32;
 const start: number = 0.25;

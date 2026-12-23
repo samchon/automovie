@@ -4,13 +4,8 @@ import type {
   IAutoMovieConstructionProfile,
   IAutoMovieConstructionProfileLoop,
   IAutoMovieConstructionProfilePiece,
-  IAutoMovieConstructionProfileSource,
   IAutoMovieGeometryError,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftSectionJet,
-  IAutoMovieLoftWorldJetWorld,
   IAutoMovieResult,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
@@ -19,6 +14,13 @@ import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
 import { constructionProfileSurfaceFrameRow } from "./constructionProfileSurfaceFrameRow";
 import { constructionProfileSurfaceScale } from "./constructionProfileSurfaceScale";
 import { periodConstructionProfileTopology } from "./periodConstructionProfileTopology";
+import type {
+  IAutoMovieConstructionProfileSource,
+} from "../../geometry/construction/IAutoMovieConstructionProfileSource";
+import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieLoftSectionJet } from "../../geometry/loft/IAutoMovieLoftSectionJet";
+import type { IAutoMovieLoftSurfaceJet } from "../../geometry/loft/IAutoMovieLoftSurfaceJet";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function constructionProfileSurface(
   source: IAutoMovieConstructionProfileSource,
@@ -128,7 +130,7 @@ export function constructionProfileSurface(
         st: constructionProfileSurfaceScale(local.st, factor),
         tt: constructionProfileSurfaceScale(local.tt, factor * factor),
       };
-      const world: IAutoMovieLoftWorldJetWorld = loftWorldJet(scaled, rows);
+      const world: IAutoMovieLoftSurfaceJet = loftWorldJet(scaled, rows);
       const normal: number[] = [
         world.s[1] * world.t[2] - world.s[2] * world.t[1],
         world.s[2] * world.t[0] - world.s[0] * world.t[2],

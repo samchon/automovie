@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieNativeCoordinate } from "@automovie/interface";
 
 import { locateNativeCoordinate } from "./locateNativeCoordinate";
 import type { IAutoMovieLoftViewRead } from "../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieNativeCoordinate } from "../../geometry/construction/IAutoMovieNativeCoordinate";
 
 describe("locateNativeCoordinate", () => {
   test("locates closed-form ellipse coordinates in both halves across authored scales", (): void => {

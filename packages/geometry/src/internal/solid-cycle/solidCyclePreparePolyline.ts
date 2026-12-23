@@ -1,7 +1,7 @@
-import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import { prepareSolidCycleChart } from "./prepareSolidCycleChart";
 import { solidCycleReadPolyline } from "./solidCycleReadPolyline";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 /** Prepare repeated reads of a polygonal cycle. */
 export function solidCyclePreparePolyline(

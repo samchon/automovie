@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieBlendCrossJet,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieBlendCrossJet } from "../../geometry/solid/IAutoMovieBlendCrossJet";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+
 
 /** Project a previously admitted surface jet onto the chosen rail direction. */
 export function solidRibbonFromJet(

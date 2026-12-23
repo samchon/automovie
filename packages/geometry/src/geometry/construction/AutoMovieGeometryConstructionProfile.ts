@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieConstructionProfileSource,
-  IAutoMovieGeometryError,
-  IAutoMoviePreparedConstructionProfile,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { createConstructionProfile } from "../../internal/construction-profile/createConstructionProfile";
+import type { IAutoMovieConstructionProfileSource } from "./IAutoMovieConstructionProfileSource";
+import type { IAutoMoviePreparedConstructionProfile } from "./IAutoMoviePreparedConstructionProfile";
 
 /**
  * Evaluate original piecewise sections through the existing surface/atlas

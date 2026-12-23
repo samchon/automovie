@@ -7,19 +7,12 @@ import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovi
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieBlendCrossJet,
-  IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionBandProfile,
-  IAutoMovieConstructionBandProfile64,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
-  IAutoMovieConstructionPortCurve,
-  IAutoMovieConstructionPortField,
   IAutoMovieConstructionPortLoop,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidCycle,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryConstructionPortBand } from "../../geometry/construction/AutoMovieGeometryConstructionPortBand";
@@ -47,6 +40,21 @@ import type { IAutoMovieConstructionState } from "../../geometry/construction/IA
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type {
+  IAutoMovieConstructionBandEdge,
+} from "../../geometry/construction/IAutoMovieConstructionBandEdge";
+import type {
+  IAutoMovieConstructionBandProfile64,
+} from "../../geometry/construction/IAutoMovieConstructionBandProfile64";
+import type {
+  IAutoMovieConstructionPortCurve,
+} from "../../geometry/construction/IAutoMovieConstructionPortCurve";
+import type {
+  IAutoMovieConstructionPortField,
+} from "../../geometry/construction/IAutoMovieConstructionPortField";
+import type { IAutoMovieBlendCrossJet } from "../../geometry/solid/IAutoMovieBlendCrossJet";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;

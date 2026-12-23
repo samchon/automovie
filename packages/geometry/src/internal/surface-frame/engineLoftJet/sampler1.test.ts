@@ -6,13 +6,7 @@ import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
-  IAutoMovieLoftRelief,
-  IAutoMovieLoftSurfaceJet,
   IAutoMovieResult,
-  IAutoMovieSolidSurface,
-  IAutoMovieViewAxis,
-  IAutoMovieViewAxisJet,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftChain } from "../../../geometry/loft/AutoMovieGeometryLoftChain";
@@ -32,6 +26,12 @@ import type { IAutoMovieGridSolidMeshGrid } from "../../../geometry/curve/IAutoM
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieSolidMesh } from "../../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieViewLoft } from "../../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
+import type { IAutoMovieLoftSurfaceJet } from "../../../geometry/loft/IAutoMovieLoftSurfaceJet";
+import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 describe("engineLoftJet sampler1 and gridSolidMesh parity", (): void => {
   /** Build a synthetic lofted chain with reliefs to exercise native and bearing paths. */

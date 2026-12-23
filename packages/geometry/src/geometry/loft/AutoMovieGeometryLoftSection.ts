@@ -1,13 +1,10 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionJet,
-  IAutoMovieLoftSectionPhase,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftSection";
 import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionNative } from "./IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftSectionJet } from "./IAutoMovieLoftSectionJet";
+import type { IAutoMovieLoftSectionPhase } from "./IAutoMovieLoftSectionPhase";
 
 /** Local station plans of explicit source and continuation generating fields. */
 export namespace AutoMovieGeometryLoftSection {

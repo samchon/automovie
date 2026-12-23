@@ -3,7 +3,6 @@ import { AutoMovieGeometryLoftSectionSourceOperations } from "../../../../operat
 import { AutoMovieGeometryViewOutlineOperations } from "../../../../operations/AutoMovieGeometryViewOutlineOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
 import { requireGeometryValue as admitted } from "../../../test/engine/geometry/requireGeometryValue";
 import { readGeometryRefusal } from "../../../test/engine/geometry/readGeometryRefusal";
@@ -18,6 +17,8 @@ import type { IAutoMovieLoftChain } from "../../../../geometry/loft/IAutoMovieLo
 import type { IAutoMovieLoftSectionBoundary } from "../../../../geometry/loft/IAutoMovieLoftSectionBoundary";
 import type { IAutoMovieLoftSectionConnect } from "../../../../geometry/loft/IAutoMovieLoftSectionConnect";
 import type { IAutoMovieLoftViewRead } from "../../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieLoftViewSource } from "../../../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieViewOutline } from "../../../../geometry/loft/IAutoMovieViewOutline";
 
 const outline = AutoMovieGeometryViewOutlineOperations.create;
 const create = AutoMovieGeometryLoftSectionBoundaryOperations.create;

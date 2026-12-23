@@ -1,9 +1,4 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftRelief,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
@@ -12,6 +7,7 @@ import { basis } from "../engineLoftRelief/basis";
 import { jet } from "../engineLoftRelief/jet";
 import { width } from "../engineLoftRelief/width";
 import { admitPole } from "./admitPole";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 /**
  * Prepare a station-scoped relief displacement applicator for point evaluation.

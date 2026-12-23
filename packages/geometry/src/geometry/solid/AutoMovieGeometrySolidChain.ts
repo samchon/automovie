@@ -1,8 +1,9 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { solidChainFramed } from "../../internal/solid-join/solidChainFramed";
 import { solidChainSurface } from "../../internal/solid-join/solidChainSurface";
 import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /**
  * A lofted chain read as a solid surface: `u` its station in mm, `v` its phase

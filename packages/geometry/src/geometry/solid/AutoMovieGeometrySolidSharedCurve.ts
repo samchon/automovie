@@ -1,9 +1,9 @@
-import type { IAutoMovieSolidSharedCurve } from "@automovie/interface";
 
 import { SOLID_SHARED_CURVE_GRID } from "../../internal/solid-join/SOLID_SHARED_CURVE_GRID";
 import { SOLID_SHARED_CURVE_ROUNDING } from "../../internal/solid-join/SOLID_SHARED_CURVE_ROUNDING";
 import { SOLID_SHARED_CURVE_STEPS } from "../../internal/solid-join/SOLID_SHARED_CURVE_STEPS";
 import { solidSharedCurveCreate } from "../../internal/solid-join/solidSharedCurveCreate";
+import type { IAutoMovieSolidSharedCurve } from "./IAutoMovieSolidSharedCurve";
 
 /**
  * A join's contact as a declared closed loop on the host that both surfaces

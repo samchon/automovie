@@ -1,13 +1,11 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieViewJointedPath,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import { prepareMinimumJerk } from "../../keyframes/motion-sampling/prepareMinimumJerk";
 import { rotate } from "../../vectors/tuple3/rotate";
 import { GAUSS } from "./GAUSS";
 import { PANELS } from "./PANELS";
+import type { IAutoMovieViewJointedPath } from "../../../geometry/solid/IAutoMovieViewJointedPath";
 
 const smoothstep: (ratio: number) => number = prepareMinimumJerk().share;
 

@@ -2,16 +2,14 @@ import { AutoMovieGeometrySolidIntersectionTrace } from "./AutoMovieGeometrySoli
 import { AutoMovieGeometrySolidMerge } from "./AutoMovieGeometrySolidMerge";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieLoftContract,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidRail,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieLoftContract } from "@automovie/interface";
 
 import { HumanSolidShapes } from "../../internal/test/engine/HumanSolidShapes";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
+import type { IAutoMovieSolidAtlas } from "./IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidJoin } from "./IAutoMovieSolidJoin";
+import type { IAutoMovieSolidRail } from "./IAutoMovieSolidRail";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 describe("AutoMovieGeometrySolidMerge.create", (): void => {
   /**

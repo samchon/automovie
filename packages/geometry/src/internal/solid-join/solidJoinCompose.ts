@@ -1,14 +1,5 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftContract,
-  IAutoMovieResult,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidRail,
-  IAutoMovieSolidRailPartWidth,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieLoftContract, IAutoMovieResult } from "@automovie/interface";
 
 import type { IRealizationFamilyProfile } from "../solid-construction/IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
@@ -24,6 +15,11 @@ import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
 import type { ISolidJoinCreateWidthsResult } from "./ISolidJoinCreateWidthsResult";
 import { SOLID_JOIN_FOLD_SHARES } from "./SOLID_JOIN_FOLD_SHARES";
 import { solidJoinRibbons } from "./solidJoinRibbons";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
+import type { IAutoMovieSolidRailPartWidth } from "../../geometry/solid/IAutoMovieSolidRailPartWidth";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

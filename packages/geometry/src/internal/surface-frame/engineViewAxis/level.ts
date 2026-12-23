@@ -1,13 +1,13 @@
 import type {
   IAutoMovieConstructionOutlineParameter,
-  IAutoMovieLoftSectionFrame,
   IAutoMovieNaturalCubicSpline,
-  IAutoMovieViewAxis,
-  IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryNaturalSpline } from "../../../geometry/curve/AutoMovieGeometryNaturalSpline";
 import { AutoMovieGeometryViewAxisJet } from "../../../geometry/surface/AutoMovieGeometryViewAxisJet";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
 
 /**
  * Level plane at each world height, its origin on a horizontal path.

@@ -3,12 +3,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { createConstructionComposedEnd } from "./createConstructionComposedEnd";
+import type { IAutoMovieResult, AutoMovieVector3Tuple, IAutoMovieGeometryError } from "@automovie/interface";
 import type {
-  IAutoMovieResult,
-  AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
-  IAutoMovieGeometryError,
-} from "@automovie/interface";
+} from "../../geometry/construction/IAutoMovieConstructionComposedEnd";
 
 const turn: number = 2 * Math.PI;
 

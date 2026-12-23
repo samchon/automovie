@@ -1,6 +1,6 @@
-import type { AutoMovieSolidChartVector4 } from "@automovie/interface";
 
 import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import type { AutoMovieSolidChartVector4 } from "../../geometry/solid/AutoMovieSolidChartVector4";
 
 /** Data and callback contracts shared by the SolidIntersectionWalk operations. */
 export namespace ISolidIntersectionWalk {

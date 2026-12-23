@@ -1,7 +1,7 @@
-import type { IAutoMovieLoftSectionJet } from "@automovie/interface";
 
 import type { Weight } from "./Weight";
 import { phaseProduct } from "./phaseProduct";
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 
 /** Blend two jets by a station weight with the product rule to second order. */
 export function jetProduct(

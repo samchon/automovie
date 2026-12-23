@@ -1,12 +1,10 @@
 import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
-import type {
-  IAutoMovieConstructionSource,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionSource } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ConstructionNativeContinuation } from "../test/engine/construction/ConstructionNativeContinuation";
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 const partConstructionViews = AutoMovieGeometrySolidConstructionOperations.partConstructionViews;
 

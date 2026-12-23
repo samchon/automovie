@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
-import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import { solidCycleHeld } from "./solidCycleHeld";
 import { solidCycleRead } from "./solidCycleRead";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 const chart: [number, number][] = [[0, 0], [2, 0], [2, 2], [0, 2]];
 function exact(kept: boolean): IAutoMovieSolidCycle.IExact {

@@ -2,9 +2,11 @@ import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefu
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionFrame, IAutoMovieViewCurves, IAutoMovieViewPart } from "@automovie/interface";
 
 import { at } from "./at";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewCurves } from "../../../geometry/loft/IAutoMovieViewCurves";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 const curve: IAutoMovieViewCurves.ICurve = {
   name: "front.positive",

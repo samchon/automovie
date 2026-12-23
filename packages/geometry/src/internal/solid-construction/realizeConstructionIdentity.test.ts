@@ -8,7 +8,6 @@ import type {
   IAutoMovieConstructionFill,
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryConstruction } from "../../geometry/construction/AutoMovieGeometryConstruction";
@@ -21,6 +20,7 @@ import type {
   IAutoMovieGeometryRealization,
 } from "../../geometry/construction/IAutoMovieGeometryRealization";
 import type { IAutoMovieViewLoft } from "../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 /**
  * Characterization harness for the construction-realization hot loops: it pins

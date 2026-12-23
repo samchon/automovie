@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidIntersection, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidIntersectionTraceCreate } from "./solidIntersectionTraceCreate";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const R: number = 2;
 /* A vertical cylinder of radius R: u is height, v the phase about +Z. */

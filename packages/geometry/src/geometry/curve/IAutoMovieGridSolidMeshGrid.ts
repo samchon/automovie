@@ -1,7 +1,8 @@
-import type { AutoMovieVector2Tuple, IAutoMovieGridSolidMeshSample } from "@automovie/interface";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { IAutoMovieSolidMeshConstraints } from "../solid/IAutoMovieSolidMeshConstraints";
 import type { IAutoMovieSolidMeshPlan } from "../solid/IAutoMovieSolidMeshPlan";
+import type { IAutoMovieGridSolidMeshSample } from "../solid/IAutoMovieGridSolidMeshSample";
 
 /** Face-local grid, source partition and provisional point catalogue. */
 export interface IAutoMovieGridSolidMeshGrid {

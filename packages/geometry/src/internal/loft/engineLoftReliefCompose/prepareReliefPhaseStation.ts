@@ -1,13 +1,7 @@
 import { AutoMovieGeometryLoftReliefComposeOperations } from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
 import { AutoMovieGeometryLoftReliefOperations } from "../../../operations/AutoMovieGeometryLoftReliefOperations";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftRelief,
-  IAutoMovieLoftSurfaceJet,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
 
@@ -15,6 +9,8 @@ import { composeReliefBearing1 } from "./composeReliefBearing1";
 import { evalPreparedReliefNet1 } from "./evalPreparedReliefNet1";
 import { fillReliefStationBasis } from "./fillReliefStationBasis";
 import { prepareReliefStationEntries } from "./prepareReliefStationEntries";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
+import type { IAutoMovieLoftSurfaceJet } from "../../../geometry/loft/IAutoMovieLoftSurfaceJet";
 
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 const basis = AutoMovieGeometryLoftReliefOperations.basis;

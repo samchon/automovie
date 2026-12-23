@@ -1,11 +1,7 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftRelief,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftRelief";
+import type { IAutoMovieLoftRelief } from "./IAutoMovieLoftRelief";
 
 /**
  * Evaluation of a relief's height field over its window.

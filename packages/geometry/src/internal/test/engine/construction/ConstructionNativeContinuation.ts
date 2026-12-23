@@ -16,8 +16,6 @@ import type {
   IAutoMovieResult,
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieLoftSurfaceJet,
-  IAutoMovieViewPart,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 import type {
@@ -26,6 +24,8 @@ import type {
 import type { IAutoMovieFamily } from "../../../../geometry/construction/IAutoMovieFamily";
 import type { IAutoMovieLoftChain } from "../../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieViewLoft } from "../../../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieLoftSurfaceJet } from "../../../../geometry/loft/IAutoMovieLoftSurfaceJet";
+import type { IAutoMovieViewPart } from "../../../../geometry/loft/IAutoMovieViewPart";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

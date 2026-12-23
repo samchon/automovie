@@ -1,7 +1,5 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieLoftRelief,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 /** Phase window, bearing and station basis for one unshifted relief. */
 export interface IPreparedReliefStationEntry {

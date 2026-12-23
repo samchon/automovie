@@ -1,11 +1,4 @@
-import type {
-  AutoMovieSolidChartVector4,
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError } from "@automovie/interface";
 
 import { SOLID_TRACE_SOLVE_HALVINGS } from "../../internal/solid-trace/SOLID_TRACE_SOLVE_HALVINGS";
 import { SOLID_TRACE_SOLVE_STEPS } from "../../internal/solid-trace/SOLID_TRACE_SOLVE_STEPS";
@@ -14,6 +7,10 @@ import { solidTraceSolveAdvance } from "../../internal/solid-trace/solidTraceSol
 import { solidTraceSolveShifted } from "../../internal/solid-trace/solidTraceSolveShifted";
 import { solidTraceSolveSolve } from "../../internal/solid-trace/solidTraceSolveSolve";
 import type { IAutoMovieSolidTraceLaw } from "./IAutoMovieSolidTraceLaw";
+import type { AutoMovieSolidChartVector4 } from "./AutoMovieSolidChartVector4";
+import type { IAutoMovieSolidAtlas } from "./IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /**
  * The meeting points of an intersection trace

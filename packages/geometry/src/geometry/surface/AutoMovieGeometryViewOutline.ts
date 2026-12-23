@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewOutline,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/curve/engineViewOutline";
+import type { IAutoMovieViewOutline } from "../loft/IAutoMovieViewOutline";
+import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
 
 /**
  * The scalar source shared by lofting, origin placement and inspection: a

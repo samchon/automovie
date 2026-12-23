@@ -1,9 +1,6 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidSharedCurve,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieSolidJoin } from "../solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSharedCurve } from "../solid/IAutoMovieSolidSharedCurve";
 
 /**
  * A mixed join's record as the kernel's join input: the declared loop of

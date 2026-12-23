@@ -1,8 +1,8 @@
-import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
 import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { second } from "./second";
 import { width } from "./width";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 /**
  * Read a tensor-product net and its partials up to second order.

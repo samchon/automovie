@@ -5,11 +5,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieConstructionProfile,
-  IAutoMovieConstructionProfileSource,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
+import type { IAutoMovieConstructionProfileSource } from "./IAutoMovieConstructionProfileSource";
 
 describe("AutoMovieGeometryConstructionProfileGrid.create", (): void => {
   /**

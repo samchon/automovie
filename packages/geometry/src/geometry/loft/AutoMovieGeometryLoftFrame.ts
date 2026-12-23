@@ -1,6 +1,6 @@
-import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
 import * as implementation from "../../internal/surface-frame/engineLoftFrame";
+import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";
 
 /**
  * Section planes of a chain: where each harmonic section lies in the world.

@@ -2,12 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieGeometryError,
-  IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
-  IAutoMovieViewAxis,
-  IAutoMovieViewAxisJet,
-  IAutoMovieViewOutline,
-  IAutoMovieViewParallelAxis,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryViewAxisJet } from "../../../geometry/surface/AutoMovieGeometryViewAxisJet";
@@ -17,6 +12,11 @@ import { AutoMovieGeometryViewParameter } from "../../../geometry/surface/AutoMo
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
+import type { IAutoMovieViewParallelAxis } from "../../../geometry/loft/IAutoMovieViewParallelAxis";
 
 /** Admit fixed planes and their coordinate curves. */
 export function create(

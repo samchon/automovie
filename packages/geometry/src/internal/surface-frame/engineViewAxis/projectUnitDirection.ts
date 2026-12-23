@@ -1,9 +1,7 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieAxisDirection,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometryAxisDirection } from "../../../geometry/primitive/AutoMovieGeometryAxisDirection";
+import type { IAutoMovieAxisDirection } from "../../../geometry/curve/IAutoMovieAxisDirection";
 
 /** Project a direction to a unit in a tangent's normal plane, scale-safely. */
 export function projectUnitDirection(

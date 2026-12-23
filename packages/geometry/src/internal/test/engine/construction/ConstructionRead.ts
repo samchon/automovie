@@ -1,7 +1,8 @@
-import type { IAutoMovieSolidSurface, IAutoMovieSolidTrim } from "@automovie/interface";
 import type {
   IAutoMovieGeometryRealization,
 } from "../../../../geometry/construction/IAutoMovieGeometryRealization";
+import type { IAutoMovieSolidSurface } from "../../../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTrim } from "../../../../geometry/solid/IAutoMovieSolidTrim";
 
 /**
  * Lookups into a realized construction by the names its tree gave: a face's

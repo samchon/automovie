@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { createConstructionSkinCut } from "./createConstructionSkinCut";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 // Unit cylinder x = cos(psi), y = u, z = sin(psi).
 const CYLINDER: IAutoMovieSolidSurface = {

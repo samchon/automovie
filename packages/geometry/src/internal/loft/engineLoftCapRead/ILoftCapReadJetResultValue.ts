@@ -1,5 +1,5 @@
-import type { IAutoMovieLoftSectionJet } from "@automovie/interface";
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 
 /** The `IJetResult`. */
 export interface ILoftCapReadJetResultValue {

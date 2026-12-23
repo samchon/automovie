@@ -1,17 +1,15 @@
 import { AutoMovieGeometryResultOperations } from "../../../../operations/AutoMovieGeometryResultOperations";
-import type {
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidSurface,
-  IAutoMovieSolidTrim,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ConstructionShapes } from "./ConstructionShapes";
 
 import { requireGeometryValue } from "../geometry/requireGeometryValue";
 import { ConstructionSurfaceComparison } from "./ConstructionSurfaceComparison";
 import type { IAutoMovieSolidBlendChain } from "../../../../geometry/solid/IAutoMovieSolidBlendChain";
+import type { IAutoMovieSolidIntersection } from "../../../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../../../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSurface } from "../../../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTrim } from "../../../../geometry/solid/IAutoMovieSolidTrim";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

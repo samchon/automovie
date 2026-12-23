@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
-import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import { solidClipLost } from "./solidClipLost";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 function hole(chart: [number, number][]): IAutoMovieSolidCycle.ICycle {
   return { kind: "hole", vertices: chart.map((_: [number, number], k: number): number => k), chart, neighbours: [] };

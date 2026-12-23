@@ -5,12 +5,12 @@ import type {
   IAutoMovieConstructionJoin,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { raiseSolidBlendGuidePositive } from "./raiseSolidBlendGuidePositive";
 import type { IAutoMovieSolidBlendChain } from "../../geometry/solid/IAutoMovieSolidBlendChain";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 

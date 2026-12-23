@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 
 import { sampler } from "./sampler";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("sampler", () => {
   const layers = [

@@ -5,12 +5,12 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
   IAutoMovieGeometryError,
-  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
 import { shearConstructionPortHost } from "./shearConstructionPortHost";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

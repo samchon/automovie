@@ -1,6 +1,6 @@
-import type { IAutoMovieSolidJoin } from "@automovie/interface";
 
 import { solidMergeCreate } from "../../internal/solid-join/solidMergeCreate";
+import type { IAutoMovieSolidJoin } from "./IAutoMovieSolidJoin";
 
 /**
  * The solid merge: one lofted part attached to its host by the curve where

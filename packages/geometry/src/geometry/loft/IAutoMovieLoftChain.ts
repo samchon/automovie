@@ -1,12 +1,4 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftParameter,
-  IAutoMovieLoftRelief,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IAutoMovieLoftCapSource } from "./IAutoMovieLoftCapSource";
 import type { IAutoMovieLoftCoefficientSource } from "./IAutoMovieLoftCoefficientSource";
@@ -15,6 +7,10 @@ import type { IAutoMovieLoftPhaseReading } from "./IAutoMovieLoftPhaseReading";
 import type { IAutoMovieLoftSectionConnect } from "./IAutoMovieLoftSectionConnect";
 import type { IAutoMovieLoftSectionNative } from "./IAutoMovieLoftSectionNative";
 import type { IAutoMovieLoftSectionSource } from "./IAutoMovieLoftSectionSource";
+import type { IAutoMovieLoftParameter } from "./IAutoMovieLoftParameter";
+import type { IAutoMovieLoftRelief } from "./IAutoMovieLoftRelief";
+import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 /**
  * Principal sections, chart conventions and explicit generating sources for a

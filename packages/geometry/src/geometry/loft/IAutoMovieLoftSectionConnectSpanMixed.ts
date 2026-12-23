@@ -1,7 +1,7 @@
-import type { IAutoMovieLoftViewSource } from "@automovie/interface";
 
 import type { IAutoMovieLoftSectionBoundary } from "./IAutoMovieLoftSectionBoundary";
 import type { IAutoMovieLoftSectionSource } from "./IAutoMovieLoftSectionSource";
+import type { IAutoMovieLoftViewSource } from "./IAutoMovieLoftViewSource";
 
 /** The `kind: "mixed"` variant of `ISpan`. */
 export interface IAutoMovieLoftSectionConnectSpanMixed {

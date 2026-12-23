@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { CONSTRUCTION_PORT_BAND_REFLECTED } from "./CONSTRUCTION_PORT_BAND_REFLECTED";
@@ -11,6 +7,7 @@ import type { IConstructionPortBandJet1 } from "./IConstructionPortBandJet1";
 import { constructionPortBandScale } from "./constructionPortBandScale";
 import { constructionPortBandSide1 } from "./constructionPortBandSide1";
 import { constructionPortBandSigma } from "./constructionPortBandSigma";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /** First-order (`D1`) reflection extension matching `extendKeptSideConstructionPortBand` bitwise on `(p, s, v)`. */
 export function extendKeptSideConstructionPortBand1(

@@ -17,7 +17,6 @@ export type * from "./IAutoMovieMeshExtract";
 export type * from "./IAutoMovieMeshFacingPair";
 export type * from "./IAutoMovieMeshGroup";
 export type * from "./IAutoMovieMeshPart";
-export type * from "./IAutoMovieMeshPath";
 export type * from "./IAutoMovieMeshPiece";
 export type * from "./IAutoMovieMeshQueryBudget";
 export type * from "./IAutoMovieMeshQueryHierarchy";

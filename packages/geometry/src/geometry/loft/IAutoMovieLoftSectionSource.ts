@@ -1,7 +1,7 @@
-import type { IAutoMovieLoftViewSource } from "@automovie/interface";
 
 import type { IAutoMovieLoftSectionSourceBinding } from "./IAutoMovieLoftSectionSourceBinding";
 import type { IAutoMovieLoftSectionSourceFamily } from "./IAutoMovieLoftSectionSourceFamily";
+import type { IAutoMovieLoftViewSource } from "./IAutoMovieLoftViewSource";
 
 /** Data and callback contracts shared by the LoftSectionSource operations. */
 export namespace IAutoMovieLoftSectionSource {

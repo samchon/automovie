@@ -1,10 +1,10 @@
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { extendKeptSideConstructionPortBand } from "../construction-port/extendKeptSideConstructionPortBand";
 import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import type { ICarrySolidBlendRailAcross } from "./ICarrySolidBlendRailAcross";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import { carrySolidBlendRailInside } from "./carrySolidBlendRailInside";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /** Sweep each direction into the owner's kept chart within its domain. */
 export function carrySolidBlendRailRibbon(

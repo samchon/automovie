@@ -1,7 +1,6 @@
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
-  IAutoMovieMeshPath,
   IAutoMovieMeshSectionChain,
   IAutoMovieMeshSectionCut,
   IAutoMovieMillimeterMesh,
@@ -11,6 +10,7 @@ import { measureTuplePlanarArea } from "../../internal/planar-area/measureTupleP
 import { pointInTupleRing } from "../../internal/planar-intersection/pointInTupleRing";
 import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
 import { AutoMovieGeometryMeshExtract } from "./AutoMovieGeometryMeshExtract";
+import type { IAutoMovieMeshPath } from "../surface/IAutoMovieMeshPath";
 
 /**
  * Sections of a dense mesh on the planes of a path: one exact plane cut per

@@ -5,10 +5,7 @@ import type {
   IAutoMovieConstructionView,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidIntersection,
   IAutoMovieVector3,
-  IAutoMovieViewAxis,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { CONSTRUCTION_VIEWS_SCALE } from "../../internal/solid-construction/CONSTRUCTION_VIEWS_SCALE";
@@ -17,6 +14,9 @@ import { parameterConstructionViews } from "../../internal/solid-construction/pa
 import { partConstructionViews } from "../../internal/solid-construction/partConstructionViews";
 import { pointConstructionViews } from "../../internal/solid-construction/pointConstructionViews";
 import { vectorConstructionViews } from "../../internal/solid-construction/vectorConstructionViews";
+import type { IAutoMovieSolidIntersection } from "../solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieViewAxis } from "../loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
 
 /**
  * A construction tree's view part as the view-to-section operator's input

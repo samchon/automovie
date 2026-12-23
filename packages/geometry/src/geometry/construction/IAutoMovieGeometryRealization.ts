@@ -3,21 +3,21 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionNode,
-  IAutoMovieConstructionProfileSource,
   IAutoMovieConstructionRealization,
   IAutoMovieGeometryError,
-  IAutoMoviePreparedConstructionProfile,
   IAutoMovieResult,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidSurface,
-  IAutoMovieSolidTrim,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
 import type { IAutoMovieSolidBlendChain } from "../solid/IAutoMovieSolidBlendChain";
 import type { IAutoMovieSolidBody } from "../solid/IAutoMovieSolidBody";
 import type { IAutoMovieViewLoft } from "../loft/IAutoMovieViewLoft";
+import type { IAutoMovieConstructionProfileSource } from "./IAutoMovieConstructionProfileSource";
+import type { IAutoMoviePreparedConstructionProfile } from "./IAutoMoviePreparedConstructionProfile";
+import type { IAutoMovieSolidJoin } from "../solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTrim } from "../solid/IAutoMovieSolidTrim";
+import type { IAutoMovieViewPart } from "../loft/IAutoMovieViewPart";
 
 /** What a construction is realized with and what comes out. */
 export namespace IAutoMovieGeometryRealization {

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
 import { width } from "./width";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 function relief(start: number, end: number): IAutoMovieLoftRelief {
   return {

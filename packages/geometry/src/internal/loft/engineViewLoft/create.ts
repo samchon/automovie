@@ -16,13 +16,7 @@ import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieGeometryError,
   IAutoMovieLoftContract,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftViewSource,
   IAutoMovieResult,
-  IAutoMovieSolidSurface,
-  IAutoMovieViewAxisJet,
-  IAutoMovieViewLoftInputsInputs,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftSectionNative } from "../../../geometry/loft/AutoMovieGeometryLoftSectionNative";
@@ -43,6 +37,12 @@ import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePo
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 import type { IAutoMovieViewLoft } from "../../../geometry/loft/IAutoMovieViewLoft";
 import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
+import type { IAutoMovieViewLoftInputsInputs } from "../../../geometry/loft/IAutoMovieViewLoftInputsInputs";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 const radiusValue = AutoMovieGeometryConicOperations.radiusValue;
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;

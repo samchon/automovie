@@ -1,11 +1,9 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidSurface,
-  IAutoMovieSolidTrim,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { SOLID_TRIM_DENSITY } from "../../internal/solid-rail/SOLID_TRIM_DENSITY";
 import { solidTrimCreate } from "../../internal/solid-rail/solidTrimCreate";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTrim } from "./IAutoMovieSolidTrim";
 
 /**
  * A through-cut: an opening in the skin (the palpebral fissure, the oral

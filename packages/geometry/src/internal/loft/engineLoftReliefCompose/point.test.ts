@@ -1,9 +1,10 @@
-import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { point } from "./point";
 import { prepareReliefPointStation } from "./prepareReliefPointStation";
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 const bump: IAutoMovieLoftRelief = {
   name: "bump",

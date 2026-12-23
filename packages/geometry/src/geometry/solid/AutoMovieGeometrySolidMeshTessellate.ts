@@ -1,15 +1,11 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { solidMeshTessellateBridge } from "../../internal/solid-mesh/solidMeshTessellateBridge";
 import { solidMeshTessellateClose } from "../../internal/solid-mesh/solidMeshTessellateClose";
 import { solidMeshTessellatePoint } from "../../internal/solid-mesh/solidMeshTessellatePoint";
 import { solidMeshTessellateSeam } from "../../internal/solid-mesh/solidMeshTessellateSeam";
 import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /** Published seam strips, pole fans and explicit external-ring bridges. */
 export namespace AutoMovieGeometrySolidMeshTessellate {

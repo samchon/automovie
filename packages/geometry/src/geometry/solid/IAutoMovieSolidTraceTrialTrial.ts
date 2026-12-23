@@ -1,4 +1,5 @@
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
+
 
 /**
  * One actual face chart and its admitted physical2, never an exterior

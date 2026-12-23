@@ -9,14 +9,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieResult,
   IAutoMovieGeometryError,
-  IAutoMovieSolidAtlas,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidJoin,
-  IAutoMovieSolidRail,
-  IAutoMovieSolidSurface,
-  IAutoMovieSolidTrim,
-  IAutoMovieViewAxis,
-  IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
@@ -51,6 +43,14 @@ import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoM
 import type { IAutoMovieViewChain } from "../../geometry/loft/IAutoMovieViewChain";
 import type { IAutoMovieViewLoft } from "../../geometry/loft/IAutoMovieViewLoft";
 import type { IAutoMovieViewSectionField } from "../../geometry/loft/IAutoMovieViewSectionField";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTrim } from "../../geometry/solid/IAutoMovieSolidTrim";
+import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../geometry/loft/IAutoMovieViewAxisJet";
 
 const controls0 = AutoMovieGeometryLoftSectionNativeOperations.controls0;
 const solidMeshTessellatePoint = AutoMovieGeometrySolidMeshOperations.solidMeshTessellatePoint;

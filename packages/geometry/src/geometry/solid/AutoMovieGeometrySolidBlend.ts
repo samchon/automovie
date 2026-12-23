@@ -1,7 +1,7 @@
-import type { IAutoMovieBlendCrossJet } from "@automovie/interface";
 
 import { solidBlendBasis } from "../../internal/solid-join/solidBlendBasis";
 import { solidBlendJet } from "../../internal/solid-join/solidBlendJet";
+import type { IAutoMovieBlendCrossJet } from "./IAutoMovieBlendCrossJet";
 
 /**
  * One column of the blend surface between two rails: the quintic Hermite span

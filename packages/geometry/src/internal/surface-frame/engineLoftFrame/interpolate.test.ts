@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
 import { interpolate } from "./interpolate";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 
 const S: number = Math.SQRT1_2;
 const FLAT: IAutoMovieLoftSectionFrame = { origin: [0, 0, 0], u: [1, 0, 0], v: [0, 0, 1] };

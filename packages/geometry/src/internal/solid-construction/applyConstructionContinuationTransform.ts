@@ -1,6 +1,6 @@
 import { AutoMovieGeometryLoftFrame } from "../../geometry/loft/AutoMovieGeometryLoftFrame";
-import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
 
 /** Transform the host's layer into the part's station direction. */
 export function applyConstructionContinuationTransform(

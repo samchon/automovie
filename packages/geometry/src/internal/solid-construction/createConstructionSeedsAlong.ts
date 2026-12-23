@@ -1,12 +1,5 @@
 import { AutoMovieGeometrySolidJoinOperations } from "../../operations/AutoMovieGeometrySolidJoinOperations";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidFoot,
-  IAutoMovieSolidIntersection,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
@@ -18,6 +11,9 @@ import { emitConstructionSeedTrace } from "./emitConstructionSeedTrace";
 import type {
   IAutoMovieConstructionSeedTrace,
 } from "../../geometry/construction/IAutoMovieConstructionSeedTrace";
+import type { IAutoMovieSolidFoot } from "../../geometry/solid/IAutoMovieSolidFoot";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 type ISolidFootJet = AutoMovieGeometrySolidJoinOperations.ISolidFootJet;
 const solidFootOf = AutoMovieGeometrySolidJoinOperations.solidFootOf;

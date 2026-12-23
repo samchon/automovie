@@ -1,6 +1,7 @@
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieSolidIntersection } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
 
 export function solidTraceLawOf(
   parameter: IAutoMovieSolidIntersection.IParameter,

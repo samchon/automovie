@@ -1,18 +1,18 @@
-import type {
-  AutoMovieLoftViewSourceOutlines,
-  AutoMovieLoftViewSourceSplit,
-  IAutoMovieLoftViewSource,
-  IAutoMovieLoftViewSourceCap,
-  IAutoMovieLoftViewSourceFullness,
-  IAutoMovieViewOutline,
-  IAutoMovieViewPart,
-  IAutoMovieViewPartShoulder,
-  IAutoMovieViewPartTop,
-} from "@automovie/interface";
 
 import { readViewOutlineError } from "../../curve/engineViewOutline/readViewOutlineError";
 import { curve } from "./curve";
 import { group } from "./group";
+import type {
+  IAutoMovieLoftViewSourceFullness,
+} from "../../../geometry/loft/IAutoMovieLoftViewSourceFullness";
+import type { AutoMovieLoftViewSourceOutlines } from "../../../geometry/loft/AutoMovieLoftViewSourceOutlines";
+import type { AutoMovieLoftViewSourceSplit } from "../../../geometry/loft/AutoMovieLoftViewSourceSplit";
+import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieLoftViewSourceCap } from "../../../geometry/loft/IAutoMovieLoftViewSourceCap";
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
+import type { IAutoMovieViewPartShoulder } from "../../../geometry/loft/IAutoMovieViewPartShoulder";
+import type { IAutoMovieViewPartTop } from "../../../geometry/loft/IAutoMovieViewPartTop";
 
 /**
  * Build the loft view source of a part's outlines.

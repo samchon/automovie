@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionJet } from "@automovie/interface";
 
 import { cartesianJet } from "./cartesianJet";
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 
 describe("cartesianJet", () => {
   test("places the station terms of the radial Hessian on the ray frame", () => {

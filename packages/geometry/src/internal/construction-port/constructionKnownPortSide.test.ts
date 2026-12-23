@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieConstructionKnownPort,
-  IAutoMovieConstructionKnownPortSource,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 
 import { constructionKnownPortSide } from "./constructionKnownPortSide";
+import type {
+  IAutoMovieConstructionKnownPort,
+} from "../../geometry/construction/IAutoMovieConstructionKnownPort";
+import type {
+  IAutoMovieConstructionKnownPortSource,
+} from "../../geometry/construction/IAutoMovieConstructionKnownPortSource";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 describe("constructionKnownPortSide", () => {
   const field: IAutoMovieSolidSurface = {

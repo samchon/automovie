@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewHermite } from "@automovie/interface";
 
 import { critical } from "./critical";
+import type { IAutoMovieViewHermite } from "../../../geometry/loft/IAutoMovieViewHermite";
 
 describe("critical", () => {
   test("maps an interior zero slope to the source parameter", () => {

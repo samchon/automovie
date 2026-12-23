@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidIntersection, IAutoMovieSolidSharedCurve, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidSharedCurveCreate } from "./solidSharedCurveCreate";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSharedCurve } from "../../geometry/solid/IAutoMovieSolidSharedCurve";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 type Loop = ReturnType<IAutoMovieSolidSharedCurve.Loop>;
 

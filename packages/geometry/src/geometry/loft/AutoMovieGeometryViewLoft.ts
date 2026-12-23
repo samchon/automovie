@@ -1,7 +1,7 @@
-import type { IAutoMovieViewPart } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineViewLoft";
 import type { IAutoMovieViewLoft } from "./IAutoMovieViewLoft";
+import type { IAutoMovieViewPart } from "./IAutoMovieViewPart";
 
 /**
  * Loft a view part through its four signed source outlines and fullness owner.

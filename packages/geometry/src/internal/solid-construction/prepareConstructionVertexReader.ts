@@ -1,13 +1,11 @@
-import type {
-  IAutoMovieSolidSurface,
-  IAutoMovieConstructionRealization,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
 import type { IAutoMovieGeometryRealization } from "../../geometry/construction/IAutoMovieGeometryRealization";
 import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
 import { indexConstructionSurfaces } from "./indexConstructionSurfaces";
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Resolve every owner once against the committed body. Retain only the raw

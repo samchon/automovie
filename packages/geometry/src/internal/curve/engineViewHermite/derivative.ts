@@ -1,6 +1,6 @@
-import type { IAutoMovieViewHermite } from "@automovie/interface";
 
 import { locateSpan } from "../../sorted-search/locateSpan";
+import type { IAutoMovieViewHermite } from "../../../geometry/loft/IAutoMovieViewHermite";
 
 /** First and second derivatives in the selected source parameter. */
 export function derivative(

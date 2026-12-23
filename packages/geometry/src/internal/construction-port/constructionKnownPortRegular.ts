@@ -1,7 +1,7 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import type { ConstructionKnownPortVector } from "./ConstructionKnownPortVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
