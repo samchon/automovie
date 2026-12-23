@@ -24,11 +24,10 @@ import { INSPECTION_PALETTE } from "../../internal/inspection-identity/INSPECTIO
  * | Clay surface                              | Grey `bdbdbd`      |
  * | Front of a surface, under the faces shade | Grey `b0b0b0`      |
  * | Back of a surface, under the faces shade  | Maroon `8b1a1a`    |
- * | Parts entering at build-up stage 1 to 9   | `stage`, in order  |
+ * | Parts entering at build-up stage `i`      | `stage(i)`         |
  *
- * The stage colours are blue `4e79a7`, orange `f28e2b`, red `e15759`, teal
- * `76b7b2`, green `59a14f`, yellow `edc948`, purple `b07aa1`, pink `ff9da7` and
- * brown `9c755f`, distinct from each other and from every colour above.
+ * Stage colours step around the hue circle by the golden angle, so any number
+ * of stages keep colours of their own.
  */
 export const AutoMovieRenderInspectionPalette: AutoMovieRenderInspectionPalette.IColors =
   INSPECTION_PALETTE;
@@ -53,17 +52,17 @@ export namespace AutoMovieRenderInspectionPalette {
     /** Colour of a surface seen from its back under the faces shade. */
     readonly back: number;
     /**
-     * Colour of a part by the build-up stage it enters at, the first stage
-     * first; a capture colours at most this many stages.
+     * Colour of a part by the index of the build-up stage it enters at, from
+     * zero for the first stage.
      */
-    readonly stage: readonly IStageColor[];
+    readonly stage: (index: number) => IStageColor;
   }
 
   /** One build-up stage colour and the name a sheet caption writes for it. */
   export interface IStageColor {
     /**
-     * Plain colour name in lower-case letters, which the sheet's caption font
-     * draws, so a legend reads the colour without a swatch.
+     * The hue in lower-case letters and the six-digit code, which the sheet's
+     * caption font draws, so a legend reads the colour without a swatch.
      */
     readonly name: string;
     /** The colour as sRGB hex. */

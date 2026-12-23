@@ -263,10 +263,10 @@ describe("stable identities", (): void => {
         cuts: [],
       });
     }
-    const blue: number = AutoMovieRenderInspectionPalette.stage[0]!.color;
+    const first: number = AutoMovieRenderInspectionPalette.stage(0).color;
     const foundation: IAutoMovieCaptureCell = requireVideoValue(plan(subject)).cells[0]!;
     assert.deepEqual([foundation.stage?.id, foundation.request.hide, foundation.request.color],
-      ["foundation", ["shed/roof"], [{ pattern: "shed/slab", color: blue }]],
+      ["foundation", ["shed/roof"], [{ pattern: "shed/slab", color: first }]],
     );
     assert.match(
       captureRefusalReason(
@@ -295,7 +295,7 @@ describe("stable identities", (): void => {
           ? material.color.getHex()
           : null,
       ],
-      [0, true, blue],
+      [0, true, first],
     );
     staged.restore();
 

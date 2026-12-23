@@ -63,17 +63,17 @@ describe("markGarmentSlice", (): void => {
     assert.deepEqual(marks.map((mark: IAutoMovieMark) => [mark.path, mark.flagged]), [["slice/shirt", false]]);
   });
 
-  test("refuses more layers than it has distinct colours", (): void => {
-    assert.throws(
-      () => AutoMovieRenderInspection.markGarmentSlice({
-        path: "hero",
-        slice: {
-          height: 1,
-          layers: Array.from({ length: 10 }, (_: unknown, i: number) => ({ layer: `layer-${i}`, contours: [] })),
-          crossings: [],
-        },
-      }),
-      /10 layers/u,
-    );
+  test("gives each of forty layers a colour of its own", (): void => {
+    const marks: IAutoMovieMark[] = AutoMovieRenderInspection.markGarmentSlice({
+      path: "hero",
+      slice: {
+        height: 1,
+        layers: Array.from({ length: 40 }, (_: unknown, i: number) => ({
+          layer: `layer-${i}`, contours: [{ closed: false, points: [0, 0, 1, 0] }],
+        })),
+        crossings: [],
+      },
+    });
+    assert.equal(new Set(marks.map((mark: IAutoMovieMark): number => mark.color)).size, 40);
   });
 });

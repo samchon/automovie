@@ -15,9 +15,7 @@ import type { ICaptureStage } from "./ICaptureStage";
 import { planCaptureStage } from "./planCaptureStage";
 
 describe("planCaptureStage", (): void => {
-  /** The first two stage colours: blue and orange. */
-  const BLUE: number = 0x4e79a7;
-  const ORANGE: number = 0xf28e2b;
+  const [FIRST, SECOND] = [INSPECTION_PALETTE.stage(0), INSPECTION_PALETTE.stage(1)];
 
   /** A shed raised in two stages over ground that stands throughout. */
   const SHED: IAutoMovieCaptureSubject = {
@@ -76,11 +74,11 @@ describe("planCaptureStage", (): void => {
 
   test("colours present parts by the stage they enter, before the request's colours", (): void => {
     assert.deepEqual(controls(requireVideoValue(planCaptureStage("color", SHED, INSPECTION, true))), [
-      [["site", "shed/post"], [["slab", BLUE], ["post", 0xffffff]], "foundation blue"],
+      [["site", "shed/post"], [["slab", FIRST.color], ["post", 0xffffff]], `1 foundation ${FIRST.name}`],
       [
         ["site"],
-        [["slab", BLUE], ["shed/post", ORANGE], ["post", 0xffffff]],
-        "foundation blue / frame orange",
+        [["slab", FIRST.color], ["shed/post", SECOND.color], ["post", 0xffffff]],
+        `1 foundation ${FIRST.name} / 2 frame ${SECOND.name}`,
       ],
     ]);
   });
@@ -125,22 +123,21 @@ describe("planCaptureStage", (): void => {
     );
   });
 
-  test("refuses more coloured stages than the palette has colours", (): void => {
+  test("colours and lists forty stages", (): void => {
     const stages: IAutoMovieBuildup.IStage[] = Array.from(
-      { length: INSPECTION_PALETTE.stage.length + 1 },
+      { length: 40 },
       (_: unknown, index: number): IAutoMovieBuildup.IStage => ({
         id: `s${index}`,
         label: `s${index}`,
       }),
     );
-    assert.equal(
-      captureRefusalReason(planCaptureStage("color", { ...SHED, buildup: { stages, parts: [] } }, INSPECTION, true)),
-      `Subject shed's build-up has ${stages.length} stages, but stages=color has ${INSPECTION_PALETTE.stage.length} distinct stage colours; group stages or use stages=plain`,
+    const parts: IAutoMovieBuildup.IPart[] = stages.map(
+      ({ id }: IAutoMovieBuildup.IStage): IAutoMovieBuildup.IPart => ({ pattern: "slab", enters: id, leaves: null }),
     );
-    assert.equal(
-      requireVideoValue(planCaptureStage("plain", { ...SHED, buildup: { stages, parts: [] } }, INSPECTION, true))
-        .length,
-      stages.length,
-    );
+    const last: ICaptureStage = requireVideoValue(
+      planCaptureStage("color", { ...SHED, buildup: { stages, parts } }, { ...INSPECTION, color: [] }, true),
+    ).at(-1)!;
+    assert.equal(new Set(last.color.map((entry: IAutoMovieInspectionColorAssignment): number => entry.color)).size, 40);
+    assert.equal(last.legend.split(" / ").length, 40);
   });
 });

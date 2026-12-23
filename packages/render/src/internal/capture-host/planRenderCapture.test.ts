@@ -18,10 +18,10 @@ import { requireVideoValue } from "../test/requireVideoValue";
 import { parseCapturePlanRequest } from "./parseCapturePlanRequest";
 import { planRenderCapture } from "./planRenderCapture";
 
-/** The first three stage colours: blue, orange and red. */
-const BLUE: number = 0x4e79a7;
-const ORANGE: number = 0xf28e2b;
-const RED: number = 0xe15759;
+/** The first three stages' colours. */
+const FIRST = INSPECTION_PALETTE.stage(0);
+const SECOND = INSPECTION_PALETTE.stage(1);
+const THIRD = INSPECTION_PALETTE.stage(2);
 
 /** A shed raised in three stages over ground that stands throughout. */
 const SHED: IAutoMovieCaptureSubject = {
@@ -129,12 +129,12 @@ describe("planRenderCapture", (): void => {
         cell.stage?.id,
       ]),
       [
-        ["t001.000-film-beauty-stage-foundation", "f30 1.000s beauty stage foundation - foundation blue", "foundation"],
-        ["t001.000-film-clay-stage-foundation", "f30 1.000s clay stage foundation - foundation blue", "foundation"],
-        ["t001.000-film-beauty-stage-frame", "f30 1.000s beauty stage frame - foundation blue / frame orange", "frame"],
-        ["t001.000-film-clay-stage-frame", "f30 1.000s clay stage frame - foundation blue / frame orange", "frame"],
-        ["t001.000-film-beauty-stage-roof", "f30 1.000s beauty stage roof - foundation blue / frame orange / roof red", "roof"],
-        ["t001.000-film-clay-stage-roof", "f30 1.000s clay stage roof - foundation blue / frame orange / roof red", "roof"],
+        ["t001.000-film-beauty-stage-foundation", `f30 1.000s beauty stage foundation - 1 foundation ${FIRST.name}`, "foundation"],
+        ["t001.000-film-clay-stage-foundation", `f30 1.000s clay stage foundation - 1 foundation ${FIRST.name}`, "foundation"],
+        ["t001.000-film-beauty-stage-frame", `f30 1.000s beauty stage frame - 1 foundation ${FIRST.name} / 2 frame ${SECOND.name}`, "frame"],
+        ["t001.000-film-clay-stage-frame", `f30 1.000s clay stage frame - 1 foundation ${FIRST.name} / 2 frame ${SECOND.name}`, "frame"],
+        ["t001.000-film-beauty-stage-roof", `f30 1.000s beauty stage roof - 1 foundation ${FIRST.name} / 2 frame ${SECOND.name} / 3 roof ${THIRD.name}`, "roof"],
+        ["t001.000-film-clay-stage-roof", `f30 1.000s clay stage roof - 1 foundation ${FIRST.name} / 2 frame ${SECOND.name} / 3 roof ${THIRD.name}`, "roof"],
       ],
     );
   });
@@ -230,9 +230,9 @@ describe("planRenderCapture", (): void => {
     // brace leaves at the roof stage.
     const colored: IAutoMovieCapturePlan = plan("at=1&passes=beauty,clay&stages=color&hide=site&color=roof=ffffff");
     assert.deepEqual(clayControls(colored.cells), [
-      [["site", "post", "brace", "roof"], [["slab", BLUE], ["roof", 0xffffff]]],
-      [["site", "roof"], [["slab", BLUE], ["post", ORANGE], ["brace", ORANGE], ["roof", 0xffffff]]],
-      [["site", "brace"], [["slab", BLUE], ["post", ORANGE], ["roof", RED], ["roof", 0xffffff]]],
+      [["site", "post", "brace", "roof"], [["slab", FIRST.color], ["roof", 0xffffff]]],
+      [["site", "roof"], [["slab", FIRST.color], ["post", SECOND.color], ["brace", SECOND.color], ["roof", 0xffffff]]],
+      [["site", "brace"], [["slab", FIRST.color], ["post", SECOND.color], ["roof", THIRD.color], ["roof", 0xffffff]]],
     ]);
   });
 
@@ -261,7 +261,7 @@ describe("planRenderCapture", (): void => {
     const foundation: IAutoMovieCaptureCell | undefined = plan("at=1&shade=clay&stages=color", NAMED).cells[0];
     assert.deepEqual(
       [foundation?.stage?.id, foundation?.request.hide, foundation?.request.color],
-      ["foundation", ["shed/roof"], [{ pattern: "shed/slab", color: BLUE }]],
+      ["foundation", ["shed/roof"], [{ pattern: "shed/slab", color: FIRST.color }]],
     );
     const anonymous: IAutoMovieCaptureSubject = {
       ...NAMED,
@@ -272,7 +272,7 @@ describe("planRenderCapture", (): void => {
     assert.match(captureRefusalReason(requestPlan("at=1&shade=clay&stages=color", anonymous)), /match no drawn object: shed\/slab, shed\/roof/);
   });
 
-  test("refuses stages without a build-up, a part matching no drawable, and more stages than colours", (): void => {
+  test("refuses stages without a build-up, and a part matching no drawable", (): void => {
     const { buildup: _buildup, ...bare } = SHED;
     assert.match(captureRefusalReason(requestPlan("at=1&stages=plain", bare)), /subject shed declares none/);
     const parts: IAutoMovieBuildup.IPart[] = [
@@ -284,11 +284,6 @@ describe("planRenderCapture", (): void => {
       captureRefusalReason(requestPlan("at=1&stages=plain", { ...SHED, buildup: { stages: SHED.buildup?.stages ?? [], parts } })),
       /match no drawn object: door, shed\/gutter/,
     );
-    const stages: IAutoMovieBuildup.IStage[] = Array.from(
-      { length: INSPECTION_PALETTE.stage.length + 1 },
-      (_: unknown, index: number): IAutoMovieBuildup.IStage => ({ id: `s${index}`, label: `s${index}` }),
-    );
-    assert.match(captureRefusalReason(requestPlan("at=1&stages=color", { ...SHED, buildup: { stages, parts: [] } })), /distinct stage colours/);
   });
 
   test("plans one played cue entry as its native neighborhood and a separate continuous pose", (): void => {

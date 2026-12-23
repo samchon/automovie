@@ -58,8 +58,8 @@ import { stageCaptureInspection } from "./stageCaptureInspection";
  * the request's own `color` entries so those still win; a part standing
  * before the first stage keeps its shade. Stage colours apply in the beauty
  * and clay passes only, where the caption then ends with the legend of every
- * stage so far, as label and colour name: `stage frame - foundation blue /
- * frame orange`. A part's pattern matches a drawable by its path or by one of
+ * stage so far, as number, label and colour: `stage frame - 1 foundation red
+ * ff0000 / 2 frame spring green ...`. A part's pattern matches a drawable by its path or by one of
  * its `identities`, so a model or part with a display name still matches the
  * id a lineage names it by.
  *
@@ -71,8 +71,7 @@ import { stageCaptureInspection } from "./stageCaptureInspection";
  * one name. Every view text is read by `readInspectionView`, which refuses
  * malformed text; `film` and a fixed camera need no name. With `stages` it
  * also reports a subject without a build-up or without stages,
- * build-up parts whose patterns match no drawable path, listing them, for
- * `color` with more stages than the palette has stage colours, and for the
+ * build-up parts whose patterns match no drawable path, listing them, and the
  * build-up refusals of `compiler.film.buildup`.
  */
 export function planRenderCapture(

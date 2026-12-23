@@ -19,11 +19,6 @@ export function markGarmentSlice(
 ): IAutoMovieMark[] {
   const { slice } = props;
   const root: string = props.path === "" ? "slice" : `${props.path}/slice`;
-  const stages: typeof INSPECTION_PALETTE.stage = INSPECTION_PALETTE.stage;
-  if (slice.layers.length > stages.length)
-    throw new Error(
-      `The slice at ${slice.height} m has ${slice.layers.length} layers, but only ${stages.length} distinct layer colours exist; cut fewer layers at once`,
-    );
   const marks: IAutoMovieMark[] = [];
   slice.layers.forEach(({ layer, contours }, order: number): void => {
     for (const { points, closed } of contours) {
@@ -34,7 +29,7 @@ export function markGarmentSlice(
         path: `${root}/${layer}`,
         kind: `slice/${layer}`,
         label: `slice of ${layer}`,
-        color: stages[order]!.color,
+        color: INSPECTION_PALETTE.stage(order).color,
         shape: { type: "polyline", points: line, closed },
         flagged: false,
         anchor: null,
