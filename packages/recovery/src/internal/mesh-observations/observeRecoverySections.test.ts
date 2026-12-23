@@ -384,7 +384,7 @@ describe("observeRecoverySections", (): void => {
     );
     assert.equal(
       nclose(
-        terminal.value.terminals?.[0]?.maximum?.coordinateMm ?? Number.NaN,
+        terminal.value.terminals?.[0]?.extremum?.coordinateMm ?? Number.NaN,
         3,
         1e-12,
       ),
@@ -392,7 +392,7 @@ describe("observeRecoverySections", (): void => {
       "actual maximum is the source apex",
     );
     assert.deepStrictEqual(
-      terminal.value.terminals?.[0]?.maximum?.pointsMm,
+      terminal.value.terminals?.[0]?.extremum?.pointsMm,
       [[0, 3, 0]],
       "actual measured tip point",
     );
@@ -460,7 +460,7 @@ describe("observeRecoverySections", (): void => {
       "open source does not authorize point cap",
     );
     assert.equal(
-      unqualified.value.terminals?.[0]?.maximum?.pointsMm.length === 4,
+      unqualified.value.terminals?.[0]?.extremum?.pointsMm.length === 4,
       true,
       "open source retains all tied extrema",
     );

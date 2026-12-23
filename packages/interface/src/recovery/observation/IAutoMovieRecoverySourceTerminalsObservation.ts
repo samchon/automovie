@@ -1,5 +1,6 @@
 import type { IAutoMovieRecoveryMeshIncidencePreparation } from "../..";
 import type { AutoMovieRecoveryBudgetCallback } from "../reconstruction/AutoMovieRecoveryBudgetCallback";
+import type { IAutoMovieRecoveryTerminalSeed } from "../reconstruction/IAutoMovieRecoveryTerminalSeed";
 
 /**
  * Callable source terminal observation from physically registered closed-loop
@@ -8,8 +9,8 @@ import type { AutoMovieRecoveryBudgetCallback } from "../reconstruction/AutoMovi
 
 export namespace IAutoMovieRecoverySourceTerminalsObservation {
   /**
-   * Input `input` of the operation: Trace original face support toward
-   * increasing scalar heights from each closed-loop seed.
+   * Input `input` of the operation: Trace original face support from each
+   * closed-loop seed in the seed's direction.
    */
   export interface IInput {
     /**
@@ -21,7 +22,7 @@ export namespace IAutoMovieRecoverySourceTerminalsObservation {
     /** Signed scalar heights for original source vertices in millimetres. */
     heights: readonly number[];
 
-    /** Unit cutting normal defining the positive traversal direction. */
+    /** Unit cutting normal along which heights increase. */
     axis: [number, number, number];
 
     /** Closed-loop seeds with their original source-face support. */
@@ -32,7 +33,7 @@ export namespace IAutoMovieRecoverySourceTerminalsObservation {
   }
 
   /** One element of `seeds` of `IInput`. */
-  export interface IInputSeed {
+  export interface IInputSeed extends Pick<IAutoMovieRecoveryTerminalSeed, "direction"> {
     /** Original signed physical station of this seed in millimetres. */
     coordinateMm: number;
 

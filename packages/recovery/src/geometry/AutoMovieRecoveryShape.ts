@@ -220,10 +220,10 @@ export namespace AutoMovieRecoveryShape {
   }
 
   /**
-   * Observe distal extrema and critical brackets from the original faces
-   * supporting a supplied closed loop. Positions and levels are millimetres.
-   * Report finite extremum ties and qualified tips separately. A source maximum
-   * without a finite outward bound throws.
+   * Follow the source from each closed loop toward higher or lower heights, and
+   * observe where it ends and which critical vertices it passes. Positions and
+   * levels are millimetres. Report finite extremum ties and qualified tips
+   * separately. A source end without a finite outward bound is refused.
    */
   export function observeSourceTerminals(
     input: IAutoMovieRecoverySourceTerminalsObservation.IInput,

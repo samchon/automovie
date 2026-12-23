@@ -20,14 +20,17 @@ import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBracke
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
 
 /**
- * Observe distal extrema and critical brackets from the original faces
- * supporting a supplied closed loop.
+ * Follow the source from each closed loop toward higher or lower heights, and
+ * observe where it ends and which critical vertices it passes.
  */
 export function observeRecoverySourceTerminals(
   input: IAutoMovieRecoverySourceTerminalsObservation.IInput,
 ): IAutoMovieResult<IAutoMovieRecoverySourceTerminal[], IAutoMovieRecoveryError.ICancelled | IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoverySourceTerminal[] | null> {
   if (!input.seeds.length) return { success: true, value: [] };
   const { prepared, heights }: typeof input = input;
+  function rises(seed: Pick<IAutoMovieRecoverySourceTerminalsObservation.IInputSeed, "direction">): boolean {
+    return seed.direction !== "decreasing";
+  }
   const uniqueHeights: number[] = [...new Set(heights)].sort(
     (a: number, b: number): number => a - b,
   );
@@ -38,10 +41,9 @@ export function observeRecoverySourceTerminals(
       "Positive source extent along the terminal observation axis.",
       "Terminal observation needs a source projection range", "Use an axis with distinct source heights.");
   // The largest finite value has no finite successor to bound the half-space.
-  if (high === Number.MAX_VALUE)
-    return refuseRecoveryAdmission("$input.heights", high, "A source maximum with a larger representable bound.",
-      "Source maximum has no larger half-space bound", "Work in the registered millimetre frame within the available range.");
-  const upper: number = AutoMovieGeometryMath.adjacentFloat64(high, true);
+  if (input.seeds.some((seed): boolean => (rises(seed) ? high : -low) === Number.MAX_VALUE))
+    return refuseRecoveryAdmission("$input.heights", { low, high }, "A source end with a representable bound beyond it.",
+      "Source end has no half-space bound beyond it", "Work in the registered millimetre frame within the available range.");
   const events: IAutoMovieMeshCriticalVertex[] = findRecoveryCriticalVertices(
     prepared.mesh,
     input.axis,
@@ -56,6 +58,10 @@ export function observeRecoverySourceTerminals(
   if (!graph.success) return graph;
   const results: IAutoMovieRecoverySourceTerminal[] = [];
   for (const seed of input.seeds) {
+    const rising: boolean = rises(seed);
+    function beyond(height: number): boolean {
+      return rising ? height > seed.coordinateMm : height < seed.coordinateMm;
+    }
     const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.checkpoint?.();
     if (polled?.success === false)
       return { ...polled, value: results.length === 0 ? null : results };
@@ -64,15 +70,16 @@ export function observeRecoverySourceTerminals(
         coordinateMm: seed.coordinateMm,
         loopIndex: seed.loopIndex,
         curveName: seed.curveName,
+        ...(seed.direction === undefined ? {} : { direction: seed.direction }),
       },
       singleTipQualified: false,
-      maximum: null,
+      extremum: null,
       events: [],
       coordinatesMm: [],
       diagnostics: [],
     };
     results.push(record);
-    if (seed.coordinateMm >= high) {
+    if (!beyond(rising ? high : low)) {
       record.diagnostics.push(
         "Seed has no source projection strictly beyond its plane",
       );
@@ -81,15 +88,14 @@ export function observeRecoverySourceTerminals(
     const vertices: number[] = [];
     const probes: ReadonlySet<number>[] = [];
     for (const [vertex, faces] of prepared.vertexFaces)
-      if (heights[vertex]! > seed.coordinateMm) {
+      if (beyond(heights[vertex]!)) {
         vertices.push(vertex);
         probes.push(faces);
       }
     const observed: ReturnType<(typeof graph)["value"]> = graph.value({
-      beforeMm: seed.coordinateMm,
-      afterMm: upper,
-      before: [seed.faces],
-      after: [],
+      ...(rising
+        ? { beforeMm: seed.coordinateMm, afterMm: AutoMovieGeometryMath.adjacentFloat64(high, true), before: [seed.faces], after: [] }
+        : { beforeMm: AutoMovieGeometryMath.adjacentFloat64(low, false), afterMm: seed.coordinateMm, before: [], after: [seed.faces] }),
       defects: [],
       probes,
     });
@@ -97,7 +103,7 @@ export function observeRecoverySourceTerminals(
       return { ...observed, value: results.length > 1 ? results.slice(0, -1) : null };
     const incident: IAutoMovieRecoverySlabConnectivityGroup[] = observed.value.filter(
       (group: IAutoMovieRecoverySlabConnectivityGroup): boolean =>
-        group.before.includes(0),
+        (rising ? group.before : group.after).includes(0),
     );
     if (incident.length !== 1 || !incident[0]!.supported) {
       record.diagnostics.push(
@@ -118,25 +124,24 @@ export function observeRecoverySourceTerminals(
       );
       continue;
     }
-    let maximum: number = -Infinity;
+    let end: number = seed.coordinateMm;
     for (const vertex of component)
-      maximum = Math.max(maximum, heights[vertex]!);
-    const maxima: number[] = [...component].filter(
-      (vertex: number): boolean => heights[vertex] === maximum,
+      end = rising ? Math.max(end, heights[vertex]!) : Math.min(end, heights[vertex]!);
+    const ends: number[] = [...component].filter(
+      (vertex: number): boolean => heights[vertex] === end,
     );
-    record.maximum = {
-      coordinateMm: maximum,
-      pointsMm: maxima.map((vertex: number): [number, number, number] => [
+    record.extremum = {
+      coordinateMm: end,
+      pointsMm: ends.map((vertex: number): [number, number, number] => [
         ...prepared.mesh.vertices[vertex]!,
       ]),
     };
     let boundaryEdges: number = 0;
     for (const [key, faces] of prepared.faceEdges) {
-      const ends: number[] = readRecoveryMeshEdge(key);
       if (
-        ends.some(
+        readRecoveryMeshEdge(key).some(
           (vertex: number): boolean =>
-            component.has(vertex) && heights[vertex]! > seed.coordinateMm,
+            component.has(vertex) && beyond(heights[vertex]!),
         ) &&
         faces.size !== 2
       )
@@ -190,20 +195,20 @@ export function observeRecoverySourceTerminals(
       levels.add(event.level);
     }
     record.coordinatesMm = [...levels]
-      .filter((coordinate: number): boolean => coordinate > seed.coordinateMm)
+      .filter(beyond)
       .sort((a: number, b: number): number => a - b);
     const terminal:
       | IAutoMovieRecoverySourceTerminal["events"][number]
       | undefined = record.events.find(
       (event: IAutoMovieRecoverySourceTerminal["events"][number]): boolean =>
-        event.coordinateMm === maximum &&
-        event.lowerComponents === 1 &&
-        event.upperComponents === 0 &&
+        event.coordinateMm === end &&
+        event.lowerComponents === (rising ? 1 : 0) &&
+        event.upperComponents === (rising ? 0 : 1) &&
         event.regular,
     );
     record.singleTipQualified =
       boundaryEdges === 0 &&
-      maxima.length === 1 &&
+      ends.length === 1 &&
       record.events.length === 1 &&
       terminal !== undefined;
     if (!record.singleTipQualified)

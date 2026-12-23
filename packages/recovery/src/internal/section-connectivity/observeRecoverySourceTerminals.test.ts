@@ -15,12 +15,13 @@ describe("observeRecoverySourceTerminals", (): void => {
     faces: [number, number, number][],
     coordinateMm: number,
     support: number[],
+    direction?: "increasing" | "decreasing",
   ): IAutoMovieRecoverySourceTerminal[] {
     return requireRecoveryValue(observeRecoverySourceTerminals({
       prepared: prepareRecoveryMeshIncidence({ triangles: faces, exactCoordinateAliases: false }, vertices),
       heights,
       axis: [0, 0, 1],
-      seeds: [{ coordinateMm, loopIndex: 0, curveName: "tip", faces: new Set(support) }],
+      seeds: [{ coordinateMm, loopIndex: 0, curveName: "tip", faces: new Set(support), ...(direction && { direction }) }],
     }));
   }
 
@@ -28,7 +29,7 @@ describe("observeRecoverySourceTerminals", (): void => {
     const [terminal] = observe(triangles, 1, [1, 2, 3]);
     assert.ok(terminal !== undefined);
     assert.deepEqual(terminal.seed, { coordinateMm: 1, loopIndex: 0, curveName: "tip" });
-    assert.deepEqual(terminal.maximum, { coordinateMm: 3, pointsMm: [[0, 0, 3]] });
+    assert.deepEqual(terminal.extremum, { coordinateMm: 3, pointsMm: [[0, 0, 3]] });
     assert.equal(terminal.events.length, 1);
     const [event] = terminal.events;
     assert.deepEqual(
@@ -40,6 +41,34 @@ describe("observeRecoverySourceTerminals", (): void => {
     assert.deepEqual(terminal.coordinatesMm, [3 - 3 / 100, 3, 3 + 3 / 100]);
     assert.equal(terminal.singleTipQualified, true);
     assert.deepEqual(terminal.diagnostics, []);
+  });
+
+  /** The same solid upside down: its apex (0, 0, -3) is reached downward. */
+  test("follows a loop toward lower heights to the same tip", (): void => {
+    const [terminal] = requireRecoveryValue(observeRecoverySourceTerminals({
+      prepared: prepareRecoveryMeshIncidence(
+        { triangles: triangles.map(([a, b, c]) => [a, c, b]), exactCoordinateAliases: false },
+        vertices.map(([x, y, z]): AutoMovieVector3Tuple => [x, y, -z]),
+      ),
+      heights: heights.map((height: number): number => 0 - height),
+      axis: [0, 0, 1],
+      seeds: [{ coordinateMm: -1, loopIndex: 0, curveName: "tip", direction: "decreasing", faces: new Set([1, 2, 3]) }],
+    }));
+    assert.ok(terminal !== undefined);
+    assert.deepEqual(terminal.extremum, { coordinateMm: -3, pointsMm: [[0, 0, -3]] });
+    const [event] = terminal.events;
+    assert.deepEqual([event?.lowerComponents, event?.upperComponents, event?.regular], [0, 1, true]);
+    assert.deepEqual(terminal.coordinatesMm, [-3 - 3 / 100, -3, -3 + 3 / 100]);
+    assert.equal(terminal.singleTipQualified, true);
+    assert.deepEqual(terminal.diagnostics, []);
+  });
+
+  /** Below the loop the solid ends in its flat face, whose three corners tie. */
+  test("reports the flat lower end of a solid as no tip", (): void => {
+    const [terminal] = observe(triangles, 1, [1, 2, 3], "decreasing");
+    assert.equal(terminal?.extremum?.coordinateMm, 0);
+    assert.equal(terminal?.extremum?.pointsMm.length, 3);
+    assert.equal(terminal?.singleTipQualified, false);
   });
 
   test("keeps an open distal component unqualified and counts its boundary edges", (): void => {

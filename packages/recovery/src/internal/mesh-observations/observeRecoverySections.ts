@@ -288,6 +288,7 @@ export function observeRecoverySections<
             coordinateMm,
             loopIndex: seed.loopIndex,
             curveName: loop.curve.name,
+            ...(seed.direction === undefined ? {} : { direction: seed.direction }),
             faces: observed.faces[seed.loopIndex]!,
           });
         }
