@@ -1,4 +1,3 @@
-import { loadFaceFit } from "@automovie/recovery/photo";
 import assert from "node:assert/strict";
 import type { Locator, Page, Request, Worker } from "playwright-core";
 
@@ -9,7 +8,6 @@ import { checkPhotoHair } from "./checkPhotoHair";
 /** Submit an unmarked negative control through the exported page and its actual worker. */
 export async function checkPhotoWorker(page: Page, timeout: number): Promise<void> {
   const root: URL = new URL(SITE_BASE + "/models/photo/", page.url());
-  await loadFaceFit(root.href);
   const png: string = await page.evaluate((): string => {
     const canvas: HTMLCanvasElement = document.createElement("canvas");
     canvas.width = 128;

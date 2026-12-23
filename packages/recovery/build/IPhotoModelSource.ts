@@ -1,15 +1,13 @@
-/** One detector file or a rolling model validated against its reader. */
+import type { IPhotoModelFile } from "../src/internal/photo-runtime/photo-model/IPhotoModelFile";
+
+/** One pinned file and its download address. */
 export interface IPhotoModelSource {
   /** Folder under the models root, with `/` separators; empty for the root. */
   folder: string;
 
-  /** Only immutable files can reuse a local copy. */
-  file: { name: string; bytes: number; sha256: string; validate?(bytes: ArrayBuffer): Promise<void> }
-    | { name: string; validate(bytes: ArrayBuffer): Promise<void> };
+  /** The file's name, length and digest. */
+  file: IPhotoModelFile;
 
-  /** The download address or the trainer that produced a packaged model. */
+  /** The download address. */
   url: string;
-
-  /** Read a packaged model without consulting a mutable network location. */
-  read?: () => ArrayBuffer;
 }

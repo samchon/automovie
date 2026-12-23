@@ -5,8 +5,6 @@ import { test } from "vitest";
 
 import { createPhotoFace } from "../../internal/test/createPhotoFace";
 import { createPhotoHead as baseline } from "../../internal/test/createPhotoHead";
-import type { IFaceModel } from "../../internal/photo-runtime/face-fit/faceModel";
-import { FACE_AXES, FACE_INPUTS } from "../../internal/photo-runtime/face-fit/faceProjection";
 import type { IPhotoFace } from "../runtime/structures/IPhotoFace";
 import type { IPhotoFaceFit } from "./IPhotoFaceFit";
 import type { PhotoFaceOmissionReason } from "./PhotoFaceOmissionReason";
@@ -100,42 +98,6 @@ test("the frontal tolerance and lip contact are inclusive bounds and refused fie
   const corner: IPhotoFaceFit = fitPhotoFace(head, createPhotoFace({ sites: { 178: [-1, -4.4, 5.2] } }));
   near(corner.lipGap ?? undefined, 0.4 / INTEROCULAR, 1e-6);
   assert.equal(reasons(corner)["face.mouth.width"], "lips");
-});
-
-test("learned corrections run once and only for a frontal portrait with closed lips", async () => {
-  let reads: number = 0;
-  const weights: number[][] = FACE_AXES.map(() => FACE_INPUTS.map(() => 0));
-  const model: IFaceModel = {
-    mean: FACE_INPUTS.map(() => 0.5), scale: FACE_INPUTS.map(() => 1),
-    intercept: FACE_AXES.map(() => 0.25), maximum: FACE_AXES.map(() => 0.5),
-    get weights(): number[][] {
-      ++reads;
-      return weights;
-    },
-    enabled: [true, false, false, true, false, false],
-  };
-  const fit: IPhotoFaceFit = fitPhotoFace(baseline(), createPhotoFace(), undefined, model);
-  assert.equal(reads, 1);
-  // Each corrected span is its projection over one minus the 0.25 lost fraction.
-  near(fit.head.face.eyePair.left.palpebralFissureLength, FISSURE / 0.75);
-  near(fit.head.face.eyePair.right.palpebralFissureLength, FISSURE);
-  near(fit.head.face.nose.height, 61 / 0.75);
-  assert.deepEqual(fit.estimates.filter((entry) => entry.learned).map((entry) => entry.field),
-    ["face.eyePair.left.palpebralFissureLength", "face.nose.height"]);
-  const record = await Photo.portraitEvidence(author(fit), fit);
-  assert.ok(record);
-  assert.deepEqual(record.fields.filter(({ source }) => source === "corrected").map(({ field }) => field),
-    ["face.eyePair.left.palpebralFissureLength", "face.nose.height"]);
-
-  const refusals: [IPhotoFace, PhotoFaceOmissionReason][] = [
-    [createPhotoFace({ lipGap: 0.5 }), "lips"], [createPhotoFace({ yaw: 8 }), "view"],
-  ];
-  for (const [face, reason] of refusals) {
-    const refused: IPhotoFaceFit = fitPhotoFace(baseline(), face, undefined, model);
-    assert.ok(!refused.estimates.some((entry) => entry.learned));
-    assert.equal(reasons(refused)["face.nose.height"], reason);
-  }
-  assert.equal(reads, 1);
 });
 
 function author(fit: IPhotoFaceFit): Photo.IAdmission {

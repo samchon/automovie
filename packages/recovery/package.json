@@ -7,7 +7,6 @@
     "test": "vitest run",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts && pnpm run models --package",
     "prepack": "node ../../scripts/copy-package-files.ts",
-    "check:face": "ttsx --no-plugins -P build/tsconfig.json build/checkFaceAsset.ts",
     "models": "ttsx --no-plugins -P build/tsconfig.json build/preparePhotoAssets.ts"
   },
   "keywords": [],

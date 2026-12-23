@@ -5,7 +5,6 @@ import type { ChangeEvent, ReactElement } from "react";
 import { useEffect, useReducer, useRef, useState } from "react";
 
 import type { IPhotoSilhouette } from "@automovie/recovery/photo";
-import { PhotoControls } from "./PhotoControls";
 import { PhotoInput } from "./PhotoInput";
 import { AutoMovieRecoveryPhotoSession } from "@automovie/recovery/photo";
 import { NumberField } from "./PhotoEditor";
@@ -114,7 +113,6 @@ export function PhotoWorkspace({ heads }: { heads: IHead[] }): ReactElement {
     </section>}
     {pending && <p role="status">Reading marks…</p>}
     {outcome && "problem" in outcome && <p role="alert">{outcome.problem}</p>}
-    {photos.length > 0 && <PhotoControls key={generation} photos={photos} />}
     <PhotoResult key={generation} heads={heads} photos={photos} measurement={outcome && "measurement" in outcome ? outcome.measurement : undefined} />
   </>;
 }

@@ -1,4 +1,3 @@
-export * from "./IControl";
 export * from "./IHairMatch";
 export * from "./IPhotoFaceAssumedScale";
 export * from "./IPhotoFaceEstimate";
@@ -9,12 +8,7 @@ export * from "./IPhotoFaceMeasuredScale";
 export * from "./IPhotoFaceOmission";
 export * from "./IPhotoFacePose";
 export * from "./IPhotoFaceScale";
-export * from "./IPhotoProfileView";
-export * from "./MpfbModifier";
 export * from "./PhotoFaceOmissionReason";
 export * from "./fitPhotoFace";
-export * from "./fitPhotoProfile";
-export * from "./mpfbControls";
-export * from "./mpfbDocument";
 export * from "./photoFaceScale";
 export * from "./preparePhotoHairMatcher";

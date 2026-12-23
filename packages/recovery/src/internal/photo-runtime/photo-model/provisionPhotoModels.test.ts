@@ -4,9 +4,6 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "vitest";
 
-import { faceModelSource } from "../../../../build/faceModelSource";
-import { prepareFaceAsset } from "../../../../build/prepareFaceAsset";
-import { loadFaceFit } from "../face-fit/loadFaceFit";
 import {
   type IPhotoModelNotice,
   type IPhotoModelProvision,
@@ -89,84 +86,6 @@ const SERVED: Record<string, string> = {
 };
 
 describe("provisionPhotoModels", () => {
-  it("checks both the digest and decoder, including cached bytes", async () => {
-    await inFolder(async (root: string): Promise<void> => {
-      const graph: IPhotoModelSource = SOURCES[0]!;
-      assert.ok("sha256" in graph.file);
-      const source: IPhotoModelSource = {
-        ...graph,
-        file: {
-          ...graph.file,
-          async validate(bytes: ArrayBuffer): Promise<void> {
-            assert.equal(new TextDecoder().decode(bytes), ABC);
-            throw new Error("Unsupported model schema");
-          },
-        },
-      };
-      const server: IHost = host({ [source.url]: "abd" });
-      const install = (): Promise<IPhotoModelProvision> =>
-        provisionPhotoModels(root, [source], NOTICE, server.download, verifyPhotoModelFile);
-      await assert.rejects(install(), /differs from its pin/);
-      assert.equal(read(root, "graph/1/model.json"), null);
-      await assert.rejects(
-        provisionPhotoModels(root, [source], NOTICE, host(SERVED).download, verifyPhotoModelFile),
-        /Unsupported model schema/,
-      );
-      assert.equal(read(root, "graph/1/model.json"), null);
-      put(root, "graph/1/model.json", ABC);
-      await assert.rejects(install(), /Unsupported model schema/);
-      assert.equal(server.calls.length, 1);
-    });
-  });
-
-  it("installs the pinned face projection offline and refuses a damaged package", async () => {
-    await inFolder(async (root: string): Promise<void> => {
-      const output: string = path.join(root, "public");
-      const source: IPhotoModelSource = faceModelSource(root);
-      const server: IHost = host({});
-      await prepareFaceAsset(root);
-      await provisionPhotoModels(output, [source], NOTICE, server.download, verifyPhotoModelFile);
-      const model = await loadFaceFit(async (name: string): Promise<ArrayBuffer> =>
-        new Uint8Array(fs.readFileSync(path.join(output, name))).buffer);
-      assert.ok(model.enabled.some(Boolean));
-      const file: string = path.join(root, source.file.name);
-      const bytes: Buffer = fs.readFileSync(file);
-      bytes[0] ^= 1;
-      fs.writeFileSync(file, bytes);
-      await assert.rejects(
-        provisionPhotoModels(path.join(root, "fresh"), [source], NOTICE, server.download, verifyPhotoModelFile),
-        /differs from its pin/,
-      );
-      assert.deepEqual(server.calls, []);
-    });
-  });
-
-  it("refreshes the rolling file every time and rejects an invalid replacement", async () => {
-    await inFolder(async root => {
-      const url = "https://models.test/current";
-      const source: IPhotoModelSource = {
-        folder: "", url,
-        file: {
-          name: "current",
-          async validate(bytes) {
-            if (!bytes.byteLength) throw new Error("Empty model");
-          },
-        },
-      };
-      const contents = { [url]: ABC };
-      const server = host(contents);
-      for (const text of [ABC, LONG]) {
-        contents[url] = text;
-        await provisionPhotoModels(root, [source], NOTICE, server.download, verifyPhotoModelFile);
-        assert.equal(read(root, "current"), text);
-      }
-      contents[url] = "";
-      await assert.rejects(provisionPhotoModels(root, [source], NOTICE, server.download, verifyPhotoModelFile), /Empty model/);
-      assert.equal(read(root, "current"), LONG);
-      assert.deepEqual(server.calls, [url, url, url]);
-    });
-  });
-
   it("downloads each missing file once and keeps verified files on later runs", async () => {
     await inFolder(async (root: string): Promise<void> => {
       const server: IHost = host(SERVED);

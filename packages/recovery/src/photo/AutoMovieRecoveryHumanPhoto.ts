@@ -36,8 +36,8 @@ export namespace AutoMovieRecoveryHumanPhoto {
   export interface IPortraitEvidence {
     /** Measured scale, assumed baseline width or no usable scale. */
     scale: "measured" | "assumed" | null;
-    /** Head-relative fields and their projection, correction or omission. */
-    fields: { field: string; source: "projection" | "corrected" | PhotoFaceOmissionReason }[];
+    /** Head-relative fields and their projection or omission. */
+    fields: { field: string; source: "projection" | PhotoFaceOmissionReason }[];
     /** Save separately from the Human document. Contains no images or marks. */
     document: string;
   }

@@ -7,7 +7,7 @@
 | Define an observation's frame, units, scale or provenance, read silhouettes or portraits, save evidence or keep photo inputs local | [Measurement](.agents/skills/measurement/SKILL.md) |
 | Fix a gauge, seed or refine cameras, lenses or shape parameters, grow a map or weigh residuals | [Estimation](.agents/skills/estimation/SKILL.md) |
 | Observe mesh sections, approximate curves, fit metaballs, own shared boundaries or replay saved coefficients | [Reconstruction](.agents/skills/reconstruction/SKILL.md) |
-| Decide what a fit or replay may claim, hold out evidence, train a correction, bound sensitivity or compare with a source or photo | [Qualification](.agents/skills/qualification/SKILL.md) |
+| Decide what a fit or replay may claim, hold out evidence, bound sensitivity or compare with a source or photo | [Qualification](.agents/skills/qualification/SKILL.md) |
 
 ## Code
 
@@ -16,10 +16,6 @@ Return recovered geometry and editable parameters as data. Callers pass them to 
 ## Photos
 
 Bundle browser workers through [the asset build](build/preparePhotoAssets.ts). Keep inference dependencies in `devDependencies` and ship source and license notices with the installed models. Serve the workers and models from the page's origin.
-
-## Face coefficient reproduction
-
-When changing the face sampler, training law or packaged coefficients, reproduce the model locally with `pnpm --filter @automovie/recovery check:face <absolute-mpfb2-checkout>`. Use a clean MPFB2 checkout at the revision that [the MPFB2 loader](build/mpfb/loadMpfb.ts) pins. The check compares decoded weights, validation scores and source revisions without replacing the shipped file.
 
 ## Verify
 

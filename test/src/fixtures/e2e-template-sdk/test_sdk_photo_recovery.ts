@@ -4,28 +4,13 @@ import {
   AutoMovieRecoveryHumanPhoto as Photo,
   compareMarks,
   fit,
-  loadFaceFit,
 } from "@automovie/recovery/photo";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import path from "node:path";
 
 import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 
-/** Exercise the installed photo subpath, its packaged gzip and the production's Human module. */
+/** Exercise the installed photo subpath and the production's Human module. */
 export async function test_sdk_photo_recovery(): Promise<void> {
-  const load: NodeJS.Require = createRequire(path.resolve("package.json"));
-  const directory: string = path.dirname(
-    load.resolve("@automovie/recovery/package.json"),
-  );
-  const projection = await loadFaceFit(async (
-    name: string,
-  ): Promise<ArrayBuffer> => {
-    const file: Buffer = await readFile(path.join(directory, "lib", "photo-assets", name));
-    return new Uint8Array(file).buffer;
-  });
-  assert.ok(projection.enabled.some(Boolean));
   const baseline: Photo.IBaseline = {
     head: M_AVERAGE.params.head,
     sex: "male",

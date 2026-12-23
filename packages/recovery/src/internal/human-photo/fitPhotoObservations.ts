@@ -54,7 +54,7 @@ export function fitPhotoObservations(
       measurement.anatomy.stature,
     );
     if (portrait?.neutral && scale === undefined) continue;
-    const fit: IPhotoFaceFit = fitPhotoFace(head, face, scale, portrait?.model);
+    const fit: IPhotoFaceFit = fitPhotoFace(head, face, scale);
     fits.set(index, fit);
     head = fit.head;
   }
