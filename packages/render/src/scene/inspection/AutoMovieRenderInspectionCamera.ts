@@ -677,11 +677,14 @@ export namespace AutoMovieRenderInspectionCamera {
     return frameInspectionCamera(props);
   }
 
-  /** Stations resolved against the staged obstacles of one space. */
+  /**
+   * Views of one space: its stations, or any chosen views under names of their
+   * own.
+   */
   export interface IStationGroup {
     readonly building: string;
     readonly space: string;
-    readonly stations: readonly IAutoMovieSpaceObservationStation[];
+    readonly stations: readonly Pick<IAutoMovieSpaceObservationStation, "id" | "pose">[];
   }
 
   /**

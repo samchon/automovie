@@ -5,3 +5,4 @@ export type * from "./IAutoMovieMeshRayCaster";
 export type * from "./IAutoMovieMeshRayHit";
 export type * from "./IAutoMovieMeshRayQueryOptions";
 export type * from "./IAutoMovieProjectionIntervals";
+export type * from "./IAutoMovieViewpointChoice";

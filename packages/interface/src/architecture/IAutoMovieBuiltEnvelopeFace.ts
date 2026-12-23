@@ -13,6 +13,10 @@ import type { AutoMovieEnvelopeFaceAspect } from "./AutoMovieEnvelopeFaceAspect"
  * sorted by boundary id in code-unit order. A boundary with no face, with no
  * space or more than one, or whose one space is not in the record yields no
  * record; a space no building unit owns makes the producer throw.
+ *
+ * @todo Waits for the engine's one root of a scene. Then the surfaces of any part
+ *   of it go to `AutoMovieGeometryObservationOperations.chooseViewpoints`, and no
+ *   side of a building needs a kind of its own.
  */
 export interface IAutoMovieBuiltEnvelopeFace {
   /** Boundary whose face this is. */
