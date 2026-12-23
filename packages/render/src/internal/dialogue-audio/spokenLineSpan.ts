@@ -18,5 +18,8 @@ export function spokenLineSpan(
     ...(line.volume === undefined ? {} : { volume: line.volume }),
     startFrame: line.startFrame,
     endFrame,
+    ...(line.fadeInSeconds === undefined ? {} : { fadeInSeconds: line.fadeInSeconds }),
+    ...(line.fadeOutSeconds === undefined ? {} : { fadeOutSeconds: line.fadeOutSeconds }),
+    ...(line.place === undefined ? {} : { place: structuredClone(line.place) }),
   };
 }

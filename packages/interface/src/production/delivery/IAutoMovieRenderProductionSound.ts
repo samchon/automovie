@@ -27,8 +27,8 @@ export namespace IAutoMovieRenderProductionSound {
      * such as ingest's decode at that rate. Missing map or id omits speech.
      * Present samples play at unit rate from the start frame's sample tick,
      * faded at both edges, levelled to the dialogue target as the loudspeakers
-     * play them and mixed equally into every one of them that takes the whole
-     * range, without mutating the buffer. A line with more samples than its
+     * play them and mixed into the place of the line, or equally into every
+     * loudspeaker that takes the whole range, without mutating the buffer. A line with more samples than its
      * speech span holds is refused with its location.
      */
     dialogue?: ReadonlyMap<string, Float32Array<ArrayBufferLike>> | undefined;

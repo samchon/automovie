@@ -19,6 +19,7 @@ import { resolveProductionLoudness } from "../sound-limiting/resolveProductionLo
 import { levelProductionDialogueLine } from "../sound-mixing/levelProductionDialogueLine";
 import { productionScoreDuckingEnvelope } from "../sound-mixing/productionScoreDuckingEnvelope";
 import type { ISoundStage } from "../spatial-sound/ISoundStage";
+import { preparePlacedGains } from "../spatial-sound/preparePlacedGains";
 import { prepareSoundStage } from "../spatial-sound/prepareSoundStage";
 import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
 import { accumulateMixSample } from "./accumulateMixSample";
@@ -32,13 +33,7 @@ import { prepareSoundSampleClock } from "./prepareSoundSampleClock";
 import { productionSoundFinding } from "./productionSoundFinding";
 import { standInCue } from "./standInCue";
 
-/**
- * Edge fade of a line of speech in seconds.
- *
- * @todo A line declares neither its fade nor its place in the picture. Once it
- * does, the fade replaces this value and speech is panned and heard from its
- * speaker like every other source.
- */
+/** Fade in seconds at an edge of a line that declares none there. */
 const SPEECH_EDGE_SECONDS: number = 0.005;
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -250,12 +245,16 @@ export function renderProductionSound(
   warnings.push(...mixProductionRoomTone(pcm, props.plan, stage));
   const lines: IAutoMovieRenderedProductionSound.ILoudness["lines"] = [];
   for (const { index, line, source, start } of dialogue) {
-    // The line is measured and mixed from the same faded samples, so its level
-    // follows what is heard rather than whatever level its generator wrote.
+    // The line is measured and mixed from the same faded samples in the same
+    // place, so its level follows what is heard rather than whatever level its
+    // generator wrote. How far away it is counts only after that.
+    const rise: number = (line.fadeInSeconds ?? SPEECH_EDGE_SECONDS) * props.plan.sampleRate;
+    const fall: number = (line.fadeOutSeconds ?? SPEECH_EDGE_SECONDS) * props.plan.sampleRate;
     const shaped: Float32Array = source.map((value: number, at: number): number =>
-      value * edgeEnvelope(at, source.length, SPEECH_EDGE_SECONDS * props.plan.sampleRate));
+      value * edgeEnvelope(at, source.length, rise, fall));
     const levelled: ReturnType<typeof levelProductionDialogueLine> =
-      levelProductionDialogueLine(shaped, props.plan.sampleRate, targets.dialogueLufs, stage);
+      levelProductionDialogueLine(shaped, props.plan.sampleRate, targets.dialogueLufs, stage,
+        preparePlacedGains(stage, line.place && { keys: line.place.keys }, line.startFrame, sampleAtFrame));
     if (levelled === null) {
       errors.push(productionSoundFinding(
         "range", `$input.plan.dialogue[${index}]`, line.id,
@@ -267,10 +266,13 @@ export function renderProductionSound(
     }
     lines.push({ id: line.id, ...levelled });
     const gain: number = powBinary64(10, levelled.gainDb / 20);
+    const gainsAt: ReturnType<typeof preparePlacedGains> =
+      preparePlacedGains(stage, line.place, line.startFrame, sampleAtFrame);
     for (let at: number = 0; at < shaped.length; ++at) {
       const value: number = shaped[at]! * gain;
+      const gains: ArrayLike<number> = gainsAt(at);
       for (let channel: number = 0; channel < channels; ++channel)
-        accumulateMixSample(pcm, (start + at) * channels + channel, value * everywhere[channel]!);
+        accumulateMixSample(pcm, (start + at) * channels + channel, value * gains[channel]!);
     }
   }
   assertProductionPcm(pcm, "generated production mix");

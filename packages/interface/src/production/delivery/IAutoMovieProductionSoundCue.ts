@@ -1,3 +1,5 @@
+import type { IAutoMovieSoundPlace } from "./IAutoMovieSoundPlace";
+
 /** One adopted film cue lowered into the deterministic procedural score. */
 export interface IAutoMovieProductionSoundCue {
   /** Exact authored cue id. */
@@ -41,6 +43,12 @@ export interface IAutoMovieProductionSoundCue {
 
   /** Compiler-owned mix bus. */
   bus: "dialogue" | "music" | "effects" | "ambience";
+
+  /**
+   * Where the sound lies in the picture. Omitted: every full-range loudspeaker
+   * plays it alike, as for a voice or music without a place.
+   */
+  place?: IAutoMovieSoundPlace;
 
   /** Stable unsigned 32-bit procedural seed. */
   seed: number;

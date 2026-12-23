@@ -3,6 +3,7 @@ import type { IAutoMovieDialogueSpeakerBinding } from "../timeline/IAutoMovieDia
 import type { IAutoMovieProductionSoundCue } from "./IAutoMovieProductionSoundCue";
 import type { IAutoMovieProductionSoundPlan } from "./IAutoMovieProductionSoundPlan";
 import type { IAutoMovieSoundLayout } from "./IAutoMovieSoundLayout";
+import type { IAutoMovieSoundPlace } from "./IAutoMovieSoundPlace";
 
 /**
  * A film's adopted sound: its spoken lines with their receipts, its cues, the
@@ -103,6 +104,28 @@ export namespace IAutoMovieFilmSound {
      * `IAutoMovieProductionTtsReceipt`.
      */
     receipt: string;
+
+    /**
+     * Seconds in which the line rises from silence at its start, against a click.
+     *
+     * @minimum 0
+     * @default 0.005
+     */
+    fadeInSeconds?: number;
+
+    /**
+     * Seconds in which the line falls to silence at its end.
+     *
+     * @minimum 0
+     * @default 0.005
+     */
+    fadeOutSeconds?: number;
+
+    /**
+     * Where the sound lies in the picture. Omitted: every full-range loudspeaker
+     * plays it alike, as for a voice or music without a place.
+     */
+    place?: IAutoMovieSoundPlace;
   }
 
   /**
@@ -143,5 +166,11 @@ export namespace IAutoMovieFilmSound {
 
     /** Mixing bus the cue plays on, the sound plan cue's bus. */
     bus: IAutoMovieProductionSoundCue["bus"];
+
+    /**
+     * Where the sound lies in the picture. Omitted: every full-range loudspeaker
+     * plays it alike, as for a voice or music without a place.
+     */
+    place?: IAutoMovieSoundPlace;
   }
 }

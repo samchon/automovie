@@ -2,12 +2,13 @@ import type { IAutoMovieProductionSoundCue } from "@automovie/interface";
 
 import type { ISoundStage } from "../spatial-sound/ISoundStage";
 import { STEREO_STAGE } from "../spatial-sound/STEREO_STAGE";
+import { preparePlacedGains } from "../spatial-sound/preparePlacedGains";
 import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
 import type { ISoundSampleClock } from "./ISoundSampleClock";
 import { accumulateMixSample } from "./accumulateMixSample";
 
 /**
- * Mix one cue into every full-range channel.
+ * Mix one cue into its place, or into every full-range channel.
  *
  * The cue plays its source trim read at unit sample rate under the authored
  * fades. No rate reconciliation extends the trim.
@@ -28,7 +29,7 @@ export function mixCue(
   source: Float32Array<ArrayBufferLike>,
   scoreEnvelope: Float32Array | undefined,
   sampleAtFrame: ISoundSampleClock["at"],
-  { channels, everywhere }: ISoundStage = STEREO_STAGE,
+  stage: ISoundStage = STEREO_STAGE,
 ): void {
   if (cue.gain === 0) return;
   const start: number = range.presentation.start;
@@ -40,6 +41,8 @@ export function mixCue(
     length,
     Math.min(range.source.end, source.length) - sourceStart,
   );
+  const gainsAt: ReturnType<typeof preparePlacedGains> =
+    preparePlacedGains(stage, cue.place, cue.startFrame, sampleAtFrame);
   for (let index: number = 0; index < count; ++index) {
     const remain: number = length - index;
     const fade: number = (index < fadeIn ? index / fadeIn : 1) *
@@ -47,7 +50,8 @@ export function mixCue(
     const position: number = start + index;
     const value: number = source[sourceStart + index]! * cue.gain * fade *
       (scoreEnvelope?.[position] ?? 1);
-    for (let channel: number = 0; channel < channels; ++channel)
-      accumulateMixSample(pcm, position * channels + channel, value * everywhere[channel]!);
+    const gains: ArrayLike<number> = gainsAt(index);
+    for (let channel: number = 0; channel < stage.channels; ++channel)
+      accumulateMixSample(pcm, position * stage.channels + channel, value * gains[channel]!);
   }
 }

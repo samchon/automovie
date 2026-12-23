@@ -25,6 +25,32 @@ import { requireProductionSoundMix as renderProductionSound } from "../test/engi
 import { renderProductionSound as soundOutcome } from "./renderProductionSound";
 
 describe("renderProductionSound", (): void => {
+  test("plays a line in its place with its own fades, levelled before its distance counts", (): void => {
+    const plan: IAutoMovieProductionSoundPlan = { ...createSoundPropagationTestInputs().eventPlan(), events: [] };
+    const speech: Float32Array = Float32Array.from({ length: plan.sampleRate / 2 },
+      (_: unknown, index: number): number => 0.1 * Math.sin((2 * Math.PI * 440 * index) / plan.sampleRate));
+    function spoken(metres: number): IAutoMovieRenderedProductionSound {
+      return renderProductionSound({
+        plan: { ...plan, dialogue: [{
+          id: "l1", text: "hello", language: "en", startFrame: 0, endFrame: plan.totalFrames,
+          fadeInSeconds: 0.1, fadeOutSeconds: 0,
+          place: { referenceMeters: 2, keys: [{ frame: 0, position: { x: -metres, y: 0, z: 0 } }] },
+        }] },
+        dialogue: new Map([["l1", speech]]),
+      });
+    }
+    const near: IAutoMovieRenderedProductionSound = spoken(2);
+    const far: IAutoMovieRenderedProductionSound = spoken(8);
+    assert.deepEqual(far.loudness.lines, near.loudness.lines);
+    const gain: number = Math.SQRT2 * 10 ** (near.loudness.lines[0]!.gainDb / 20);
+    for (const index of [0, 485, 2405, 4805, speech.length - 1]) {
+      const expected: number = speech[index]! * gain * Math.min(1, index / (0.1 * plan.sampleRate));
+      assert.ok(nclose(near.pcm[index * 2]!, expected, 1e-6));
+      assert.ok(nclose(far.pcm[index * 2]!, expected / 4, 1e-6));
+      assert.ok(nclose(near.pcm[index * 2 + 1]!, 0, 1e-6));
+    }
+  });
+
   test("reports an event whose recording is absent and plays the sound of its kind", (): void => {
     const plan: IAutoMovieProductionSoundPlan = createSoundPropagationTestInputs().eventPlan();
     const named: ReturnType<typeof soundOutcome> = soundOutcome({ plan: {

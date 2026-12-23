@@ -1,3 +1,5 @@
+import type { IAutoMovieSoundPlace } from "../delivery/IAutoMovieSoundPlace";
+
 /**
  * One dialogue line on the sound plan's film clock.
  *
@@ -34,4 +36,26 @@ export interface IAutoMovieProductionDialogueLine {
    * the caption end otherwise.
    */
   endFrame: number;
+
+  /**
+   * Seconds in which the line rises from silence at its start, against a click.
+   *
+   * @minimum 0
+   * @default 0.005
+   */
+  fadeInSeconds?: number;
+
+  /**
+   * Seconds in which the line falls to silence at its end.
+   *
+   * @minimum 0
+   * @default 0.005
+   */
+  fadeOutSeconds?: number;
+
+  /**
+   * Where the sound lies in the picture. Omitted: every full-range loudspeaker
+   * plays it alike, as for a voice or music without a place.
+   */
+  place?: IAutoMovieSoundPlace;
 }
