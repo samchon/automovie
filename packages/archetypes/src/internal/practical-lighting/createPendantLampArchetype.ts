@@ -15,7 +15,8 @@ const SHADE: string = "#d9d4c7";
 
 /**
  * A hollow shade hanging mouth down on its cord from a ceiling hook at the
- * origin, about which the whole lamp swings both ways.
+ * origin, about which the whole lamp swings both ways until the shade's upper
+ * rim meets the ceiling.
  *
  * The shade's weight keeps the cord taut, so the two swing as one piece.
  */
@@ -29,7 +30,11 @@ export function createPendantLampArchetype(
   const drop: Bind = scaled(-1, quantity("cord"));
   const wall: Bind = quantity("wall");
   const shade: Bind = scaled(0.5, quantity("shade"));
-  const sway: Bind = quantity("sway");
+  /** Where a swing ends, by the side of the shade's upper rim that leads it. */
+  const ceiling = (align: Readonly<{ x?: "min" | "max"; z?: "min" | "max" }>) => ({
+    point: { part: "shade", align: { y: "max" as const, ...align } },
+    plane: { part: null },
+  });
   return {
     type: "model",
     location: params.location,
@@ -67,9 +72,8 @@ export function createPendantLampArchetype(
       placeAt("lid", { y: drop }, { y: "max" }),
     ],
     joints: [
-      // @todo A joint's `reverse` takes no place where a point meets a plane.
-      // When it does, both turns end where the shade's rim meets the ceiling,
-      // and the dimension `sway` goes.
+      // @todo Waits for a joint whose range depends on another's. Then a lamp
+      // swung about both axes at once ends at the ceiling too.
       {
         id: "swayX",
         kind: "hinge",
@@ -77,8 +81,8 @@ export function createPendantLampArchetype(
           part: null,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: sway,
-        reverse: sway,
+        travel: ceiling({ z: "min" }),
+        reverse: ceiling({ z: "max" }),
         carries: [],
         rides: null,
       },
@@ -86,8 +90,8 @@ export function createPendantLampArchetype(
         id: "swayZ",
         kind: "hinge",
         at: { part: null, facing: { out: { x: 0, y: 0, z: 1 } } },
-        travel: sway,
-        reverse: sway,
+        travel: ceiling({ x: "max" }),
+        reverse: ceiling({ x: "min" }),
         carries: ["cord", "shade", "lid"],
         rides: "swayX",
       },

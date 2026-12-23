@@ -23,7 +23,7 @@ export const LIGHT_UNITS: Readonly<
   wall: "m",
   plate: "m",
   post: "m",
-  sway: "degrees",
+
   shadeMass: "kg",
   mass: "kg",
 };

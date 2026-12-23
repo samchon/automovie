@@ -170,7 +170,7 @@ export namespace AutoMovieArchetypeLight {
    * - `wall` is the thickness of a shade or globe and `shadeMass` a standing
    *   lamp's shade within `mass`.
    * - Pendant `cord` and `wire` measure the cord's length from its hook to the
-   *   shade and its diameter, and `sway` its swing to either side in degrees.
+   *   shade and its diameter.
    * - Standing lamp `overall`, `stem` and `base` measure overall height, socket
    *   height and base diameter, `plate` and `post` the base's thickness and the
    *   stem's diameter.
@@ -197,7 +197,7 @@ export namespace AutoMovieArchetypeLight {
     | "wall"
     | "plate"
     | "post"
-    | "sway"
+
     | "shadeMass"
     | "mass";
 

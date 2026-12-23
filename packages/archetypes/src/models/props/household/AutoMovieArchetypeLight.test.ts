@@ -320,7 +320,7 @@ const SPECIMENS: {
     cord: 0.9,
     wire: 0.008,
     wall: 0.002,
-    sway: 40,
+
     mass: 0.9,
   },
   tableLamp: {
@@ -470,23 +470,34 @@ test("takes every size of a specimen, and refuses one without a size or with par
   }
 });
 
-test("swings the pendant as one piece about its hook, and folds the lantern's bail to the floor", (): void => {
-  const pendant = prepareStationery(OWN.pendant(1), true);
-  const reach: number = pendant.model.dimensions.cord!;
-  for (const joint of ["swayX", "swayZ"] as const)
-    for (const turn of [60, -60]) {
-      const state = { [joint]: [turn] };
-      const along = joint === "swayX" ? "z" : "x";
-      const cord = archetypeExtent(pendant.reader, along, ["cord"], state);
-      assert.ok(
-        cord.size >= reach * Math.sin(Math.PI / 3),
-        `${joint} ${turn} swings the cord`,
-      );
-      assert.ok(
-        archetypeExtent(pendant.reader, "y", ["shade"], state).high < 0,
-        `${joint} ${turn} stays under the ceiling`,
-      );
+test("swings the pendant as one piece until its shade meets the ceiling, and folds the lantern's bail to the floor", (): void => {
+  for (const declaration of [
+    OWN.pendant(1),
+    AutoMovieArchetypeLight.create(SPECIMENS.pendant),
+    // A short cord under a wide shade meets the ceiling early.
+    AutoMovieArchetypeLight.create({ ...SPECIMENS.pendant, cord: 0.1, shade: 0.6 }),
+  ]) {
+    const pendant = prepareStationery(declaration, true);
+    const reach: number = pendant.model.dimensions.cord!;
+    for (const joint of ["swayX", "swayZ"] as const) {
+      const { travel, reverse } = stationerySite(pendant.model, joint);
+      assert.ok(travel !== undefined && reverse !== undefined && travel < 90);
+      assert.ok(Math.abs(travel - reverse) <= 1e-6, `${joint} swings alike to both sides`);
+      for (const turn of [travel, -reverse]) {
+        const state = { [joint]: [turn] };
+        const along = joint === "swayX" ? "z" : "x";
+        const cord = archetypeExtent(pendant.reader, along, ["cord"], state);
+        assert.ok(
+          cord.size >= reach * Math.sin((travel * Math.PI) / 180),
+          `${joint} ${turn} swings the cord`,
+        );
+        assert.ok(
+          Math.abs(archetypeExtent(pendant.reader, "y", ["shade"], state).high) <= 1e-6,
+          `${joint} ${turn} ends at the ceiling`,
+        );
+      }
     }
+  }
 
   const lantern = prepareStationery(OWN.lantern(1), true);
   const travel: number = stationerySite(lantern.model, "bail").travel!;

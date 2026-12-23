@@ -145,9 +145,6 @@ export function drawLight(
   const product = (
     name: AutoMovieArchetypeLight.Kind,
     limits: IAutoMovieModelOption<Dimension>["limits"] = {},
-    specimen?: Readonly<
-      Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>
-    >,
   ): IAutoMovieModelOption<Dimension> => ({
     limits,
     choices: {
@@ -155,7 +152,6 @@ export function drawLight(
         size,
         LIGHT_BANDS[name],
         LIGHT_UNITS,
-        specimen,
       ),
     },
   });
@@ -189,20 +185,7 @@ export function drawLight(
               mass: positiveMass,
             },
           },
-          pendant: product(
-            "pendant",
-            { mass: positiveMass },
-            {
-              sway: {
-                required: true,
-                unit: "degrees",
-                minimum: 0,
-                maximum: 90,
-                open: "both",
-                source: "The lamp swings below the ceiling it hangs from.",
-              },
-            },
-          ),
+          pendant: product("pendant", { mass: positiveMass }),
           tableLamp: product("tableLamp", { mass: positiveMass }),
           floorLamp: product("floorLamp"),
           lantern: product("lantern", {
