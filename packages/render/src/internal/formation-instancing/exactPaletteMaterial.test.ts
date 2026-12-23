@@ -8,8 +8,8 @@ import { applyVolumeAttenuation } from "../material-textures/applyVolumeAttenuat
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { createFormationCycleLiteral } from "../test/render/createFormationCycleLiteral";
 import { FORMATION_CYCLE_PATCH_KEY } from "./FORMATION_CYCLE_PATCH_KEY";
-import { applyFormationCycleMaterial } from "./applyFormationCycleMaterial";
 import { exactPaletteMaterial } from "./exactPaletteMaterial";
+import { readFormationCycleDeformation } from "./readFormationCycleDeformation";
 
 test("retains the absorption correction in a palette clone and its formation cycle", (): void => {
   const source: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial({
@@ -34,7 +34,7 @@ test("retains the absorption correction in a palette clone and its formation cyc
       apply(shader): void { shader.vertexShader = ""; },
     });
     assert.equal(admits(mesh, true), false);
-    applyFormationCycleMaterial(material, cycle);
+    readFormationCycleDeformation(cycle).install(material);
     assert.equal(admits(mesh, true), true);
     assert.equal(admits(mesh, false), false);
     addRenderShaderPatch(material, {

@@ -52,7 +52,7 @@ test("a hair card carries its cutout to film depth, directional and point shadow
     assert.equal(card.anisotropy, 0.5);
     assert.equal(card.anisotropyRotation, Math.PI / 2);
     const normal: THREE.MeshNormalMaterial = resolveFilmOcclusionMaterial(
-      stage, null, false, false, false, card, new Map(),
+      stage, [], card, new Map(),
     );
     const shader: IAutoMovieRenderMaterialShaderSource = compileMaterialShaderSource(normal, THREE.ShaderLib.normal);
     assert.match(shader.fragmentShader, /<map_fragment>[\s\S]*<alphatest_fragment>[\s\S]*<normal_fragment_begin>/u);

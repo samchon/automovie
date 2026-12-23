@@ -51,9 +51,6 @@ export function applyGuideCoverage(
       if (alphaMap !== map && alphaMap?.matrixAutoUpdate)
         alphaMap.updateMatrix();
     };
-    target.vertexShader = target.vertexShader
-      .replace("#include <common>", "#include <common>\n#include <batching_pars_vertex>\n#include <uv_pars_vertex>")
-      .replace("#include <morphinstance_vertex>", "#include <uv_vertex>\n#include <morphinstance_vertex>");
     target.fragmentShader = [
       "uniform float opacity;",
       "#include <uv_pars_fragment>",

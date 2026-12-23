@@ -10,7 +10,7 @@ import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAuto
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
-import { applyFormationCycleMaterial } from "./applyFormationCycleMaterial";
+import { readFormationCycleDeformation } from "./readFormationCycleDeformation";
 import { createFormationCycleShadowMaterials } from "./createFormationCycleShadowMaterials";
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { flattenInstancedModel } from "./flattenInstancedModel";
@@ -84,7 +84,7 @@ export function createFormationRepresentations(
           );
       if (cycle !== null)
         for (const material of new Set(tier.materials))
-          applyFormationCycleMaterial(material, cycle);
+          readFormationCycleDeformation(cycle).install(material);
     }
     const repertoire: Set<string> = new Set(
       [...representations.values()].flatMap(

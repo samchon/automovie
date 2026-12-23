@@ -1,4 +1,6 @@
 import type { IAutoMovieMaterial, IAutoMovieLightShadow, IAutoMovieModel, IAutoMovieTransform } from "@automovie/interface";
+import { bindFormationCycle } from "../../formation-instancing/bindFormationCycle";
+import { readFormationCycleDeformation } from "../../formation-instancing/readFormationCycleDeformation";
 import { AutoMovieRenderMaterial } from "../../../scene/material/AutoMovieRenderMaterial";
 import { AutoMovieRenderSceneShadow } from "../../../scene/lighting/AutoMovieRenderSceneShadow";
 import { AutoMovieRenderPreparedModel } from "../../../scene/mesh/AutoMovieRenderPreparedModel";
@@ -130,8 +132,7 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
     }
   }
   function observeVariants(): void {
-    for (const modes of stage.normalVariants.values())
-      for (const variant of modes.values()) {
+    for (const variant of stage.normalVariants.values()) {
         if (variants.has(variant)) continue;
         variants.add(variant);
         ++created;
@@ -197,8 +198,7 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
       resources("isolated stage");
     } finally {
       scene.onBeforeRender = before;
-      for (const modes of isolated.normalVariants.values())
-        for (const variant of modes.values()) {
+      for (const variant of isolated.normalVariants.values()) {
           ++observed;
           variant.addEventListener("dispose", (): void => { ++disposedMasks; });
         }
@@ -508,8 +508,8 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
     crowd.setMatrixAt(0, new THREE.Matrix4().makeTranslation(8, 0, 0));
     plane.setAttribute("automoviePhase", new THREE.InstancedBufferAttribute(new Float32Array([0]), 1));
     plane.setAttribute("automoviePart", new THREE.Float32BufferAttribute([0,0,0,0], 1));
-    crowd.userData.automovieFormationCycle = cycle;
-    AutoMovieRenderFormationCycle.applyFormationCycleMaterial(crowdMaterial, cycle);
+    bindFormationCycle(crowd, cycle);
+    readFormationCycleDeformation(cycle).install(crowdMaterial);
     const shadows = AutoMovieRenderFormationCycle.createFormationCycleShadowMaterials(cycle, [crowdMaterial]);
     crowd.customDepthMaterial = shadows.depth;
     crowd.customDistanceMaterial = shadows.distance;

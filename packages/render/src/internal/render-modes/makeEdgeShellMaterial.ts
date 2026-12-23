@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { createSurfaceVertexShader } from "../vertex-deformation/createSurfaceVertexShader";
+
 /**
  * Inverted-hull shell material: extrude by edgeWidth along the normalized
  * model-space normal after native morph targets and then skinning, the beauty
@@ -14,30 +16,11 @@ export function makeEdgeShellMaterial(edgeWidth: number): THREE.ShaderMaterial {
     side: THREE.BackSide,
     clipping: true,
     uniforms: { edgeWidth: { value: edgeWidth } },
-    vertexShader: `
-      #include <common>
-      #include <morphtarget_pars_vertex>
-      #include <skinning_pars_vertex>
-      #include <clipping_planes_pars_vertex>
-      uniform float edgeWidth;
-      void main() {
-        #include <morphinstance_vertex>
-        #include <beginnormal_vertex>
-        #include <morphnormal_vertex>
-        #include <skinbase_vertex>
-        #include <skinnormal_vertex>
-        #include <begin_vertex>
-        #include <morphtarget_vertex>
-        #include <skinning_vertex>
-        transformed += normalize(objectNormal) * edgeWidth;
-        vec4 worldPosition = vec4(transformed, 1.0);
-        #ifdef USE_INSTANCING
-          worldPosition = instanceMatrix * worldPosition;
-        #endif
-        vec4 mvPosition = modelViewMatrix * worldPosition;
-        gl_Position = projectionMatrix * mvPosition;
-        #include <clipping_planes_vertex>
-      }`,
+    vertexShader: createSurfaceVertexShader(
+      "uniform float edgeWidth;",
+      "transformed += normalize(objectNormal) * edgeWidth;",
+      "",
+    ),
     fragmentShader: `
       #include <clipping_planes_pars_fragment>
       void main() {

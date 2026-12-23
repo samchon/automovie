@@ -1,21 +1,12 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
-import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
-import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
-import type { ILeafFlutter } from "../leaf-flutter/ILeafFlutter";
-import { applyLeafFlutterMaterial } from "../leaf-flutter/applyLeafFlutterMaterial";
-import { readBoundLeafFlutter } from "../leaf-flutter/readBoundLeafFlutter";
 import { applyGuideCoverage } from "../material-textures/applyGuideCoverage";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
-import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
-import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
-import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
-import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
-import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
-import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
+import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
+import { installVertexDeformations } from "../vertex-deformation/installVertexDeformations";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import type { IMaterialSwap } from "./IMaterialSwap";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { restoreRenderModeState } from "./restoreRenderModeState";
@@ -29,11 +20,9 @@ import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
  * Preserve the original material grouping so Three keeps its draw ranges.
  * Inspection shades own their sidedness and albedo has its own colour policy.
  *
- * A formation's animated instance meshes carry their cycle on themselves, and
- * the override inherits it: a guide pass that kept the rest pose while the
- * beauty pass marched would describe a film nobody is going to see. A
- * dual-quaternion skin's override takes the same skinning patch for the same
- * reason, and leaves turning in the wind take their turn.
+ * Every override installs the mesh's bound vertex deformations: a guide pass
+ * that kept the rest pose while the beauty pass moved would describe a film
+ * nobody is going to see.
  *
  * `keep`, when given, names meshes the pass draws with their own materials,
  * such as the surface graphics the `graphics` pass shows as beauty draws them;
@@ -69,22 +58,14 @@ export function overrideRenderModeMaterials(
       if (keep?.(mesh) === true) continue;
       const original: THREE.Material | THREE.Material[] = mesh.material;
       swaps.push({ mesh, material: original });
-      const cycle: IAutoMovieRenderFormationCycle | null =
-        readBoundFormationCycle(mesh);
-      const dual: boolean = readDualQuaternionSkinning(mesh);
-      const eight: boolean = readEightSlotSkinning(mesh);
-      const sparse: boolean = readSparseMorphMesh(mesh);
-      const leaves: ILeafFlutter | null = readBoundLeafFlutter(mesh);
+      const deformations: readonly IVertexDeformation[] =
+        readVertexDeformations(mesh);
       function slot(source: THREE.Material): THREE.Material {
         const material: THREE.Material = make(source);
         overrides.add(material);
         if (mode !== "beauty" && mode !== "albedo")
           applyGuideCoverage(source, material);
-        if (cycle !== null) applyFormationCycleMaterial(material, cycle);
-        if (leaves !== null) applyLeafFlutterMaterial(material, leaves);
-        if (eight) applyEightSlotSkinning(material, dual);
-        else if (dual) applyDualQuaternionSkinning(material);
-        if (sparse) applySparseMorphMaterial(material);
+        installVertexDeformations(material, deformations);
         return material;
       }
       mesh.material =

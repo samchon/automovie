@@ -9,7 +9,6 @@ import type {
 import type * as THREE from "three";
 
 import { applyFormationCycleCadence as applyFormationCycleCadenceImplementation } from "../../internal/formation-instancing/applyFormationCycleCadence";
-import { applyFormationCycleMaterial as applyFormationCycleMaterialImplementation } from "../../internal/formation-instancing/applyFormationCycleMaterial";
 import { bakeFormationCycle as bakeFormationCycleImplementation } from "../../internal/formation-instancing/bakeFormationCycle";
 import { createFormationCycleShadowMaterials as createFormationCycleShadowMaterialsImplementation } from "../../internal/formation-instancing/createFormationCycleShadowMaterials";
 import { prepareApplyFormationCycleCadence as prepareApplyFormationCycleCadenceImplementation } from "../../internal/formation-instancing/prepareApplyFormationCycleCadence";
@@ -160,35 +159,5 @@ export namespace AutoMovieRenderFormationCycle {
     object: THREE.Object3D,
   ): IAutoMovieRenderFormationCycle | null {
     return readBoundFormationCycle(object);
-  }
-
-  /**
-   * Teach one material to place its vertices at each member's own cycle
-   * position.
-   *
-   * Injection rather than a bespoke material, because a formation is drawn by
-   * more than one material over a shot's life: the lit beauty material, and the
-   * shadow depth/distance materials and depth, normal, mask and outline
-   * overrides a guide pass swaps in. A pass that kept the rest pose while
-   * beauty marched would make a review frame describe a film that does not
-   * exist, so every one of them goes through here.
-   *
-   * The transform is applied in model space, before three's own instancing step
-   * consumes `transformed`, so the member is posed and then placed rather than
-   * the other way round. Normals are rotated by the same matrix, which keeps
-   * the shading and the silhouette shells honest about the moving surface.
-   *
-   * The bake stores affine part transforms in three Float32 texture rows.
-   * Shader interpolation blends adjacent matrices, so rotations are
-   * approximated and can lose orthogonality between samples. The injection is
-   * the material's shader patch `automovie-formation-cycle`, composed with its
-   * other patches; applying it again, with this cycle or another, replaces it
-   * rather than injecting twice.
-   */
-  export function applyFormationCycleMaterial(
-    material: THREE.Material,
-    cycle: IAutoMovieRenderFormationCycle,
-  ): void {
-    applyFormationCycleMaterialImplementation(material, cycle);
   }
 }

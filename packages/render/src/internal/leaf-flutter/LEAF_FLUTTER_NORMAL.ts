@@ -4,9 +4,6 @@
  */
 export const LEAF_FLUTTER_NORMAL: string = `
 {
-  mat4 automovieLeafM = automovieLeafPlace();
-  vec3 automovieLeafB;
-  mat3 automovieLeafR = automovieLeafTurn(automovieLeafM, automovieLeafB);
   mat3 automovieLeafL = mat3(automovieLeafM);
   objectNormal = transpose(automovieLeafL) *
     (automovieLeafR * (transpose(inverse(automovieLeafL)) * objectNormal));

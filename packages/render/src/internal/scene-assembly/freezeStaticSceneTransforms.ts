@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 
 /**
  * Bake `matrix` and `matrixWorld` once and disable per-frame local TRS
@@ -62,7 +63,6 @@ function isNodeOwnTimeVarying(
   return (
     data.automovieTransformTimeVarying === true ||
     data.automovieMorphTargetDrivers !== undefined ||
-    data.automovieFormationCycle !== undefined ||
-    data.automovieLeafFlutter !== undefined
+    readVertexDeformations(node).length !== 0
   );
 }

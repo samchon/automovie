@@ -10,7 +10,7 @@ import { describe, it } from "vitest";
 
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
-import { readBoundLeafFlutter } from "../leaf-flutter/readBoundLeafFlutter";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import { prepareSceneModel } from "./prepareSceneModel";
 
 describe("IAutoMovieRenderModelInstance.leaves", () => {
@@ -29,17 +29,17 @@ describe("IAutoMovieRenderModelInstance.leaves", () => {
     leaves.apply(1.5);
     const own: THREE.BufferGeometry = leafA.geometry;
     assert.notEqual(own, shared);
-    assert.notEqual(readBoundLeafFlutter(leafA), null);
+    assert.equal(readVertexDeformations(leafA).length, 1);
     assert.equal(own.getAttribute("position"), shared.getAttribute("position"));
     assert.equal(own.index, shared.index);
     assert.notEqual(own.getAttribute("automovieLeafBase"), undefined);
     assert.ok(own.boundingBox!.max.y > rest.max.y);
 
     assert.equal(leafB.geometry, shared);
-    assert.equal(readBoundLeafFlutter(leafB), null);
+    assert.equal(readVertexDeformations(leafB).length, 0);
     assert.equal(shared.getAttribute("automovieLeafBase"), undefined);
     assert.ok(shared.boundingBox!.equals(rest));
-    assert.equal(a.model.parts.get("stem")!.userData.automovieLeafFlutter, undefined);
+    assert.equal(readVertexDeformations(a.model.parts.get("stem")!).length, 0);
 
     let held: string[] | null = null;
     own.addEventListener("dispose", (): void => {
@@ -49,7 +49,7 @@ describe("IAutoMovieRenderModelInstance.leaves", () => {
     leaves.dispose();
     assert.deepEqual(held, []);
     assert.equal(leafA.geometry, shared);
-    assert.equal(readBoundLeafFlutter(leafA), null);
+    assert.equal(readVertexDeformations(leafA).length, 0);
     assert.equal(shared.getAttribute("automovieLeafBase"), undefined);
     a.dispose();
     b.dispose();
@@ -82,7 +82,7 @@ describe("IAutoMovieRenderModelInstance.leaves", () => {
       /Model "shrub" has a stem for "petals", which is not one of its drawn parts/,
     );
     assert.equal(leaf.geometry, geometry);
-    assert.equal(readBoundLeafFlutter(leaf), null);
+    assert.equal(readVertexDeformations(leaf).length, 0);
     prepared.dispose(true);
   });
 
@@ -95,7 +95,7 @@ describe("IAutoMovieRenderModelInstance.leaves", () => {
     assert.notEqual(leaf.geometry, shared);
     instance.dispose();
     assert.equal(leaf.geometry, shared);
-    assert.equal(readBoundLeafFlutter(leaf), null);
+    assert.equal(readVertexDeformations(leaf).length, 0);
     assert.throws(() => instance.leaves(GUSTY), /has been disposed/);
     prepared.dispose();
   });

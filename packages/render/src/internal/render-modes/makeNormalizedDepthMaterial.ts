@@ -1,13 +1,12 @@
 import * as THREE from "three";
 
+import { createSurfaceVertexShader } from "../vertex-deformation/createSurfaceVertexShader";
+
 /**
  * A depth material normalized on a scene-stable metric range instead of the
- * camera's clip planes. The vertex stage includes three's morph and skinning
- * chunks in the order of its own depth shader (a plain rigid mesh compiles them
- * out), so the depth of a posed skinned character with correctives is the
- * deformed surface's, morph before skin, not the bind pose's. Both stages
- * include three's clipping chunks, so a clipping plane given to the material
- * cuts the pass as it cuts a built-in material.
+ * camera's clip planes. It is the drawn surface's depth, not the rest pose's, and
+ * a clipping plane given to the material cuts the pass as it cuts a built-in
+ * material.
  */
 export function makeNormalizedDepthMaterial(
   range: number,
@@ -15,27 +14,11 @@ export function makeNormalizedDepthMaterial(
   return new THREE.ShaderMaterial({
     clipping: true,
     uniforms: { depthRange: { value: range } },
-    vertexShader: `
-      #include <common>
-      #include <morphtarget_pars_vertex>
-      #include <skinning_pars_vertex>
-      #include <clipping_planes_pars_vertex>
-      varying float vViewZ;
-      void main() {
-        #include <skinbase_vertex>
-        #include <morphinstance_vertex>
-        #include <begin_vertex>
-        #include <morphtarget_vertex>
-        #include <skinning_vertex>
-        vec4 worldPosition = vec4(transformed, 1.0);
-        #ifdef USE_INSTANCING
-          worldPosition = instanceMatrix * worldPosition;
-        #endif
-        vec4 mvPosition = modelViewMatrix * worldPosition;
-        vViewZ = -mvPosition.z;
-        gl_Position = projectionMatrix * mvPosition;
-        #include <clipping_planes_vertex>
-      }`,
+    vertexShader: createSurfaceVertexShader(
+      "varying float vViewZ;",
+      "",
+      "vViewZ = -mvPosition.z;",
+    ),
     fragmentShader: `
       uniform float depthRange;
       varying float vViewZ;

@@ -35,19 +35,18 @@ import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAsse
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import { createDefaultRenderMaterial } from "../material-textures/createDefaultRenderMaterial";
+import { bindSkinDeformations } from "../skeletal-pose/bindSkinDeformations";
+import { listSkinDeformations } from "../skeletal-pose/listSkinDeformations";
+import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
+import { installVertexDeformations } from "../vertex-deformation/installVertexDeformations";
 import type { IPreparedRenderContact } from "../skeletal-pose/IPreparedRenderContact";
 import type { IRebindableApplyPose } from "../skeletal-pose/IRebindableApplyPose";
 import type { ISkinPoseTemplate } from "../skeletal-pose/ISkinPoseTemplate";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { SKIN_POSE_TEMPLATE } from "../skeletal-pose/SKIN_POSE_TEMPLATE";
-import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
-import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
-import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
-import { bindSparseMorphShadowHook } from "../skeletal-pose/bindSparseMorphShadowHook";
 import { prepareRebindableApplyPose } from "../skeletal-pose/prepareRebindableApplyPose";
 import { prepareRenderContact } from "../skeletal-pose/prepareRenderContact";
-import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
 import type { IApplyMaterialWearResult } from "../surface-shaders/IApplyMaterialWearResult";
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
 import { applyWearShading } from "../surface-shaders/applyWearShading";
@@ -171,6 +170,8 @@ export function prepareSceneModel(
           (region: IPreparedRegionTemplate): boolean =>
             readSparseMorphLayout(region.geometry) !== undefined,
         );
+      const vertexDeformations: readonly IVertexDeformation[] =
+        listSkinDeformations({ dualQuaternion, eightSlot, sparseMorph });
       let mat: THREE.MeshStandardMaterial;
       if (definition?.wear !== undefined) {
         // A worn material reads this geometry's own feature edges, so each
@@ -180,9 +181,7 @@ export function prepareSceneModel(
         sharedMaterials.push(mat);
         mat.vertexColors = colored;
         if (weighted && mat.normalMap !== null) applyReliefWeightShading(mat);
-        if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
-        else if (dualQuaternion) applyDualQuaternionSkinning(mat);
-        if (sparseMorph) applySparseMorphMaterial(mat);
+        installVertexDeformations(mat, vertexDeformations);
         const sourceGeo: THREE.BufferGeometry = geo;
         const worn: IApplyMaterialWearResult = applyWearShading(
           sourceGeo,
@@ -212,17 +211,13 @@ export function prepareSceneModel(
           if (definition === undefined) {
             mat = createDefaultRenderMaterial();
             mat.vertexColors = colored;
-            if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
-            else if (dualQuaternion) applyDualQuaternionSkinning(mat);
-            if (sparseMorph) applySparseMorphMaterial(mat);
+            installVertexDeformations(mat, vertexDeformations);
           } else {
             mat = buildRenderMaterial(definition, resolveTexture);
             mat.vertexColors = colored;
             if (weighted && mat.normalMap !== null)
               applyReliefWeightShading(mat);
-            if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
-            else if (dualQuaternion) applyDualQuaternionSkinning(mat);
-            if (sparseMorph) applySparseMorphMaterial(mat);
+            installVertexDeformations(mat, vertexDeformations);
           }
           materialCache.set(cacheKey, mat);
           sharedMaterials.push(mat);
@@ -299,6 +294,9 @@ export function prepareSceneModel(
       const ownedMorphLayouts: ISparseMorphLayout[] = [];
       const ownedSkeletons: THREE.Skeleton[] = [];
       const ownedShadowMaterials: THREE.Material[] = [];
+      function ownShadow(material: THREE.Material): void {
+        ownedShadowMaterials.push(material);
+      }
 
       const group: THREE.Group = new THREE.Group();
       group.name = model.name ?? model.id;
@@ -397,27 +395,7 @@ export function prepareSceneModel(
           if (tpl.joints !== undefined)
             Object.assign(mesh, { [SKIN_POSE_TEMPLATE]: tpl.joints });
           bindSparseMorphTargets(mesh);
-          if (
-            (tpl.dualQuaternion || readSparseMorphMesh(mesh)) && tpl.skin === null
-          ) {
-            const depth: THREE.MeshDepthMaterial =
-              new THREE.MeshDepthMaterial();
-            const distance: THREE.MeshDistanceMaterial =
-              new THREE.MeshDistanceMaterial();
-            if (tpl.dualQuaternion) {
-              applyDualQuaternionSkinning(depth);
-              applyDualQuaternionSkinning(distance);
-              mesh.userData.automovieDualQuaternionSkinning = true;
-            }
-            if (readSparseMorphMesh(mesh)) {
-              applySparseMorphMaterial(depth);
-              applySparseMorphMaterial(distance);
-              bindSparseMorphShadowHook(mesh);
-            }
-            ownedShadowMaterials.push(depth, distance);
-            mesh.customDepthMaterial = depth;
-            mesh.customDistanceMaterial = distance;
-          }
+          if (tpl.skin === null) bindSkinDeformations(mesh, tpl, ownShadow);
           mesh.visible = tpl.material.visible;
           mesh.name = tpl.part.name ?? tpl.part.id;
           if (mesh.name !== tpl.part.id)
@@ -497,32 +475,7 @@ export function prepareSceneModel(
               contact: restUpdate,
             });
             for (const drawn of skinned) {
-              const drawnSparse: boolean = readSparseMorphMesh(drawn);
-              if (!tpl.dualQuaternion && !tpl.eightSlot && !drawnSparse)
-                continue;
-              const depth: THREE.MeshDepthMaterial =
-                new THREE.MeshDepthMaterial();
-              const distance: THREE.MeshDistanceMaterial =
-                new THREE.MeshDistanceMaterial();
-              if (tpl.eightSlot) {
-                applyEightSlotSkinning(depth, tpl.dualQuaternion);
-                applyEightSlotSkinning(distance, tpl.dualQuaternion);
-              } else if (tpl.dualQuaternion) {
-                applyDualQuaternionSkinning(depth);
-                applyDualQuaternionSkinning(distance);
-              }
-              if (drawnSparse) {
-                applySparseMorphMaterial(depth);
-                applySparseMorphMaterial(distance);
-                bindSparseMorphShadowHook(drawn);
-              }
-              ownedShadowMaterials.push(depth, distance);
-              drawn.customDepthMaterial = depth;
-              drawn.customDistanceMaterial = distance;
-              if (tpl.dualQuaternion)
-                drawn.userData.automovieDualQuaternionSkinning = true;
-              if (tpl.eightSlot)
-                drawn.userData.automovieEightSlotSkinning = true;
+              bindSkinDeformations(drawn, tpl, ownShadow);
             }
           } else if (isAutoMovieSkinnedMesh(mesh) && tpl.partSkin !== undefined) {
             // Its joints are parts, bound once every part is built and placed.

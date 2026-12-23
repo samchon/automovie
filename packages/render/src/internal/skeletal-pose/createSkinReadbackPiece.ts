@@ -8,7 +8,6 @@ import { applySparseMorphVertex } from "./applySparseMorphVertex";
 import { createSparseMorphUniforms } from "./createSparseMorphUniforms";
 import { dualQuaternionSkinningVertex } from "./dualQuaternionSkinningVertex";
 import { eightSlotLinearSkinningVertex } from "./eightSlotLinearSkinningVertex";
-import { readEightSlotSkinning } from "./readEightSlotSkinning";
 
 /**
  * Route Three's skin and morph chunks, plus AutoMovie's CSR sparse morph
@@ -50,7 +49,6 @@ export function createSkinReadbackPiece(
     }
   `;
   const eightSlot: boolean =
-    readEightSlotSkinning(mesh) ||
     mesh.geometry.getAttribute("skinIndex1") !== undefined;
   const skinnedShader: string =
     mesh.method === "dual-quaternion"

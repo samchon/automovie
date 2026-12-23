@@ -15,6 +15,8 @@ import type {
 
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
+import { DUAL_QUATERNION_DEFORMATION } from "../skeletal-pose/DUAL_QUATERNION_DEFORMATION";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import { buildSceneModel } from "./buildSceneModel";
 import { isMorphRegionMesh } from "./isMorphRegionMesh";
 import { prepareSceneModel } from "./prepareSceneModel";
@@ -225,7 +227,7 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
       assert.notStrictEqual(piece, second[k]);
       assert.strictEqual(piece.skeleton, first[0]!.skeleton);
       assert.strictEqual(second[k]!.skeleton, second[0]!.skeleton);
-      assert.equal(piece.userData.automovieDualQuaternionSkinning, true);
+      assert.ok(readVertexDeformations(piece).includes(DUAL_QUATERNION_DEFORMATION));
     });
     assert.notStrictEqual(first[0]!.skeleton, second[0]!.skeleton);
 

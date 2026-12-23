@@ -7,7 +7,6 @@ import { compileRenderShaderPatches } from "../material-textures/compileRenderSh
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { shaderPatchKey } from "../material-textures/shaderPatchKey";
 import { SPARSE_MORPH_SHADER_KEY } from "../skeletal-pose/SPARSE_MORPH_SHADER_KEY";
-import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
 import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
@@ -28,8 +27,7 @@ export function matchesStockDisplayShader(
   const dual: boolean =
     isAutoMovieSkinnedMesh(mesh) && mesh.method === "dual-quaternion";
   const eightSlot: boolean =
-    isAutoMovieSkinnedMesh(mesh) &&
-    (readEightSlotSkinning(mesh) || mesh.geometry.hasAttribute("skinIndex1"));
+    isAutoMovieSkinnedMesh(mesh) && mesh.geometry.hasAttribute("skinIndex1");
   const sparseMorph: boolean = readSparseMorphMesh(mesh);
   const patches: readonly IAutoMovieRenderMaterialShaderPatch[] =
     readMaterialShaderPatches(material);

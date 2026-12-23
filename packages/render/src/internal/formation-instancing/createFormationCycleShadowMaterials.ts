@@ -5,7 +5,7 @@ import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAuto
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
-import { applyFormationCycleMaterial } from "./applyFormationCycleMaterial";
+import { readFormationCycleDeformation } from "./readFormationCycleDeformation";
 
 /**
  * Create this cycle tier's owned shadow projections and palette selector.
@@ -42,8 +42,8 @@ export function createFormationCycleShadowMaterials(
       const distance: THREE.MeshDistanceMaterial = own(
         new THREE.MeshDistanceMaterial(),
       );
-      applyFormationCycleMaterial(depth, cycle);
-      applyFormationCycleMaterial(distance, cycle);
+      readFormationCycleDeformation(cycle).install(depth);
+      readFormationCycleDeformation(cycle).install(distance);
       const cycleProgramKey: string = depth.customProgramCacheKey();
       // Local ordinals let another LOD reuse the same shader program while its
       // distinct material object still owns its own table and uniform uploads.

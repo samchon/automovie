@@ -1,26 +1,16 @@
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionMaterial } from "../../scene/inspection/AutoMovieRenderInspectionMaterial";
-import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
-import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import { matchInspectionIdentity } from "../inspection-identity/matchInspectionIdentity";
-import { applyLeafFlutterMaterial } from "../leaf-flutter/applyLeafFlutterMaterial";
-import { readBoundLeafFlutter } from "../leaf-flutter/readBoundLeafFlutter";
-import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
-import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
-import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
-import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
-import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
-import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
+import { installVertexDeformations } from "../vertex-deformation/installVertexDeformations";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import type { IColorInspectionObjectsImplementationSwap } from "./IColorInspectionObjectsImplementationSwap";
 
 /**
  * Shade each mesh a request colour pattern matches and return the call that
  * gives each mesh its own material back. The last matching entry wins. Beauty
- * uses an unlit colour; clay uses the colour lit as clay. Both preserve
- * skinning, morphing, formation cycles, dual-quaternion skin and leaves turning
- * in the wind. Other shades
- * encode quantities, so a colour match throws rather than hiding that data.
+ * uses an unlit colour; clay uses the colour lit as clay. Both keep the
+ * mesh's bound vertex deformations. Other shades encode quantities, so a colour match throws rather than hiding that data.
  */
 export function colorInspectionObjects(
   props: AutoMovieRenderInspectionMaterial.IColorObjectsProps,
@@ -56,21 +46,7 @@ export function colorInspectionObjects(
               toneMapped: false,
             });
       made.push(material);
-      const cycle: ReturnType<
-        typeof readBoundFormationCycle
-      > = readBoundFormationCycle(mesh);
-      if (cycle !== null)
-        applyFormationCycleMaterial(
-          material,
-          cycle,
-        );
-      const leaves: ReturnType<typeof readBoundLeafFlutter> =
-        readBoundLeafFlutter(mesh);
-      if (leaves !== null) applyLeafFlutterMaterial(material, leaves);
-      const dual: boolean = readDualQuaternionSkinning(mesh);
-      if (readEightSlotSkinning(mesh)) applyEightSlotSkinning(material, dual);
-      else if (dual) applyDualQuaternionSkinning(material);
-      if (readSparseMorphMesh(mesh)) applySparseMorphMaterial(material);
+      installVertexDeformations(material, readVertexDeformations(mesh));
       swaps.push({ mesh, prior: mesh.material });
       mesh.material = material;
     }

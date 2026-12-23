@@ -1,11 +1,12 @@
 import * as THREE from "three";
 
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 
 /**
  * Determine whether an object's local or world transform might vary over time
  * because the object or any ancestor is dynamic, skeletal, morph-driven,
- * formation-instanced, leaf-animated, camera-driven, or explicitly marked
+ * placed by a bound vertex deformation, camera-driven, or explicitly marked
  * time-varying.
  *
  * Adapted from `UsdGeomXformCache::TransformMightBeTimeVarying`
@@ -47,8 +48,7 @@ function isNodeTimeVarying(
   if (
     data.automovieTransformTimeVarying === true ||
     data.automovieMorphTargetDrivers !== undefined ||
-    data.automovieFormationCycle !== undefined ||
-    data.automovieLeafFlutter !== undefined
+    readVertexDeformations(node).length !== 0
   )
     return true;
   return false;

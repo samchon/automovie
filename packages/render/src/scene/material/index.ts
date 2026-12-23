@@ -13,6 +13,7 @@ export * from "./AutoMovieRenderSurfaceGraphicKey";
 export * from "./AutoMovieRenderTextureCache";
 export * from "./AutoMovieRenderTextureLoader";
 export * from "./AutoMovieRenderTextureResolver";
+export * from "./AutoMovieRenderVertexDeformation";
 export * from "./AutoMovieRenderWearShading";
 export * from "./IAutoMovieRenderBuildMaterialLibraryProps";
 export * from "./IAutoMovieRenderMaterialLibrary";
