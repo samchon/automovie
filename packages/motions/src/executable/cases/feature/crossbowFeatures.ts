@@ -1,10 +1,11 @@
 import { AutoMovieArchetypeProjectile, AutoMovieArchetypeStageStockBowProp } from "@automovie/archetypes";
-import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
@@ -12,9 +13,12 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanRifle } from "../../../templates/firearm/rifle/AutoMovieMotionHumanRifle";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanCrossbow } from "../../../templates/siege/AutoMovieMotionHumanCrossbow";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { siteAt, UP } from "./workCase";
 
 interface ICrossbowStage {
   bolt?: IAutoMovieModelDeclaration;
@@ -27,12 +31,13 @@ interface ICrossbowStage {
 }
 
 /**
- * A crossbowman takes the crossbow by its grip, brings it to the line of aim
- * and shoots: the trigger hand keeps the grip through the aim and the kick.
- * Spanning by the stirrup holds the foot in it while the hand draws the string;
- * spanning by the crank turns it in the hand; both draw the string's nock away
- * from where it rested. A loaded bolt's nock sits on the crossbow's and the
- * hand has let the bolt go.
+ * A crossbowman takes the crossbow by its grip, sets the butt in the shoulder
+ * with the stock on the mark and shoots: the finger draws the trigger, the
+ * string flies home and the bolt goes to the mark, while both hands keep the
+ * crossbow through the kick. Spanning by the stirrup holds the foot in it while
+ * one hand or both draw the string all its way; spanning by the crank turns it
+ * in the hand and draws the string by the crank's share. A loaded bolt's nock
+ * sits on the crossbow's and the hand has let the bolt go.
  */
 export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFeatureCase[] {
   return [
@@ -51,13 +56,21 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
           }),
         });
       },
-      promises: [gripped("aim", "aimed")],
+      promises: [
+        ...gripped("aim", "aimed"),
+        onMark({ type: "between", from: at("aim", "aimed"), to: { type: "film", bound: "end" } }),
+        {
+          type: "apart", a: siteAt("crossbow", "butt"), b: { type: "joint", bone: "rightUpperArm" }, maximum: 0.1,
+          during: { type: "at", instants: [at("aim", "aimed")] },
+        },
+      ],
     },
     {
       name: "crossbow-shoot",
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
-      props: [crossbow()],
+      // Spanned beforehand, with a bolt on the string.
+      get props() { return [spanned(), onNock(stage.bolt ?? DEFAULT_BOLT_MODEL)]; },
       get composition() {
         return held(stage)
           .play({
@@ -74,6 +87,8 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
             ...AutoMovieMotionHumanCrossbow.shoot({
               ...(stage.shoot ?? DEFAULT_SHOOT),
               crossbow: "crossbow",
+              bolt: "bolt",
+              speed: 45,
             }),
           });
       },
@@ -82,11 +97,32 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
           type: "order",
           instants: [at("aim", "aimed"), at("shoot", "break"), at("shoot", "risen")],
         },
-        gripped("shoot", "risen"),
+        ...gripped("shoot", "risen"),
+        // The finger draws the trigger up in a stock that keeps to the mark.
+        onMark({ type: "between", from: at("shoot", "start"), to: at("shoot", "break") }),
+        {
+          type: "travel", point: siteAt("crossbow", "trigger"), from: at("shoot", "start"), to: at("shoot", "break"),
+          along: UP, minimum: TRIGGER - SITE, maximum: TRIGGER + SITE,
+        },
+        {
+          type: "meet", on: "surface", a: { type: "region", region: "indexPadRight" }, b: siteAt("crossbow", "trigger"),
+          during: { type: "at", instants: [at("shoot", "break")] },
+        },
+        // The string flies home by the top of the kick, faster than the stock comes back.
+        {
+          type: "travel", point: siteAt("crossbow", "nock"), from: at("shoot", "break"), to: at("shoot", "risen"),
+          along: AHEAD, minimum: 0.75 * DRAW,
+        },
+        // The bolt leaves for the mark.
+        {
+          type: "travel", point: { type: "root", subject: "bolt" }, from: at("shoot", "break"), to: at("shoot", "risen"),
+          along: AHEAD, minimum: 2,
+        },
+        onMark({ type: "at", instants: [{ type: "film", bound: "end" }] }),
       ],
     },
-    {
-      name: "crossbow-span-stirrup",
+    ...([false, true] as const).map((both): IMotionFeatureCase => ({
+      name: both ? "crossbow-span-stirrup-both" : "crossbow-span-stirrup",
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [standing()],
@@ -97,6 +133,7 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
           ...AutoMovieMotionHumanCrossbow.spanStirrup({
             ...(stage.spanStirrup ?? DEFAULT_SPAN_STIRRUP),
             crossbow: "crossbow",
+            ...(both ? { both } : {}),
           }),
         });
       },
@@ -116,14 +153,25 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
           open: true,
           during: { type: "at", instants: [at("span", "spanned")] },
         },
-        drawn("span"),
+        // The second hand draws beside the first.
+        ...(both ? [{
+          type: "apart", a: { type: "socket", socket: "gripLeft" }, b: { type: "socket", socket: "gripRight" }, maximum: 0.15,
+          during: { type: "between", from: at("span", "draw"), to: at("span", "spanned") },
+        }] as const : []),
+        drawn("span", DRAW),
+        // The foot holds the bow down while the string comes up.
+        {
+          type: "stays", point: siteAt("crossbow", "stirrup"), on: { type: "region", region: "soleLeft" },
+          during: { type: "between", from: at("span", "draw"), to: at("span", "spanned") },
+        },
       ],
-    },
+    })),
     {
       name: "crossbow-span-cranequin",
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
-      props: [crossbow()],
+      // The last of the crank's turns; the string has come most of its way.
+      props: [{ ...crossbow(), travels: { crank: 360 * (TURNS - 1) } }],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "span",
@@ -143,7 +191,7 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
           open: true,
           during: { type: "between", from: at("span", "wind"), to: at("span", "spanned") },
         },
-        drawn("span"),
+        drawn("span", DRAW / TURNS),
       ],
     },
     {
@@ -186,15 +234,20 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
   ];
 }
 
-/** The string's nock leaves where it rested by the time the bow is spanned. */
-function drawn(action: string): IMotionFeatureCase["promises"][number] {
+/** The string's nock has come this many metres from where the film found it when the bow is spanned. */
+function drawn(action: string, travel: number): IMotionFeaturePromise {
   return {
     type: "travel",
-    point: { type: "site", prop: "crossbow", site: "nock" },
+    point: siteAt("crossbow", "nock"),
     from: { type: "film", bound: "start" },
     to: at(action, "spanned"),
-    minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+    minimum: travel - Math.min(SITE, travel / 4),
   };
+}
+
+/** The stock points straight ahead. */
+function onMark(during: IMotionFeatureCase.Span): IMotionFeaturePromise {
+  return { type: "faces", point: siteAt("crossbow", "rail"), toward: AHEAD, maximum: 2, during };
 }
 
 /**
@@ -217,6 +270,20 @@ function standing(): IAutoMovieMotionPerformance.IProp {
     },
     fixed: false,
   });
+}
+
+/** A bolt that lies on the rest with its nock on the string. */
+function onNock(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerformance.IProp {
+  return {
+    ...AutoMovieMotionHumanObject.prop({
+      id: "bolt",
+      location: here(),
+      subject,
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
+      fixed: false,
+    }),
+    mounted: { prop: "crossbow", point: "nock", offset: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY } },
+  };
 }
 
 /** A bolt held in the right hand by the grip ahead of its nock. */
@@ -254,19 +321,12 @@ function held(stage: ICrossbowStage): AutoMovieMotionHumanChainCore {
     });
 }
 
-/** The right hand holds the crossbow at an instant of an action. */
-function gripped(
-  action: string,
-  event: string,
-): IMotionFeatureCase["promises"][number] {
-  return {
-    type: "contact",
-    part: "rightHand",
-    kind: "grip",
-    with: "crossbow",
-    open: true,
+/** Both hands hold the crossbow at an instant of an action. */
+function gripped(action: string, event: string): readonly IMotionFeaturePromise[] {
+  return (["leftHand", "rightHand"] as const).map((part) => ({
+    type: "contact", part, kind: "grip", with: "crossbow", open: true,
     during: { type: "at", instants: [at(action, event)] },
-  };
+  }));
 }
 
 /** An event of the crossbowman's action. */
@@ -283,33 +343,47 @@ const PICK_UP_TIMING = { reach: 0.35, gripClosed: 0 } as const;
 
 const LOAD_BOLT_TIMING = { carry: 0.45, releaseSeconds: 0.16, release: 0.35, setback: 0.04, retreat: 0.04 } as const;
 
-function aimGoal(pitchDegrees: number): IAutoMovieMotionFrameTarget {
-  return {
-    type: "world",
-    transform: {
-      position: { x: -0.14, y: 1.38, z: 0.25 },
-      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitchDegrees),
-    },
-  };
-}
+const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+
+const { FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
+
+/** Metres the trigger is drawn. */
+const TRIGGER = 0.012;
+
+/** Metres the string of the staged crossbow is drawn. */
+const DRAW = 0.1397;
+
+/** Turns of the cranequin's crank that draw it. */
+const TURNS = 30;
+
+/** The butt in the right shoulder and the stock on a mark far down the range on the line of a level gaze. */
+const shouldered = (at: keyof typeof AutoMovieMotionHumanRifle.SHOULDERS): IAutoMovieMotionFrameTarget =>
+  AutoMovieMotionHumanRifle.shouldered("right", {
+    type: "proportional", of: { type: "place", name: "shoulder", side: "right" }, axes: "world", z: { metres: 100 },
+  }, AutoMovieMotionHumanRifle.SHOULDERS[at]);
 
 const DEFAULT_AIM: NonNullable<ICrossbowStage["aim"]> = {
-  goal: aimGoal(0),
+  goal: shouldered("aim"),
+  at: "butt",
+  support: "foreEnd",
   raise: 0.6,
   hold: 0.4,
 };
 
 const DEFAULT_SHOOT: NonNullable<ICrossbowStage["shoot"]> = {
-  goal: aimGoal(0),
-  recoil: aimGoal(-6),
+  goal: shouldered("aim"),
+  recoil: shouldered("recoil"),
+  at: "butt",
+  support: "foreEnd",
   press: 0.12,
   rise: 0.08,
   recover: 0.25,
 };
 
 const DEFAULT_SPAN_STIRRUP: NonNullable<ICrossbowStage["spanStirrup"]> = {
-  travel: 0.1397,
-  lean: 18,
+  travel: DRAW,
+  lean: 45,
+  knees: 60,
   approach: 0.5,
   draw: 0.9,
   release: 0.5,
@@ -334,6 +408,15 @@ const DEFAULT_BOLT_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeProject
   pinch: 0.03,
   id: "bolt",
 }, 1);
+
+/** A crossbow spanned by its stirrup beforehand, lying at the right hand's reach. */
+function spanned(): IAutoMovieMotionPerformance.IProp {
+  return {
+    ...standing(),
+    frame: { position: { x: -0.2, y: 0.9, z: 0.1 }, rotation: IDENTITY },
+    travels: { string: DRAW },
+  };
+}
 
 /** A stock bow lying at the right hand's reach. */
 function crossbow(): IAutoMovieMotionPerformance.IProp {
