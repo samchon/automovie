@@ -269,6 +269,17 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
                 id: "sound" + index, node: "performer", foot: "leftFoot" as const, time,
                 point: { x: 0, y: 0, z: 0 }, velocity: { x: 0, y: -1, z: 0 },
               })),
+              performances: [
+                { node: "performer", motion: "private motion", startOffset: end },
+                { node: "still", motion: null, startOffset: 0 },
+              ],
+              cameraMotion: { id: "private move", name: null, duration: 1, loop: "none", tracks: [] },
+              objectMotions: [{
+                id: "private slide", name: null, duration: 1, loop: "none", tracks: [{
+                  channel: { kind: "node", node: "prop", path: "translation" },
+                  times: [0], values: [0, 0, 0], interpolation: "linear",
+                }],
+              }],
             },
           };
         },
@@ -284,7 +295,9 @@ test("charges omitted tracks to displayed frames and keeps cue contents private"
     [
     '["shot","1","flame","now"]',
     '["shot","1","footfall","sound0"]',
+    '["shot","1","objectMotion","0"]',
     '["shot","1","placement","performer","branch","leftHand"]',
+    '["shot","1","placement","performer","performance"]',
     '["shot","1","placement","prop","part","solid","material"]',
     '["shot","1","placement","prop","surface","filled","graphics"]',
     '["shot","1","placement","prop","surface","sign","graphics"]',

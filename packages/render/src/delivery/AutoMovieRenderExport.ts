@@ -213,11 +213,12 @@ export namespace AutoMovieRenderExport {
     readonly clip: IAutoMovieExportSource.IClip | null;
 
     /**
-     * Omitted native tracks. The adapter reports the ones active in the
-     * selected range without publishing cue content or loading resources.
+     * Omitted native tracks of any kind the shot has. The adapter reports the
+     * ones active in the selected range without publishing cue content or
+     * loading resources. A motion that `clip` carries is not omitted.
      */
-    readonly omitted?: Pick<IAutoMovieShotDisplay,
-      "surfaceGraphics" | "practicalSurfaces" | "flames" | "polygonBodyCues" | "footfalls" | "cameraIntent">;
+    readonly omitted?: Partial<Omit<IAutoMovieShotDisplay,
+      "id" | "name" | "scene" | "duration" | "camera" | "fonts" | "interactions">>;
 
     /** Report other unrepresented tracks. The adapter adds the shot scope. */
     readonly outcomes: readonly IAutoMovieExportOutcome[];
