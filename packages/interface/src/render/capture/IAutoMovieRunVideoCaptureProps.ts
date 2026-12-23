@@ -40,6 +40,12 @@ export interface IAutoMovieRunVideoCaptureProps {
    */
   run: (args: readonly string[]) => Promise<void>;
 
+  /**
+   * Major version of the FFmpeg `run` starts, which decides how it reads a long
+   * filter from a file. Default 6.
+   */
+  ffmpegMajor?: number;
+
   /** Absolute index selected by the probe. Omitted selects the first video stream. */
   streamIndex?: number;
 

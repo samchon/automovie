@@ -449,6 +449,26 @@ describe("run", (): void => {
     );
   });
 
+  test("keeps a deeper file as the still, or beside a still that is a view of it", async (): Promise<void> => {
+    const deep: Uint8Array = Uint8Array.of(1, 2, 3);
+    for (const curve of [null, "a curve"]) {
+      const memory: createCaptureMemory.IMemory = createCaptureMemory();
+      const draw: Draw = async (cell: IAutoMovieCaptureCell): Promise<IAutoMovieCaptureDrawing> => ({
+        ...(await four([]).draw(cell)),
+        labels: [],
+        source: { bytes: deep, curve },
+      });
+      const record: IAutoMovieCaptureCompleteRecord = await capture({ ...four([]), draw }, memory.storage);
+      const row: IAutoMovieCaptureCellRecord = record.rows[0]!;
+      assert.ok(row.success);
+      const file: string = curve === null ? row.file : `${CELLS[0]}.source.png`;
+      assert.deepEqual(await memory.storage.readFile(`${ROOT}/${file}`), deep);
+      assert.ok(record.files.includes(file));
+      assert.deepEqual([row.source?.file, row.source?.curve], curve === null ? [undefined, undefined] : [file, curve]);
+      if (curve !== null) assert.notDeepEqual(await memory.storage.readFile(`${ROOT}/${row.file}`), deep);
+    }
+  });
+
   test("asks for two cells ahead of the still it writes, and writes in plan order", async (): Promise<void> => {
     const memory: createCaptureMemory.IMemory = createCaptureMemory();
     const events: string[] = [];

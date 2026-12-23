@@ -294,7 +294,8 @@ export function planRenderCapture(
       count: cells.length,
       group: request.views.length * request.passes.length,
       budget: request.budget,
-      // A cell the draw fails is captioned with " not drawn" after its caption.
+      // A cell the draw fails is captioned with " not drawn" after its caption, the
+      // longest addition.
       captions: cells.map(
         (cell: IAutoMovieCaptureCell): string => `${cell.caption} not drawn`,
       ),

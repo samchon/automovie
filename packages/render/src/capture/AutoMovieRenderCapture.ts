@@ -280,7 +280,9 @@ export namespace AutoMovieRenderCapture {
   /**
    * Plan exact FFmpeg frame selection without constant-rate resampling.
    *
-   * Write 8-bit RGB stills under the file names the plan returns.
+   * Write stills of the stream's own depth under the file names the plan
+   * returns: 8 bits a sample, or 16 for a deeper stream. Write the plan's
+   * `script`, when it has one, before the run.
    * Default to the first video stream. With `presentation`, report each selected
    * frame's original PTS. Refuse an empty list or invalid frame or stream index.
    */
@@ -300,6 +302,12 @@ export namespace AutoMovieRenderCapture {
      * native frame index in ascending order.
      */
     files: ReadonlyMap<number, string>;
+
+    /**
+     * The filter file the arguments name, to be written before FFmpeg runs and
+     * removed after. Absent when the filter is among the arguments.
+     */
+    script?: { path: string; text: string };
   }
 
   /**

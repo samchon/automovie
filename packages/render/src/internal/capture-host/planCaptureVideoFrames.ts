@@ -2,6 +2,7 @@ import type { IAutoMoviePlanVideoFramesProps } from "@automovie/interface";
 
 import type { AutoMovieRenderCapture } from "../../capture/AutoMovieRenderCapture";
 import { videoStreamMap } from "../encoded-media/videoStreamMap";
+import { FILTER_TEXT_LIMIT } from "./FILTER_TEXT_LIMIT";
 
 /**
  * Plan the FFmpeg arguments that extract exactly the given frames of a video
@@ -12,8 +13,15 @@ import { videoStreamMap } from "../encoded-media/videoStreamMap";
  * `-fps_mode passthrough` keeps each selected frame once with its own
  * timestamp instead of duplicating or dropping frames to a constant rate. The
  * k-th selected frame, counting from zero in ascending index order, is
- * written in 8-bit RGB as `s<k>.png` with `k` padded to the digits of the
- * last one, so the names sort in frame order. The plan returns each name.
+ * written as `s<k>.png` with `k` padded to the digits of the last one, so the
+ * names sort in frame order. The plan returns each name.
+ *
+ * No pixel format is stated, so FFmpeg takes the PNG format that loses least of
+ * the stream's own: 8 bits a sample for a stream of 8, 16 for a deeper one. It
+ * writes the stream's PQ or HLG meaning into the file's `cICP` chunk.
+ *
+ * With `filterFile`, a filter too long for a command line is returned as
+ * `script`, for the caller to write at that path before the run.
  *
  * The caller may select an absolute stream index. Omitting it selects the
  * first video stream. Enable `presentation` to retain input PTS and emit
@@ -57,6 +65,12 @@ export function planCaptureVideoFrames(
     );
     start = end + 1;
   }
+  const filter: string = `select='${terms.join("+")}'${props.presentation === true ? ",showinfo=checksum=0" : ""}`;
+  const { filterFile }: IAutoMoviePlanVideoFramesProps = props;
+  const script: AutoMovieRenderCapture.IVideoFramesPlan["script"] =
+    filterFile !== undefined && filter.length > FILTER_TEXT_LIMIT
+      ? { path: filterFile.path, text: filter }
+      : undefined;
   const digits: number = String(sorted.length - 1).length;
   return {
     arguments: [
@@ -69,16 +83,19 @@ export function planCaptureVideoFrames(
       "-map",
       videoStreamMap(props.streamIndex),
       "-an",
-      "-vf",
-      `select='${terms.join("+")}'${props.presentation === true ? ",showinfo=checksum=0" : ""}`,
+      ...(script === undefined
+        ? ["-vf", filter]
+        : [
+            (filterFile?.major ?? 6) < 7 ? "-filter_script:v" : "-/filter:v",
+            script.path,
+          ]),
       "-fps_mode",
       "passthrough",
-      "-pix_fmt",
-      "rgb24",
       "-start_number",
       "0",
       `${props.directory}/s%0${digits}d.png`,
     ],
+    ...(script === undefined ? {} : { script }),
     files: new Map(
       sorted.map((frame: number, index: number): [number, string] => [
         frame,

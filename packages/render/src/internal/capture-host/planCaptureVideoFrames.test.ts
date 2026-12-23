@@ -11,7 +11,7 @@ void test("extracts requested frame ranges once and preserves input timestamps",
   assert.deepEqual(plan.arguments, [
     "-hide_banner", "-nostats", "-y", "-copyts", "-i", "input.mp4",
     "-map", "0:2", "-an", "-vf", "select='between(n,7,9)+eq(n,13)',showinfo=checksum=0",
-    "-fps_mode", "passthrough", "-pix_fmt", "rgb24", "-start_number", "0", "stills/s%01d.png",
+    "-fps_mode", "passthrough", "-start_number", "0", "stills/s%01d.png",
   ]);
   assert.deepEqual([...plan.files], [
     [7, "s0.png"], [8, "s1.png"], [9, "s2.png"], [13, "s3.png"],
@@ -30,6 +30,19 @@ void test("names the stills so that their names sort in frame order", () => {
     assert.equal(names.length, count);
     assert.ok(names.every((name, index) => index === 0 || names[index - 1]! < name));
   }
+});
+
+void test("gives a filter longer than a command line takes as a file, by the option of the version", () => {
+  const props = { file: "input.mp4", directory: "stills" };
+  const lone = Array.from({ length: 5_000 }, (_, index: number): number => index * 2);
+  for (const [major, option] of [[undefined, "-filter_script:v"], [6, "-filter_script:v"], [7, "-/filter:v"], [8, "-/filter:v"]] as const) {
+    const plan = planCaptureVideoFrames({ ...props, frames: lone, filterFile: { path: "out/f.txt", ...(major === undefined ? {} : { major }) } });
+    assert.equal(plan.arguments[plan.arguments.indexOf(option) + 1], "out/f.txt");
+    assert.equal(plan.arguments.includes("-vf"), false);
+    assert.deepEqual(plan.script, { path: "out/f.txt", text: `select='${lone.map((n: number): string => `eq(n,${n})`).join("+")}'` });
+    assert.ok(plan.arguments.join(" ").length < 1_000);
+  }
+  assert.equal(planCaptureVideoFrames({ ...props, frames: [7], filterFile: { path: "out/f.txt" } }).script, undefined);
 });
 
 void test("uses the first video stream and rejects missing or negative frame addresses", () => {

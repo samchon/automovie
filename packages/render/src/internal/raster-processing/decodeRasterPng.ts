@@ -1,7 +1,7 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
-import type { IPngTexels } from "./IPngTexels";
 import { decodePng } from "./decodePng";
+import { narrowPngTexels } from "./narrowPngTexels";
 
 /**
  * Decode a PNG file into the picture record the sheet, the comparison and the
@@ -16,16 +16,7 @@ import { decodePng } from "./decodePng";
 export async function decodeRasterPng(
   bytes: Uint8Array,
 ): Promise<IAutoMovieRasterImage> {
-  const { width, height, data }: IPngTexels = await decodePng(bytes, {
-    checksums: true,
-    transparency: false,
-  });
-  return {
-    width,
-    height,
-    pixels:
-      data instanceof Uint16Array
-        ? Uint8ClampedArray.from(data, (sample: number): number => sample >> 8)
-        : new Uint8ClampedArray(data.buffer, data.byteOffset, data.length),
-  };
+  return narrowPngTexels(
+    await decodePng(bytes, { checksums: true, transparency: false }),
+  );
 }

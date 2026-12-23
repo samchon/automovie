@@ -21,9 +21,16 @@ import { openCaptureFolder } from "../capture-evidence/openCaptureFolder";
 import { planVideoSceneCuts } from "../encoded-media/planVideoSceneCuts";
 import { readVideoSceneCuts } from "../encoded-media/readVideoSceneCuts";
 import { formatInspectionRequest } from "../inspection-identity/formatInspectionRequest";
-import { decodeRasterPng } from "../raster-processing/decodeRasterPng";
+import type { IPngHighRange } from "../raster-processing/IPngHighRange";
+import type { IPngTexels } from "../raster-processing/IPngTexels";
+import { SCREEN_VIEW } from "../raster-processing/SCREEN_VIEW";
+import { decodePng } from "../raster-processing/decodePng";
+import { drawScreenView } from "../raster-processing/drawScreenView";
+import { narrowPngTexels } from "../raster-processing/narrowPngTexels";
+import { readPngHighRange } from "../raster-processing/readPngHighRange";
 import { RENDER_PASSES } from "../render-passes/RENDER_PASSES";
 import { VIDEO_FILE_VIEW } from "./VIDEO_FILE_VIEW";
+import { VIDEO_FILTER_FILE } from "./VIDEO_FILTER_FILE";
 import { VIDEO_SCENE_CUT_REPORT } from "./VIDEO_SCENE_CUT_REPORT";
 import { VIDEO_STILL_BACKEND } from "./VIDEO_STILL_BACKEND";
 import { planCaptureVideoFrames } from "./planCaptureVideoFrames";
@@ -47,7 +54,9 @@ import { run } from "./run";
  *    a cut is planned as an event's are.
  * 4. Run `planVideoFrames` for the planned frames, then let `runCapture` read
  *    each extracted still as its cell's picture, delete the extracted file
- *    and write the still under the cell's name.
+ *    and write the still under the cell's name. A stream of more than 8 bits
+ *    gives stills of 16. One in PQ or HLG gives a view for a normal screen and
+ *    keeps its own values beside it.
  *
  * Each still is captioned by its frame index and estimated sampling second.
  * The exact decoder clock, when `extract` supplies one, keeps the source
@@ -164,6 +173,7 @@ export async function runVideo(
   const {
     arguments: extraction,
     files: extracted,
+    script,
   }: AutoMovieRenderCapture.IVideoFramesPlan = planCaptureVideoFrames({
     file: props.file,
     frames: planned.times.map(
@@ -174,12 +184,21 @@ export async function runVideo(
       ? {}
       : { streamIndex: props.streamIndex }),
     presentation: props.extract !== undefined,
+    filterFile: {
+      path: `${opened.directory}/${VIDEO_FILTER_FILE}`,
+      ...(props.ffmpegMajor === undefined ? {} : { major: props.ffmpegMajor }),
+    },
   });
-  await folder.claim([...extracted.values()]);
+  await folder.claim([
+    ...extracted.values(),
+    ...(script === undefined ? [] : [VIDEO_FILTER_FILE]),
+  ]);
+  if (script !== undefined) await folder.write(VIDEO_FILTER_FILE, script.text);
   const selectedFrames: number[] = [...extracted.keys()];
   let presentation: IAutoMovieCaptureVideoSource.IPresentation | undefined;
   if (props.extract === undefined) await props.run(extraction);
   else presentation = await props.extract(extraction, selectedFrames);
+  if (script !== undefined) await folder.remove(VIDEO_FILTER_FILE);
   const captured: Awaited<ReturnType<typeof run>> = await run({
     plan: planned,
     folder,
@@ -205,8 +224,23 @@ export async function runVideo(
         );
       }
       await folder.remove(name);
+      const texels: IPngTexels = await decodePng(bytes, {
+        checksums: true,
+        transparency: false,
+      });
+      const range: IPngHighRange | null = readPngHighRange(bytes);
       return {
-        picture: await decodeRasterPng(bytes),
+        ...(range !== null
+          ? {
+              picture: drawScreenView(texels, range),
+              source: { bytes, curve: SCREEN_VIEW.curve },
+            }
+          : {
+              picture: narrowPngTexels(texels),
+              ...(texels.data instanceof Uint16Array
+                ? { source: { bytes, curve: null } }
+                : {}),
+            }),
         labels: [],
         backend: VIDEO_STILL_BACKEND,
       };

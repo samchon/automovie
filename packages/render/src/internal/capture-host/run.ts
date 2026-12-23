@@ -51,7 +51,9 @@ import { formatCapturePlanRequest } from "./formatCapturePlanRequest";
  * its labels stamped at their anchors, at a scale that keeps a label's font
  * pixel at least one sheet pixel after the still is reduced into its cell, and
  * is written as `<cell name>.png` with its content hash, RGB except in a pass
- * that is transparent, whose straight alpha is kept as RGBA. A cell whose draw
+ * that is transparent, whose straight alpha is kept as RGBA. A deeper file the
+ * drawing carries becomes the still as it is, or `<cell name>.source.png` beside
+ * a still that is a view of it for a normal screen. A cell whose draw
  * throws, or returns a picture that is not the subject's raster, is recorded
  * with the cause and stands on the sheet as a marked cell, and the run
  * continues. Sheets are written as `sheet-001.png` onwards as each fills.
@@ -310,11 +312,26 @@ export async function run(
       const picture: IAutoMovieRasterImage = drawing.picture;
       for (const label of drawing.labels)
         stampRasterLabel(picture, label.text, labelScale, label);
+      // A deeper file is the still itself, or stays beside the view made of it.
       const file: string = `${cell.name}.png`;
-      const bytes: Uint8Array = await encodeRasterPng(picture, {
-        alpha: mattes.has(cell.pass),
-      });
+      const { source } = drawing;
+      const bytes: Uint8Array =
+        source !== undefined &&
+        source.curve === null &&
+        drawing.labels.length === 0
+          ? source.bytes
+          : await encodeRasterPng(picture, { alpha: mattes.has(cell.pass) });
       await folder.write(file, bytes);
+      let kept: IAutoMovieCaptureCellRecord.ISource | undefined;
+      if (source !== undefined && source.curve !== null) {
+        kept = {
+          file: `${cell.name}.source.png`,
+          fileSha256: digestRasterBytes(source.bytes).slice("sha256:".length),
+          curve: source.curve,
+        };
+        await folder.claim([kept.file]);
+        await folder.write(kept.file, source.bytes);
+      }
       const patterns: readonly string[] = cell.request.trail;
       const motionTrails: IAutoMovieInspectionTrail[] | undefined =
         patterns.length === 0
@@ -335,6 +352,7 @@ export async function run(
         file,
         hash: hashRasterImage(picture),
         fileSha256: digestRasterBytes(bytes).slice("sha256:".length),
+        ...(kept === undefined ? {} : { source: kept }),
         backend: drawing.backend ?? null,
         camera: drawing.camera ?? null,
         repeat: drawing.repeat ?? null,
@@ -352,9 +370,14 @@ export async function run(
       };
       rows.push(row);
       // The entry follows its still, so a kill between them leaves a still no
-      // entry vouches for.
-      await journal?.record(cell, row, packet);
-      addRasterSheetFrame(sheet, picture, cell.caption);
+      // entry vouches for. An entry proves one file, so a cell with a second is
+      // drawn again.
+      if (kept === undefined) await journal?.record(cell, row, packet);
+      addRasterSheetFrame(
+        sheet,
+        picture,
+        kept === undefined ? cell.caption : `${cell.caption} SDR view`,
+      );
       sheet = await flushFullCaptureSheet(
         sheet,
         cell,

@@ -1,0 +1,120 @@
+import type { IAutoMovieRasterImage } from "@automovie/interface";
+
+import type { IPngHighRange } from "./IPngHighRange";
+import type { IPngTexels } from "./IPngTexels";
+import { PQ } from "./PQ";
+import { SCREEN_VIEW } from "./SCREEN_VIEW";
+import { encodeSrgb } from "./encodeSrgb";
+
+/** Linear light to BT.709 primaries, by rows (Rec. ITU-R BT.2087; P3 likewise). */
+const TO_BT709: Readonly<
+  Record<IPngHighRange["primaries"], readonly number[]>
+> = {
+  bt709: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+  bt2020: [
+    1.660491, -0.587641, -0.07285, -0.12455, 1.1329, -0.008349, -0.018151,
+    -0.100579, 1.11873,
+  ],
+  "p3-d65": [
+    1.224940, -0.224940, 0, -0.042057, 1.042057, 0, -0.019638, -0.078636,
+    1.098274,
+  ],
+};
+
+/** The weights of the primaries in luminance. */
+const LUMINANCE: Readonly<
+  Record<IPngHighRange["primaries"], readonly [number, number, number]>
+> = {
+  bt709: [0.2126, 0.7152, 0.0722],
+  bt2020: [0.2627, 0.678, 0.0593],
+  "p3-d65": [0.228975, 0.691739, 0.079287],
+};
+
+/**
+ * View a picture of high dynamic range on a normal screen: an sRGB picture
+ * whose white is the light of a white page.
+ *
+ * The brightest channel of a pixel is brought from the grading peak down to
+ * that white by the roll-off of BT.2390, which leaves everything below its knee
+ * as it is, and the other two channels keep their share of it, so a bright
+ * light keeps its hue. An HLG value first becomes the light of a display of the
+ * same peak through the system gamma of 1.2. Light above the peak is white. A
+ * colour outside sRGB is cut to its nearest channel value. Alpha stays.
+ *
+ * @reference Report ITU-R BT.2390-11, section 5.4.1; Rec. ITU-R BT.2100-2,
+ *   table 5; Report ITU-R BT.2408-7, section 2.1.
+ */
+export function drawScreenView(
+  { width, height, data }: IPngTexels,
+  { transfer, primaries }: IPngHighRange,
+): IAutoMovieRasterImage {
+  // The light of every sample value: of the display for PQ, of the scene for HLG.
+  const deep: boolean = data instanceof Uint16Array;
+  const top: number = deep ? 65_535 : 255;
+  const light: Float64Array = Float64Array.from(
+    { length: top + 1 },
+    (_: unknown, code: number): number =>
+      transfer === "pq" ? PQ.decode(code / top) : decodeHlg(code / top),
+  );
+  const [wr, wg, wb] = LUMINANCE[primaries];
+  const matrix: readonly number[] = TO_BT709[primaries];
+
+  // The roll-off, in values relative to the peak's.
+  const scale: number = PQ.encode(SCREEN_VIEW.peak);
+  const target: number = PQ.encode(SCREEN_VIEW.white) / scale;
+  const knee: number = 1.5 * target - 0.5;
+  const pixels: Uint8ClampedArray<ArrayBuffer> = new Uint8ClampedArray(
+    width * height * 4,
+  );
+  for (let at: number = 0; at < data.length; at += 4) {
+    let r: number = light[data[at]!]!;
+    let g: number = light[data[at + 1]!]!;
+    let b: number = light[data[at + 2]!]!;
+    if (transfer === "hlg") {
+      const gain: number =
+        SCREEN_VIEW.peak * (wr * r + wg * g + wb * b) ** 0.2;
+      r *= gain;
+      g *= gain;
+      b *= gain;
+    }
+    const most: number = Math.max(r, g, b);
+    if (most > 0) {
+      const value: number = Math.min(1, PQ.encode(most) / scale);
+      let rolled: number = value;
+      if (value > knee) {
+        const t: number = (value - knee) / (1 - knee);
+        rolled =
+          (2 * t ** 3 - 3 * t ** 2 + 1) * knee +
+          (t ** 3 - 2 * t ** 2 + t) * (1 - knee) +
+          (3 * t ** 2 - 2 * t ** 3) * target;
+      }
+      const share: number = PQ.decode(rolled * scale) / (most * SCREEN_VIEW.white);
+      r *= share;
+      g *= share;
+      b *= share;
+    }
+    for (let channel: number = 0; channel < 3; ++channel)
+      pixels[at + channel] =
+        255 *
+        encodeSrgb(
+          Math.min(
+            1,
+            Math.max(
+              0,
+              matrix[channel * 3]! * r +
+                matrix[channel * 3 + 1]! * g +
+                matrix[channel * 3 + 2]! * b,
+            ),
+          ),
+        );
+    pixels[at + 3] = deep ? data[at + 3]! >> 8 : data[at + 3]!;
+  }
+  return { width, height, pixels };
+}
+
+/** The scene light in [0, 1] of an HLG value. */
+function decodeHlg(value: number): number {
+  return value <= 0.5
+    ? value ** 2 / 3
+    : (Math.exp((value - 0.55991073) / 0.17883277) + 0.28466892) / 12;
+}
