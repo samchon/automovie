@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Two round sticks form one model, the upper one hinged a third of the way along where the thumb holds. Its rest pose is stated as a turn about the closed tips and a reach back to the hinge. The compiler composes that placement and closes the pinch.
+The kind `single` is one loose stick. The kind `pair` is two in a hand, the upper one hinged at the hold where the thumb keeps it. That hinge stands in for the hand: the engine cannot yet hold two props in one, and the `@todo` on the joint in `createChopsticksArchetype.ts` marks the place. The compiler composes the open rest pose and closes the pinch.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-One recorded pair supplies length, diameter, spread and weight. The hold, the hinge and the index pad's lever are thirds and halves of those figures, written where they are used.
+Length, diameter, hold, grip, spread and mass are inputs, filled by one authored pair; a third of the length places the hold by a declared law. Two rows keep the hold on the stick. They are written by hand, and the `@todo` beside them names the relation that replaces them.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-After the whole hinge travel the upper tip lies beside the lower one at the tips socket. A further test moves the index pad's contact on the upper stick by that hinge.
+After the whole hinge travel the upper tip lies beside the lower one at the tips socket. A further test moves the index pad's contact on the upper stick by that hinge. Cases build an author's long pair and a single stick of half the weight, and refuse a hold beyond either end and a single stick with a spread. The cases have not run.
 
-- satisfied: true
+- satisfied: false

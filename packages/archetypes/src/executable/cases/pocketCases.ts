@@ -16,6 +16,8 @@ import { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArc
 import { AutoMovieArchetypeStageGrenadeProp } from "../../models/weapons/AutoMovieArchetypeStageGrenadeProp";
 import { AutoMovieArchetypeStageRoundProp } from "../../models/weapons/AutoMovieArchetypeStageRoundProp";
 import { AutoMovieArchetypeStageStoneProp } from "../../models/weapons/AutoMovieArchetypeStageStoneProp";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
+import { refusalCases } from "./internal/refusalCases";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -62,6 +64,15 @@ function placed(
   };
 }
 
+/** A long pair whose author states every size. */
+function ownChopsticks(change: Partial<AutoMovieArchetypeChopsticks.IParams>) {
+  return AutoMovieArchetypeChopsticks.create({
+    location: { file: "src/executable/cases/pocketCases.ts", line: 70, column: 10 },
+    fixed: { length: 0.27, diameter: 0.008, hold: 0.1, gripLength: 0.05, spread: 20, mass: 0.03 },
+    ...change,
+  });
+}
+
 /** The facts that make each small hand-held thing right. */
 export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
   "pocket-chopsticks": {
@@ -78,6 +89,51 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
       placed("grip", "z", "length", 1 / 3),
     ],
   },
+  "pocket-chopsticks-of-an-own-size": {
+    create: () => ownChopsticks({}),
+    promises: [
+      spans("z", "length", ["lower"]),
+      spans("y", "diameter", ["lower"]),
+      placed("grip", "z", "hold"),
+      {
+        name: "the pinch opens by the stated spread",
+        read: { type: "size", site: "pinch", of: "travel" },
+        equals: { read: { type: "dimension", id: "spread" } },
+      },
+    ],
+  },
+  "pocket-chopstick-alone": {
+    create: () =>
+      AutoMovieArchetypeChopsticks.create({
+        location: { file: "src/executable/cases/pocketCases.ts", line: 116, column: 7 },
+        kind: "single",
+      }),
+    promises: [
+      RESTING,
+      spans("z", "length"),
+      spans("x", "diameter"),
+      placed("grip", "z", "hold"),
+      {
+        name: "one stick weighs half the pair",
+        read: { type: "mass" },
+        equals: 0.01,
+      },
+    ],
+  },
+  ...refusalCases(ownChopsticks, {
+    "pocket-chopsticks-held-at-the-tips-refused": [
+      { fixed: { hold: 0.22 } },
+      "The hold ends before the tips.",
+    ],
+    "pocket-chopsticks-held-off-the-end-refused": [
+      { fixed: { hold: 0.02 } },
+      "The hold begins on the stick.",
+    ],
+    "pocket-chopstick-alone-with-a-spread-refused": [
+      { kind: "single", fixed: { spread: 12 } },
+      OTHER_KIND_REASON,
+    ],
+  }),
   "pocket-chopping-block": {
     create: () =>
       AutoMovieArchetypeChoppingBlock.create({
