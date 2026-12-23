@@ -101,7 +101,7 @@ describe("AutoMovieArchetypeEasel", (): void => {
 
   test("refuses a ledge below the floor, narrower than the canvas, and a third leg among the others", (): void => {
     for (const [change, reason] of [
-      [{ centre: 0.3 }, "above floor level"],
+      [{ centre: 0.3 }, "below what carries the model"],
       [{ back: 0.05 }, "behind the other two"],
       [{ ledge: 0.01 }, "whole thickness"],
       [{ bar: 0.5 }, "stand apart"],

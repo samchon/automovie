@@ -57,18 +57,8 @@ export function createEaselArchetype(
     draw: {
       family: "easel",
       fixed: { ...FRAME, ...sizes },
-      constraints: [
-        {
-          terms: { centre: 1, height: -0.5, bar: -1 },
-          minimum: 0,
-          reason: "The ledge lies above floor level.",
-        },
-        {
-          terms: { back: 1, depth: -0.5, bar: -1.5 },
-          minimum: 0,
-          reason: "The third leg stands behind the other two.",
-        },
-      ],
+      // Where the folded third leg stops, behind the other two.
+      laws: { folded: sum(canvasBack, scaled(1.5, bar)) },
       limits: {
         width: authoredLimit("m", "Measured width of the canvas."),
         height: authoredLimit("m", "Measured height of the canvas."),
@@ -90,7 +80,10 @@ export function createEaselArchetype(
           maximum: null,
           source: "The canvas stands on the ledge with its whole thickness.",
         },
-        back: authoredLimit("m", "Where the third leg stands behind."),
+        back: {
+          ...authoredLimit("m", "The third leg stands behind the other two."),
+          minimum: "folded",
+        },
         depth: authoredLimit("m", "Thickness of the canvas on its frame."),
         canvasMass: {
           required: true,
@@ -112,8 +105,10 @@ export function createEaselArchetype(
         back: "m",
         depth: "m",
         canvasMass: "kg",
+        folded: "m",
       },
     },
+    relations: [{ type: "above", things: ["ledge"] }],
     parts: [
       boxPart("leg-1", bar, top, bar, WOOD),
       boxPart("leg1", bar, top, bar, WOOD),
@@ -169,7 +164,7 @@ export function createEaselArchetype(
           point: { part: "legBack", align: { y: "max" } },
           plane: {
             part: null,
-            offset: { z: sum(canvasBack, scaled(1.5, bar)) },
+            offset: { z: quantity("folded") },
             facing: { out: { x: 0, y: 0, z: 1 } },
           },
         },

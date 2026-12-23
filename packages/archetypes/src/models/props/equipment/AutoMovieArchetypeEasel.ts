@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeEasel {
    * The canvas' width, height and centre height, the mass, and the frame's
    * sizes, which `ISize` states.
    */
-  export type Dimension = keyof ISize;
+  export type Dimension = keyof ISize | "folded";
 
   /** The scene id. */
   export interface IParams extends ISize {
