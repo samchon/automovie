@@ -4,13 +4,14 @@ import path from "node:path";
 
 // Package two module workers and a Node installer. The installer is self-contained
 // so an application can provision static assets without installing a bundler.
+// The package runs this file from its own directory.
 async function main(): Promise<void> {
-  const outdir: string = path.resolve(__dirname, "../lib/photo-assets");
+  const outdir: string = path.resolve("lib/photo-assets");
   const installer: string = path.join(outdir, "install.cjs");
   await build({
     entryPoints: {
-      PhotoWorker: path.join(__dirname, "photoWorker.ts"),
-      "PhotoHairWorker-v1": path.join(__dirname, "photoHairWorker.ts"),
+      PhotoWorker: path.resolve("src/internal/photo-runtime/package/photoWorker.ts"),
+      "PhotoHairWorker-v1": path.resolve("src/internal/photo-runtime/package/photoHairWorker.ts"),
     },
     bundle: true,
     format: "esm",
@@ -20,7 +21,7 @@ async function main(): Promise<void> {
     outdir,
   });
   await build({
-    entryPoints: [path.join(__dirname, "photoModels.ts")],
+    entryPoints: [path.resolve("src/internal/photo-install/photoModels.ts")],
     bundle: true,
     platform: "node",
     target: "node22",

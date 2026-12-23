@@ -1,4 +1,4 @@
-import type { IPhotoModelFile } from "../src/internal/photo-runtime/photo-model/IPhotoModelFile";
+import type { IPhotoModelFile } from "../photo-runtime/photo-model/IPhotoModelFile";
 
 /** One pinned file and its download address. */
 export interface IPhotoModelSource {

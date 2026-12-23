@@ -1,8 +1,8 @@
-import type { IPhotoWorkerRequest } from "../src/internal/photo-runtime/photo-detector/IPhotoWorkerRequest";
-import { loadPhotoModels } from "../src/internal/photo-runtime/package/loadPhotoModels";
-import type { IPhotoDetection } from "../src/photo/runtime/structures/IPhotoDetection";
-import type { IPhotoDetectorResult } from "../src/photo/runtime/structures/IPhotoDetectorResult";
-import type { IPhotoDetectorSession } from "../src/photo/runtime/structures/IPhotoDetectorSession";
+import type { IPhotoWorkerRequest } from "../photo-detector/IPhotoWorkerRequest";
+import { loadPhotoModels } from "./loadPhotoModels";
+import type { IPhotoDetection } from "../../../photo/runtime/structures/IPhotoDetection";
+import type { IPhotoDetectorResult } from "../../../photo/runtime/structures/IPhotoDetectorResult";
+import type { IPhotoDetectorSession } from "../../../photo/runtime/structures/IPhotoDetectorSession";
 
 let session: IPhotoDetectorSession | undefined;
 

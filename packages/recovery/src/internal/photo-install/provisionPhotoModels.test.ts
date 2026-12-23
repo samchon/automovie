@@ -9,8 +9,8 @@ import {
   type IPhotoModelProvision,
   type IPhotoModelSource,
   provisionPhotoModels,
-} from "../../../../build/provisionPhotoModels";
-import { verifyPhotoModelFile } from "./verifyPhotoModelFile";
+} from "./provisionPhotoModels";
+import { verifyPhotoModelFile } from "../photo-runtime/photo-model/verifyPhotoModelFile";
 
 // FIPS 180-2, appendices B.1 and B.2: SHA-256 of a one-block and a
 // two-block message.

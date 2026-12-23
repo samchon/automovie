@@ -10,14 +10,14 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { HAIR_MODEL } from "../src/internal/photo-runtime/photo-hair/HAIR_MODEL";
-import { HAIR_PLAN } from "../src/internal/photo-runtime/photo-hair/HAIR_PLAN";
+import { HAIR_MODEL } from "../photo-runtime/photo-hair/HAIR_MODEL";
+import { HAIR_PLAN } from "../photo-runtime/photo-hair/HAIR_PLAN";
 import { HAIR_MODEL_NOTICE } from "./HAIR_MODEL_NOTICE";
 import { convertHairModel } from "./convertHairModel";
-import type { IPhotoModelFile } from "../src/internal/photo-runtime/photo-model/IPhotoModelFile";
-import type { IPhotoModelGraph } from "../src/internal/photo-runtime/photo-model/IPhotoModelGraph";
-import { verifyPhotoModelFile } from "../src/internal/photo-runtime/photo-model/verifyPhotoModelFile";
-import { PHOTO_MODEL_GRAPHS } from "../src/internal/photo-runtime/photo-model/PHOTO_MODEL_GRAPHS";
+import type { IPhotoModelFile } from "../photo-runtime/photo-model/IPhotoModelFile";
+import type { IPhotoModelGraph } from "../photo-runtime/photo-model/IPhotoModelGraph";
+import { verifyPhotoModelFile } from "../photo-runtime/photo-model/verifyPhotoModelFile";
+import { PHOTO_MODEL_GRAPHS } from "../photo-runtime/photo-model/PHOTO_MODEL_GRAPHS";
 import {
   type IPhotoModelProvision,
   type IPhotoModelSource,
@@ -90,16 +90,15 @@ provisionPhotoModels(
   download,
   verifyPhotoModelFile,
   false,
-).then(
-  (result: IPhotoModelProvision): void => {
+)
+  .then((result: IPhotoModelProvision): void => {
     for (const file of ["PhotoWorker.js", "PhotoHairWorker-v1.js"])
       fs.copyFileSync(path.join(__dirname, file), path.join(output, file));
     console.log(
       `models: ${sources.length} verified files, ${result.fetched.length} downloaded, ${result.removed.length} removed`,
     );
-  },
-  (error: unknown): never => {
+  })
+  .catch((error: unknown): never => {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);
-  },
-);
+  });

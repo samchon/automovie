@@ -1,5 +1,5 @@
-import { detectPhotoHair } from "../src/internal/photo-runtime/package/detectPhotoHair";
-import type { IPhotoHairResult } from "../src/photo/runtime/structures/IPhotoHairResult";
+import { detectPhotoHair } from "./detectPhotoHair";
+import type { IPhotoHairResult } from "../../../photo/runtime/structures/IPhotoHairResult";
 
 /** One still per worker. Never transfer a caller-owned image buffer back. */
 self.onmessage = async (event: MessageEvent<ImageData>): Promise<void> => {

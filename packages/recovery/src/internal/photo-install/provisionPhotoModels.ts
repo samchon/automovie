@@ -3,7 +3,7 @@ export type { IPhotoModelSource } from "./IPhotoModelSource";
 import type { IPhotoModelNotice } from "./IPhotoModelNotice";
 export type { IPhotoModelNotice } from "./IPhotoModelNotice";
 import type { IPhotoModelProvision } from "./IPhotoModelProvision";
-import type { IPhotoModelFile } from "../src/internal/photo-runtime/photo-model/IPhotoModelFile";
+import type { IPhotoModelFile } from "../photo-runtime/photo-model/IPhotoModelFile";
 export type { IPhotoModelProvision } from "./IPhotoModelProvision";
 
 import fs from "node:fs";

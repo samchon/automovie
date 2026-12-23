@@ -1,4 +1,4 @@
-import { HAIR_MODEL } from "../src/internal/photo-runtime/photo-hair/HAIR_MODEL";
+import { HAIR_MODEL } from "../photo-runtime/photo-hair/HAIR_MODEL";
 
 export const HAIR_MODEL_NOTICE: string = [
   "MediaPipe Hair Segmenter by Google under the Apache License 2.0 (LICENSE.txt).",

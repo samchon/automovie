@@ -1,6 +1,6 @@
-import type { IHairPlan } from "../src/internal/photo-runtime/photo-hair/IHairPlan";
-import { HAIR_MODEL } from "../src/internal/photo-runtime/photo-hair/HAIR_MODEL";
-import { verifyPhotoModelFile } from "../src/internal/photo-runtime/photo-model/verifyPhotoModelFile";
+import type { IHairPlan } from "../photo-runtime/photo-hair/IHairPlan";
+import { HAIR_MODEL } from "../photo-runtime/photo-hair/HAIR_MODEL";
+import { verifyPhotoModelFile } from "../photo-runtime/photo-model/verifyPhotoModelFile";
 
 /**
  * Lower only the pinned MediaPipe float32 HairSegmenter v1 FlatBuffer.

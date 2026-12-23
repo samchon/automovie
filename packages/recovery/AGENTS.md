@@ -15,7 +15,7 @@ Return recovered geometry and editable parameters as data. Callers pass them to 
 
 ## Photos
 
-Bundle browser workers through [the asset build](build/preparePhotoAssets.ts). Keep inference dependencies in `devDependencies` and ship source and license notices with the installed models. Serve the workers and models from the page's origin.
+Bundle browser workers through [the asset build](scripts/preparePhotoAssets.ts). Keep inference dependencies in `devDependencies` and ship source and license notices with the installed models. Serve the workers and models from the page's origin.
 
 ## Verify
 
