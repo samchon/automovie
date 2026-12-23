@@ -157,6 +157,27 @@ describe("SavedWorkMotions", () => {
     }
   });
 
+  test("each piece of saved film gear is the action of that piece, and the eyes stay on the slate's stick", () => {
+    const route = { target: on, arrivalFacing: "entry", facing: "entry" };
+    const aim = { name: "first", pole: on, toward: on, way: 1 };
+    for (const [params, present, added] of [
+      [{
+        type: "clapperboard", slate: "slate", hand: "left", shown: on, open: 45,
+        seconds: { raise: 0.8, lift: 0.35, ready: 0.8, snap: 0.12, pause: 0.3, lower: 0.5 },
+      }, "clapSlate", { body: { gaze: { target: { type: "site", entity: "slate", site: "stickGrip" }, recruit: "head" } } }],
+      [{ type: "boomMic", boom: "boom", hand: "right", on: { type: "walk", route }, aims: [aim] }, "boomTalk", {}],
+      [{
+        type: "tripodCamera", rig: "rig", hand: "left", brow: on, seconds: { withdraw: 0.8 },
+        moves: [{ name: "found", pan: 15, tilt: 5, focus: 40, seconds: 1.4, hold: 0.8 }],
+      }, "operateCamera", {}],
+    ] as const) {
+      const resolved = play("operateFilmGear", params);
+      const { type: _type, ...rest } = params;
+      assert.equal(resolved.name, present);
+      assert.deepEqual(resolved.params, { ...rest, ...added });
+    }
+  });
+
   test("a saved riffle cuts with the right hand and holds up the inner corners it bent the thumbs for", () => {
     const { params } = play("shuffleAndFanCards", {
       type: "riffle", deck: "deck", cut: 0.07, times: 2, thumb: { bent: [20, 45, 50], run: [10, 15, 10] },

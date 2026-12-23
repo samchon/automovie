@@ -5,12 +5,16 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanCraft as Craft, AutoMovieMotionHumanPlay as Play } from "@automovie/motions";
+import type {
+  AutoMovieMotionHumanCraft as Craft,
+  AutoMovieMotionHumanPlay as Play,
+  AutoMovieMotionHumanProduction as Production,
+} from "@automovie/motions";
 
 import type { MotionInventory } from "../../motions/package/MotionInventory";
 
 /**
- * Saved work at an easel, a wheel, a stand and a bench, and saved table games.
+ * Saved work at an easel, a wheel, a stand, a bench and a film set, and saved table games.
  *
  * Each of these was one action with a mode. Every mode is an action of its own now, and
  * the marks, strokes and dips are passes over a surface. A saved record is stated in the
@@ -167,6 +171,11 @@ export namespace SavedWorkMotions {
     | (Play.ISquareDeck & { readonly type: "squareDeck" })
     | (Play.IFanCards & { readonly type: "fan" });
 
+  type ISavedGear =
+    | (Omit<Production.IClap, "body"> & { readonly type: "clapperboard" })
+    | (Production.IBoom & { readonly type: "boomMic" })
+    | (Production.ICamera & { readonly type: "tripodCamera" });
+
   const RESOLVERS: ReadonlyMap<string, (params: object) => IResolved> = new Map<string, (params: object) => IResolved>([
     ["paintAtEasel", (params) => painted(params as ISavedPaint)],
     ["sculptClay", (params) => {
@@ -196,6 +205,7 @@ export namespace SavedWorkMotions {
       return { action: { name: "rollDice", params: present } };
     }],
     ["shuffleAndFanCards", (params) => carded(params as ISavedCardWork)],
+    ["operateFilmGear", (params) => filmed(params as ISavedGear)],
   ]);
 
   function painted(saved: ISavedPaint): IResolved {
@@ -458,6 +468,25 @@ export namespace SavedWorkMotions {
       case "fan": {
         const { type: _type, ...present } = saved;
         return { action: { name: "fanCards", params: present } };
+      }
+    }
+  }
+
+  function filmed(saved: ISavedGear): IResolved {
+    switch (saved.type) {
+      case "clapperboard": {
+        const { type: _type, ...present } = saved;
+        // The head always followed the stick.
+        const stick: IAutoMovieMotionFrameTarget = { type: "site", entity: saved.slate, site: "stickGrip" };
+        return { action: { name: "clapSlate", params: { ...present, body: { gaze: { target: stick, recruit: "head" } } } } };
+      }
+      case "boomMic": {
+        const { type: _type, ...present } = saved;
+        return { action: { name: "boomTalk", params: present } };
+      }
+      case "tripodCamera": {
+        const { type: _type, ...present } = saved;
+        return { action: { name: "operateCamera", params: present } };
       }
     }
   }
