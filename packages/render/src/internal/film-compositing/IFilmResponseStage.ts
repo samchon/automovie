@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import type { IFilmMediumPass } from "../volumetric-lighting/IFilmMediumPass";
+import type { IFilmLookTextures } from "./IFilmLookTextures";
 import type { IFilmSampleSum } from "./IFilmSampleSum";
 import type { IFilmTargets } from "./IFilmTargets";
 
@@ -16,6 +17,9 @@ import type { IFilmTargets } from "./IFilmTargets";
 export interface IFilmResponseStage {
   /** The targets of the current raster, or null before the first draw with optics. */
   targets: IFilmTargets | null;
+
+  /** The tables of the look drawn last, or null before the first. */
+  look: IFilmLookTextures | null;
 
   /** One black texel the final pass's glare sampler reads while nothing glares. */
   readonly blank: THREE.DataTexture;

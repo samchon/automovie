@@ -55,13 +55,19 @@ export namespace AutoMovieRenderFilmResponseShaders {
     readonly gather: string;
     /**
      * The final pass: glare, exposure and white balance, tone curve, clamp,
-     * sRGB encoding and grade, with the linear frame's depth written so display
+     * sRGB encoding, look, grade and dither, with the linear frame's depth written so display
      * overlays drawn afterwards are occluded by the scene.
      *
      * `uCurve` selects the tone curve: 0 none, 1 three.js's
      * `ACESFilmicToneMapping`, 2 `AgXToneMapping` and 3 `NeutralToneMapping`.
      * The chunk's `toneMappingExposure` must be 1, because `uResponse` already
      * carries the film's exposure.
+     *
+     * `uLook` is 0 without a look, 1 for tables read by the encoded picture and 2
+     * for tables read by the light's stops within `uLookStops`, which stand for
+     * the curve and the encoding. `uCurves` and `uLattice` are the entries along
+     * a channel of the tables `tCurves` and `tLattice`, 0 without the table.
+     * `uDither` one spreads the rounding of an 8-bit target over the pixels.
      *
      * With `uAlpha` zero the picture is opaque: alpha is written as 1 and
      * colour is responded as it is held. With `uAlpha` one the glare spreads

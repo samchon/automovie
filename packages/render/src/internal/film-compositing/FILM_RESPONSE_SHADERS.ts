@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseShaders } from "../../scene/lighting/AutoMovieRenderFilmResponseShaders";
 import { TONE_CURVES } from "../environment-lighting/TONE_CURVES";
+import { FILM_LOOK_GLSL } from "./FILM_LOOK_GLSL";
 
 /**
  * The GLSL ES 3.00 sources of the film response stage, documented on
@@ -78,10 +79,10 @@ uniform float uSaturation;
 uniform int uAlpha;
 uniform int uBlock;
 uniform int uLinear;
+uniform int uDither;
 in vec2 vUv;
 out vec4 outColor;
-${THREE.ShaderChunk.tonemapping_pars_fragment}
-
+${THREE.ShaderChunk.tonemapping_pars_fragment}${FILM_LOOK_GLSL}
 vec3 encodeSrgb(vec3 c) {
   vec3 low = 12.92 * c;
   vec3 high = 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055;
@@ -112,15 +113,22 @@ void main() {
   alpha = clamp(alpha, 0.0, 1.0);
   if (uAlpha == 1) c = alpha > 0.0 ? c / alpha : vec3(0.0);
   c = uResponse * c;
+  // A look read by stops stands for the curve and the encoding.
+  if (uLook != 2) {
 ${Object.values(TONE_CURVES)
-  .map(({ shader }, index: number): string => shader === null ? "" : `  if (uCurve == ${index}) c = ${shader}(c);\n`)
-  .join("")}  c = encodeSrgb(clamp(c, 0.0, 1.0));
+  .map(({ shader }, index: number): string => shader === null ? "" : `    if (uCurve == ${index}) c = ${shader}(c);\n`)
+  .join("")}    c = encodeSrgb(clamp(c, 0.0, 1.0));
+  }
+  if (uLook != 0) c = applyLook(c);
   if (uGrade == 1) {
     vec3 graded = pow(clamp(c * uSlope + uOffset, 0.0, 1.0), uPower);
     float luma = dot(graded, vec3(0.2126, 0.7152, 0.0722));
     c = vec3(luma) + uSaturation * (graded - vec3(luma));
   }
   outColor = uAlpha == 1 ? vec4(c * alpha, alpha) : vec4(c, 1.0);
+  // Colour never exceeds the alpha it is associated with.
+  if (uDither == 1)
+    outColor.rgb = clamp(outColor.rgb + ditherStep(gl_FragCoord.xy) / 255.0, 0.0, outColor.a);
 }
 `,
     accumulate: /* glsl */ `

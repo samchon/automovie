@@ -9,13 +9,15 @@ import type { IFilmTargets } from "./IFilmTargets";
 import { allocateFilmTargets } from "./allocateFilmTargets";
 import { filmCurveIndex } from "./filmCurveIndex";
 import { planFilmGlareImplementation } from "./planFilmGlareImplementation";
+import { prepareFilmLook } from "./prepareFilmLook";
 import { releaseFilmGlareTargets } from "./releaseFilmGlareTargets";
 import { releaseFilmResponseTargets } from "./releaseFilmResponseTargets";
 
 /**
  * Size the response stage's targets to the raster and set the final pass's
  * uniforms from the optics: the targets' textures, the response matrix, the
- * curve, the glare strength, and the grade when there is one.
+ * curve, the glare strength, the dither, and the look and the grade when there
+ * is one.
  *
  * The first second that glares adds the glare targets, which stay for the
  * raster until a second's kernels are blurred at other levels; kernels that
@@ -77,6 +79,8 @@ export function prepareFilmResponseTargets(
   uniforms.uGlareStrength!.value =
     kernels.length === 0 ? 0 : optics.glare!.strength;
   uniforms.tGlare!.value = targets.spread?.texture ?? stage.blank;
+  uniforms.uDither!.value = optics.dither === true ? 1 : 0;
+  prepareFilmLook(stage, optics.look);
   const grade: IAutoMovieFilmOptics.IGrade | undefined = optics.grade;
   uniforms.uGrade!.value = grade === undefined ? 0 : 1;
   if (grade !== undefined) {

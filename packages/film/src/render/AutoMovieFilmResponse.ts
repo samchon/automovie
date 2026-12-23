@@ -6,12 +6,14 @@ import {
 import type {
   AutoMovieToneMapping,
   IAutoMovieCameraIntent,
+  IAutoMovieFilmLook,
   IAutoMovieFilmOptics,
   IAutoMovieFilmView,
   IAutoMoviePlanFilmSamples,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { applyFilmLook } from "../internal/render/applyFilmLook";
 import { filmLensFromView } from "../internal/render/filmLensFromView";
 import { resolveFilmLens } from "../internal/render/resolveFilmLens";
 
@@ -263,13 +265,16 @@ export namespace AutoMovieFilmResponse {
    * 4. The sRGB output encoding of IEC 61966-2-1: `12.92 c` up to 0.0031308,
    *    else
    *    `1.055 c^(1/2.4) − 0.055`;
-   * 5. With a `grade`, the ASC CDL v1.2 operators: `clamp(c × slope + offset,
+   * 5. With a `look`, its tables on the encoded value, or, for a look indexed by
+   *    stops, its tables on the light of step 1 in place of steps 2 to 4;
+   * 6. With a `grade`, the ASC CDL v1.2 operators: `clamp(c × slope + offset,
    *    0,
    *    1)^power` per channel, then `luma + saturation × (c − luma)` with Rec.
    *    709 luma weights (0.2126, 0.7152, 0.0722).
    *
    * The result is not clamped after the grade; the canvas clamps it when it
-   * quantizes. `color` is linear Rec. 709 scene light in nits, red, green and
+   * quantizes. The dither of `optics` belongs to a pixel's place in the picture
+   * and is not in it. `color` is linear Rec. 709 scene light in nits, red, green and
    * blue. The caller admits `optics` first.
    */
   export function respondAutoMovieFilmColor(
@@ -277,16 +282,21 @@ export namespace AutoMovieFilmResponse {
   ): [number, number, number] {
     const m: number[] = autoMovieFilmResponseMatrix(props.optics);
     const [r, g, b]: readonly [number, number, number] = props.color;
-    let c: [number, number, number] = toneCurve(props.optics.toneMapping, [
+    let c: [number, number, number] = [
       m[0]! * r + m[1]! * g + m[2]! * b,
       m[3]! * r + m[4]! * g + m[5]! * b,
       m[6]! * r + m[7]! * g + m[8]! * b,
-    ]);
-    c = [
-      encode(AutoMovieGeometryMath.clampUnitInterval(c[0])),
-      encode(AutoMovieGeometryMath.clampUnitInterval(c[1])),
-      encode(AutoMovieGeometryMath.clampUnitInterval(c[2])),
     ];
+    const look: IAutoMovieFilmLook | undefined = props.optics.look;
+    if (look === undefined || look.input === "picture") {
+      c = toneCurve(props.optics.toneMapping, c);
+      c = [
+        encode(AutoMovieGeometryMath.clampUnitInterval(c[0])),
+        encode(AutoMovieGeometryMath.clampUnitInterval(c[1])),
+        encode(AutoMovieGeometryMath.clampUnitInterval(c[2])),
+      ];
+    }
+    if (look !== undefined) c = applyFilmLook(look, c);
     const grade: IAutoMovieFilmOptics.IGrade | undefined = props.optics.grade;
     if (grade === undefined) return c;
     const graded: number[] = c.map((value: number, k: number): number =>

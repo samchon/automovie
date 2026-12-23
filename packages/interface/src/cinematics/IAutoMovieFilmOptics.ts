@@ -1,4 +1,5 @@
 import type { IAutoMovieSceneEnvironment } from "../scene/IAutoMovieSceneEnvironment";
+import type { IAutoMovieFilmLook } from "./IAutoMovieFilmLook";
 
 /**
  * The camera response of a directly rendered film at one second: how the linear
@@ -7,8 +8,9 @@ import type { IAutoMovieSceneEnvironment } from "../scene/IAutoMovieSceneEnviron
  * A draw scene returns it from `optics` for every second it draws. The draw
  * host renders the beauty pass into a linear half-float target and one final
  * pass then applies, in order, the exposure, the white balance, the glare, the
- * tone curve, the sRGB output encoding and the grade, before the picture is
- * quantized into the 8-bit canvas. Structural passes (depth, normal, mask,
+ * tone curve, the sRGB output encoding, the look and the grade, before the
+ * picture is quantized into the 8-bit canvas. A look indexed by light takes the
+ * place of the curve and the encoding. Structural passes (depth, normal, mask,
  * outline) ignore it.
  *
  * On the draw path this is the only response: the renderer's own curve and
@@ -55,12 +57,29 @@ export interface IAutoMovieFilmOptics {
   glare?: IAutoMovieFilmOptics.IGlare;
 
   /**
+   * A colourist's look, applied to the encoded picture before the grade, or to
+   * the light in place of the tone curve. Absent applies none.
+   *
+   * Return the same object for as long as the look stays: a new one is sent to
+   * the graphics card again.
+   */
+  look?: IAutoMovieFilmLook;
+
+  /**
    * The adopted grade, as American Society of Cinematographers Color Decision
    * List v1.2 values applied to the encoded picture. Absent applies none; the
    * identity grade (slopes one, offsets zero, powers one, saturation one)
    * changes nothing.
    */
   grade?: IAutoMovieFilmOptics.IGrade;
+
+  /**
+   * Whether the picture is dithered within one step of its 8-bit output, which
+   * hides the bands of a slow gradient. The pattern stays the same in every
+   * frame, and a value that is a whole step stays as it is. Absent rounds each
+   * value to the nearest step.
+   */
+  dither?: boolean;
 
   /**
    * The number of sub-frame samples the beauty pass averages with equal weight,

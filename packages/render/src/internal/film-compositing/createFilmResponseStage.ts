@@ -85,6 +85,17 @@ export function createFilmResponseStage(): IFilmResponseStage {
       uAlpha: { value: 0 },
       uBlock: { value: 1 },
       uLinear: { value: 0 },
+      uDither: { value: 0 },
+      uLook: { value: 0 },
+      uLookStops: { value: new THREE.Vector2(0, 1) },
+      tCurves: { value: null },
+      uCurves: { value: 0 },
+      uCurvesMinimum: { value: new THREE.Vector3() },
+      uCurvesMaximum: { value: new THREE.Vector3(1, 1, 1) },
+      tLattice: { value: null },
+      uLattice: { value: 0 },
+      uLatticeMinimum: { value: new THREE.Vector3() },
+      uLatticeMaximum: { value: new THREE.Vector3(1, 1, 1) },
     },
   );
   const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
@@ -99,6 +110,7 @@ export function createFilmResponseStage(): IFilmResponseStage {
   blank.needsUpdate = true;
   return {
     targets: null,
+    look: null,
     blank,
     quad,
     frame,

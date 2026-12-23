@@ -8,6 +8,7 @@ export type * from "./IAutoMovieCameraIntent";
 export type * from "./IAutoMovieDeliveryCrop";
 export type * from "./IAutoMovieEditorialMarker";
 export type * from "./IAutoMovieEventTrim";
+export type * from "./IAutoMovieFilmLook";
 export type * from "./IAutoMovieFilmOptics";
 export type * from "./IAutoMovieFilmShading";
 export type * from "./IAutoMovieFlameCue";
