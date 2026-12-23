@@ -45,13 +45,28 @@ describe("planDialogueMouths", (): void => {
     assert.equal("voiceEffort" in plan.lines[1]!, false);
   });
 
-  test("leaves out a line whose speaker is unbound, bound twice or absent", (): void => {
-    const plan = planDialogueMouths({
-      lines: [entry("l2", "bob"), entry("l3", "twin"), entry("l4")],
+  test("moves every actor bound to one speaker alike, and a part-time one over its part", (): void => {
+    const { lines } = planDialogueMouths({
+      lines: [entry("l1", "choir")],
       speakers: [
-        { speaker: "twin", actor: "actor-b" },
-        { speaker: "twin", actor: "actor-c" },
+        { speaker: "choir", actor: "actor-a" },
+        { speaker: "choir", actor: "actor-b" },
+        { speaker: "choir", actor: "late", startFrame: 1 },
+        { speaker: "choir", actor: "gone", endFrame: 0 },
+        { speaker: "ann", actor: "actor-c" },
       ],
+      frameRate: { numerator: 24, denominator: 1 },
+    });
+    const [first, second, late] = lines;
+    assert.deepEqual(lines.map((line) => line.actor), ["actor-a", "actor-b", "late"]);
+    assert.deepEqual({ ...second, actor: "actor-a" }, first);
+    assert.deepEqual([late?.startFrame, late?.endFrame, late?.jaw], [1, 2, first?.jaw.slice(1)]);
+  });
+
+  test("leaves out a line whose speaker is unbound or absent", (): void => {
+    const plan = planDialogueMouths({
+      lines: [entry("l2", "bob"), entry("l4")],
+      speakers: [{ speaker: "ann", actor: "actor-b" }],
       frameRate: { numerator: 30_000, denominator: 1001 },
     });
     assert.deepEqual(plan, { fps: 30_000 / 1001, lines: [] });

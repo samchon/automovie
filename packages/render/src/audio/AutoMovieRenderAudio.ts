@@ -92,8 +92,9 @@ export class AutoMovieRenderAudio {
   }
 
   /**
-   * Plan mouth motion for lines bound to exactly one actor.
+   * Plan mouth motion for every actor bound to the speaker of a line.
    *
+   * Actors that share a speaker, such as a choir, move alike.
    * Include the envelope jaw and visemes when phonemes are available.
    *
    * @param props The admitted lines, speaker bindings and admission frame rate.
@@ -115,7 +116,8 @@ export class AutoMovieRenderAudio {
    *
    * @param props The adopted lines, handed mouth track, film plan and drawn
    *   frame mouths.
-   * @returns One measurement entry per line in list order.
+   * @returns One measurement entry per line and actor in list order, and one
+   *   without an actor for a line nobody is bound to.
    */
   public static measureDialogueLipSync(
     props: AutoMovieRenderAudio.IMeasureDialogueLipSyncProps,
@@ -150,8 +152,8 @@ export namespace AutoMovieRenderAudio {
     lines: readonly IAutoMovieMixFilmSound.ILine[];
 
     /**
-     * The film's speaker-to-actor bindings; a line moves a mouth only when its
-     * speaker binds to exactly one actor.
+     * The film's speaker-to-actor bindings; a line moves the mouth of every
+     * actor its speaker binds to.
      */
     speakers: readonly IAutoMovieDialogueSpeakerBinding[];
 

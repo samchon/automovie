@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { SAMPLE_RATE } from "./SAMPLE_RATE";
+import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
 import { filmSoundFinding } from "./filmSoundFinding";
 import { findRepeatedFilmSoundId } from "./findRepeatedFilmSoundId";
 import { readFilmSoundAsset } from "./readFilmSoundAsset";
@@ -18,7 +19,9 @@ import { spokenLineSpan } from "./spokenLineSpan";
  * Decode admitted dialogue at 48 kHz and place each line on the film clock.
  *
  * Reject duplicate ids before calling the host reader. Refuse missing assets,
- * invalid receipts and speech beyond the final frame.
+ * invalid receipts and speech beyond the final frame. Warn of each line that
+ * names a speaker no actor is bound to while it sounds; a line of an off-screen
+ * voice names none.
  */
 export async function admitFilmDialogue(
   props: Pick<
@@ -54,6 +57,7 @@ export async function admitFilmDialogue(
     sampleRate: SAMPLE_RATE,
   };
   const lines: IAutoMovieMixFilmSound.ILine[] = [];
+  const warnings: IAutoMovieVideoEncodingError[] = [];
   for (const [index, line] of authored.entries()) {
     const path: string = `$input.sound.lines[${index}]`;
     const pcm: Awaited<ReturnType<typeof readFilmSoundAsset>> =
@@ -94,17 +98,45 @@ export async function admitFilmDialogue(
         "The adopted speech span fits on the film clock.",
         `Film sound line "${line.id}" speaks until frame ${endFrame}, past the film's last frame ${props.totalFrames}.`,
         "Start the dialogue earlier or use a recording that fits the film.", line.startFrame / clock.fps)]);
+    const spoken: IAutoMovieMixFilmSound.ILine["line"] = spokenLineSpan(
+      line,
+      endFrame,
+    );
+    if (
+      spoken.speaker !== undefined &&
+      bindDialogueSpeakers(spoken, props.sound.speakers).length === 0
+    )
+      warnings.push({
+        ...filmSoundFinding(
+          `${path}.speaker`,
+          spoken.speaker,
+          "An actor bound to the line's speaker while the line sounds.",
+          `Film sound line "${line.id}" is spoken by "${spoken.speaker}", whom no actor is bound to, so no mouth moves.`,
+          "Bind the speaker to its actors in sound.speakers, or omit the speaker of an off-screen voice.",
+          line.startFrame / clock.fps,
+        ),
+        severity: "warning",
+      });
     lines.push({
-      line: spokenLineSpan(line, endFrame),
+      line: spoken,
       receipt: admitted.receipt,
       samples: admitted.audio.samples,
     });
   }
-  return { success: true, value: lines };
+  return {
+    success: true,
+    value: lines,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
 
   function retain(
     errors: readonly IAutoMovieVideoEncodingError[],
   ): IAutoMovieResult.IFailure<IAutoMovieMixFilmSound.ILine[] | null, IAutoMovieVideoEncodingError> {
-    return { success: false, value: lines.length === 0 ? null : lines, errors };
+    return {
+      success: false,
+      value: lines.length === 0 ? null : lines,
+      errors,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
 }

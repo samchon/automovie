@@ -31,9 +31,13 @@ describe("admitFilmDialogue", (): void => {
   }
 
   /** Admit lines on a 48-frame 24 fps film, counting the host reads. */
-  async function admit(lines: IAutoMovieFilmSound.ILine[], reads: string[] = []) {
+  async function admit(
+    lines: IAutoMovieFilmSound.ILine[],
+    reads: string[] = [],
+    speakers: IAutoMovieFilmSound["speakers"] = [],
+  ) {
     return admitFilmDialogue({
-      sound: { lines, cues: [], speakers: [] },
+      sound: { lines, cues: [], speakers },
       frameRate: { numerator: 24, denominator: 1 },
       totalFrames: 48,
       read: async (path: string): Promise<Uint8Array> => {
@@ -55,6 +59,17 @@ describe("admitFilmDialogue", (): void => {
   test("keeps the declared level of the voice on the placed line", async (): Promise<void> => {
     const [admitted] = requireVideoValue(await admit([{ ...line(6), volume: -10 }]));
     assert.equal(admitted?.line.volume, -10);
+  });
+
+  test("warns once of a named speaker without an actor, not of an off-screen voice", async (): Promise<void> => {
+    const unbound = await admit([line(6, "ann")]);
+    assert.deepEqual(
+      unbound.warnings?.map(({ severity, path, reason }) => [severity, path, reason]),
+      [["warning", "$input.sound.lines[0].speaker", 'Film sound line "l1" is spoken by "ann", whom no actor is bound to, so no mouth moves.']],
+    );
+    assert.equal((await admit([line(6)])).warnings, undefined);
+    const bound = await admit([line(6, "ann")], [], [{ speaker: "ann", actor: "a" }]);
+    assert.equal(bound.warnings, undefined);
   });
 
   test("refuses a repeated id before reading any file", async (): Promise<void> => {

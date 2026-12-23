@@ -45,6 +45,20 @@ describe("measureDialogueLipSync", (): void => {
     ]);
   });
 
+  test("measures every actor of a shared line from its own mouth", (): void => {
+    const results = measure(
+      [planned("l", []), { ...planned("l", []), actor: "b" }],
+      [
+        [{ actor: "a", visemes: { sil: 1 } }],
+        [{ actor: "a", visemes: { aa: 1 } }],
+      ],
+    );
+    assert.deepEqual(
+      results.map((result) => [result.line, result.actor, result.status]),
+      [["l", "a", "measured"], ["l", "b", "unmeasured"]],
+    );
+  });
+
   test("calls a line without phoneme ranges an envelope jaw without reading the drawing", (): void => {
     assert.deepEqual(measure([planned("l", null)], [[{ actor: "a", visemes: { aa: 1 } }]]), [
       { line: "l", actor: "a", status: "unmeasured", reason: "envelope-jaw" },
