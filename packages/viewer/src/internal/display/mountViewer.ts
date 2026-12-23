@@ -2,6 +2,7 @@ import {
   AutoMovieRenderSceneRenderMode,
   AutoMovieRenderSceneResource,
   AutoMovieRenderSceneShadow,
+  AutoMovieRenderStrands,
 } from "@automovie/render";
 import * as THREE from "three";
 
@@ -88,7 +89,9 @@ export function mountViewer(
         if (!handled) {
           AutoMovieRenderSceneRenderMode.guardRetirement(scene);
           AutoMovieRenderSceneShadow.guardRetirement(scene, renderer);
-          renderer.render(scene, camera);
+          AutoMovieRenderStrands.draw(scene, (): void =>
+            renderer.render(scene, camera),
+          );
         }
         // Explicit handled redraws are admitted by the enclosing freshness
         // boundary, or by the original producer's own completeFrame call.

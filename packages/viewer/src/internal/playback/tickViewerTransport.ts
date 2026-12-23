@@ -1,51 +1,44 @@
-import { AutoMovieCompiler, type IAutoMovieCompilerFilm } from "@automovie/compiler";
-
+import type { IViewerClockStep } from "./IViewerClockStep";
 import type { IViewerTransportState } from "./IViewerTransportState";
-import type { IViewerTransportView } from "./IViewerTransportView";
-import { pauseViewerTransport } from "./pauseViewerTransport";
+import { failViewerTransport } from "./failViewerTransport";
+import { placeViewerTransport } from "./placeViewerTransport";
+import { publishViewerTransport } from "./publishViewerTransport";
+import { readViewerClock } from "./readViewerClock";
 import { readViewerTransportClock } from "./readViewerTransportClock";
+import { stopViewerTransport } from "./stopViewerTransport";
 
-/** Place the current clock frame and display the exact interval end. */
-export function tickViewerTransport(
-  state: IViewerTransportState,
-  transport: IViewerTransportView,
-): boolean {
-  if (!transport.playing) return false;
-  let changed: boolean = false;
+/**
+ * Place the second due now and move the clock's anchor there.
+ *
+ * The clock is committed only after the placement was accepted, so a refused
+ * one leaves the second before it.
+ *
+ * @param state The transport.
+ * @returns Whether a new second is displayed on return.
+ * @throws {unknown} What the film clock or a synchronous producer refuses.
+ */
+export function tickViewerTransport(state: IViewerTransportState): boolean {
+  const { clock }: IViewerTransportState = state;
+  if (!clock.transport.playing) return false;
+  const now: number = readViewerTransportClock(state);
+  // A master sound may be scheduled to start a little later.
+  if (now < state.anchor) return false;
   try {
-    state.compiler ??= new AutoMovieCompiler();
-    const result: ReturnType<IAutoMovieCompilerFilm["playback"]> =
-      state.compiler.film.playback(
-        {
-          clock: "film",
-          interval: [transport.interval.start, transport.interval.end],
-          second: state.origin,
-          grid: {
-            origin: 0,
-            rate: state.options.frameRate,
-          },
-          rate: state.rate,
-          mode: "once",
-          playing: true,
-        },
-        (readViewerTransportClock(state) - state.wall) / 1000,
-      );
-    if (!result.success)
-      throw new Error(result.errors.map((error) => error.reason).join("\n"), {
-        cause: result.errors,
-      });
-    const seconds: number = result.value.second;
-    if (seconds !== transport.seconds) {
-      state.options.place(seconds);
-      transport.seconds = seconds;
-      changed = true;
-    }
-    if (!result.value.next.playing)
-      pauseViewerTransport(state, transport);
+    const step: IViewerClockStep = readViewerClock(
+      clock,
+      (now - state.anchor) / 1000,
+    );
+    const changed: boolean =
+      step.second !== state.requested.second &&
+      placeViewerTransport(state, { second: step.second, side: step.side });
+    clock.transport = step.next;
+    state.anchor = now;
+    if (step.wrapped) ++clock.jump;
+    if (!step.next.playing) stopViewerTransport(state);
+    publishViewerTransport(state);
     return changed;
   } catch (error: unknown) {
-    transport.error = error instanceof Error ? error.message : String(error);
-    pauseViewerTransport(state, transport);
+    failViewerTransport(state, error);
     throw error;
   }
 }

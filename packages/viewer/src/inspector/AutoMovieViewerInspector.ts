@@ -86,21 +86,21 @@ export namespace AutoMovieViewerInspector {
     history: Pick<History, "replaceState" | "state">;
   }
 
-  /** Inputs the host supplies to mount the complete inspector page. */
-  export interface IPageProps {
+  /**
+   * Inputs the host supplies to mount the complete inspector page: everything
+   * the component takes, with the page's address in place of the first request
+   * and its listener.
+   */
+  export interface IPageProps extends Omit<
+    IAutoMovieViewerInspectorProps,
+    "initialText" | "onRequestChange"
+  > {
     /** The element the page renders into. */
     root: Element;
-    /** Keep each uniquely named subject's identity stable. */
-    subjects: Readonly<Record<string, IAutoMovieRenderDrawSubject>>;
     /** Its query initializes the request. */
     location: Pick<Location, "pathname" | "search" | "hash">;
     /** The page history, whose current entry follows the request. */
     history: Pick<History, "replaceState" | "state">;
-    /**
-     * Executable and fixed arguments for capture from the host's working
-     * directory. Omit when the host only offers an address.
-     */
-    captureCommand?: IAutoMovieViewerInspectorProps["captureCommand"];
   }
 
   /** Inputs the React inspector supplies to mount one subject scene. */

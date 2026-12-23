@@ -1,24 +1,54 @@
 import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
-import type { IViewerTransportInitial } from "./IViewerTransportInitial";
+import type { IViewerClock } from "./IViewerClock";
+import type { IViewerTransportPlacement } from "./IViewerTransportPlacement";
+import type { IViewerTransportState } from "./IViewerTransportState";
+import { admitViewerClock } from "./admitViewerClock";
+import { createViewerClock } from "./createViewerClock";
+import { describeViewerTransport } from "./describeViewerTransport";
 
-/** Admit the source range and initialize its separate review bounds. */
+/**
+ * Admit the source range and the declared clock, stopped at its start.
+ *
+ * @param options Producer, range, frame rate, clock settings and sound.
+ * @returns The transport's state.
+ * @throws {Error} When the film clock cannot play the range or the settings.
+ */
 export function initializeViewerTransport(
   options: AutoMovieViewerTransport.IOptions,
-): IViewerTransportInitial {
-  const available: AutoMovieViewerTransport.IRange = options.available;
-  if (
-    available.start < 0 ||
-    available.start >= available.end ||
-    !Number.isSafeInteger(options.frameRate.numerator) ||
-    options.frameRate.numerator <= 0 ||
-    !Number.isSafeInteger(options.frameRate.denominator) ||
-    options.frameRate.denominator <= 0
-  )
-    throw new Error("Invalid transport range or frame rate");
-  return {
-    state: { options, rate: 1, wall: 0, origin: 0, generation: 0 },
-    available: Object.freeze({ start: available.start, end: available.end }),
-    seconds: available.start,
-    interval: { start: available.start, end: available.end },
+): IViewerTransportState {
+  const available: Readonly<AutoMovieViewerTransport.IRange> = Object.freeze({
+    start: options.available.start,
+    end: options.available.end,
+  });
+  const clock: IViewerClock = createViewerClock(
+    [available.start, available.end],
+    { rate: options.frameRate, origin: 0 },
+  );
+  clock.transport = admitViewerClock(clock, options.settings ?? {});
+  clock.transport = {
+    ...clock.transport,
+    second: clock.transport.interval[0],
   };
+  const start: IViewerTransportPlacement = {
+    second: clock.transport.second,
+    side: undefined,
+  };
+  const state: Omit<IViewerTransportState, "snapshot"> = {
+    options,
+    clock,
+    available,
+    displayed: start,
+    requested: start,
+    pending: false,
+    anchor: 0,
+    generation: 0,
+    starting: false,
+    sound: true,
+    sounding: false,
+    held: null,
+    error: null,
+    disposed: false,
+    listeners: new Set<() => void>(),
+  };
+  return { ...state, snapshot: describeViewerTransport(state) };
 }

@@ -5,6 +5,13 @@ import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
  */
 export interface IAutoMovieViewerInspectorProps {
   /**
+   * Preview rates the speed field suggests, in subject seconds per wall second.
+   * The field takes any positive rate; an eighth to four times, each double the
+   * one before, by default.
+   */
+  rates?: readonly number[];
+
+  /**
    * The subjects offered by name, the record a draw page's subject module gives; the request's `subject` key chooses one, and with one subject it may be left out.
    *
    * Each subject must keep its object identity across renders: the canvas mount is keyed on the chosen subject object, so a new object for the same name disposes the scene and builds it again. Create the record once, outside the component.

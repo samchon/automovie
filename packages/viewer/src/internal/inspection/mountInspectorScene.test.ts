@@ -1098,6 +1098,7 @@ describe("scene mount placed diagnostics", () => {
 
     // 6. An off-grid playing streak closes as one playback span.
     const beforePlaying: number = first.length;
+    playhead.set({ grid: null });
     playhead.play();
     await tick();
     const offGrid: IAutoMovieInspectionDiagnostics.ITime = reported.at(-1)!.time;

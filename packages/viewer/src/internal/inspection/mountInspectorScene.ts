@@ -14,6 +14,7 @@ import {
   AutoMovieRenderInspection,
   AutoMovieRenderInspectionCamera,
   AutoMovieRenderInspectionOverlay,
+  AutoMovieRenderVideo,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderInspectionHandle,
 } from "@automovie/render";
@@ -38,6 +39,7 @@ import { disposeInspectorTransition } from "./disposeInspectorTransition";
 import { drawInspectorBeauty } from "./drawInspectorBeauty";
 import { finishInspectorTransition } from "./finishInspectorTransition";
 import { firstInspectorSecond } from "./firstInspectorSecond";
+import { followInspectorSampling } from "./followInspectorSampling";
 import { followInspectorSize } from "./followInspectorSize";
 import { inspectInspectorRequest } from "./inspectInspectorRequest";
 import { installInspectorRequest } from "./installInspectorRequest";
@@ -164,6 +166,13 @@ export function mountInspectorScene(
     try {
       assertInspectorRaster(props.name, instance);
       playhead.setDuration(instance.durationSeconds);
+      // Playback shows the frames delivery draws; a rate no encoder can carry
+      // has no such frames, and its subject plays every instant.
+      const rate: ReturnType<typeof AutoMovieRenderVideo.frameRate> =
+        AutoMovieRenderVideo.frameRate(instance.fps);
+      playhead.set({
+        grid: rate.success ? { rate: rate.value, origin: 0 } : null,
+      });
       let sought: number | undefined;
       let request: IAutoMovieCapturePlanRequest;
       // A request applied while the subject gets ready moves its first second.
@@ -178,6 +187,7 @@ export function mountInspectorScene(
           instance.dispose();
           return;
         }
+        followInspectorSampling(playhead, request);
         if (first.value === sought) continue;
         sought = first.value;
         playhead.seek(sought);
@@ -689,6 +699,9 @@ export function mountInspectorScene(
 
       if (request.inspection.trail.length === 0)
         clearTrails(playhead.getSnapshot().seconds);
+
+      if (request.sampling !== previous.sampling)
+        followInspectorSampling(playhead, request);
 
       // Wait for the placed scene before binding a trail or observing an opted-in subject.
       now.trailRequestPending =

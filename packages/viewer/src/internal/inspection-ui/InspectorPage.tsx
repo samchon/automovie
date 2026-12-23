@@ -39,6 +39,7 @@ import { mountInspectorScene } from "../inspection/mountInspectorScene";
 import { reduceInspectorState } from "../inspection/reduceInspectorState";
 import { InspectorDiagnosticStatus } from "./InspectorDiagnosticStatus";
 import { createInspectorCanvasHost } from "./createInspectorCanvasHost";
+import { PREVIEW_RATES } from "./PREVIEW_RATES";
 import { handleInspectorKey } from "./handleInspectorKey";
 import { InspectorDiagnosticsPanel } from "./panels/InspectorDiagnosticsPanel";
 import { InspectorMarksPanel } from "./panels/InspectorMarksPanel";
@@ -328,6 +329,7 @@ export function InspectorPage(
         {witnesses ? <InspectorDiagnosticStatus feed={diagnostics} /> : null}
         <InspectorTimePanel
           playhead={playhead}
+          rates={props.rates ?? PREVIEW_RATES}
           fps={facts?.fps ?? null}
           events={facts?.actionEvents ?? []}
           durationSeconds={facts?.durationSeconds ?? 0}

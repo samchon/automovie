@@ -1,9 +1,13 @@
 import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
-import { changeInspectorPlayhead } from "./changeInspectorPlayhead";
+import { closeViewerClock } from "../playback/closeViewerClock";
+import { moveViewerClock } from "../playback/moveViewerClock";
+import { publishInspectorPlayhead } from "./publishInspectorPlayhead";
 
-/** Stop without moving the displayed second. */
-export function pauseInspectorPlayhead(
-  state: IInspectorPlayheadState,
-): void {
-  changeInspectorPlayhead(state, { playing: false });
+/** Stop on the second shown, so playback continues from the picture on screen. */
+export function pauseInspectorPlayhead(state: IInspectorPlayheadState): void {
+  const { clock }: IInspectorPlayheadState = state;
+  if (clock.transport.playing) moveViewerClock(clock, state.seconds, false);
+  clock.transport = { ...clock.transport, playing: false };
+  closeViewerClock(clock);
+  publishInspectorPlayhead(state);
 }

@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import {
+  driveViewerTransport,
+  type IDrivenViewerTransport,
+} from "../test/playback/driveViewerTransport";
+import { playViewerTransport } from "./playViewerTransport";
+import { seekViewerTransport } from "./seekViewerTransport";
+import { setViewerTransport } from "./setViewerTransport";
+import { setViewerTransportInterval } from "./setViewerTransportInterval";
+import { tickViewerTransport } from "./tickViewerTransport";
+
+describe("setViewerTransport", (): void => {
+  test("continues at a new rate from the second it had reached", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport({
+      settings: { grid: null },
+    });
+    await playViewerTransport(driven.state);
+    driven.elapse(3.2);
+    setViewerTransport(driven.state, { rate: 0.05 });
+    assert.ok(Math.abs(driven.state.snapshot.seconds - 3.2) < 1e-9);
+    assert.equal(driven.state.snapshot.playing, true);
+    driven.elapse(10);
+    tickViewerTransport(driven.state);
+    assert.ok(Math.abs(driven.state.snapshot.seconds - 3.7) < 1e-9);
+    assert.equal(driven.state.snapshot.jump, 0);
+  });
+
+  test("keeps the held frame when the rate changes between two frames", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport();
+    await playViewerTransport(driven.state);
+    driven.elapse(0.15);
+    setViewerTransport(driven.state, { rate: 2 });
+    driven.elapse(0.01);
+    tickViewerTransport(driven.state);
+    assert.deepEqual(driven.placed, [{ second: 0.1, side: undefined }]);
+  });
+
+  test("keeps the clock as it was when the film clock refuses a change", (): void => {
+    const driven: IDrivenViewerTransport = driveViewerTransport();
+    const { snapshot } = driven.state;
+    for (const change of [
+      { rate: 0 },
+      { rate: -1 },
+      { interval: [2, 2] },
+      { interval: [3, 1] },
+      { interval: [-0.5, 2] },
+      { interval: [1, 4.5] },
+      { grid: { rate: { numerator: 0, denominator: 1 }, origin: 0 } },
+    ] as const)
+      assert.throws((): void => setViewerTransport(driven.state, change));
+    assert.equal(driven.state.snapshot, snapshot);
+  });
+
+  test("moves a second outside a new interval to its nearest end", (): void => {
+    const driven: IDrivenViewerTransport = driveViewerTransport();
+    seekViewerTransport(driven.state, 3);
+    setViewerTransport(driven.state, { interval: [0.5, 2] });
+    assert.equal(driven.state.snapshot.seconds, 2);
+    setViewerTransport(driven.state, { interval: [1, 4] });
+    assert.equal(driven.state.snapshot.seconds, 2);
+    assert.equal(driven.state.snapshot.jump, 2);
+  });
+
+  test("leaves a stopped second outside the interval alone under any other change", (): void => {
+    const driven: IDrivenViewerTransport = driveViewerTransport({
+      settings: { interval: [1, 2] },
+    });
+    seekViewerTransport(driven.state, 3);
+    setViewerTransport(driven.state, { rate: 2, mode: "loop" });
+    assert.equal(driven.state.snapshot.seconds, 3);
+  });
+
+  test("selects a review interval stopped at its start, or changes nothing", async (): Promise<void> => {
+    const driven: IDrivenViewerTransport = driveViewerTransport();
+    await playViewerTransport(driven.state);
+    for (const [start, end] of [
+      [-0.5, 2],
+      [1, 4.5],
+      [2, 2],
+      [3, 1],
+    ] as const)
+      assert.throws((): void =>
+        setViewerTransportInterval(driven.state, start, end),
+      );
+    assert.equal(driven.state.snapshot.playing, true);
+    setViewerTransportInterval(driven.state, 1, 2);
+    const { seconds, interval, playing } = driven.state.snapshot;
+    assert.deepEqual([seconds, interval, playing], [1, [1, 2], false]);
+  });
+});

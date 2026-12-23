@@ -1,22 +1,27 @@
 import type { IViewerTransportState } from "./IViewerTransportState";
-import type { IViewerTransportView } from "./IViewerTransportView";
+import { admitViewerClock } from "./admitViewerClock";
 import { seekViewerTransport } from "./seekViewerTransport";
+import { setViewerTransport } from "./setViewerTransport";
 
-/** Commit new bounds after placing their start. */
+/**
+ * Stop, place the start of a review interval and select it.
+ *
+ * @param state The transport.
+ * @param start First second.
+ * @param end Last second, after the start.
+ * @throws {Error} When the interval is empty or leaves the available range,
+ *   before anything stops.
+ */
 export function setViewerTransportInterval(
   state: IViewerTransportState,
-  transport: IViewerTransportView,
   start: number,
   end: number,
 ): void {
-  if (
-    start < transport.available.start ||
-    end > transport.available.end ||
-    end <= start
-  )
+  if (start < state.available.start || end > state.available.end)
     throw new Error(
-      `Review interval must remain inside [${transport.available.start},${transport.available.end}]`,
+      `Review interval must remain inside [${state.available.start},${state.available.end}]`,
     );
-  seekViewerTransport(state, transport, start);
-  transport.interval = { start, end };
+  admitViewerClock(state.clock, { interval: [start, end] });
+  seekViewerTransport(state, start);
+  setViewerTransport(state, { interval: [start, end] });
 }

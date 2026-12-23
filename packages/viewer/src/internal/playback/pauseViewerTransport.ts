@@ -1,14 +1,10 @@
 import type { IViewerTransportState } from "./IViewerTransportState";
-import type { IViewerTransportView } from "./IViewerTransportView";
+import { publishViewerTransport } from "./publishViewerTransport";
+import { stopViewerTransport } from "./stopViewerTransport";
 
-/** Cancel a pending start and stop the current sound. */
-export function pauseViewerTransport(
-  state: IViewerTransportState,
-  transport: IViewerTransportView,
-): void {
-  state.generation++;
-  transport.playing = false;
-  state.compiler?.close();
-  delete state.compiler;
-  state.options.audio?.pause();
+/** Stop playback where it stands, also after a freeze is released. */
+export function pauseViewerTransport(state: IViewerTransportState): void {
+  if (state.held !== null) state.held.playing = false;
+  stopViewerTransport(state);
+  publishViewerTransport(state);
 }
