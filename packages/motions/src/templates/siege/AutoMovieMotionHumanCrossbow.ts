@@ -12,9 +12,10 @@ import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { rangedPlay } from "../../internal/play/rangedPlay";
+import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
 
-const { freeArm, opposite, sight } = rangedPlay;
+const { freeArm, sight } = rangedPlay;
 
 /** Span, load and shoot a crossbow. Phase lengths are seconds. */
 export namespace AutoMovieMotionHumanCrossbow {
@@ -104,7 +105,7 @@ export namespace AutoMovieMotionHumanCrossbow {
       ] },
       groups: { action: [
         AutoMovieMotionHumanFoot.plant({
-          side: p.foot ?? opposite(hand),
+          side: p.foot ?? AutoMovieMotionHumanSide.other(hand),
           target: { type: "site", entity: p.crossbow, site: "stirrup" },
           start: "draw", end: "spanned",
         }),
@@ -131,7 +132,7 @@ export namespace AutoMovieMotionHumanCrossbow {
         { name: "spanned", length: p.release },
       ] },
       groups: { action: [
-        steady(p, opposite(hand)),
+        steady(p, AutoMovieMotionHumanSide.other(hand)),
         AutoMovieMotionHumanGrip.drive({
           target: { type: "site", entity: p.crossbow, site: "crank" },
           effector: { type: "hand", side: hand, surface: "grip" },

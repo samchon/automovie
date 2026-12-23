@@ -23,6 +23,7 @@ import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/ha
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 /**
  * Dig, plant and fish.
@@ -332,7 +333,7 @@ export namespace AutoMovieMotionHumanOutdoor {
     ];
     const path: IAutoMovieMotionHumanCustody.IKey<string>[] = [{ time: held, pose: entered }];
     const contacts: IAutoMovieMotionHumanBase.ISupportContact<string>[] = [
-      { effector: { type: "foot", side: opposite(foot) } }, { effector: stepping, end: "onSoil1" },
+      { effector: { type: "foot", side: AutoMovieMotionHumanSide.other(foot) } }, { effector: stepping, end: "onSoil1" },
     ];
     const trunk: IAutoMovieMotionHumanOperand<string>[] = [];
     for (const [i, scoop] of scoops.entries()) {
@@ -378,7 +379,7 @@ export namespace AutoMovieMotionHumanOutdoor {
           ...trunk,
           AutoMovieMotionHumanCustody.share<string>({
             prop: shovel, frame, path, ...(reach === undefined ? {} : { approach: "together" }),
-            holders: [{ side: hand, site: "grip", ...closes }, { side: opposite(hand), site: "shaft", along: lower, ...closes }],
+            holders: [{ side: hand, site: "grip", ...closes }, { side: AutoMovieMotionHumanSide.other(hand), site: "shaft", along: lower, ...closes }],
           }),
           AutoMovieMotionHumanLook.at<string>({ target: { type: "site", entity: shovel, site: "face" }, recruit: "head", start: "start", end: "end" }),
         ],
@@ -433,7 +434,7 @@ export namespace AutoMovieMotionHumanOutdoor {
           prop: seedling, frame, approach: "together",
           holders: [
             { side: under, site: "rootGrip", start: "plantHeld", end: "planted" },
-            { side: opposite(under), site: "stem", start: "plantHeld", end: "planted" },
+            { side: AutoMovieMotionHumanSide.other(under), site: "stem", start: "plantHeld", end: "planted" },
           ],
           path: [
             { time: "plantHeld", pose: { type: "root", entity: seedling } }, { time: "plantOver", pose: over }, { time: "planted", pose: set },
@@ -693,7 +694,7 @@ export namespace AutoMovieMotionHumanOutdoor {
       operations: [
         AutoMovieMotionHumanReach.arm<string>({ side: hand, start: "start", stages }),
         ...heldDrive({
-          prop: rod, articulation: "crank", handle: "handle", side: opposite(hand), keys, start: "start", time: "crankHeld", release: "crankLeft", end: "end",
+          prop: rod, articulation: "crank", handle: "handle", side: AutoMovieMotionHumanSide.other(hand), keys, start: "start", time: "crankHeld", release: "crankLeft", end: "end",
         }),
       ],
     };
@@ -707,9 +708,5 @@ export namespace AutoMovieMotionHumanOutdoor {
 
   function placed(hand: AutoMovieHumanSide, place: Place): IAutoMovieMotionFrameTarget {
     return "type" in place ? place : heldPlace(hand, place);
-  }
-
-  function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
-    return side === "left" ? "right" : "left";
   }
 }

@@ -39,17 +39,3 @@ It is a field of the context.
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
 It is used by the two functions above and is tested through them.
-
-# src/primitives/human/authoring/variation/AutoMovieMotionHumanDominance.ts#AutoMovieMotionHumanDominance.other
-
-## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
-
-The opposite side is named.
-
-## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
-
-Two words are exchanged.
-
-## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
-
-Applied twice, it has to give the side it began with.

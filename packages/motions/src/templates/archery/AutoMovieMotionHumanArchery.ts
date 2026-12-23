@@ -21,8 +21,9 @@ import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { rangedPlay } from "../../internal/play/rangedPlay";
 import { AutoMovieMotionHumanMechanism } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
+import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 
-const { freeArm, opposite } = rangedPlay;
+const { freeArm } = rangedPlay;
 
 /**
  * An archer drawing an arrow from the quiver, nocking it, drawing the bow and
@@ -333,7 +334,7 @@ export namespace AutoMovieMotionHumanArchery {
           },
           groups: { action: [
             AutoMovieMotionHumanReach.arm({
-              side: opposite(hand),
+              side: AutoMovieMotionHumanSide.other(hand),
               stages: [
                 {
                   type: "goal",
@@ -520,7 +521,7 @@ export namespace AutoMovieMotionHumanArchery {
   ): IAutoMovieMotionHumanPartCustodyCarry<"start" | "end"> {
     return AutoMovieMotionHumanCustody.prepareCarry({
       prop: bow,
-      sides: [opposite(hand)],
+      sides: [AutoMovieMotionHumanSide.other(hand)],
       start: "start",
       end: "end",
     });
@@ -573,7 +574,7 @@ export namespace AutoMovieMotionHumanArchery {
     by: Instant,
   ): IAutoMovieMotionHumanPartReachArm<Instant | "start" | "end"> {
     return AutoMovieMotionHumanReach.arm<Instant | "start" | "end">({
-      side: opposite(hand),
+      side: AutoMovieMotionHumanSide.other(hand),
       stages: [
         {
           type: "goal",

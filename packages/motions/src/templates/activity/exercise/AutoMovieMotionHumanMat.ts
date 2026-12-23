@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 type IContact = Omit<IAutoMovieMotionHumanBase.ISupportContact<string>, "start" | "end">;
 type IKey = IAutoMovieMotionHumanBase.ISupportKey<string>;
@@ -118,7 +118,7 @@ export namespace AutoMovieMotionHumanMat {
             ],
             turnsAbout: supportGrip, recourse: [],
             support: {
-              side: AutoMovieMotionHumanDominance.other(lead),
+              side: AutoMovieMotionHumanSide.other(lead),
               site: supportGrip, freedom: { type: "fixed" }, start: "lower1",
             },
           }),

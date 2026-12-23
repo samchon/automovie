@@ -32,6 +32,7 @@ import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/ha
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 /**
  * Work at a desk with office devices.
@@ -376,7 +377,7 @@ export namespace AutoMovieMotionHumanOffice {
    */
   export function sketchAndFlipNotebook(props: ISketch): IAutoMovieMotionHumanPlay {
     const { pen, hand, anchor, click, flip } = props;
-    const other: AutoMovieHumanSide = opposite(hand);
+    const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
     const from: string = click === undefined ? "start" : "penReady";
     const after: string = flip === undefined ? "end" : "drawn";
     return worked("sketchAndFlipNotebook", props, [
@@ -809,7 +810,7 @@ export namespace AutoMovieMotionHumanOffice {
    */
   export function readDocumentOrBook(props: IRead): IAutoMovieMotionHumanPlay {
     const { prop, hand, grip, support, place, page, raise, stretches } = props;
-    const other: AutoMovieHumanSide = opposite(hand);
+    const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
     const beats: IWorkBeat[] = [{ phases: [{ name: "start", length: raise, event: false }], operations: [] }];
     /** When the other hand is on the prop. */
     const holds: { start: string; end: string }[] = [];
@@ -1017,7 +1018,7 @@ export namespace AutoMovieMotionHumanOffice {
               ],
             }),
             AutoMovieMotionHumanGrip.on<string>({
-              target: steady, side: opposite(hand), start: "start", time: "pinched", release: "drawn", back: "end", take: false,
+              target: steady, side: AutoMovieMotionHumanSide.other(hand), start: "start", time: "pinched", release: "drawn", back: "end", take: false,
             }),
           ],
         }], "pinched");
@@ -1353,7 +1354,7 @@ export namespace AutoMovieMotionHumanOffice {
       ],
       operations: [
         AutoMovieMotionHumanCustody.move<string>({
-          prop: paper, lead: opposite(hand), frame: { type: "world", transform: ORIGIN },
+          prop: paper, lead: AutoMovieMotionHumanSide.other(hand), frame: { type: "world", transform: ORIGIN },
           path: [
             { time: "start", pose: { type: "root", entity: paper } },
             { time: "ready", pose: inserted }, { time: "released", pose: inserted },
@@ -1424,7 +1425,7 @@ export namespace AutoMovieMotionHumanOffice {
           ],
         }),
         AutoMovieMotionHumanCustody.place<string>({
-          prop: folder, side: opposite(hand), target: { type: "rest", on: inside }, setback,
+          prop: folder, side: AutoMovieMotionHumanSide.other(hand), target: { type: "rest", on: inside }, setback,
           start: "drawerOpen", time: "filed", end: "pushing",
         }),
       ],
@@ -1474,10 +1475,6 @@ export namespace AutoMovieMotionHumanOffice {
             }),
           ],
     };
-  }
-
-  function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
-    return side === "left" ? "right" : "left";
   }
 
   type Phase = IAutoMovieMotionHumanPhases.IPhase<string>;

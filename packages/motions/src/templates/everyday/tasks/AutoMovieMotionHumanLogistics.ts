@@ -14,6 +14,7 @@ import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanMechanism } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 /**
  * Open and close cartons.
@@ -310,9 +311,9 @@ export namespace AutoMovieMotionHumanLogistics {
             start: "readied", time: "readiedLeft", holdEnd: "cleared", end: "clearedLeft",
           }),
           ...(steady === undefined ? [] : [AutoMovieMotionHumanReach.arm<string>({
-            side: opposite(hand), start: "start", back: "folding", shape: "flat",
+            side: AutoMovieMotionHumanSide.other(hand), start: "start", back: "folding", shape: "flat",
             stages: [{ type: "goal", start: "cutting", end: "cut", touch: true, goal: {
-              effector: { type: "hand", side: opposite(hand), surface: "palm" }, target: steady, align: "contact",
+              effector: { type: "hand", side: AutoMovieMotionHumanSide.other(hand), surface: "palm" }, target: steady, align: "contact",
             } }],
           })]),
         ],
@@ -378,9 +379,5 @@ export namespace AutoMovieMotionHumanLogistics {
         }],
       })],
     };
-  }
-
-  function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
-    return side === "left" ? "right" : "left";
   }
 }

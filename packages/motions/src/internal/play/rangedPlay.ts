@@ -55,10 +55,6 @@ export namespace rangedPlay {
     };
   }
 
-  export function opposite(hand: AutoMovieHumanSide): AutoMovieHumanSide {
-    return hand === "right" ? "left" : "right";
-  }
-
   export function freeArm(hand: AutoMovieHumanSide): Binding["yields"] {
     return hand === "right" ? ["head", "leftArm", "leftHand"] : ["head", "rightArm", "rightHand"];
   }

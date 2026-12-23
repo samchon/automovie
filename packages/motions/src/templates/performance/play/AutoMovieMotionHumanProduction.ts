@@ -21,6 +21,7 @@ import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/ga
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 /**
  * Work the gear of a film crew: a clapperboard, a microphone on a boom pole and a
@@ -279,7 +280,7 @@ export namespace AutoMovieMotionHumanProduction {
           phases: base.type === "travel" ? [{ name: down, length: AutoMovieMotionHumanBase.route(base) }] : [],
           operations: [
             AutoMovieMotionHumanReach.arm<string>({
-              side: opposite(hand), start: "start", back: down,
+              side: AutoMovieMotionHumanSide.other(hand), start: "start", back: down,
               stages: [{
                 type: "goal", start: "shown", end: "stickLeft", goal: { effector: { type: "held", prop: slate }, target: shown, align: "frame" },
               }],
@@ -328,7 +329,7 @@ export namespace AutoMovieMotionHumanProduction {
         operations: [
           AutoMovieMotionHumanCustody.share<string>({
             prop: boom, frame: { type: "root" }, path, ...(reach === undefined ? {} : { approach: "together" }),
-            holders: [{ side: hand, site: "lowerGrip", ...closes }, { side: opposite(hand), site: "upperGrip", ...closes }],
+            holders: [{ side: hand, site: "lowerGrip", ...closes }, { side: AutoMovieMotionHumanSide.other(hand), site: "upperGrip", ...closes }],
           }),
         ],
       }],
@@ -360,7 +361,7 @@ export namespace AutoMovieMotionHumanProduction {
     const operations: IAutoMovieMotionHumanOperand<string>[] = [
       ...heldDrive({ prop: rig, articulation: "pan", handle: "panHandle", side: hand, keys: keys("pan"), ...window }),
       AutoMovieMotionHumanMechanism.drive<string>({ prop: rig, articulation: "tilt", keys: keys("tilt") }),
-      ...heldDrive({ prop: rig, articulation: "focusRing", handle: "focusGrip", side: opposite(hand), keys: keys("focus"), ...window }),
+      ...heldDrive({ prop: rig, articulation: "focusRing", handle: "focusGrip", side: AutoMovieMotionHumanSide.other(hand), keys: keys("focus"), ...window }),
       AutoMovieMotionHumanTrunk.head<string>({
         goal: { effector: { type: "head", point: "forehead" }, target: brow, align: "contact" },
         start: "start", time: "held", holdEnd: "released", end: "end", lean: true,
@@ -386,9 +387,5 @@ export namespace AutoMovieMotionHumanProduction {
         operations,
       }],
     });
-  }
-
-  function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
-    return side === "left" ? "right" : "left";
   }
 }

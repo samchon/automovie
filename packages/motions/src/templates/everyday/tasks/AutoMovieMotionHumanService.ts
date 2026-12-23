@@ -21,6 +21,7 @@ import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/cu
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 /**
  * Wait on customers at a till, a table and a bar.
@@ -200,7 +201,7 @@ export namespace AutoMovieMotionHumanService {
   }
 
   function flatbed({ hand, items }: IFlatbedScan): IActed {
-    const other: AutoMovieHumanSide = opposite(hand);
+    const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
     const beats = items.map((item, i): IWorkBeat => {
       const { name, prop, grip, pass, code, sweep, meet, bag, drop, seconds } = item;
       const from: string = i === 0 ? "start" : `${items[i - 1]!.name}Out`;
@@ -445,10 +446,10 @@ export namespace AutoMovieMotionHumanService {
             ...(shield === undefined ? [] : [{
               phases: [],
               operations: [AutoMovieMotionHumanReach.arm<string>({
-                side: opposite(hand), start: "start", back: "end", shape: "flat",
+                side: AutoMovieMotionHumanSide.other(hand), start: "start", back: "end", shape: "flat",
                 stages: [{
                   type: "goal", start: "pin1", end: `pin${keys.length}Up`,
-                  goal: { effector: { type: "hand", side: opposite(hand), surface: "palm" }, target: shield, align: "frame" },
+                  goal: { effector: { type: "hand", side: AutoMovieMotionHumanSide.other(hand), surface: "palm" }, target: shield, align: "frame" },
                 }],
               })],
             }]),
@@ -603,7 +604,7 @@ export namespace AutoMovieMotionHumanService {
           ],
         },
         ...moves.map(({ name, prop, grip, to, reach, carry: seconds, withdraw }, i) => handledBeat({
-          name, prop, hand: opposite(hand), start: { type: "taken", grip, ...(reach === undefined ? {} : { reach }) }, stops: [],
+          name, prop, hand: AutoMovieMotionHumanSide.other(hand), start: { type: "taken", grip, ...(reach === undefined ? {} : { reach }) }, stops: [],
           place: { target: to, seconds, withdraw },
         }, i === 0 ? "arrived" : `${moves[i - 1]!.name}Out`, i === last ? "end" : `${name}Out`)),
       ],
@@ -818,7 +819,7 @@ export namespace AutoMovieMotionHumanService {
   function shaken(props: ICocktailShake): IActed {
     const { hand, shaker, cap, shake, capRest, uncap, pour, rest, reach, way, withdraw } = props;
     const { of, axes, forward, up, stroke, cycles, seconds } = shake;
-    const other: AutoMovieHumanSide = opposite(hand);
+    const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
     const cover: IAutoMovieMotionFrameTargetSite = { type: "site", entity: cap, site: "grip" };
     const swing = (amplitude: number): IAutoMovieMotionHumanReachCourseStage.ICurve =>
       ({ from: 0, waves: [{ amplitude, turns: cycles }] });
@@ -906,9 +907,5 @@ export namespace AutoMovieMotionHumanService {
 
   function worked(name: string, { manner }: IAutoMovieMotionHumanTemplateParams, acted: IActed): IAutoMovieMotionHumanPlay {
     return workPlay({ name, ...acted, ...(manner === undefined ? {} : { manner }) });
-  }
-
-  function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
-    return side === "left" ? "right" : "left";
   }
 }

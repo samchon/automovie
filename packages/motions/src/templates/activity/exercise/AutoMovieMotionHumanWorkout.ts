@@ -21,6 +21,7 @@ import type {
 
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
@@ -569,11 +570,10 @@ export namespace AutoMovieMotionHumanWorkout {
     const stances: IAutoMovieMotionHumanPartSupport.IStance<string>[] = [];
     const keys: IAutoMovieMotionHumanBase.ISupportKey<string>[] = [];
     const flights: IAutoMovieMotionHumanBase.ISupportFlight<string>[] = [];
-    const opposite = (s: AutoMovieHumanSide): AutoMovieHumanSide => (s === "left" ? "right" : "left");
     const half = (of: number): IAutoMovieMotionHumanPhases.Length => ({ type: "part", of, share: 0.5 });
 
     if (props.kind === "splitSquat") {
-      const trail: AutoMovieHumanSide = opposite(props.side);
+      const trail: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(props.side);
       phases.push(
         { name: "prepare", length: half(props.enter), event: false },
         { name: "stepOut", length: half(props.enter), event: false },
@@ -625,8 +625,8 @@ export namespace AutoMovieMotionHumanWorkout {
       );
       keys.push({ time: "start", posture: "entered", stop: true });
       for (let i = 1; i <= props.count; ++i) {
-        const lead: AutoMovieHumanSide = props.alternate && i % 2 === 0 ? opposite(props.side) : props.side;
-        const trail: AutoMovieHumanSide = opposite(lead);
+        const lead: AutoMovieHumanSide = props.alternate && i % 2 === 0 ? AutoMovieMotionHumanSide.other(props.side) : props.side;
+        const trail: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(lead);
         const mirrored: boolean = lead !== props.side;
         const ecc = `eccentricStart${i}`;
         const bot = `bottom${i}`;
@@ -664,8 +664,8 @@ export namespace AutoMovieMotionHumanWorkout {
       );
       keys.push({ time: "start", posture: "entered", stop: true });
       for (let i = 1; i <= props.count; ++i) {
-        const active: AutoMovieHumanSide = i % 2 === 1 ? props.side : opposite(props.side);
-        const stance: AutoMovieHumanSide = opposite(active);
+        const active: AutoMovieHumanSide = i % 2 === 1 ? props.side : AutoMovieMotionHumanSide.other(props.side);
+        const stance: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(active);
         const mirrored: boolean = active !== props.side;
         const ecc = `eccentricStart${i}`;
         const bot = `bottom${i}`;
