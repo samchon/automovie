@@ -13,7 +13,9 @@ const FILE = "src/internal/quadruped-anatomy/declareQuadrupedJoints.test.ts";
 /**
  * The flexions that the acts of the face ask for, degrees: ears pinned flat back
  * and pricked flat ahead, a curled lip, a yawn and a chewing jaw, and a head
- * lowered in a threat. No act turns these joints about another axis.
+ * lowered in a threat. No act turns these joints about another axis. An ear that
+ * stands is read from the line of the head carried on past the poll, any other
+ * joint from its rest.
  */
 const FACE: Readonly<Record<string, readonly number[]>> = {
   leftEar: [-90, 90],
@@ -29,6 +31,15 @@ const balls = (declaration: IAutoMovieModelDeclaration) =>
       joint.kind === "ball" ? [[joint.id as string, joint] as const] : [],
     ),
   );
+
+/** The degrees of a range, whatever rest it is read against. */
+const spanOf = (
+  limit: NonNullable<ReturnType<typeof balls> extends Map<string, infer J> ? J : never>["flexion"],
+): { min: number; max: number } =>
+  (limit !== undefined && "range" in limit ? limit.range : limit) as {
+    min: number;
+    max: number;
+  };
 
 const animals = {
   dog: balls(
@@ -55,9 +66,20 @@ describe.each(Object.entries(animals))("the joints of a %s", (_, joints) => {
     const face = Object.entries(FACE).filter(([id]) => joints.has(id));
     assert.ok(face.length >= 3);
     for (const [id, angles] of face) {
-      const range = joints.get(id)?.flexion as { min: number; max: number };
+      const range = spanOf(joints.get(id)?.flexion);
       for (const angle of angles)
         assert.ok(range.min <= angle && angle <= range.max, `${id} at ${angle}`);
+    }
+  });
+
+  test("measure a standing ear against the head, not against its own lean", (): void => {
+    const horse = animals.horse;
+    for (const id of ["leftEar", "rightEar"]) {
+      const flexion = horse.get(id)?.flexion;
+      assert.ok(flexion !== undefined && "type" in flexion, id);
+      assert.equal(flexion.type, "rig");
+      assert.equal(flexion.type === "rig" && flexion.bone, 180, id);
+      assert.equal(flexion.type === "rig" && flexion.parent, 0, id);
     }
   });
 

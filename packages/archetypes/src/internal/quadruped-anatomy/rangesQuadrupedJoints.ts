@@ -53,15 +53,20 @@ import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
  * from what the animal is seen to do. They are wide enough for that and end where
  * the part would enter the head:
  *
- * - An ear lies flat back along the neck and points flat ahead, each a quarter
- *   turn from an ear that stands square to both, and a third of that more for one
- *   that leans. It swings as far inward and outward.
+ * - A standing ear lies flat back and points flat ahead, each a quarter turn from
+ *   the line of the head carried on past the poll, and five degrees more. Its own
+ *   lean at rest divides the two unequally. Any other ear swings 120 degrees
+ *   either way from its rest. Both swing as far inward and outward.
  * - The upper lip curls back until it stands square to its rest, as in flehmen,
  *   and hangs down by 20 degrees. It sweeps 20 degrees to either side and does not
  *   twist.
+ *
+ * @param angles The species' measured limb angles.
+ * @param standing True where the ears stand up from the poll at rest.
  */
 export function rangesQuadrupedJoints(
   angles: Readonly<IQuadrupedJointAngles>,
+  standing: boolean,
 ): Readonly<
   Record<
     Exclude<AutoMovieArchetypeQuadrupedBody.Bone, "trunk">,
@@ -79,7 +84,10 @@ export function rangesQuadrupedJoints(
     twist: locked,
   };
   const ear: IQuadrupedJointRanges = {
-    flexion: range(-120, 120),
+    // Read against a head that hangs straight down with its ears straight up.
+    flexion: standing
+      ? { type: "rig", range: range(-95, 95), bone: 180, parent: 0 }
+      : range(-120, 120),
     abduction: range(-120, 120),
     twist: range(-90, 90),
   };

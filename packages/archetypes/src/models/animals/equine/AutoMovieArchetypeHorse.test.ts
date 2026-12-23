@@ -68,7 +68,14 @@ test("declares measured ear bones and maps the trunk oval forward along local +Y
     assert.ok(bone, id);
     assert.equal(bone.parent, "head");
     assert.equal(bone.joint.type, "spherical");
-    assert.equal(bone.joint.limit.type, "free");
+    // Flat back and flat ahead across the head's own line, 90 degrees either way
+    // of it, from an ear that leans some 36 degrees ahead of that line.
+    const { limit } = bone.joint;
+    assert.ok(limit.type === "clinical", id);
+    const { flexion } = limit.constraint;
+    assert.ok(flexion !== undefined && flexion !== null, id);
+    assert.ok(flexion.min < -126 && flexion.min > -136, `${id} back to ${flexion.min}`);
+    assert.ok(flexion.max > 54 && flexion.max < 64, `${id} ahead to ${flexion.max}`);
   }
   const trunk = bones.get("trunk");
   assert.ok(trunk);
