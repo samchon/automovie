@@ -42,6 +42,7 @@ export type * from "./IAutoMoviePlanContourSlabs64Group";
 export type * from "./IAutoMoviePlanContourSlabs64Props";
 export type * from "./IAutoMoviePlanContourSlabs64Slab";
 export type * from "./IAutoMoviePlanContourWalks64Plans";
+export type * from "./AutoMoviePlanarRegionRule";
 export type * from "./IAutoMoviePlanarRegion";
 export type * from "./IAutoMoviePlanarRegionExtrusion";
 export type * from "./IAutoMoviePlaneFrame";
