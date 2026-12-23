@@ -55,7 +55,8 @@ export function openWorkThreads(file: string, kinds: IWorkKinds, count: number):
           for (let got: { message: IWorkAnswer } | undefined; (got = receiveMessageOnPort(port)); ) {
             const { run: of, index, answer, error }: IWorkAnswer = got.message;
             if (of !== run) continue;
-            if (error !== undefined) throw error;
+            if (error !== undefined)
+              throw error instanceof Error ? error : new Error(String(error));
             answers[index] = answer;
             missing.delete(index);
           }
