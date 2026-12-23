@@ -10,7 +10,7 @@ import type {
 
 import { openMotionTake } from "../internal/motionTake/openMotionTake";
 
-/** Save, reopen and branch reproducible Human motion takes in a production. */
+/** Save, reopen and branch reproducible motion takes in a production. */
 export namespace AutoMovieHostMotionTake {
   /** Files, root and optional creation mode for a single take operation. */
   export interface IOpenInput {
@@ -70,7 +70,7 @@ export namespace AutoMovieHostMotionTake {
    * which execute as production code.
    *
    * @param props Production root, source and artifact paths, and creation mode.
-   * @returns The admitted take and the prepared Human performance reader.
+   * @returns The admitted take and the prepared performance reader.
    * @throws On unavailable inputs or an artifact whose provenance no longer matches.
    */
   export async function open(

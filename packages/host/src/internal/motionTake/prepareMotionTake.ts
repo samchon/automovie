@@ -22,7 +22,7 @@ import { readMotionTakeSource } from "./readMotionTakeSource";
 import { resolveMotionTakeCut } from "./resolveMotionTakeCut";
 
 /**
- * Admit the take an open, save or branch would replay, before any Human
+ * Admit the take an open, save or branch would replay, before any
  * runtime is built: read the saved artifact and the branch's original,
  * rebuild and measure each trusted source, check the lineage and the cut
  * placement, and admit the current artifact against the saved one.

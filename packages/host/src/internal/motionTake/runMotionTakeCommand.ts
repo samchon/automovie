@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import { MOTION_TAKE_FORMS } from "./MOTION_TAKE_FORMS";
+import { describeMotionTakeSubjects } from "./describeMotionTakeSubjects";
 
 /**
  * Dispatch a motion-take operation for the production.
@@ -91,13 +92,16 @@ export async function runMotionTakeCommand(props: {
   const { take, replay }: AutoMovieHostMotionTake.IOpenResult = opened.value;
   if (mode !== "open") return { ...opened, value: JSON.stringify(take) };
 
-  const value: string = JSON.stringify({
-    take,
-    poses: Object.fromEntries(
-      replay.sample.performers.map(({ id, motion }) => [id, motion?.pose ?? null]),
-    ),
-  });
-  return { ...opened, value };
+  return {
+    ...opened,
+    value: JSON.stringify({
+      take,
+      poses: Object.fromEntries(
+        replay.sample.performers.map(({ id, motion }) => [id, motion?.pose ?? null]),
+      ),
+      ...describeMotionTakeSubjects(take.anchor, replay),
+    }),
+  };
 }
 
 function refuse(reason: string): never {

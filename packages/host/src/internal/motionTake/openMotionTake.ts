@@ -14,7 +14,7 @@ import { writeMotionTakeArtifact } from "./writeMotionTakeArtifact";
 /**
  * Load and bind the authored inputs for a reproducible motion take.
  *
- * Save, reopen or branch one installed production's supported Human take. Omit
+ * Save, reopen or branch one installed production's take. Omit
  * `create` to reopen and sample the same runtime at any source second. Only
  * explicitly selected trusted source modules may supply owner inputs.
  */
