@@ -550,7 +550,8 @@ export namespace IMotionFeaturePromise {
 
   /**
    * Of the whole film, a point is fastest inside a span, so a stroke that
-   * creeps while its wind-up or its recovery races fails.
+   * creeps while its wind-up or its recovery races fails. With `maximum` a slow
+   * act is slow at its fastest.
    */
   export interface IFastest {
     /** The place of the greatest speed. */
@@ -561,6 +562,13 @@ export namespace IMotionFeaturePromise {
 
     /** The seconds that must hold its greatest speed. */
     during: IMotionFeatureCase.IBetween;
+
+    /**
+     * Metres per second the greatest speed may reach; any speed when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    maximum?: number;
   }
 
   /** What carries the body once its last action ends. */

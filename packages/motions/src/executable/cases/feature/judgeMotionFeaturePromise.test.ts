@@ -70,6 +70,17 @@ test("a range of body lengths fails without a body or without a length", () => {
   assert.equal(judge({ ...wide, per: { measures: [] } }, { distance: 1 }, BROAD).passed, false);
 });
 
+test("a way is read as an angle off its direction, and only with one", () => {
+  // Both projections are the same, so the point goes nowhere along the line and one metre across it.
+  const way = {
+    type: "travel", point: LEFT, from: { type: "film", bound: "start" }, to: "stroke", as: "angle", minimum: 85, maximum: 95,
+  } as const;
+  assert.equal(judge({ ...way, along: { x: 0, y: 1, z: 0 } }, { projection: 0.5, distance: 1 }).passed, true);
+  assert.equal(judge({ ...way, along: { x: 0, y: 1, z: 0 }, minimum: 50, maximum: 70 }, { projection: 0.5, distance: 1 }).passed, false);
+  assert.equal(judge(way, { projection: 0.5, distance: 1 }).passed, false);
+  assert.equal(judge({ ...way, along: { x: 0, y: 1, z: 0 } }, { projection: 0.5, distance: 0 }).passed, false);
+});
+
 test("a surface faces a direction within its angle, and a joint faces nothing", () => {
   const palm = {
     type: "faces", point: { type: "socket", socket: "gripLeft" }, toward: { x: 0, y: 0, z: 1 }, maximum: 45, during,

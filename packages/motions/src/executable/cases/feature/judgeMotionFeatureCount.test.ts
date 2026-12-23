@@ -83,6 +83,9 @@ test("the greatest speed of the whole film falls inside the span", () => {
   assert.equal(judgeMotionFeatureCount("", { ...promise, during: { type: "between", from: "1", to: "1.5" } }, strike).passed, true);
   assert.equal(judgeMotionFeatureCount("", { ...promise, during: { type: "between", from: "0", to: "1" } }, strike).passed, false);
   assert.equal(judgeMotionFeatureCount("", { ...promise, point: HIPS, during }, strike).passed, false);
+  // It runs at 2.1 m/s.
+  assert.equal(judgeMotionFeatureCount("", { ...promise, during, maximum: 2.2 }, strike).passed, true);
+  assert.equal(judgeMotionFeatureCount("", { ...promise, during, maximum: 2 }, strike).passed, false);
 });
 
 test("landings fall on their instants and nowhere else", () => {

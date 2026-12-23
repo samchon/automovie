@@ -71,12 +71,12 @@ export function teamBallFeatures(): readonly IMotionFeatureCase[] {
     phrase("throwIn-ball", { kind: "throwIn", prop: "ball", at: MATE, flightDuration: FLIGHT.throwIn }, [
       ...throwIn(), ...thrown("throwIn", MATE),
     ]),
-    // Without a stated flight the ball leaves at thirty degrees and still passes its mark.
+    // Without a stated flight the ball leaves at thirty degrees, less what it falls in the first twentieth of a second.
     phrase("throwIn-angle", { kind: "throwIn", prop: "ball", at: MATE }, [
       ...throwIn(), gone("right"),
       {
-        type: "past", point: BALL, of: { type: "world", point: { ...MATE, z: MATE.z / 2 } }, along: UP,
-        during: { type: "between", from: at("release"), to: { type: "film", bound: "end" } }, minimum: -MATE.y,
+        type: "travel", point: BALL, from: at("release"), to: { type: "after", of: at("release"), seconds: 0.05 },
+        along: AHEAD, as: "angle", minimum: 28, maximum: 32,
       },
     ]),
     phrase("bouncePass", { kind: "bouncePass", prop: "ball", at: BOUNCE, flightDuration: FLIGHT.bouncePass }, [
@@ -109,8 +109,7 @@ function authored(): IMotionFeatureCase {
   }, [
     ...overhead(SIDES), sinks(),
     // The clear takes the seconds the author gave it.
-    { type: "order", instants: [{ type: "after", of: at("strokeStart"), seconds: 0.14 }, at("stroke")] },
-    { type: "order", instants: [at("stroke"), { type: "after", of: at("strokeStart"), seconds: 0.16 }] },
+    { type: "last", from: at("strokeStart"), to: at("stroke"), minimum: 0.14, maximum: 0.16 },
   ]);
 }
 
@@ -137,6 +136,12 @@ function throwIn(): readonly IMotionFeaturePromise[] {
         along: BEHIND, minimum: 0, during: { type: "between", from: at("ready"), to: at("strokeStart") },
       },
       fastest(side),
+      {
+        // As it lets go the hand rises 20 to 40 degrees over level, so its way lies 50 to 70 off straight up.
+        type: "travel", point: { type: "joint", bone: wrist(side) },
+        from: { type: "share", from: at("strokeStart"), to: at("stroke"), share: 0.8 }, to: at("stroke"),
+        along: UP, as: "angle", minimum: 50, maximum: 70,
+      },
     ]),
     ...overhead(SIDES),
     {

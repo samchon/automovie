@@ -64,6 +64,15 @@ export namespace captureFeatureCases {
       "weapon-club-*", "evade-*", "weapon-prop-cue", "scene-prop-cue-fall",
     ],
     dance: ["exercise-dance-*", "dance-*"],
+    ball: ["sport-header", "sport-forehand", "sport-kick-ball", "sport-chest-trap", "sport-thigh-trap", "sport-golf-*"],
+    athletics: [
+      "sport-sprint-start", "sport-hammer-turn", "sport-high-jump", "sport-step-vault", "sport-sliding-tackle",
+      "sport-keeper-dive-*",
+    ],
+    baseball: ["sport-baseball-*"],
+    martial: ["martial-*"],
+    racket: ["sport-racket-*"],
+    "team-ball": ["sport-ball-*", "court-*"],
   } as const satisfies Readonly<Record<string, readonly string[]>>;
 
   /**

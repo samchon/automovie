@@ -140,7 +140,8 @@ export function judgeMotionFeatureCount(
       const from = film.instant(promise.during.from);
       const to = film.instant(promise.during.to);
       return {
-        name, passed: best.speed > 0 && from <= best.time && best.time <= to,
+        name, passed: best.speed > 0 && from <= best.time && best.time <= to &&
+          (promise.maximum === undefined || best.speed <= promise.maximum),
         detail: `${best.speed.toFixed(2)} m/s at ${best.time.toFixed(3)} s (${from.toFixed(3)} to ${to.toFixed(3)} s)`,
       };
     }

@@ -13,17 +13,11 @@ export namespace prepareMotionCaptureCases {
     toolCapture?: Parameters<typeof import("./toolCases").toolCases>[2];
     pushPullCapture?: Parameters<typeof import("./pushPullCases").pushPullCases>[2];
     climbCapture?: Parameters<typeof import("./climbCases").climbCases>[1];
-    baseballCapture?: Parameters<typeof import("./baseballCases").baseballCases>[1];
-    ballSportCapture?: Parameters<typeof import("./ballSportCases").ballSportCases>[1];
-    racketCapture?: Parameters<typeof import("./racketCases").racketCases>[1];
     diversityCapture?: Parameters<typeof import("./motionDiversityCases").motionDiversityCases>[1];
     crossing?: Parameters<typeof import("./everydayStepCases").everydayStepCases>[1];
     lookTiming?: Parameters<typeof import("./everydayLookCases").everydayLookCases>[1];
     throwCapture?: Parameters<typeof import("./throwCases").throwCases>[1];
     throwVariation?: Parameters<typeof import("./throwVariationCases").throwVariationCases>[1];
-    ballEquipment?: Parameters<typeof import("./ballStrikeCases").ballStrikeCases>[1];
-    athletics?: Parameters<typeof import("./athleticsCases").athleticsCases>[1];
-    martialArtCapture?: Parameters<typeof import("./martialArtCases").martialArtCases>[1];
     variation?: Parameters<typeof import("./variationCases").variationCases>[1];
   }
 }
@@ -152,10 +146,6 @@ export async function prepareMotionCaptureCases(
       return (await import("./climbCases")).climbCases(undefined, stage?.climbCapture);
     case "climb-sweep":
       return (await import("./climbCases")).climbCases(CAPTURE_BODIES, stage?.climbCapture);
-    case "ball":
-      return (await import("./ballStrikeCases")).ballStrikeCases(undefined, stage?.ballEquipment);
-    case "ball-sweep":
-      return (await import("./ballStrikeCases")).ballStrikeCases(CAPTURE_BODIES, stage?.ballEquipment);
     case "tool":
       return (await import("./toolCases")).toolCases(undefined, only, stage?.toolCapture);
     case "tool-sweep":
@@ -177,26 +167,6 @@ export async function prepareMotionCaptureCases(
       return (await import("./pushPullCases")).pushPullCases(undefined, only, stage?.pushPullCapture);
     case "push-pull-sweep":
       return (await import("./pushPullCases")).pushPullCases(CAPTURE_BODIES, only, stage?.pushPullCapture);
-    case "athletics":
-      return (await import("./athleticsCases")).athleticsCases(undefined, stage?.athletics);
-    case "athletics-sweep":
-      return (await import("./athleticsCases")).athleticsCases(CAPTURE_BODIES, stage?.athletics);
-    case "martial":
-      return (await import("./martialArtCases")).martialArtCases(undefined, stage?.martialArtCapture);
-    case "martial-sweep":
-      return (await import("./martialArtCases")).martialArtCases(CAPTURE_BODIES, stage?.martialArtCapture);
-    case "team-ball":
-      return (await import("./ballSportCases")).ballSportCases(undefined, stage?.ballSportCapture);
-    case "team-ball-sweep":
-      return (await import("./ballSportCases")).ballSportCases(CAPTURE_BODIES, stage?.ballSportCapture);
-    case "baseball":
-      return (await import("./baseballCases")).baseballCases(undefined, stage?.baseballCapture);
-    case "baseball-sweep":
-      return (await import("./baseballCases")).baseballCases(CAPTURE_BODIES, stage?.baseballCapture);
-    case "racket":
-      return (await import("./racketCases")).racketCases(undefined, stage?.racketCapture);
-    case "racket-sweep":
-      return (await import("./racketCases")).racketCases(CAPTURE_BODIES, stage?.racketCapture);
     default:
       return undefined;
   }
