@@ -111,7 +111,7 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
           at: pointedPlace(side, props.target, props.stretch).finger,
         };
       case "openPalm":
-        return { side, fingers: "count5", at: pointedPlace(side, props.target, props.stretch).palm };
+        return { side, surface: "wrist", fingers: "count5", at: pointedPlace(side, props.target, props.stretch).palm };
       case "thumbBack":
         return { side, fingers: "thumbUp", at: { ...THUMB_BACK, ...props.at } };
       case "self":
@@ -132,7 +132,8 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
         readonly target: IAutoMovieMotionFrameTarget;
 
         /**
-         * The distance from the shoulder to the hand, a share of the arm's length.
+         * The distance from the shoulder to the wrist, a share of the arm's length: 1 is
+         * a straight elbow.
          *
          * @exclusiveMinimum 0
          * @maximum 1

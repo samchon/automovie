@@ -81,6 +81,11 @@ function pointing(): readonly IMotionFeatureCase[] {
           minimum: 0.12,
         },
         actingPast(tip, "ahead", sided("shoulder", side), actingAt("stroke"), 0.3),
+        // The arm is stretched as far as asked, from the shoulder to the wrist.
+        {
+          type: "apart", a: { type: "joint", bone: `${side}UpperArm` }, b: { type: "joint", bone: `${side}Hand` },
+          during: actingAt("stroke"), per: { measures: ["upperArm", "forearm"] }, minimum: 0.86, maximum: 0.94,
+        },
         ...(form === "openPalm" ? [
           actingPast(sided("palm", side), "above", sided("handBack", side), actingAt("stroke"), 0.01),
         ] : []),

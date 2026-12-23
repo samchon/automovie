@@ -115,8 +115,10 @@ function travelled(
 /** The way of a hand from its last place, or from the posture it entered in. */
 function way(
   from: IHandPhrase.IHand | undefined,
-  { side, at, surface = "palm" }: IHandPhrase.IHand,
+  hand: IHandPhrase.IHand,
 ): IAutoMovieMotionHumanPhasesTravel {
+  const { side, at } = hand;
+  const surface = surfaceOf(hand, at);
   const target = frameOf(side, at, surface);
   return from === undefined
     ? AutoMovieMotionHumanReach.travel({
@@ -125,7 +127,7 @@ function way(
         target,
         effector: { type: "hand", side, surface },
       })
-    : { type: "frames", from: frameOf(side, from.at, from.surface), to: target };
+    : { type: "frames", from: frameOf(side, from.at, surfaceOf(from, from.at)), to: target };
 }
 
 /** One arm through every beat that names its hand, staying where a beat leaves it out. */
@@ -226,10 +228,12 @@ function usesOf(side: AutoMovieHumanSide, beats: readonly IHandPhrase.IBeat[]) {
 }
 
 function goalOf(
-  { side, surface = "palm" }: IHandPhrase.IHand,
+  hand: IHandPhrase.IHand,
   at: IHandPlace | IAutoMovieMotionFrameTarget,
   touch: true | undefined,
 ): IAutoMovieMotionHumanEffectorGoal {
+  const { side } = hand;
+  const surface = surfaceOf(hand, at);
   return {
     effector: { type: "hand", side, surface },
     target: frameOf(side, at, surface),
@@ -237,10 +241,18 @@ function goalOf(
   };
 }
 
+/** The part of the hand that takes a place: its shown surface, or the wrist at the end of a stretched arm. */
+function surfaceOf(
+  { surface = "palm" }: IHandPhrase.IHand,
+  at: IHandPlace | IAutoMovieMotionFrameTarget,
+): IAutoMovieMotionHumanHand.Surface {
+  return !("type" in at) && at.from !== undefined && "reach" in at.from ? "wrist" : surface;
+}
+
 function frameOf(
   side: AutoMovieHumanSide,
   at: IHandPlace | IAutoMovieMotionFrameTarget,
-  surface: IAutoMovieMotionHumanHand.Surface | undefined,
+  surface: IAutoMovieMotionHumanHand.Surface,
 ): IAutoMovieMotionFrameTarget {
   return "type" in at ? at : handPlace(side, at, surface);
 }

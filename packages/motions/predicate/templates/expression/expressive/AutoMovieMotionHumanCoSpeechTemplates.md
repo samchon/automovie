@@ -28,13 +28,13 @@ Pointing is one beat of the hand phrase primitive. The form chooses the surface 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The helper `pointedPlace` nests frame declarations: a line aimed from the live shoulder at the target, a hand placed at the authored share of the arm on it, and a fingertip aimed on. A constant quarter turn only renames the aimed axis for the palm. No shoulder position, arm length or angle is read or multiplied by the template.
+The helper `pointedPlace` nests frame declarations: a line aimed from the live shoulder at the target, a wrist placed at the authored share of the arm on it, and a fingertip aimed on from as far beyond as the hand is long. A constant quarter turn only renames the aimed axis for the palm. No shoulder position, arm length or angle is read or multiplied by the template.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Four cases point the index and the open palm with either hand at a target two metres to that side and ahead. The tip must lie at least 12 cm past the wrist along the diagonal to it for the whole hold, and the open palm must face up. `co-speech-deictic-thumbBack` asks for the thumb behind the wrist and `co-speech-deictic-self` for the palm meeting the sternum. Each checks that the other hand rests. `co-speech-deictic-self-heart` lays the right palm on the left chest instead. Unproven: they are written, not run. Repair: run them when the engine is finished.
+Four cases point the index and the open palm with either hand at a target two metres to that side and ahead. The tip must lie at least 12 cm past the wrist along the diagonal to it for the whole hold, the wrist must lie at the stated share of the arm's length from the shoulder, and the open palm must face up. `co-speech-deictic-thumbBack` asks for the thumb behind the wrist and `co-speech-deictic-self` for the palm meeting the sternum. Each checks that the other hand rests. `co-speech-deictic-self-heart` lays the right palm on the left chest instead. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

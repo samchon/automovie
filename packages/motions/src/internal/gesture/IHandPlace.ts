@@ -14,8 +14,9 @@ export interface IHandPlace {
   /**
    * What the distances are measured from: a body region or the origin of a frame,
    * such as a hat's brim; the chest when absent. A `side` region is the acting
-   * hand's own, such as `cheek` for `cheekLeft`. `reach` is the end of the arm
-   * stretched out of its shoulder.
+   * hand's own, such as `cheek` for `cheekLeft`. `reach` is a place of the wrist,
+   * where the arm ends that is stretched out of its shoulder, whatever surface
+   * of the hand is shown. Two ends of one stroke both state it, or neither does.
    */
   readonly from?:
     | { readonly reach: IHandPlace.IReach }
@@ -56,7 +57,8 @@ export namespace IHandPlace {
     readonly up: number;
 
     /**
-     * The distance from the shoulder, a share of the arm's length.
+     * The distance from the shoulder to the wrist, a share of the arm's length: 1 is a
+     * straight elbow.
      *
      * @exclusiveMinimum 0
      * @maximum 1

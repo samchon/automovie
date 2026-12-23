@@ -208,7 +208,8 @@ export namespace AutoMovieMotionHumanGestureEmblem {
     readonly target: IAutoMovieMotionFrameTarget;
 
     /**
-     * The distance from the shoulder to the hand, a share of the arm's length.
+     * The distance from the shoulder to the wrist, a share of the arm's length: 1 is a
+     * straight elbow.
      *
      * @exclusiveMinimum 0
      * @maximum 1

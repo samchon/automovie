@@ -94,7 +94,7 @@ The two raised arms are a direction out of the acting shoulder and a share of th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-raise-classroom` requires the fingertip 20 cm above the crown through the hold and the palm a whole arm's length from the shoulder. `gesture-raise-tentative` requires the hand above the shoulder but the palm below the crown. `gesture-raise-hailTaxi` requires it up, ahead, to the outside and at the stated share of the arm. `gesture-raise-tired` changes the place to a half-stretched arm that leans in. The unasked hand is still in all four. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The case `gesture-raise-classroom` requires the fingertip 20 cm above the crown through the hold and the wrist a whole arm's length from the shoulder. `gesture-raise-tentative` requires the hand above the shoulder but the palm below the crown. `gesture-raise-hailTaxi` requires it up, ahead, to the outside and at the stated share of the arm. `gesture-raise-tired` changes the place to a half-stretched arm that leans in. The unasked hand is still in all four. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

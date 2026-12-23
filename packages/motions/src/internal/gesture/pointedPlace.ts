@@ -1,15 +1,16 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 /**
- * The end of a line from the acting shoulder to a target, where the arm is
+ * The hand on a line from the acting shoulder to a target, where the arm is
  * stretched to a share of its length.
  *
- * `finger` turns +Y to the target for a fingertip, its pad down. `palm` turns
- * +Z to the target for a palm, its face up.
+ * `finger` turns +Y to the target for a fingertip, its pad down, as far beyond the arm
+ * as the hand is long. `palm` turns +Z to the target for the `wrist` surface, the palm
+ * up.
  *
  * @param side The arm.
  * @param target What is pointed at, its origin.
- * @param stretch The share of the arm's length from the shoulder.
+ * @param stretch The share of the arm's length from the shoulder to the wrist.
  * @returns Both frames, read live.
  */
 export function pointedPlace(
@@ -37,5 +38,8 @@ export function pointedPlace(
   const palm: IAutoMovieMotionFrameTarget = {
     type: "extended", of: line, limb: "arm", side, share: stretch,
   };
-  return { palm, finger: { type: "aimed", at: palm, toward: target, roll: down } };
+  const tip: IAutoMovieMotionFrameTarget = {
+    type: "proportional", of: palm, axes: "of", z: { shares: { hand: stretch } },
+  };
+  return { palm, finger: { type: "aimed", at: tip, toward: target, roll: down } };
 }

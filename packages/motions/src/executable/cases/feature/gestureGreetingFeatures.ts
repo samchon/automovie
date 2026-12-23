@@ -240,10 +240,10 @@ function raising(): readonly IMotionFeatureCase[] {
   ];
 }
 
-/** The palm is this share of the arm's length away from its shoulder. */
+/** The wrist is this share of the arm's length away from its shoulder: a straight elbow at 1. */
 function stretched(side: AutoMovieHumanSide, share: number, during: IMotionFeatureCase.Span): IMotionFeaturePromise {
   return {
-    type: "apart", a: { type: "joint", bone: `${side}UpperArm` }, b: { type: "region", region: sided("palm", side) }, during,
+    type: "apart", a: { type: "joint", bone: `${side}UpperArm` }, b: { type: "joint", bone: `${side}Hand` }, during,
     per: { measures: ["upperArm", "forearm"] }, minimum: share - 0.02, maximum: share + 0.02,
   };
 }

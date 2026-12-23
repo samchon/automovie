@@ -59,6 +59,21 @@ test("strokes take their count of cycles, end at a name of their own and come be
   assert.deepEqual([stroke.start, stroke.end, stroke.count, stroke.events], ["wave", "waveEnd", 3, "out"]);
 });
 
+test("a stretched arm brings its wrist to the end of its line, and any other place takes the shown surface", () => {
+  const attitude = { fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } };
+  const phrase = handPhrase({
+    beats: [
+      { name: "up", approach: 0.4, hands: [{
+        side: "left", surface: "fist", at: { ...attitude, from: { reach: { out: 0, up: 80, stretch: 1 } } },
+      }] },
+      { name: "down", approach: 0.4, hands: [{ side: "left", surface: "fist", at: { ...attitude, ahead: 0.5 } }] },
+    ],
+  });
+  assert.deepEqual(stages(phrase).map((stage) => stage.type === "goal" ? stage.goal.effector : undefined), [
+    { type: "hand", side: "left", surface: "wrist" }, { type: "hand", side: "left", surface: "fist" },
+  ]);
+});
+
 test("a way without a stated time lasts as long as the longest way of a hand", () => {
   const [prepare] = handPhrase({
     beats: [{ name: "show", hands: [{ side: "left", at: place(0.3) }, { side: "right", at: place(-0.3) }] }],
