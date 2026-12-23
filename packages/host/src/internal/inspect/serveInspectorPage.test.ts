@@ -72,6 +72,7 @@ describe("serveInspectorPage", () => {
         port: 5174,
         props: { take: 2 },
         captureCommand: ["automovie", "capture", "--module=src/film.ts"],
+        captureShell: "fish",
       });
       const [config] = configs;
       assert.ok(config !== undefined);
@@ -101,7 +102,7 @@ describe("serveInspectorPage", () => {
       assert.match(script, /subjects: subjects\(\{"take":2\}\)/u);
       assert.match(
         script,
-        /captureCommand: \["automovie","capture","--module=src\/film\.ts"\]/u,
+        /captureCommand: AutoMovieViewerInspector\.offerCommand\(\["automovie","capture","--module=src\/film\.ts"\], "fish"\)/u,
       );
       assert.ok(
         script.includes(
