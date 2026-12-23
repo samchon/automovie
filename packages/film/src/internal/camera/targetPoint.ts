@@ -8,7 +8,7 @@ import { framePoint } from "./framePoint";
 export function targetPoint(
   inputs: ReturnType<typeof frameInputs>,
   sample: ICameraSample,
-  target: IBinding["shot"]["focus"],
+  target: Exclude<IBinding["shot"]["focus"], { type: "keys" }>,
   second: number,
 ): IAutoMovieVector3 | null {
   if (target.type === "point") return target.point;

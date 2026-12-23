@@ -9,10 +9,11 @@ import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { filmQueries } from "../binding/filmQueries";
 import type { ICameraSample } from "../camera/ICameraSample";
-import { axialDepth } from "../camera/axialDepth";
 import { frameInputs } from "../camera/frameInputs";
 import { framesPerformer } from "../camera/framesPerformer";
 import { placeCamera } from "../camera/placeCamera";
+import { placementStations } from "../camera/placementStations";
+import { prepareFocus } from "../camera/prepareFocus";
 import { preparePlacement } from "../camera/preparePlacement";
 import { pushPosition } from "../camera/pushPosition";
 import { targetPoint } from "../camera/targetPoint";
@@ -66,6 +67,9 @@ export function prepareShot(
   );
   if (!cameraPlan.success) return cameraPlan;
   const evaluate: NonNullable<typeof cameraPlan.value> = cameraPlan.value;
+  const focusPlan: ReturnType<typeof prepareFocus> = prepareFocus(shot.focus, inputs);
+  if (!focusPlan) return fault("focus", "The focus keys do not increase in time, or an easing leaves the range from 0 to 1.");
+  const focusAt: NonNullable<typeof focusPlan> = focusPlan;
   const window = { start: Math.min(interval[0], held ?? interval[0]), end: Math.max(interval[1], held ?? interval[1]) };
   const source: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = request.motion.author.prepare(performance, {
     ...(retainSource ? {} : { interval: window }),
@@ -120,14 +124,18 @@ export function prepareShot(
   function anchor(path: IAutoMovieEnvironmentAnchor["path"]): IAutoMovieRigidTransform | null {
     return stage ? request.environment.anchor({ environment: stage, path }).value?.frame ?? null : null;
   }
-  const parentPath: IAutoMovieEnvironmentAnchor["path"] | undefined = cameraParent(placement);
-  const parent: IAutoMovieRigidTransform | null = parentPath ? anchor(parentPath) : null;
-  if (parentPath && !parent) return fault("placement", "The parent anchor is unavailable.");
+  const parents: Map<object, IAutoMovieRigidTransform> = new Map();
+  for (const station of placementStations(placement)) {
+    const parentPath: IAutoMovieEnvironmentAnchor["path"] | undefined = cameraParent(station);
+    const parent: IAutoMovieRigidTransform | null = parentPath ? anchor(parentPath) : null;
+    if (parentPath && !parent) return fault("placement", "The parent anchor is unavailable.");
+    if (parent) parents.set(station, parent);
+  }
   const safeAnchor: IAutoMovieRigidTransform | null = clearance.type === "push" && clearance.safe.type === "anchor" ?
     anchor(clearance.safe.anchor) : null;
 
   function desired(sample: IAutoMoviePerformanceReader.ISample): IAutoMovieResolvedCamera | null {
-    return evaluate(sample, parent, (key) => queries.placement(request, key).value);
+    return evaluate(sample, parents, (key) => queries.placement(request, key).value);
   }
   const opening: ReturnType<typeof reader.read> = reader.read({ filmSecond: held ?? interval[0] });
   if (!opening.success) return fault("source", "The opening or held pose is unavailable.");
@@ -170,7 +178,7 @@ export function prepareShot(
   }
   function place(sample: ICameraSample, second: number, side?: AutoMovieCompilerSide): IAutoMovieResolvedCamera | null {
     let pose: IAutoMovieResolvedCamera | null = fixed ?? (!side && second === openingSecond ? initial : null);
-    if (!pose) pose = evaluate(sample, parent, placeCamera);
+    if (!pose) pose = evaluate(sample, parents, placeCamera);
     if (!pose) return null;
     let lo: number = 0;
     let hi: number = pushes.length;
@@ -199,15 +207,13 @@ export function prepareShot(
     if (!sample.success) return fault("source", "The requested performance pose or limit is unavailable.");
     const camera: IAutoMovieResolvedCamera | null = place(sample.value, second, side);
     if (!camera) return fault("placement", "The camera placement is unresolved at this time.");
-    const focusPoint: IAutoMovieVector3 | null = shot.focus.type === "distance" ? null :
-      targetPoint(inputs, sample.value, shot.focus, second - start);
-    const focus: number | null = shot.focus.type === "distance" ? shot.focus.metres : focusPoint ? axialDepth(camera, focusPoint) : null;
-    if (focus === null || focus <= 0) return fault("focus", "Focus must lie in front of the actual camera.");
+    const focused: ReturnType<typeof focusAt> = focusAt(sample.value, camera, second - start);
+    if (!focused || focused.depth <= 0) return fault("focus", "Focus must lie in front of the actual camera.");
     return { success: true, value: {
       shotId: shot.id, shotSecond: second - start, performance: sample.value,
       practicalSurfaces: materials(second - start, side),
       surfaceGraphics: pictures(second - start, side), fonts: shot.fonts ?? [],
-      environment: stage, draws, camera, projection: gate, focus, focusPoint, lens, settings, ...optics,
+      environment: stage, draws, camera, projection: gate, focus: focused.depth, focusPoint: focused.point, lens, settings, ...optics,
       ...burn(second - start, side, sample.value.performers),
     } };
   }

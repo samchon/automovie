@@ -3,12 +3,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareShotEasing } from "../camera/prepareShotEasing";
 import type { IResolveFilmLensInput } from "./IResolveFilmLensInput";
 
 /**
  * Resolve a directorial camera intent into lens depth-of-field parameters at
- * one shot second, returning null when the intent omits fNumber/focus or the
- * target lies on or behind the camera plane.
+ * one shot second, returning null when the intent omits fNumber/focus, the
+ * target lies on or behind the camera plane or the pull's easing is invalid.
  */
 export function resolveFilmLens(
   input: IResolveFilmLensInput,
@@ -17,13 +18,14 @@ export function resolveFilmLens(
   if (intent.fNumber === undefined || intent.focus === null) return null;
   let target: IAutoMovieVector3 = intent.focus;
   if (intent.focusPull !== undefined) {
-    const { start, end, to } = intent.focusPull;
+    const { start, end, to, easing } = intent.focusPull;
+    const ease: ReturnType<typeof prepareShotEasing> = prepareShotEasing(easing);
+    if (!ease) return null;
     if (shotSecond >= end) target = to;
     else if (shotSecond > start) {
-      // @todo `IAutoMovieCameraFocusPull` names one fixed point. Once focus is a
-      // track whose keys are distances or features of an object, both keys are
-      // measured as depths here, blended with their easing, and follow it.
-      const u: number = (shotSecond - start) / (end - start);
+      // The camera's depth of a blended point is the blend of both depths. A
+      // focus that follows a moving mark is a track of `IAutoMovieShotFocus`.
+      const u: number = ease((shotSecond - start) / (end - start));
       target = {
         x: intent.focus.x + (to.x - intent.focus.x) * u,
         y: intent.focus.y + (to.y - intent.focus.y) * u,

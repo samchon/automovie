@@ -133,4 +133,9 @@ test("refuses singular aims and samples path distance only inside authored keys"
   assert.equal(path(0), null);
   assert.equal(path(1.5)?.position.z, 2);
   assert.equal(path(3), null);
+  const eased: ReturnType<typeof rail> = rail({ type: "path", outside: "hold", path: {
+    points: [camera.position, { x: 0, y: 0, z: 4 }], join: "straight",
+  }, keys: [{ seconds: 1, distance: 0, easing: "easeIn" }, { seconds: 2, distance: 4 }] });
+  assert.ok(eased);
+  for (const [second, z] of [[0, 0], [1, 0], [1.5, 1], [2, 4], [3, 4]] as const) assert.equal(eased(second)?.position.z, z);
 });

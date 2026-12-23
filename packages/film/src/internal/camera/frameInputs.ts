@@ -1,6 +1,8 @@
 import type { IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
+import { focusMarks } from "./focusMarks";
+import { placementStations } from "./placementStations";
 import { rail } from "./rail";
 
 export function frameInputs(shot: Pick<IBinding["shot"], "subjects" | "placement" | "focus" | "clearance">): {
@@ -32,7 +34,7 @@ export function frameInputs(shot: Pick<IBinding["shot"], "subjects" | "placement
     }
     regions.set(region.id, keys);
   }
-  function target(value: IBinding["shot"]["focus"]): void {
+  function target(value: ReturnType<typeof focusMarks>[number]): void {
     if (value.type === "path") paths.set(value, rail(value));
     else if (value.type === "joint") add(value, { type: "joint", performer: value.performer, path: [value.joint] });
     else if (value.type !== "distance" && value.type !== "point") {
@@ -40,15 +42,16 @@ export function frameInputs(shot: Pick<IBinding["shot"], "subjects" | "placement
       add(value, frame, offset);
     }
   }
-  const placement: typeof shot.placement = shot.placement;
-  const camera: typeof shot.placement | null = placement.type === "group" ?
-    ("type" in placement.orientation ? placement.orientation : null) : placement;
-  if (camera?.type === "path") paths.set(camera, rail(camera));
-  if (camera?.type === "aim") {
-    if (camera.origin.type === "path") paths.set(camera.origin, rail(camera.origin));
-    target(camera.target);
+  for (const placement of placementStations(shot.placement)) {
+    const camera: typeof placement | null = placement.type === "group" ?
+      ("type" in placement.orientation ? placement.orientation : null) : placement;
+    if (camera?.type === "path") paths.set(camera, rail(camera));
+    if (camera?.type === "aim") {
+      if (camera.origin.type === "path") paths.set(camera.origin, rail(camera.origin));
+      target(camera.target);
+    }
   }
-  target(shot.focus);
+  for (const mark of focusMarks(shot.focus)) target(mark);
   if (shot.clearance.type === "push" && shot.clearance.safe.type !== "anchor") target(shot.clearance.safe);
   return { frames, paths, regions, points };
 }

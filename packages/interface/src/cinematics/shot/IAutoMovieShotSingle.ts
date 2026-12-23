@@ -10,6 +10,8 @@ export interface IAutoMovieShotSingle {
   readonly point: IAutoMovieVector2;
   /** World unit direction from the region toward the camera. */
   readonly bearing: IAutoMovieVector3;
+  /** World guide for the picture's upright, not along the bearing. Omitted, +Y. */
+  readonly up?: IAutoMovieVector3;
   /**
    * Desired upper edge, measured down the picture.
    *

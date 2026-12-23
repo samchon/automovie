@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerLocation } from "../../compiler";
 import type { IAutoMovieQuaternion } from "../../geometry";
 import type { IAutoMovieMotionSpatialPath } from "../../motion";
+import type { IAutoMovieShotEasing } from "./IAutoMovieShotEasing";
 
 /**
  * Dolly path. Blender a9adc6870907 constraint.cc:1525–1651.
@@ -16,13 +17,17 @@ export interface IAutoMovieShotPath {
   readonly rotation?: IAutoMovieQuaternion;
 
   /**
-   * Increasing shot times covering every requested instant.
-   *
-   * Distance is linear between keys. Extrapolation and out-of-path distances refuse.
+   * Increasing shot times. Out-of-path distances refuse.
    *
    * @minItems 2
    */
   readonly keys: readonly IAutoMovieShotPath.IKey[];
+
+  /**
+   * At an instant before the first or after the last key, `hold` rests at that
+   * key and `refuse` gives no camera. Omitted, `refuse`.
+   */
+  readonly outside?: "hold" | "refuse";
 }
 
 /** Path coordinates on the shot clock. */
@@ -42,5 +47,7 @@ export namespace IAutoMovieShotPath {
      * @minimum 0
      */
     readonly distance: number;
+    /** How the distance goes from this key to the next. Omitted, `linear`. */
+    readonly easing?: IAutoMovieShotEasing;
   }
 }

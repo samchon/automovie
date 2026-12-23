@@ -4,11 +4,12 @@ import type { IBinding } from "../binding/IBinding";
 import type { ICameraSample } from "./ICameraSample";
 import type { IFramePlacement } from "./IFramePlacement";
 import type { frameInputs } from "./frameInputs";
+import type { placementStations } from "./placementStations";
 import { regionPoints } from "./regionPoints";
 import { targetPoint } from "./targetPoint";
 
 export function placementInput(
-  placement: IBinding["shot"]["placement"],
+  placement: ReturnType<typeof placementStations>[number],
   inputs: ReturnType<typeof frameInputs>,
   sample: ICameraSample,
   projection: IAutoMovieFilmView.IProjection,
