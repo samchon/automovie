@@ -6,15 +6,22 @@ import type {
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
-import { bothArms, bothKnees, hanging, rangeShare, turned } from "../../../internal/exercise/exerciseShapes";
-import { entered, under } from "../../../internal/exercise/exerciseStations";
+import { bothArms } from "../../../internal/exercise/shapes/bothArms";
+import { bothKnees } from "../../../internal/exercise/shapes/bothKnees";
+import { hanging } from "../../../internal/exercise/shapes/hanging";
+import { rangeShare } from "../../../internal/exercise/shapes/rangeShare";
+import { turned } from "../../../internal/exercise/shapes/turned";
+import { entered } from "../../../internal/exercise/stations/entered";
+import { under } from "../../../internal/exercise/stations/under";
 import { FLOOR_LIFTS } from "../../../internal/exercise/FLOOR_LIFTS";
 import type { IExerciseLoad } from "../../../internal/exercise/IExerciseLoad";
 import type { IExerciseMove } from "../../../internal/exercise/IExerciseMove";
 import { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { stagedExercise } from "../../../internal/exercise/stagedExercise";
 import { weightPlace } from "../../../internal/exercise/weightPlace";
-import { BAR_AT_THIGHS, BAR_ON_SHOULDERS, BAR_OVERHEAD } from "../../../internal/exercise/weightPlaces";
+import { BAR_AT_THIGHS } from "../../../internal/exercise/places/BAR_AT_THIGHS";
+import { BAR_ON_SHOULDERS } from "../../../internal/exercise/places/BAR_ON_SHOULDERS";
+import { BAR_OVERHEAD } from "../../../internal/exercise/places/BAR_OVERHEAD";
 import { WORKOUT_MOVES } from "../../../internal/exercise/WORKOUT_MOVES";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 

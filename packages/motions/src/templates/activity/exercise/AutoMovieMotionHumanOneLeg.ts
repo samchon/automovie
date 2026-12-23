@@ -6,8 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import type { exerciseClock } from "../../../internal/exercise/exerciseClock";
-import { bothArms, hanging } from "../../../internal/exercise/exerciseShapes";
-import { ahead, aside, entered, onSurface } from "../../../internal/exercise/exerciseStations";
+import { bothArms } from "../../../internal/exercise/shapes/bothArms";
+import { hanging } from "../../../internal/exercise/shapes/hanging";
+import { ahead } from "../../../internal/exercise/stations/ahead";
+import { aside } from "../../../internal/exercise/stations/aside";
+import { entered } from "../../../internal/exercise/stations/entered";
+import { onSurface } from "../../../internal/exercise/stations/onSurface";
 import type { IExerciseLoad } from "../../../internal/exercise/IExerciseLoad";
 import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { stagedExercise } from "../../../internal/exercise/stagedExercise";

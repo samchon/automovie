@@ -13,7 +13,8 @@ import { exerciseArms } from "./exerciseArms";
 import { exerciseLoad } from "./exerciseLoad";
 import type { IExerciseLoad } from "./IExerciseLoad";
 import type { IExerciseMove } from "./IExerciseMove";
-import { barOnFloor, BETWEEN_SHOULDERS } from "./weightPlaces";
+import { barOnFloor } from "./places/barOnFloor";
+import { BETWEEN_SHOULDERS } from "./places/BETWEEN_SHOULDERS";
 
 type Key = IAutoMovieMotionHumanBase.ISupportKey<string>;
 type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;

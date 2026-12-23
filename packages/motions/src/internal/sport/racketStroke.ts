@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locom
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
-import { bothKnees } from "../exercise/exerciseShapes";
+import { bothKnees } from "../exercise/shapes/bothKnees";
 import { sided } from "../social-act/sided";
 import { RACKET_STROKES } from "./RACKET_STROKES";
 import type { IRacketMark, IRacketSeconds } from "./RACKET_STROKES";

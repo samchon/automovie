@@ -6,8 +6,10 @@ import type {
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
-import { bothArms, bothKnees } from "../../../internal/exercise/exerciseShapes";
-import { entered, onSurface } from "../../../internal/exercise/exerciseStations";
+import { bothArms } from "../../../internal/exercise/shapes/bothArms";
+import { bothKnees } from "../../../internal/exercise/shapes/bothKnees";
+import { entered } from "../../../internal/exercise/stations/entered";
+import { onSurface } from "../../../internal/exercise/stations/onSurface";
 import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { stagedExercise } from "../../../internal/exercise/stagedExercise";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";

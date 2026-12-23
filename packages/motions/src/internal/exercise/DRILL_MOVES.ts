@@ -3,8 +3,9 @@ import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 import { laidPlace } from "../gesture/laidPlace";
 import { sided } from "../social-act/sided";
-import { SQUATS } from "./EXERCISE_MOVES";
-import { overhead, rangeShare } from "./exerciseShapes";
+import { SQUATS } from "./SQUATS";
+import { overhead } from "./shapes/overhead";
+import { rangeShare } from "./shapes/rangeShare";
 import type { IExerciseMove } from "./IExerciseMove";
 
 /** The working hand round the heel behind, from its outer edge. */

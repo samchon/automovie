@@ -1,26 +1,27 @@
-import {
-  AT_CHEST,
-  BEHIND_NECK,
-  CLOSED_HOLD,
-  LOW_BLOCK,
-  LOW_BLOCK_GATHERED,
-  ON_COLLAR,
-  ON_YOKE,
-  RISING_BLOCK,
-  RISING_BLOCK_GATHERED,
-} from "./exerciseHands";
-import { bothArms, bothKnees, hanging, overhead, rangeShare, turned } from "./exerciseShapes";
+import { AT_CHEST } from "./hands/AT_CHEST";
+import { BEHIND_NECK } from "./hands/BEHIND_NECK";
+import { CLOSED_HOLD } from "./hands/CLOSED_HOLD";
+import { LOW_BLOCK } from "./hands/LOW_BLOCK";
+import { LOW_BLOCK_GATHERED } from "./hands/LOW_BLOCK_GATHERED";
+import { ON_COLLAR } from "./hands/ON_COLLAR";
+import { ON_YOKE } from "./hands/ON_YOKE";
+import { RISING_BLOCK } from "./hands/RISING_BLOCK";
+import { RISING_BLOCK_GATHERED } from "./hands/RISING_BLOCK_GATHERED";
+import { bothArms } from "./shapes/bothArms";
+import { bothKnees } from "./shapes/bothKnees";
+import { hanging } from "./shapes/hanging";
+import { overhead } from "./shapes/overhead";
+import { rangeShare } from "./shapes/rangeShare";
+import { turned } from "./shapes/turned";
 import type { IExerciseMove } from "./IExerciseMove";
-import {
-  BAR_AT_THIGHS,
-  BAR_ON_SHOULDERS,
-  BAR_ON_YOKE,
-  BAR_OVER_FEET,
-  BAR_OVERHEAD,
-  BEFORE_CHEST,
-  CHEST,
-  YOKE,
-} from "./weightPlaces";
+import { BAR_AT_THIGHS } from "./places/BAR_AT_THIGHS";
+import { BAR_ON_SHOULDERS } from "./places/BAR_ON_SHOULDERS";
+import { BAR_ON_YOKE } from "./places/BAR_ON_YOKE";
+import { BAR_OVER_FEET } from "./places/BAR_OVER_FEET";
+import { BAR_OVERHEAD } from "./places/BAR_OVERHEAD";
+import { BEFORE_CHEST } from "./places/BEFORE_CHEST";
+import { CHEST } from "./places/CHEST";
+import { YOKE } from "./places/YOKE";
 
 /** A hinge over nearly straight knees, the arms plumb under the shoulders. */
 const HINGED = { pitch: 65, joints: { ...bothKnees(15), ...hanging(65) } } as const;

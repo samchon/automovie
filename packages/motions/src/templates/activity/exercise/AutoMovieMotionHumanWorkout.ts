@@ -19,13 +19,14 @@ import type {
 } from "@automovie/interface";
 
 import { circledArms } from "../../../internal/exercise/circledArms";
-import {
-  EXERCISE_MOVES,
-  JUMPING_JACK,
-  SQUATS,
-  WALL_SEATED,
-} from "../../../internal/exercise/EXERCISE_MOVES";
-import { bothArms, bothKnees, hanging, turned } from "../../../internal/exercise/exerciseShapes";
+import { EXERCISE_MOVES } from "../../../internal/exercise/EXERCISE_MOVES";
+import { JUMPING_JACK } from "../../../internal/exercise/JUMPING_JACK";
+import { SQUATS } from "../../../internal/exercise/SQUATS";
+import { WALL_SEATED } from "../../../internal/exercise/WALL_SEATED";
+import { bothArms } from "../../../internal/exercise/shapes/bothArms";
+import { bothKnees } from "../../../internal/exercise/shapes/bothKnees";
+import { hanging } from "../../../internal/exercise/shapes/hanging";
+import { turned } from "../../../internal/exercise/shapes/turned";
 import { FLOOR_LIFTS } from "../../../internal/exercise/FLOOR_LIFTS";
 import { floorLift } from "../../../internal/exercise/floorLift";
 import type { IExerciseLoad } from "../../../internal/exercise/IExerciseLoad";

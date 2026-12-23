@@ -6,12 +6,13 @@ import type {
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
-import { bothArms, turned } from "../../../internal/exercise/exerciseShapes";
-import { entered } from "../../../internal/exercise/exerciseStations";
+import { bothArms } from "../../../internal/exercise/shapes/bothArms";
+import { turned } from "../../../internal/exercise/shapes/turned";
+import { entered } from "../../../internal/exercise/stations/entered";
 import type { IExerciseLoad } from "../../../internal/exercise/IExerciseLoad";
 import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { stagedExercise } from "../../../internal/exercise/stagedExercise";
-import { CHEST } from "../../../internal/exercise/weightPlaces";
+import { CHEST } from "../../../internal/exercise/places/CHEST";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 type Contact = stagedExercise.Contact;

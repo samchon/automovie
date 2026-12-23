@@ -10,10 +10,11 @@ import type {
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { sided } from "../social-act/sided";
 import { exerciseLoad } from "./exerciseLoad";
-import type { IFloorLift } from "./FLOOR_LIFTS";
+import type { IFloorLift } from "./IFloorLift";
 import type { IExerciseMove } from "./IExerciseMove";
 import type { repeatedExercise } from "./repeatedExercise";
-import { barOnFloor, BETWEEN_SHOULDERS } from "./weightPlaces";
+import { barOnFloor } from "./places/barOnFloor";
+import { BETWEEN_SHOULDERS } from "./places/BETWEEN_SHOULDERS";
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 

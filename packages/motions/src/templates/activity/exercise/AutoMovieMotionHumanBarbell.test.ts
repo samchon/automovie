@@ -2,7 +2,8 @@ import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPlay } from "@automovi
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { BAR_ON_SHOULDERS, BAR_OVERHEAD } from "../../../internal/exercise/weightPlaces";
+import { BAR_ON_SHOULDERS } from "../../../internal/exercise/places/BAR_ON_SHOULDERS";
+import { BAR_OVERHEAD } from "../../../internal/exercise/places/BAR_OVERHEAD";
 import { readExercise } from "../../../internal/test/motions/readExercise";
 import { AutoMovieMotionHumanBarbell as Barbell } from "./AutoMovieMotionHumanBarbell";
 

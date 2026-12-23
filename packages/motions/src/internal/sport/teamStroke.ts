@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/cu
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
-import { bothKnees } from "../exercise/exerciseShapes";
+import { bothKnees } from "../exercise/shapes/bothKnees";
 import { TEAM_STROKES } from "./TEAM_STROKES";
 import type { ITeamArm, ITeamPlace, ITeamSeconds, TeamStroke } from "./TEAM_STROKES";
 import { stretchedArm } from "./stretchedArm";

@@ -1,18 +1,7 @@
-import type {
-  IAutoMovieMotionHumanExercise,
-  IAutoMovieMotionHumanPose,
-} from "@automovie/interface";
-
-import { bothArms, bothKnees, hanging, rangeShare } from "./exerciseShapes";
+import { ARMS_AHEAD } from "./ARMS_AHEAD";
 import type { IExerciseMove } from "./IExerciseMove";
-
-type Shape = IAutoMovieMotionHumanPose.IBodyShape;
-
-/** Standing with straight arms at the sides. */
-const STOOD: Shape = { pitch: 0, joints: { ...bothKnees(0), ...hanging(0) } };
-
-/** Straight arms level ahead, a counterweight for the hips. */
-const AHEAD = bothArms({ flexion: 90, abduction: 0 }, 0);
+import { bothKnees } from "./shapes/bothKnees";
+import { rangeShare } from "./shapes/rangeShare";
 
 /** Both knees square over a long step, the trunk nearly upright. */
 const LUNGED = { pitch: 10, joints: bothKnees(90) } as const;
@@ -22,22 +11,6 @@ const RUNNING_ARMS = {
   leftUpperArm: { flexion: 45, abduction: 10 }, leftLowerArm: { flexion: 85 },
   rightUpperArm: { flexion: -25, abduction: 10 }, rightLowerArm: { flexion: 85 },
 } as const;
-
-/** The arms thrown up and out over the head as the feet fly apart. */
-const THROWN = bothArms({ flexion: 0, abduction: 150 }, 15);
-
-/** The arms beside the thighs as the feet come together. */
-const CLOSED = bothArms({ flexion: 0, abduction: 20 }, 10);
-
-/**
- * A squat to each depth. The thighs stand 60, 45 and 0 degrees above the horizontal, the
- * shank leans ahead by what the knee folds beyond that.
- */
-export const SQUATS = {
-  quarter: { lowers: "out", rest: STOOD, effort: { pitch: 15, joints: { ...bothKnees(50), ...AHEAD } } },
-  half: { lowers: "out", rest: STOOD, effort: { pitch: 25, joints: { ...bothKnees(70), ...AHEAD } } },
-  parallel: { lowers: "out", rest: STOOD, effort: { pitch: 40, joints: { ...bothKnees(125), ...AHEAD } } },
-} as const satisfies Readonly<Record<IAutoMovieMotionHumanExercise.Depth, IExerciseMove>>;
 
 /** The stepping and jumping exercises, stated for the right side. */
 export const EXERCISE_MOVES = {
@@ -49,7 +22,7 @@ export const EXERCISE_MOVES = {
     effort: {
       ...LUNGED,
       joints: {
-        ...LUNGED.joints, ...AHEAD,
+        ...LUNGED.joints, ...ARMS_AHEAD,
         spine: { twist: rangeShare(-0.8) }, chest: { twist: rangeShare(-0.8) },
       },
     },
@@ -80,14 +53,3 @@ export const EXERCISE_MOVES = {
     },
   },
 } as const satisfies Readonly<Record<string, IExerciseMove>>;
-
-/** The jumping jack: nearly straight in the air, bent to give and to drive on the floor. */
-export const JUMPING_JACK = {
-  together: { pitch: 0, joints: { ...bothKnees(6), ...CLOSED } },
-  dip: { pitch: 5, joints: { ...bothKnees(60), ...CLOSED } },
-  apart: { pitch: 0, joints: { ...bothKnees(6), ...THROWN } },
-  apartDip: { pitch: 5, joints: { ...bothKnees(60), ...THROWN } },
-} as const satisfies Readonly<Record<string, Shape>>;
-
-/** The back's hold against a wall: both knees and the hips at right angles. */
-export const WALL_SEATED: Shape = { pitch: 0, joints: bothKnees(90) };

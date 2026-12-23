@@ -6,7 +6,9 @@ import type {
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
-import { bothArms, bothKnees, rangeShare } from "../../../internal/exercise/exerciseShapes";
+import { bothArms } from "../../../internal/exercise/shapes/bothArms";
+import { bothKnees } from "../../../internal/exercise/shapes/bothKnees";
+import { rangeShare } from "../../../internal/exercise/shapes/rangeShare";
 import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { stagedExercise } from "../../../internal/exercise/stagedExercise";
 import { AutoMovieMotionHumanBar } from "./AutoMovieMotionHumanBar";
