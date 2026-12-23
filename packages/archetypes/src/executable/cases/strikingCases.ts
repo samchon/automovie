@@ -25,10 +25,14 @@ import { STICK_MCC_SOURCE } from "../../internal/sport-implements/STICK_MCC_SOUR
 import type { IArchetypePromise } from "./IArchetypePromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { refusalCases } from "./internal/refusalCases";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 /** One inch, metres. */
 const INCH: number = 0.0254;
@@ -62,6 +66,18 @@ const ICE_STICK_PROMISES: readonly IArchetypePromise[] = [
   },
   RESTING_PROMISE,
 ];
+
+/** One piece of kendo armour at the usual sizes, but for what is changed. */
+const kendo = (
+  kind: AutoMovieArchetypeKendoArmour.Kind,
+  changes: Partial<AutoMovieArchetypeKendoArmour.IParams> = {},
+) =>
+  AutoMovieArchetypeKendoArmour.create({
+    location: { file: FILE, line: 72, column: 3 },
+    ...SPORT_INPUTS[kind],
+    kind,
+    ...changes,
+  });
 
 const wicket = (changes: Partial<AutoMovieArchetypeCricketWicket.IParams>) =>
   AutoMovieArchetypeCricketWicket.create(
@@ -997,8 +1013,17 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sport-kendo-armour-men": {
-    create: () => AutoMovieArchetypeKendoArmour.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 385, column: 19 },  ...SPORT_INPUTS.men, kind: "men" }, 2),
+    create: () => kendo("men"),
     promises: [
+      MASS_PROMISE,
+      ...placedAt("tsuki", { x: 0, z: 0.13 }),
+      ...placedAt("throat", { x: 0, y: 0.06 }),
+      ...placedAt("liftLeft", { x: 0.12, y: 0.18 }),
+      ...placedAt("liftRight", { x: -0.12, y: 0.18 }),
+      // The lowest and the highest of the fourteen bars.
+      partReaches("grille-0", "y", "center", 0.06),
+      partReaches("grille-13", "y", "center", 0.18 - 0.12 / 14),
+      partReaches("middleBar", "z", "max", 0.13),
       {
         name: "the men's shell is its width across",
         read: { type: "extent", parts: ["shell"], along: "x" },
@@ -1030,9 +1055,78 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "sport-kendo-armour-do": {
-    create: () => AutoMovieArchetypeKendoArmour.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 488, column: 19 }, ...SPORT_INPUTS.do, kind: "do" }, 2),
+  "sport-kendo-armour-men-lifted": {
+    create: () => kendo("men"),
+    state: travelEndState({
+      liftLeft: "travel",
+      liftRight: "reverse",
+      throat: "travel",
+    }),
     promises: [
+      travelPromise("liftLeft"),
+      travelPromise("liftRight", "reverse"),
+      travelPromise("throat"),
+      // One flap lies level beside the shell, the other hangs straight down.
+      partReaches("shoulderLeft", "x", "max", 0.12 + 0.2),
+      partReaches("shoulderRight", "x", "min", -0.12),
+      partReaches("shoulderRight", "y", "min", 0.18 - 0.2),
+      facingPromise("tsuki", "z", 30),
+    ],
+  },
+  "sport-kendo-armour-men-own-sizes": {
+    create: () =>
+      kendo("men", {
+        width: 0.22,
+        height: 0.38,
+        depth: 0.25,
+        padThickness: 0.015,
+        crownHeight: 0.13,
+        grilleHeight: 0.16,
+        grilleBulge: 0.03,
+        barDiameter: 0.006,
+        throatWidth: 0.12,
+        throatSwing: 20,
+        shoulderLength: 0.28,
+        shoulderDepth: 0.09,
+        shoulderSpread: 20,
+        shoulderSwing: 60,
+        mass: 2.1,
+        bars: 11,
+        densities: { pad: 220, grille: 4500 },
+      }),
+    promises: [
+      MASS_PROMISE,
+      ...placedAt("men", { x: 0, y: 0.38, z: -0.015 }),
+      ...placedAt("throat", { y: 0.09, z: 0.122 }),
+      ...placedAt("tsuki", { z: 0.125 }),
+      partReaches("shell", "z", "min", -0.125),
+      partReaches("grille-10", "y", "center", 0.25 - 0.16 / 11),
+      partReaches("throatFlap", "x", "max", 0.06),
+    ],
+  },
+  ...refusalCases((change) => kendo("men", change), {
+    "sport-kendo-armour-men-filled": [
+      { padThickness: 0.121 },
+      "The padding leaves room for the head's breadth.",
+    ],
+    "sport-kendo-armour-men-without-throat": [
+      { crownHeight: 0.15, grilleHeight: 0.15 },
+      "The throat flap hangs below the grille.",
+    ],
+    "sport-kendo-armour-men-flap-over-level": [
+      { shoulderSwing: 56 },
+      "A shoulder flap lifts until it is level.",
+    ],
+  }),
+  "sport-kendo-armour-do": {
+    create: () => kendo("do"),
+    promises: [
+      MASS_PROMISE,
+      partReaches("plate", "z", "min", 0.06 - 0.45 * 0.36),
+      partReaches("plate", "y", "max", -0.2 + 0.62 * 0.4),
+      partReaches("chest", "y", "max", 0.2),
+      ...placedAt("migiDo", { y: -0.2 + 0.31 * 0.4 }),
+      ...placedAt("hidariDo", { y: -0.2 + 0.31 * 0.4 }),
       {
         name: "the breastplate is its width across",
         read: { type: "extent", along: "x" },
@@ -1050,22 +1144,81 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "depth" } },
         within: 1e-9,
       },
+      // The struck sides face forward and out to either side alike.
       {
-        name: "the two struck sides stand four fifths of the width apart",
+        name: "the right side faces the way the left one does, mirrored",
+        read: { type: "angle", from: { site: "migiDo", axis: "y" }, to: "z" },
+        equals: {
+          read: {
+            type: "angle",
+            from: { site: "hidariDo", axis: "y" },
+            to: "z",
+          },
+        },
+        within: 1e-6,
+      },
+      {
+        name: "a struck side faces out to the flank",
+        read: { type: "angle", from: { site: "hidariDo", axis: "y" }, to: "x" },
+        least: 1,
+        most: 89,
+      },
+      {
+        name: "the two struck sides stand on either side of the middle",
         read: {
           type: "distance",
           from: { site: "migiDo" },
           to: { site: "hidariDo" },
           along: "x",
         },
-        equals: { read: { type: "dimension", id: "width" }, times: 0.8 },
-        within: 1e-9,
+        least: 0.18,
+        most: 0.36,
       },
     ],
   },
-  "sport-kendo-armour-kote": {
-    create: () => AutoMovieArchetypeKendoArmour.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 521, column: 19 }, ...SPORT_INPUTS.kote, kind: "kote" }, 2),
+  "sport-kendo-armour-do-own-sizes": {
+    create: () =>
+      kendo("do", {
+        width: 0.4,
+        height: 0.44,
+        depth: 0.05,
+        padThickness: 0.008,
+        plateHeight: 0.24,
+        wrap: 0.14,
+        chestArc: 130,
+        mass: 1.9,
+        densities: { plate: 1190 },
+      }),
     promises: [
+      MASS_PROMISE,
+      partReaches("plate", "x", "max", 0.2),
+      partReaches("plate", "z", "min", -0.09),
+      partReaches("plate", "y", "max", 0.02),
+      partReaches("chest", "y", "max", 0.22),
+      ...placedAt("migiDo", { y: -0.1 }),
+    ],
+  },
+  ...refusalCases((change) => kendo("do", change), {
+    "sport-kendo-armour-do-without-front": [
+      { wrap: 0.019 },
+      "The padding leaves room for the trunk's front.",
+    ],
+    "sport-kendo-armour-do-tall-plate": [
+      { plateHeight: 0.41 },
+      "The chest stands on the plate.",
+    ],
+  }),
+  "sport-kendo-armour-kote": {
+    create: () => kendo("kote"),
+    promises: [
+      MASS_PROMISE,
+      ...placedAt("wear", { x: 0, y: 0.2, z: -0.035 }),
+      ...placedAt("kote", { x: 0, y: 0.105, z: -0.055 }),
+      ...placedAt("wrist", { y: 0.15, z: 0.05 }),
+      partReaches("palm", "y", "min", 0.15),
+      partReaches("mitten", "x", "max", 0.065),
+      // A right hand's thumb lies toward the wearer's left.
+      partReaches("thumb", "x", "min", 0.065 - 0.0275 * Math.cos((40 * Math.PI) / 180)),
       {
         name: "the kote runs its height from the cuff's end to the fingers",
         read: { type: "extent", along: "y" },
@@ -1085,15 +1238,72 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  "sport-kendo-armour-tare": {
-    create: () => AutoMovieArchetypeKendoArmour.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 545, column: 19 }, ...SPORT_INPUTS.tare, kind: "tare" }, 2),
+  "sport-kendo-armour-kote-left-bent": {
+    create: () =>
+      kendo("kote", {
+        hand: "left",
+        width: 0.12,
+        height: 0.32,
+        depth: 0.09,
+        padThickness: 0.012,
+        cuffLength: 0.17,
+        cuffDiameter: 0.105,
+        wristBend: 20,
+        wearReach: 0.06,
+        strikeReach: 0.04,
+        thumbDiameter: 0.05,
+        thumbLength: 0.065,
+        thumbGap: 80,
+        thumbSpread: 30,
+        mass: 0.3,
+      }),
+    state: travelEndState("wrist"),
     promises: [
+      travelPromise("wrist"),
+      ...placedAt("kote", { y: 0.13, z: -0.0525 }),
+      // Turned about the palm's edge, the hand's back rises and leans over it.
+      facingPromise("wear", "z", 20),
       {
-        name: "the belt is the tare's width across",
+        name: "the thumb lies on the other side of a left hand",
+        read: {
+          type: "distance",
+          from: { parts: ["mitten"] },
+          to: { parts: ["thumb"] },
+          along: "x",
+        },
+        most: -0.05,
+      },
+    ],
+  },
+  ...refusalCases((change) => kendo("kote", change), {
+    "sport-kendo-armour-kote-narrow-cuff": [
+      { cuffDiameter: 0.029 },
+      "The padding leaves room for the forearm.",
+    ],
+    "sport-kendo-armour-kote-long-cuff": [
+      { cuffLength: 0.24 },
+      "The mitten closes over the fingers above the thumb's opening.",
+    ],
+    "sport-kendo-armour-kote-strike-off-cuff": [
+      { strikeReach: 0.16 },
+      "The struck wrist lies on the cuff.",
+    ],
+    "sport-kendo-armour-kote-with-a-belt": [{ beltHeight: 0.05 }, OTHER_KIND_REASON],
+  }),
+  "sport-kendo-armour-tare": {
+    create: () => kendo("tare"),
+    promises: [
+      MASS_PROMISE,
+      {
+        name: "each panel of the belt is a third of the tare's width",
         read: { type: "extent", parts: ["belt"], along: "x" },
-        equals: { read: { type: "dimension", id: "width" } },
+        equals: { read: { type: "dimension", id: "width" }, times: 1 / 3 },
         within: 1e-9,
       },
+      ...placedAt("wrapLeft", { x: 0.2 / 3, z: 0 }),
+      ...placedAt("wrapRight", { x: -0.2 / 3, z: 0 }),
+      partReaches("rearLeftFlap", "y", "max", -0.022),
+      partReaches("rearLeftFlap", "y", "min", -0.022 - 0.176),
       {
         name: "the middle flap hangs its height from the belt's middle",
         read: {
@@ -1107,6 +1317,60 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "sport-kendo-armour-tare-seated": {
+    create: () =>
+      kendo("tare", {
+        width: 0.46,
+        height: 0.24,
+        depth: 0.024,
+        padThickness: 0.012,
+        beltHeight: 0.07,
+        beltTurn: 30,
+        beltBend: 40,
+        flapWidth: 0.14,
+        flapSwing: 80,
+        rearFlapWidth: 0.12,
+        rearFlapHeight: 0.18,
+        mass: 0.7,
+      }),
+    state: travelEndState({
+      wrapLeft: "reverse",
+      wrapRight: "travel",
+      hangLeft: "travel",
+      hangMiddle: "travel",
+    }),
+    promises: [
+      travelPromise("wrapLeft", "reverse"),
+      travelPromise("wrapRight"),
+      travelPromise("hangMiddle"),
+      // The side that turned back to flat reaches half the belt's length.
+      partReaches("beltLeft", "x", "max", 0.23),
+      partReaches("beltLeft", "z", "min", 0),
+      // The rear flap follows the front one that it pushes.
+      {
+        name: "the rear left flap swings with the front one",
+        read: { type: "travel", joint: "hangRearLeft" },
+        equals: 80,
+        within: 1e-9,
+      },
+      {
+        name: "the rear right flap hangs with the front one",
+        read: { type: "travel", joint: "hangRearRight" },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases((change) => kendo("tare", change), {
+    "sport-kendo-armour-tare-wide-flaps": [
+      { flapWidth: 0.134 },
+      "The three front flaps hang side by side along the belt.",
+    ],
+    "sport-kendo-armour-tare-thick-pad": [
+      { padThickness: 0.021 },
+      "The padding leaves room for the abdomen behind the rear flaps.",
+    ],
+  }),
   "sport-ice-hockey-stick": {
     create: () => AutoMovieArchetypeIceHockeyStick.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 419, column: 19 },  ...SPORT_INPUTS.iceHockey,  }, 3),
     promises: ICE_STICK_PROMISES,

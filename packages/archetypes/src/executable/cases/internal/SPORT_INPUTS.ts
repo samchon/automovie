@@ -60,6 +60,6 @@ export const SPORT_INPUTS = {
   startingGate: { stalls: 14, mass: 3500, depth: 2.6, height: 2.6, doorHeight: 1.2, doorFoot: 0.3, partition: 0.08, leafThickness: 0.03 },
   men: { width: 0.24, height: 0.3, depth: 0.26, mass: 1.2, padThickness: 0.02 },
   do: { width: 0.36, height: 0.4, depth: 0.06, mass: 1.2, padThickness: 0.02 },
-  kote: { width: 0.1, height: 0.3, depth: 0.09, mass: 0.25, padThickness: 0.02 },
+  kote: { width: 0.13, height: 0.3, depth: 0.1, mass: 0.25, padThickness: 0.015 },
   tare: { width: 0.4, height: 0.22, depth: 0.02, mass: 0.5, padThickness: 0.02 },
 } as const;
