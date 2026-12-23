@@ -16,8 +16,7 @@ export interface IAutoMovieStagingBaseCorrection {
    * How dearly a coordinate leaves the base. All that are not listed cost the same: a
    * turn by its angle, and a slide or a shift of the root by its length over the reach
    * of the body. A turn that several joints share counts as one, however many share it.
-   * The report names what was so assumed. The `comfort` of the rig counts only for
-   * coordinates that no base states.
+   * The `comfort` of the rig counts only for coordinates that no base states.
    */
   readonly costs?: readonly IAutoMovieStagingBaseCorrection.ICost[];
 

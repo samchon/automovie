@@ -64,7 +64,9 @@ describe("The pose of one moment", (): void => {
     const part = partOf(staging, ["left-stands", "right-stands"]);
     const once = solve(staging, part, rest(staging)).pose;
     const near: IAutoMovieResolvedPose = { bodies: rest(staging).bodies.map((body) => once.bodies.find((one) => one.body === body.body) ?? body) };
-    const twice = solve(staging, part, near).pose;
+    const { pose: twice, firm } = solve(staging, part, near);
+    // Nothing has to be corrected, so the rows do not bend the cost.
+    assert.ok(firm === null || Math.abs(firm - 1) < 1e-6);
     twice.bodies.forEach((body, index) => assert.deepEqual([...body.values], [...(once.bodies[index]?.values ?? [])]));
   });
 

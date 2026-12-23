@@ -197,6 +197,17 @@ export namespace AutoMovieKinematicsPoseSolve {
      * still not have come to rest in this.
      */
     readonly eased: boolean;
+
+    /**
+     * How firm the pose is against a small change of what is asked, or `null` when the
+     * rows that are met and the limits that are reached leave nothing free.
+     *
+     * It is the least curvature of the cost along what they leave free, with their own
+     * bend counted, over the curvature that the cost has there by itself. So it is 1
+     * where `near` already serves the wishes, and 0 where this answer ceases to exist and
+     * the next one lies elsewhere.
+     */
+    readonly firm: number | null;
   }
 
   /** What one statement got. */

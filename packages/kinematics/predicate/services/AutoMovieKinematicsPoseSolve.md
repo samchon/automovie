@@ -14,6 +14,6 @@ Missing: the method of the rounds with the source of its step control, the exact
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieKinematicsPoseSolve.test.ts` asks the same promises of three unlike rigs: frames that meet, untouched coordinates that stay equal to the pose to stay near, a wish out of reach with its remainder, a stronger rank that stays exact, a body that is held by another one, a guess that counts only for what nobody has stated, and an addition that gives way to a contact. No test asks for a distance of solids yet. The tests cannot pass before the body exists.
+`AutoMovieKinematicsPoseSolve.test.ts` asks the same promises of three unlike rigs: frames that meet, untouched coordinates that stay equal to the pose to stay near, a wish out of reach with its remainder, a stronger rank that stays exact, a body that is held by another one, a guess that counts only for what nobody has stated, an addition that gives way to a contact, and a pose that is firm where nothing has to be corrected. No test asks for a distance of solids yet. The tests cannot pass before the body exists.
 
 - satisfied: false

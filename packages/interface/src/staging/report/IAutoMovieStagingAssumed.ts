@@ -4,6 +4,7 @@ import type { IAutoMovieStagingAssumedOpen } from "./IAutoMovieStagingAssumedOpe
 import type { IAutoMovieStagingAssumedPlace } from "./IAutoMovieStagingAssumedPlace";
 import type { IAutoMovieStagingAssumedShare } from "./IAutoMovieStagingAssumedShare";
 import type { IAutoMovieStagingAssumedStart } from "./IAutoMovieStagingAssumedStart";
+import type { IAutoMovieStagingAssumedUnsteady } from "./IAutoMovieStagingAssumedUnsteady";
 
 /**
  * Something that the author left open and the compiler had to decide, although
@@ -17,4 +18,5 @@ export type IAutoMovieStagingAssumed =
   | IAutoMovieStagingAssumedShare
   | IAutoMovieStagingAssumedBeyond
   | IAutoMovieStagingAssumedPlace
-  | IAutoMovieStagingAssumedBearing;
+  | IAutoMovieStagingAssumedBearing
+  | IAutoMovieStagingAssumedUnsteady;
