@@ -140,7 +140,7 @@ export function observeRecoveryOpenContinuation(
       "Unresolved open-observation groups include components with no open boundary arcs; closed-section surfaces are generated independently. These counts are not a count of remaining whole-model holes.",
     ],
     resolutionMm: input.chordToleranceMm,
-    maxVerticesPerRun: 2_000_000,
+    maxVerticesPerRun: input.maxVerticesPerRun ?? 2_000_000,
   };
   let previous: IAutoMovieRecoveryOpenContinuationRow | undefined,
     eventCursor: number = 0;

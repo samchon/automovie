@@ -99,6 +99,12 @@ test("pairs the two open section lines and applies the registered material-side 
   assert.deepEqual(reversed.orientations, [[1], [1]]);
 });
 
+test("passes the caller's vertex budget of one run on to the reconstruction", (): void => {
+  const limited: IAutoMovieRecoveryInput = { ...rectangle, maxVerticesPerRun: 64 };
+  assert.equal(requireRecoveryValue(observeRecoveryOpenContinuation(limited, saved(rectangle, true))).maxVerticesPerRun, 64);
+  assert.equal(requireRecoveryValue(observeRecoveryOpenContinuation(rectangle, saved(rectangle, true))).maxVerticesPerRun, 2_000_000);
+});
+
 test("retains the saved ordinals as unresolved when their endpoint order changes", (): void => {
   const result = requireRecoveryValue(observeRecoveryOpenContinuation(rectangle, saved(rectangle, false)));
   assert.deepEqual(result.orientations, [[null], [null]]);

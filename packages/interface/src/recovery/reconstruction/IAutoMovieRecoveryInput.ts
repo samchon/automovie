@@ -55,6 +55,15 @@ export interface IAutoMovieRecoveryInput {
   /** Maximum fitted spans per observed curve. */
   maxSpans: number;
 
+  /**
+   * Maximum generated vertices of one reconstructed open run. A run that needs
+   * more stays unresolved in the report.
+   *
+   * @minimum 4
+   * @default 2000000
+   */
+  maxVerticesPerRun?: number;
+
   /** Exact equal-position aliases establish incidence without moving positions. */
   exactCoordinateAliases: boolean;
 
