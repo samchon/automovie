@@ -299,10 +299,10 @@ export function prepareRebindableApplyPose(
     function ready(second: number): Promise<void> {
       if (second < start || second > end || tracks.every((track): boolean => holds(track, second)))
         return Promise.resolve();
-      return Promise.race([
-        done,
-        new Promise<void>((resolve): void => void waiting.set(resolve, second)),
-      ]);
+      const held: Promise<void> = new Promise((resolve): void => {
+        waiting.set(resolve, second);
+      });
+      return Promise.race([done, held]);
     }
 
     function tell(): void {

@@ -547,7 +547,7 @@ function declarePairs(
       const { min, max }: IAutoMovieAngleRange =
         constraint?.flexion ?? { min: 0, max: 0 };
       if (Math.max(-min, max) > FOLD)
-        if (constraint?.abduction == null)
+        if ((constraint?.abduction ?? null) === null)
           baked.push({ bone, pairs: [[bone, neighbour]] });
         else resolved.push([bone, neighbour]);
     }

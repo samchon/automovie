@@ -64,7 +64,7 @@ export async function drawHumanFilmSkin(
     },
   }, workers);
   // A failure reaches the film where it waits for a second.
-  play.done.then(workers.close, workers.close);
+  play.done.catch((): void => undefined).finally(workers.close);
 
   // The performance's body faces +Z and the skin's own frame faces +X.
   const facing: THREE.Group = new THREE.Group();

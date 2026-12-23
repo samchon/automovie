@@ -68,7 +68,8 @@ export async function solveMotionKeys<T>(
         need = resolve;
       }),
     );
-    value.then(free, free);
+    // The asker meets a failure. The lane is free either way.
+    value.catch((): void => undefined).finally(free);
     return [value, need];
 
     // The choice goes on with the asked value and fills the lanes itself.

@@ -41,20 +41,23 @@ export namespace AutoMovieRenderSkinWorkers {
         url ??= program.then((text): string =>
           URL.createObjectURL(new Blob([text], { type: "text/javascript" })),
         );
-        const worker: Promise<Worker> = url.then((at): Worker => new Worker(at, { type: "module" }));
-        // `listen` tells it.
-        worker.catch((): void => undefined);
+        const started: Promise<Worker> = url.then((at): Worker => new Worker(at, { type: "module" }));
+        // `listen` tells why a thread does not start. Nothing else reaches it then.
+        const worker: Promise<Worker | undefined> = started.catch((): undefined => undefined);
         return {
           post: (message: unknown, moved: ArrayBuffer[]): void =>
-            void worker.then((thread): void => thread.postMessage(message, moved), (): void => undefined),
-          listen: (receive, fail): void =>
+            void worker.then((thread): void => thread?.postMessage(message, moved)),
+          listen: (receive, fail): void => {
+            started.catch(fail);
             void worker.then((thread): void => {
+              if (thread === undefined) return;
               thread.onmessage = (event: MessageEvent<unknown>): void => receive(event.data);
               thread.onmessageerror = (): void => fail(new Error("A skin worker's answer is unreadable."));
               thread.onerror = (event: ErrorEvent): void =>
                 fail(new Error(event.message || "The skin worker does not run."));
-            }, fail),
-          close: (): void => void worker.then((thread): void => thread.terminate(), (): void => undefined),
+            });
+          },
+          close: (): void => void worker.then((thread): void => thread?.terminate()),
         };
       },
       store: {
