@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import { AutoMovieRenderSpaceGroupName } from "../../scene/geometry/buildSpace";
+import { buildSceneSpace } from "../scene-assembly/buildSceneSpace";
 import { applyShadowParticipation } from "./applyShadowParticipation";
 
 const opaque = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial();
@@ -22,19 +23,36 @@ describe("applyShadowParticipation", (): void => {
     assert.deepEqual(flags(crowd), [true, true]);
   });
 
-  test("keeps every surface under a space group out of shadows, on both sides", (): void => {
-    const root: THREE.Group = new THREE.Group();
-    const space: THREE.Group = new THREE.Group();
-    space.name = AutoMovieRenderSpaceGroupName;
-    const floor: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(), opaque());
-    floor.castShadow = true;
-    floor.receiveShadow = true;
-    const inner: THREE.Group = new THREE.Group();
-    inner.add(floor);
-    space.add(inner);
-    root.add(space);
-    applyShadowParticipation(root);
+  test("keeps a built guide surface out of shadows wherever it hangs", (): void => {
+    const space: THREE.Group = buildSceneSpace({
+      id: "yard",
+      surfaces: [{
+        id: "floor",
+        kind: "floor",
+        polygon: [
+          { x: 0, y: 0, z: 0 },
+          { x: 0, y: 0, z: 2 },
+          { x: 2, y: 0, z: 2 },
+          { x: 2, y: 0, z: 0 },
+        ],
+      }],
+      walkable: ["floor"],
+    });
+    const floor: THREE.Object3D | undefined = space.getObjectByName("floor");
+    assert.ok(floor !== undefined);
+    const elsewhere: THREE.Group = new THREE.Group();
+    elsewhere.add(floor);
+    applyShadowParticipation(elsewhere);
     assert.deepEqual(flags(floor), [false, false]);
+  });
+
+  test("keeps the shadow of an object that only shares the name of a space group", (): void => {
+    const named: THREE.Group = new THREE.Group();
+    named.name = AutoMovieRenderSpaceGroupName;
+    const crate: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(), opaque());
+    named.add(crate);
+    applyShadowParticipation(named);
+    assert.deepEqual(flags(crate), [true, true]);
   });
 
   test("lets a blended surface receive but not cast, when any of its materials blends", (): void => {

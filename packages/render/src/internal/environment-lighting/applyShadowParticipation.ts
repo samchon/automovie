@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { SPACE_GROUP_NAME } from "../scene-assembly/SPACE_GROUP_NAME";
 import { isMesh } from "../three-kinds/isMesh";
+import { GUIDE_SURFACES } from "./GUIDE_SURFACES";
 import { applyMaterialCasting } from "./applyMaterialCasting";
 
 /**
@@ -26,7 +26,8 @@ import { applyMaterialCasting } from "./applyMaterialCasting";
  * place, which is here. A model's parts are solids: they cast and they
  * receive, except that a mesh with a blended (transparent) material receives
  * but does not cast, since a shadow map draws it fully opaque. The standable
- * surfaces under {@link SPACE_GROUP_NAME} are open patches for
+ * surfaces of a space are entered in {@link GUIDE_SURFACES} by their builder,
+ * whatever they are called and wherever they hang: they are open patches for
  * structural guides and optional flat color. They neither cast nor receive. A
  * volume-free patch casting onto its own plane produces depth acne, and its
  * basic material has no shadow response. Objects without geometry are
@@ -44,24 +45,12 @@ import { applyMaterialCasting } from "./applyMaterialCasting";
  * only such a production sees its frames change.
  */
 export function applyShadowParticipation(root: THREE.Object3D): void {
-  const groups: THREE.Object3D[] = [];
-  root.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
-    if (object.name === SPACE_GROUP_NAME) groups.push(object);
-  });
-  const ground: Set<THREE.Object3D<THREE.Object3DEventMap>> =
-    new Set<THREE.Object3D>();
-  for (const group of groups)
-    group.traverse(
-      (
-        descendant: THREE.Object3D<THREE.Object3DEventMap>,
-      ): Set<THREE.Object3D<THREE.Object3DEventMap>> => ground.add(descendant),
-    );
   root.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
     // `isMesh` covers `SkinnedMesh` and `InstancedMesh`, which is what makes a
     // compact population of several thousand members participate as one object
     // rather than not at all.
     if (!isMesh(object)) return;
-    const patch: boolean = ground.has(object);
+    const patch: boolean = GUIDE_SURFACES.has(object);
     applyMaterialCasting(object, !patch);
     object.receiveShadow = !patch;
   });

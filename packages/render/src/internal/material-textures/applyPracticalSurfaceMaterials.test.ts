@@ -4,8 +4,8 @@ import type { IAutoMovieFilmView } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../index";
+import { GUIDE_SURFACES } from "../environment-lighting/GUIDE_SURFACES";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
-import { SPACE_GROUP_NAME } from "../scene-assembly/SPACE_GROUP_NAME";
 import { applyPracticalSurfaceMaterials } from "./applyPracticalSurfaceMaterials";
 
 describe("applyPracticalSurfaceMaterials", (): void => {
@@ -73,10 +73,8 @@ describe("applyPracticalSurfaceMaterials", (): void => {
       assert.equal(panel.receiveShadow, true);
       assert.equal(panel.onBeforeShadow, mask);
     }
-    const ground = new THREE.Group();
-    ground.name = SPACE_GROUP_NAME;
-    ground.add(panel);
-    applyShadowParticipation(ground);
+    GUIDE_SURFACES.add(panel);
+    applyShadowParticipation(panel);
     apply([switching]);
     assert.equal(panel.castShadow, false);
     assert.equal(panel.receiveShadow, false);
