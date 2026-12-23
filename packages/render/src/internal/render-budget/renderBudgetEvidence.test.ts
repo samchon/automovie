@@ -109,7 +109,7 @@ describe("renderBudgetEvidence", (): void => {
         findings: [],
         mask: "sha256:mask",
         target: {
-          protocol: "automovie.render-target.v3",
+          protocol: "automovie.render-target.v4",
           textureDigest: "sha256:textures",
           renderer: { api: "webgl2", vendor: "fixture", device: "fixture" },
           settings: {

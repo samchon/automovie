@@ -45,7 +45,15 @@ export function evaluateRenderBudget(
       fix: "Use a positive contributor limit or omit the override.",
     });
   for (const [metric, value] of Object.entries(budget?.limits ?? {}))
-    if (value < 0)
+    if (!(AutoMovieGeometryRenderMetrics as readonly string[]).includes(metric))
+      errors.push({
+        domain: "constraint", kind: "coverage", severity: "error",
+        path: `$input.budget.limits.${metric}`, value,
+        expected: "A metric that the inventory measures.",
+        reason: `no render metric is named "${metric}"`,
+        fix: `Use one of ${AutoMovieGeometryRenderMetrics.join(", ")}.`,
+      });
+    else if (value < 0)
       errors.push({
         domain: "constraint", kind: "range", severity: "error",
         path: `$input.budget.limits.${metric}`, value,
