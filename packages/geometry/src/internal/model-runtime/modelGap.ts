@@ -3,10 +3,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicsGjkTypes } from "../../physics/collision/AutoMovieGeometryPhysicsGjkTypes";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { gjkConvergenceGap } from "../physical-shape/gjk/gjkConvergenceGap";
 import { preparePhysicalShapeGjkAdmitted } from "../physical-shape/gjk/preparePhysicalShapeGjkAdmitted";
 import type { IModelRecord } from "./IModelRecord";
-import { hasFaceContact } from "./hasFaceContact";
 import { modelSolidCore } from "./modelSolidCore";
 import type { poseModel } from "./poseModel";
 import { posedSolids } from "./posedSolids";
@@ -24,11 +24,9 @@ export function modelGap(
   for (const a of from) for (const b of to) {
     const { lower, upper } = gjk.query(a, b);
     if (upper <= 0) return 0;
-    // A common core vertex witnesses contact even if the simplex was
-    // degenerate. Compare coordinates exactly, including on grazing edges.
-    if (lower <= 0 && a.points.some((p) => b.points.some((q) =>
-      p.x === q.x && p.y === q.y && p.z === q.z))) return 0;
-    if (lower <= 0 && hasFaceContact(a, b)) return 0;
+    // Parts laid on one another touch in one place that each reaches through
+    // its own rounded coordinates.
+    if (lower <= 0 && upper <= placeWeldDistance([...a.points, ...b.points])) return 0;
     low = Math.min(low, Math.max(0, lower));
     high = Math.min(high, upper);
   }
