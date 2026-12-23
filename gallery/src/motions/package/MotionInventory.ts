@@ -565,9 +565,9 @@ export namespace MotionInventory {
       sideDrumStrike: "sideDrumStrike",
     },
     AutoMovieMotionHumanCraft: {
-      paintAtEasel: "paintAtEasel",
-      sculptClay: "sculptClay",
-      woodworkSawSandMeasure: "woodworkSawSandMeasure",
+      workSurface: "workSurface",
+      throwClay: "throwClay",
+      measureByTape: "measureByTape",
     },
     AutoMovieMotionHumanDance: {
       partyGroove: "partyGroove",
@@ -581,8 +581,12 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanPlay: {
       rockPaperScissors: "rockPaperScissors",
-      boardGameMove: "boardGameMove",
-      shuffleAndFanCards: "shuffleAndFanCards",
+      movePiece: "movePiece",
+      rollDice: "rollDice",
+      riffleShuffle: "riffleShuffle",
+      overhandShuffle: "overhandShuffle",
+      squareDeck: "squareDeck",
+      fanCards: "fanCards",
     },
     AutoMovieMotionHumanProduction: { operateFilmGear: "operateFilmGear" },
     AutoMovieMotionHumanShowcase: {

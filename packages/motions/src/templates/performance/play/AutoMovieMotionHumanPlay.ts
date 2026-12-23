@@ -1,10 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanHandSequencePose,
   IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanPartLimb,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanTemplateParams,
@@ -13,13 +10,14 @@ import type {
 } from "@automovie/interface";
 
 import { besides } from "../../../internal/gesture/besides";
+import { handPhrase } from "../../../internal/gesture/handPhrase";
 import { handPlace } from "../../../internal/gesture/handPlace";
 import type { IHandPhrase } from "../../../internal/gesture/IHandPhrase";
 import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
-import { handDigits } from "../../../internal/hand/handDigits";
-import { posedDigit } from "../../../internal/hand/posedDigit";
-import { SIGN_FINGERS } from "../../../internal/hand/SIGN_FINGERS";
+import { contactPlay } from "../../../internal/play/contactPlay";
 import { heldDrive } from "../../../internal/play/heldDrive";
+import { signRound } from "../../../internal/play/signRound";
+import { WORLD_FRAME } from "../../../internal/play/WORLD_FRAME";
 import { drivenBeat } from "../../../internal/work/drivenBeat";
 import { handledBeat } from "../../../internal/work/handledBeat";
 import { heldPlace } from "../../../internal/work/heldPlace";
@@ -29,8 +27,6 @@ import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/huma
 import { AutoMovieMotionHumanGrip as Grip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanLook as Look } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPose as Pose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
@@ -40,116 +36,72 @@ const { other } = AutoMovieMotionHumanSide;
 
 /** A round of rock, paper, scissors for one hand, moves at a board game and the handling of playing cards. */
 export namespace AutoMovieMotionHumanPlay {
-  export type Sign = "rock" | "paper" | "scissors";
-  export type FingerPose = Readonly<Record<
-    IAutoMovieMotionHumanHandSequencePose["digit"],
-    Pick<IAutoMovieMotionHumanHandSequencePose, "flexion" | "spread">
-  >>;
+  export type Sign = signRound.Sign;
 
-  export interface IRockPaperScissors {
-    side: AutoMovieHumanSide;
-    sign: Sign;
-    /** The ready fist; a closed fist with the thumb across the fingers when absent. */
-    fist?: FingerPose;
+  /** One player's round. */
+  export interface IRockPaperScissors extends Omit<signRound.IProps, "seconds">, IAutoMovieMotionHumanTemplateParams {
+    readonly seconds: signRound.IProps["seconds"] & {
+      /**
+       * The sign stays up.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly hold: number;
+
+      /**
+       * Until the hands are back.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly withdraw: number;
+    };
+
     /**
-     * The player's own shapes of the signs. A sign left out is a closed fist, a flat hand,
-     * or the index and middle finger spread over a thumb that holds the other two.
+     * Seconds in which a gesture that starts while the hand goes back takes over from it. Such
+     * a gesture waits for the end when absent.
+     *
+     * @exclusiveMinimum 0
      */
-    signs?: Readonly<Partial<Record<Sign, FingerPose>>>;
-    /** Seconds per count and seconds to the peak within a pump. */
-    beat: number;
-    rise: number;
-    /** Seconds showing the sign and returning to the entered pose. */
-    hold: number;
-    recover: number;
-    /** Elbow flexion added at ready and additional flexion at each peak, in degrees. */
-    flexion: number;
-    pump: number;
-    /** Inertialization time for a gesture starting during recovery, in seconds. */
-    blend?: number;
+    readonly blend?: number;
   }
 
-  /** Prepare, pump three times and reveal on the next count. */
-  export function rockPaperScissors(
-    p: IRockPaperScissors,
-  ): IAutoMovieMotionHumanPlay {
-    const arm = (flexion: number): IAutoMovieMotionHumanPartLimb.IPosture => ({
-      root: { x: 0, y: 0, z: 0 }, pitch: 0, yaw: 0, roll: 0, limbs: {},
-      joints: { [`${p.side}LowerArm`]: [flexion, 0, 0] },
+  /**
+   * Play one player's round of rock, paper, scissors: the fist is raised, comes down as often
+   * as the author says and opens into the sign on the next way down.
+   *
+   * The fist is raised at `shake`, down at `pump1` and so on, and up again at `pump1Up`. The
+   * sign is there at `reveal` and goes at `revealLeave`.
+   *
+   * @param props The hand, the sign, the places of the hand and the seconds.
+   * @returns The play. Two players who enter together with the same seconds show their signs together.
+   */
+  export function rockPaperScissors(props: IRockPaperScissors): IAutoMovieMotionHumanPlay {
+    const { seconds, blend, manner, ...round } = props;
+    const beats = signRound({ ...round, seconds });
+    const { clock, operations } = handPhrase({
+      beats: beats.map((beat, i) => i === beats.length - 1 ? { ...beat, hold: seconds.hold } : beat),
+      retract: seconds.withdraw, ...(manner === undefined ? {} : { manner }),
     });
-    const pumps = ["pump1", "pump2", "pump3"];
-    const peak = { type: "split", of: p.beat, lead: p.rise, exact: true, take: "rest" } as const;
-    const fist = digits(p.side, "rock", p.fist);
-    const shown = digits(p.side, p.sign, p.signs?.[p.sign]);
-    return {
-      name: "rockPaperScissors",
-      law: {
-        type: "human", base: Base.entered(), timing: { type: "input" },
-        parts: [{ type: "inputs", name: "round", over: ["base"] }],
-        policy: { decisive: "reveal" },
-      },
+    const play = contactPlay.sequence("rockPaperScissors", clock, operations, "reveal");
+    return blend === undefined ? play : {
+      ...play,
       binding: {
-        ...(p.blend === undefined ? {} : { interrupts: { gesture: [{
-          window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, blend: p.blend,
-        }] } }),
-        timing: { phases: [
-          { name: "ready", length: p.beat, fixed: true },
-          ...pumps.flatMap((name) => [
-            { name, length: p.rise, fixed: true },
-            { name: name + "Peak", length: peak, fixed: true },
-          ]),
-          { name: "show", length: p.beat, fixed: true },
-          { name: "reveal", length: p.hold, fixed: true },
-          { name: "relax", length: p.recover, fixed: true },
-        ] },
-        groups: {
-          round: [
-            Pose.keys({
-              frame: "entry", channels: [`${p.side}Arm`],
-              keys: [
-                { time: "start", posture: arm(0) },
-                ...pumps.flatMap((time) => [
-                  { time, posture: arm(p.flexion) },
-                  { time: time + "Peak", posture: arm(p.flexion + p.pump) },
-                ]),
-                { time: "show", posture: arm(p.flexion) },
-                { time: "reveal", posture: arm(p.flexion) },
-                { time: "relax", posture: arm(p.flexion) },
-                { time: "end", posture: arm(0) },
-              ],
-            }),
-            Hand.sequence({
-              side: p.side, back: "end",
-              keys: [
-                { time: "pump1", digits: fist, stop: true },
-                { time: "show", digits: fist, stop: true },
-                { time: "reveal", digits: shown, stop: true },
-                { time: "relax", digits: shown, stop: true },
-              ],
-            }),
-          ],
-        },
+        ...play.binding,
+        interrupts: { gesture: [{ window: { start: "revealLeave", end: 1 }, kind: "inertialize", entry: 0, blend }] },
       },
     };
   }
 
-  /** The author's shape, or the usual one of a sign. */
-  function digits(
-    side: AutoMovieHumanSide, sign: Sign, shape?: FingerPose,
-  ): readonly IAutoMovieMotionHumanHand.ISequenceDigit[] {
-    if (shape === undefined) return handDigits(side, SIGN_FINGERS[sign]);
-    return (["thumb", "index", "middle", "ring", "little"] as const).map(
-      (digit) => ({ type: "pose", digit, ...shape[digit] }),
-    );
-  }
-
-  /** The parameters of {@link boardGameMove}. */
-  export type IBoardMove = IPieceMove | IDiceRoll;
+  /** A round in the free air. The numbers are authored choices in the player's own measures. */
+  export const SIGN_ROUND = {
+    pumps: 3,
+    raised: { out: 0.6, up: 0.1, ahead: 1, fingers: { x: 0, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } },
+    lowered: { out: 0.6, up: -0.4, ahead: 1.05 },
+    seconds: { raise: 0.6, down: 0.25, up: 0.25, show: 0.3, hold: 1, withdraw: 0.6 },
+  } as const satisfies Omit<IRockPaperScissors, "side" | "sign">;
 
   /** A piece goes from its square to another one, over the pieces between them. */
   export interface IPieceMove extends IAutoMovieMotionHumanTemplateParams {
-    readonly type: "piece";
-
     readonly hand: AutoMovieHumanSide;
 
     readonly piece: IAutoMoviePropRef<"grip" | "base">;
@@ -218,10 +170,54 @@ export namespace AutoMovieMotionHumanPlay {
     }
   }
 
+  /**
+   * Take a piece from one place to another, with a capture before it and the clock after it.
+   *
+   * A piece rises straight off its square and comes straight down on the other one. The
+   * squares stay the author's, such as the sites of a board.
+   *
+   * @param props The piece, its two squares, the lift and what goes with the move.
+   * @returns The play. The piece is held from `pieceTaken` and stands at `piecePlaced`; a
+   *   captured one is held from `capturedTaken` and lies at `capturedPlaced`.
+   */
+  export function movePiece({ hand, piece, from, to, lift, captured, clock, seconds, manner }: IPieceMove): IAutoMovieMotionHumanPlay {
+    /** One piece over the board, straight up and straight down. */
+    const carried = (
+      name: string, prop: string, square: IAutoMovieMotionFrameTarget, onto: IAutoMovieMotionFrameTarget, stays: boolean,
+    ): handledBeat.IHandled => ({
+      name, prop, hand, start: { type: "taken", grip: "grip", ...(seconds.reach === undefined ? {} : { reach: seconds.reach }) },
+      stops: [
+        { name: `${name}Lifted`, seconds: seconds.lift, move: { type: "at", site: "base", target: raised(square, lift) } },
+        { name: `${name}Over`, seconds: seconds.carry, move: { type: "at", site: "base", target: raised(onto, lift) } },
+      ],
+      place: {
+        target: { type: "rest", on: onto }, via: "base", seconds: seconds.lift, withdraw: seconds.withdraw,
+        ...(stays ? { stays: true } : {}),
+      },
+    });
+    const first: string = captured === undefined ? "start" : "cleared";
+    const last: string = clock === undefined ? "end" : "toClock";
+    return workPlay({
+      name: "movePiece", decisive: "piecePlaced", ...(manner === undefined ? {} : { manner }),
+      beats: [
+        ...(captured === undefined ? [] : [handledBeat(carried("captured", captured.piece, to, captured.aside, true), "start", first)]),
+        handledBeat(carried("piece", piece, from, to, clock !== undefined), first, last),
+        ...(clock === undefined ? [] : [pressedBeat({ ...clock, name: "clock", hand, keys: [clock.button] }, last, "end")]),
+        { phases: [], operations: [Look.at<string>({ target: to, recruit: "head", start: "start", end: "piecePlaced" })] },
+      ],
+    });
+  }
+
+  /** A square's own frame, metres above it. */
+  function raised(square: IAutoMovieMotionFrameTarget, metres: number): IAutoMovieMotionFrameTarget {
+    return {
+      type: "offset", of: square, axes: "world",
+      transform: { position: { x: 0, y: metres, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+  }
+
   /** One hand shakes the dice it holds and lets them roll over the table. */
   export interface IDiceRoll extends IAutoMovieMotionHumanTemplateParams {
-    readonly type: "dice";
-
     /** The hand that holds every die as the act opens. */
     readonly hand: AutoMovieHumanSide;
 
@@ -273,57 +269,13 @@ export namespace AutoMovieMotionHumanPlay {
   }
 
   /**
-   * Make a move at a board game: take a piece to another square, with a capture before it
-   * and the clock after it, or roll dice.
+   * Shake dice in the hand that holds them and let them roll.
    *
-   * A piece rises straight off its square and comes straight down on the other one. The
-   * squares stay the author's, such as the sites of a board.
-   *
-   * @param props The move.
-   * @returns The play. A piece is held from `pieceTaken` and stands at `piecePlaced`. Dice
-   *   leave the hand at `rolled`.
+   * @param props The dice with their speeds, the places of the hand and the seconds.
+   * @returns The play. The hand is shaken from `shake` to `shaken` and lets go at `rolled`. The
+   *   compiler carries each die from there.
    */
-  export function boardGameMove(props: IBoardMove): IAutoMovieMotionHumanPlay {
-    return props.type === "piece" ? pieceMoved(props) : diceRolled(props);
-  }
-
-  function pieceMoved({ hand, piece, from, to, lift, captured, clock, seconds, manner }: IPieceMove): IAutoMovieMotionHumanPlay {
-    /** One piece over the board, straight up and straight down. */
-    const carried = (
-      name: string, prop: string, square: IAutoMovieMotionFrameTarget, onto: IAutoMovieMotionFrameTarget, stays: boolean,
-    ): handledBeat.IHandled => ({
-      name, prop, hand, start: { type: "taken", grip: "grip", ...(seconds.reach === undefined ? {} : { reach: seconds.reach }) },
-      stops: [
-        { name: `${name}Lifted`, seconds: seconds.lift, move: { type: "at", site: "base", target: raised(square, lift) } },
-        { name: `${name}Over`, seconds: seconds.carry, move: { type: "at", site: "base", target: raised(onto, lift) } },
-      ],
-      place: {
-        target: { type: "rest", on: onto }, via: "base", seconds: seconds.lift, withdraw: seconds.withdraw,
-        ...(stays ? { stays: true } : {}),
-      },
-    });
-    const first: string = captured === undefined ? "start" : "cleared";
-    const last: string = clock === undefined ? "end" : "toClock";
-    return workPlay({
-      name: "boardGameMove", decisive: "piecePlaced", ...(manner === undefined ? {} : { manner }),
-      beats: [
-        ...(captured === undefined ? [] : [handledBeat(carried("captured", captured.piece, to, captured.aside, true), "start", first)]),
-        handledBeat(carried("piece", piece, from, to, clock !== undefined), first, last),
-        ...(clock === undefined ? [] : [pressedBeat({ ...clock, name: "clock", hand, keys: [clock.button] }, last, "end")]),
-        { phases: [], operations: [Look.at<string>({ target: to, recruit: "head", start: "start", end: "piecePlaced" })] },
-      ],
-    });
-  }
-
-  /** A square's own frame, metres above it. */
-  function raised(square: IAutoMovieMotionFrameTarget, metres: number): IAutoMovieMotionFrameTarget {
-    return {
-      type: "offset", of: square, axes: "world",
-      transform: { position: { x: 0, y: metres, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    };
-  }
-
-  function diceRolled({ hand, dice, shake, throw: over, seconds, manner }: IDiceRoll): IAutoMovieMotionHumanPlay {
+  export function rollDice({ hand, dice, shake, throw: over, seconds, manner }: IDiceRoll): IAutoMovieMotionHumanPlay {
     const { at, to, count, cycle } = shake;
     const goal = (place: IHandPlace) => ({
       effector: { type: "hand", side: hand, surface: "palm" }, target: handPlace(hand, place), align: "frame",
@@ -334,7 +286,7 @@ export namespace AutoMovieMotionHumanPlay {
       aim: { type: "velocity" as const, velocity: die.velocity, frame: { type: "root" as const } },
     });
     return workPlay({
-      name: "boardGameMove", decisive: "rolled", ...(manner === undefined ? {} : { manner }),
+      name: "rollDice", decisive: "rolled", ...(manner === undefined ? {} : { manner }),
       beats: [{
         phases: [
           { name: "start", length: seconds.raise },
@@ -377,19 +329,24 @@ export namespace AutoMovieMotionHumanPlay {
     },
     throw: { at: { out: 0.35, up: -0.7, ahead: 1.1, fingers: { x: 0, y: 0, z: 1 }, palm: { x: -0.3, y: -1, z: 0 } }, follow: 0.3 },
     seconds: { raise: 0.6, sweep: 0.35, follow: 0.35, withdraw: 0.6 },
-  } as const satisfies Omit<IDiceRoll, "type" | "hand" | "dice">;
+  } as const satisfies Omit<IDiceRoll, "hand" | "dice">;
 
-  /** The parameters of {@link shuffleAndFanCards}. */
-  export type ICardWork = IRiffle | IOverhand | ISquareDeck | IFanCards;
+  /** Where a thumb pad is at one half of a deck, +Y out of the edge toward the pad. */
+  export interface ICorner {
+    /** The corner is held up off the table. */
+    readonly up: IAutoMovieMotionFrameTarget;
+
+    /** All its cards have run down. */
+    readonly down: IAutoMovieMotionFrameTarget;
+  }
 
   /**
    * The deck lies on the table and is cut in two, which run into each other under the thumbs
    * and are pushed together again.
-   *
-   * The left hand has the lower half, which stays, and the right hand draws the upper one.
    */
   export interface IRiffle extends IAutoMovieMotionHumanTemplateParams {
-    readonly type: "riffle";
+    /** The hand that draws the upper half, the way that half slides; the other one keeps the lower half in its place. */
+    readonly draws: AutoMovieHumanSide;
 
     readonly deck: IAutoMoviePropRef<"leftHalf" | "rightHalf" | "cut">;
 
@@ -400,8 +357,14 @@ export namespace AutoMovieMotionHumanPlay {
      */
     readonly cut: number;
 
-    /** The bend of a thumb that holds up the corners, and of one that has let them run, in degrees. */
-    readonly thumb: { readonly bent: Bend; readonly run: Bend };
+    /**
+     * The thumb pads at the near corners of the two halves.
+     *
+     * @todo Waits for cards that bend and run into one another under a load. Then the thumbs
+     *   lift the corners and the halves close into one deck, instead of one slider that
+     *   draws the upper half off and lays it back.
+     */
+    readonly corners: Readonly<Record<"upper" | "lower", ICorner>>;
 
     /**
      * @minimum 1
@@ -447,13 +410,8 @@ export namespace AutoMovieMotionHumanPlay {
     };
   }
 
-  /** The bend of one digit from its root to its tip. */
-  type Bend = readonly [number, number, number];
-
   /** The deck stands on edge in one hand while the other one draws packets off it and drops them back. */
   export interface IOverhand extends IAutoMovieMotionHumanTemplateParams {
-    readonly type: "overhand";
-
     readonly deck: IAutoMoviePropRef<"leftHalf" | "rightHalf" | "cut">;
 
     /** The hand that draws the packets; the other one holds the deck by its lower half as the act opens. */
@@ -502,8 +460,6 @@ export namespace AutoMovieMotionHumanPlay {
 
   /** Both hands take the deck, tap its edge on the table and lay it down again. */
   export interface ISquareDeck extends IAutoMovieMotionHumanTemplateParams {
-    readonly type: "squareDeck";
-
     readonly deck: IAutoMoviePropRef<"leftHalf" | "rightHalf">;
 
     /** Metres from the middle of the deck's length to each hand; the left hand is toward +Z of the deck. */
@@ -557,8 +513,6 @@ export namespace AutoMovieMotionHumanPlay {
 
   /** A hand of cards is raised to the eyes and fanned, and a card is drawn out of it and played. */
   export interface IFanCards extends IAutoMovieMotionHumanTemplateParams {
-    readonly type: "fan";
-
     readonly cards: IAutoMoviePropRef<"pinch" | "slot" | "fan">;
 
     /** The hand that holds the cards at `pinch` as the act opens. */
@@ -661,26 +615,13 @@ export namespace AutoMovieMotionHumanPlay {
   }
 
   /**
-   * Handle playing cards: shuffle the deck in one of two ways, square it, or fan a hand of
-   * cards and play one.
+   * Shuffle a deck on the table by letting the corners of its two halves run into each other.
    *
-   * @param props The work.
-   * @returns The play. The deck is closed at `closed1` and so on after each riffle and at
-   *   `dropped1` after each packet, and struck at `tap1`. The cards are fanned from `fanned`
-   *   and the card lies at `cardPlaced`.
+   * @param props The deck, the hand that cuts it, the corners and the seconds.
+   * @returns The play. The halves are apart at `cut1`, have run together at `run1` and are one deck at
+   *   `closed1`, and so on.
    */
-  export function shuffleAndFanCards(props: ICardWork): IAutoMovieMotionHumanPlay {
-    switch (props.type) {
-      case "riffle": return riffled(props);
-      case "overhand": return overhanded(props);
-      case "squareDeck": return squared(props);
-      case "fan": return fanned(props);
-    }
-  }
-
-  const DECK = "shuffleAndFanCards";
-
-  function riffled({ deck, cut, thumb, times, seconds, manner }: IRiffle): IAutoMovieMotionHumanPlay {
+  export function riffleShuffle({ deck, draws, cut, corners, times, seconds, manner }: IRiffle): IAutoMovieMotionHumanPlay {
     const rounds: readonly number[] = Array.from({ length: times }, (_, i) => i + 1);
     const phases: Phase[] = [{ name: "start", length: seconds.reach }, { name: "taken", length: seconds.cut }];
     const travels: { time: string; travel: number; stop: true }[] = [{ time: "taken", travel: 0, stop: true }];
@@ -694,35 +635,42 @@ export namespace AutoMovieMotionHumanPlay {
       );
     }
     const last: string = `closed${times}`;
-    /** The thumb is bent under the corners and lets them run, over and over. */
-    const thumbed = (side: AutoMovieHumanSide) => Hand.sequence<string>({
+    /** The thumb pad holds up the corner and goes down with it, over and over. */
+    const thumbed = (side: AutoMovieHumanSide, { up, down }: ICorner) => Hand.sequence<string>({
       side, prop: deck, start: "taken", back: last,
       keys: rounds.flatMap((i) => [
-        { time: `cut${i}`, digits: [posedDigit("thumb", thumb.bent)], stop: true },
-        { time: `run${i}`, digits: [posedDigit("thumb", thumb.run)], stop: true },
+        { time: `cut${i}`, digits: [{ type: "contact", digit: "thumbPad", target: up }], stop: true },
+        { time: `run${i}`, digits: [{ type: "contact", digit: "thumbPad", target: down }], stop: true },
       ]),
     });
+    const keeps: AutoMovieHumanSide = other(draws);
     return workPlay({
-      name: DECK, decisive: "closed1", ...(manner === undefined ? {} : { manner }),
+      name: "riffleShuffle", decisive: "closed1", ...(manner === undefined ? {} : { manner }),
       beats: [{
         phases,
         operations: [
           Grip.on<string>({
-            target: { type: "site", entity: deck, site: "leftHalf" }, side: "left", start: "start", time: "taken", release: last, back: "end", take: false,
+            target: { type: "site", entity: deck, site: "leftHalf" }, side: keeps, start: "start", time: "taken", release: last, back: "end", take: false,
           }),
           ...heldDrive({
-            prop: deck, articulation: "cut", handle: "rightHalf", side: "right", keys: travels, start: "start", time: "taken", release: last, end: "end",
+            prop: deck, articulation: "cut", handle: "rightHalf", side: draws, keys: travels, start: "start", time: "taken", release: last, end: "end",
           }),
-          thumbed("left"), thumbed("right"), watched(deck, "topCard"),
+          thumbed(draws, corners.upper), thumbed(keeps, corners.lower), watched(deck, "topCard"),
         ],
       }],
     });
   }
 
-  function overhanded({ deck, hand, at, packets, seconds, manner }: IOverhand): IAutoMovieMotionHumanPlay {
+  /**
+   * Shuffle a deck in one hand by drawing packets off it and dropping them back.
+   *
+   * @param props The deck, the hands, the packets and the seconds.
+   * @returns The play. A packet is out at `drawn1` and back at `dropped1`, and so on.
+   */
+  export function overhandShuffle({ deck, hand, at, packets, seconds, manner }: IOverhand): IAutoMovieMotionHumanPlay {
     const holding: AutoMovieHumanSide = other(hand);
     return workPlay({
-      name: DECK, decisive: "dropped1", ...(manner === undefined ? {} : { manner }),
+      name: "overhandShuffle", decisive: "dropped1", ...(manner === undefined ? {} : { manner }),
       beats: [
         drivenBeat({
           name: "packet", prop: deck, articulation: "cut", handle: "rightHalf", hand, reach: seconds.reach,
@@ -749,10 +697,16 @@ export namespace AutoMovieMotionHumanPlay {
     });
   }
 
-  function squared({ deck, apart, rest, above, edge, taps, seconds, manner }: ISquareDeck): IAutoMovieMotionHumanPlay {
+  /**
+   * Take a deck in both hands, tap its edge even on the table and lay it down.
+   *
+   * @param props The deck, its attitudes, the taps and the seconds.
+   * @returns The play. The edge strikes at `tap1`, and so on, and the deck lies again at `laid`.
+   */
+  export function squareDeck({ deck, apart, rest, above, edge, taps, seconds, manner }: ISquareDeck): IAutoMovieMotionHumanPlay {
     const strokes: readonly number[] = Array.from({ length: taps }, (_, i) => i + 1);
     return workPlay({
-      name: DECK, decisive: "tap1", ...(manner === undefined ? {} : { manner }),
+      name: "squareDeck", decisive: "tap1", ...(manner === undefined ? {} : { manner }),
       beats: [{
         phases: [
           { name: "start", length: seconds.reach }, { name: "taken", length: seconds.turn }, { name: "turned", length: seconds.tap },
@@ -763,7 +717,7 @@ export namespace AutoMovieMotionHumanPlay {
         ],
         operations: [
           Custody.share<string>({
-            prop: deck, approach: "together", frame: { type: "world", transform: ORIGIN },
+            prop: deck, approach: "together", frame: WORLD_FRAME,
             holders: [
               { side: "left", site: "leftHalf", along: apart, start: "taken", end: "laid" },
               { side: "right", site: "rightHalf", along: -apart, start: "taken", end: "laid" },
@@ -780,13 +734,18 @@ export namespace AutoMovieMotionHumanPlay {
     });
   }
 
-  const ORIGIN = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } as const;
-
-  function fanned({ cards, holds, at, spread, draw, body, seconds, manner }: IFanCards): IAutoMovieMotionHumanPlay {
+  /**
+   * Raise a hand of cards, fan it, look at it, and play a card out of it.
+   *
+   * @param props The cards, where they are held, the fan, the card that is played and the seconds.
+   * @returns The play. The cards are up at `shown` and fanned from `fanned`. The card is clear of them at
+   *   `cardClear` and lies at `cardPlaced`.
+   */
+  export function fanCards({ cards, holds, at, spread, draw, body, seconds, manner }: IFanCards): IAutoMovieMotionHumanPlay {
     const free: AutoMovieHumanSide = other(holds);
     const thought: string = draw === undefined ? "lowered" : "toCard";
     return workPlay({
-      name: DECK, decisive: "fanned", ...(manner === undefined ? {} : { manner }),
+      name: "fanCards", decisive: "fanned", ...(manner === undefined ? {} : { manner }),
       beats: [
         {
           phases: [
@@ -827,12 +786,12 @@ export namespace AutoMovieMotionHumanPlay {
     return Look.at<string>({ target: { type: "site", entity, site }, recruit: "head", start: "start", end: "end" });
   }
 
-  /** Usual shuffles. The numbers are authored choices. */
+  /** Usual shuffles of a deck whose cards are 6 cm wide. The numbers are authored choices. */
   export const SHUFFLES = {
     riffle: {
-      cut: 0.07, thumb: { bent: [20, 45, 50], run: [10, 15, 10] }, times: 2,
+      cut: 0.07, times: 2,
       seconds: { reach: 0.8, cut: 0.5, riffle: 0.7, push: 0.5, withdraw: 0.7 },
     },
     overhand: { packets: [0.07, 0.05, 0.065, 0.045, 0.07], seconds: { reach: 0.6, packet: 0.22, settle: 0.3, withdraw: 0.6 } },
-  } as const satisfies { riffle: Omit<IRiffle, "type" | "deck">; overhand: Omit<IOverhand, "type" | "deck" | "hand" | "at"> };
+  } as const satisfies { riffle: Omit<IRiffle, "deck" | "draws" | "corners">; overhand: Omit<IOverhand, "deck" | "hand" | "at"> };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPace } from "@automovie/motions";
+import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPace, AutoMovieMotionHumanPlay } from "@automovie/motions";
 import { AutoMovieGeometrySpace } from "@automovie/geometry";
 import { type IPlaygroundComposition, requireScene, SceneArchetype, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
@@ -24,25 +24,25 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     type: "world",
     transform: { position: { x, y, z }, rotation: identity },
   });
-  const closedFingers = {
-    thumb: { flexion: [40, 45, 50] as const, spread: 0 },
-    index: { flexion: [75, 85, 65] as const, spread: 0 },
-    middle: { flexion: [80, 90, 70] as const, spread: 0 },
-    ring: { flexion: [80, 90, 70] as const, spread: 0 },
-    little: { flexion: [80, 90, 70] as const, spread: 0 },
-  };
-  const openFingers = {
-    thumb: { flexion: [0, 0, 0] as const, spread: 10 },
-    index: { flexion: [0, 0, 0] as const, spread: 5 },
-    middle: { flexion: [0, 0, 0] as const, spread: 0 },
-    ring: { flexion: [0, 0, 0] as const, spread: -5 },
-    little: { flexion: [0, 0, 0] as const, spread: -10 },
-  };
-  const scissorsFingers = {
-    ...closedFingers,
-    index: { flexion: [0, 0, 0] as const, spread: 10 },
-    middle: { flexion: [0, 0, 0] as const, spread: -10 },
-  };
+  const closedFingers = [
+    { type: "pose", digit: "thumb", flexion: [40, 45, 50] },
+    { type: "pose", digit: "index", flexion: [75, 85, 65] },
+    { type: "pose", digit: "middle", flexion: [80, 90, 70] },
+    { type: "pose", digit: "ring", flexion: [80, 90, 70] },
+    { type: "pose", digit: "little", flexion: [80, 90, 70] },
+  ] as const;
+  const openFingers = [
+    { type: "pose", digit: "thumb", flexion: [0, 0, 0], spread: 10 },
+    { type: "pose", digit: "index", flexion: [0, 0, 0], spread: 5 },
+    { type: "pose", digit: "middle", flexion: [0, 0, 0] },
+    { type: "pose", digit: "ring", flexion: [0, 0, 0], spread: -5 },
+    { type: "pose", digit: "little", flexion: [0, 0, 0], spread: -10 },
+  ] as const;
+  const scissorsFingers = [
+    ...closedFingers.filter(({ digit }) => digit !== "index" && digit !== "middle"),
+    { type: "pose", digit: "index", flexion: [0, 0, 0], spread: 10 },
+    { type: "pose", digit: "middle", flexion: [0, 0, 0], spread: -10 },
+  ] as const;
   const heave = {
     chest: [4, 0, 0] as const,
     leftShoulder: [0, 6, 0] as const,
@@ -88,16 +88,12 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     recover: 0.375,
   }));
   solo(act("rockPaperScissors", {
+    ...AutoMovieMotionHumanPlay.SIGN_ROUND,
     side: "left",
     sign: "rock",
     fist: closedFingers,
     signs: { rock: closedFingers, paper: openFingers, scissors: scissorsFingers },
-    beat: 0.2,
-    rise: 0.08,
-    hold: 0.3,
-    recover: 0.3,
-    flexion: 75,
-    pump: 15,
+    seconds: { raise: 0.3, down: 0.1, up: 0.1, show: 0.2, hold: 0.3, withdraw: 0.3 },
   }));
 
   // The everyday capture cases enter from standing or an occupied chair.
