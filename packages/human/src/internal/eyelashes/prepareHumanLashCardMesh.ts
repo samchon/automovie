@@ -48,4 +48,4 @@ export function prepareHumanLashCardMesh({ rails, uvs, indices }: IHumanLashCard
 }
 
 /** Rails of a card. */
-const COLUMNS: number = 3;
+const COLUMNS: number = 2;

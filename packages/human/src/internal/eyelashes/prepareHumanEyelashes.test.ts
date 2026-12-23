@@ -485,18 +485,52 @@ test("tube and ribbon buffers wrap each posed shaft at its tapered radius", (): 
   }
 });
 
-test("cards bend with their lashes, never fold and hold as much hair as the shafts", (): void => {
+test("each lash has two crossed strips at its own root, which bend with it and show its width from the front and the side", (): void => {
   const { skin, rest }: IEyes = eyes();
   for (const set of prepareHumanEyelashes(skin)(pair(10, 6)).value) {
     const cards: IHumanLashCards = coverHumanLashes(set, rest);
     const { rails, uvs, indices }: IHumanLashCards = cards;
     const points: number = rails.segments + 1;
-    assert.equal(rails.count % 3, 0);
-    // Four lashes to a card.
-    assert.ok(Math.abs(rails.count / 3 - set.count / 4) <= 3);
+    // Two edges of two strips to a lash.
+    assert.equal(rails.count, 4 * set.count);
     assert.equal(uvs.length, 2 * points * rails.count);
     const mesh: IHumanLashMesh = prepareHumanLashCardMesh(cards);
     mesh.write(rails.sample(rest));
+    const shafts: Float64Array = set.sample(rest).points;
+    const edges: Float64Array = rails.sample(rest).points;
+    let gap: number = 0;
+    let diameters: number = 0;
+    roots(set).forEach((root: IHumanLashRoot, lash: number): void => {
+      const read = (edge: number, k: number): AutoMovieVector3Tuple => point(edges, points * (4 * lash + edge) + k);
+      const middle = (strip: number, k: number): AutoMovieVector3Tuple => {
+        const [a, b]: AutoMovieVector3Tuple[] = [read(2 * strip, k), read(2 * strip + 1, k)];
+        return [(a![0] + b![0]) / 2, (a![1] + b![1]) / 2, (a![2] + b![2]) / 2];
+      };
+      // Both strips leave the lid at the root of the lash and end at its tip.
+      for (const strip of [0, 1]) {
+        assert.ok(distance(middle(strip, 0), point(shafts, (set.segments + 1) * lash)) <= 1e-12);
+        assert.ok(distance(middle(strip, points - 1), point(shafts, (set.segments + 1) * lash + set.segments)) <= 1e-12);
+      }
+      // They stand at a right angle to each other.
+      for (let k: number = 0; k < points; ++k) {
+        const [a, b, c, d]: AutoMovieVector3Tuple[] = [0, 1, 2, 3].map((edge: number) => read(edge, k));
+        const slope: number = [0, 1, 2].reduce((sum: number, axis: number): number =>
+          sum + (b![axis]! - a![axis]!) * (d![axis]! - c![axis]!), 0);
+        assert.ok(Math.abs(slope) <= 1e-6 * distance(a!, b!) * distance(c!, d!));
+      }
+      // The points between two stations stay within a lash's width of the strip on average.
+      let far: number = 0;
+      for (let k: number = 0; k <= set.segments; ++k) {
+        const at: AutoMovieVector3Tuple = point(shafts, (set.segments + 1) * lash + k);
+        let near: number = Infinity;
+        for (let piece: number = 1; piece < points; ++piece)
+          near = Math.min(near, apart(at, middle(0, piece - 1), middle(0, piece)));
+        far = Math.max(far, near);
+      }
+      gap += far;
+      diameters += 2 * root.radius;
+    });
+    assert.ok(gap <= diameters, `${gap / diameters}`);
     const faces: AutoMovieVector3Tuple[] = [];
     let area: number = 0;
     let texture: number = 0;
@@ -518,14 +552,14 @@ test("cards bend with their lashes, never fold and hold as much hair as the shaf
         assert.ok(normal[0] * faces.at(-1)![0] + normal[1] * faces.at(-1)![1] + normal[2] * faces.at(-1)![2] > 0);
       }
     }
-    // Neighbouring pieces of one card turn by the lashes' own bend at most.
-    const pieces: number = 4 * rails.segments;
+    // Neighbouring pieces of one strip turn by the lashes' own bend at most.
+    const pieces: number = 2 * rails.segments;
     faces.forEach((face: AutoMovieVector3Tuple, t: number): void => {
-      if (t % 2 === 1 || t % (pieces / 2) + 2 >= pieces / 2) return;
+      if (t % 2 === 1 || t % pieces + 2 >= pieces) return;
       const next: AutoMovieVector3Tuple = faces[t + 2]!;
       assert.ok(face[0] * next[0] + face[1] * next[1] + face[2] * next[2] > Math.cos(HUMAN_LASH_LAW.upper.curl / 2));
     });
-    // The picture covers the profile of the shafts, less where they cross.
+    // Either strip shows the whole profile of the shafts, from one picture.
     const { shade, width, height } = cards.draw(null);
     let covered: number = 0;
     for (let at: number = 3; at < shade.length; at += 4) covered += shade[at]! / 255 / width / height;
@@ -535,7 +569,7 @@ test("cards bend with their lashes, never fold and hold as much hair as the shaf
         hair += root.radius * root.length / set.segments *
           (taperHumanLash(k / set.segments) + taperHumanLash((k + 1) / set.segments));
     const share: number = covered / texture * area / hair;
-    assert.ok(share > 0.7 && share < 1.1, `${share}`);
+    assert.ok(share > 0.9 && share < 1.1, `${share}`);
     // A mixture dyes whole lashes in the same picture.
     const mixed: ReturnType<IHumanLashCards["draw"]> = cards.draw({ share: 0.5, pigment: [0.1, 0.1, 0.1] });
     const tones: Set<number> = new Set();
@@ -549,3 +583,13 @@ test("cards bend with their lashes, never fold and hold as much hair as the shaf
     assert.throws((): unknown => rails.sample(rest, { points: new Float64Array(3) }), RangeError);
   }
 });
+
+/** Way from a point to a straight piece, metres. */
+function apart(p: AutoMovieVector3Tuple, a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
+  const way: number[] = b.map((value: number, axis: number): number => value - a[axis]!);
+  const span: number = way.reduce((sum: number, value: number): number => sum + value * value, 0);
+  const along: number = way.reduce((sum: number, value: number, axis: number): number =>
+    sum + value * (p[axis]! - a[axis]!), 0) / span;
+  const t: number = Math.max(0, Math.min(1, along));
+  return distance(p, [a[0] + t * way[0]!, a[1] + t * way[1]!, a[2] + t * way[2]!]);
+}

@@ -2,13 +2,14 @@ import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
 import type { IHumanHairPicture } from "../scalp-hair/IHumanHairPicture";
 import type { IHumanLashSet } from "./IHumanLashSet";
 
-/** Bent cards that stand for the lashes of one side in a picture. */
+/** Crossed strips that stand for the lashes of one side in a picture. */
 export interface IHumanLashCards {
   /**
-   * Edges and middles of the cards, three to a card from left to right.
+   * Edges of the strips, left and right. Each lash has two strips, one after the
+   * other.
    *
-   * The three are bound where the lash nearest to the card's middle is bound, so
-   * a card turns with the lid as one piece.
+   * All four are bound where their lash is bound, so a strip leaves the lid at
+   * the root of its lash in every pose.
    */
   readonly rails: IHumanLashSet;
 

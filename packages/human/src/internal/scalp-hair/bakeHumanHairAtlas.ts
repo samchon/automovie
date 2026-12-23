@@ -28,6 +28,7 @@ import { packHumanHairTiles } from "./packHumanHairTiles";
  * @param sky Share of the sky's light at every point.
  * @param cards Strips that carry it.
  * @param size Edge of the images, texels.
+ * @param hair Half width of one real hair, metres. A thicker one stands for several.
  */
 export function bakeHumanHairAtlas(
   strands: IHumanHairStrands,
@@ -35,6 +36,7 @@ export function bakeHumanHairAtlas(
   sky: Float32Array,
   cards: readonly IHumanHairCard[],
   size: number,
+  hair: number = RADIUS,
 ): IHumanHairAtlas {
   const tiles: IHumanHairTile[] = packHumanHairTiles(cards, size, GAP);
   const shade: Uint8Array = new Uint8Array(4 * size * size);
@@ -70,9 +72,9 @@ export function bakeHumanHairAtlas(
       ) / 2);
     });
     for (const m of order) {
-      const hair: number = members[m]!;
-      const random: IHumanHairRandom = createHumanHairRandom(keys[hair]! ^ COPIES);
-      const copies: number = Math.max(1, Math.min(4, Math.round(radii[points * hair]! / RADIUS)));
+      const member: number = members[m]!;
+      const random: IHumanHairRandom = createHumanHairRandom(keys[member]! ^ COPIES);
+      const copies: number = Math.max(1, Math.min(4, Math.round(radii[points * member]! / hair)));
       for (let copy: number = 0; copy < copies; ++copy) {
         const aside: number = copy === 0 ? 0 : random.signed();
         const end: number = copy === 0 ? 1 : 1 - 0.075 * random.next();
@@ -90,7 +92,7 @@ export function bakeHumanHairAtlas(
           const slant: number = Math.min(4, norm / Math.max(1e-9, down));
           const cosine: number = (down * down - over * over) / (norm * norm);
           const sine: number = 2 * over * down / (norm * norm);
-          const from: number = points * hair + j - 1;
+          const from: number = points * member + j - 1;
           const last: number = Math.min(h, Math.ceil(v1 * h - 0.5));
           for (let row: number = Math.max(0, Math.ceil(v0 * h - 0.5)); row < last; ++row) {
             const v: number = (row + 0.5) / h;
@@ -162,7 +164,7 @@ const GAP: number = 4;
 /** Reach of the thin hairs that one drawn hair stands for, metres. */
 const SPREAD: number = 0.0008;
 
-/** Half width of one real hair, metres. */
+/** Half width of one real hair of the scalp, metres. */
 const RADIUS: number = 0.0000335;
 
 /** Opens the copies of a hair apart from its growth. */
