@@ -16,8 +16,7 @@ export interface IAutoMovieJointSpherical {
   limit: IAutoMovieJointLimitRotation;
 
   /**
-   * Axes this joint may not turn about, as Unreal's full-body IK locks a
-   * bone's rotation per axis; none when absent.
+   * Axes this joint may not turn about; none when absent.
    */
   locked?: ("flexion" | "abduction" | "twist")[];
 }

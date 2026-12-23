@@ -18,8 +18,7 @@ import { clampHelperPose } from "../helper-joints/clampHelperPose";
 import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSkeleton";
 
 /**
- * Prepare the sum of weighted joint motions onto a pose, as RigLogic sums the
- * deltas its controls give a joint.
+ * Prepare the sum of weighted joint motions onto a pose.
  *
  * Motion `i` at weight `w[i]` adds `w[i]` times its angles to its joint's pose
  * angles, a null angle read as zero, and a helper's slide `w[i]` times its

@@ -97,8 +97,6 @@ Keep proportions and control identities stable across detail variants. Recheck w
 
 ### Learned deformation
 
-<!-- @reference Unreal Engine 5.8, MLDeformerGeomCacheTrainingInputAnim.h pairs animation with target deformations. -->
-
 Consider a learned deformer only for a commissioned correction the supported rig cannot reproduce. Require paired poses and reference surfaces with verified usage rights and correspondence to the target mesh. Compare against the rig alone on withheld poses in the delivery tool. Report the residual error and the pose range tested.
 
 ### What survives export
