@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { createZipperPouchArchetype } from "../../../internal/handheld-accessories/createZipperPouchArchetype";
@@ -16,15 +17,56 @@ export namespace AutoMovieArchetypeZipperPouch {
    * (https://kokka-fabric.com/en/wp-content/uploads/sites/2/2024/11/CS583_Zipper_Pouch_E.pdf).
    * The model sets its own inward stop allowances. Four short pairs of lips
    * swing clear independently, behind the moving tab. This approximates a
-   * flexible pouch mouth with rigid pieces.
+   * flexible pouch mouth with rigid pieces. The side panels are stiff, or hang
+   * limp from the mouth and the base where the author measured their cloth.
    *
-   * @param params Source location and optional scene id.
+   * @param params Source location, the author's own sizes, the cloth and an
+   *   optional scene id.
    * @returns A closed pouch declaration with tab, brace, stops and lip articulation.
    */
   export function create(
     params: AutoMovieArchetypeZipperPouch.IParams,
-  ): IAutoMovieModelDeclaration<string, never> {
+  ): IAutoMovieModelDeclaration<string, Dimension> {
     return createZipperPouchArchetype(params);
+  }
+
+  /**
+   * The dimensions, as `ISize` explains them, and `lip`, the length of one lip
+   * along the mouth, which the compiler finds.
+   */
+  export type Dimension = keyof ISize | "lip";
+
+  /** A pouch's sizes, metres, degrees and kilograms. */
+  export interface ISize {
+    /** The pouch along its zipper, metres. */
+    width: number;
+
+    /** The pouch across its zipper, metres. */
+    depth: number;
+
+    /** From the base to the mouth, metres. */
+    height: number;
+
+    /** The thickness of the cloth, metres. */
+    skin: number;
+
+    /** The mouth sewn shut at each end, metres. */
+    seam: number;
+
+    /** The tab's length along the zipper, metres. */
+    tab: number;
+
+    /** The tab's height over the mouth, metres. */
+    tabRise: number;
+
+    /** How far the tab runs, metres. */
+    travel: number;
+
+    /** How far a lip swings up, degrees. */
+    opening: number;
+
+    /** The empty pouch's mass, kilograms. */
+    mass: number;
   }
 
   /** Authorable parameters for the zipper pouch producer. */
@@ -34,5 +76,11 @@ export namespace AutoMovieArchetypeZipperPouch {
 
     /** The model id, unique in a scene; `zipper-pouch` when absent. */
     id?: string;
+
+    /** Sizes in place of those of the cited pouch. */
+    fixed?: Readonly<Partial<ISize>>;
+
+    /** What was measured of the side panels' cloth; absent, they are stiff. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 }

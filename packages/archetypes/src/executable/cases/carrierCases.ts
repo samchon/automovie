@@ -10,6 +10,29 @@ import { AutoMovieArchetypeServingTray } from "../../models/props/household/Auto
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { HANDLE_CLEARANCE } from "./HANDLE_CLEARANCE";
+import { refusalCases } from "./internal/refusalCases";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
+
+/** A large wash bag of an author's own sizes. */
+function ownPouch(change: Partial<AutoMovieArchetypeZipperPouch.ISize>) {
+  return AutoMovieArchetypeZipperPouch.create({
+    location: { file: "src/executable/cases/carrierCases.ts", line: 19, column: 10 },
+    fixed: {
+      width: 0.3,
+      depth: 0.12,
+      height: 0.2,
+      skin: 0.003,
+      seam: 0.03,
+      tab: 0.012,
+      tabRise: 0.012,
+      travel: 0.262,
+      opening: 70,
+      mass: 0.14,
+      ...change,
+    },
+  });
+}
 
 /** The model's lowest point is on the surface it is placed on. */
 const RESTING: IArchetypePromise = {
@@ -240,6 +263,39 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { zipper: 0.18 },
     promises: [tabAt(1)],
   },
+  "carrier-wash-bag": {
+    create: () => ownPouch({}),
+    promises: [
+      RESTING,
+      spans("x", "width"),
+      tabAt(-1),
+      {
+        name: "the mouth stands the bag's height above its base",
+        read: { type: "distance", from: { at: {} }, to: { site: "zipper" }, along: "y" },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "carrier-wash-bag-open": {
+    create: () => ownPouch({}),
+    state: travelEndState("zipper"),
+    promises: [travelPromise("zipper"), tabAt(1)],
+  },
+  ...refusalCases(ownPouch, {
+    "carrier-wash-bag-with-its-stops-past-its-ends": [
+      { travel: 0.285 },
+      "The end stops stand on the pouch.",
+    ],
+    "carrier-wash-bag-with-a-slider-short-of-its-last-lip": [
+      { travel: 0.2 },
+      "The slider passes the last lip.",
+    ],
+    "carrier-wash-bag-sewn-shut": [
+      { seam: 0.15 },
+      "The mouth lies between the two sewn ends.",
+    ],
+  }),
   "carrier-squeeze-tube": {
     create: () => AutoMovieArchetypeSqueezeTube.create({ location: { file: "src/executable/cases/carrierCases.ts", line: 168, column: 19 }, ...CARE_INPUTS.tube }, 1),
     promises: [
