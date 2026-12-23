@@ -1,6 +1,6 @@
 import type { IAutoMovieProductionFrameRate } from "@automovie/interface";
 
-import { roundoff } from "./roundoff";
+import { roundoff } from "../../roundoff";
 
 /**
  * Find the frame nearest to a second and whether the second means exactly that frame.
