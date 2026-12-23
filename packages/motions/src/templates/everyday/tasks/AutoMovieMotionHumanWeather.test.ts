@@ -65,6 +65,23 @@ test("somebody cold rubs the arms or the palms on the spot, or walks", () => {
   assert.equal(walk.binding?.operands?.route?.type, "travel");
 });
 
+test("the fingers go to the shirt and off it as often and as far as asked", () => {
+  const button = { type: "site", entity: "shirt", site: "topButton" } as const;
+  for (const front of [undefined, button]) {
+    const play = Weather.ventCollar({ ...Weather.HOT_COLLAR, side: "left", ...(front === undefined ? {} : { front }) });
+    const arm = operations(play).find((part) => part.type === "reachArm");
+    assert.ok(arm?.type === "reachArm");
+    assert.equal(arm.props.side, "left");
+    const stroke = arm.props.stages.find((stage) => stage.type === "stroke");
+    assert.ok(stroke?.type === "stroke" && stroke.stroke.type === "between");
+    assert.deepEqual([stroke.count, stroke.events], [3, "pulse"]);
+    const { from, to } = stroke.stroke;
+    assert.ok(from.target.type === "offset" && to.target.type === "offset");
+    assert.deepEqual(from.target.of, front ?? { type: "site", site: "sternum" });
+    assert.deepEqual([from.target.transform.position.y, to.target.transform.position.y], [0, Weather.HOT_COLLAR.pullMetres]);
+  }
+});
+
 test("the wind leans the body by its force and each gust adds its own", () => {
   const props = {
     azimuth: 30, newtons: 40, carriage: Weather.WINDS.head, on: { type: "stand", hold: 4 }, lift: 0.05,

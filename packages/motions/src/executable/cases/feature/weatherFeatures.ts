@@ -5,7 +5,7 @@ import { faceFrame } from "../../../internal/gesture/faceFrame";
 import { AutoMovieMotionHumanWeather as Weather } from "../../../templates/everyday/tasks/AutoMovieMotionHumanWeather";
 import { donned } from "../internal/donned";
 import { socialActCase } from "../internal/socialActCase";
-import { actingApart, actingAt, actingCase, actingDuring, actingMeets, actingMoves, actingOrder, actingPast } from "./actingCase";
+import { actingApart, actingAt, actingBends, actingCase, actingDuring, actingMeets, actingMoves, actingOrder, actingPast, actingShows } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import { AHEAD, gripsOn, region, siteAt, UP, workCase } from "./workCase";
 
@@ -22,9 +22,9 @@ const ROUTE = { to: { x: 0, y: 0, z: 3 } } as const;
 /** Seven metres straight ahead, long enough for what happens on the way. */
 const LONG_ROUTE = { to: { x: 0, y: 0, z: 7 } } as const;
 
-/** People under umbrellas, in the cold and in the wind. None has been played yet. */
+/** People under umbrellas, in the cold, in the heat and in the wind. None has been played yet. */
 export function weatherFeatures(): readonly IMotionFeatureCase[] {
-  return [...umbrellas(), ...cold(), ...wind()];
+  return [...umbrellas(), ...cold(), heat(), ...wind()];
 }
 
 function umbrellas(): readonly IMotionFeatureCase[] {
@@ -106,6 +106,17 @@ function cold(): readonly IMotionFeatureCase[] {
       ],
     }),
   ];
+}
+
+function heat(): IMotionFeatureCase {
+  const { pullMetres, chinDegrees } = Weather.HOT_COLLAR;
+  return actingCase("weather-vent-collar", Weather.ventCollar({ ...Weather.HOT_COLLAR, side: "right", approach: 0.4 }), [
+    actingOrder("stroke", "pulse1", "pulse2", "pulse3", "strokeEnd"),
+    actingMeets("indexPadRight", "sternum", actingAt("stroke", "strokeEnd")),
+    actingApart("indexPadRight", "sternum", actingAt("pulse1", "pulse2", "pulse3"), { minimum: pullMetres - 0.003, maximum: pullMetres + 0.003 }),
+    actingBends("head", "flexion", "stroke", -chinDegrees), actingShows("mouthPucker", "stroke", 0.3),
+    ...still(),
+  ]);
 }
 
 function wind(): readonly IMotionFeatureCase[] {

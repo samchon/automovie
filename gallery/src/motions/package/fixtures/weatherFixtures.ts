@@ -18,9 +18,9 @@ const ROUTE = { to: { x: 0, y: 0, z: 3 } } as const;
 /** Seven metres straight ahead, long enough for what happens on the way. */
 const LONG_ROUTE = { to: { x: 0, y: 0, z: 7 } } as const;
 
-/** People under umbrellas, in the cold and in the wind. */
+/** People under umbrellas, in the cold, in the heat and in the wind. */
 export function weatherFixtures(): readonly MotionFixture[] {
-  return [...umbrellas(), ...cold(), ...wind()];
+  return [...umbrellas(), ...cold(), acting(act("ventCollar", { ...Weather.HOT_COLLAR, side: "right", approach: 0.4 })), ...wind()];
 }
 
 function umbrellas(): readonly MotionFixture[] {

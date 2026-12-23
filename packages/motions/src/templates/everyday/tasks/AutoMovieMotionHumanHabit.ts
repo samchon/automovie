@@ -22,6 +22,7 @@ import { handPhrase } from "../../../internal/gesture/handPhrase";
 import { handPlace } from "../../../internal/gesture/handPlace";
 import { twoStepGesture } from "../../../internal/gesture/twoStepGesture";
 import { wornBeat } from "../../../internal/habit/wornBeat";
+import { PINCHING } from "../../../internal/hand/PINCHING";
 import { handDigits } from "../../../internal/hand/handDigits";
 import { sided } from "../../../internal/social-act/sided";
 import { drivenBeat } from "../../../internal/work/drivenBeat";
@@ -2037,9 +2038,6 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** Around a tail of hair. */
   const GATHERING: handDigits.Fingers = shape([25, 25, 20], [55, 60, 35], [60, 65, 40], [60, 65, 40], [60, 65, 40]);
-
-  /** The thumb against the first two fingers. */
-  const PINCHING: handDigits.Fingers = shape([20, 25, 15], [45, 45, 25], [50, 50, 30], [60, 65, 40], [65, 70, 45]);
 
   /** The index hooked, the others in. */
   const HOOKED: handDigits.Fingers = shape([15, 25, 20], [20, 75, 35], [80, 85, 50], [80, 90, 55], [80, 90, 55]);

@@ -26,6 +26,20 @@ How often a rub or a tremor comes and how far it goes are authored numbers of th
 
 Three cases ask for the hands on the arms, the palms on one another and before the mouth, and the walk with its two fits. None has been played.
 
+# src/templates/everyday/tasks/AutoMovieMotionHumanWeather.ts#AutoMovieMotionHumanWeather.ventCollar
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+One hand phrase brings a pinching index to the shirt and strokes it off the chest; a pose tips the head back and a face act rounds the lips. No operation touches the cloth.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+Metres of the pull, degrees of the chin, number and seconds of the pulls are parameters, preset in one exported table. Both ends of a stroke lie on the outward axis of the place where the shirt is taken.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+A case asks for the finger on the breastbone, for its distance at each of three pulls, for the chin and the lips. It wears no shirt and has not been played; a test beside the file reads both ends of the stroke for a shirt's button as well.
+
 # src/templates/everyday/tasks/AutoMovieMotionHumanWeather.ts#AutoMovieMotionHumanWeather.braceAgainstWind
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition

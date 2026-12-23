@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanTemplateParams,
@@ -10,8 +11,11 @@ import { CARRIAGE_FACES } from "../../../internal/carriage/CARRIAGE_FACES";
 import type { ICarriage } from "../../../internal/carriage/ICarriage";
 import { carriedWalk } from "../../../internal/carriage/carriedWalk";
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
+import type { IHandPhrase } from "../../../internal/gesture/IHandPhrase";
 import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
+import { handGesture } from "../../../internal/gesture/handGesture";
 import { handPlace } from "../../../internal/gesture/handPlace";
+import { PINCHING } from "../../../internal/hand/PINCHING";
 import { idlePlay } from "../../../internal/idle/idlePlay";
 import { besideSole } from "../../../internal/play/besideSole";
 import { tippedPlace } from "../../../internal/weather/tippedPlace";
@@ -27,7 +31,8 @@ import { AutoMovieMotionHumanIdle } from "./AutoMovieMotionHumanIdle";
 type Operand = IAutoMovieMotionHumanOperand<string>;
 
 /**
- * Somebody out in the weather: under an umbrella, in the cold and against the wind.
+ * Somebody out in the weather: under an umbrella, in the cold, in the heat and against
+ * the wind.
  *
  * Directions of rain and wind are degrees from the performer's facing, positive to
  * their left.
@@ -297,6 +302,56 @@ export namespace AutoMovieMotionHumanWeather {
   } as const satisfies {
     readonly [Variant in IWarm["variant"]]: Omit<Extract<IWarm, { variant: Variant }>, "hold" | "route">;
   };
+
+  /** A shirt front flapped to let the heat out. */
+  export interface IVentCollar extends handGesture.IGesture {
+    /** The hand that takes the shirt. */
+    side: AutoMovieHumanSide;
+
+    /**
+     * Where the shirt is taken, with +Y away from the chest, such as the site of its top
+     * button; the breastbone when absent.
+     */
+    front?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * Metres the fingers draw the shirt off the chest.
+     *
+     * @exclusiveMinimum 0
+     */
+    pullMetres: number;
+
+    /** Degrees the head tips back. */
+    chinDegrees: number;
+
+    /** The pulls and the seconds of each. */
+    repeat: IHandPhrase.IRepeat;
+  }
+
+  /**
+   * Pinch the shirt front and flap it off the chest over and over, the chin up and the
+   * breath let out through the lips.
+   *
+   * The hand moves and the cloth does not: no operation of this template draws the shirt.
+   *
+   * @param props The hand, the shirt, the pulls and the times, such as {@link HOT_COLLAR}.
+   * @returns The play. The fingers have the shirt at `stroke` and are farthest out at
+   *   `pulse1`, `pulse2` and so on.
+   */
+  export function ventCollar(props: IVentCollar): IAutoMovieMotionHumanPlay {
+    const { side, front = { type: "site", site: "sternum" }, pullMetres, chinDegrees, repeat, body } = props;
+    const off = (metres: number): IAutoMovieMotionFrameTarget => ({
+      type: "offset", of: front, transform: { position: { x: 0, y: metres, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 } },
+    });
+    return handGesture("ventCollar", {
+      ...props, body: { ...body, angles: { ...body?.angles, head: [-chinDegrees, 0, 0] } },
+    }, [{ side, surface: "indexPad", fingers: PINCHING, at: off(0), to: off(pullMetres), events: "pulse" }], repeat);
+  }
+
+  /** Three quick pulls of somebody who is hot. The numbers are authored choices. */
+  export const HOT_COLLAR = {
+    pullMetres: 0.05, chinDegrees: 8, repeat: { count: 3, cycle: 0.35 }, body: { face: GESTURE_FACES.blowing },
+  } as const satisfies Omit<IVentCollar, "side">;
 
   /** A wind that somebody stands or walks against. */
   export interface IWind extends IAutoMovieMotionHumanTemplateParams {

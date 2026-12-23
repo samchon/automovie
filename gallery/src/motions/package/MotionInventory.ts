@@ -564,7 +564,7 @@ export namespace MotionInventory {
       cymbalStrike: "cymbalStrike",
       sideDrumStrike: "sideDrumStrike",
     },
-    AutoMovieMotionHumanCraft: { paintAtEasel: "paintAtEasel" },
+    AutoMovieMotionHumanCraft: { paintAtEasel: "paintAtEasel", sculptClay: "sculptClay" },
     AutoMovieMotionHumanDance: {
       partyGroove: "partyGroove",
       musicHeadBob: "musicHeadBob",
@@ -720,6 +720,7 @@ export namespace MotionInventory {
     AutoMovieMotionHumanWeather: {
       umbrellaCycle: "umbrellaCycle",
       coldShiverAndWarm: "coldShiverAndWarm",
+      ventCollar: "ventCollar",
       braceAgainstWind: "braceAgainstWind",
     },
     AutoMovieMotionHumanStrike: {
@@ -884,6 +885,7 @@ export namespace MotionInventory {
     AutoMovieMotionHumanAssistive: {
       wheelchairSelfPropel: "wheelchairSelfPropel",
       wheelchairIndependentTransfer: "wheelchairIndependentTransfer",
+      whiteCaneSweepWalk: "whiteCaneSweepWalk",
     },
     AutoMovieMotionHumanVehicleCabin: {
       drive: "drive",
