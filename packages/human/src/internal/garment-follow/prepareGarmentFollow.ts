@@ -1,8 +1,4 @@
-import {
-  AutoMovieGeometryMeshQueryHierarchyOperations,
-  AutoMovieGeometryResultOperations,
-  AutoMovieGeometryTriangleGeometryOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentWearer,
   IAutoMovieGeometryError,
@@ -11,23 +7,30 @@ import type {
 } from "@automovie/interface";
 
 import { garmentWearerRows } from "../garment-wearer/garmentWearerRows";
-import type { IGarmentBind } from "./IGarmentBind";
-import { bindGarmentPoint } from "./bindGarmentPoint";
-import { frameGarmentFace } from "./frameGarmentFace";
 import type { GarmentFollow } from "./GarmentFollow";
+import type { IGarmentBind } from "./IGarmentBind";
+import type { IGarmentPlace } from "./IGarmentPlace";
+import type { IGarmentSheet } from "./IGarmentSheet";
+import { bindGarmentPoint } from "./bindGarmentPoint";
+import { boxGarmentSheet } from "./boxGarmentSheet";
+import { findGarmentPlace } from "./findGarmentPlace";
+import { frameGarmentFace } from "./frameGarmentFace";
+import { measureGarmentFace } from "./measureGarmentFace";
+import { prepareGarmentSheet } from "./prepareGarmentSheet";
+import { spreadGarmentSheet } from "./spreadGarmentSheet";
 
 const { refuseGeometry } = AutoMovieGeometryResultOperations;
-const { buildMeshQueryHierarchy, boundMeshQueryPoint } = AutoMovieGeometryMeshQueryHierarchyOperations;
-const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 
 type Vector = IGarmentBind.Vector;
 
 /** Edge of a cell of the lattice in metres, as in the cited program. */
 const CELL: number = 0.022;
 
-interface ITriangle extends IAutoMovieMeshQueryHierarchy.IEntry {
-  readonly rows: Vector;
-}
+/** How much further in metres than its nearest skin a corner may be reached over the skin. */
+const DETOUR: number = 0.004;
+
+/** Skin in metres round the place of a point that its corners may follow instead. */
+const HOME: number = 0.05;
 
 /**
  * Bind points to a neutral skin, so that they keep their place on it and their
@@ -37,12 +40,18 @@ interface ITriangle extends IAutoMovieMeshQueryHierarchy.IEntry {
  * the face of the skin nearest to it with its offset from there, and a point
  * takes the mean of the corners of its cell by its place in it. A trim, its
  * stitching and the cloth below so move by one field without a step and do not
- * part. A cell that reaches two limbs mixes them.
+ * part.
+ *
+ * A cell in an armpit or between the thighs reaches the skin of two limbs, which
+ * part in a pose. A point therefore takes a corner's nearest skin only where
+ * that hangs together with the point's own place, and otherwise the nearest skin
+ * round that place. Such a corner exists once for each skin it follows.
  *
  * Ported from Humanoit, `bind` in `src/clothing/tailored-bind.js` (revision
  * ab8ca9cf, MIT). There the offset of a corner turns with the joint of the
  * nearest skin. Here it turns with the face, as the pins do there, because a
- * posed skin comes without its joints.
+ * posed skin comes without its joints. The skin of one limb is told from another
+ * here by the way over the surface.
  *
  * @returns The binding of `XYZ` triples in metres, or why the skin cannot
  *   carry them.
@@ -59,7 +68,7 @@ export function prepareGarmentFollow(
   const shared: Uint32Array | undefined = garmentWearerRows(wearer, accepts);
   const row = (vertex: number): number => shared?.[vertex] ?? vertex;
   const sides: Map<number, number> = new Map();
-  const triangles: ITriangle[] = [];
+  const kept: number[] = [];
   for (let i: number = 0; i < indices.length; i += 3) {
     const [a, b, c] = [row(indices[i]!), row(indices[i + 1]!), row(indices[i + 2]!)];
     if (a === b || b === c || c === a) continue;
@@ -72,27 +81,26 @@ export function prepareGarmentFollow(
           { path: "wearer.indices", value: i / 3 });
       sides.set(side, faces);
     }
-    const low: number[] = [0, 1, 2].map((axis) => Math.min(
-      positions[3 * a + axis]!, positions[3 * b + axis]!, positions[3 * c + axis]!));
-    const high: number[] = [0, 1, 2].map((axis) => Math.max(
-      positions[3 * a + axis]!, positions[3 * b + axis]!, positions[3 * c + axis]!));
-    triangles.push({
-      rows: [a, b, c], low, high, centre: low.map((value, axis) => (value + high[axis]!) / 2),
-    });
+    kept.push(a, b, c);
   }
-  if (!triangles.length)
+  if (!kept.length)
     return refuseGeometry("mesh", "The skin has no face that may carry cloth.", { path: "wearer.indices" });
-  const root: IAutoMovieMeshQueryHierarchy<ITriangle> = buildMeshQueryHierarchy(triangles);
+  const sheet: IGarmentSheet = prepareGarmentSheet(kept, count);
+  const root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(sheet, positions);
+  const nearest = (point: Vector): IGarmentPlace => findGarmentPlace(root, sheet.indices, positions, point)!;
   return { success: true, value: bind };
 
   function bind(
     points: ArrayLike<number>,
   ): IAutoMovieResult<GarmentFollow, IAutoMovieGeometryError, null> {
     const corners: IGarmentBind[] = [];
+    const free: Map<string, IGarmentPlace> = new Map();
     const known: Map<string, number> = new Map();
     const places: Uint32Array = new Uint32Array(8 * points.length / 3);
     const weights: Float64Array = new Float64Array(places.length);
     for (let i: number = 0; i < points.length; i += 3) {
+      const own: IGarmentPlace = nearest([points[i]!, points[i + 1]!, points[i + 2]!]);
+      const home: Vector = placeOf(own);
       const cell: number[] = [0, 1, 2].map((axis) => Math.floor(points[i + axis]! / CELL));
       const within: number[] = cell.map((low, axis) => points[i + axis]! / CELL - low);
       for (let k: number = 0; k < 8; ++k) {
@@ -101,12 +109,16 @@ export function prepareGarmentFollow(
         // A point on a wall of its cell counts fewer corners.
         if (weight === 0) continue;
         const spot: number[] = cell.map((low, axis) => low + step[axis]!);
-        const key: string = spot.join();
+        const corner: string = spot.join();
+        const at: Vector = [spot[0]! * CELL, spot[1]! * CELL, spot[2]! * CELL];
+        let place: IGarmentPlace | undefined = free.get(corner);
+        if (!place) free.set(corner, place = nearest(at));
+        if (!joined(own.face, home, place)) place = nearestRound(own.face, home, at);
+        const key: string = `${corner} ${place.face}`;
         let id: number | undefined = known.get(key);
         if (id === undefined) {
-          const place: Vector = [spot[0]! * CELL, spot[1]! * CELL, spot[2]! * CELL];
-          const { rows, shares } = findNearestPoint(root, positions, place);
-          const bound: IGarmentBind | null = bindGarmentPoint(positions, place, rows, shares);
+          const rows: Vector = rowsOf(place.face);
+          const bound: IGarmentBind | null = bindGarmentPoint(positions, at, rows, place.shares);
           if (!bound)
             return refuseGeometry("mesh", "The skin below the cloth has no area.",
               { path: "wearer.positions", value: rows[0] });
@@ -120,49 +132,35 @@ export function prepareGarmentFollow(
     }
     return { success: true, value: (skin, out) => followGarment(corners, places, weights, skin, out) };
   }
-}
 
-/** Find the point of the skin nearest to a point, as shares of its face. */
-function findNearestPoint(
-  root: IAutoMovieMeshQueryHierarchy<ITriangle>,
-  positions: ArrayLike<number>,
-  point: Vector,
-): { readonly rows: Vector; readonly shares: Float64Array } {
-  const weights: Float64Array = new Float64Array(3);
-  const shares: Float64Array = new Float64Array(3);
-  let found: Vector | null = null;
-  let least: number = Infinity;
-  visit(root, boundMeshQueryPoint(root, point));
-  return { rows: found!, shares };
+  function rowsOf(face: number): Vector {
+    return [sheet.indices[3 * face]!, sheet.indices[3 * face + 1]!, sheet.indices[3 * face + 2]!];
+  }
 
-  function visit(node: IAutoMovieMeshQueryHierarchy<ITriangle>, bound: number): void {
-    if (bound >= least) return;
-    if (node.type === "branch") {
-      const left: number = boundMeshQueryPoint(node.left, point);
-      const right: number = boundMeshQueryPoint(node.right, point);
-      if (left <= right) {
-        visit(node.left, left);
-        visit(node.right, right);
-      } else {
-        visit(node.right, right);
-        visit(node.left, left);
-      }
-      return;
-    }
-    for (const { rows, low, high } of node.triangles) {
-      if (boundMeshQueryPoint({ low, high }, point, least) >= least) continue;
-      const [a, b, c] = [3 * rows[0], 3 * rows[1], 3 * rows[2]];
-      const distance: number = closestPointOnTriangle(
-        ...point,
-        positions[a]!, positions[a + 1]!, positions[a + 2]!,
-        positions[b]!, positions[b + 1]!, positions[b + 2]!,
-        positions[c]!, positions[c + 1]!, positions[c + 2]!,
-        weights,
-      );
-      if (distance >= least) continue;
-      [least, found] = [distance, rows];
-      shares.set(weights);
-    }
+  function placeOf({ face, shares }: IGarmentPlace): Vector {
+    const rows: Vector = rowsOf(face);
+    const along = (axis: number): number =>
+      rows.reduce((sum, row, corner) => sum + shares[corner]! * positions[3 * row + axis]!, 0);
+    return [along(0), along(1), along(2)];
+  }
+
+  /** Whether the skin hangs together from a point's own face to a place, no further away than that place. */
+  function joined(face: number, home: Vector, place: IGarmentPlace): boolean {
+    if (face === place.face) return true;
+    const [x, y, z] = placeOf(place);
+    const radius: number = Math.hypot(x - home[0], y - home[1], z - home[2]) + DETOUR;
+    return spreadGarmentSheet(sheet, positions, face, home, radius, (next) => next === place.face);
+  }
+
+  function nearestRound(from: number, home: Vector, point: Vector): IGarmentPlace {
+    const weights: Float64Array = new Float64Array(3);
+    let place: IGarmentPlace = { face: from, shares: [0, 0, 0], distance: Infinity };
+    spreadGarmentSheet(sheet, positions, from, home, HOME, (face) => {
+      const distance: number = measureGarmentFace(sheet.indices, positions, face, ...point, weights);
+      if (distance < place.distance) place = { face, shares: [weights[0]!, weights[1]!, weights[2]!], distance };
+      return false;
+    });
+    return place;
   }
 }
 

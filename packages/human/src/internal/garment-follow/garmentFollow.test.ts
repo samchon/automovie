@@ -68,6 +68,20 @@ describe("garment follow", () => {
     for (const i of [0, 1, 2]) assert.ok(nclose(above[i]!, below[i]!, 1e-6));
   });
 
+  it("keeps to its own limb where a cell reaches two", () => {
+    // Two walls 10 mm apart that join in a floor 60 mm below, as in an armpit.
+    const profile = [[-0.005, 0.06], [-0.005, 0.03], [-0.005, 0], [0.005, 0], [0.005, 0.03], [0.005, 0.06]] as const;
+    const wall = (part: number): number[] => profile.flatMap(([x, z], i) =>
+      [0, 0.05].flatMap((y) => [i > 2 ? x + part : x, y, z]));
+    const pit: IAutoMovieGarmentWearer = {
+      positions: wall(0),
+      indices: [0, 2, 4, 6, 8].flatMap((i) => [i, i + 2, i + 3, i, i + 3, i + 1]),
+      joints: {},
+    };
+    const out = move(wall(0.3), follow(pit, [-0.004, 0.025, 0.05, 0.004, 0.025, 0.05]), 2);
+    assert.ok(nclose(out[0]!, -0.004, 1e-9), `${out[0]}`);
+    assert.ok(nclose(out[3]!, 0.304, 1e-9), `${out[3]}`);
+  });
   it("joins the copies of a seam and passes over a refused part", () => {
     const split: IAutoMovieGarmentWearer = {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0],

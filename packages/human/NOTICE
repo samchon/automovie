@@ -268,7 +268,9 @@ textures, measured data or learned weights.
   From: src/clothing/tailored-bind.js, bind, and src/clothing/pattern-fit.js,
   axes, attachAnchors and updateAnchors
   Changes: the offset of a lattice corner turns with its face of the skin, not
-  with a joint. A skin that cannot carry cloth is refused.
+  with a joint. A corner follows only skin that hangs together with the skin
+  under the point it carries, and exists once for each such skin. A skin that
+  cannot carry cloth is refused.
 
   File: internal/skin-marks/drawHumanSkinMarks
   From: src/skin/identity-material.js
