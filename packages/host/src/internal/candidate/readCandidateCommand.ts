@@ -135,7 +135,7 @@ interface IValues {
 
 /**
  * Parse the options one record command reads. The output name becomes a file
- * name under `docs/acceptance/`, so it admits no path separator.
+ * name in the layout's folder of records, so it admits no path separator.
  */
 function read(
   args: readonly string[],

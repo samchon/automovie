@@ -5,13 +5,13 @@ import * as path from "node:path";
 import { hashBytes } from "../file/hashBytes";
 import { hashText } from "../file/hashText";
 import { readErrorCode } from "../file/readErrorCode";
-
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { releaseRenderOutput } from "../render/releaseRenderOutput";
 import { reserveRenderOutput } from "../render/reserveRenderOutput";
 
 /** Stage opaque compiler objects and serialize conditional publication across hosts. */
 export function createCompilerStorage(root: string): IAutoMovieCompilerStorage {
-  const folder: string = path.join(root, "node_modules", ".cache", "automovie", "compiler");
+  const folder: string = readProductionLayout(root).cache("compiler");
   function file(address: string): string {
     return path.join(folder, hashText(address) + ".bin");
   }

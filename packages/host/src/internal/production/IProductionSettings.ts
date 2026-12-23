@@ -2,4 +2,7 @@
 export interface IProductionSettings {
   /** Glob patterns, from the production's root, of the files that hold tests. */
   tests?: unknown;
+
+  /** The folders and modules `readProductionLayout` describes. */
+  layout?: unknown;
 }

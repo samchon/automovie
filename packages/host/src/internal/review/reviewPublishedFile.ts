@@ -19,6 +19,8 @@ import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
 import { readErrorCode } from "../file/readErrorCode";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { IResolvedReviewCut } from "./IResolvedReviewCut";
 import { captureReviewPick } from "./captureReviewPick";
 import { readReviewObservation } from "./readReviewObservation";
@@ -32,7 +34,7 @@ export async function reviewPublishedFile(
   const { root, options }: AutoMovieHostReview.IReviewFileProps = props;
   const out: string = path.resolve(
     root,
-    options.out ?? path.join("media", "automovie", "review", randomUUID()),
+    options.out ?? path.join(readProductionLayout(root).reviews, randomUUID()),
   );
 
   if (options.type === "replay") {
@@ -308,7 +310,7 @@ async function readPublishedReview(
   sha256: string,
 ): Promise<IReadPublishedReviewResult> {
   const report: unknown = await json(
-    path.join(path.dirname(file), "render-report.json"),
+    path.join(path.dirname(file), PRODUCTION_FILES.report),
   );
   if (
     !record(report) ||
@@ -322,7 +324,7 @@ async function readPublishedReview(
     !(await sameReviewFile(path.join(path.dirname(file), report.video), file))
   )
     throw new Error(
-      `Review needs a published render-report.json matching the video name and SHA-256 beside ${file}`,
+      `Review needs a published ${PRODUCTION_FILES.report} matching the video name and SHA-256 beside ${file}`,
     );
   return {
     subject: report.subject,

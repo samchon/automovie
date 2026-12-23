@@ -6,8 +6,8 @@ import * as path from "node:path";
 import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
 import { describeCliError } from "../command/describeCliError";
 import { parseHostOptions } from "../command/parseHostOptions";
-import { readHostOption } from "../command/readHostOption";
 import { parseJsonFile } from "../file/parseJsonFile";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { DOCTOR_OPTIONS } from "./DOCTOR_OPTIONS";
 import type { IDoctorModule } from "./IDoctorModule";
 import type { IPreparationReport } from "./IPreparationReport";
@@ -24,11 +24,8 @@ export async function runDoctorCommand(
     args,
     DOCTOR_OPTIONS,
   );
-  const module: string = readHostOption(
-    options.get("module")?.[0],
-    DOCTOR_OPTIONS,
-    "module",
-  );
+  const module: string =
+    options.get("module")?.[0] ?? readProductionLayout(root).subjects;
   const file: string | undefined = options.get("props")?.[0];
   const props: unknown =
     file === undefined

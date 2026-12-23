@@ -22,6 +22,7 @@ import { PAGE_BACKEND_DEFAULT } from "../page/PAGE_BACKEND_DEFAULT";
 import { PAGE_TIMEOUT_DEFAULT } from "../page/PAGE_TIMEOUT_DEFAULT";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { createCaptureSdkReader } from "../production/imports/createCaptureSdkReader";
+import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
 import { readProductionRevision } from "../production/readProductionRevision";
 import type { IWorldRootSeal } from "./IWorldRootSeal";
 import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
@@ -91,7 +92,7 @@ export async function captureProduction(
             await fs.writeFile(file, data);
             if (
               typeof data === "string" &&
-              path.basename(file) === "record.json"
+              path.basename(file) === PRODUCTION_FILES.record
             )
               recordText = data;
           },

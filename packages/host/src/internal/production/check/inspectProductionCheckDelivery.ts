@@ -9,6 +9,8 @@ import { createHash, type Hash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import { PRODUCTION_FILES } from "../layout/PRODUCTION_FILES";
+
 /**
  * Verify the promoted movie beside its report using the digest of the staged
  * bytes audited before publication. Required controls carry the same digest. A
@@ -144,7 +146,11 @@ export async function inspectProductionCheckDelivery(
       message: `Rerender ${check.subject} to record the frame indices and times for its required controls.`,
       evidence,
     };
-  const recordPath: string = path.join(directory, "controls", "record.json");
+  const recordPath: string = path.join(
+    directory,
+    PRODUCTION_FILES.controls,
+    PRODUCTION_FILES.record,
+  );
   const controlEvidence: string = path.relative(root, recordPath);
   const controls: Pick<
     IAutoMovieProductionCheck.IResult,

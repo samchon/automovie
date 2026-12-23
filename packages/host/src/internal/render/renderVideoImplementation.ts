@@ -36,6 +36,8 @@ import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashBytes } from "../file/hashBytes";
 import { readErrorCode } from "../file/readErrorCode";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
+import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { readProductionRevision } from "../production/readProductionRevision";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
@@ -77,7 +79,7 @@ import { writeRenderReportJson } from "./writeRenderReportJson";
  *
  * With `background` `transparent`, the beauty pass is drawn over a transparent
  * background and its straight-alpha PNG frames are wrapped unencoded into
- * `film.mov` in `media/automovie/<film>/transparent` by default, so a layer
+ * `film.mov` in the film's `transparent` folder by default, so a layer
  * attempt never replaces the film's report. The layer carries no audio: the
  * film's required soundtrack is not expected, none is passed to the wrap and
  * the report's `layer` says so. The black check, which reads a transparent
@@ -194,23 +196,6 @@ export async function renderVideoImplementation(
   const name: string | null = session?.subject.name ?? props.subject;
   const intent: IAutoMovieCaptureSubject["delivery"] =
     session?.subject.delivery;
-  // A failed mount reports beside the output only when that folder is known:
-  // given, or named by a requested subject name that is one path segment.
-  if (
-    session === undefined &&
-    props.out === undefined &&
-    (name === null ||
-      name === "" ||
-      name === "." ||
-      name === ".." ||
-      /[\\/:]/u.test(name))
-  )
-    return {
-      success: false,
-      value: null,
-      errors: [renderDeliveryFailure("mount", mountFailure)],
-    };
-
   // A transparent layer has its own folder, so its attempts never replace the
   // report of the film in `videos/`.
   const transparent: boolean = props.background === "transparent";
@@ -219,25 +204,33 @@ export async function renderVideoImplementation(
     ? "film.blocked.mov"
     : "film.blocked.mp4";
   let folder: string;
-  if (props.out !== undefined) folder = props.out;
-  else if (name !== null)
-    folder = path.join(
-      "media",
-      "automovie",
-      name,
-      transparent ? "transparent" : "videos",
-    );
-  // Only a mounted session or a requested name supplies a default folder.
-  else
-    return {
-      success: false,
-      value: null,
-      errors: [renderDeliveryFailure("mount", mountFailure)],
-    };
+  try {
+    folder =
+      props.out ??
+      readProductionLayout(props.root).film(
+        name ?? "",
+        transparent ? "transparent" : "videos",
+      );
+  } catch (cause) {
+    // Without a folder there is no report: the subject did not mount and no
+    // name was requested, or its name cannot be a folder.
+    const errors: IAutoMovieVideoEncodingError[] = [
+      session === undefined
+        ? renderDeliveryFailure("mount", mountFailure)
+        : renderDeliveryFailure("reserve", cause),
+    ];
+    await session?.close().catch((closeFailure: unknown): void => {
+      errors.push({
+        ...renderDeliveryFailure("session.close", closeFailure),
+        kind: "cleanup",
+      });
+    });
+    return { success: false, value: null, errors };
+  }
   const out: string = path.resolve(props.root, folder);
   const video: string = path.join(out, file);
   const blockedVideo: string = path.join(out, refused);
-  const report: string = path.join(out, "render-report.json");
+  const report: string = path.join(out, PRODUCTION_FILES.report);
   const reservation: string = path.join(out, ".render-publish");
   let reservationTicket: string | undefined;
   let staging: string | undefined;
@@ -261,7 +254,7 @@ export async function renderVideoImplementation(
     staging = await fs.mkdtemp(path.join(out, ".render-"));
     reservationTicket = await reserveRenderOutput(staging, reservation, out);
     const candidate: string = path.join(staging, file);
-    const pendingReport: string = path.join(staging, "render-report.json");
+    const pendingReport: string = path.join(staging, PRODUCTION_FILES.report);
     const attempt: IDeliveryReport = {
       subject: name,
       revision: readProductionRevision(props.root),
@@ -360,7 +353,7 @@ export async function renderVideoImplementation(
       if (session === undefined) throw mountFailure;
       phase = "draw";
       request("prepare-render");
-      const frameRoot: string = path.join(props.root, ".cache", "render");
+      const frameRoot: string = readProductionLayout(props.root).frames;
       await fs.mkdir(frameRoot, { recursive: true });
       scratch = await fs.mkdtemp(path.join(frameRoot, "frames-"));
 
@@ -370,8 +363,8 @@ export async function renderVideoImplementation(
         (props.passes ?? []).length === 0
           ? null
           : {
-              staged: path.join(staging, "controls"),
-              installed: path.join(out, "controls"),
+              staged: path.join(staging, PRODUCTION_FILES.controls),
+              installed: path.join(out, PRODUCTION_FILES.controls),
             };
       if (controls !== null) await fs.mkdir(controls.staged);
 
@@ -1161,5 +1154,5 @@ async function writeControlRecord(
   folder: string,
   record: IAutoMovieControlRecord,
 ): Promise<void> {
-  await writeRenderReportJson(path.join(folder, "record.json"), record);
+  await writeRenderReportJson(path.join(folder, PRODUCTION_FILES.record), record);
 }

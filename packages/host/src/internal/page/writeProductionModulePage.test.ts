@@ -13,6 +13,7 @@ describe("writeProductionModulePage", () => {
       path.join(os.tmpdir(), "automovie-module-page-"),
     );
     try {
+      fs.mkdirSync(path.join(root, "node_modules"));
       fs.mkdirSync(path.join(root, "src"));
       fs.writeFileSync(path.join(root, "src", "index.ts"), "export {};\n");
       run(root);

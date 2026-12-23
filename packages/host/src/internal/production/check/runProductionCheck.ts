@@ -11,6 +11,7 @@ import { hashBytes } from "../../file/hashBytes";
 import { hashFile } from "../../file/hashFile";
 import { hashText } from "../../file/hashText";
 import { readErrorCode } from "../../file/readErrorCode";
+import { readProductionLayout } from "../layout/readProductionLayout";
 import { readProductionRevision } from "../readProductionRevision";
 import type { ICreateProductionCheckInputScopeResult } from "./ICreateProductionCheckInputScopeResult";
 import { createProductionCheckInputScope } from "./createProductionCheckInputScope";
@@ -222,10 +223,7 @@ async function evaluate(
     throw new Error("Unknown verification check kind.");
 
   const file: string = path.join(
-    root,
-    ".cache",
-    "automovie",
-    "check",
+    readProductionLayout(root).receipts,
     `${digest([props.target, check.id])}.json`,
   );
   const refresh: boolean =

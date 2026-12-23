@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { open, rm, type FileHandle } from "node:fs/promises";
 import * as path from "node:path";
 
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
 import { acceptableHumanSkinArchiveSize } from "./acceptableHumanSkinArchiveSize";
 import { loadProductionEsbuild } from "./loadProductionEsbuild";
@@ -17,7 +18,7 @@ export async function runResolvedSkin(
   timeoutMs: number,
   stderr?: (chunk: string) => void,
 ): ReturnType<IAutoMovieCompilerSkinRequest["run"]> {
-  const output: string = path.join(root, "node_modules", ".cache", "automovie", randomUUID());
+  const output: string = readProductionLayout(root).cache(randomUUID());
   let esbuild: ReturnType<typeof loadProductionEsbuild>;
   try {
     esbuild = loadProductionEsbuild(root);

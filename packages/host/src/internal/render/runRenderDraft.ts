@@ -25,6 +25,7 @@ import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
 
 /** Stream a bounded review clip to its own file and release the draw host. */
@@ -124,7 +125,7 @@ export async function runRenderDraft(
     const folder: string = path.resolve(
       root,
       options.out ??
-        path.join("media", "automovie", session.subject.name, "previews"),
+        readProductionLayout(root).film(session.subject.name, "previews"),
     );
     await fs.mkdir(folder, { recursive: true });
     const directory: string = await fs.mkdtemp(path.join(folder, ".draft-"));

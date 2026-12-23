@@ -1,12 +1,12 @@
 import type { IHostOption } from "../../command/IHostOption";
+import { DEFAULT_LAYOUT } from "../layout/DEFAULT_LAYOUT";
 
 /** The options `automovie check` takes. */
 export const CHECK_OPTIONS: readonly IHostOption[] = [
   {
     name: "module",
     value: "<file>",
-    text: "Module whose default export lists the check targets.",
-    default: "src/executable/check.ts",
+    text: `Module whose default export lists the check targets. Omit it for automovie.layout.checks in package.json, else ${DEFAULT_LAYOUT.checks}.`,
   },
   {
     name: "subject",

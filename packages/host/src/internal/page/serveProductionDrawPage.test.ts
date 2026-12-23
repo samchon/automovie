@@ -81,6 +81,7 @@ describe("serveProductionDrawPage", () => {
     const root: string = fs.mkdtempSync(
       path.join(os.tmpdir(), "automovie-draw-page-"),
     );
+    fs.mkdirSync(path.join(root, "node_modules"));
     fs.mkdirSync(path.join(root, "src"));
     fs.writeFileSync(
       path.join(root, "src", "index.ts"),

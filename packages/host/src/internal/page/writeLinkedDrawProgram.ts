@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { isProcessAlive } from "../file/isProcessAlive";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
 
 /**
@@ -30,7 +31,8 @@ export function writeLinkedDrawProgram(
   script: (specifier: string) => string,
 ): ILinkedDrawProgram {
   const packages: string = path.join(
-    root, "node_modules", ".cache", "automovie", "draw", "node_modules",
+    readProductionLayout(root).cache("draw"),
+    "node_modules",
   );
   fs.mkdirSync(packages, { recursive: true });
   for (const name of fs.readdirSync(packages)) {

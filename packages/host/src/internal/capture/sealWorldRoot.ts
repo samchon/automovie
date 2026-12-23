@@ -6,6 +6,7 @@ import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import { hashFile } from "../file/hashFile";
 import { hashText } from "../file/hashText";
 import { parseJsonFile } from "../file/parseJsonFile";
+import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
 import type { IWorldRootSeal } from "./IWorldRootSeal";
 import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
 
@@ -87,7 +88,7 @@ export async function sealWorldRoot(
       const text: string = JSON.stringify(sealed, null, 2) + "\n";
       const file: string = path.join(
         path.dirname(recordFile),
-        WORLD_ROOT_MANIFEST,
+        PRODUCTION_FILES.worldRoot,
       );
       await fs.writeFile(file, text);
       return { file, sha256: hashText(text) };
@@ -99,6 +100,3 @@ export async function sealWorldRoot(
 interface IPackageManifest {
   name?: string;
 }
-
-/** The manifest's name beside its record. */
-const WORLD_ROOT_MANIFEST: string = "world-root.json";

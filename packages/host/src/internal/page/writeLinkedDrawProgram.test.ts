@@ -24,7 +24,8 @@ describe("writeLinkedDrawProgram", () => {
       const source: string = linked
         ? path.join(root, "dragon-body")
         : path.join(packages, ".pnpm", "dragon-body");
-      for (const folder of [production, packages, source])
+      const installed: string = path.join(production, "node_modules");
+      for (const folder of [installed, packages, source])
         fs.mkdirSync(folder, { recursive: true });
       fs.writeFileSync(
         path.join(production, "package.json"),

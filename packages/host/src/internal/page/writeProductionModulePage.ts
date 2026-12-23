@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 
 /**
  * Write an executable subject page and its cleanup handle.
@@ -24,13 +25,7 @@ export function writeProductionModulePage(
   if (!fs.existsSync(module))
     throw new Error(`The subject module ${module} does not exist`);
 
-  const folder: string = path.join(
-    props.root,
-    "node_modules",
-    ".cache",
-    "automovie",
-    props.kind,
-  );
+  const folder: string = readProductionLayout(props.root).cache(props.kind);
   const name: string = `${props.kind}-${process.pid}-${randomUUID()}`;
   const entry: string = `${name}.html`;
   const entryScript: string = `${name}.js`;
