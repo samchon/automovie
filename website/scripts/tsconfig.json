@@ -12,7 +12,7 @@
     "skipLibCheck": true,
     "noEmit": true,
     "rootDir": "../..",
-    "outDir": "../node_modules/.cache/tsc-build"
+    "outDir": "lib"
   },
   "include": ["*.ts", "profile*.mts"]
 }
