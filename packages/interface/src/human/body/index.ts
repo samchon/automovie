@@ -5,6 +5,3 @@ export type * from "./IAutoMovieHumanBodyLaw";
 export type * from "./IAutoMovieHumanBodyPaths";
 export type * from "./IAutoMovieHumanCanonicalBody";
 export type * from "./IAutoMovieHumanCanonicalSolids";
-export type * from "./IAutoMovieHumanTrunkKey";
-export type * from "./IAutoMovieHumanTrunkKeys";
-export type * from "./IAutoMovieHumanTrunkShapes";
