@@ -11,13 +11,16 @@ import type { IAutoMovieStagingPaceEased } from "../term/IAutoMovieStagingPaceEa
  * So nothing swings back by itself: a turning point is stated, here or as a wish of
  * its own.
  *
+ * Several wishes at one moment may share a coordinate. The approach of the strongest
+ * one that states any then holds for it.
+ *
  * This form is open to change until the plans that are built on it have been
  * compared.
  */
 export interface IAutoMovieStagingApproach {
   /**
    * When it begins. Absent, at the last moment at which another statement decided
-   * these coordinates.
+   * the coordinate, which is found for each one by itself.
    */
   readonly from?: IAutoMovieInstantReference;
 
@@ -70,7 +73,13 @@ export namespace IAutoMovieStagingApproach {
     /** The coordinate. */
     readonly coordinate: IAutoMovieCoordinateReference;
 
-    /** Seconds by which it begins later than the others, negative for earlier. */
+    /**
+     * The moment from which `later` counts, such as the wish itself for a start that
+     * is known as seconds before a touch. Absent, the begin of the approach.
+     */
+    readonly from?: IAutoMovieInstantReference;
+
+    /** Seconds after that moment at which it begins, negative for before. Absent, 0. */
     readonly later?: IAutoMovieStagingNumber;
 
     /**
