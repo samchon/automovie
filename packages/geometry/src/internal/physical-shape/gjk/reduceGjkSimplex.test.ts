@@ -71,4 +71,14 @@ describe("reduceGjkSimplex", () => {
     assert.equal(simplex.count, 4);
     assert.deepEqual([...simplex.points], before);
   });
+
+  it("reads the nearest face of a tetrahedron that holds the origin where the boundary is asked for", () => {
+    // The face z = -0.25 is the nearest; the origin projects into it.
+    const simplex = simplexOf([[1, 1, -0.25], [-1, 1, -0.25], [0, -1, -0.25], [0, 0, 1]]);
+    assert.equal(reduceGjkSimplex(simplex), false);
+    assert.equal(reduceGjkSimplex(simplex, true), true);
+    assert.deepEqual(closest(simplex), [0, 0, -0.25]);
+    assert.equal(simplex.count, 3);
+    assert.deepEqual(simplex.sources.slice(0, 3).map((s) => s!.x).sort(), [0, 1, 2]);
+  });
 });
