@@ -163,7 +163,7 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
               design: raisedDesign,
             }).groundViolations === 5,
         ],
-      ]), { raised: true, notWalkable: true, removedNotMeasured: true }, "a unit off its ground is reported and a removed member is not");
+      ]), { raised: true, raisedWithinTolerance: true, notWalkable: true, removedNotMeasured: true }, "a unit off its ground is reported and a removed member is not");
 
     let slotsRead: number = 0;
     let sharedEasingRead: number = 0;

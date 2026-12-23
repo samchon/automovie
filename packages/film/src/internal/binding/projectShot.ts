@@ -28,7 +28,7 @@ export function projectShot(
   const stage: IAutoMovieCompilerQueryContext.IMember<IAutoMovieScene> | undefined =
     context.member("scene", scene.id, scene.scope);
   if (!stage) return missing(scene, ["scene"]);
-  if (stage.field("staging")) {
+  if (stage.field("staging")?.value) {
     // @todo Read the bodies, their models and the environment of a scene that
     // names a staging. Every shot of a staged scene waits for it.
     const [error] = AutoMovieGeometryRefusalOperations.unwritten("film.bind of a staged scene", { scene }).errors;
