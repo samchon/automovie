@@ -877,6 +877,10 @@ export namespace MotionInventory {
     AutoMovieMotionHumanAnimalLeading: {
       leadAnimal: "leadAnimal",
     },
+    AutoMovieMotionHumanAssistive: {
+      wheelchairSelfPropel: "wheelchairSelfPropel",
+      wheelchairIndependentTransfer: "wheelchairIndependentTransfer",
+    },
     AutoMovieMotionHumanVehicleCabin: {
       drive: "drive",
       pilot: "pilot",

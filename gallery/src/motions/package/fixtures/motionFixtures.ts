@@ -7,6 +7,7 @@ import { diningFixtures } from "./diningFixtures";
 import { emoteFixtures } from "./emoteFixtures";
 import { ensembleFixtures } from "./ensembleFixtures";
 import { faceFixtures } from "./faceFixtures";
+import { assistiveFixtures } from "./assistiveFixtures";
 import { filmCrewFixtures } from "./filmCrewFixtures";
 import { gaitFixtures } from "./gaitFixtures";
 import { gameFixtures } from "./gameFixtures";
@@ -44,6 +45,7 @@ export function motionFixtures(): ReadonlyMap<string, MotionFixture> {
     ...emoteFixtures(),
     ...ensembleFixtures(),
     ...faceFixtures(),
+    ...assistiveFixtures(),
     ...filmCrewFixtures(),
     ...gaitFixtures(),
     ...gameFixtures(),
