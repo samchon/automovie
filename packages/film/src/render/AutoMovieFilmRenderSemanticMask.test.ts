@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import type {
+  IAutoMovieCompiledInstanceSet,
   IAutoMovieRenderSubject,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskEntry,
@@ -9,7 +10,7 @@ import { describe, test } from "vitest";
 import { modelsFixture } from "../internal/test/engine/modelsFixture";
 import { sceneFixture } from "../internal/test/engine/sceneFixture";
 import { AutoMovieFilmRenderSemanticMask } from "./AutoMovieFilmRenderSemanticMask";
-import { AutoMovieFilmSemanticMaskMaxEntries } from "./AutoMovieFilmSemanticMaskMaxEntries";
+import { AutoMovieFilmSemanticMaskColors } from "./AutoMovieFilmSemanticMaskColors";
 
 interface ISemanticMaskVerificationCase {
   input: unknown;
@@ -82,7 +83,7 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
   });
 
   test("admits the palette limit and reports the budget required beyond it", (): void => {
-    const limit: number = AutoMovieFilmSemanticMaskMaxEntries;
+    const limit: number = AutoMovieFilmSemanticMaskColors;
     const required: number = limit + 1;
     assert.ok(AutoMovieFilmRenderSemanticMask.admitAutoMovieSemanticMaskCapacity(limit).success);
     const result = AutoMovieFilmRenderSemanticMask.admitAutoMovieSemanticMaskCapacity(required);
@@ -93,6 +94,31 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     assert.equal(error.kind, "capacity");
     assert.equal(error.required, required);
     assert.equal(error.limit, limit);
+  });
+
+  function forest(count: number): IAutoMovieRenderSubject {
+    // The mask reads the identity and the size of a set, and nothing of its layout.
+    return { ...subject(), instanceSets: [{ id: "forest", count } as IAutoMovieCompiledInstanceSet] };
+  }
+
+  test("gives each tree of a large forest its own colour and keeps the other colours", (): void => {
+    const mask: IAutoMovieSemanticMask = maskOf(forest(100_000));
+    // Five nodes, the set and its trees.
+    assert.equal(mask.entries.length, 100_006);
+    const colors: Set<string> = new Set(mask.entries.map((entry): string => entry.color));
+    assert.equal(colors.size, 100_006);
+    assert.ok(!colors.has("#000000"));
+    assert.deepEqual(mask.unaddressed, []);
+    const nodes: Map<string, string> = new Map(maskOf().entries.map((entry): [string, string] => [entry.id, entry.color]));
+    for (const { id, color } of maskOf(forest(1)).entries) assert.equal(nodes.get(id) ?? color, color);
+  });
+
+  test("refuses more things than colours before it names any of them", (): void => {
+    const result = AutoMovieFilmRenderSemanticMask.deriveAutoMovieSemanticMask(forest(AutoMovieFilmSemanticMaskColors));
+    assert.ok(!result.success);
+    const error = result.errors[0];
+    assert.ok(error?.kind === "capacity");
+    assert.deepEqual([error.required, error.limit], [AutoMovieFilmSemanticMaskColors + 6, AutoMovieFilmSemanticMaskColors]);
   });
 
   test("serializes the same verified palette after its entries are reordered", (): void => {

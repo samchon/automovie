@@ -6,5 +6,4 @@ export * from "./AutoMovieFilmRenderShadow";
 export * from "./AutoMovieFilmRenderSubject";
 export * from "./AutoMovieFilmResponse";
 export * from "./AutoMovieFilmSemanticMaskColors";
-export * from "./AutoMovieFilmSemanticMaskMaxEntries";
 export * from "./AutoMovieFilmSemanticMaskSpaceNode";
