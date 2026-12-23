@@ -4,15 +4,18 @@ import type { IAutoMovieMotionHumanPlay, IAutoMovieProficiencyLevel } from "@aut
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanGesture as Gesture } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPace } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanPace";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanThrowing } from "../../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import { AutoMovieMotionHumanStrike as Strike } from "../../../templates/activity/striking/AutoMovieMotionHumanStrike";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
 import { VARIATION_RATIO } from "../VARIATION_RATIO";
 import { THROW_CASE_SPHERE } from "../internal/THROW_CASE_SPHERE";
 import { fixedSites } from "../internal/fixedSites";
+import { gaitPromises } from "../internal/gaitPromises";
 import { strikeStage } from "../stage/strikeStage";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
@@ -21,7 +24,17 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 const LOCATION = here();
 const LEVELS = ["novice", "elite"] as const;
 
-/** Nobody does a thing twice alike: how far repeats of one declaration differ, and by whose skill. */
+/**
+ * Nobody does a thing twice alike: how far repeats of one declaration differ, and by whose
+ * skill and effort.
+ *
+ * @todo Waits for a law of the engine by which a performer's proficiency changes a walk and a
+ *   swim. Then a novice and an elite walk and swim here side by side by one declaration, each
+ *   judged by what that law says of them.
+ * @todo Waits for the engine to play the Effort factors `flow`, `weight` and `space` of a walk's
+ *   manner; it plays `time` alone. Then a free and a bound walk stand here beside the two of
+ *   `variation-walk-effort`.
+ */
 export function variationFeatures(): readonly IMotionFeatureCase[] {
   return [
     repeated("variation-wave", {
@@ -39,6 +52,7 @@ export function variationFeatures(): readonly IMotionFeatureCase[] {
     stood(),
     punched(),
     thrown(),
+    hurried(),
   ];
 }
 
@@ -213,6 +227,27 @@ function thrown(): IMotionFeatureCase {
         during: { type: "between", from: event(subject, "throw", "release"), to: { type: "film", bound: "end" } },
       })),
     ],
+  };
+}
+
+/**
+ * Two people walk one way at one pace, the first with a sudden and the second with a sustained
+ * effort. By the contract of a walk's manner the effort's time makes its speed 1 / (1 - 0.3 time)
+ * times that of the pace.
+ */
+function hurried(): IMotionFeatureCase {
+  const walkers = { sudden: 1, sustained: -1 };
+  const ahead = { x: 0, y: 0, z: 1 };
+  return {
+    name: "variation-walk-effort", location: LOCATION, seed: "variation-walk-effort",
+    performers: Object.keys(walkers).map((subject, i) => ({ subject, body: "m-average", at: { x: 1.5 * i, y: 0, z: 0 } })),
+    composition: Object.entries(walkers).map(([subject, time], i) => chain(subject, 1, () => ({
+      id: "walk",
+      play: AutoMovieMotionHumanGait.walk({ to: { x: 1.5 * i, y: 0, z: 10 }, pace: AutoMovieMotionHumanPace.NORMAL, manner: { effort: { time } } }),
+    }))),
+    promises: Object.entries(walkers).map(([subject, time]) => gaitPromises.cruises(
+      { subject, along: ahead, at: (name) => event(subject, "walk", name) }, gaitPromises.SPEED.normal / (1 - 0.3 * time), 1,
+    )),
   };
 }
 
