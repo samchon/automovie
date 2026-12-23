@@ -79,6 +79,8 @@ export function headGestureFeatures(): readonly IMotionFeatureCase[] {
       promises: [
         ORDER,
         bends("chest", "flexion", stroke(1 / 6), emphatic.swing.chest),
+        bends("neck", "flexion", stroke(1 / 6), emphatic.swing.neck),
+        bends("head", "flexion", stroke(1 / 6), emphatic.swing.head),
         bends("head", "flexion", stroke(1 / 3), 0),
         bends("head", "flexion", stroke(1 / 2), emphatic.swing.head * emphatic.keep),
         ...PLANTED,

@@ -79,8 +79,9 @@ export namespace AutoMovieMotionHumanGestureTemplates {
   export type IChinLift = Omit<IAutoMovieMotionHumanGesture.IChinLift, "kind">;
 
   /**
-   * Nods by what they say. The sizes and times are authored choices, inside the
-   * 20 degrees Hadar et al. measured in conversation (1983, Hum Mov Sci 2:35).
+   * Nods by what they say. The sizes and times are authored choices. The joints of a
+   * nod bend by no more together than the 20 degrees Hadar et al. measured in
+   * conversation (1983, Hum Mov Sci 2:35).
    */
   export const NODS = {
     /** One small dip: I see. */
@@ -93,7 +94,7 @@ export namespace AutoMovieMotionHumanGestureTemplates {
     slowThoughtful: { swing: { head: 11.5, neck: 6.5 }, count: 2, cycle: 0.45, keep: 0.8, hold: 0 },
 
     /** Yes, with the upper trunk in it. */
-    emphatic: { swing: { head: 12, neck: 7, chest: 3 }, count: 3, cycle: 0.28, keep: 0.8, hold: 0 },
+    emphatic: { swing: { head: 11, neck: 6, chest: 3 }, count: 3, cycle: 0.28, keep: 0.8, hold: 0 },
   } as const satisfies Record<string, INod>;
 
   /**

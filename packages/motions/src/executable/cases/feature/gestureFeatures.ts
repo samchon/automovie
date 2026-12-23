@@ -136,6 +136,7 @@ function own(props: Gesture): readonly IMotionFeaturePromise[] {
     case "nod":
       return [
         turned("flexion", props.swing.head, 0.5 / props.count),
+        ...(props.swing.neck === undefined ? [] : [turned("flexion", props.swing.neck, 0.5 / props.count, "neck")]),
         actingBends("head", "flexion", "strokeEnd", 0, "strokeStart"),
       ];
     case "shakeHead":
@@ -215,11 +216,16 @@ function swings(
   ];
 }
 
-/** The head has turned by these degrees since the stroke began, a share of the way through it. */
-function turned(axis: IMotionFeaturePromise.IBend["axis"], degrees: number, share: number): IMotionFeaturePromise {
+/** The head or the neck has turned by these degrees since the stroke began, a share of the way through it. */
+function turned(
+  axis: IMotionFeaturePromise.IBend["axis"],
+  degrees: number,
+  share: number,
+  bone: "head" | "neck" = "head",
+): IMotionFeaturePromise {
   const slack: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
   return {
-    type: "bend", bone: "head", axis, since: actingEvent("strokeStart"),
+    type: "bend", bone, axis, since: actingEvent("strokeStart"),
     during: { type: "at", instants: [through(share)] }, minimum: degrees - slack, maximum: degrees + slack,
   };
 }
