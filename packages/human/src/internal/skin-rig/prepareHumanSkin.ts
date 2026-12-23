@@ -60,6 +60,7 @@ import { prepareHumanFaceUnitRegion } from "../face-units/prepareHumanFaceUnitRe
 import { prepareHumanFaceUnitTargets } from "../face-units/prepareHumanFaceUnitTargets";
 import { splitHumanFaceUnitJaw } from "../face-units/splitHumanFaceUnitJaw";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+import { prepareHumanCalfTargets } from "../muscle-bellies/prepareHumanCalfTargets";
 import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
 import { HUMAN_MOUTH_MATERIALS } from "../skin-appearance/HUMAN_MOUTH_MATERIALS";
@@ -983,6 +984,12 @@ export function prepareHumanSkin(
     ...expressions,
     ...lidTargets,
     ...articulation,
+    ...prepareHumanCalfTargets({
+      positions,
+      normals,
+      indices,
+      jointPositions: rig.jointPositions,
+    }),
   ];
   const expressionJoints: IAutoMovieExpressionJoint[] = jaw.channels.map(
     (channel: IHumanJawRig.IChannel): IAutoMovieExpressionJoint => ({
