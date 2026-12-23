@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModel,
+  IAutoMovieRenderCapabilities,
   IAutoMovieSceneDisplay,
   IAutoMovieShotDisplay,
 } from "@automovie/interface";
@@ -43,4 +44,11 @@ export interface IAutoMovieRenderPrepareSurfaceGraphicsProps {
    * Absent, such a source is refused while preparing.
    */
   readFontAsset?: (path: string) => Promise<Uint8Array>;
+
+  /**
+   * What the renderer that draws the graphics can do. A feed whose raster is
+   * longer than its largest texture edge is refused. Absent, no raster is
+   * checked.
+   */
+  capabilities?: Pick<IAutoMovieRenderCapabilities, "textureEdge">;
 }

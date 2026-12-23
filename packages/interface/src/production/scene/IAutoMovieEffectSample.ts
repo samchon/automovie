@@ -28,6 +28,10 @@ export interface IAutoMovieEffectSample {
    * Live particles in spawn order, keeping only spawns whose index is a
    * multiple of four when the camera is beyond the recipe's LOD distance, and
    * holding at most `budget.maxParticles`; empty when inactive.
+   *
+   * @todo The kept multiple is fixed at four. Once the effect sampler thins by
+   *   the projected size of the particles, the recipe's declared size decides
+   *   the kept share.
    */
   particles: IAutoMovieEffectParticle[];
 }

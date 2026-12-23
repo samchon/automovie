@@ -49,12 +49,14 @@ export interface IAutoMovieFluidSolver {
   referenceDepth: number;
 
   /**
-   * Highest absolute step index, a safe integer within [1, 100000], bounding
-   * one replay's iteration count. Seeking beyond it throws.
+   * Highest absolute step index, a positive safe integer bounding one replay's
+   * iteration count. Seeking beyond it throws.
    *
    * @minimum 1
-   * @maximum 100000
    * @type int64
+   * @todo validateFluidDomain refuses more than 100,000 steps. Once it compares
+   *   the measured budget with the one the production states, only that budget
+   *   limits the replay.
    */
   maxSteps: number;
 }

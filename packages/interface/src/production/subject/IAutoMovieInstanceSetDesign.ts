@@ -26,10 +26,9 @@ export interface IAutoMovieInstanceSetDesign {
   prototypes?: IAutoMovieInstancePrototypeDesign[];
 
   /**
-   * Integer slot count from one through 100,000.
+   * Positive integer slot count.
    *
    * @minimum 1
-   * @maximum 100000
    * @multipleOf 1
    */
   count: number;

@@ -19,12 +19,11 @@ export interface IAutoMovieFormationDesign {
   lod?: IAutoMovieModelLod[];
 
   /**
-   * Integer number of derived slots from 1 through 100,000. Generated output
-   * stores bounded chunks and hero exceptions; anonymous slots are regenerated
-   * from index and seed and rendered through instancing.
+   * Positive integer number of derived slots. Generated output stores bounded
+   * chunks and hero exceptions; anonymous slots are regenerated from index and
+   * seed and rendered through instancing.
    *
    * @minimum 1
-   * @maximum 100000
    * @multipleOf 1
    */
   count: number;

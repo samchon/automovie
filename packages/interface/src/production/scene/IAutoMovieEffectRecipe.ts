@@ -1,16 +1,19 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 
 /**
- * Seeded environmental billboard emitter with explicit transport and
- * live-instance budgets. Fog, smoke and dust share the same bounded stream
+ * Seeded environmental billboard emitter with explicit transport and a
+ * declared live-instance budget. Every medium of particles uses this one
  * representation.
  */
 export interface IAutoMovieEffectRecipe {
   /** Stable recipe id. */
   id: string;
 
-  /** Supported primitive effect family. */
-  kind: "fog" | "smoke" | "dust" | "spray";
+  /**
+   * What the particles are, in the author's words, such as `volcanic ash`. It
+   * selects nothing: the fields below state the whole stream.
+   */
+  kind: string;
 
   /**
    * Explicit nonnegative safe-integer deterministic seed.
@@ -21,16 +24,16 @@ export interface IAutoMovieEffectRecipe {
    */
   seed: number;
 
-  /** Bounded deterministic emission. */
+  /** Deterministic emission. */
   emission: IAutoMovieEffectRecipe.IEmission;
 
-  /** Bounded billboard appearance. */
+  /** Billboard appearance. */
   particle: IAutoMovieEffectRecipe.IParticle;
 
-  /** Bounded deterministic transport. */
+  /** Deterministic transport. */
   motion: IAutoMovieEffectRecipe.IMotion;
 
-  /** Hard runtime and LOD budgets. */
+  /** Live-instance and thinning budgets the production states. */
   budget: IAutoMovieEffectRecipe.IBudget;
 
   /** Only supported transparency law. */
@@ -42,18 +45,16 @@ export namespace IAutoMovieEffectRecipe {
   /** The `emission` of `IAutoMovieEffectRecipe`. */
   export interface IEmission {
     /**
-     * Finite particles per second, within `[0, 1024]`.
+     * Finite particles per second; `budget.maxParticles` bounds how many live.
      *
      * @minimum 0
-     * @maximum 1024
      */
     rate: number;
 
     /**
-     * Integer particles emitted at cue start, within `[0, 4096]`.
+     * Integer particles emitted at cue start.
      *
      * @minimum 0
-     * @maximum 4096
      * @multipleOf 1
      */
     burst: number;
@@ -62,7 +63,6 @@ export namespace IAutoMovieEffectRecipe {
      * Emitting duration in seconds, starting at one 240 Hz tick.
      *
      * @minimum 0.004166666666666667
-     * @maximum 60
      */
     duration: number;
   }
@@ -73,7 +73,6 @@ export namespace IAutoMovieEffectRecipe {
      * Shortest sampled lifetime in seconds.
      *
      * @minimum 0.004166666666666667
-     * @maximum 30
      */
     min: number;
 
@@ -81,7 +80,6 @@ export namespace IAutoMovieEffectRecipe {
      * Longest sampled lifetime in seconds, at least `min`.
      *
      * @minimum 0.004166666666666667
-     * @maximum 30
      */
     max: number;
   }
@@ -91,26 +89,26 @@ export namespace IAutoMovieEffectRecipe {
     /**
      * Smallest sampled billboard extent in world metres.
      *
-     * @minimum 0.01
-     * @maximum 20
+     * @exclusiveMinimum 0
      */
     min: number;
 
     /**
      * Largest sampled billboard extent in world metres, at least `min`.
      *
-     * @minimum 0.01
-     * @maximum 20
+     * @exclusiveMinimum 0
      */
     max: number;
 
     /**
-     * Final airborne billboard extent in metres, from max through 20. The
-     * extent grows linearly from its seeded initial size over the particle
-     * lifetime, or stops growing on landing. Omit for fixed size.
+     * Final airborne billboard extent in metres, at least `max`. The extent
+     * grows linearly from its seeded initial size over the particle lifetime,
+     * or stops growing on landing. Omit for fixed size.
      *
-     * @minimum 0.01
-     * @maximum 20
+     * @exclusiveMinimum 0
+     * @todo The effect admission refuses an extent above 20 m. Once it checks
+     *   only the order of the extents and the production's budget, any extent
+     *   is admitted.
      */
     end?: number;
   }
@@ -133,8 +131,8 @@ export namespace IAutoMovieEffectRecipe {
      */
     max: number;
     /**
-     * Alpha over a live particle's lifetime; defaults to the original sine
-     * envelope.
+     * Alpha over a live particle's lifetime: `sine` rises from zero and
+     * returns to it, `constant` holds. Omitted is `sine`.
      */
     envelope?: "sine" | "constant";
   }
@@ -155,16 +153,20 @@ export namespace IAutoMovieEffectRecipe {
      */
     retainStains: boolean;
     /**
-     * Independent world-axis initial velocity half-ranges, m/s, each 0..50;
+     * Independent nonnegative world-axis initial velocity half-ranges, m/s;
      * omission adds no spread.
+     *
+     * @todo The effect admission refuses a half-range above 50 m/s. Once it
+     *   checks only the sign, any speed is admitted.
      */
     velocitySpread?: IAutoMovieVector3;
     /**
-     * Landed billboard size multiplier, (0,16]; omission retains its airborne
+     * Positive landed billboard size multiplier; omission retains its airborne
      * size.
      *
      * @exclusiveMinimum 0
-     * @maximum 16
+     * @todo The effect admission refuses a multiplier above 16. Once it checks
+     *   only the sign, any stain size is admitted.
      */
     stainSizeMultiplier?: number;
   }
@@ -172,32 +174,31 @@ export namespace IAutoMovieEffectRecipe {
   /** The `budget` of `IAutoMovieEffectRecipe`. */
   export interface IBudget {
     /**
-     * Integer maximum live billboard instances, within `[1, 4096]`.
+     * Integer maximum live billboard instances, stated by the production from
+     * the memory and time it grants the effect.
      *
      * @minimum 1
-     * @maximum 4096
      * @multipleOf 1
      */
     maxParticles: number;
 
     /**
-     * Finite thinning distance in metres, within `[0.1, 2000]`.
+     * Distance from the camera in metres beyond which the stream is thinned.
      *
-     * @minimum 0.1
-     * @maximum 2000
+     * @exclusiveMinimum 0
+     * @todo Beyond this distance the sampler keeps one spawn in four. Once it
+     *   chooses the kept share from a declared smallest projected size and the
+     *   output's height, that size replaces this distance.
      */
     lodDistance: number;
   }
 
   /** The `particle` of `IAutoMovieEffectRecipe`. */
   export interface IParticle {
-    /** Ordered inclusive lifetime endpoints in seconds, within `[1 / 240, 30]`. */
+    /** Ordered inclusive lifetime endpoints in seconds, from one 240 Hz tick. */
     lifetime: IAutoMovieEffectRecipe.IParticleLifetime;
 
-    /**
-     * Ordered inclusive initial world-size endpoints in metres, within `[0.01,
-     * 20]`.
-     */
+    /** Ordered inclusive initial world-size endpoints in metres. */
     size: IAutoMovieEffectRecipe.IParticleSize;
 
     /**
@@ -213,30 +214,20 @@ export namespace IAutoMovieEffectRecipe {
 
   /** The `motion` of `IAutoMovieEffectRecipe`. */
   export interface IMotion {
-    /**
-     * Finite world velocity components in metres per second, each within `[-50,
-     * 50]`.
-     */
+    /** Finite world velocity components in metres per second. */
     wind: IAutoMovieVector3;
 
-    /**
-     * Finite additional upward metres per second, within `[-50, 50]`.
-     *
-     * @minimum -50
-     * @maximum 50
-     */
+    /** Finite additional upward metres per second; negative sinks. */
     rise: number;
 
     /**
-     * Finite maximum lateral velocity deviation in metres per second, within
-     * `[0, 50]`.
+     * Finite maximum lateral velocity deviation in metres per second.
      *
      * @minimum 0
-     * @maximum 50
      */
     turbulence: number;
 
-    /** Optional ballistic transport; omission preserves the original v1 stream. */
+    /** Gravity, landing and stains; omitted, particles neither fall nor land. */
     ballistic?: IAutoMovieEffectRecipe.IMotionBallistic;
   }
 }
