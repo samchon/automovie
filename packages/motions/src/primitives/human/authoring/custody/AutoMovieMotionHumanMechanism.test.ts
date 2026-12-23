@@ -1,20 +1,16 @@
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { actingEvent } from "../../../../executable/cases/feature/actingCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { AutoMovieMotionHumanMechanism as Mechanism, AutoMovieMotionHumanObject } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 const session = motionSession.file();
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanMechanism.test.ts",
-  line: 13,
-  column: 46,
-};
+const location = here();
 
 /** Play an empty office chair a metre ahead of a standing performer, turned about one of its joints. */
 function findings(name: string, articulation: string, promises: readonly IMotionFeaturePromise[]): string[] {

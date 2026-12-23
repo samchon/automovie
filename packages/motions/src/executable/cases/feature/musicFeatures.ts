@@ -7,6 +7,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
@@ -41,7 +42,7 @@ export function musicFeatures(stage: IMusicStage = {}): readonly IMotionFeatureC
     );
     return {
       name: `music-conduct-${beats}-beats`,
-      location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 44, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
         return [baton(stage.baton ?? DEFAULT_BATON_BODY)];
@@ -56,17 +57,17 @@ export function musicFeatures(stage: IMusicStage = {}): readonly IMotionFeatureC
         return AutoMovieMotionHumanChain.subject("a")
           .play({
             id: "stand",
-            location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 61, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
           })
           .play({
             id: "take",
-            location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 66, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanHandling.pickUp({ prop: "baton", handle: "grip", hand: "right", lift: 0.05, reach: 0.35, gripClosed: 0.12, liftOff: 0.15, lifted: 0.2 }),
           })
           .play({
             id: "conduct",
-            location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 71, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanMusic.conduct(params),
           });
       },
@@ -100,7 +101,7 @@ function baton(body: IAutoMovieBody): IAutoMovieMotionPerformance.IProp {
   return rigidCaptureProp(
     {
       id: "baton",
-      location: { file: "packages/motions/src/executable/cases/feature/musicFeatures.ts", line: 106, column: 5 },
+      location: here(),
       frame: {
         position: { x: -0.22, y: 0.95, z: 0.15 },
         rotation: IDENTITY,

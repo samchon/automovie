@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { captureBody } from "./captureBody";
 import { galleryCaseFist } from "./internal/galleryCaseFist";
@@ -19,11 +20,7 @@ import { requireValue } from "./requireValue";
  * three fixture bodies side by side at clinical neutral.
  */
 export function galleryCases(): IMotionCaptureCase[] {
-  const location = {
-    file: "packages/motions/src/executable/cases/galleryCases.ts",
-    line: 22,
-    column: 3,
-  };
+  const location = here();
   const compiler = new AutoMovieCompiler();
   try {
     const subject = captureBody("m-average", location);

@@ -1,14 +1,13 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMoviePerformanceReader } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay, IAutoMoviePerformanceReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanGait } from "./AutoMovieMotionHumanGait";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/locomotion/walking/AutoMovieMotionHumanGait.test.ts", line: 9, column: 44,
-};
+const location = here();
 
 /** Straight ahead, so every footfall's x is its distance from the route. */
 const AHEAD = { x: 0, y: 0, z: 6 } as const;

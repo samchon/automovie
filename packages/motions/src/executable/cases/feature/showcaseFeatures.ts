@@ -1,6 +1,6 @@
 import { AutoMovieArchetypePhone } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanShowcase as Showcase } from "../../../templates/performance/play/AutoMovieMotionHumanShowcase";
 import { socialActCase } from "../internal/socialActCase";
 import { actingAt, actingCase, actingDuring, actingMoves, actingOrder, actingPast, actingShows } from "./actingCase";
@@ -8,9 +8,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { gripsOn, siteAt, workCase } from "./workCase";
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/showcaseFeatures.ts", line: 13, column: 7,
-};
+const LOCATION = here();
 
 /** A lens at eye height three metres ahead of the performer. */
 const AT = { x: 0, y: 1.6, z: 3 } as const;

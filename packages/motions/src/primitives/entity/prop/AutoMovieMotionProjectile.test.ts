@@ -5,6 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionProjectile } from "./AutoMovieMotionProjectile";
 import {
   type IMovementModel,
@@ -15,7 +16,7 @@ import {
 // Any rigid model stands for the projectile: only its root flies.
 const stone: IMovementModel = movementModel(
   AutoMovieArchetypeSphericalBall.create({
-    location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProjectile.test.ts", line: 17, column: 3 },
+    location: here(),
     kind: "football",
     grip: "power",
   }, 1),

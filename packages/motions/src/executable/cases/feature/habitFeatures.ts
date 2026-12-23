@@ -3,10 +3,11 @@ import {
   AutoMovieArchetypeNecktie, AutoMovieArchetypeSpectacles, AutoMovieArchetypeWatch,
 } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieCompilerLocation, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import { faceFrame } from "../../../internal/gesture/faceFrame";
 import { sided } from "../../../internal/social-act/sided";
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanHabit as Habit } from "../../../templates/everyday/tasks/AutoMovieMotionHumanHabit";
 import { donned } from "../internal/donned";
@@ -568,6 +569,4 @@ function nails(): readonly IMotionFeatureCase[] {
 const CLOCK: number = Math.sqrt(Number.EPSILON);
 const { FILM_REFINEMENT_ANGLE: ANGLE } = AutoMovieGeometryFilmToleranceOperations;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/habitFeatures.ts", line: 26, column: 17,
-};
+const LOCATION = here();

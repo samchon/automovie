@@ -1,20 +1,16 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanApparatus as Apparatus } from "./AutoMovieMotionHumanApparatus";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanApparatus.test.ts",
-  line: 14,
-  column: 3,
-};
+const location = here();
 
 function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
   return {

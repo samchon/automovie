@@ -2,7 +2,6 @@ import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
@@ -10,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import {
   humanPerformer, motionSession, readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
@@ -19,10 +19,7 @@ import { AutoMovieMotionHumanGait } from "../../locomotion/walking/AutoMovieMoti
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanStandingTransitions as Standing } from "./AutoMovieMotionHumanStandingTransitions";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions.test.ts",
-  line: 43, column: 10,
-};
+const location = here();
 
 function second(action: IAutoMoviePerformanceReader.IAction, name: string): number {
   const event = action.instants.find((candidate) => candidate.name === name);

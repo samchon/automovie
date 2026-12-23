@@ -2,9 +2,10 @@ import {
   AutoMovieArchetypeCandle, AutoMovieArchetypeLighter, AutoMovieArchetypeRitualProps, AutoMovieArchetypeTabletopSocialProps,
 } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
-import type { AutoMovieHumanoidBone, AutoMovieHumanSide, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { AutoMovieHumanoidBone, AutoMovieHumanSide } from "@automovie/interface";
 
 import { sided } from "../../../internal/social-act/sided";
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanSide as Side } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanEveryday as Everyday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanRitual as Ritual } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRitual";
@@ -233,7 +234,7 @@ function kneelingPrayer(hands: Ritual.IKneelingPrayer["hands"]): IMotionFeatureC
 
 /** A candle 15 cm high on the bench, and its wick. */
 const CANDLE = fixture("candle", AutoMovieArchetypeCandle.create({
-  location: { file: "packages/motions/src/executable/cases/feature/ritualFeatures.ts", line: 222, column: 3 },
+  location: here(),
   id: "candle", length: 0.15, diameter: 0.022, mass: 0.05,
 }), at(-0.1, TOP, 0.5));
 
@@ -306,6 +307,4 @@ function incense(): IMotionFeatureCase {
 
 /** Seconds that adding up the phases rounds away. */
 const CLOCK: number = Math.sqrt(Number.EPSILON);
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/ritualFeatures.ts", line: 24, column: 1,
-};
+const LOCATION = here();

@@ -1,6 +1,7 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanAerial } from "../../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
@@ -18,18 +19,18 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
   ): AutoMovieMotionHumanChainCore =>
     chain.play({
       id: "land",
-      location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 21, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanAerial.land(feet === undefined ? { recover: 0.6 } : { recover: 0.6, feet }),
     });
   return [
     {
       name: "aerial-jump-up",
-      location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 27, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       composition: land(
         AutoMovieMotionHumanChain.subject("a").play({
           id: "jump",
-          location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 32, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanAerial.jump({ apex: 0.3, push: 0.5 }),
         }),
       ),
@@ -48,12 +49,12 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "aerial-jump-to-spot",
-      location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 51, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       composition: land(
         AutoMovieMotionHumanChain.subject("a").play({
           id: "jump",
-          location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 56, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanAerial.jump({
             apex: 0.3,
             push: 0.5,
@@ -78,12 +79,12 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "aerial-jump-deep-crouch",
-      location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 81, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       composition: land(
         AutoMovieMotionHumanChain.subject("a").play({
           id: "jump",
-          location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 86, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanAerial.jump({ apex: 0.3, push: 0.5, depth: 110, arms: false }),
         }),
       ),
@@ -95,12 +96,12 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
     ...(["left", "right"] as const).map(
       (foot): IMotionFeatureCase => ({
         name: `aerial-land-${foot}-foot`,
-        location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 98, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         composition: land(
           AutoMovieMotionHumanChain.subject("a").play({
             id: "jump",
-            location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 103, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanAerial.jump({ apex: 0.3, push: 0.5 }),
           }),
           foot,
@@ -129,12 +130,12 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
     ),
     {
       name: "aerial-canopy-descent",
-      location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 132, column: 7 },
+      location: here(),
       performers: [{ ...PERFORMER, at: { x: 0, y: JUMP_HEIGHT, z: 0 } }],
       composition: land(
         AutoMovieMotionHumanChain.subject("a").play({
           id: "canopyDescent",
-          location: { file: "packages/motions/src/executable/cases/feature/aerialFeatures.ts", line: 137, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanAerial.canopyDescent({ drag: 0.7, canopy: { height: 300, drag: 88, inflation: 2 } }),
         }),
       ),

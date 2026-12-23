@@ -1,13 +1,13 @@
 import { AutoMovieArchetypeLongCane, AutoMovieArchetypeSeat, AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 
 import { supportedPlay } from "../../../internal/play/supportedPlay";
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanAssistive as Assistive } from "../../../templates/carrier/AutoMovieMotionHumanAssistive";
 import { AutoMovieMotionHumanEveryday as Everyday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -19,9 +19,7 @@ import { AHEAD, goesTo, gripsOn, region, siteAt, still, touches, UP, workCase, X
 
 const { at, fixture, siteOf, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/assistiveFeatures.ts", line: 1, column: 1,
-};
+const LOCATION = here();
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 

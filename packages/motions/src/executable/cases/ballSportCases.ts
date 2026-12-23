@@ -15,6 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanCourt } from "../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanSport } from "../../templates/activity/sport/AutoMovieMotionHumanSport";
@@ -41,11 +42,7 @@ export namespace ballSportCases {
   }
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/ballSportCases.ts",
-  line: 43,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 const RADIUS = 0.12;
 const COURT = [

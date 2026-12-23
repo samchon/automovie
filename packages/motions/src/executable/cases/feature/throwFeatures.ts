@@ -5,6 +5,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanThrowing } from "../../../templates/activity/sport/AutoMovieMotionHumanThrowing";
@@ -39,7 +40,7 @@ export function throwFeatures(stage: IStaging = {}): readonly IMotionFeatureCase
     ...STYLES.map(
       ([style, mark]): IMotionFeatureCase => ({
         name: `throw-${style}`,
-        location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 36, column: 9 },
+        location: here(),
         performers: [{ subject: "a", body: "m-average" }],
         props: [THROW_CASE_BALL],
         solids: { ball: [THROW_CASE_SPHERE] },
@@ -48,7 +49,7 @@ export function throwFeatures(stage: IStaging = {}): readonly IMotionFeatureCase
           if (input === undefined) throw new MissingMotionFeatureInput("Missing authored throw swing, elevation and timing.");
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "throwObject",
-            location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 45, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanThrowing.throwBall({
               ...input,
               ball: THROW_CASE_BALL.id,
@@ -65,7 +66,7 @@ export function throwFeatures(stage: IStaging = {}): readonly IMotionFeatureCase
     aimed("windmill", stage),
     {
       name: "throw-stride",
-      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 61, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
       solids: { ball: [THROW_CASE_SPHERE] },
@@ -74,7 +75,7 @@ export function throwFeatures(stage: IStaging = {}): readonly IMotionFeatureCase
         if (input === undefined) throw new MissingMotionFeatureInput("Missing authored stride swing and timing.");
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "strideThrow",
-          location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 70, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanThrowing.strideThrow({
             ...input,
             side: "right",
@@ -101,13 +102,13 @@ export function throwFeatures(stage: IStaging = {}): readonly IMotionFeatureCase
     },
     {
       name: "throw-pass",
-      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 97, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
       solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "pass",
-        location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 103, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanThrowing.pass({
           side: "right",
           ball: THROW_CASE_BALL.id,
@@ -138,7 +139,7 @@ export function throwFeatures(stage: IStaging = {}): readonly IMotionFeatureCase
     paired(stage.paired),
     {
       name: "throw-catch-unplaced",
-      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 127, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
       solids: { ball: [THROW_CASE_SPHERE] },
@@ -147,7 +148,7 @@ export function throwFeatures(stage: IStaging = {}): readonly IMotionFeatureCase
         if (input === undefined) throw new MissingMotionFeatureInput("Missing authored catch give duration.");
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "catchObject",
-          location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 136, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanThrowing.catchObject({ partner: { performer: "a", action: "delivery" }, ball: THROW_CASE_BALL.id, intercept: 1, give: input }),
         });
       },
@@ -162,7 +163,7 @@ function aimed(style: "overarm" | "windmill", stage: IStaging): IMotionFeatureCa
   const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
   return {
     name: `throw-object-${style}`,
-    location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 151, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     props: [THROW_CASE_BALL],
     solids: { ball: [THROW_CASE_SPHERE] },
@@ -171,7 +172,7 @@ function aimed(style: "overarm" | "windmill", stage: IStaging): IMotionFeatureCa
       if (input === undefined) throw new MissingMotionFeatureInput("Missing authored throw swing, elevation and timing.");
       return AutoMovieMotionHumanChain.subject("a").play({
         id: "throwObject",
-        location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 160, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanThrowing.throwObject({
           swing: input.swing, approach: input.approach, recover: input.recover,
           ...(input.attitude === undefined ? {} : { attitude: input.attitude }),
@@ -224,7 +225,7 @@ function paired(stage?: catchFeatures.IStage): IMotionFeatureCase {
   });
   return {
     name: "throw-catch-paired",
-    location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 212, column: 5 },
+    location: here(),
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 2.5 }, yaw: 180 },
@@ -237,12 +238,12 @@ function paired(stage?: catchFeatures.IStage): IMotionFeatureCase {
         AutoMovieMotionHumanChain.subject("a")
           .play({
             id: "chestPass",
-            location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 225, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanCourt.chestPass({ ...stage.pass, prop: THROW_CASE_BALL.id, at: CATCH, flightDuration: FLIGHT }),
           }),
         AutoMovieMotionHumanChain.subject("b").play({
             id: "catchObject",
-            location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 230, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanThrowing.catchObject({ partner: { performer: "a", action: "chestPass" }, ball: THROW_CASE_BALL.id, intercept: FLIGHT, give: stage.give }),
           }),
       ];

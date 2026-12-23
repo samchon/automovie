@@ -18,6 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
@@ -51,7 +52,7 @@ function drive(stage: IGolfStage): IMotionFeatureCase {
   const tee: IAutoMovieVector3 = { x: -0.92, y: 0.0214, z: 0.62 };
   const ballSpec = stage.ball ?? DEFAULT_BALL;
   const ball = AutoMovieArchetypeBall.create(
-    { ...ballSpec.params, location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 40, column: 48 }, kind: "golf" },
+    { ...ballSpec.params, location: here(), kind: "golf" },
     ballSpec.seed,
   );
   const radius: number = ballSpec.radius;
@@ -71,9 +72,9 @@ function drive(stage: IGolfStage): IMotionFeatureCase {
     extra: [
       AutoMovieMotionHumanObject.prop({
         id: "tee",
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 55, column: 9 },
+        location: here(),
         subject: AutoMovieArchetypeGolfTee.create({
-          location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 56, column: 53 },
+          location: here(),
           height: tee.y,
           density: teeDensity,
         }),
@@ -114,7 +115,7 @@ function putt(stage: IGolfStage): IMotionFeatureCase {
   const place: IAutoMovieVector3 = { x: 2.4, y: 0, z: 1.5 };
   const ballSpec = stage.ball ?? DEFAULT_BALL;
   const ball = AutoMovieArchetypeBall.create(
-    { ...ballSpec.params, location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 90, column: 48 }, kind: "golf" },
+    { ...ballSpec.params, location: here(), kind: "golf" },
     ballSpec.seed,
   );
   const radius: number = ballSpec.radius;
@@ -187,21 +188,21 @@ function hit(props: {
   };
   return {
     name: props.name,
-    location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 156, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: props.body, at: props.at }],
     props: [
       AutoMovieMotionHumanObject.prop({
         id: props.club.prop,
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 161, column: 9 },
+        location: here(),
         subject: AutoMovieArchetypeGolfClub.create(
-          { ...clubParams, location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 162, column: 54 }, kind: props.club.kind },
+          { ...clubParams, location: here(), kind: props.club.kind },
           seed,
         ),
         frame: { position: props.club.at, rotation: AutoMovieGeometryQuaternion.identity() },
       }),
       AutoMovieMotionHumanObject.prop({
         id: props.ball.prop,
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 167, column: 9 },
+        location: here(),
         subject: props.ball.model,
         frame: { position: props.ball.at, rotation: AutoMovieGeometryQuaternion.identity() },
       }),
@@ -210,7 +211,7 @@ function hit(props: {
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         id: "pickUp",
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 176, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanHandling.pickUp({
           prop: props.club.prop,
           hand: "right",
@@ -225,12 +226,12 @@ function hit(props: {
       })
       .play({
         id: "racket",
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 187, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.racket(address(props.club.prop, props.hold, props.addressLift)),
       })
       .play({
         id: "implementHit",
-        location: { file: "packages/motions/src/executable/cases/feature/golfFeatures.ts", line: 192, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.implementHit(props.stroke),
       }),
     promises: [

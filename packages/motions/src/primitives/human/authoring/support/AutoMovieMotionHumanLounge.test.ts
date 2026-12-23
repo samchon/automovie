@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -10,15 +10,12 @@ import type { IMotionFeaturePromise } from "../../../../executable/cases/feature
 import {
   AutoMovieMotionHumanLounge as Lounge, AutoMovieMotionHumanObject, AutoMovieMotionHumanSeatedTransitions,
 } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 const session = motionSession.file();
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/support/AutoMovieMotionHumanLounge.test.ts",
-  line: 18,
-  column: 46,
-};
+const location = here();
 
 /** A site of the armchair. */
 const site = (name: string): IAutoMovieMotionFrameTarget => ({ type: "site", entity: "chair", site: name });

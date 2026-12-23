@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanLadderTreeClimb } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLadderTreeClimb";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -25,11 +26,7 @@ const RADIUS: number = 0.015;
 /** Rungs climbed. */
 const RUNGS: number = 3;
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/climbCases.ts",
-  line: 29,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 const FOOT_SOCKETS = ["heel", "ball", "toe"] as const;
 

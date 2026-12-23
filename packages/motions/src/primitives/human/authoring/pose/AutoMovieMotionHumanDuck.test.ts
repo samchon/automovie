@@ -1,18 +1,14 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanDuck as Duck } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanDuck.test.ts",
-  line: 12,
-  column: 3,
-};
+const location = here();
 
 describe("AutoMovieMotionHumanDuck", () => {
   test("under declares a keepClear operation over head regions, admits in a program and refuses a passage the body cannot clear", () => {

@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanRacketStroke,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanBase,
@@ -12,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import type { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import type { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
@@ -19,11 +19,7 @@ import type { AutoMovieMotionHumanThrowing } from "../../../templates/activity/s
 import type { catchFeatures } from "./catchFeatures";
 import type { listMotionFeatureFamilies } from "./listMotionFeatureFamilies";
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/authoredFeatureStageSport.ts",
-  line: 20,
-  column: 7,
-};
+const LOCATION = here();
 
 const UPRIGHT_POSE: IAutoMovieMotionHumanExerciseKey.IKey = {
   yaw: 0,

@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import type { AutoMovieMotionHumanTool } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanTool";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -38,11 +39,7 @@ export namespace toolCases {
   }
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/toolCases.ts",
-  line: 36,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 /*
  * Capture cases of the cyclic tool-use family, four cycles each with the right

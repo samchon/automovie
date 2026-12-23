@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeCloth, AutoMovieArchetypeCord } from "@automovie/archetypes";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
@@ -9,14 +8,12 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanTextile as Textile } from "./AutoMovieMotionHumanTextile";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTextile.test.ts",
-  line: 75, column: 10,
-};
+const location = here();
 const ROTATION = { x: 0, y: 0, z: 0, w: 1 };
 const frame = { position: { x: 0, y: 1.17, z: 0.3 }, rotation: ROTATION };
 const GRID: AutoMovieMotionHumanObject.ITextile = {

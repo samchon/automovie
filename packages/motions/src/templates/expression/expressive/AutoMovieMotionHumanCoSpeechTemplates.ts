@@ -561,15 +561,14 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
    * @returns The play. The flicks run from `stroke` to `strokeEnd`.
    */
   export function dismissiveWave(props: IDismissiveWave): IAutoMovieMotionHumanPlay {
-    const { side, repeat, turnDegrees, body } = props;
-    return handGesture("dismissiveWave", {
-      ...props,
-      body: {
-        ...body,
+    const { side, repeat, turnDegrees, hold } = props;
+    return handGesture("dismissiveWave", props,
+      [{ side, fingers: "eased", at: FLICK_FROM, to: FLICK_TO }], repeat,
+      besides({
         // The head turns off to the side away from the hand; a positive twist is left.
-        angles: { ...body?.angles, head: [0, 0, side === "right" ? turnDegrees : -turnDegrees] },
-      },
-    }, [{ side, fingers: "eased", at: FLICK_FROM, to: FLICK_TO }], repeat);
+        angles: { head: [0, 0, side === "right" ? turnDegrees : -turnDegrees] },
+        reached: "stroke", leave: hold === undefined ? "strokeEnd" : "strokeLeave",
+      }));
   }
 
   /** The parameters of {@link dismissiveWave}. */
@@ -580,7 +579,7 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
     /** The number and the seconds of the flicks. */
     readonly repeat: IHandPhrase.IRepeat;
 
-    /** Degrees the head turns away from the hand. */
+    /** Degrees the head turns away from the hand, added to the head's angles in `body`. */
     readonly turnDegrees: number;
   }
 
@@ -613,7 +612,10 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
   }
 
   /** The parameters of {@link openPalmAppeal}. */
-  export interface IOpenPalmAppeal extends Gesture {
+  export interface IOpenPalmAppeal extends Omit<Gesture, "body"> {
+    /** The head, the face and the gaze; still when absent. The lean is `leanDegrees`. */
+    readonly body?: Omit<besides.IBody, "lean">;
+
     /**
      * Degrees the trunk leans ahead.
      *

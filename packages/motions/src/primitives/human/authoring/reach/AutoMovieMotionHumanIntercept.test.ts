@@ -18,11 +18,12 @@ import {
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { THROW_CASE_BALL } from "../../../../executable/cases/THROW_CASE_BALL";
+import { here } from "../../../../internal/test/here";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 
-const location = { file: "packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanIntercept.test.ts", line: 154, column: 7 };
+const location = here();
 
 describe("AutoMovieMotionHumanIntercept", () => {
   test("take closes the stated hand on a passed ball as it arrives and keeps it, with either hand", (): void => {
@@ -286,7 +287,7 @@ function caught(
  * fingers along +X and its palm toward -Y.
  */
 function glove(): NonNullable<IMotionFeatureCase["props"]>[number] {
-  const model = AutoMovieArchetypeGlove.create({ location: { file: "packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanIntercept.test.ts", line: 215, column: 17 },
+  const model = AutoMovieArchetypeGlove.create({ location: here(),
     kind: "fielder", mass: 0.6, thickness: 0.07,
   }, 1);
   return AutoMovieMotionHumanObject.prop({

@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -25,11 +26,7 @@ interface IVariationStage {
 }
 
 const REPEATS = 32;
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/variationCases.ts",
-  line: 140,
-  column: 9,
-} as const;
+const LOCATION = here();
 
 /*
  * Capture cases of the seeded variation of symbolic slots on the polygon men,

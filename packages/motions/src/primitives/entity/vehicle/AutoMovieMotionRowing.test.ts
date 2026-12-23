@@ -3,12 +3,13 @@ import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionRowing } from "./AutoMovieMotionRowing";
 import { type IMovementModel, movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 
 /** A rowed boat follows its course and names each catch of its stroke. */
 test("a rowboat is pulled along its course and names each catch", (): void => {
-  const boat: IMovementModel = movementModel(AutoMovieArchetypeRowboat.create({ model: "thamesSkiff", location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionRowing.test.ts", line: 11, column: 46 } }));
+  const boat: IMovementModel = movementModel(AutoMovieArchetypeRowboat.create({ model: "thamesSkiff", location: here() }));
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionRowing.pull({
       model: boat.reference,
@@ -38,7 +39,7 @@ test("a rowboat is pulled along its course and names each catch", (): void => {
 
 /** A sculling shell slides its crew through the stroke and travels its course. */
 test("a sculling shell carries its synchronized oars over the authored course", (): void => {
-  const boat: IMovementModel = movementModel(AutoMovieArchetypeDoubleScull.create({ location: { file: "packages/motions/src/primitives/entity/vehicle/AutoMovieMotionRowing.test.ts", line: 41, column: 46 } }));
+  const boat: IMovementModel = movementModel(AutoMovieArchetypeDoubleScull.create({ location: here() }));
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionRowing.scull({
       model: boat.reference,

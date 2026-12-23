@@ -1,4 +1,3 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -6,15 +5,12 @@ import {
   actingAt, actingBends, actingDuring, actingEvent, actingMeets, actingOrder, actingRests, actingShows,
 } from "../../../../executable/cases/feature/actingCase";
 import { AutoMovieMotionHumanDialogueState as DialogueState } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 const session = motionSession.file();
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/state/AutoMovieMotionHumanDialogueState.test.ts",
-  line: 14,
-  column: 46,
-};
+const location = here();
 const { ROLES } = DialogueState;
 
 describe("AutoMovieMotionHumanDialogueState", () => {

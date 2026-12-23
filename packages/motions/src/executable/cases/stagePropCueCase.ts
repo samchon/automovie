@@ -13,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanStageFight } from "../../templates/activity/striking/AutoMovieMotionHumanStageFight";
 import { AutoMovieMotionHumanReaction } from "../../templates/expression/reaction/AutoMovieMotionHumanReaction";
@@ -30,11 +31,7 @@ export namespace stagePropCueCase {
   }
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/stagePropCueCase.ts",
-  line: 34,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 const ORIGIN: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },

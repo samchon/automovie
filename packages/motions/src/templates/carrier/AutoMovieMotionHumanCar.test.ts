@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanPlay,
@@ -10,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../internal/test/here";
 import { analyticHuman } from "../../internal/test/motions/analyticHuman";
 import { movementRig } from "../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -20,11 +20,7 @@ import { AutoMovieMotionHumanCar } from "./AutoMovieMotionHumanCar";
 test("the driver sits through the specified aperture before the trailing foot enters", () => {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
-  const location: IAutoMovieCompilerLocation = {
-    file: "packages/motions/src/templates/carrier/AutoMovieMotionHumanCar.test.ts",
-    line: 25,
-    column: 17,
-  };
+  const location = here();
   const sedan = AutoMovieArchetypeCar.create({
     id: "sedan",
     kind: "sedan",

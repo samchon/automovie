@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeHat, AutoMovieArchetypeUmbrella } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
 import { faceFrame } from "../../../internal/gesture/faceFrame";
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanWeather as Weather } from "../../../templates/everyday/tasks/AutoMovieMotionHumanWeather";
 import { donned } from "../internal/donned";
 import { socialActCase } from "../internal/socialActCase";
@@ -9,9 +9,7 @@ import { actingApart, actingAt, actingBends, actingCase, actingDuring, actingEve
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import { AHEAD, goesTo, gripsOn, region, siteAt, still as standsStill, UP, workCase } from "./workCase";
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/weatherFeatures.ts", line: 11, column: 7,
-};
+const LOCATION = here();
 
 /** From the bearing reached to the bearing left. */
 const CARRIED = actingDuring("carried", "carriedEnd");

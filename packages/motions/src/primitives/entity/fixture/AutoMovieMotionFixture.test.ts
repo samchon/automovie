@@ -9,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionFixture } from "./AutoMovieMotionFixture";
 import {
   type IMovementModel,
@@ -21,7 +22,7 @@ import { movementRig } from "../../../internal/test/motions/movementRig";
 // A stock selector dial's knob, turning 45 degrees either way, stands for a
 // swing's or seesaw's pivot.
 const dial: IMovementModel = movementModel(
-  AutoMovieArchetypeControl.create({ location: { file: "packages/motions/src/primitives/entity/fixture/AutoMovieMotionFixture.test.ts", line: 24, column: 3 }, kind: "dial", height: 1 }),
+  AutoMovieArchetypeControl.create({ location: here(), kind: "dial", height: 1 }),
 );
 const placement: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -78,7 +79,7 @@ test("a seesaw drops on release and each push sends it to the other stop", (): v
 /** A turntable follows the push and coasts on at the release's speed. */
 test("a turntable coasts on at the speed it is let go with", (): void => {
   const wheel: IMovementModel = movementModel(AutoMovieArchetypePotteryWheel.create({
-    location: { file: "packages/motions/src/primitives/entity/fixture/AutoMovieMotionFixture.test.ts", line: 80, column: 47 },
+    location: here(),
   }));
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionFixture.turntable({

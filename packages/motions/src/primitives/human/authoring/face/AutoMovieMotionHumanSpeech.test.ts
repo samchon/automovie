@@ -1,19 +1,15 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionSpeechLine,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanSpeech } from "./AutoMovieMotionHumanSpeech";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/face/AutoMovieMotionHumanSpeech.test.ts",
-  line: 18,
-  column: 3,
-};
+const location = here();
 
 /** Half a second of an open vowel between two silences. */
 const LINE: IAutoMovieMotionSpeechLine = {

@@ -12,15 +12,13 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { heldPose, humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanTasks as Tasks } from "./AutoMovieMotionHumanTasks";
 
-const location = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTasks.tools.test.ts",
-  line: 54, column: 10,
-};
+const location = here();
 const ZERO = movementRig.ORIGIN.position;
 const TIP = { x: 0.03, y: -0.015, z: 0.01 };
 const UP = { x: 0, y: 1, z: 0 };

@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -16,7 +17,6 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-const FILE = "packages/motions/src/executable/cases/feature/actingCase.ts";
 
 /** A play of one standing performer, overlaid on a stand with planted feet. */
 export function actingCase(
@@ -27,13 +27,13 @@ export function actingCase(
 ): IMotionFeatureCase {
   return {
     name,
-    location: { file: FILE, line: 23, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average", ...(layers === undefined ? {} : { layers }) }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "stand",
-      location: { file: FILE, line: 27, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.stand({ hold: 30 }),
-    }).over({ id: "act", location: { file: FILE, line: 29, column: 25 }, ...play }),
+    }).over({ id: "act", location: here(), ...play }),
     promises,
   };
 }
@@ -46,24 +46,24 @@ export function actingSeatedCase(
 ): IMotionFeatureCase {
   return {
     name,
-    location: { file: FILE, line: 42, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     props: [AutoMovieMotionHumanObject.prop({
       id: "chair",
-      location: { file: FILE, line: 45, column: 12 },
+      location: here(),
       subject: AutoMovieArchetypeSeat.create(
-        { location: { file: FILE, line: 49, column: 9 }, kind: "dining", mass: 5 }, 1,
+        { location: here(), kind: "dining", mass: 5 }, 1,
       ),
       frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       fixed: true,
     })],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "sit",
-      location: { file: FILE, line: 54, column: 67 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.sit({
         descent: 0.4, forward: 0.3, settle: 0.4, hold: 0.3, seat: { carrier: "chair", point: "seat" },
       }),
-    }).play({ id: "act", location: { file: FILE, line: 60, column: 13 }, ...play }),
+    }).play({ id: "act", location: here(), ...play }),
     promises,
   };
 }

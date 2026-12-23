@@ -1,9 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay, IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -11,11 +12,7 @@ import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMoti
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 import { AutoMovieMotionHumanStretching } from "./AutoMovieMotionHumanStretching";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanStretching.test.ts",
-  line: 23,
-  column: 18,
-};
+const location = here();
 
 function perform(
   entry: IAutoMovieMotionHumanPlay,

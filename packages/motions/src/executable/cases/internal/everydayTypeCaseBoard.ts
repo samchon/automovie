@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { rigidCaptureProp } from "./rigidCaptureProp";
 
 /**
@@ -15,11 +16,7 @@ export function everydayTypeCaseBoard(
   at: IAutoMovieVector3,
   width: number,
 ): IAutoMovieMotionPerformance.IProp {
-  const location = {
-    file: "packages/motions/src/executable/cases/internal/everydayTypeCaseBoard.ts",
-    line: 18,
-    column: 3,
-  };
+  const location = here();
   return rigidCaptureProp(
     {
       id: "keyboard",

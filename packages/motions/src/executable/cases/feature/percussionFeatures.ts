@@ -5,11 +5,11 @@ import {
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPercussion } from "../../../templates/performance/percussion/AutoMovieMotionHumanPercussion";
@@ -33,7 +33,7 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
   return [
     {
       name: "percussion-side-drum",
-      location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 36, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
         const { seed, ...drumParams } = stage.drum ?? { seed: 1 };
@@ -41,7 +41,7 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
           {
             ...drumParams,
             id: "drum",
-            location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 42, column: 13 },
+            location: here(),
           },
           seed,
         );
@@ -52,7 +52,7 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
             props: [
               AutoMovieMotionHumanObject.prop({
                 id: "drum",
-                location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 54, column: 15 },
+                location: here(),
                 subject: model,
                 frame: {
                   position: { x: -0.15, y: 0.9 - head.y, z: 0.45 },
@@ -68,7 +68,7 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "strike",
-          location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 70, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanPercussion.sideDrumStrike({
             drum: "drum",
             stick: "stick",
@@ -108,13 +108,13 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
     },
     {
       name: "percussion-cymbal",
-      location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 105, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() { return [cymbal(), heldStick()]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "strike",
-          location: { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 111, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanPercussion.cymbalStrike({
             cymbal: "cymbal",
             stick: "stick",
@@ -157,7 +157,7 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
 
 /** A mounted cymbal's level near edge, 1 m up before the right hand. */
 function cymbal(): IAutoMovieMotionPerformance.IProp {
-  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 149, column: 3 };
+  const location = here();
   const contact: IAutoMovieAffordance = toolCaseContact(
     "edge",
     "surface",
@@ -198,7 +198,7 @@ function cymbal(): IAutoMovieMotionPerformance.IProp {
 function stick(
   params: Omit<AutoMovieArchetypeInstrument.ICreateDrumstickParams, "location" | "id">,
 ): IAutoMovieMotionPerformance.IProp {
-  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/percussionFeatures.ts", line: 192, column: 3 };
+  const location = here();
   return {
     ...AutoMovieMotionHumanObject.prop({
       id: "stick",

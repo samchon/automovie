@@ -1,6 +1,7 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanExercise } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
@@ -34,7 +35,7 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
     ...KINDS.map(
       (kind): IMotionFeatureCase => ({
         name: `exercise-${kind}`,
-        location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 28, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get composition() {
           const play = kind === "squat"
@@ -53,7 +54,7 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
           if (!play) throw new MissingMotionFeatureInput(`Missing ${kind} tempo, pause and body shapes.`);
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "exercise",
-            location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 35, column: 13 },
+            location: here(),
             ...play,
           });
         },
@@ -67,7 +68,7 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
     ...ROWS.map(
       (kind): IMotionFeatureCase => ({
         name: `exercise-row-${kind}`,
-        location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 49, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get composition() {
           const row = stage.rows?.[kind];
@@ -76,7 +77,7 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
             throw new MissingMotionFeatureInput(`Missing ${kind} lifted leg.`);
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "workout",
-            location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 58, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanWorkout.workout({ ...row, kind, count: 2 }),
           });
         },
@@ -110,7 +111,7 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
     ).map(
       ([label, params]): IMotionFeatureCase => ({
         name: `exercise-dance-${label}`,
-        location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 92, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get composition() {
           const { kind, bpm, count } = params;
@@ -132,7 +133,7 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
             throw new MissingMotionFeatureInput(`${kind} requires exactly ${count} authored beats.`);
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "dance",
-            location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 110, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanWorkout.dance(score),
           });
         },
@@ -150,14 +151,14 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
     ),
     {
       name: "exercise-mountain-pose",
-      location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 128, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         if (stage.mountainHold === undefined)
           throw new MissingMotionFeatureInput("Mountain pose requires an authored hold in seconds.");
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "mountainPose",
-          location: { file: "packages/motions/src/executable/cases/feature/exerciseFeatures.ts", line: 135, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanWorkout.mountainPose({ hold: stage.mountainHold }),
         });
       },

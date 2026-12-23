@@ -1,17 +1,15 @@
 import { nclose, vclose } from "@automovie/config";
 import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanStrike as Strike } from "./AutoMovieMotionHumanStrike";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/activity/striking/AutoMovieMotionHumanStrike.test.ts",
-  line: 23, column: 16,
-};
+const location = here();
 
 function mark(x: number): IAutoMovieMotionFrameTargetWorld {
   return { type: "world", transform: {

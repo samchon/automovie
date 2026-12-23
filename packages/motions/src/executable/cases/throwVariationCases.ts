@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { THROW_CASE_BALL as BALL } from "./THROW_CASE_BALL";
 import { VARIATION_RATIO } from "./VARIATION_RATIO";
@@ -70,7 +71,7 @@ function buildVariation(
   input: string | IAutoMovieHumanInput,
   swing: throwDelivery.ISwing,
 ): IMotionCaptureCase {
-  const location = { file: "packages/motions/src/executable/cases/throwVariationCases.ts", line: 76, column: 5 };
+  const location = here();
   const body = captureBody(input, location);
   const { target, delivery } = throwDelivery(compiler, body, 6, swing);
   const { motion } = compiler;

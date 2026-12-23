@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { HumanPopulation } from "../population/HumanPopulation";
 import { handlingGraspPerformance } from "./internal/handlingGraspPerformance";
@@ -37,7 +38,7 @@ export function* handlingCases(
       if (end === undefined) throw new Error(`Unknown population body ${id}`);
       const subject: IAutoMovieHumanInput = {
         type: "human", id, parameters: HumanPopulation.params(end),
-        location: { file: "packages/motions/src/executable/cases/handlingCases.ts", line: 38, column: 45 },
+        location: here(),
       };
       // Stage the same 10 cm lift as the water-bottle transfer case.
       yield handlingCases.grasp(compiler, subject, 0.1, steps);

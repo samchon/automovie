@@ -2,6 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion as Quaternion } from "@automovie/geometry";
 import type { IAutoMovieHumanInput } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -24,7 +25,7 @@ export function* everydayLookCases(
     Quaternion.rotateVector(turn(50), { x: 0, y: 2.2, z: 2 }),
     { x: 0, y: 0, z: 1.2 },
   ];
-  const location = { file: "packages/motions/src/executable/cases/everydayLookCases.ts", line: 39, column: 11 };
+  const location = here();
   const ids = ["side", "floor"] as const;
   for (const body of bodies) {
     const id = typeof body === "string" ? body : body.id;

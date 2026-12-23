@@ -1,3 +1,4 @@
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanExpression } from "../../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
@@ -32,7 +33,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       "ritual-sign-of-cross-latin",
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "cross",
-        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 36, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanRitual.signOfCross({ hand: "right", rite: "latin", approach: 0.45, touch: 0.35, recover: 0.45 }),
       }),
       order("forehead", "sternum", "shoulderLeft", "shoulderRight"),
@@ -41,7 +42,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       "ritual-sign-of-cross-byzantine",
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "cross",
-        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 45, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanRitual.signOfCross({ hand: "right", rite: "byzantine", approach: 0.45, touch: 0.35, recover: 0.45 }),
       }),
       order("forehead", "sternum", "shoulderRight", "shoulderLeft"),
@@ -50,7 +51,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       "ritual-genuflect",
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "genuflect",
-        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 54, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanRitual.genuflect(stage.genuflect ?? DEFAULT_GENUFLECT),
       }),
       [
@@ -62,7 +63,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       "transition-kneel-briefly",
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "kneel",
-        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 66, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanStandingTransitions.kneelBriefly(stage.kneel ?? DEFAULT_KNEEL),
       }),
       [
@@ -74,7 +75,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       "transition-squat-sit",
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "squat",
-        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 78, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanStandingTransitions.squatSit(stage.squat ?? DEFAULT_SQUAT),
       }),
       [
@@ -86,7 +87,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       "expression-laugh",
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "laugh",
-        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 90, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanExpression.laugh(stage.laugh ?? DEFAULT_LAUGH),
       }),
       [...order("voice", "recover"), { type: "end", base: "standing" }],
@@ -95,7 +96,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
       "expression-cry",
       () => AutoMovieMotionHumanChain.subject("a").play({
         id: "cry",
-        location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 99, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanExpression.cry(stage.cry ?? DEFAULT_CRY),
       }),
       [...order("cover", "release"), { type: "end", base: "standing" }],
@@ -105,7 +106,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
         `expression-vocalize-${kind}`,
         () => AutoMovieMotionHumanChain.subject("a").play({
           id: "vocalize",
-          location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 109, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanExpression.vocalize({ ...(stage.voice?.[kind] ?? DEFAULT_VOICE[kind]), kind }),
         }),
         [...order("voice", "recover"), { type: "end", base: "standing" }],
@@ -116,7 +117,7 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
         `expression-pain-clutch-${site}`,
         () => AutoMovieMotionHumanChain.subject("a").play({
           id: "clutch",
-          location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 120, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanExpression.painClutch(site === "back"
             ? { ...(stage.pain?.back ?? DEFAULT_PAIN_BACK), site }
             : { ...(stage.pain?.[site] ?? DEFAULT_PAIN), site }),
@@ -135,7 +136,7 @@ function play(
 ): IMotionFeatureCase {
   return {
     name,
-    location: { file: "packages/motions/src/executable/cases/feature/mannerFeatures.ts", line: 139, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get composition() { return chain(); },
     promises,

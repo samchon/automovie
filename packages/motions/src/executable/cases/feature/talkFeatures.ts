@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionSpeechCue,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanConversation as Talk } from "../../../templates/everyday/tasks/AutoMovieMotionHumanConversation";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -10,7 +11,6 @@ import { ACTING_LINE, actingCase, actingEvent, actingShows } from "./actingCase"
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-const FILE = "packages/motions/src/executable/cases/feature/talkFeatures.ts";
 
 /**
  * Speaking and listening lean toward or away from the partner and keep their
@@ -114,7 +114,7 @@ function answeringCase(
 ): IMotionFeatureCase {
   return {
     name,
-    location: { file: FILE, line: 112, column: 5 },
+    location: here(),
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 1.4 }, yaw: 180 },
@@ -122,11 +122,11 @@ function answeringCase(
     speech: [{ ...ACTING_LINE, performer: "b", start: 0.5 }],
     composition: [
       AutoMovieMotionHumanChain.subject("a")
-        .play({ id: "act", location: { file: FILE, line: 120, column: 28 }, ...play })
+        .play({ id: "act", location: here(), ...play })
         .sync({ type: "speech", performer: "b", line: ACTING_LINE.line, anchor }),
       AutoMovieMotionHumanChain.subject("b").play({
         id: "stand",
-        location: { file: FILE, line: 124, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanEveryday.stand({ hold: 10 }),
       }),
     ],

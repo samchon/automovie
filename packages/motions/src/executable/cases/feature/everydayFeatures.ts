@@ -1,5 +1,6 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -21,11 +22,11 @@ export function everydayFeatures(): readonly IMotionFeatureCase[] {
       [false, true].map(
         (returns): IMotionFeatureCase => ({
           name: `everyday-shift-weight-${side}${returns ? "-and-return" : ""}`,
-          location: { file: "packages/motions/src/executable/cases/feature/everydayFeatures.ts", line: 24, column: 11 },
+          location: here(),
           performers: [PERFORMER],
           composition: AutoMovieMotionHumanChain.subject("a").play({
             id: "shift",
-            location: { file: "packages/motions/src/executable/cases/feature/everydayFeatures.ts", line: 28, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanEveryday.shiftStandingWeight(returns
               ? { by, duration: 0.8, hold: 0.5, returnDuration: 0.8 }
               : { by, duration: 0.8, hold: 0.5 }),
@@ -64,11 +65,11 @@ export function everydayFeatures(): readonly IMotionFeatureCase[] {
     ...([-15, 15] as const).map(
       (degrees): IMotionFeatureCase => ({
         name: `everyday-head-tilt-${degrees < 0 ? "left" : "right"}`,
-        location: { file: "packages/motions/src/executable/cases/feature/everydayFeatures.ts", line: 67, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           id: "tilt",
-          location: { file: "packages/motions/src/executable/cases/feature/everydayFeatures.ts", line: 71, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanEveryday.headTilt({ degrees, duration: 1.2 }),
         }),
         promises: [

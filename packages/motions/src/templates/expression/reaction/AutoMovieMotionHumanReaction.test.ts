@@ -1,7 +1,6 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
@@ -9,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
@@ -19,11 +19,7 @@ import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { M_TALL } from "../../../internal/test/people/M_TALL";
 import { AutoMovieMotionHumanReaction as Reaction } from "./AutoMovieMotionHumanReaction";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.test.ts",
-  line: 33,
-  column: 10,
-};
+const location = here();
 
 interface IStaging {
   body?: IMotionHumanPerson;

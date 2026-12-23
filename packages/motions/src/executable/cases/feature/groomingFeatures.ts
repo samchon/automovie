@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanGrooming } from "../../../primitives/human/authoring/grooming/AutoMovieMotionHumanGrooming";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -85,17 +86,17 @@ function hairTuck(performer: IMotionFeatureCase.IPerformer): IMotionFeatureCase 
   });
   return {
     name: "grooming-hair-tuck",
-    location: { file: "packages/motions/src/executable/cases/feature/groomingFeatures.ts", line: 28, column: 5 },
+    location: here(),
     performers: [performer],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         id: "stand",
-        location: { file: "packages/motions/src/executable/cases/feature/groomingFeatures.ts", line: 78, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
       })
       .play({
         id: "hairTuck",
-        location: { file: "packages/motions/src/executable/cases/feature/groomingFeatures.ts", line: 84, column: 9 },
+        location: here(),
         name: "hairTuck",
         law: {
           type: "human", timing: { type: "input" },
@@ -132,7 +133,7 @@ function hairTuck(performer: IMotionFeatureCase.IPerformer): IMotionFeatureCase 
 /** The fingertips pinch a worn jacket's collar edge and draw it to the chest. */
 function garmentPinch(performer: IMotionFeatureCase.IPerformer): IMotionFeatureCase {
   const jacket = () => AutoMovieArchetypeStageJacket.create({
-    location: { file: "packages/motions/src/executable/cases/feature/groomingFeatures.ts", line: 138, column: 5 },
+    location: here(),
     id: "jacket",
     mass: 0.46,
     width: 0.39,
@@ -173,13 +174,13 @@ function garmentPinch(performer: IMotionFeatureCase.IPerformer): IMotionFeatureC
   });
   return {
     name: "grooming-garment-pinch",
-    location: { file: "packages/motions/src/executable/cases/feature/groomingFeatures.ts", line: 178, column: 5 },
+    location: here(),
     performers: [performer],
     get props() {
       return [
         AutoMovieMotionHumanObject.prop({
           id: "jacket",
-          location: { file: "packages/motions/src/executable/cases/feature/groomingFeatures.ts", line: 190, column: 11 },
+          location: here(),
           subject: jacket(),
           frame: {
             position: { x: 0, y: 1.06, z: 0.24 },
@@ -191,12 +192,12 @@ function garmentPinch(performer: IMotionFeatureCase.IPerformer): IMotionFeatureC
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         id: "stand",
-        location: { file: "packages/motions/src/executable/cases/feature/groomingFeatures.ts", line: 202, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
       })
       .play({
         id: "pickUp",
-        location: { file: "packages/motions/src/executable/cases/feature/groomingFeatures.ts", line: 207, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanHandling.pickUp({
           prop: "jacket", handle: "hold", hand: "left", lift: 0.02, reach: 0.45,
           gripClosed: 0.12, liftOff: 0.15, lifted: 0.3,
@@ -204,7 +205,7 @@ function garmentPinch(performer: IMotionFeatureCase.IPerformer): IMotionFeatureC
       })
       .play({
         id: "jacketOn",
-        location: { file: "packages/motions/src/executable/cases/feature/groomingFeatures.ts", line: 215, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanWardrobe.jacketOn({
           prop: "jacket",
           hand: "left",
@@ -217,7 +218,7 @@ function garmentPinch(performer: IMotionFeatureCase.IPerformer): IMotionFeatureC
       })
       .play({
         id: "garmentPinch",
-        location: { file: "packages/motions/src/executable/cases/feature/groomingFeatures.ts", line: 237, column: 9 },
+        location: here(),
         name: "garmentPinch",
         law: {
           type: "human", timing: { type: "input" },

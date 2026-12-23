@@ -1,6 +1,5 @@
 import { AutoMovieGeometrySpace } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanWalkableFloor,
   IAutoMovieMotionPerformance,
   IAutoMovieVector3,
@@ -8,15 +7,12 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { AutoMovieMotionHumanBase as Base } from "../locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanNavigation as Navigation } from "./AutoMovieMotionHumanNavigation";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/navigation/AutoMovieMotionHumanNavigation.test.ts",
-  line: 16,
-  column: 3,
-};
+const location = here();
 
 function walkableFloor(): IAutoMovieMotionHumanWalkableFloor {
   const corners = (

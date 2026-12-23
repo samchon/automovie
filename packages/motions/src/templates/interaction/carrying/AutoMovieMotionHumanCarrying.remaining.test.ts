@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanCarrying as Carry } from "./AutoMovieMotionHumanCarrying";
 
 const entry = {
   performer: "porter", prop: "missing", leftSite: "left", rightSite: "right", seconds: 1, hold: 0.2,
 };
-const location = { file: "AutoMovieMotionHumanCarrying.remaining.test.ts", line: 16, column: 19 };
+const location = here();
 
 for (const play of [
   Carry.slideOnSurface({ ...entry, to: { x: 0.2, z: 0.7 } }),

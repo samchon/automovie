@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanHousehold } from "../../templates/everyday/household/AutoMovieMotionHumanHousehold";
@@ -52,7 +53,7 @@ export function* householdPlacementCases(
   stage?: householdPlacementCases.Placements,
 ): Generator<IMotionCaptureCase> {
   const turn = Quaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-  const location = { file: "packages/motions/src/executable/cases/householdPlacementCases.ts", line: 68, column: 9 };
+  const location = here();
   for (const body of bodies) {
     const bodyId = typeof body === "string" ? body : body.id;
     const suffix = bodies.length === 1 ? "" : `-${bodyId}`;

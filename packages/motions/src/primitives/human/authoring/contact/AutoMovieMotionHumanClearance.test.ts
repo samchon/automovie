@@ -1,7 +1,6 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
@@ -12,6 +11,7 @@ import { AutoMovieMotionHumanClearance } from "../../../../index";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import { listMotionFeatureTimes } from "../../../../executable/cases/feature/listMotionFeatureTimes";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
+import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
@@ -23,11 +23,7 @@ const CHEST = ["sternum", "chestLeft", "chestRight"] as const satisfies readonly
 
 const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanClearance.test.ts",
-  line: 24,
-  column: 3,
-};
+const location = here();
 
 describe("AutoMovieMotionHumanClearance", () => {
   test("keep holds the named parts the authored gap behind a surface that cuts the standing chest while the body is at it, and lets the body stand again after, for any body and gap", (): void => {

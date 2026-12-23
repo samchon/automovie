@@ -1,15 +1,12 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanBar as Bar } from "./AutoMovieMotionHumanBar";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanBar.test.ts",
-  line: 10,
-  column: 3,
-};
+const location = here();
 
 const BAR: IAutoMovieMotionFrameTargetSite = { type: "site", entity: "bars", site: "bar" };
 const LEFT: IAutoMovieMotionFrameTargetSite = { type: "site", entity: "parallel", site: "left" };

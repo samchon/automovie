@@ -10,6 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionProp } from "../prop/AutoMovieMotionProp";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import {
@@ -24,7 +25,7 @@ import { AutoMovieMotionSiege } from "./AutoMovieMotionSiege";
 function siegeRig() {
   const trebuchetModel = movementModel(
     AutoMovieArchetypeTrebuchet.create({
-      location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionSiege.test.ts", line: 26, column: 5 },
+      location: here(),
       id: "trebuchet",
       release: 70,
       armMass: 450,
@@ -36,7 +37,7 @@ function siegeRig() {
   );
   const stoneModel = movementModel(
     AutoMovieArchetypeStageStoneProp.create({
-      location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionSiege.test.ts", line: 38, column: 5 },
+      location: here(),
       id: "stone",
     }, 11),
   );

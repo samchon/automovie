@@ -2,12 +2,12 @@ import { AutoMovieArchetypePillow, AutoMovieArchetypeSeat } from "@automovie/arc
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
 import { sided } from "../../../internal/social-act/sided";
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -24,9 +24,7 @@ import {
 
 const { at, fixture, inHand, siteOf, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/idleFeatures.ts", line: 26, column: 7,
-};
+const LOCATION = here();
 
 const SIDES = ["left", "right"] as const;
 

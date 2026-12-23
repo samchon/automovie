@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSocial as Social } from "./AutoMovieMotionHumanSocial";
@@ -24,7 +25,7 @@ test("the table supports each elbow through its own hand's finish", () => {
     const row = play.role === "first" ? first : second;
     const [action] = AutoMovieMotionHumanChain.subject(row.performer).play({
       ...play, id: row.action,
-      location: { file: "AutoMovieMotionHumanSocial.bout.test.ts", line: 31, column: 22 },
+      location: here(),
     }).actions;
     assert.ok(action?.program.type === "program");
     const result = compiler.motion.author.program(action.program);

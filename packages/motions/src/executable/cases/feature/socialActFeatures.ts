@@ -4,22 +4,18 @@ import {
   AutoMovieArchetypeWall,
 } from "@automovie/archetypes";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanSocial as Social } from "../../../templates/interaction/social/AutoMovieMotionHumanSocial";
 import { socialActCase } from "../internal/socialActCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 const { ONE, FACING, BESIDE, at, bystander, fixture, inHand, siteOf, withPartner, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/socialActFeatures.ts",
-  line: 1,
-  column: 1,
-};
+const LOCATION = here();
 const TIMING = { approach: 0.7, hold: 1.2, withdraw: 0.6 } as const;
 const FIRST = { performer: "a", action: "act" } as const;
 const SECOND = { performer: "b", action: "act" } as const;

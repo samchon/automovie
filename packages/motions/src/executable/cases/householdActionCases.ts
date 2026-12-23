@@ -17,6 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -40,11 +41,7 @@ export namespace householdActionCases {
   }
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/householdActionCases.ts",
-  line: 43,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 /*
  * The household rows, each with the right hand from quiet standing, the prop

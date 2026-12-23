@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionFish } from "./AutoMovieMotionFish";
 import {
   type IMovementModel,
@@ -33,7 +34,7 @@ const FISH_INPUT = {
 } as const;
 
 test("the body-and-tail pose swims the stock fish archetype on its own hinges", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeFish.create({ ...FISH_INPUT, location: { file: "packages/motions/src/primitives/entity/aquatic/AutoMovieMotionFish.test.ts", line: 25, column: 47 } }));
+  const model: IMovementModel = movementModel(AutoMovieArchetypeFish.create({ ...FISH_INPUT, location: here() }));
   const length: number | undefined = movementDimensions(model).length;
   assert.ok(length !== undefined);
   const count: number = AutoMovieArchetypeFish.SEGMENTS;

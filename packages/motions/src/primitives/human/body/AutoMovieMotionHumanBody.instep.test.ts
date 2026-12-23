@@ -1,7 +1,6 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
   IAutoMovieModelProducts,
   IAutoMovieVector3,
@@ -9,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import {
   heldPose,
@@ -17,11 +17,7 @@ import {
   readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/body/AutoMovieMotionHumanBody.instep.test.ts",
-  line: 19,
-  column: 3,
-};
+const location = here();
 
 describe("instep sockets", () => {
   test("places each instep on the top of its foot, between ankle and hallux, facing up and mirrored across the median plane", () => {

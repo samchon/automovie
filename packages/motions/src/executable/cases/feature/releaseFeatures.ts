@@ -2,6 +2,7 @@ import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanHousehold } from "../../../templates/everyday/household/AutoMovieMotionHumanHousehold";
@@ -44,20 +45,20 @@ export function releaseFeatures(stage: IReleaseStage = {}): readonly IMotionFeat
     dropped(stage.cup),
     {
       name: "release-held-ball",
-      location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 40, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
       solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 47, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanEveryday.stand({ hold: 1.5 }),
         })
         .over((overlay) =>
           overlay.play({
             id: "release",
-            location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 53, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanPropActs.release({ ...timing, hand: "right", prop: THROW_CASE_BALL.id }),
           }),
         ),
@@ -83,8 +84,8 @@ function dropped(cupSpec?: IReleaseStage["cup"]): IMotionFeatureCase {
   const cup: IAutoMovieMotionPerformance.IProp = {
     ...AutoMovieMotionHumanObject.prop({
       id: "cup",
-      location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 78, column: 7 },
-      subject: AutoMovieArchetypeDrinkware.create({ ...cupParams, location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 79, column: 53 }, kind: "cup" }, seed),
+      location: here(),
+      subject: AutoMovieArchetypeDrinkware.create({ ...cupParams, location: here(), kind: "cup" }, seed),
       frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
     }),
     held: { subject: "a", side: "right", site: "body" },
@@ -106,12 +107,12 @@ function dropped(cupSpec?: IReleaseStage["cup"]): IMotionFeatureCase {
   });
   return {
     name: "release-dropped-cup",
-    location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 101, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     props: [cup],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "dropObject",
-      location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 106, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanHousehold.dropObject({
         prop: cup.id,
         side: "right",

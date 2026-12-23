@@ -3,13 +3,13 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { socialActCase } from "../internal/socialActCase";
@@ -18,9 +18,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/workCase.ts", line: 20, column: 7,
-};
+const LOCATION = here();
 
 /** The height of {@link BENCH}, in metres. */
 export const TOP = 0.92;

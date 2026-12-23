@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryFilmToleranceOperations,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanReach,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,14 +16,11 @@ import {
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanBend.test.ts",
-  line: 22,
-  column: 3,
-};
+const location = here();
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 const BODIES = ["m-average", "f-small"] as const;

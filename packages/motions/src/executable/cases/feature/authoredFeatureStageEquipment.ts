@@ -5,18 +5,14 @@ import {
 } from "@automovie/archetypes";
 import type {
   IAutoMovieBody,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanExerciseKey,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import type { listMotionFeatureFamilies } from "./listMotionFeatureFamilies";
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/authoredFeatureStageEquipment.ts",
-  line: 14,
-  column: 7,
-};
+const LOCATION = here();
 
 const ROPE_CROUCH: IAutoMovieMotionHumanExerciseKey.IKey = {
   pitch: 0,

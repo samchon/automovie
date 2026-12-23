@@ -12,6 +12,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionAnimalDraft } from "./AutoMovieMotionAnimalDraft";
 import { walkingTable } from "../../../internal/test/motions/walkingTable";
 import { type IMovementModel, movementModel, playMovement } from "../../../internal/test/motions/entity/playMovement";
@@ -23,7 +24,7 @@ import { type IMovementModel, movementModel, playMovement } from "../../../inter
 test("a draft cart stays on the walking ox's hitch", (): void => {
   const ox: IMovementModel = movementModel(
     AutoMovieArchetypeOx.create(
-      { location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionAnimalDraft.test.ts", line: 25, column: 5 },
+      { location: here(),
         ...AutoMovieArchetypeOx.REFERENCE,
         equipment: {
           yoke: {
@@ -49,7 +50,7 @@ test("a draft cart stays on the walking ox's hitch", (): void => {
   };
   const cart: IMovementModel = movementModel(
     AutoMovieArchetypeCart.create({
-      location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionAnimalDraft.test.ts", line: 51, column: 5 },
+      location: here(),
       kind: "cart",
       model: "multiUse",
       shaft: "in89",

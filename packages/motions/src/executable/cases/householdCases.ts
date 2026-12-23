@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanAffordance } from "../../primitives/affordance/AutoMovieMotionHumanAffordance";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSurfaceTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanSurfaceTasks";
@@ -48,11 +49,7 @@ export namespace householdCases {
     only?: (name: string) => boolean,
     stage: Omit<IStage, "placement"> = {},
   ): Iterable<IMotionCaptureCase> {
-    const location = {
-      file: "packages/motions/src/executable/cases/householdCases.ts",
-      line: 43,
-      column: 5,
-    };
+    const location = here();
     for (const input of bodies) {
       const id = typeof input === "string" ? input : input.id;
       const suffix: string = bodies.length === 1 ? "" : `-${id}`;

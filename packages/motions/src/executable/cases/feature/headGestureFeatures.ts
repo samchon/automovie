@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanFaceAct } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceAct";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -26,11 +27,11 @@ export function headGestureFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "head-gesture-nod",
-      location: { file: "packages/motions/src/executable/cases/feature/headGestureFeatures.ts", line: 28, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       composition: STANDING.over({
         id: "gesture",
-        location: { file: "packages/motions/src/executable/cases/feature/headGestureFeatures.ts", line: 31, column: 29 },
+        location: here(),
         ...AutoMovieMotionHumanChain.modify(Gesture.nod(affirmative), { gaze: WATCH }),
       }),
       promises: [
@@ -46,11 +47,11 @@ export function headGestureFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "head-gesture-nod-thoughtful",
-      location: { file: "packages/motions/src/executable/cases/feature/headGestureFeatures.ts", line: 48, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       composition: STANDING.over({
         id: "gesture",
-        location: { file: "packages/motions/src/executable/cases/feature/headGestureFeatures.ts", line: 51, column: 29 },
+        location: here(),
         // The lips press through the nods and ease in the pause after them.
         ...AutoMovieMotionHumanChain.modify(Gesture.nod({ ...slowThoughtful, hold: 0.3 }), {
           face: { face: {
@@ -68,11 +69,11 @@ export function headGestureFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "head-gesture-nod-emphatic",
-      location: { file: "packages/motions/src/executable/cases/feature/headGestureFeatures.ts", line: 70, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       composition: STANDING.over({
         id: "gesture",
-        location: { file: "packages/motions/src/executable/cases/feature/headGestureFeatures.ts", line: 73, column: 29 },
+        location: here(),
         ...Gesture.nod(emphatic),
       }),
       promises: [
@@ -88,11 +89,11 @@ export function headGestureFeatures(): readonly IMotionFeatureCase[] {
       const first: number = side === "left" ? plain.swing.head : -plain.swing.head;
       return {
         name: `head-gesture-shake-${side}`,
-        location: { file: "packages/motions/src/executable/cases/feature/headGestureFeatures.ts", line: 90, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         composition: STANDING.over({
           id: "gesture",
-          location: { file: "packages/motions/src/executable/cases/feature/headGestureFeatures.ts", line: 93, column: 31 },
+          location: here(),
           ...AutoMovieMotionHumanChain.modify(Gesture.shakeHead({ ...plain, side }), { gaze: WATCH }),
         }),
         promises: [
@@ -111,11 +112,11 @@ export function headGestureFeatures(): readonly IMotionFeatureCase[] {
     }),
     {
       name: "head-gesture-chin-lift",
-      location: { file: "packages/motions/src/executable/cases/feature/headGestureFeatures.ts", line: 113, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       composition: STANDING.over({
         id: "gesture",
-        location: { file: "packages/motions/src/executable/cases/feature/headGestureFeatures.ts", line: 116, column: 29 },
+        location: here(),
         ...AutoMovieMotionHumanChain.modify(Gesture.chinLift({ ...greeting, hold: 0.2 }), {
           face: { face: {
             type: "envelope", target: Gesture.FACES.browFlash,
@@ -182,7 +183,7 @@ const PERFORMER: IMotionFeatureCase.IPerformer = { subject: "a", body: "m-averag
 /** The stand every gesture plays over. */
 const STANDING = AutoMovieMotionHumanChain.subject("a").play({
   id: "stand",
-  location: { file: "packages/motions/src/executable/cases/feature/headGestureFeatures.ts", line: 183, column: 53 },
+  location: here(),
   ...AutoMovieMotionHumanEveryday.stand({ hold: 3 }),
 });
 

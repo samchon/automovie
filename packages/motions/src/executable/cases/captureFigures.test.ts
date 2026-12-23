@@ -2,13 +2,14 @@ import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../internal/test/here";
 import { analyticHuman } from "../../internal/test/motions/analyticHuman";
 import { heldPose, humanPerformer, motionSession, readPerformance } from "../../internal/test/motions/humanPerformance";
 import { captureFigures } from "./captureFigures";
 
 test("display uses the performer's polygon without demanding masses or joint efforts", () => {
   const compiler = motionSession();
-  const location = { file: "packages/motions/src/executable/cases/captureFigures.test.ts", line: 11, column: 3 };
+  const location = here();
   const performer = humanPerformer(location, "a", [heldPose("wait", 1)]);
   assert.ok(performer.source.type === "spawn");
   const body = analyticHuman({ id: "drawing", location, massKg: null, segmentMasses: null });

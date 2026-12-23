@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain as Chain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanStageFight as Stage } from "../activity/striking/AutoMovieMotionHumanStageFight";
 import { AutoMovieMotionHumanScene as Scene } from "./AutoMovieMotionHumanScene";
 
-const location = { file: "packages/motions/src/templates/scene/AutoMovieMotionHumanScene.test.ts", line: 17, column: 29 };
+const location = here();
 const display = {
   prop: "cup", hand: "right",
   pose: { position: { x: -0.2, y: 1.3, z: 0.4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },

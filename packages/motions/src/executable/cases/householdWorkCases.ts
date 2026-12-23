@@ -20,6 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanPace } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanPace";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -63,11 +64,7 @@ export namespace householdWorkCases {
   }
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/householdWorkCases.ts",
-  line: 54,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 /*
  * The work and care rows of the household family (`AutoMovieMotionHumanTasks`).

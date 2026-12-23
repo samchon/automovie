@@ -2,21 +2,17 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, throwsError } from "@automovie/config";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieCompilerMotion,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { assertDeepClose } from "../../internal/test/motions/assertDeepClose";
 import { heldPose, humanPerformer, motionSession } from "../../internal/test/motions/humanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/FamilyCaseKit.test.ts",
-  line: 16,
-  column: 3,
-};
+const location = here();
 
 /**
  * The capture families' shared kit: a bone's drift via compiler frame comparison,

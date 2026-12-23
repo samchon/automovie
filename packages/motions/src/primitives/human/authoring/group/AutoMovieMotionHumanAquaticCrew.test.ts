@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeDoubleScull } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanAquaticCrew,
   IAutoMovieMotionHumanPhasesUntil,
   IAutoMovieMotionMovement,
@@ -12,6 +11,7 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { analyticHuman } from "../../../../internal/test/motions/analyticHuman";
 import { type IMovementModel, movementModel } from "../../../../internal/test/motions/entity/playMovement";
 import { movementRig } from "../../../../internal/test/motions/movementRig";
@@ -22,11 +22,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { AutoMovieMotionHumanAquaticCrew } from "./AutoMovieMotionHumanAquaticCrew";
 
 type Instant = "catch" | "extract" | "nextCatch";
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanAquaticCrew.test.ts",
-  line: 32,
-  column: 5,
-};
+const location = here();
 
 function shell(model: IMovementModel, full: boolean): IAutoMovieMotionPerformance.IPerformer {
   const movement: IAutoMovieMotionMovement = AutoMovieMotionRowing.scull({

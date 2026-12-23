@@ -7,6 +7,7 @@ import type { IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform } from "@auto
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionCannon } from "./AutoMovieMotionCannon";
 import {
   type IMovementModel,
@@ -26,7 +27,7 @@ const SHOT_MASS: number = 6 * 0.45359237;
 const RIGID: number = 0.002;
 const gun: IMovementModel = movementModel(
   AutoMovieArchetypeCannon.create({
-    location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts", line: 28, column: 3 },
+    location: here(),
     kind: "fieldGun",
     id: "gun",
     recoil: 1.6,
@@ -34,7 +35,7 @@ const gun: IMovementModel = movementModel(
 );
 const ball: IMovementModel = movementModel(
   AutoMovieArchetypeSphericalBall.create({
-    location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts", line: 36, column: 3 },
+    location: here(),
     kind: "football",
     grip: "power",
   }, 1),

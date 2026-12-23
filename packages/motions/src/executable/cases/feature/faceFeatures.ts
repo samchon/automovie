@@ -2,10 +2,11 @@ import {
   AutoMovieArchetypeAshtray, AutoMovieArchetypeCamera, AutoMovieArchetypeCigarette, AutoMovieArchetypeLighter,
   AutoMovieArchetypePhone, AutoMovieArchetypeTabletopSocialProps,
 } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import { faceFrame } from "../../../internal/gesture/faceFrame";
 import { sided } from "../../../internal/social-act/sided";
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanFace as Face } from "../../../templates/everyday/tasks/AutoMovieMotionHumanFace";
 import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
@@ -343,6 +344,4 @@ function ashes(): IMotionFeatureCase {
 
 /** Seconds that adding up the phases rounds away. */
 const CLOCK: number = Math.sqrt(Number.EPSILON);
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/faceFeatures.ts", line: 24, column: 1,
-};
+const LOCATION = here();

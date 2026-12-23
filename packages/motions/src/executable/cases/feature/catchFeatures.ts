@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
@@ -47,7 +48,7 @@ function caught(
   });
   return {
     name,
-    location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 46, column: 5 },
+    location: here(),
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 2.5 }, yaw: 180 },
@@ -59,14 +60,14 @@ function caught(
       return [
         AutoMovieMotionHumanChain.subject("a").play({
           id: "chestPass",
-          location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 58, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanCourt.chestPass({
             ...stage.pass, prop: THROW_CASE_BALL.id, at: TARGET, flightDuration: FLIGHT,
           }),
         }),
         AutoMovieMotionHumanChain.subject("b").play({
           id: "stageCatch",
-          location: { file: "packages/motions/src/executable/cases/feature/catchFeatures.ts", line: 65, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanCourt.stageCatch({
             partner: { performer: "a", action: "chestPass" },
             ball: THROW_CASE_BALL.id, intercept: FLIGHT, give: stage.give, ...selection,

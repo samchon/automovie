@@ -17,6 +17,7 @@ import type {
 import { AutoMovieRenderHumanPolygon } from "@automovie/render";
 import * as THREE from "three";
 
+import { here } from "../../internal/test/here";
 import { CAPTURE_BODIES } from "../internal/CAPTURE_BODIES";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { captureBody } from "./captureBody";
@@ -36,11 +37,7 @@ export function* colliderCases(
   names: readonly (string | IAutoMovieHumanInput)[] = CAPTURE_BODIES,
   only?: (name: string) => boolean,
 ): Iterable<IMotionCaptureCase> {
-  const location = {
-    file: "packages/motions/src/executable/cases/colliderCases.ts",
-    line: 39,
-    column: 3,
-  };
+  const location = here();
   for (const input of names) {
     const id = typeof input === "string" ? input : input.id;
     const caseName = `colliders-${id}`;

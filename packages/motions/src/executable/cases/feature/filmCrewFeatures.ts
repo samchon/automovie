@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeProductionGear as Gear } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanProduction as Production } from "../../../templates/performance/play/AutoMovieMotionHumanProduction";
 import { socialActCase } from "../internal/socialActCase";
 import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
@@ -10,9 +10,7 @@ import { BENCH, goesTo, gripsOn, point, region, siteAt, still, TOP, touches, UP,
 
 const { at, fixture, inHand, loose, siteOf, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/filmCrewFeatures.ts", line: 1, column: 1,
-};
+const LOCATION = here();
 
 const RIGHT = { x: -1, y: 0, z: 0 } as const;
 const DOWN = { x: 0, y: -1, z: 0 } as const;

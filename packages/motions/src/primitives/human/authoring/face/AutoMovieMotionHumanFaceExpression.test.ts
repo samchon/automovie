@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieExpressionRecipe,
   IAutoMovieMotionFacialMixPolicy,
   IAutoMovieMotionHumanOperand,
@@ -12,15 +11,12 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { heldPose, humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanPose } from "../pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanFaceExpression } from "./AutoMovieMotionHumanFaceExpression";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/face/AutoMovieMotionHumanFaceExpression.test.ts",
-  line: 18,
-  column: 3,
-};
+const location = here();
 
 const smile: IAutoMovieExpressionRecipe = {
   name: "smile",

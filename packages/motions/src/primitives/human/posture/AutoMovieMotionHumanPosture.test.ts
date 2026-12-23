@@ -1,12 +1,12 @@
 import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import {
   heldPose,
   humanPerformer,
@@ -14,11 +14,7 @@ import {
   readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/posture/AutoMovieMotionHumanPosture.test.ts",
-  line: 17,
-  column: 3,
-};
+const location = here();
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 

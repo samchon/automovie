@@ -2,6 +2,7 @@ import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionPerformance, IAutoMovieVector3 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -27,24 +28,24 @@ export function handlingFeatures(stage: IHandlingStage = {}): readonly IMotionFe
   return (["right", "left"] as const).map(
     (hand): IMotionFeatureCase => ({
       name: `handling-put-down-${hand}`,
-      location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 20, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [carton(stage.box ?? DEFAULT_BOX)],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 26, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
           id: "pickUp",
-          location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 31, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: hand, hand, lift, ...pickUpTiming }),
         })
         // The chain's put-down step, which names the action `putDown`.
         .play({
           id: "putDown",
-          location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 37, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanHandling.putDownPlaying({ prop: "load", hand, to: MARK, ...putDownTiming }),
         }),
       promises: [
@@ -86,10 +87,10 @@ function carton(spec: NonNullable<IHandlingStage["box"]>): IAutoMovieMotionPerfo
   const { seed, ...box } = spec;
   return AutoMovieMotionHumanObject.prop({
     id: "load",
-    location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 79, column: 5 },
+    location: here(),
     subject: AutoMovieArchetypeBox.create({
       ...box,
-      location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 81, column: 9 },
+      location: here(),
       sideHandles: true,
     }, seed),
     frame: { position: { x: 0, y: 0.8, z: 0.45 }, rotation: AutoMovieGeometryQuaternion.identity() },

@@ -12,6 +12,7 @@ import {
   AutoMovieMotionGarmentDressing,
   AutoMovieMotionGarmentPose,
 } from "../../../index";
+import { here } from "../../../internal/test/here";
 import { heldPose, humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import {
   type IMovementModel,
@@ -131,7 +132,7 @@ test("cloth declarations keep a shared cut and the authored crossing and closure
     type: "layer", layer: "coat",
     dressing: {
       type: "reference", target: "dressing", id: "costume",
-      location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionCloth.test.ts", line: 128, column: 5 },
+      location: here(),
     },
   } as const;
   const closure = AutoMovieMotionGarmentClosures.prepare({
@@ -159,11 +160,7 @@ test("cloth declarations keep a shared cut and the authored crossing and closure
 
 test("garment follow, closure and dressing execute through the public compiler and refuse missing participants", (): void => {
   const compiler = motionSession();
-  const location = {
-    file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionCloth.test.ts",
-    line: 160,
-    column: 3,
-  };
+  const location = here();
   const followedPatch: IAutoMovieIndexedSoftCloth = {
     ...PATCH,
     anchors: [{

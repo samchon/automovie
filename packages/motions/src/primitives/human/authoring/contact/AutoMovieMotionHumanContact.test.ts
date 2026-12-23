@@ -1,17 +1,15 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { actingAt, actingEvent, actingMeets } from "../../../../executable/cases/feature/actingCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { AutoMovieMotionHumanContact, AutoMovieMotionHumanReach } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 const session = motionSession.file();
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanContact.test.ts", line: 12, column: 46,
-};
+const location = here();
 
 describe("AutoMovieMotionHumanContact", () => {
   test("a palm brought to the nose touches it from the declared instant to the declared one, and neither before nor after", () => {

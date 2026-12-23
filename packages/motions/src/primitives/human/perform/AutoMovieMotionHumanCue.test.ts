@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanCueTrack, IAutoMoviePerformanceReader } from 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanCue } from "./AutoMovieMotionHumanCue";
 
@@ -9,7 +10,7 @@ import { AutoMovieMotionHumanCue } from "./AutoMovieMotionHumanCue";
 function prepare(track: IAutoMovieMotionHumanCueTrack) {
   return motionSession().motion.author.prepare({
     type: "performance", id: "score",
-    location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanCue.test.ts", line: 10, column: 10 },
+    location: here(),
     performers: [],
     cues: { score: track },
   });

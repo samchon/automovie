@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanGestureStroke,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import type { AutoMovieMotionHumanGesture } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -26,7 +27,7 @@ export function gestureFeatures(): readonly IMotionFeatureCase[] {
 /** One gesture played from a stand. */
 function gesture(props: Gesture): IMotionFeatureCase {
   const { kind } = props;
-  const location = { file: "packages/motions/src/executable/cases/feature/gestureFeatures.ts", line: 30, column: 5 };
+  const location = here();
   return {
     name: `gesture-${kind}`,
     location,

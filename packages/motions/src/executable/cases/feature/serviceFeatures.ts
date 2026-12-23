@@ -5,11 +5,11 @@ import {
 } from "@automovie/archetypes";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanService as Service } from "../../../templates/everyday/tasks/AutoMovieMotionHumanService";
 import { socialActCase } from "../internal/socialActCase";
 import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
@@ -291,6 +291,4 @@ function bar(): readonly IMotionFeatureCase[] {
   ];
 }
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/serviceFeatures.ts", line: 22, column: 17,
-};
+const LOCATION = here();

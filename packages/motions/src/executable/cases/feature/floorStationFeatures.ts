@@ -1,6 +1,7 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanMat } from "../../../templates/activity/exercise/AutoMovieMotionHumanMat";
 import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
@@ -16,11 +17,11 @@ export function floorStationFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "floor-burpee",
-      location: { file: "packages/motions/src/executable/cases/feature/floorStationFeatures.ts", line: 19, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "burpee",
-        location: { file: "packages/motions/src/executable/cases/feature/floorStationFeatures.ts", line: 23, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanMat.burpee({
           count: 1,
           palms: PALMS,
@@ -57,11 +58,11 @@ export function floorStationFeatures(): readonly IMotionFeatureCase[] {
     ...(["plank", "downwardDog"] as const).map(
       (kind): IMotionFeatureCase => ({
         name: `floor-hold-${kind}`,
-        location: { file: "packages/motions/src/executable/cases/feature/floorStationFeatures.ts", line: 60, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           id: "hold",
-          location: { file: "packages/motions/src/executable/cases/feature/floorStationFeatures.ts", line: 64, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanWorkout.floorHold({
             kind,
             palms: PALMS,

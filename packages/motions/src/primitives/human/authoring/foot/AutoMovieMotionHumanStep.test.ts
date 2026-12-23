@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
@@ -16,13 +15,10 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanStep as Step,
 } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.test.ts",
-  line: 21,
-  column: 3,
-};
+const location = here();
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 

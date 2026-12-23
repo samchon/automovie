@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
@@ -27,7 +28,7 @@ function sleevesIn(stage?: IStage): IMotionFeatureCase {
   const input = () => stage ?? DEFAULT_STAGE;
   const jacket = () => AutoMovieArchetypeStageJacket.create({
     mass: input().mass,
-    location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 30, column: 5 },
+    location: here(),
     id: "jacket",
     width: 0.39,
     depth: 0.3,
@@ -44,13 +45,13 @@ function sleevesIn(stage?: IStage): IMotionFeatureCase {
   });
   return {
     name: "handling-jacket-sleeves-in",
-    location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 47, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get props() {
       return [
         AutoMovieMotionHumanObject.prop({
           id: "jacket",
-          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 53, column: 11 },
+          location: here(),
           subject: jacket(),
           frame: { position: { x: 0, y: 1.06, z: 0.24 }, rotation: AutoMovieGeometryQuaternion.identity() },
         }),
@@ -61,27 +62,27 @@ function sleevesIn(stage?: IStage): IMotionFeatureCase {
       return AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 64, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
           id: "pickUp",
-          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 69, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanHandling.pickUp({ prop: "jacket", handle: "hold", hand: "left", lift: 0.02, reach: 0.45, gripClosed: 0.12, liftOff: 0.15, lifted: 0.3 }),
         })
         .play({
           id: "jacketOn",
-          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 74, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanWardrobe.jacketOn({ ...collar, prop: "jacket", hand: "left" }),
         })
         .play({
           id: "right",
-          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 79, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanWardrobe.thread({ ...sleeves.right, kind: "sleeveIn", prop: "jacket", side: "right" }),
         })
         .play({
           id: "left",
-          location: { file: "packages/motions/src/executable/cases/feature/jacketFeatures.ts", line: 84, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanWardrobe.thread({ ...sleeves.left, kind: "sleeveIn", prop: "jacket", side: "left" }),
         });
     },

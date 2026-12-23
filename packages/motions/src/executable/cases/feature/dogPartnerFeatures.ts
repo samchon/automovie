@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeDog } from "@automovie/archetypes";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import type { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -21,15 +22,15 @@ export function dogPartnerFeatures(stage: IDogPartnerStage = {}): readonly IMoti
   return [
     {
       name: "scene-dog-partner-touch",
-      location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 16, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         AutoMovieMotionHumanObject.prop({
           id: "dog",
-          location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 21, column: 11 },
+          location: here(),
           subject: AutoMovieArchetypeDog.create(
             {
-              location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 23, column: 15 },
+              location: here(),
               mass: AutoMovieArchetypeDog.REFERENCE.mass,
               collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 },
             },
@@ -43,7 +44,7 @@ export function dogPartnerFeatures(stage: IDogPartnerStage = {}): readonly IMoti
       composition: AutoMovieMotionHumanScene.dogPartner(
         AutoMovieMotionHumanChain.subject("a"),
         {
-          location: { file: "packages/motions/src/executable/cases/feature/dogPartnerFeatures.ts", line: 36, column: 11 },
+          location: here(),
           dog: "dog",
           cue: { type: "cue", track: "call", event: "go", index: 0 },
           // The lead's handle, the one site the stock dog offers a hand.

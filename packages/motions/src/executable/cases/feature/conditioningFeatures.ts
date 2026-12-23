@@ -1,6 +1,7 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -17,11 +18,11 @@ export function conditioningFeatures(): readonly IMotionFeatureCase[] {
       const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
       return {
         name: `conditioning-a-skip-${lead}`,
-        location: { file: "packages/motions/src/executable/cases/feature/conditioningFeatures.ts", line: 20, column: 9 },
+        location: here(),
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           id: "skip",
-          location: { file: "packages/motions/src/executable/cases/feature/conditioningFeatures.ts", line: 24, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanWorkout.aSkip({
             pairs: 1,
             lead,

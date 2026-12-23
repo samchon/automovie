@@ -9,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionRotorcraft } from "./AutoMovieMotionRotorcraft";
 import { type IMovementModel, movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { movementRig } from "../../../internal/test/motions/movementRig";
@@ -44,7 +45,7 @@ const HELICOPTER_INPUT = {
 } as const;
 
 test("the autorotation lands the stock helicopter archetype on its skids, turning its main rotor", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeHelicopter.create({ ...HELICOPTER_INPUT, location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionRotorcraft.test.ts", line: 23, column: 47 } }, 1));
+  const model: IMovementModel = movementModel(AutoMovieArchetypeHelicopter.create({ ...HELICOPTER_INPUT, location: here() }, 1));
   const plan: ReturnType<typeof playMovementRig> = playMovementRig(
     AutoMovieMotionRotorcraft.autorotate({
       model: model.reference,

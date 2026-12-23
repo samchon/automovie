@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanTouch } from "../../templates/interaction/touch/AutoMovieMotionHumanTouch";
@@ -35,11 +36,7 @@ export namespace affectionCases {
   }
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/affectionCases.ts",
-  line: 39,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 const TOUCH_ROWS: readonly [TouchRow, boolean][] = [
   ["pat-head", true],

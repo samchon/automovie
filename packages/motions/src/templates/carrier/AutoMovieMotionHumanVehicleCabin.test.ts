@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { humanPerformer, motionSession } from "../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanVehicleCabin as Cabin } from "./AutoMovieMotionHumanVehicleCabin";
 
@@ -24,9 +25,7 @@ for (const entity of ["car", "aircraft"] as const) {
     assert.equal(look.props.end, lever.props.time);
     assert.equal(lever.props.effector.side, "right");
     assert.equal(lever.props.release, "recover");
-    const location = {
-      file: "packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleCabin.test.ts", line: 30, column: 20,
-    };
+    const location = here();
     const result = motionSession().motion.author.prepare({
       type: "performance", location, id: "missing-cabin",
       performers: [humanPerformer(location, "driver", [play])],

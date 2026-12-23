@@ -4,6 +4,7 @@ import type {
   AutoMovieMotionHumanRacketStroke,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
 import { ballStrikeCases } from "../ballStrikeCases";
@@ -46,7 +47,7 @@ function header(stage: ISportStrikeStage): IMotionFeatureCase {
   const resolve = blocking("header", stage);
   return {
     name: "sport-header",
-    location: { file: "packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts", line: 48, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get props() { return resolve().stage.props; },
     get solids() { return { ball: resolve().ball.shapes }; },
@@ -67,7 +68,7 @@ function forehand(stage: ISportStrikeStage): IMotionFeatureCase {
   const resolve = blocking("forehand", stage);
   return {
     name: "sport-forehand",
-    location: { file: "packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts", line: 69, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get props() { return resolve().stage.props; },
     get solids() { return { ball: resolve().ball.shapes }; },
@@ -92,13 +93,13 @@ function forehand(stage: ISportStrikeStage): IMotionFeatureCase {
 function stroke(kind: AutoMovieMotionHumanRacketStroke, swing: Swing | undefined): IMotionFeatureCase {
   return {
     name: `sport-racket-${kind}`,
-    location: { file: "packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts", line: 94, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get composition() {
       if (!swing) throw new MissingMotionFeatureInput(`${kind} needs authored stance, phases and swing marks.`);
       return AutoMovieMotionHumanChain.subject("a").play({
         id: "racket",
-        location: { file: "packages/motions/src/executable/cases/feature/sportStrikeFeatures.ts", line: 100, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.racket({ ...swing, kind, hand: "right" }),
       });
     },

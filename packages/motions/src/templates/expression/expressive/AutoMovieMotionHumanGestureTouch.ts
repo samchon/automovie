@@ -7,6 +7,7 @@ import type {
 
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
 import type { IHandPhrase } from "../../../internal/gesture/IHandPhrase";
+import { besides } from "../../../internal/gesture/besides";
 import { digitBend } from "../../../internal/gesture/digitBend";
 import { faceFrame } from "../../../internal/gesture/faceFrame";
 import { handGesture } from "../../../internal/gesture/handGesture";
@@ -88,32 +89,36 @@ export namespace AutoMovieMotionHumanGestureTouch {
    * @returns The play. The hand is at the ear from `stroke` to `strokeLeave`.
    */
   export function earCup(props: IEarCup): IAutoMovieMotionHumanPlay {
-    const { side, turnDegrees, source, body } = props;
-    return handGesture("earCup", {
-      ...props,
-      body: {
-        ...body,
-        // Turning away from a side brings its ear to the front.
-        angles: { ...body?.angles, head: [0, 0, side === "left" ? -turnDegrees : turnDegrees] },
-        ...(source === undefined ? {} : { gaze: { target: source, recruit: "eyes" } }),
-      },
-    }, [{
+    const { side, turnDegrees, source, hold } = props;
+    return handGesture("earCup", props, [{
       side, fingers: CUPPED,
       at: {
         from: { side: "ear" }, out: 0.15, up: -0.1, ahead: -0.12,
         fingers: { x: 0.1, y: 1, z: 0.1 }, palm: { x: -0.35, y: 0, z: 1 },
       },
-    }]);
+    }], undefined, besides({
+      // Turning away from a side brings its ear to the front.
+      angles: { head: [0, 0, side === "left" ? -turnDegrees : turnDegrees] },
+      ...(source === undefined ? {} : { gaze: { target: source, recruit: "eyes" } }),
+      reached: "stroke", leave: hold === undefined ? "stroke" : "strokeLeave",
+    }));
   }
 
   /** The parameters of {@link earCup}. */
-  export interface IEarCup extends IOneHand {
-    /** Degrees the head turns to bring the ear to the front. */
+  export type IEarCup = IOneHand & {
+    /** Degrees the head turns to bring the ear to the front, added to the head's angles in `body`. */
     readonly turnDegrees: number;
-
-    /** Whom or what the eyes stay on, such as the speaker's mouth; they go with the head when absent. */
-    readonly source?: IAutoMovieMotionFrameTarget;
-  }
+  } & (
+    | {
+        /** The eyes go with the head, or where the `gaze` of `body` sends them. */
+        readonly source?: undefined;
+      }
+    | {
+        /** Whom or what the eyes alone stay on, such as the speaker's mouth. */
+        readonly source: IAutoMovieMotionFrameTarget;
+        readonly body?: { readonly gaze?: undefined };
+      }
+  );
 
   /** Straining to hear. The numbers are authored choices. */
   export const EAR_CUP = {

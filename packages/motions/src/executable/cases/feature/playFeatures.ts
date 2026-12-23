@@ -1,5 +1,6 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanPlay } from "../../../templates/performance/play/AutoMovieMotionHumanPlay";
@@ -29,7 +30,7 @@ function duet(
     first: { performer: "a", action: "round", side: "right", sign: winning },
     second: { performer: "b", action: "round", side: "right", sign: losing },
   });
-  const location = { file: "packages/motions/src/executable/cases/feature/playFeatures.ts", line: 28, column: 1 };
+  const location = here();
   const shown = { type: "at", instants: [at("a", "reveal"), at("a", "seen")] } as const;
   const reacted = { type: "at", instants: [at("a", "reacted")] } as const;
   const palm = { type: "region", subject: "a", region: "palmRight" } as const;
@@ -69,7 +70,7 @@ function duet(
 function soloRounds(rps: NonNullable<IPlayStage["rps"]>): readonly IMotionFeatureCase[] {
   return ROUNDS.map(([mine, theirs]): IMotionFeatureCase => ({
     name: `play-rock-paper-scissors-${mine}-${theirs}`,
-    location: { file: "packages/motions/src/executable/cases/feature/playFeatures.ts", line: 16, column: 5 },
+    location: here(),
     performers: [
       { subject: "a", body: "m-average" },
       {
@@ -109,7 +110,7 @@ function play(
 ): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject(subject).play({
     id: "round",
-    location: { file: "packages/motions/src/executable/cases/feature/playFeatures.ts", line: 55, column: 5 },
+    location: here(),
     ...AutoMovieMotionHumanPlay.rockPaperScissors({
       ...rps,
       side: "right",

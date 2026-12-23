@@ -1,14 +1,13 @@
 import { AutoMovieArchetypeCar, AutoMovieArchetypeSeatbeltTongue } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay, IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanCar } from "../../../templates/carrier/AutoMovieMotionHumanCar";
 import type { IMotionFeatureCase } from "../feature/IMotionFeatureCase";
 import { socialActCase } from "./socialActCase";
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/internal/cockpitCaseCar.ts", line: 1, column: 1,
-};
+const LOCATION = here();
 
 /** A sedan with a cockpit at the origin, facing +Z and driven from the left, with one front door open. */
 export function cockpitCaseCar(

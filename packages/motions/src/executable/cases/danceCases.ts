@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanWorkout } from "../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -26,11 +27,7 @@ export namespace danceCases {
   export type IStage = Partial<Record<DanceKind, AutoMovieMotionHumanWorkout.IDance>>;
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/danceCases.ts",
-  line: 30,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 const TURN_BEATS = 4;
 

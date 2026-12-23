@@ -1,16 +1,13 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/compiler";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanTerrain as Terrain } from "./AutoMovieMotionHumanTerrain";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/locomotion/terrain/AutoMovieMotionHumanTerrain.test.ts",
-  line: 10,
-  column: 3,
-};
+const location = here();
 
 test("a bearing slide lands at the last footfall before the separate settle", () => {
   const target = { type: "site", entity: "ice", site: "mark" } as const;

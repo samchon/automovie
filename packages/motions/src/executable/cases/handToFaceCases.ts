@@ -12,6 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanFace } from "../../templates/everyday/tasks/AutoMovieMotionHumanFace";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -35,11 +36,7 @@ export namespace handToFaceCases {
   export type IStage = Partial<Record<Task, IEntry>>;
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/handToFaceCases.ts",
-  line: 38,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 const TASKS: readonly Task[] = [
   "drink",

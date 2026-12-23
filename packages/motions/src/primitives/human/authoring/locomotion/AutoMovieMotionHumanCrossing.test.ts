@@ -1,7 +1,7 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { AutoMovieMotionHumanCrossing as Crossing } from "./AutoMovieMotionHumanCrossing";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
@@ -17,11 +17,7 @@ test("vault recovery starts when the second landing frees the palm", () => {
   assert.equal(operation.props.keys?.at(-1)?.time, "end");
 });
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanCrossing.test.ts",
-  line: 10,
-  column: 3,
-};
+const location = here();
 
 describe("AutoMovieMotionHumanCrossing", () => {
   test("an authored vault preserves each unequal phase length and its contact boundaries", () => {

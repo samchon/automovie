@@ -2,6 +2,7 @@ import { AutoMovieArchetypeFingerRing } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
@@ -21,14 +22,14 @@ export function ringFeatures(stage: IRingStage = {}): readonly IMotionFeatureCas
   return [
     {
       name: "dress-slip-ring",
-      location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 23, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.6 }, yaw: 180 },
       ],
       get props() {
         const { seed, ...rest } = stage.ring ?? DEFAULT_RING;
-        const location = { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 31, column: 9 };
+        const location = here();
         return [
           {
             ...AutoMovieMotionHumanObject.prop({
@@ -47,12 +48,12 @@ export function ringFeatures(stage: IRingStage = {}): readonly IMotionFeatureCas
         return [
           AutoMovieMotionHumanChain.subject("b").play({
             id: "present",
-            location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 46, column: 11 },
+            location: here(),
             ...AutoMovieMotionHumanWardrobe.presentHand({ ...present, hold: 6 }),
           }),
           AutoMovieMotionHumanChain.subject("a").play({
             id: "slip",
-            location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 51, column: 11 },
+            location: here(),
             ...AutoMovieMotionHumanWardrobe.slipRing({ ...slip, prop: "ring", partner: "b" }),
           }),
         ];

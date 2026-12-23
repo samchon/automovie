@@ -4,13 +4,11 @@ import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanExpression as Expression } from "./AutoMovieMotionHumanExpression";
 
-const location = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanExpression.voice.test.ts",
-  line: 54, column: 10,
-};
+const location = here();
 
 const VOCAL_ROWS = [
   {

@@ -1,8 +1,9 @@
 import {
   AutoMovieArchetypeGardenTool, AutoMovieArchetypeShovel, AutoMovieArchetypeSpinningRod,
 } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanEveryday as Everyday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanOutdoor as Outdoor } from "../../../templates/everyday/tasks/AutoMovieMotionHumanOutdoor";
 import { socialActCase } from "../internal/socialActCase";
@@ -192,6 +193,4 @@ function fight(): IMotionFeatureCase {
   });
 }
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/outdoorFeatures.ts", line: 17, column: 17,
-};
+const LOCATION = here();

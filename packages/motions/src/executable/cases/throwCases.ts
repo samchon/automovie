@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanThrowing } from "../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -58,7 +59,7 @@ export function* throwCases(
           };
           continue;
         }
-        const location = { file: "packages/motions/src/executable/cases/throwCases.ts", line: 61, column: 11 };
+        const location = here();
         const body = captureBody(input, location);
         const { target, delivery } = throwDelivery(compiler, body, distance, settings.swing);
         const receiver = AutoMovieMotionHumanChain.subject("b").play({

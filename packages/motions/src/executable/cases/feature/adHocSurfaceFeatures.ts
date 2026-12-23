@@ -1,6 +1,6 @@
 import { AutoMovieArchetypePlyoBox, AutoMovieArchetypeWall } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanAdHocSurface as AdHoc } from "../../../templates/locomotion/terrain/AutoMovieMotionHumanAdHocSurface";
 import { socialActCase } from "../internal/socialActCase";
 import { actingAt, actingEvent, actingOrder } from "./actingCase";
@@ -9,11 +9,7 @@ import { AHEAD, facing, point, region, workCase, X } from "./workCase";
 
 const { ONE, at, fixture, siteOf, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/adHocSurfaceFeatures.ts",
-  line: 1,
-  column: 1,
-};
+const LOCATION = here();
 
 /** Metres of the low wall's top above the floor. */
 const LEDGE: number = 0.8;

@@ -6,11 +6,11 @@ import {
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanOffice as Office } from "../../../templates/everyday/tasks/AutoMovieMotionHumanOffice";
@@ -538,9 +538,7 @@ function paperwork(): readonly IMotionFeatureCase[] {
   ];
 }
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/officeFeatures.ts", line: 48, column: 5,
-};
+const LOCATION = here();
 
 /** A place on the performer stays within these metres of a site. */
 function actingApartFrom(
@@ -566,12 +564,12 @@ function lids(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "office-laptop-open",
-      location: { file: "packages/motions/src/executable/cases/feature/officeFeatures.ts", line: 20, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       props: [BENCH, { ...LAPTOP, travels: { hinge: OPENING } }],
       composition: STANDING.play({
         id: "laptop",
-        location: { file: "packages/motions/src/executable/cases/feature/officeFeatures.ts", line: 24, column: 29 },
+        location: here(),
         ...AutoMovieMotionHumanChain.modify(
           Office.openCloseLaptop({
             laptop: LAPTOP.id, hand: "right", steady: "palmRestSteady", gripClosed: 0.14, turn: 1.2, move: Office.LIDS.open,
@@ -596,12 +594,12 @@ function lids(): readonly IMotionFeatureCase[] {
     },
     {
       name: "office-laptop-close",
-      location: { file: "packages/motions/src/executable/cases/feature/officeFeatures.ts", line: 50, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       props: [BENCH, LAPTOP],
       composition: STANDING.play({
         id: "laptop",
-        location: { file: "packages/motions/src/executable/cases/feature/officeFeatures.ts", line: 54, column: 29 },
+        location: here(),
         ...Office.openCloseLaptop({
           laptop: LAPTOP.id, hand: "right", steady: "palmRestSteady", gripClosed: 0.14, turn: 1, move: Office.LIDS.close,
         }),
@@ -624,10 +622,10 @@ const OPENING = Office.LIDS.open.angle;
 /** The laptop lies on the bench with its keys toward the person. */
 const LAPTOP: IAutoMovieMotionPerformance.IProp = AutoMovieMotionHumanObject.prop({
   id: "laptop",
-  location: { file: "packages/motions/src/executable/cases/feature/officeFeatures.ts", line: 98, column: 78 },
+  location: here(),
   subject: AutoMovieArchetypeLaptop.create({
     id: "laptop",
-    location: { file: "packages/motions/src/executable/cases/feature/officeFeatures.ts", line: 101, column: 37 },
+    location: here(),
     model: "air13",
     opening: OPENING,
     margin: 0.008,

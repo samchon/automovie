@@ -12,7 +12,6 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieBody,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanHand,
@@ -34,6 +33,7 @@ import type { IMotionFeaturePromise } from "../../../../executable/cases/feature
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
 import { toolCaseContact } from "../../../../executable/cases/internal/toolCaseContact";
+import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
@@ -46,11 +46,7 @@ const { ANGLE, RIGID, SITE } = {
   SITE: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
 };
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanHand.test.ts",
-  line: 48,
-  column: 3,
-};
+const location = here();
 
 const SLIDER_BODY: IAutoMovieBody = { mass: 0.005, centerOfMass: null };
 const FASTEN_STROKE: number = 0.026;

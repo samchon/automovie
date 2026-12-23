@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeBed } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
@@ -10,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -17,11 +17,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanFloor } from "./AutoMovieMotionHumanFloor";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/locomotion/floor/AutoMovieMotionHumanFloor.test.ts",
-  line: 37,
-  column: 18,
-};
+const location = here();
 
 function perform(
   plays: readonly IAutoMovieMotionHumanPlay[],

@@ -5,6 +5,7 @@ import type {
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -24,7 +25,7 @@ export function* standCases(
 ): Generator<IMotionCaptureCase> {
   const compiler = new AutoMovieCompiler();
   try {
-    const location = { file: "packages/motions/src/executable/cases/standCases.ts", line: 31, column: 19 };
+    const location = here();
     const performers = names.map((body, i) => {
       const offset = (i - (names.length - 1) / 2) * 0.8;
       return { subject: `s${i}`, body, at: { x: offset, y: 0, z: offset } };

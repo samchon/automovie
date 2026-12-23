@@ -2,6 +2,7 @@ import { AutoMovieArchetypeLadder } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { need } from "../feature/need";
 
@@ -19,11 +20,7 @@ export namespace climbCaseLadder {
  */
 export function climbCaseLadder(input?: climbCaseLadder.IInput): IAutoMovieMotionPerformance.IProp {
   const { seed, ...rest } = need(input, "Climb ladder case needs ladder width, rung diameter and mass.");
-  const location = {
-    file: "packages/motions/src/executable/cases/internal/climbCaseLadder.ts",
-    line: 22,
-    column: 3,
-  };
+  const location = here();
   return AutoMovieMotionHumanObject.prop({
     id: "ladder",
     location,

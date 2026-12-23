@@ -2,12 +2,12 @@ import { AutoMovieArchetypeEarbuds, AutoMovieArchetypeHeadphones, AutoMovieArche
 import type {
   AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanTech as Tech } from "../../../templates/everyday/tasks/AutoMovieMotionHumanTech";
 import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
@@ -267,6 +267,4 @@ function ear(side: AutoMovieHumanSide): AutoMovieHumanoidRegion {
   return side === "left" ? "earLeft" : "earRight";
 }
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/techFeatures.ts", line: 22, column: 17,
-};
+const LOCATION = here();

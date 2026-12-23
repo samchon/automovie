@@ -1,3 +1,4 @@
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -32,18 +33,18 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
   const incoming = AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "athletics",
-      location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 27, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanSport.athletics({ ...start, hold: 1.3 }),
     })
     .play({
       id: "sprint",
-      location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 32, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanGait.sprint({ to: { x: 8, y: 0, z: 0 } }),
     })
     .over((overlay) =>
       overlay.play({
         id: "relayPass",
-        location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 38, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.relayPass({
           role: "incoming",
           hold,
@@ -59,18 +60,18 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
   const outgoing = AutoMovieMotionHumanChain.subject("b")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 51, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.5 }),
     })
     .play({
       id: "sprint",
-      location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 56, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanGait.sprint({ to: { x: 8.04, y: 0, z: 0.42 } }),
     })
     .over((overlay) =>
       overlay.play({
         id: "relayPass",
-        location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 62, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.relayPass({
           role: "outgoing",
           hold,
@@ -86,7 +87,7 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
     .sync({ type: "instant", performer: "a", anchor: "sprint", calls: [], iterations: [], name: "start" });
   return {
     name: "sport-relay-pass",
-    location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 75, column: 5 },
+    location: here(),
     performers: [
       {
         subject: "a",

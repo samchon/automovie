@@ -1,5 +1,4 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -8,15 +7,12 @@ import {
   actingAt, actingDuring, actingMoves, actingOrder, actingPast, actingRises,
 } from "../../../../executable/cases/feature/actingCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
+import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 const session = motionSession.file();
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanCoSpeech.test.ts",
-  line: 15,
-  column: 53,
-};
+const location = here();
 const BODIES = ["m-average", "f-small"] as const;
 const SITE = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieCompiler } from "@automovie/compiler";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { requireCapturePerformance } from "./requireCapturePerformance";
@@ -9,11 +10,7 @@ import { requireCapturePerformance } from "./requireCapturePerformance";
 test("reports every refused action before capture can read a partial display", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const location = {
-      file: "packages/motions/src/executable/cases/internal/requireCapturePerformance.test.ts",
-      line: 16,
-      column: 5,
-    };
+    const location = here();
     const first = AutoMovieMotionHumanChain.subject("actor").play({
       id: "pickupA",
       location,

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieBody,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanToolWork,
   IAutoMovieMotionPerformance,
@@ -9,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import type { AutoMovieMotionHumanTool } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanTool";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -60,16 +60,12 @@ function work(
     : { type: "world", point };
   return {
     name: `tool-${tool}`,
-    location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 53, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get props() {
       const body: IAutoMovieBody = stage.tools?.[tool] ?? DEFAULT_TOOL_BODIES[tool];
       const props: IAutoMovieMotionPerformance.IProp[] = [
-        toolCaseHeld(spec, BENCH, body, {
-          file: "packages/motions/src/executable/cases/feature/toolFeatures.ts",
-          line: 60,
-          column: 9,
-        }),
+        toolCaseHeld(spec, BENCH, body, here()),
       ];
       if (vessel)
         props.push(pot({ x: point.x, y: point.y - 0.1, z: point.z }));
@@ -82,12 +78,12 @@ function work(
       return AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 65, column: 9 },
+          location: here(),
           ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
           id: "pickUp",
-          location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 70, column: 9 },
+          location: here(),
           ...AutoMovieMotionHumanHandling.pickUp({
             prop: "tool",
             handle: "grip",
@@ -99,7 +95,7 @@ function work(
         })
         .play({
           id: "useTool",
-          location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 83, column: 9 },
+          location: here(),
           ...AutoMovieMotionHumanToolUse.useToolPlaying(params),
         });
     },
@@ -126,7 +122,7 @@ function work(
 }
 
 function pot(at: IAutoMovieVector3): IAutoMovieMotionPerformance.IProp {
-  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 154, column: 3 };
+  const location = here();
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const x: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const contacts: readonly IAutoMovieAffordance[] = [

@@ -10,6 +10,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanExchange } from "../../../templates/interaction/handling/AutoMovieMotionHumanExchange";
@@ -43,7 +44,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
     ...HANDSHAKE_PAIRS.map(
       ([first, second]): IMotionFeatureCase => ({
         name: `exchange-handshake-${first}-${second}`,
-        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 35, column: 9 },
+        location: here(),
         performers: [
           { subject: "a", body: first },
           { subject: "b", body: second, at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
@@ -54,7 +55,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
     ),
     {
       name: "exchange-handshake-three-pumps",
-      location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 46, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
@@ -64,7 +65,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
     },
     {
       name: "exchange-handshake-left-handed",
-      location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 56, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average", dominance: { hand: "left" } },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
@@ -81,7 +82,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
     },
     {
       name: "exchange-handshake-offer-refused",
-      location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 73, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
@@ -91,7 +92,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
     },
     {
       name: "exchange-handshake-no-pump",
-      location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 83, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.84 }, yaw: 180 },
@@ -102,7 +103,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
     ...HANDOVER_PAIRS.map(
       ([first, second]): IMotionFeatureCase => ({
         name: `exchange-handover-${first}-${second}`,
-        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 94, column: 9 },
+        location: here(),
         performers: [
           { subject: "a", body: first },
           { subject: "b", body: second },
@@ -114,7 +115,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
     ),
     {
       name: "exchange-handover-withdrawn",
-      location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 106, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average" },
@@ -125,7 +126,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
     },
     {
       name: "exchange-handover-declined",
-      location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 117, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average" },
@@ -151,12 +152,12 @@ function shaking(
     (["a", "b"] as const).map((subject) => ({
       chain: AutoMovieMotionHumanChain.subject(subject).play({
         id: "stand",
-        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 142, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanEveryday.stand({ hold: 0.4 }),
       }),
       playing: {
         id: "handshake",
-        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 147, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanExchange.handshake({
           ...spec,
           subject,
@@ -178,12 +179,12 @@ function offeringShake(hold: number): IMotionFeatureCase["composition"] {
     (["a", "b"] as const).map((subject) => ({
       chain: AutoMovieMotionHumanChain.subject(subject).play({
         id: "stand",
-        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 142, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanEveryday.stand({ hold: 0.4 }),
       }),
       playing: {
         id: "handshake",
-        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 147, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanExchange.handshake({
           subject,
           partner: subject === "a" ? "b" : "a",
@@ -219,12 +220,12 @@ function handingOver(
     {
       chain: AutoMovieMotionHumanChain.subject("b").play({
         id: "stand",
-        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 173, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
       }),
       playing: {
         id: "receive",
-        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 178, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanExchange.receive(handover),
       },
     },
@@ -232,12 +233,12 @@ function handingOver(
       chain: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 186, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
           id: "pickUp",
-          location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 191, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanHandling.pickUp({
             prop: "bottle",
             handle: "low",
@@ -251,7 +252,7 @@ function handingOver(
         }),
       playing: {
         id: "handOver",
-        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 196, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanExchange.handOver(handover),
       },
     },
@@ -494,7 +495,7 @@ function bottle(body: IAutoMovieBody): IAutoMovieMotionPerformance.IProp {
   return rigidCaptureProp(
     {
       id: "bottle",
-      location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 438, column: 5 },
+      location: here(),
       frame: {
         position: { x: 0, y: 0.9, z: 0.3 },
         rotation: IDENTITY,

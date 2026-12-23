@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanGrappling } from "../../templates/interaction/grappling/AutoMovieMotionHumanGrappling";
@@ -36,11 +37,7 @@ export namespace grappleCases {
   }
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/grappleCases.ts",
-  line: 39,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 /*
  * Capture cases of the grappling family: clinch grips on a partner standing

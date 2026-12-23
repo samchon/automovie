@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanCueTrack, IAutoMoviePerformanceReader } from 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { movementModel } from "../../../../internal/test/motions/entity/playMovement";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../../internal/test/motions/movementRig";
@@ -24,7 +25,7 @@ function standPerformance(
   const model = movementModel(movementRig.on("root", {}));
   const submitted = compiler.replace([model.declaration]);
   if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
-  const location = { file: "packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.binding.test.ts", line: 26, column: 18 };
+  const location = here();
   const result = compiler.motion.author.prepare({
     type: "performance", id: "standing-ensemble", location, cues,
     performers: subjects.map((id, x) => placedRig(location, id, model, 5, {

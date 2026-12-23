@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSport } from "../../templates/activity/sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -23,11 +24,7 @@ export namespace baseballCases {
   export type IStage = Partial<Record<Kind, Parameters<typeof AutoMovieMotionHumanSport.baseball>[0]>>;
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/baseballCases.ts",
-  line: 27,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 const KINDS: readonly Kind[] = ["catcherCrouch", "groundBall", "battingStance"];
 

@@ -2,6 +2,7 @@ import { AutoMovieArchetypeKerb } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieHumanInput } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanStandingTransitions as Standing } from "../../templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions";
@@ -21,7 +22,7 @@ export function* everydayStepCases(
   stage?: Pick<Standing.IStepOver, "advance" | "timing">,
   suffix?: string,
 ): Generator<IMotionCaptureCase> {
-  const location = { file: "packages/motions/src/executable/cases/everydayStepCases.ts", line: 36, column: 9 };
+  const location = here();
   for (const body of bodies) {
     const id = typeof body === "string" ? body : body.id;
     const name = `everyday-step${suffix ?? (bodies.length === 1 ? "" : `-${id}`)}`;

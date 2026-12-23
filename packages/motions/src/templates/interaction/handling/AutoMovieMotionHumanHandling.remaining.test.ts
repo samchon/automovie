@@ -1,15 +1,11 @@
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanHandling } from "./AutoMovieMotionHumanHandling";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/interaction/handling/AutoMovieMotionHumanHandling.remaining.test.ts",
-  line: 9,
-  column: 3,
-};
+const location = here();
 
 /** pickUpCuts returns a fresh copy of the pickup cut table. */
 test("handling pickUpCuts returns a fresh pickup cut table", (): void => {

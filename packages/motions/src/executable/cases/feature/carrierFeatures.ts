@@ -2,6 +2,7 @@ import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanCar } from "../../../templates/carrier/AutoMovieMotionHumanCar";
@@ -21,14 +22,14 @@ export function carrierFeatures(stage: ICarrierStage = {}): readonly IMotionFeat
   return [
     {
       name: "carrier-car-get-in",
-      location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 19, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average", at: BESIDE_DOOR, yaw: 90 },
       ],
       props: [car()],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "getIn",
-        location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 26, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanCar.getIn({
           ...entry,
           seat: AutoMovieMotionHumanObject.prepareSeat("car", "driverSeat"),
@@ -47,7 +48,7 @@ export function carrierFeatures(stage: ICarrierStage = {}): readonly IMotionFeat
 function car(): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "car",
-    location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 44, column: 5 },
+    location: here(),
     subject: sedan(),
     frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
     fixed: true,
@@ -61,7 +62,7 @@ function car(): IAutoMovieMotionPerformance.IProp {
 function sedan() {
   return AutoMovieArchetypeCar.create(
     {
-      location: { file: "packages/motions/src/executable/cases/feature/carrierFeatures.ts", line: 55, column: 41 },
+      location: here(),
       kind: "sedan",
       drive: "left",
       steeringDiameter: 0.37,

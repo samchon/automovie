@@ -4,13 +4,11 @@ import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanSport as Sport } from "./AutoMovieMotionHumanSport";
 
-const location = {
-  file: "packages/motions/src/templates/activity/sport/AutoMovieMotionHumanSport.ball.test.ts",
-  line: 10, column: 3,
-};
+const location = here();
 
 /** What a stated time leaves after its first part. */
 const rest = <Of>(of: Of, lead: number) => ({ type: "split", exact: true, take: "rest", of, lead }) as const;

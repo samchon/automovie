@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeArrow, AutoMovieArchetypeBow } from "@automovie/archetypes";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetAimed,
@@ -9,6 +8,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -42,7 +42,7 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
   return [
     {
       name: "archery-quiver-draw",
-      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 36, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() { return equipment(); },
       composition: setup(),
@@ -67,12 +67,12 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
     },
     {
       name: "archery-nock",
-      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 61, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() { return equipment(); },
       composition: setup().play({
         id: "nock",
-        location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 66, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanArchery.nock({ bow: "bow", arrow: "arrow", ...nockTiming }),
       }),
       promises: [
@@ -90,19 +90,19 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
     },
     {
       name: "archery-draw",
-      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 84, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() { return equipment(); },
       get composition() {
         return setup()
           .play({
             id: "nock",
-            location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 91, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanArchery.nock({ bow: "bow", arrow: "arrow", ...nockTiming }),
           })
           .play({
             id: "drawBow",
-            location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 96, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanArchery.drawBow({
               ...(stage.drawBow ?? DEFAULT_DRAW_BOW),
               bow: "bow",
@@ -124,19 +124,19 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
     },
     {
       name: "archery-loose",
-      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 118, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() { return equipment(); },
       get composition() {
         return setup()
           .play({
             id: "nock",
-            location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 125, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanArchery.nock({ bow: "bow", arrow: "arrow", ...nockTiming }),
           })
           .play({
             id: "drawBow",
-            location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 130, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanArchery.drawBow({
               ...(stage.drawBow ?? DEFAULT_DRAW_BOW),
               bow: "bow",
@@ -144,7 +144,7 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
           })
           .play({
             id: "loose",
-            location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 138, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanArchery.loose({
               ...(stage.loose ?? DEFAULT_LOOSE),
               bow: "bow",
@@ -184,12 +184,12 @@ function ready(stage: IArcheryStage): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 176, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: "pickUpBow",
-      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 181, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanHandling.pickUp({
         prop: "bow",
         handle: "grip",
@@ -200,7 +200,7 @@ function ready(stage: IArcheryStage): AutoMovieMotionHumanChainCore {
     })
     .play({
       id: "quiverDraw",
-      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 186, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanArchery.quiverDraw({
         arrow: "arrow",
         bow: "bow",
@@ -218,9 +218,9 @@ function at(action: string, event: string): IMotionFeatureCase.IEvent {
 function bow(): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "bow",
-    location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 200, column: 5 },
+    location: here(),
     subject: AutoMovieArchetypeBow.create({
-      location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 202, column: 7 },
+      location: here(),
       kind: "horseBow",
       model: "warrior",
       depth: 0.032,
@@ -236,7 +236,7 @@ function bow(): IAutoMovieMotionPerformance.IProp {
 function arrow(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "arrow",
-    location: { file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts", line: 214, column: 5 },
+    location: here(),
     subject,
     frame: { position: { x: -0.24, y: 0.92, z: 0.12 }, rotation: IDENTITY },
     fixed: false,
@@ -289,11 +289,7 @@ const DEFAULT_LOOSE: NonNullable<IArcheryStage["loose"]> = {
   followThrough: 0.4,
 };
 
-const ARROW_LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/archeryFeatures.ts",
-  line: 270,
-  column: 7,
-};
+const ARROW_LOCATION = here();
 
 const DEFAULT_ARROW_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeArrow.create({
   location: ARROW_LOCATION,

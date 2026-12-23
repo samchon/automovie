@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionPerformance,
@@ -8,13 +7,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanRepeat as Repeat } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanRepeat.test.ts",
-  line: 12,
-  column: 3,
-};
+const location = here();
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 

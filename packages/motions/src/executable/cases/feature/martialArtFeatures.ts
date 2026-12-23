@@ -1,3 +1,4 @@
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanMartialArt } from "../../../templates/activity/sport/AutoMovieMotionHumanMartialArt";
 import type { martialArtCases } from "../martialArtCases";
@@ -12,7 +13,7 @@ export function martialArtFeatures(stage: martialArtCases.IStage = {}): readonly
   return [
     {
       name: "martial-horse-stance",
-      location: { file: "packages/motions/src/executable/cases/feature/martialArtFeatures.ts", line: 16, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() { return form("horseStance", stage); },
       promises: [
@@ -32,7 +33,7 @@ export function martialArtFeatures(stage: martialArtCases.IStage = {}): readonly
     },
     {
       name: "martial-choku-zuki",
-      location: { file: "packages/motions/src/executable/cases/feature/martialArtFeatures.ts", line: 36, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() { return form("chokuZuki", stage); },
       promises: [
@@ -41,7 +42,7 @@ export function martialArtFeatures(stage: martialArtCases.IStage = {}): readonly
     },
     {
       name: "martial-tai-chi-push",
-      location: { file: "packages/motions/src/executable/cases/feature/martialArtFeatures.ts", line: 45, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() { return form("taiChiPush", stage); },
       promises: [
@@ -63,7 +64,7 @@ function form(
       : { ...(stage.taiChiPush ?? DEFAULT_TAI_CHI_PUSH), kind: "taiChiPush" };
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "martialArt",
-    location: { file: "packages/motions/src/executable/cases/feature/martialArtFeatures.ts", line: 67, column: 5 },
+    location: here(),
     ...AutoMovieMotionHumanMartialArt.martialArt(declaration),
   });
 }

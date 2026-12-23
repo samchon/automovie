@@ -3,14 +3,11 @@ import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionInvertebrate } from "./AutoMovieMotionInvertebrate";
 import { movementModel, playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 
-const location = {
-  file: "packages/motions/src/primitives/legged/invertebrate/AutoMovieMotionInvertebrate.test.ts",
-  line: 11,
-  column: 3,
-} as const;
+const location = here();
 
 /**
  * The stock honey bee hovers: its two wing hinges sweep back and forth together,

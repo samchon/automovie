@@ -12,6 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -44,11 +45,7 @@ export namespace toolUtensilCases {
   }
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/toolUtensilCases.ts",
-  line: 48,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 /*
  * The utensil rows of the tool family (`AutoMovieMotionHumanUtensilTasks`).

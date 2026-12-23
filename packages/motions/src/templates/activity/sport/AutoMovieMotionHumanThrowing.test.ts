@@ -1,25 +1,22 @@
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay, IAutoMovieMotionPerformance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionHumanThrowing as PublicThrowing } from "../../../index";
 import { captureBody } from "../../../executable/cases/captureBody";
 import { THROW_CASE_BALL } from "../../../executable/cases/THROW_CASE_BALL";
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanThrowing } from "./AutoMovieMotionHumanThrowing";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/activity/sport/AutoMovieMotionHumanThrowing.test.ts",
-  line: 13,
-  column: 3,
-};
+const location = here();
 
 function occurrence(id: string, play: IAutoMovieMotionHumanPlay): IAutoMovieMotionPerformance.IAction {
   const [action] = AutoMovieMotionHumanChain.subject(id).play({
     ...play, id: play.name,
-    location: { file: "AutoMovieMotionHumanThrowing.test.ts", line: 10, column: 20 },
+    location: here(),
   }).actions;
   assert.ok(action?.program.type === "program");
   const result = motionSession().motion.author.program(action.program);

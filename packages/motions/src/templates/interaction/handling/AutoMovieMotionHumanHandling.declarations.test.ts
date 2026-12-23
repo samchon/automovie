@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -19,7 +20,7 @@ test("the carton rests at the mark before the fingers open and the next grip lif
   for (const [subject, play] of [["giver", put], ["receiver", take]] as const) {
     const [action] = AutoMovieMotionHumanChain.subject(subject).play({
       ...play, id: play.name,
-      location: { file: "AutoMovieMotionHumanHandling.declarations.test.ts", line: 20, column: 22 },
+      location: here(),
     }).actions;
     assert.ok(action?.program.type === "program");
     const plan = compiler.motion.author.program(action.program);

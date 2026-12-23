@@ -1,19 +1,15 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanFace as Face } from "./AutoMovieMotionHumanFace";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanFace.test.ts",
-  line: 11,
-  column: 3,
-};
+const location = here();
 
 const VISIT = { approach: 0.5, hold: 0.6, recover: 0.5 } as const;
 

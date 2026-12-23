@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { sided } from "../../../internal/social-act/sided";
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanCarriage } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanCarriage";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -15,7 +16,6 @@ import {
   actingApart, actingAt, actingDuring, actingEvent, actingMeets, actingOrder, actingPast, actingRises, actingShows,
 } from "./actingCase";
 
-const FILE = "packages/motions/src/executable/cases/feature/walkingStyleFeatures.ts";
 
 const SIDES = ["left", "right"] as const;
 
@@ -213,10 +213,10 @@ function walking(
 ): Omit<IMotionFeatureCase, "promises"> {
   return {
     name: `walking-style-${label}`,
-    location: { file: FILE, line: 210, column: 3 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      id: "act", location: { file: FILE, line: 214, column: 57 }, ...play,
+      id: "act", location: here(), ...play,
     }),
   };
 }
@@ -252,10 +252,10 @@ function stands(to: IAutoMovieVector3, instant: IMotionFeatureCase.Instant): IMo
 function pacing(label: string, plays: readonly IAutoMovieMotionHumanPlay[]): Omit<IMotionFeatureCase, "promises"> {
   let composition: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject("a");
   for (const [i, play] of plays.entries())
-    composition = composition.play({ id: `length${i + 1}`, location: { file: FILE, line: 254, column: 36 }, ...play });
+    composition = composition.play({ id: `length${i + 1}`, location: here(), ...play });
   return {
     name: `walking-style-pacing-${label}`,
-    location: { file: FILE, line: 255, column: 3 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition,
   };

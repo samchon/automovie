@@ -1,5 +1,6 @@
-import type { AutoMovieHumanSide, IAutoMovieCompilerLocation, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanPlay } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanPlay } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { drivenBeat } from "../../../internal/work/drivenBeat";
 import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -15,9 +16,7 @@ import { AHEAD, goesTo, gripsOn, region, siteAt, still, UP, X } from "./workCase
 const { outside, entry, tongue } = cockpitCaseCar;
 const { siteOf } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/cabinFeatures.ts", line: 22, column: 7,
-};
+const LOCATION = here();
 
 const RIGHTWARD = { x: -1, y: 0, z: 0 } as const;
 

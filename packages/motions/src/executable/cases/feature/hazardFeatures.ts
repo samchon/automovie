@@ -1,8 +1,8 @@
 import {
   AutoMovieArchetypeBox, AutoMovieArchetypeFloorHazardPatch, AutoMovieArchetypePhone, AutoMovieArchetypeStairs,
 } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanReaction as Reaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanTerrain as Terrain } from "../../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
@@ -16,9 +16,7 @@ import { AHEAD, gripsOn, region, siteAt, workCase } from "./workCase";
 
 const { at, fixture, inHand, loose, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/hazardFeatures.ts", line: 19, column: 7,
-};
+const LOCATION = here();
 
 const SIDES = ["left", "right"] as const;
 

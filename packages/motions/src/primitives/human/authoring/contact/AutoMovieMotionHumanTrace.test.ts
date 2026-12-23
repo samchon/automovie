@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartTraceAlong,
@@ -9,14 +8,11 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanTrace.test.ts",
-  line: 16,
-  column: 3,
-};
+const location = here();
 
 /** A polyline in a level frame at the tool's tip: 15 mm across, then 30 mm on. */
 const PATH: IAutoMovieMotionHumanTracePolyline = {

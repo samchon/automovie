@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMoviePerformanceReader } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay, IAutoMoviePerformanceReader } from "@automovie/interface";
 import { describe, onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -163,11 +164,7 @@ function swim(
 ): IAutoMoviePerformanceReader.IAction {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
-  const location: IAutoMovieCompilerLocation = {
-    file: "packages/motions/src/templates/activity/sport/AutoMovieMotionHumanAquatic.test.ts",
-    line: 158,
-    column: 5,
-  };
+  const location = here();
   const track = AutoMovieMotionHumanChain.subject("swimmer")
     .play({ ...play, location, id: "bout" })
     .play({

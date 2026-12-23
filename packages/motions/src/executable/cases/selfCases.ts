@@ -9,6 +9,7 @@ import type {
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanExpression } from "../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
 import { AutoMovieMotionHumanTouch } from "../../templates/interaction/touch/AutoMovieMotionHumanTouch";
@@ -50,11 +51,7 @@ export namespace selfCases {
   }
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/selfCases.ts",
-  line: 53,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 const TOUCH_ROWS: readonly SelfTouchRow[] = [
   "pat-belly",

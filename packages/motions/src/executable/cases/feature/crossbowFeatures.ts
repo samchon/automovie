@@ -1,13 +1,13 @@
 import { AutoMovieArchetypeProjectile, AutoMovieArchetypeStageStockBowProp } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -38,13 +38,13 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
   return [
     {
       name: "crossbow-aim",
-      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 38, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [crossbow()],
       get composition() {
         return held(stage).play({
           id: "aim",
-          location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 44, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanCrossbow.aim({
             ...(stage.aim ?? DEFAULT_AIM),
             crossbow: "crossbow",
@@ -55,14 +55,14 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
     },
     {
       name: "crossbow-shoot",
-      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 55, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [crossbow()],
       get composition() {
         return held(stage)
           .play({
             id: "aim",
-            location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 62, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanCrossbow.aim({
               ...(stage.aim ?? DEFAULT_AIM),
               crossbow: "crossbow",
@@ -70,7 +70,7 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
           })
           .play({
             id: "shoot",
-            location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 70, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanCrossbow.shoot({
               ...(stage.shoot ?? DEFAULT_SHOOT),
               crossbow: "crossbow",
@@ -87,13 +87,13 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
     },
     {
       name: "crossbow-span-stirrup",
-      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 87, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [standing()],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "span",
-          location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 93, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanCrossbow.spanStirrup({
             ...(stage.spanStirrup ?? DEFAULT_SPAN_STIRRUP),
             crossbow: "crossbow",
@@ -121,13 +121,13 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
     },
     {
       name: "crossbow-span-cranequin",
-      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 121, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [crossbow()],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "span",
-          location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 127, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanCrossbow.spanCranequin({
             ...(stage.spanCranequin ?? DEFAULT_SPAN_CRANEQUIN),
             crossbow: "crossbow",
@@ -148,7 +148,7 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
     },
     {
       name: "crossbow-load-bolt",
-      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 148, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
         return [
@@ -158,7 +158,7 @@ export function crossbowFeatures(stage: ICrossbowStage = {}): readonly IMotionFe
       },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "load",
-        location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 158, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanCrossbow.loadBolt({
           crossbow: "crossbow",
           bolt: "bolt",
@@ -204,9 +204,9 @@ function drawn(action: string): IMotionFeatureCase["promises"][number] {
 function standing(): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "crossbow",
-    location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 199, column: 5 },
+    location: here(),
     subject: AutoMovieArchetypeStageStockBowProp.create({
-      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 201, column: 7 },
+      location: here(),
       id: "crossbow",
       spanning: "stirrup",
       triggerTravel: 0.012,
@@ -224,7 +224,7 @@ function bolt(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerformance.
   return {
     ...AutoMovieMotionHumanObject.prop({
       id: "bolt",
-      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 217, column: 7 },
+      location: here(),
       subject,
       frame: { position: { x: -0.2, y: 0.9, z: 0.3 }, rotation: IDENTITY },
       fixed: false,
@@ -238,12 +238,12 @@ function held(stage: ICrossbowStage): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 231, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 236, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanHandling.pickUp({
         prop: "crossbow",
         handle: "grip",
@@ -323,11 +323,7 @@ const DEFAULT_SPAN_CRANEQUIN: NonNullable<ICrossbowStage["spanCranequin"]> = {
   steady: true,
 };
 
-const BOLT_LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts",
-  line: 300,
-  column: 7,
-};
+const BOLT_LOCATION = here();
 
 const DEFAULT_BOLT_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeProjectile.create({
   location: BOLT_LOCATION,
@@ -343,9 +339,9 @@ const DEFAULT_BOLT_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeProject
 function crossbow(): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "crossbow",
-    location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 271, column: 5 },
+    location: here(),
     subject: AutoMovieArchetypeStageStockBowProp.create({
-      location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 273, column: 7 },
+      location: here(),
       id: "crossbow",
       triggerTravel: 0.012,
       spanning: "cranequin",

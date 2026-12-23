@@ -11,6 +11,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanGuard } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
 import { AutoMovieMotionHumanWeapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -90,7 +91,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
   return [
     {
       name: "strike-punch-straight",
-      location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 84, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.9 }, yaw: 180 },
@@ -102,7 +103,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
         return [
           guarded("a", { ...stance, lead }).play({
             id: "punch",
-            location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 96, column: 13 },
+            location: here(),
             ...Strike.punch({
               ...punch, lead, technique: "straight",
               target: { type: "site", entity: "b", site: "sternum" },
@@ -134,7 +135,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
     },
     {
       name: "strike-punch-beyond-reach",
-      location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 128, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 5, y: 0, z: 0 }, yaw: 270 },
@@ -146,7 +147,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
         return [
           guarded("a", { ...stance, lead }).play({
             id: "punch",
-            location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 140, column: 13 },
+            location: here(),
             ...Strike.punch({
               ...punch, lead, technique: "straight",
               target: { type: "site", entity: "b", site: "sternum" },
@@ -360,12 +361,12 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
     // The guard is taken at `set` and held on planted feet.
     {
       name: "strike-guard",
-      location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 354, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "guard",
-          location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 359, column: 11 },
+          location: here(),
           ...guard({ ...(stage.standalone ?? DEFAULT_STANDALONE), lead: "left" }, 1.2),
         });
       },
@@ -380,12 +381,12 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
     stepping("strike-step-two", 2, stage.opening, stage.twoSteps ?? DEFAULT_TWO_STEPS),
     {
       name: "strike-stage-blade-footwork",
-      location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 374, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "footwork",
-          location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 379, column: 11 },
+          location: here(),
           ...Strike.stageBladeFootwork(stage.blade ?? DEFAULT_BLADE),
         });
       },
@@ -405,7 +406,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
     // A cover answers the jab placed at the defender, on the defender's clock.
     {
       name: "strike-defend-cover",
-      location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 399, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: PUNCH }, yaw: 180 },
@@ -417,7 +418,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
             chain: guarded("a", cover.attacker),
             playing: {
               id: "jab",
-              location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 411, column: 15 },
+              location: here(),
               ...Strike.jab({ ...cover.jab, target: { type: "site", entity: "b", site: "chin" }, outcome: { type: "land" }, ...(cover.attacker.lead === undefined ? {} : { lead: cover.attacker.lead }) }),
             },
           },
@@ -425,7 +426,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
             chain: guarded("b", cover.defender),
             playing: {
               id: "defend",
-              location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 419, column: 15 },
+              location: here(),
               ...Strike.defend({ ...cover.response, kind: "cover", against: { performer: "a", action: "jab" } }),
             },
           },
@@ -445,12 +446,12 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
     // A defence against no placed strike is refused on `against`.
     {
       name: "strike-defend-unplaced",
-      location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 439, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
         return guarded("a", stage.opening ?? DEFAULT_OPENING).play({
           id: "defend",
-          location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 444, column: 11 },
+          location: here(),
           ...Strike.defend({ ...(stage.unplaced ?? DEFAULT_UNPLACED), kind: "cover", against: { performer: "b", action: "jab" } }),
         });
       },
@@ -459,14 +460,14 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
     // A knee needs something to drive into: shadow work refuses on `at`.
     {
       name: "strike-knee-shadow",
-      location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 453, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition(): IMotionFeatureCase["composition"] {
         const opening: Guard = stage.opening ?? DEFAULT_OPENING;
         const lead: AutoMovieHumanSide = opening.lead ?? "left";
         return guarded("a", { ...opening, lead }).play({
           id: "knee",
-          location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 460, column: 11 },
+          location: here(),
           ...Strike.knee({
             ...(stage.knee ?? DEFAULT_REAR_KNEE),
             leg: "rear",
@@ -510,7 +511,7 @@ function row(props: {
   const target: IAutoMovieMotionFrameTargetSite = { type: "site", entity: "b", site: props.region };
   return {
     name: `strike-row-${props.name}`,
-    location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 492, column: 5 },
+    location: here(),
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: props.distance }, yaw: 180 },
@@ -522,7 +523,7 @@ function row(props: {
       return [
         guarded("a", { ...opening, lead }).play({
           id: props.name,
-          location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 504, column: 11 },
+          location: here(),
           ...props.play({ target, lead, outcome: { type: "land" } }),
         }),
         receive(props.name),
@@ -584,7 +585,7 @@ function row(props: {
 function receive(action: string): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("b").play({
     id: "receive",
-    location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 585, column: 5 },
+    location: here(),
     ...Reaction.leanBack({
       lean: 7, shift: 0, rise: 0.12, hold: 0.08, recover: 0.12,
       recoil: { speed: 720, feet: { lift: 0.025, steps: [
@@ -598,7 +599,7 @@ function receive(action: string): AutoMovieMotionHumanChainCore {
 function guarded(subject: string, stance: Guard): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject(subject).play({
     id: "guard",
-    location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 566, column: 5 },
+    location: here(),
     ...guard(stance, GUARD),
   });
 }
@@ -651,12 +652,12 @@ function moves(length: number, from: IMotionFeatureCase.Instant = { type: "film"
 function stepping(name: string, steps: number, opening: Guard | undefined, input: Strike.IStep): IMotionFeatureCase {
   return {
     name,
-    location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 619, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get composition() {
       return guarded("a", opening ?? DEFAULT_OPENING).play({
         id: "step",
-        location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 624, column: 9 },
+        location: here(),
         ...Strike.step(input),
       });
     },

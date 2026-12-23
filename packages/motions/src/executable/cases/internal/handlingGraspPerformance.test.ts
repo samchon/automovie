@@ -2,6 +2,7 @@ import type { IAutoMovieHumanInput } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { handlingGraspPerformance } from "./handlingGraspPerformance";
@@ -10,7 +11,7 @@ import { handlingGraspVerdicts } from "./handlingGraspVerdicts";
 test("the rehearsal and the loaded carry share the same actor, stance and route", () => {
   const subject: IAutoMovieHumanInput = {
     type: "human", id: "unregistered",
-    location: { file: "packages/motions/src/executable/cases/internal/handlingGraspPerformance.test.ts", line: 11, column: 41 },
+    location: here(),
     parameters: M_AVERAGE.params,
   };
   const rehearsal = handlingGraspPerformance(subject, undefined);

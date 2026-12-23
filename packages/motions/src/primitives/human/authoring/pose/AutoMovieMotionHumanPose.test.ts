@@ -1,6 +1,5 @@
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartLimb,
   IAutoMovieMotionHumanPhases,
@@ -10,13 +9,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanPose as Pose } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.test.ts",
-  line: 16,
-  column: 3,
-};
+const location = here();
 
 const ONE_SECOND = [{ name: "move", length: 1, fixed: true, event: false }] as const;
 

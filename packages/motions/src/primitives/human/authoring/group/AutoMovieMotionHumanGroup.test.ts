@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionSpacingPace,
@@ -13,13 +12,10 @@ import {
   AutoMovieMotionHumanGroup as Group,
   AutoMovieMotionHumanVariation as Variation,
 } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanGroup.test.ts",
-  line: 16,
-  column: 3,
-};
+const location = here();
 
 const FORMATION: IAutoMovieMotionHumanFormation = {
   blocks: [{

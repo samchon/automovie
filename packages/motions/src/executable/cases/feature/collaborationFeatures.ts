@@ -5,12 +5,12 @@ import {
   AutoMovieArchetypeWall,
 } from "@automovie/archetypes";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -22,11 +22,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 const { FACING, BESIDE, at, fixture, loose, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/collaborationFeatures.ts",
-  line: 1,
-  column: 1,
-};
+const LOCATION = here();
 const TIMING = { approach: 0.7, hold: 2.5, withdraw: 0.6 } as const;
 
 /** Work and protection done together: each performer plays a stated part. */

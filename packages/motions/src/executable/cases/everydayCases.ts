@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanProxemics } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanProxemics";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -54,11 +55,7 @@ export function* everydayCases(
   }
   const within = everydayVerdicts.within;
   const { event, angle, perform } = everydayCaseKit;
-  const location = {
-    file: "packages/motions/src/executable/cases/everydayCases.ts",
-    line: 57,
-    column: 3,
-  };
+  const location = here();
   if (family === "step") {
     yield* everydayStepCases(bodies, crossing);
     return;

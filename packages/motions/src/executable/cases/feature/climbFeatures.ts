@@ -6,12 +6,12 @@ import {
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanBar } from "../../../templates/activity/exercise/AutoMovieMotionHumanBar";
@@ -52,13 +52,13 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
   return [
     {
       name: "climb-ledge-hang",
-      location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 53, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() { return [barProp()]; },
       get composition() {
         return startHang().play({
           id: "hang",
-          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 59, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanLedge.hang({ grips: gripsOf(), hold: 1 }),
         });
       },
@@ -84,13 +84,13 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
     {
       // A scramble carries the body from the floor onto a ledge it faces.
       name: "climb-scramble-ledge",
-      location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 81, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       props: [ledge()],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "scramble",
-          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 87, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanTerrain.scramble({
             ...(stage.scramble ?? DEFAULT_SCRAMBLE),
             on: { kind: "prop", subject: "ledge", point: "top" },
@@ -121,11 +121,11 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
     {
       // A climb carries the body up the rungs and ends holding the ladder.
       name: "climb-ladder-up",
-      location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 118, column: 7 },
+      location: here(),
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
       get props() {
         const { seed, ...rest } = stage.ladder ?? DEFAULT_LADDER;
-        const location = { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 124, column: 9 };
+        const location = here();
         return [
           AutoMovieMotionHumanObject.prop({
             id: "ladder",
@@ -138,7 +138,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "climb",
-        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 136, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanLadderTreeClimb.climbLadder({
           ladder: "ladder",
           rungs: 3,
@@ -175,11 +175,11 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
     // there with both hands free.
     {
       name: "climb-ladder-access",
-      location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 165, column: 7 },
+      location: here(),
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
         const { seed, ...rest } = stage.ladder ?? DEFAULT_LADDER;
-        const location = { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 170, column: 9 };
+        const location = here();
         const model = AutoMovieArchetypeLadder.create({ ...rest, id: "ladder", kind: "fixed", rungs: 4, location }, seed);
         return {
           model,
@@ -200,7 +200,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "climb",
-        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 191, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanLadderTreeClimb.climbLadderAccess({
           ladder: "ladder",
           rungs: 3,
@@ -237,11 +237,11 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
     {
       // A tree climb carries the body from the ground up onto a branch.
       name: "climb-tree-up",
-      location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 224, column: 7 },
+      location: here(),
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.6 }, yaw: 180 }],
       get props() {
         const { seed, ...rest } = stage.tree ?? DEFAULT_TREE;
-        const location = { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 230, column: 9 };
+        const location = here();
         return [
           AutoMovieMotionHumanObject.prop({
             id: "tree",
@@ -263,7 +263,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "climb",
-        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 251, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanLadderTreeClimb.climbTree({ tree: "tree", to: 0, seconds: 12 }),
       }),
       promises: [
@@ -291,14 +291,14 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         const followHand = lead === "left" ? "rightHand" : "leftHand";
         return {
           name: `climb-ledge-shimmy-${lead}`,
-          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 279, column: 11 },
+          location: here(),
           performers: [PERFORMER],
           get props() { return [barProp()]; },
           get composition() {
             const grips = gripsOf();
             return startHang().play({
               id: "shimmy",
-              location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 285, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanLedge.shimmy({
                 grips,
                 next: { left: along(grips.left), right: along(grips.right) },
@@ -359,7 +359,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
     // takes the seat and hands away from it and stands on both feet.
     {
       name: "climb-slide-off",
-      location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 346, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       props: [{ ...ledge(), frame: TABLE_BEHIND }],
       get composition() {
@@ -368,7 +368,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         return AutoMovieMotionHumanChain.subject("a")
           .play({
             id: "seat",
-            location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 356, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanTerrain.support({
               on: { kind: "prop", subject: "ledge", point: "top" },
               stances: [
@@ -385,7 +385,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
           })
           .play({
             id: "slide",
-            location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 369, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanTerrain.slideOff({
               ...spec.slide,
               on: { kind: "prop", subject: "ledge", point: "top" },
@@ -428,13 +428,13 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
     ).map(
       ([label, template, lead, finishPose, end]): IMotionFeatureCase => ({
         name: `climb-ledge-${label}`,
-        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 412, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get props() { return [barProp()]; },
         get composition() {
           return startHang().play({
             id: "ascend",
-            location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 418, column: 13 },
+            location: here(),
             ...template({
               grips: gripsOf(),
               feet: { left: onTop(0.14), right: onTop(-0.14) },
@@ -486,13 +486,13 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
     ).map(
       ([label, template]): IMotionFeatureCase => ({
         name: `climb-${label}`,
-        location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 472, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get props() { return [barProp()]; },
         get composition() {
           return startHang().play({
             id: "drop",
-            location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 479, column: 13 },
+            location: here(),
             ...template({
               holdSeconds: 0.5,
               recover: stage.drop?.recover ?? 0.6,
@@ -529,7 +529,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
 
 /** The landing, level with the top rung, its near edge at the ladder. */
 function deck(y: number): IAutoMovieMotionPerformance.IProp {
-  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 513, column: 3 };
+  const location = here();
   const contact: IAutoMovieAffordance = toolCaseContact(
     "top",
     "surface",
@@ -569,7 +569,7 @@ function deck(y: number): IAutoMovieMotionPerformance.IProp {
 
 /** A ledge whose level top starts ahead of the performer, at knee height. */
 function ledge(): IAutoMovieMotionPerformance.IProp {
-  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 553, column: 3 };
+  const location = here();
   const contact: IAutoMovieAffordance = toolCaseContact(
     "top",
     "ledge",
@@ -612,7 +612,7 @@ function ledge(): IAutoMovieMotionPerformance.IProp {
 function hung(stay: barFeatures.HangingEntry) {
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "takeRim",
-    location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 595, column: 5 },
+    location: here(),
     ...AutoMovieMotionHumanBar.pullUp({ ...stay, bar: RIM, count: 1 }),
   });
 }
@@ -620,7 +620,7 @@ function hung(stay: barFeatures.HangingEntry) {
 function rim(bar: barFeatures.GymBar): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: SUBJECT,
-    location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 603, column: 5 },
+    location: here(),
     subject: AutoMovieArchetypePullUpBar.create(bar),
     frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
     fixed: true,
@@ -725,7 +725,7 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
 };
 
 const DEFAULT_GYM_BAR: barFeatures.GymBar = {
-  location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 716, column: 3 },
+  location: here(),
   kind: "gym",
   height: 2.07,
   length: 1.15,

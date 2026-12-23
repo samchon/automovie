@@ -2,6 +2,7 @@ import { AutoMovieArchetypeSeat, AutoMovieArchetypeTable } from "@automovie/arch
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanArmWrestle, IAutoMovieMotionHumanSocial, IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -24,7 +25,7 @@ export function armWrestleFeatures(stage: IArmWrestleStage = {}): readonly IMoti
   return (["one", "other"] as const).map(
     (winner): IMotionFeatureCase => ({
       name: `social-arm-wrestle-${winner}-wins`,
-      location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 20, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average", at: { x: 0, y: 0, z: -CHAIR }, yaw: 0 },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: CHAIR }, yaw: 180 },
@@ -34,7 +35,7 @@ export function armWrestleFeatures(stage: IArmWrestleStage = {}): readonly IMoti
         (["first", "second"] as const).map((role, index) => ({
           chain: AutoMovieMotionHumanChain.subject(index === 0 ? "a" : "b").play({
             id: "sit",
-            location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 30, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanEveryday.sit({
               ...sit,
               seat: { carrier: index === 0 ? "chairA" : "chairB", point: "seat" },
@@ -42,7 +43,7 @@ export function armWrestleFeatures(stage: IArmWrestleStage = {}): readonly IMoti
           }),
           playing: {
             id: "armWrestleRole",
-            location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 37, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanSocial.armWrestleRole({
               ...contest(winner),
               reversals,
@@ -105,9 +106,9 @@ function contest(winner: "one" | "other"): IAutoMovieMotionHumanSocial.IArmWrest
 function chair(subject: string, z: number, yaw: number): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: subject,
-    location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 99, column: 5 },
+    location: here(),
     subject: AutoMovieArchetypeSeat.create(
-      { location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 100, column: 46 }, kind: "dining", mass: 5 },
+      { location: here(), kind: "dining", mass: 5 },
       1,
     ),
     frame: { position: { x: 0, y: 0, z }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw) },
@@ -120,9 +121,9 @@ function table(): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "table",
     fixed: true,
-    location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 110, column: 5 },
+    location: here(),
     subject: AutoMovieArchetypeTable.create(
-      { location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 111, column: 47 }, kind: "dining", mass: 25 },
+      { location: here(), kind: "dining", mass: 25 },
       1,
     ),
     frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },

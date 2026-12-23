@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSocial as Social } from "./AutoMovieMotionHumanSocial";
@@ -16,7 +17,7 @@ function admit(plays: readonly IAutoMovieMotionHumanPlay[]): void {
   for (const play of plays) {
     const [action] = AutoMovieMotionHumanChain.subject("actor").play({
       ...play, id: "interaction",
-      location: { file: "AutoMovieMotionHumanSocial.test.ts", line: 17, column: 22 },
+      location: here(),
     }).actions;
     assert.ok(action?.program.type === "program");
     const result = compiler.motion.author.program(action.program);

@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSport } from "../../templates/activity/sport/AutoMovieMotionHumanSport";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -184,7 +185,7 @@ export namespace ballStrikeCases {
     if (stroke === "kick" && !equipment.kick)
       throw new MissingMotionFeatureInput("Kick needs instep speed and follow distance.");
     const { motion } = compiler;
-    const location = { file: "packages/motions/src/executable/cases/ballStrikeCases.ts", line: 108, column: 17 };
+    const location = here();
     const track = AutoMovieMotionHumanChain.subject("a");
     const actor = { subject: "a", body: captureBody(body, location) };
     const blocking = { name, location, seed: "ball", performers: [actor] };

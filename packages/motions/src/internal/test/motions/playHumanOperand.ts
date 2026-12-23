@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import { here } from "../here";
 import { motionSession } from "./humanPerformance";
 import { checkMotionFeatureCase } from "../../../executable/cases/feature/checkMotionFeatureCase";
 import type { IMotionFeatureCase } from "../../../executable/cases/feature/IMotionFeatureCase";
@@ -15,9 +16,7 @@ import type { IMotionFeaturePromise } from "../../../executable/cases/feature/IM
 import type { IMotionCaptureCase } from "../../../executable/internal/IMotionCaptureCase";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/internal/test/motions/playHumanOperand.ts", line: 111, column: 26,
-};
+const location = here();
 
 /**
  * Play declared operations of one performer through the performance, twice,

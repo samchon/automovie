@@ -1,8 +1,8 @@
 import {
   AutoMovieArchetypeBox, AutoMovieArchetypeDrinkware, AutoMovieArchetypePackingTools, AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanLogistics as Logistics } from "../../../templates/everyday/tasks/AutoMovieMotionHumanLogistics";
 import { socialActCase } from "../internal/socialActCase";
 import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
@@ -142,6 +142,4 @@ function pack(): IMotionFeatureCase {
   });
 }
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/logisticsFeatures.ts", line: 17, column: 17,
-};
+const LOCATION = here();

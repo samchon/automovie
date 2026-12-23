@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeAccessHardware, AutoMovieArchetypeDoor } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanAccess as Access } from "../../../templates/everyday/tasks/AutoMovieMotionHumanAccess";
 import { socialActCase } from "../internal/socialActCase";
 import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
@@ -144,6 +145,4 @@ function ring(): IMotionFeatureCase {
   });
 }
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/accessFeatures.ts", line: 15, column: 17,
-};
+const LOCATION = here();

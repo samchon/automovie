@@ -2,7 +2,6 @@ import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion }
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieRigidTransform,
@@ -10,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { AutoMovieMotionHumanGrip } from "./AutoMovieMotionHumanGrip";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
@@ -19,11 +19,7 @@ const BODIES = ["m-average", "f-small"] as const;
 const SIDES: readonly AutoMovieHumanSide[] = ["right", "left"];
 const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanGrip.test.ts",
-  line: 22,
-  column: 3,
-};
+const location = here();
 
 const GRASP: readonly playHumanOperand.IPhase[] = [
   { name: "reach", length: 0.6 },

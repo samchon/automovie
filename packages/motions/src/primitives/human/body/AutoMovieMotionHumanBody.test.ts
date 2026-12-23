@@ -5,7 +5,6 @@ import {
 } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
   IAutoMovieJointConstraint,
   IAutoMoviePose,
@@ -16,6 +15,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import {
   heldPose,
   motionSession,
@@ -24,11 +24,7 @@ import {
 import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanChain } from "../chain/AutoMovieMotionHumanChain";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/body/AutoMovieMotionHumanBody.test.ts",
-  line: 27,
-  column: 3,
-};
+const location = here();
 
 const SOURCE: string = "analytic-fixture";
 const ANALYTIC_MASS_KG: number = 77.5;

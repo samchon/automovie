@@ -1,9 +1,10 @@
 import { AutoMovieArchetypeBag, AutoMovieArchetypeDressGlove, AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
 import type {
-  AutoMovieHumanSide, IAutoMovieCompilerLocation, IAutoMovieMotionFrameTarget, IAutoMovieVector3,
+  AutoMovieHumanSide, IAutoMovieMotionFrameTarget, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { sided } from "../../../internal/social-act/sided";
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanWardrobe as Wardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { AutoMovieMotionHumanEveryday as Everyday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { donned } from "../internal/donned";
@@ -262,6 +263,4 @@ function bagOff(style: "shoulder" | "crossbody"): IMotionFeatureCase {
 
 /** Seconds that adding up the phases rounds away. */
 const CLOCK: number = Math.sqrt(Number.EPSILON);
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/wardrobeFeatures.ts", line: 21, column: 1,
-};
+const LOCATION = here();

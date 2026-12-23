@@ -1,16 +1,12 @@
 import { AutoMovieArchetypeDoor } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../internal/test/here";
 import { humanPerformer, motionSession } from "../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanAffordance } from "./AutoMovieMotionHumanAffordance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/affordance/AutoMovieMotionHumanAffordance.test.ts",
-  line: 10,
-  column: 3,
-};
+const location = here();
 
 /** openDoor reaches the door's handle, closes on it and keeps it through the hold. */
 test("openDoor declares a handle grip on the door and admits the program through the compiler", (): void => {

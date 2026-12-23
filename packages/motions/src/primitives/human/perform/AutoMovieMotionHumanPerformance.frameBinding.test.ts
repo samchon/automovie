@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import {
   heldPose,
   humanPerformer,
@@ -16,11 +16,7 @@ import { movementRig } from "../../../internal/test/motions/movementRig";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { placedRig } from "../../../internal/test/motions/placedRig";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.frameBinding.test.ts",
-  line: 24,
-  column: 12,
-};
+const location = here();
 
 test("binds a displayed performer in constant work and preserves request order", () => {
   const compiler = motionSession();

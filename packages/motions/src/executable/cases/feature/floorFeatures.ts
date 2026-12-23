@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
@@ -52,20 +53,20 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
   const rise = (route: Rise | undefined, chain: AutoMovieMotionHumanChainCore): AutoMovieMotionHumanChainCore =>
     chain.play({
       id: "getUp",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 57, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanFloor.getUp(need(route, "Rise needs lead and timed posture route.")),
     });
   return [
     ...(["supine", "prone", "lateralLeft"] as const).map(
       (position): IMotionFeatureCase => ({
         name: `floor-lie-${position}`,
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 64, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get composition() {
           const message: string = "Lying down needs stage and hold seconds.";
           return a().play({
             id: "lieDown",
-            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 69, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanFloor.lieStill(position === "supine"
               ? { ...need(stage.lie?.supine, message), kind: position }
               : { ...need(stage.lie?.[position], message), kind: position }),
@@ -85,12 +86,12 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     ),
     {
       name: "floor-lie-still",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 87, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return a().play({
           id: "lieStill",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 92, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFloor.lieStill({ ...need(stage.still, "Lying still needs stage and hold seconds."), kind: "supine" }),
         });
       },
@@ -98,12 +99,12 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     },
     {
       name: "floor-crawl",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 100, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return a().play({
           id: "crawl",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 105, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFloor.crawl({ count: 3, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
         });
       },
@@ -116,12 +117,12 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     },
     {
       name: "floor-crawl-down",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 118, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return a().play({
           id: "crawlDown",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 123, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFloor.crawlDown({ toPalms: 0.6, settle: 0.8, hold: 0.6 }),
         });
       },
@@ -129,12 +130,12 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     },
     {
       name: "floor-bear-crawl",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 131, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return a().play({
           id: "bearCrawl",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 136, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFloor.bearCrawl({ count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
         });
       },
@@ -142,12 +143,12 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     },
     {
       name: "floor-inchworm",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 144, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return a().play({
           id: "inchworm",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 149, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFloor.inchworm({ count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2, rise: 1 }),
         });
       },
@@ -155,13 +156,13 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     },
     {
       name: "floor-sit-on-floor",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 157, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return rise(stage.sitOnFloor?.rise,
           a().play({
             id: "sitOnFloor",
-            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 163, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanFloor.sitOnFloor(need(stage.sitOnFloor, "Sitting needs transfer and rise timing.").transfer),
           }),
         );
@@ -170,13 +171,13 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     },
     {
       name: "floor-sit-cross-legged",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 172, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return rise(stage.sitCrossLegged?.rise,
           a().play({
             id: "sitCrossLegged",
-            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 178, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanFloor.sitCrossLegged(need(stage.sitCrossLegged, "Sitting needs transfer and rise timing.").transfer),
           }),
         );
@@ -185,13 +186,13 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     },
     {
       name: "floor-sit-sideways",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 187, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return rise(stage.sitSideways?.rise,
           a().play({
             id: "sitSideways",
-            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 193, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanFloor.sitSideways(need(stage.sitSideways, "Sitting needs transfer and rise timing.").transfer),
           }),
         );
@@ -200,13 +201,13 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     },
     {
       name: "floor-get-up",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 202, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return rise(stage.getUp,
           a().play({
             id: "lieDown",
-            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 208, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanFloor.lieDown({ ...need(stage.supine, "Lie-down needs stage and kneel seconds."), kind: "supine", from: "standing" }),
           }),
         );
@@ -218,12 +219,12 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     },
     {
       name: "floor-forward-roll",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 220, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return a().play({
           id: "forwardRoll",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 225, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFloor.forwardRoll(need(stage.forwardRoll, "Roll needs tuck posture and phase timing.")),
         });
       },
@@ -233,12 +234,12 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     },
     {
       name: "floor-backward-roll",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 235, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return a().play({
           id: "backwardRoll",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 240, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFloor.backwardRoll(need(stage.backwardRoll, "Roll needs tuck posture and phase timing.")),
         });
       },
@@ -248,12 +249,12 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     },
     {
       name: "floor-roll",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 250, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return a().play({
           id: "roll",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 255, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFloor.roll({ ...need(stage.roll, "Roll needs tuck posture and phase timing."), direction: "forward" }),
         });
       },
@@ -263,12 +264,12 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     },
     {
       name: "floor-crab-walk",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 265, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return a().play({
           id: "crabWalk",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 270, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFloor.crabWalk({ count: 1, lift: 0.04, lower: 1, cycle: 1.2, to: CRAB }),
         });
       },
@@ -282,12 +283,12 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     ).map(
       ([label, halfTurns]): IMotionFeatureCase => ({
         name: `floor-log-roll-${label}`,
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 284, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get composition() {
           return lying(a(), stage.supine).play({
             id: "logRoll",
-            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 289, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanFloor.logRoll({ type: "halfTurns", toward: "left", halfTurns,
               seconds: need(stage.logRollSeconds, "A log roll needs its duration.") }),
           });
@@ -304,12 +305,12 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     ),
     {
       name: "floor-log-roll-to-place",
-      location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 305, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return lying(a(), stage.supine).play({
           id: "logRoll",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 310, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFloor.logRoll({ type: "to", toward: "left", to: ROLL_TO,
             seconds: need(stage.logRollSeconds, "A log roll needs its duration.") }),
         });
@@ -335,12 +336,12 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
     ).map(
       ([label, to, via]): IMotionFeatureCase => ({
         name: `floor-turn-over-${label}`,
-        location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 335, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get composition() {
           return lying(a(), stage.supine).play({
             id: "turnOver",
-            location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 340, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanFloor.turnOver({ ...(via === undefined ? { to } : { to, via }), stage: need(stage.turnSeconds, "Turn needs stage seconds."), hold: 0.5 }),
           });
         },
@@ -380,7 +381,7 @@ function chestFaces(
 function lying(chain: AutoMovieMotionHumanChainCore, transfer: Transfer | undefined): AutoMovieMotionHumanChainCore {
   return chain.play({
     id: "lieDown",
-    location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 380, column: 5 },
+    location: here(),
     ...AutoMovieMotionHumanFloor.lieDown({ ...need(transfer, "Lie-down needs stage and kneel seconds."), kind: "supine", from: "standing" }),
   });
 }
@@ -399,24 +400,24 @@ function lieOnSurface(input: IFloorStage["bed"]): IMotionFeatureCase {
   }
   return {
     name: "floor-lie-on-surface",
-    location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 418, column: 5 },
+    location: here(),
     get performers() { return [resolve().performer]; },
     get props() { return [resolve().bed]; },
     get composition() {
       return AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "sit",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 425, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanSeatedTransitions.sit({ ...resolve().sit, seat: { type: "site", entity: "bed", site: "rightSide" }, hold: 0 }),
         })
         .play({
           id: "lieOnSurface",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 430, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFloor.lieOnSurface({ prop: "bed", edge: "rightSide", rise: false, stage: resolve().lower, position: "supine", hold: 1 }),
         })
         .play({
           id: "riseFromSurface",
-          location: { file: "packages/motions/src/executable/cases/feature/floorFeatures.ts", line: 435, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFloor.lieOnSurface({
             prop: "bed",
             edge: "rightSide",

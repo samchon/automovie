@@ -8,6 +8,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanScene } from "../../../templates/scene/AutoMovieMotionHumanScene";
@@ -30,7 +31,7 @@ export function propCueFeatures(stage: IPropCueStage = {}): readonly IMotionFeat
   return [
     {
       name: "scene-prop-cue-fall",
-      location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 29, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 1.2, y: 0, z: 1.5 }, yaw: 180 },
@@ -77,7 +78,7 @@ function mountedDisplay(stage: IPropCueStage): IMotionFeatureCase {
   const shown = AutoMovieMotionHumanScene.mountedPropDisplay(
     AutoMovieMotionHumanChain.subject("a"),
     {
-      location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 74, column: 7 },
+      location: here(),
       mount: { ...mountTiming, seat },
       ride: {
         on: "bike",
@@ -101,12 +102,12 @@ function mountedDisplay(stage: IPropCueStage): IMotionFeatureCase {
   );
   return {
     name: "scene-mounted-prop-display",
-    location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 98, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get placement(): NonNullable<IMotionFeatureCase["placement"]> {
       const cup = stage.cup ?? defaultCup();
       const { seed, ...rest } = stage.motorcycle ?? DEFAULT_MOTORCYCLE;
-      const location = { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 108, column: 7 };
+      const location = here();
       const model = AutoMovieArchetypeMotorcycle.create(
         { ...rest, kind: "motorcycle", id: "bike", location },
         seed,
@@ -159,7 +160,7 @@ function heldCup(subject: IAutoMovieModelDeclaration) {
   return {
     ...AutoMovieMotionHumanObject.prop({
       id: "cup",
-      location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 159, column: 7 },
+      location: here(),
       subject,
       frame: { position: { x: -0.2, y: 1, z: 0.2 }, rotation: IDENTITY },
     }),
@@ -173,7 +174,7 @@ function composed(stage: IPropCueStage): IMotionFeatureCase["composition"] {
     AutoMovieMotionHumanChain.subject("a"),
     AutoMovieMotionHumanChain.subject("b"),
     {
-      location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 173, column: 7 },
+      location: here(),
       anchor: "show",
       display: {
         prop: "cup",
@@ -195,7 +196,7 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 function defaultCup(): IAutoMovieModelDeclaration {
   return AutoMovieArchetypePourVessel.create(
-    { location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 196, column: 5 }, kind: "cup", id: "cup" },
+    { location: here(), kind: "cup", id: "cup" },
     1,
   );
 }

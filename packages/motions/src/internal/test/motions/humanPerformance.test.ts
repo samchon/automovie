@@ -2,12 +2,13 @@ import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../here";
 import { motionSession } from "./humanPerformance";
 
 const session = motionSession.file();
 const source: IAutoMovieMotionPerformance = {
   type: "performance", id: "shared-name", performers: [],
-  location: { file: "independent.ts", line: 1, column: 1 },
+  location: here(),
 };
 
 test("each play starts empty and cannot remove a sibling declaration", () => {

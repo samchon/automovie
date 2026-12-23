@@ -1,12 +1,12 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanGesture,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { AutoMovieMotionHumanGesture } from "./AutoMovieMotionHumanGesture";
 import { analyticHuman } from "../../../../internal/test/motions/analyticHuman";
 import {
@@ -20,11 +20,7 @@ import { M_AVERAGE } from "../../../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanGesture.test.ts",
-  line: 10,
-  column: 3,
-};
+const location = here();
 
 const SITE: IAutoMovieMotionFrameTarget = {
   type: "world",

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanAgreedRole,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionPerformance,
@@ -16,14 +15,11 @@ import {
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
+import { here } from "../../../../internal/test/here";
 import { heldPose, humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanMeeting.test.ts",
-  line: 20,
-  column: 3,
-};
+const location = here();
 
 const BODIES = ["m-average", "f-small"] as const;
 const PAIRS = [["m-average", "f-small"], ["f-small", "m-average"]] as const;

@@ -5,6 +5,7 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
@@ -28,14 +29,14 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
   return [
     {
       name: "machine-cycling",
-      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 30, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() {
         const item = equipment.bike;
         if (!item) throw new MissingMotionFeatureInput("Missing bike geometry and seed.");
         return [AutoMovieMotionHumanObject.prop({
           id: "machine",
-          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 37, column: 11 },
+          location: here(),
           subject: AutoMovieArchetypeExerciseBike.create(item.model, item.seed),
           frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
           fixed: true,
@@ -43,7 +44,7 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
       },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "ride",
-        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 45, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanWorkout.cycling({
           on: "machine",
           seat: "saddle",
@@ -72,14 +73,14 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
     },
     {
       name: "machine-rowing",
-      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 74, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() {
         const item = equipment.rower;
         if (!item) throw new MissingMotionFeatureInput("Missing rowing machine geometry, travel limits and seed.");
         return [AutoMovieMotionHumanObject.prop({
           id: "machine",
-          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 81, column: 11 },
+          location: here(),
           subject: AutoMovieArchetypeRowingMachine.create(item.model, item.seed),
           frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
           fixed: true,
@@ -87,7 +88,7 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
       },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "row",
-        location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 89, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanWorkout.rowing({
           on: "machine",
           seat: "seat",
@@ -121,14 +122,14 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
     },
     {
       name: "machine-jump-rope",
-      location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 123, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() {
         const item = equipment.rope;
         if (!item) throw new MissingMotionFeatureInput("Missing installed rope mass, cable and handle selection or seed.");
         return [AutoMovieMotionHumanObject.prop({
           id: "rope",
-          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 130, column: 11 },
+          location: here(),
           subject: AutoMovieArchetypeJumpRope.create({
             ...item.model, swing: { separation: 0.6, reach: 0.9 },
           }, item.seed),
@@ -139,7 +140,7 @@ export function conditioningMachineFeatures(equipment: IEquipment = {}): readonl
         if (!equipment.crouch) throw new MissingMotionFeatureInput("Missing rope turn and landing crouch pose.");
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "skip",
-          location: { file: "packages/motions/src/executable/cases/feature/conditioningMachineFeatures.ts", line: 141, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanWorkout.jumpRope({
             prop: "rope", crouch: equipment.crouch,
             rotation: "ropeTurn",

@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeDog, AutoMovieArchetypePetBowl, AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay, IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanAnimalCare as Care } from "../../../templates/everyday/tasks/AutoMovieMotionHumanAnimalCare";
 import { AutoMovieMotionHumanEveryday as Everyday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { socialActCase } from "../internal/socialActCase";
@@ -13,9 +14,7 @@ type Prop = IAutoMovieMotionPerformance.IProp;
 
 const { at, fixture, loose, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/animalCareFeatures.ts", line: 1, column: 1,
-};
+const LOCATION = here();
 
 const DOWN = { x: 0, y: -1, z: 0 } as const;
 

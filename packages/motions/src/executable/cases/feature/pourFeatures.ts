@@ -1,10 +1,10 @@
 import { AutoMovieArchetypePourVessel } from "@automovie/archetypes";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
@@ -35,14 +35,14 @@ export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCas
   return [
     {
       name: "handling-pour-into-cup",
-      location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 36, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
         return [
           {
             ...AutoMovieMotionHumanObject.prop({
               id: "pitcher",
-              location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 42, column: 15 },
+              location: here(),
               subject: stage.pitcher ?? DEFAULT_PITCHER_MODEL,
               frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
             }),
@@ -50,7 +50,7 @@ export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCas
           },
           AutoMovieMotionHumanObject.prop({
             id: "cup",
-            location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 50, column: 13 },
+            location: here(),
             subject: stage.cup ?? DEFAULT_CUP_MODEL,
             frame: { position: { x: -0.1, y: 0.9, z: 0.35 }, rotation: IDENTITY },
           }),
@@ -58,7 +58,7 @@ export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCas
       },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "pour",
-        location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 59, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanHandling.pour({
           hand: "right",
           source: "pitcher",
@@ -121,11 +121,7 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 /** Metres the source's lip stands above the recipient's mouth. */
 const GAP: number = 0.06;
 
-const POUR_LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/pourFeatures.ts",
-  line: 125,
-  column: 7,
-};
+const POUR_LOCATION = here();
 
 const DEFAULT_PITCHER_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypePourVessel.create({
   location: POUR_LOCATION,

@@ -1,21 +1,17 @@
 import type {
   IAutoMovieBodyMeasure,
-  IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { F_SMALL } from "../../../internal/test/people/F_SMALL";
 import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/body/AutoMovieMotionHumanMeasure.test.ts",
-  line: 14,
-  column: 3,
-};
+const location = here();
 
 const SOURCE: string = "analytic-measure-fixture";
 

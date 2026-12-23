@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../internal/test/here";
 import { humanPerformer, motionSession } from "../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanMovingSupport as Deck } from "./AutoMovieMotionHumanMovingSupport";
 
-const location = {
-  file: "packages/motions/src/templates/carrier/AutoMovieMotionHumanMovingSupport.test.ts",
-  line: 13, column: 10,
-};
+const location = here();
 
 function missingDeck(action: ReturnType<typeof Deck.ride>): void {
   const result = motionSession().motion.author.prepare({

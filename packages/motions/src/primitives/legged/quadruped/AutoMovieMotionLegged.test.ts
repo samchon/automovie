@@ -5,7 +5,6 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionLeggedFootfallsOutput,
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
@@ -13,6 +12,7 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import {
   type IMovementModel,
   movementModel,
@@ -24,11 +24,7 @@ import { AutoMovieMotionQuadrupedGait } from "./AutoMovieMotionQuadrupedGait";
 
 type Kind = "dog" | "cat" | "camel";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts",
-  line: 61,
-  column: 19,
-};
+const location = here();
 
 function course(kind: Kind) {
   const table = walkingTable(kind);
@@ -44,7 +40,7 @@ function course(kind: Kind) {
 }
 
 function dog(id: string): IMovementModel {
-  return movementModel(AutoMovieArchetypeDog.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 46, column: 24 }, id, mass: 22, cohort: "pet", tempo: 0 }));
+  return movementModel(AutoMovieArchetypeDog.create({ location: here(), id, mass: 22, cohort: "pet", tempo: 0 }));
 }
 
 /** Footfall timing can run without fitting a pose or asking for a surface. */
@@ -52,8 +48,8 @@ function footfalls(kind: Kind, tempo: number): IAutoMovieMotionLeggedFootfallsOu
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
   const animal = kind === "dog" ? dog("dog") : kind === "cat"
-    ? movementModel(AutoMovieArchetypeCat.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 54, column: 21 }, id: "cat" }, 3))
-    : movementModel(AutoMovieArchetypeCamel.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 55, column: 21 }, ...AutoMovieArchetypeCamel.REFERENCE, id: "camel" }, 3));
+    ? movementModel(AutoMovieArchetypeCat.create({ location: here(), id: "cat" }, 3))
+    : movementModel(AutoMovieArchetypeCamel.create({ location: here(), ...AutoMovieArchetypeCamel.REFERENCE, id: "camel" }, 3));
   const submitted = compiler.replace([animal.declaration]);
   if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
   const program = compiler.motion.author.program({
@@ -80,7 +76,7 @@ function footfalls(kind: Kind, tempo: number): IAutoMovieMotionLeggedFootfallsOu
 }
 
 function fitted(tempo: number, mismatch: boolean, path = course("dog"), model = dog("dog")) {
-  const other = movementModel(AutoMovieArchetypeCat.create({ location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionLegged.test.ts", line: 83, column: 31 }, id: "cat" }, 3));
+  const other = movementModel(AutoMovieArchetypeCat.create({ location: here(), id: "cat" }, 3));
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
   const submission = compiler.replace([model.declaration, other.declaration]);

@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanInput,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSport } from "../../templates/activity/sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -55,7 +56,7 @@ export function* athleticsCases(
   bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
   stage: IAthleticsStage = {},
 ): Iterable<IMotionCaptureCase> {
-  const location = { file: "packages/motions/src/executable/cases/athleticsCases.ts", line: 70, column: 13 };
+  const location = here();
   for (const input of bodies) {
     const id = typeof input === "string" ? input : input.id;
     const name = `athletics-set${bodies.length === 1 ? "" : `-${id}`}`;

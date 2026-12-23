@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionSnake } from "./AutoMovieMotionSnake";
 import {
   type IMovementModel,
@@ -32,7 +33,7 @@ const SNAKE_INPUT = {
 } as const;
 
 test("the serpentine pose undulates the stock snake archetype on its own hinges", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeSnake.create({ ...SNAKE_INPUT, location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionSnake.test.ts", line: 25, column: 47 } }));
+  const model: IMovementModel = movementModel(AutoMovieArchetypeSnake.create({ ...SNAKE_INPUT, location: here() }));
   const length: number | undefined = movementDimensions(model).length;
   assert.ok(length !== undefined);
   const count: number = AutoMovieArchetypeSnake.SEGMENTS;

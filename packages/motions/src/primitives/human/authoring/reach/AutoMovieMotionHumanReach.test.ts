@@ -4,7 +4,6 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
@@ -15,15 +14,12 @@ import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanReach as Reach } from "../../../../index";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 const session = motionSession.file();
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.test.ts",
-  line: 21,
-  column: 3,
-};
+const location = here();
 
 const BODIES = ["m-average", "f-small"] as const;
 const IDENTITY = AutoMovieGeometryQuaternion.identity();

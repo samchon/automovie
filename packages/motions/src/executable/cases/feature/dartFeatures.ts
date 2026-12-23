@@ -2,11 +2,11 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieBody,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanDarts } from "../../../templates/activity/sport/AutoMovieMotionHumanDarts";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -27,7 +27,7 @@ export function dartFeatures(stage: IDartStage = {}): readonly IMotionFeatureCas
   return [
     {
       name: "darts-throw-right",
-      location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 30, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
         return [
@@ -38,17 +38,17 @@ export function dartFeatures(stage: IDartStage = {}): readonly IMotionFeatureCas
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 41, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
           id: "take",
-          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 46, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanHandling.pickUp({ prop: "dart", handle: "grip", hand: "right", lift: 0, reach: 0.35, gripClosed: 0 }),
         })
         .play({
           id: "throw",
-          location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 51, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanDarts.throwDart({
             dart: "dart",
             side: "right",
@@ -107,7 +107,7 @@ function dart(body: IAutoMovieBody): IAutoMovieMotionPerformance.IProp {
   return rigidCaptureProp(
     {
       id: "dart",
-      location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 108, column: 5 },
+      location: here(),
       frame: {
         position: { x: -0.22, y: 0.95, z: 0.15 },
         rotation: IDENTITY,
@@ -154,7 +154,7 @@ function dart(body: IAutoMovieBody): IAutoMovieMotionPerformance.IProp {
  * distance and height of the sport's rules.
  */
 function board(): IAutoMovieMotionPerformance.IProp {
-  const location: IAutoMovieCompilerLocation = { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 155, column: 3 };
+  const location = here();
   const contact: IAutoMovieAffordance = toolCaseContact(
     "bull",
     "surface",

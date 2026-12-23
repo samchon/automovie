@@ -7,6 +7,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -41,7 +42,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
     ...KISSES.map(
       ({ name, region }): IMotionFeatureCase => ({
         name: `social-${name}`,
-        location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 22, column: 9 },
+        location: here(),
         performers: FACING_PAIR,
         get composition() {
           const timing: Timing = stage.kiss ?? DEFAULT_KISS;
@@ -59,7 +60,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
             stood(0.4)
               .play({
                 id: name,
-                location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 28, column: 15 },
+                location: here(),
                 ...play,
               }),
             AutoMovieMotionHumanChain.subject("b").play(STAND_4),
@@ -79,7 +80,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
     ...PALMS.map(
       ({ name, hand, effector }): IMotionFeatureCase => ({
         name: `social-${name}`,
-        location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 47, column: 9 },
+        location: here(),
         performers: FACING_PAIR,
         get composition() {
           const timing: Timing = stage.palm ?? DEFAULT_PALM;
@@ -105,7 +106,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
             stood(0.4)
               .play({
                 id: name,
-                location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 53, column: 15 },
+                location: here(),
                 ...play,
               }),
             AutoMovieMotionHumanChain.subject("b").play(STAND_4),
@@ -127,7 +128,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
     ...EMBRACES.map(
       ({ name, record, region, hand, also }): IMotionFeatureCase => ({
         name: `social-${name}`,
-        location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 76, column: 9 },
+        location: here(),
         performers: FACING_PAIR,
         get composition() {
           const timing: Timing = stage.embrace ?? DEFAULT_EMBRACE;
@@ -164,7 +165,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
       // Without glasses the toast is mimed with fists: both fists meet at one
       // shared second, as a fist bump's do.
       name: "social-toast-mimed",
-      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 109, column: 7 },
+      location: here(),
       performers: ARMS_LENGTH_PAIR,
       get composition() {
         const five: NonNullable<ISocialStage["five"]> = stage.five ?? DEFAULT_FIVE;
@@ -194,7 +195,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
       // The bump's window: the fists meet no earlier than it opens and part by
       // the time it closes.
       name: "social-bump-window",
-      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 136, column: 7 },
+      location: here(),
       performers: ARMS_LENGTH_PAIR,
       get composition() {
         const bump: NonNullable<ISocialStage["bump"]> = stage.bump ?? DEFAULT_BUMP;
@@ -236,7 +237,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
       // Two pairs, host with guest and third with fourth, bring their fists to
       // one world point at one second.
       name: "social-toast-of-four-at",
-      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 175, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 0.6 }, yaw: 180 },
@@ -284,7 +285,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
       // A thumb wrestle holds the handshake's clasp through five pumps at the
       // handshake's 2.43 Hz, about 2.1 s, as the record states.
       name: "social-thumb-wrestle",
-      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 214, column: 7 },
+      location: here(),
       performers: ARMS_LENGTH_PAIR,
       get composition() {
         const spec: NonNullable<ISocialStage["thumbWrestle"]> = stage.thumbWrestle ?? DEFAULT_THUMB_WRESTLE;
@@ -321,7 +322,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
       // the right, all three facing +Z. Each helper bears one of the helped
       // person's forearms and holds that wrist from the first step to the release.
       name: "social-support-walk",
-      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 247, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average", at: { x: 0.5, y: 0, z: 0 } },
@@ -360,7 +361,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
     ...MEETINGS.map(
       ({ name, template, side }): IMotionFeatureCase => ({
         name: `social-${name}`,
-        location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 270, column: 9 },
+        location: here(),
         performers: ARMS_LENGTH_PAIR,
         get composition() {
           const five: NonNullable<ISocialStage["five"]> = stage.five ?? DEFAULT_FIVE;
@@ -369,7 +370,7 @@ export function socialFeatures(stage: ISocialStage = {}): readonly IMotionFeatur
               chain: AutoMovieMotionHumanChain.subject(performer).play(STAND_1),
               playing: {
                 id: name,
-                location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 277, column: 15 },
+                location: here(),
                 ...template({ ...five, participants: hands("a", "b", name), role }),
               },
             })),
@@ -406,7 +407,7 @@ function together(
     chain: AutoMovieMotionHumanChain.subject(cast[index]!).play(STAND_1),
     playing: {
       id: actions[index]!,
-      location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 313, column: 7 },
+      location: here(),
       ...role,
     },
   })));
@@ -517,7 +518,7 @@ function orderedHold(subject: string, action: string): IMotionFeaturePromise {
 function stood(hold: number): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "stand",
-    location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 425, column: 5 },
+    location: here(),
     ...AutoMovieMotionHumanEveryday.stand({ hold }),
   });
 }
@@ -525,14 +526,14 @@ function stood(hold: number): AutoMovieMotionHumanChainCore {
 /** The partner who only stands while the first performer acts. */
 const STAND_4 = {
   id: "stand",
-  location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 433, column: 3 },
+  location: here(),
   ...AutoMovieMotionHumanEveryday.stand({ hold: 4 }),
 } as const;
 
 /** The stand each partner of a shared act starts from. */
 const STAND_1 = {
   id: "stand",
-  location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 440, column: 3 },
+  location: here(),
   ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
 } as const;
 

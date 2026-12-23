@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -29,7 +30,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
   return [
     {
       name: "scene-respond-look",
-      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 31, column: 7 },
+      location: here(),
       performers: [LISTENER, SPEAKER],
       get composition() {
         const gaze = stage.look ?? DEFAULT_LOOK;
@@ -45,7 +46,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
     },
     {
       name: "scene-respond-still",
-      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 44, column: 7 },
+      location: here(),
       performers: [LISTENER, SPEAKER],
       composition: addressed({ response: "still", hold: 1 }),
       promises: [
@@ -63,13 +64,13 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
     {
       // The mug is set down 0.2 m to the side and the hand lets it go.
       name: "scene-clear-mug",
-      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 62, column: 7 },
+      location: here(),
       performers: [LISTENER],
       get props() {
         return [
           AutoMovieMotionHumanObject.prop({
             id: "cup",
-            location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 68, column: 13 },
+            location: here(),
             subject: stage.cup ?? defaultCup(),
             frame: { position: TAKEN, rotation: IDENTITY },
           }),
@@ -79,7 +80,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
         return AutoMovieMotionHumanScene.clearMug(
           AutoMovieMotionHumanChain.subject("a"),
           {
-            location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 76, column: 11 },
+            location: here(),
             mug: "cup",
             handle: "handle",
             hand: "right",
@@ -112,7 +113,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
     },
     {
       name: "scene-look-back-planted",
-      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 104, column: 7 },
+      location: here(),
       performers: [LISTENER],
       cues: { noise: [{ name: "call", time: 0.75 }] },
       get composition() {
@@ -120,7 +121,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
         return AutoMovieMotionHumanScene.lookBack(
           standing("a", "wait", 0.5),
           {
-            location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 111, column: 11 },
+            location: here(),
             type: "planted",
             gaze: {
               ...timing,
@@ -141,7 +142,7 @@ export function sceneFeatures(stage: ISceneStage = {}): readonly IMotionFeatureC
 
 function defaultCup(): IAutoMovieModelDeclaration {
   return AutoMovieArchetypePourVessel.create(
-    { location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 138, column: 5 }, kind: "cup", id: "cup" },
+    { location: here(), kind: "cup", id: "cup" },
     1,
   );
 }
@@ -166,7 +167,7 @@ function addressed(
   return [
     standing("b", "line", 3),
     AutoMovieMotionHumanScene.respond(standing("a", "wait", 0.5), {
-      location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 137, column: 7 },
+      location: here(),
       speaker: "b",
       cue: { type: "instant", performer: "b", anchor: "line", calls: [], iterations: [], name: "start", offset: 0.5 },
       ...address,
@@ -182,7 +183,7 @@ function standing(
 ): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject(subject).play({
     id: name,
-    location: { file: "packages/motions/src/executable/cases/feature/sceneFeatures.ts", line: 151, column: 5 },
+    location: here(),
     ...AutoMovieMotionHumanEveryday.stand({ hold }),
   });
 }

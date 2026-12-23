@@ -1,15 +1,13 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanUtensilTasks as Tasks } from "./AutoMovieMotionHumanUtensilTasks";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks.remaining.test.ts",
-  line: 36, column: 18,
-};
+const location = here();
 const stroke: Tasks.IWheelStroke = {
   angle: 30, approachSeconds: 0.2, strokeSeconds: 0.3, returnSeconds: 0.2,
 };

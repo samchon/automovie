@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
@@ -91,19 +92,19 @@ function thighTrap(stage: ISportStage): IMotionFeatureCase {
   } as const;
   return {
     name: "sport-thigh-trap",
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 87, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get props() { return [resolve().prop]; },
     get solids() { return { ball: resolve().shapes }; },
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         id: "chestTrap",
-        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 94, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.chestTrap({ ball: "ball", point: TRAP, impact: 0.28, recovery: 0.035 }),
       })
       .play({
         id: "thighTrap",
-        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 99, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.thighTrap({
           ball: "ball",
           side: "right",
@@ -157,13 +158,13 @@ function chestTrap(stage: ISportStage): IMotionFeatureCase {
   const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
   return {
     name: "sport-chest-trap",
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 150, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get props() { return [resolve().prop]; },
     get solids() { return { ball: resolve().shapes }; },
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "chestTrap",
-      location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 156, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanSport.chestTrap({ ball: "ball", point: TRAP, impact: 0.28, recovery: 0.4 }),
     }),
     promises: [
@@ -232,9 +233,7 @@ function hammerTurn(stage: ISportStage): IMotionFeatureCase {
     if (measured !== undefined) return measured;
     const compiler = new AutoMovieCompiler();
     try {
-      const body = captureBody("m-average", {
-        file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 240, column: 7,
-      });
+      const body = captureBody("m-average", here());
       measured = {
         hipHalfWidth: requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "hipHalfWidth" })),
         footLength: requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "footLength" })),
@@ -246,12 +245,12 @@ function hammerTurn(stage: ISportStage): IMotionFeatureCase {
   }
   return {
     name: "sport-hammer-turn",
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 241, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get composition() {
       return AutoMovieMotionHumanChain.subject("a").play({
         id: "hammerTurn",
-        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 246, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.hammerTurn({
           pivot: "left",
           windup: { seconds: 0.62, posture: posture(0, 14) },
@@ -353,13 +352,13 @@ function stepVault(stage: ISportStage): IMotionFeatureCase {
   });
   return {
     name: "sport-step-vault",
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 293, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get props() {
       const { seed, ...bench } = need(stage.bench, "Vault needs bench dimensions and mass.");
       return [AutoMovieMotionHumanObject.prop({
         id: "bench",
-        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 299, column: 9 },
+        location: here(),
         subject: AutoMovieArchetypeBench.create(bench, seed),
         // Its length across the path, just ahead.
         frame: { position: { x: 0, y: 0, z: 0.6 }, rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
@@ -369,7 +368,7 @@ function stepVault(stage: ISportStage): IMotionFeatureCase {
     get composition() {
       return AutoMovieMotionHumanChain.subject("a").play({
         id: "parkourVault",
-        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 309, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.parkourVault({ ...need(stage.vault, "Vault needs palm and foot depths, spread, clearance and landing."), hand: "left", kind: "vault", over: { prop: "bench", point: "surface" } }),
       });
     },
@@ -418,11 +417,11 @@ function slidingTackle(): IMotionFeatureCase {
   };
   return {
     name: "sport-sliding-tackle",
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 358, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "slidingTackle",
-      location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 362, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanSport.slidingTackle({
         side: "right",
         lean: 0.2,
@@ -471,12 +470,12 @@ function fielding(stage: ISportStage, kind: "catcherCrouch" | "groundBall"): IMo
   };
   return {
     name: `sport-baseball-${kind}`,
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 411, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get composition() {
       return AutoMovieMotionHumanChain.subject("a").play({
         id: "baseball",
-        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 416, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.baseball(
           kind === "catcherCrouch"
             ? // The catcher's target in the public contract's own example.
@@ -513,7 +512,7 @@ function mimed(stage: ISportStage, kind: "dig" | "set" | "throwIn"): IMotionFeat
   });
   return {
     name: `sport-ball-${kind}`,
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 453, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get composition() {
       const spec = need(stage[kind], kind + " needs body beats, arm goals and recovery.");
@@ -522,7 +521,7 @@ function mimed(stage: ISportStage, kind: "dig" | "set" | "throwIn"): IMotionFeat
         : { ...spec, kind };
       return AutoMovieMotionHumanChain.subject("a").play({
         id: "ballSport",
-        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 458, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.ballSport(props),
       });
     },
@@ -567,12 +566,12 @@ function sprintStart(stage: ISportStage): IMotionFeatureCase {
   });
   return {
     name: "sport-sprint-start",
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 503, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get composition() {
       return AutoMovieMotionHumanChain.subject("a").play({
         id: "athletics",
-        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 508, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.athletics({ ...need(stage.sprint, "Sprint needs measured leg length, start line, landmarks, body poses and phase times."), front: "left", hold: 1, drive: 0.35 }),
       });
     },
@@ -622,14 +621,14 @@ function kick(stage: ISportStage): IMotionFeatureCase {
   const resolve = football(stage, (radius) => ({ x: -0.1, y: radius, z: 0.3 }));
   return {
     name: "sport-kick-ball",
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 558, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get props() { return [resolve().prop]; },
     get solids() { return { ball: resolve().shapes }; },
     get composition() {
       return AutoMovieMotionHumanChain.subject("a").play({
         id: "kickBall",
-        location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 565, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanSport.kickBall({
           ball: "ball",
           ...need(stage.kick, "Kick needs contact speed and follow distance."),
@@ -682,11 +681,11 @@ function dive(side: AutoMovieHumanSide): IMotionFeatureCase {
   const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
   return {
     name: `sport-keeper-dive-${side}`,
-    location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 618, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "goalkeeperDive",
-      location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 622, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanSport.goalkeeperDive({
         side,
         feet: "both",

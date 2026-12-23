@@ -1,6 +1,5 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/compiler";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieDressing,
   IAutoMovieGarmentLevel,
   IAutoMovieMotionPerformance,
@@ -8,14 +7,12 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { heldPose, humanPerformer } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionGarmentPose } from "./AutoMovieMotionGarmentPose";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionGarmentPose.reuse.test.ts",
-  line: 15, column: 48,
-};
+const location = here();
 const [WIDTH, HEIGHT, SIDES]: [number, number, number] = [0.3, 0.2, 12];
 
 /** A closed upright post for the garment to be fitted on. */

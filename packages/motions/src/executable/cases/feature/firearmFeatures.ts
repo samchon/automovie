@@ -1,13 +1,13 @@
 import { AutoMovieArchetypeHandgun } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanFirearm } from "../../../templates/firearm/AutoMovieMotionHumanFirearm";
@@ -37,12 +37,12 @@ export function firearmFeatures(stage: IFirearmStage = {}): readonly IMotionFeat
   return [
     {
       name: "firearm-draw",
-      location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 34, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() { return [gun()]; },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "draw",
-        location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 39, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanFirearm.draw({
           prop: "gun",
           hand: "right",
@@ -63,13 +63,13 @@ export function firearmFeatures(stage: IFirearmStage = {}): readonly IMotionFeat
     },
     {
       name: "firearm-holster",
-      location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 56, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() { return [heldGun()]; },
       // The holster at the right hip, beside the hips' joint.
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "holster",
-        location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 62, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanFirearm.holster({
           prop: "gun",
           hand: "right",
@@ -88,13 +88,13 @@ export function firearmFeatures(stage: IFirearmStage = {}): readonly IMotionFeat
     ...(["aim", "highReady", "lowReady"] as const).map(
       (carriage): IMotionFeatureCase => ({
         name: `firearm-present-${carriage}`,
-        location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 80, column: 9 },
+        location: here(),
         performers: [{ subject: "a", body: "m-average" }],
         get props() { return [heldGun()]; },
         get composition() {
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "present",
-            location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 86, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanFirearm.present({
               ...(stage.present?.[carriage] ?? DEFAULT_PRESENT[carriage]),
               gun: "gun",
@@ -113,13 +113,13 @@ export function firearmFeatures(stage: IFirearmStage = {}): readonly IMotionFeat
     ),
     {
       name: "firearm-fire",
-      location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 105, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() { return [heldGun()]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "fire",
-          location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 111, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFirearm.fire({
             ...(stage.fire ?? DEFAULT_FIRE),
             gun: "gun",
@@ -133,12 +133,12 @@ export function firearmFeatures(stage: IFirearmStage = {}): readonly IMotionFeat
     },
     {
       name: "firearm-surrender",
-      location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 124, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "surrender",
-          location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 129, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFirearm.surrender({
             ...(stage.surrender ?? DEFAULT_SURRENDER),
             hold: 1.2,
@@ -183,7 +183,7 @@ function at(action: string, event: string): IMotionFeatureCase.IEvent {
 function pistol(subject: IAutoMovieModelDeclaration): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "gun",
-    location: { file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts", line: 175, column: 5 },
+    location: here(),
     subject,
     frame: { position: { x: -0.2, y: 0.95, z: 0.2 }, rotation: IDENTITY },
     fixed: false,
@@ -244,11 +244,7 @@ const DEFAULT_SURRENDER: NonNullable<IFirearmStage["surrender"]> = {
   raise: 0.6,
 };
 
-const PISTOL_LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/firearmFeatures.ts",
-  line: 240,
-  column: 7,
-};
+const PISTOL_LOCATION = here();
 
 const DEFAULT_PISTOL_MODEL: IAutoMovieModelDeclaration = AutoMovieArchetypeHandgun.create({
   location: PISTOL_LOCATION,

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
@@ -10,13 +9,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanVariation as Variation } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { heldPose, humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.test.ts",
-  line: 14,
-  column: 3,
-};
+const location = here();
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 const SOURCE: IAutoMovieMotionHumanDefault.ISource = {

@@ -1,16 +1,14 @@
-import type { IAutoMovieCompilerLocation, IAutoMoviePerformanceReader } from "@automovie/interface";
+import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanRitual } from "./AutoMovieMotionHumanRitual";
 import { AutoMovieMotionHumanSeatedTransitions } from "./AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanStandingTransitions } from "./AutoMovieMotionHumanStandingTransitions";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTransitions.performance.test.ts",
-  line: 25, column: 18,
-};
+const location = here();
 
 function cue(action: IAutoMoviePerformanceReader.IAction, name: string): number {
   const anchor = action.instants.find((item) => item.name === name);

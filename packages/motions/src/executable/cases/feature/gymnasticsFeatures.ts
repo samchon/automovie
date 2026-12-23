@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanGymnastics } from "../../../templates/activity/sport/AutoMovieMotionHumanGymnastics";
 import { AutoMovieMotionHumanAerial } from "../../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
@@ -18,13 +19,13 @@ export function gymnasticsFeatures(stage: {
   return [
     {
       name: "gymnastics-handstand",
-      location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 20, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
         if (!stage.handstand) throw new MissingMotionFeatureInput("Handstand needs fold posture, fold and inversion seconds.");
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "gymnastics",
-          location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 26, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanGymnastics.handstand({ ...stage.handstand, hold: 2 }),
         });
       },
@@ -49,14 +50,14 @@ export function gymnasticsFeatures(stage: {
     ).map(
       ([way, somersaults, spot]): IMotionFeatureCase => ({
         name: `gymnastics-salto-${way}`,
-        location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 51, column: 9 },
+        location: here(),
         performers: [{ subject: "a", body: "m-average" }],
         get composition() {
           if (!stage.tuck) throw new MissingMotionFeatureInput("Salto needs the contracted tuck shape.");
           return AutoMovieMotionHumanChain.subject("a")
             .play({
               id: "salto",
-              location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 58, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanAerial.salto({
                 apex: 0.7,
                 push: 0.5,
@@ -71,7 +72,7 @@ export function gymnasticsFeatures(stage: {
             })
             .play({
               id: "land",
-              location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 73, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanAerial.land({ recover: 0.6 }),
             });
         },
@@ -90,14 +91,14 @@ export function gymnasticsFeatures(stage: {
     ),
     {
       name: "gymnastics-platform-dive",
-      location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 92, column: 7 },
+      location: here(),
       performers: [
         { subject: "a", body: "m-average", at: { x: 0, y: PLATFORM, z: 0 } },
       ],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "dive",
-          location: { file: "packages/motions/src/executable/cases/feature/gymnasticsFeatures.ts", line: 99, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanAerial.dive({
             support: { kind: "ground", height: PLATFORM },
             water: WATER,

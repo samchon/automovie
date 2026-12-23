@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanMelee } from "../../templates/activity/striking/AutoMovieMotionHumanMelee";
 import { AutoMovieMotionHumanStageFight } from "../../templates/activity/striking/AutoMovieMotionHumanStageFight";
@@ -64,11 +65,7 @@ export namespace stageFightCases {
   }
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/stageFightCases.ts",
-  line: 63,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 interface IExchange {
   name: string;

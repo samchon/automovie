@@ -2,14 +2,11 @@ import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanLedge as Ledge } from "./AutoMovieMotionHumanLedge";
 
-const location = {
-  file: "packages/motions/src/templates/locomotion/climbing/AutoMovieMotionHumanLedge.test.ts",
-  line: 10,
-  column: 3,
-} as const;
+const location = here();
 
 const RIM = { type: "site", entity: "apparatus", site: "bar" } as const;
 const offset = (x: number) => ({

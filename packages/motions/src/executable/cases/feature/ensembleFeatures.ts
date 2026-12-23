@@ -8,8 +8,9 @@ import {
   AutoMovieArchetypeSeat,
   AutoMovieArchetypeWindInstrument,
 } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanMusic as Music } from "../../../templates/performance/music/AutoMovieMotionHumanMusic";
 import { socialActCase } from "../internal/socialActCase";
@@ -17,9 +18,7 @@ import { actingAt, actingDuring, actingOrder } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import { gripsOn, region, siteAt, workCase } from "./workCase";
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/ensembleFeatures.ts", line: 20, column: 7,
-};
+const LOCATION = here();
 
 const CHAIR = socialActCase.fixture(
   "chair",

@@ -5,6 +5,7 @@ import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/int
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionFlock } from "./AutoMovieMotionFlock";
 import { type IMovementModel, movementDimensions, movementModel, playMovement } from "../../../internal/test/motions/entity/playMovement";
 
@@ -22,7 +23,7 @@ function separation(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
 
 /** Stage the three honey bees as a swarm and return each bee's frame reader. */
 function swarmOf(seed: string) {
-  const insect: IMovementModel = movementModel(AutoMovieArchetypeInsect.create({ location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionFlock.test.ts", line: 25, column: 48 } }, 1));
+  const insect: IMovementModel = movementModel(AutoMovieArchetypeInsect.create({ location: here() }, 1));
   const length: number | undefined = movementDimensions(insect).length;
   assert.ok(length !== undefined);
   const moved = playMovement(

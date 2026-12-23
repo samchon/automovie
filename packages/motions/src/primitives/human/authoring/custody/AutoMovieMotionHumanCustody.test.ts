@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
@@ -8,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { AutoMovieMotionHumanCustody as Custody } from "./AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanMeeting as Meeting } from "../group/AutoMovieMotionHumanMeeting";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
@@ -15,11 +15,7 @@ import { humanPerformer, motionSession } from "../../../../internal/test/motions
 type Phase = "hold" | "pass";
 type Instant = Phase | "start" | "end";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/custody/AutoMovieMotionHumanCustody.test.ts",
-  line: 18,
-  column: 3,
-};
+const location = here();
 
 const CLOCK: readonly IAutoMovieMotionHumanPhases.IPhase<Phase>[] = [
   { name: "hold", length: 1, fixed: true, event: false },

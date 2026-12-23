@@ -1,6 +1,7 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { AutoMovieArchetypeCyclingHelmet } from "@automovie/archetypes";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
@@ -15,7 +16,7 @@ export function helmetFeatures(input?: AutoMovieArchetypeCyclingHelmet.IParams):
   return [
     {
       name: "helmet-put-on",
-      location: { file: "packages/motions/src/executable/cases/feature/helmetFeatures.ts", line: 17, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
         const helmet = need(input, "Helmet needs measured dimensions, mass, shell thickness and hold share.");
@@ -23,7 +24,7 @@ export function helmetFeatures(input?: AutoMovieArchetypeCyclingHelmet.IParams):
           {
             ...AutoMovieMotionHumanObject.prop({
               id: "helmet",
-              location: { file: "packages/motions/src/executable/cases/feature/helmetFeatures.ts", line: 25, column: 15 },
+              location: here(),
               subject: AutoMovieArchetypeCyclingHelmet.create(helmet),
               frame: { position: { x: 0, y: 1, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
             }),
@@ -33,7 +34,7 @@ export function helmetFeatures(input?: AutoMovieArchetypeCyclingHelmet.IParams):
       },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "helmet",
-        location: { file: "packages/motions/src/executable/cases/feature/helmetFeatures.ts", line: 35, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanWardrobe.dressHelmet({
           prop: "helmet",
           lift: 1,

@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
@@ -26,7 +27,7 @@ export function bringFeatures(input?: {
   function prepare() {
     const { model, lift } = input ?? {
       model: AutoMovieArchetypeCraftTool.create({
-        location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 27, column: 11 },
+        location: here(),
         kind: "knittingNeedle",
       }),
       lift: { left: 0.08, right: 0.08 },
@@ -74,7 +75,7 @@ export function bringFeatures(input?: {
   });
   const take = (prop: string, hand: AutoMovieHumanSide) => ({
     id: "pickUp-" + hand,
-    location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 67, column: 5 },
+    location: here(),
     ...AutoMovieMotionHumanHandling.pickUp({
       prop,
       handle: "grip",
@@ -90,21 +91,21 @@ export function bringFeatures(input?: {
   return [
     {
       name: "handling-bring-needle-tips",
-      location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 79, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() { return resolve().props; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a")
           .play({
             id: "stand",
-            location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 86, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
           })
           .play(take("resting", "left"))
           .play(take("tool", "right"))
           .play({
             id: "bring",
-            location: { file: "packages/motions/src/executable/cases/feature/bringFeatures.ts", line: 93, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanHandling.bring({
               hands: {
                 left: present("resting", resolve().crossing, turn(-45)),

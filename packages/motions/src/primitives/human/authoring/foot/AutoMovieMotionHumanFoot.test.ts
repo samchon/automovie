@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
@@ -18,13 +17,10 @@ import {
   AutoMovieMotionHumanBase as Base,
   AutoMovieMotionHumanFoot as Foot,
 } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanFoot.test.ts",
-  line: 19,
-  column: 3,
-};
+const location = here();
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 

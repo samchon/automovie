@@ -2,6 +2,7 @@ import { AutoMovieArchetypeDoor } from "@automovie/archetypes";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../internal/test/here";
 import { motionSession } from "../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanChain } from "../human/chain/AutoMovieMotionHumanChain";
@@ -14,7 +15,7 @@ test("the same moving door site controls the reach and grip", () => {
     hinge: "right",
     hardware: "lever",
     id: "door",
-    location: { file: "AutoMovieMotionHumanAffordance.declarations.test.ts", line: 12, column: 16 },
+    location: here(),
   }, 1);
   const reader = compiler.model.prepare(door, { tables: ["site"], sites: ["pull"] });
   if (!reader.success) assert.fail(JSON.stringify(reader.errors));

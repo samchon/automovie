@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanGrappling as Grappling } from "./AutoMovieMotionHumanGrappling";
@@ -22,7 +23,7 @@ test("only the accepted disarm publishes one transfer at the end of the wrist ho
       const row = play.role === "defender" ? defender : armed;
       const [action] = AutoMovieMotionHumanChain.subject(row.performer).play({
         ...play, id: row.action,
-        location: { file: "AutoMovieMotionHumanGrappling.test.ts", line: 23, column: 24 },
+        location: here(),
       }).actions;
       assert.ok(action?.program.type === "program");
       const result = compiler.motion.author.program(action.program);

@@ -1,7 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
@@ -9,16 +8,13 @@ import type {
 import assert from "node:assert/strict";
 import { describe, onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { AutoMovieMotionHumanLook } from "../authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanChain } from "./AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "./AutoMovieMotionHumanChainCore";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "AutoMovieMotionHumanChainCore.test.ts",
-  line: 25,
-  column: 5,
-};
+const location = here();
 
 function hold(id: string, seconds: number): AutoMovieMotionHumanChainCore.IProps {
   return {

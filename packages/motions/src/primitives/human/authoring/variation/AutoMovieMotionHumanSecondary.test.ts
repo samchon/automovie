@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPartFollow,
   IAutoMovieMotionHumanPulses,
   IAutoMovieMotionPerformance,
@@ -8,13 +7,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanSecondary as Secondary } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/variation/AutoMovieMotionHumanSecondary.test.ts",
-  line: 12,
-  column: 3,
-};
+const location = here();
 
 describe("AutoMovieMotionHumanSecondary", () => {
   test("affect and breath declare additive secondary layers with authored pulse trains and exertion", () => {

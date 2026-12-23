@@ -12,12 +12,12 @@ import {
   AutoMovieArchetypeWashbasin,
 } from "@automovie/archetypes";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanGroomingTasks as Tasks } from "../../../templates/everyday/tasks/AutoMovieMotionHumanGroomingTasks";
 import { SOFT_SOLVER } from "../internal/SOFT_SOLVER";
@@ -26,11 +26,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 const { ONE, at, fixture, inHand, siteOf, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/groomingTasksFeatures.ts",
-  line: 1,
-  column: 1,
-};
+const LOCATION = here();
 const TIMING = { approach: 0.7, withdraw: 0.6 } as const;
 const GLASS = siteOf("mirror", "face");
 /** A forearm ahead of the eyes, a held glass's `+Y` toward them. */

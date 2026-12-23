@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { CAPTURE_BODIES } from "../internal/CAPTURE_BODIES";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -16,11 +17,7 @@ import { captureBody } from "./captureBody";
 import { requireValue } from "./requireValue";
 import { strikingScenarios } from "./strikingScenarios";
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/strikingCases.ts",
-  line: 20,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 const TRACKED_JOINTS = [
   "leftHand",

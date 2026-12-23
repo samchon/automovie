@@ -3,9 +3,10 @@ import {
   AutoMovieArchetypePram, AutoMovieArchetypeRailCarriage, AutoMovieArchetypeShoppingTrolley, AutoMovieArchetypeTransitBus,
 } from "@automovie/archetypes";
 import type {
-  AutoMovieHumanSide, IAutoMovieCompilerLocation, IAutoMovieMotionFrameTargetOffset, IAutoMovieMotionPerformance, IAutoMovieRigidTransform,
+  AutoMovieHumanSide, IAutoMovieMotionFrameTargetOffset, IAutoMovieMotionPerformance, IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanCarrier as Carrier } from "../../../templates/carrier/AutoMovieMotionHumanCarrier";
 import { AutoMovieMotionHumanTransit as Transit } from "../../../templates/carrier/AutoMovieMotionHumanTransit";
 import { socialActCase } from "../internal/socialActCase";
@@ -18,9 +19,7 @@ type Prop = IAutoMovieMotionPerformance.IProp;
 
 const { at, fixture, loose, siteOf, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/transitFeatures.ts", line: 1, column: 1,
-};
+const LOCATION = here();
 
 /** Passengers, their luggage, a pram and a trolley. None has been played yet. */
 export function transitFeatures(): readonly IMotionFeatureCase[] {

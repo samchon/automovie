@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { rigidCaptureProp } from "./rigidCaptureProp";
 
 /*
@@ -19,11 +20,7 @@ export function everydayPostureCaseObstacle(
   box: IObstacleBox,
 ): IAutoMovieMotionPerformance.IProp {
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const location = {
-    file: "packages/motions/src/executable/cases/internal/everydayPostureCaseObstacle.ts",
-    line: 21,
-    column: 3,
-  };
+  const location = here();
   return rigidCaptureProp(
     {
       id: "box",

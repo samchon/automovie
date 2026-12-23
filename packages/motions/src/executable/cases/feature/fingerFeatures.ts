@@ -7,6 +7,7 @@ import {
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
@@ -42,12 +43,12 @@ function pageTurns(
   return (["right", "left"] as const).map(
     (side): IMotionFeatureCase => ({
       name: `finger-turn-page-${side}`,
-      location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 45, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
         return [AutoMovieMotionHumanObject.prop({
           id: "book",
-          location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 50, column: 11 },
+          location: here(),
           subject: AutoMovieArchetypeBook.create(book ?? DEFAULT_BOOK),
           frame: { position: { x: 0, y: 0.8, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
         })];
@@ -56,12 +57,12 @@ function pageTurns(
         return AutoMovieMotionHumanChain.subject("a")
           .play({
             id: "stand",
-            location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 59, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
           })
           .play({
             id: "turnPage",
-            location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 64, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanFingerActs.turnPage({
               book: "book",
               side,
@@ -125,7 +126,7 @@ function placements(card: IFingerStage["card"]): readonly IMotionFeatureCase[] {
         action: "countMoney",
         piece: "note",
         model: () => AutoMovieArchetypeBanknote.create({
-          location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 128, column: 9 },
+          location: here(),
         }),
         landed: "pieceLanded",
         released: "pieceCounted",
@@ -140,13 +141,13 @@ function placements(card: IFingerStage["card"]): readonly IMotionFeatureCase[] {
     });
     return {
       name: row.name,
-      location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 143, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() { return [held(row.piece, row.model())]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: row.action,
-          location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 149, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFingerActs[row.action]({
             piece: row.piece,
             side: "right",
@@ -212,7 +213,7 @@ function twisted(pen: IFingerStage["pen"]): IMotionFeatureCase {
   };
   return {
     name: "finger-regrasp-twist",
-    location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 213, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     get props() {
       return [held("pen", AutoMovieArchetypePen.create(pen ?? DEFAULT_PEN))];
@@ -220,7 +221,7 @@ function twisted(pen: IFingerStage["pen"]): IMotionFeatureCase {
     get composition() {
       return AutoMovieMotionHumanChain.subject("a").play({
         id: "regrasp",
-        location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 221, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanFingerActs.regrasp({
           prop: "pen",
           side: "right",
@@ -254,7 +255,7 @@ function held(
   return {
     ...AutoMovieMotionHumanObject.prop({
       id,
-      location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 255, column: 7 },
+      location: here(),
       subject: model,
       frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
     }),
@@ -269,7 +270,7 @@ const DEALT: IAutoMovieVector3 = { x: -0.2, y: 0.95, z: 0.3 };
 const PLACED: number = 0.01;
 
 const DEFAULT_BOOK: AutoMovieArchetypeBook.IParams = {
-  location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 270, column: 3 },
+  location: here(),
   length: 0.206,
   width: 0.133,
   thickness: 0.024,
@@ -278,13 +279,13 @@ const DEFAULT_BOOK: AutoMovieArchetypeBook.IParams = {
 };
 
 const DEFAULT_CARD: AutoMovieArchetypePlayingCard.IParams = {
-  location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 279, column: 3 },
+  location: here(),
   thickness: 0.0003,
   mass: 0.0018,
 };
 
 const DEFAULT_PEN: AutoMovieArchetypePen.IParams = {
-  location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 285, column: 3 },
+  location: here(),
   length: 0.147,
   thickness: 0.009,
   mass: 0.007,

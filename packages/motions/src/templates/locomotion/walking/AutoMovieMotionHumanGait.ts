@@ -371,7 +371,7 @@ export namespace AutoMovieMotionHumanGait {
         limp: { side: injured, share },
         ...(stiffKnee === undefined ? {} : { stiff: injured }),
         ...(lurchDegrees === undefined ? {} : {
-          list: injured === "left" ? { left: lurchDegrees, right: 0 } : { left: 0, right: lurchDegrees },
+          list: { left: 0, right: 0, ...gait?.list, [injured]: lurchDegrees },
         }),
       },
       carriage: { ...carriage, hands },
@@ -379,7 +379,13 @@ export namespace AutoMovieMotionHumanGait {
   }
 
   /** The parameters of {@link limp}. */
-  export interface ILimp extends Omit<IStyledWalk, "limp"> {
+  export interface ILimp extends Omit<IStyledWalk, "limp" | "gait"> {
+    /**
+     * The rest of the gait. The spared leg is `injured` with its `share`. A `list` of the
+     * sound leg stays beside `lurchDegrees`.
+     */
+    gait?: Omit<NonNullable<IRoute["gait"]>, "limp" | "stiff">;
+
     /** The side that hurts. */
     injured: AutoMovieHumanSide;
 
@@ -431,16 +437,19 @@ export namespace AutoMovieMotionHumanGait {
       ...route,
       carriage: {
         ...carriage,
-        hands: support.map((side) => ({
-          side, fingers: "eased", at: { type: "site", site: sided("kidney", side) }, touch: true,
-        })),
+        hands: [
+          ...(carriage.hands ?? []),
+          ...support.map((side) => ({
+            side, fingers: "eased", at: { type: "site", site: sided("kidney", side) }, touch: true,
+          } as const)),
+        ],
       },
     });
   }
 
   /** The parameters of {@link lumbarSupportWalk}. */
   export interface ILumbarSupportWalk extends IStyledWalk {
-    /** The hands braced on the back; none for an empty list. */
+    /** The hands braced on the back beside those of the carriage; none for an empty list. */
     support: readonly AutoMovieHumanSide[];
   }
 

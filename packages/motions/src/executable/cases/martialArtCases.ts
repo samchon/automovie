@@ -8,6 +8,7 @@ import type {
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanMartialArt } from "../../templates/activity/sport/AutoMovieMotionHumanMartialArt";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -66,7 +67,7 @@ export function* martialArtCases(
   bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
   stage: martialArtCases.IStage = {},
 ): Iterable<IMotionCaptureCase> {
-  const location = { file: "packages/motions/src/executable/cases/martialArtCases.ts", line: 70, column: 13 };
+  const location = here();
   for (const input of bodies) {
     const id = typeof input === "string" ? input : input.id;
     const suffix = bodies.length === 1 ? "" : `-${id}`;

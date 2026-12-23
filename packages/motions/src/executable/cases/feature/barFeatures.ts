@@ -5,6 +5,7 @@ import {
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanBar } from "../../../templates/activity/exercise/AutoMovieMotionHumanBar";
@@ -40,13 +41,13 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
   ).map(
     ([label, grip, width]): IMotionFeatureCase => ({
       name: `bar-${label}`,
-      location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 45, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() { return [barFeatures.pullUpBar(stage.gym)]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "pullUp",
-          location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 51, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanBar.pullUp({
             ...(stage[grip] ?? (grip === "underhand" ? DEFAULT_UNDERHAND_PULL : DEFAULT_PULL)),
             bar: BAR, count: 2, grip, width,
@@ -86,13 +87,13 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
     ...overhead,
     {
       name: "bar-hanging-knee-raise",
-      location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 88, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() { return [barFeatures.pullUpBar(stage.gym)]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "hangingKneeRaise",
-          location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 94, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanBar.hangingKneeRaise({ ...(stage.hanging ?? DEFAULT_HANGING_KNEE), bar: BAR, width: 0.6, count: 2 }),
         });
       },
@@ -114,13 +115,13 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
     },
     {
       name: "bar-stay-hanging",
-      location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 116, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() { return [barFeatures.pullUpBar(stage.gym)]; },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "pullUp",
-          location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 122, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanBar.pullUp({ ...(stage.stay ?? DEFAULT_STAY), bar: BAR, count: 1 }),
         });
       },
@@ -150,13 +151,13 @@ export function barFeatures(stage: IBarStage = {}): readonly IMotionFeatureCase[
     ).map(
       ([label, events]): IMotionFeatureCase => ({
         name: `bar-${label}`,
-        location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 152, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get props() { return [parallelBars(stage.parallel)]; },
         get composition() {
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "parallel",
-            location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 158, column: 13 },
+            location: here(),
             ...(label === "dip"
               ? AutoMovieMotionHumanBar.dip({ ...(stage.dip ?? DEFAULT_DIP), left: LEFT, right: RIGHT, count: 2 })
               : AutoMovieMotionHumanBar.supportedKneeRaise({ ...(stage.supported ?? DEFAULT_SUPPORTED_KNEE), left: LEFT, right: RIGHT, count: 2 })),
@@ -197,7 +198,7 @@ function parallelBars(input: IBarStage["parallel"]): IAutoMovieMotionPerformance
   const { seed, ...params } = input ?? DEFAULT_PARALLEL;
   return AutoMovieMotionHumanObject.prop({
     id: SUBJECT,
-    location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 209, column: 5 },
+    location: here(),
     subject: AutoMovieArchetypeParallelBars.create(params, seed),
     frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
     fixed: true,
@@ -227,7 +228,7 @@ export namespace barFeatures {
   export function pullUpBar(gym?: GymBar): IAutoMovieMotionPerformance.IProp {
     return AutoMovieMotionHumanObject.prop({
       id: SUBJECT,
-      location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 198, column: 5 },
+      location: here(),
       subject: AutoMovieArchetypePullUpBar.create(gym ?? DEFAULT_GYM_BAR),
       frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
       fixed: true,
@@ -236,7 +237,7 @@ export namespace barFeatures {
 }
 
 const DEFAULT_GYM_BAR: barFeatures.GymBar = {
-  location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 235, column: 3 },
+  location: here(),
   kind: "gym",
   height: 2.07,
   length: 1.15,
@@ -246,7 +247,7 @@ const DEFAULT_GYM_BAR: barFeatures.GymBar = {
 };
 
 const DEFAULT_PARALLEL: NonNullable<IBarStage["parallel"]> = {
-  location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 245, column: 3 },
+  location: here(),
   kind: "dipStation",
   spacing: 0.55,
   upright: 0.025,

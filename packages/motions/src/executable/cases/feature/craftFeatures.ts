@@ -2,8 +2,9 @@ import {
   AutoMovieArchetypeClayWorkpiece, AutoMovieArchetypeCraftTool, AutoMovieArchetypeEasel, AutoMovieArchetypeHandSaw, AutoMovieArchetypePalette,
   AutoMovieArchetypePotteryWheel, AutoMovieArchetypeWoodStock, AutoMovieArchetypeWoodworkingTool, AutoMovieArchetypeSculptingStand, AutoMovieArchetypeSeat,
 } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionPerformance, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionPerformance, IAutoMovieVector3 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanEveryday as Everyday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanCraft as Craft } from "../../../templates/performance/play/AutoMovieMotionHumanCraft";
 import { socialActCase } from "../internal/socialActCase";
@@ -17,9 +18,7 @@ type Prop = IAutoMovieMotionPerformance.IProp;
 
 const { at, fixture, inHand, loose, siteOf } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/craftFeatures.ts", line: 1, column: 1,
-};
+const LOCATION = here();
 
 /** Hands and tools at a craft go where the work needs them. None has been played yet. */
 export function craftFeatures(): readonly IMotionFeatureCase[] {

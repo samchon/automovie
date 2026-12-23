@@ -1,7 +1,8 @@
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 
 import { sided } from "../../../internal/social-act/sided";
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanAgeState as Age } from "../../../templates/everyday/tasks/AutoMovieMotionHumanAgeState";
@@ -16,9 +17,7 @@ import {
 
 const { at, fixture, siteOf, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/ageStateFeatures.ts", line: 21, column: 7,
-};
+const LOCATION = here();
 
 const SIDES = ["left", "right"] as const;
 

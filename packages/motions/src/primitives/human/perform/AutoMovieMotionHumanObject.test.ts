@@ -11,7 +11,6 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerEnvironment,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMovieSoftSolver,
@@ -21,6 +20,7 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { placedRig } from "../../../internal/test/motions/placedRig";
@@ -28,11 +28,7 @@ import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanChain } from "../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "./AutoMovieMotionHumanObject";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts",
-  line: 39,
-  column: 41,
-};
+const location = here();
 
 // Preserve the film gates for rigid contacts, sites and position refinement in metres.
 const RIGID: number = 0.002;
@@ -97,7 +93,7 @@ function standing(
 test("the chain stays on the cuffs and within its rest length at both resolutions", () => {
   const compiler: AutoMovieCompiler = session();
   const model = AutoMovieArchetypeHandcuffs.create({
-    location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 88, column: 17 },
+    location: here(),
     id: "handcuffs",
     model: "700C",
     perimeter: 0.18,
@@ -147,7 +143,7 @@ test("the thumb ring moves around the pivot while the finger ring remains fixed"
   const compiler: AutoMovieCompiler = session();
   const scissors = AutoMovieArchetypeScissors.create({
     id: "scissors",
-    location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 135, column: 15 },
+    location: here(),
   });
   const reader = compiler.model.prepare(scissors, {
     tables: ["site"], sites: ["pivot", "thumbRing", "fingerRing"],
@@ -172,7 +168,7 @@ test("the thumb ring moves around the pivot while the finger ring remains fixed"
   assert.ok(distance(site("fingerRing", 0), site("fingerRing", 20)) <= RIGID);
   assert.equal(reader.value.read({ type: "site", id: "none", state: { pivot: [20] }, placement }).success, false);
   const hammer = AutoMovieArchetypeHammer.create({
-    location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 163, column: 18 },
+    location: here(),
     id: "hammer",
     length: 0.3302,
     gripDiameter: 0.035,
@@ -287,7 +283,7 @@ test("grip sockets turn with their own hands and worn objects follow their named
 });
 
 test("a staged towel supplies the material for the authored particle grid", () => {
-  const subject = AutoMovieArchetypeCloth.create({ location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 255, column: 19 }, id: "cloth", model: "towel", width: 0.7, length: 1.35, thickness: 0.0045, arealMass: 0.55 });
+  const subject = AutoMovieArchetypeCloth.create({ location: here(), id: "cloth", model: "towel", width: 0.7, length: 1.35, thickness: 0.0045, arealMass: 0.55 });
   const towel = AutoMovieMotionHumanObject.textile({
     id: "towel", location, subject,
     frame: { position: { x: 0, y: 1.17, z: 0.3 }, rotation: movementRig.ORIGIN.rotation },

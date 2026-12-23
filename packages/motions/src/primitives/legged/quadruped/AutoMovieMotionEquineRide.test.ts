@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { HORSE_INPUTS } from "../../../internal/test/motions/horseInputs";
 import { movementRig } from "../../../internal/test/motions/movementRig";
@@ -19,7 +20,7 @@ import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
 function walkingHorse(id: string, animal: keyof typeof HORSE_INPUTS = "horse") {
   const model = movementModel(AutoMovieArchetypeHorse.create({
     ...HORSE_INPUTS[animal], id,
-    location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts", line: 20, column: 31 },
+    location: here(),
   }, 3));
   return walkingAnimal(model, "horse");
 }
@@ -238,7 +239,7 @@ test("equine ride follow keeps a foal beside its mare's route", (): void => {
 test("equine ride cut follows the cow at the authored offset", (): void => {
   const cowWalk = walkingAnimal(movementModel(AutoMovieArchetypeOx.create({
     ...AutoMovieArchetypeOx.REFERENCE, id: "cow", tempo: 0,
-    location: { file: "packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquineRide.test.ts", line: 230, column: 49 },
+    location: here(),
   })), "ox");
   const cow = AutoMovieMotionLegged.move({ ...cowWalk.walk, trajectory: cowWalk.route });
   const horseWalk = walkingHorse("cutter");

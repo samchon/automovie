@@ -1,7 +1,6 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/compiler";
 import { AutoMovieGeometryPhysics, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -9,15 +8,12 @@ import type {
 import assert from "node:assert/strict";
 import { describe, onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { MOTION_HUMAN_PEOPLE } from "../../../internal/test/people/MOTION_HUMAN_PEOPLE";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/body/AutoMovieMotionHumanBody.palm.test.ts",
-  line: 16,
-  column: 3,
-};
+const location = here();
 
 describe("palm and grip sockets", (): void => {
   test("places each palm and grip socket on the carrying hand across the boundary population and reuses cached reads", (): void => {

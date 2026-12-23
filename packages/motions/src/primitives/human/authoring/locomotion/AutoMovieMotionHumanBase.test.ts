@@ -1,6 +1,5 @@
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartEntered,
   IAutoMovieMotionHumanPartEnteredStanding,
@@ -15,13 +14,10 @@ import {
   AutoMovieMotionHumanBase as Base,
   AutoMovieMotionHumanEntry as Entry,
 } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.test.ts",
-  line: 18,
-  column: 3,
-};
+const location = here();
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 

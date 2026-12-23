@@ -5,7 +5,6 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
@@ -16,6 +15,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../internal/test/here";
 import { movementModel } from "../../internal/test/motions/entity/playMovement";
 import {
   heldPose,
@@ -26,11 +26,7 @@ import { movementRig } from "../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanCrossbow as Crossbow } from "./AutoMovieMotionHumanCrossbow";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/siege/AutoMovieMotionHumanCrossbow.test.ts",
-  line: 30,
-  column: 7,
-};
+const location = here();
 const ONE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
 const { position: ZERO, rotation: IDENTITY } = movementRig.ORIGIN;
 const SITE_TOL: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;

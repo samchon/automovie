@@ -19,6 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPropActs } from "../../templates/interaction/handling/AutoMovieMotionHumanPropActs";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -46,11 +47,7 @@ const SIDES = ["left", "right"] as const;
 const IDENTITY = AutoMovieGeometryQuaternion.identity();
 const DURATION = 1.5;
 const TRAVEL = 1.4;
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/pushPullCases.ts",
-  line: 48,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 type Row = IAutoMovieMotionHumanPushPull.Way | "press";
 

@@ -3,8 +3,9 @@ import {
   AutoMovieArchetypeMirror, AutoMovieArchetypeMop, AutoMovieArchetypePillow, AutoMovieArchetypeStageJacket, AutoMovieArchetypeTableware,
   AutoMovieArchetypeVacuumCleaner, AutoMovieArchetypeWateringCan, AutoMovieArchetypeWindow, AutoMovieArchetypeWindowCovering,
 } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionFrameTarget, IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanHousehold as Household } from "../../../templates/everyday/household/AutoMovieMotionHumanHousehold";
 import { AutoMovieMotionHumanSurfaceTasks as Surface } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSurfaceTasks";
 import { AutoMovieMotionHumanUtensilTasks } from "../../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
@@ -480,6 +481,4 @@ function vacuuming(): IMotionFeatureCase {
   });
 }
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/houseworkFeatures.ts", line: 18, column: 17,
-};
+const LOCATION = here();

@@ -6,13 +6,14 @@ import { describe, test } from "vitest";
 import { AutoMovieMotionHumanCustody, AutoMovieMotionHumanObject, AutoMovieMotionHumanTool } from "../../../../index";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
+import { here } from "../../../../internal/test/here";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { AutoMovieMotionHumanHandling } from "../../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 
 /** The bodies every played case runs on, by their fixture names. */
 const BODIES = ["m-average", "f-small"] as const;
 
-const location = { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 21, column: 16 };
+const location = here();
 
 describe("AutoMovieMotionHumanTool", () => {
   test("cycles brings a hammer taken up from the bench onto the work, lands its face there at every contact it publishes, as many as authored, keeping the grip, for any body", (): void => {
@@ -22,7 +23,7 @@ describe("AutoMovieMotionHumanTool", () => {
         name: `tool-cycles-${body}-${count}`,
         location,
         performers: [{ subject: "a", body }],
-        props: [laid("hammer", AutoMovieArchetypeHammer.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 25, column: 32 }, id: "tool", length: 0.3302, gripDiameter: 0.035, mass: 0.675, headMass: 0.448 }, 1))],
+        props: [laid("hammer", AutoMovieArchetypeHammer.create({ location: here(), id: "tool", length: 0.3302, gripDiameter: 0.035, mass: 0.675, headMass: 0.448 }, 1))],
         composition: (() => {
           const { clock, operation } = AutoMovieMotionHumanTool.cycles({
             // Leventhal et al., PMC2901240, Results (wrist excursion).
@@ -75,7 +76,7 @@ describe("AutoMovieMotionHumanTool", () => {
         name: `tool-two-handed-${body}-${side}`,
         location,
         performers: [{ subject: "a", body }],
-        props: [laid("axe", AutoMovieArchetypeForestAxe.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 69, column: 29 }, id: "tool", pollInset: 0.02 }, 1), side)],
+        props: [laid("axe", AutoMovieArchetypeForestAxe.create({ location: here(), id: "tool", pollInset: 0.02 }, 1), side)],
         composition: playHumanOperand.compose({
           phases: clock,
           declare: () => [...wielded("axe", side), operation],
@@ -107,7 +108,7 @@ describe("AutoMovieMotionHumanTool", () => {
         name,
         location,
         performers: [{ subject: "a", body: "m-average" }],
-        props: [laid("axe", AutoMovieArchetypeForestAxe.create({ location: { file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanTool.test.ts", line: 95, column: 29 }, id: "tool", pollInset: 0.02 }, 1))],
+        props: [laid("axe", AutoMovieArchetypeForestAxe.create({ location: here(), id: "tool", pollInset: 0.02 }, 1))],
         composition: playHumanOperand.compose({
           phases: clock,
           declare: () => [...wielded("axe", "right"), operation],

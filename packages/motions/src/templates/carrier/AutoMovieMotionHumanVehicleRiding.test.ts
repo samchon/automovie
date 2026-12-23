@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanVehicleRiding } from "./AutoMovieMotionHumanVehicleRiding";
 import { humanPerformer, motionSession } from "../../internal/test/motions/humanPerformance";
 
@@ -37,10 +38,7 @@ test("a bike transfer asks the ride to keep the race line in both directions", (
 });
 
 function absent(play: ReturnType<typeof AutoMovieMotionHumanVehicleRiding.rollerSkate>, subject: string): void {
-  const location = {
-    file: "packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleRiding.test.ts",
-    line: 37, column: 18,
-  };
+  const location = here();
   const result = motionSession().motion.author.prepare({
     type: "performance", location, id: "missing-carrier",
     performers: [humanPerformer(location, "rider", [play])],

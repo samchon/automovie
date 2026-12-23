@@ -3,13 +3,13 @@ import { AutoMovieGeometryFilmToleranceOperations as Tolerance, AutoMovieGeometr
 
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanWalkableFloor,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanPace } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanPace";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -44,7 +44,7 @@ export function locomotionFeatures(cane?: {
           `travel-${mode}`,
           AutoMovieMotionHumanChain.subject("a").play({
             id: "travel",
-            location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 37, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanLocomotion.travel({ mode, path: [AHEAD], seconds: 6 }),
           }),
           AHEAD,
@@ -55,7 +55,7 @@ export function locomotionFeatures(cane?: {
       "travel-backpedal",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "travel",
-        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 48, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanLocomotion.travel({ mode: "backpedal", path: [BEHIND], seconds: 6 }),
       }),
       BEHIND,
@@ -65,7 +65,7 @@ export function locomotionFeatures(cane?: {
       "navigate",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "navigate",
-        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 58, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanLocomotion.navigate({ floor: floor(), to: ACROSS, seconds: 8 }),
       }),
       ACROSS,
@@ -75,7 +75,7 @@ export function locomotionFeatures(cane?: {
       "turn-in-place",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "turnInPlace",
-        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 68, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanLocomotion.turnInPlace({ facing: { type: "yaw", yaw: 90 }, seconds: 4 }),
       }),
       HERE,
@@ -83,11 +83,11 @@ export function locomotionFeatures(cane?: {
     ),
     {
       name: "locomotion-side-shuffle",
-      location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 76, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "sideShuffle",
-        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 78, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanLocomotion.sideShuffle({ travel: SIDE, leadSeconds: 0.5, followSeconds: 0.5 }),
       }),
       promises: [
@@ -105,7 +105,7 @@ export function locomotionFeatures(cane?: {
       "crouch-walk",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "crouchWalk",
-        location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 89, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanLocomotion.crouchWalk({
           target: world(AHEAD),
           pace: AutoMovieMotionHumanPace.SLOW,
@@ -121,7 +121,7 @@ export function locomotionFeatures(cane?: {
         "route-with-stop",
         AutoMovieMotionHumanChain.subject("a").play({
           id: "routeWithStop",
-          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 104, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanLocomotion.routeWithStop({
             target: world(AHEAD),
             stop: world(HALFWAY),
@@ -147,13 +147,13 @@ export function locomotionFeatures(cane?: {
     },
     {
       name: "locomotion-aid-walk",
-      location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 130, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
         if (!cane) throw new MissingMotionFeatureInput("Missing cane model and station timing.");
         return [AutoMovieMotionHumanObject.prop({
           id: "cane",
-          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 136, column: 11 },
+          location: here(),
           subject: cane.model,
           frame: { position: CANE, rotation: AutoMovieGeometryQuaternion.identity() },
         })];
@@ -163,7 +163,7 @@ export function locomotionFeatures(cane?: {
         const { clearance, footLift, reach, plantAt, stepAt, trailAt } = cane;
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "aidWalk",
-          location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 146, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanLocomotion.aidWalk({
             kind: "cane", hand: "right", clearance, reach,
             ...(footLift === undefined ? {} : { footLift }),
@@ -194,9 +194,7 @@ export function locomotionFeatures(cane?: {
   ];
 }
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 1, column: 1,
-};
+const LOCATION = here();
 
 /** Two rounds between forearm crutches, with the left leg spared. */
 function crutches(mode: AutoMovieMotionHumanLocomotion.ICrutchWalk["mode"]): IMotionFeatureCase {
@@ -281,7 +279,7 @@ function stands(
 ): IMotionFeatureCase {
   return {
     name: `locomotion-${label}`,
-    location: { file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 178, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: chain,
     promises: [

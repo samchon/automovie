@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanReaction as Reaction } from "../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -54,7 +55,7 @@ export function* reactionCases(
   bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
   stage: IStaging = {},
 ): Generator<IMotionCaptureCase> {
-  const location = { file: "packages/motions/src/executable/cases/reactionCases.ts", line: 93, column: 13 };
+  const location = here();
   for (const input of bodies) {
     const id = typeof input === "string" ? input : input.id;
     const suffix = bodies.length === 1 ? "" : `-${id}`;

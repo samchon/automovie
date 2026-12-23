@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSport } from "../../templates/activity/sport/AutoMovieMotionHumanSport";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -30,11 +31,7 @@ export namespace racketCases {
   export type IStage = Partial<Record<Kind, IEntry>>;
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/racketCases.ts",
-  line: 33,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 const STROKES: readonly AutoMovieMotionHumanRacketStroke[] = [
   "tennisServe",

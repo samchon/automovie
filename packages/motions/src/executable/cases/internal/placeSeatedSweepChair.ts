@@ -7,6 +7,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { need } from "../feature/need";
 import { requireValue } from "../requireValue";
@@ -26,11 +27,7 @@ export function placeSeatedSweepChair(
   input?: placeSeatedSweepChair.IInput,
 ): IAutoMovieMotionPerformance.IProp {
   const { seed, ...rest } = need(input, "Seated sweep chair needs dining seat dimensions and mass.");
-  const location = {
-    file: "packages/motions/src/executable/cases/internal/placeSeatedSweepChair.ts",
-    line: 29,
-    column: 3,
-  };
+  const location = here();
   const model = AutoMovieArchetypeSeat.create(
     {
       ...rest,

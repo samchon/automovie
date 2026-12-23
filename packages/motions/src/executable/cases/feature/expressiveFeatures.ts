@@ -1,6 +1,7 @@
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanExpressive } from "../../../templates/expression/expressive/AutoMovieMotionHumanExpressive";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -21,11 +22,11 @@ function mimedWalls(): readonly IMotionFeatureCase[] {
       const wall = wallOf(side);
       return {
         name: `expressive-mime-wall-${side}`,
-        location: { file: "packages/motions/src/executable/cases/feature/expressiveFeatures.ts", line: 16, column: 7 },
+        location: here(),
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           id: "mimeWall",
-          location: { file: "packages/motions/src/executable/cases/feature/expressiveFeatures.ts", line: 20, column: 9 },
+          location: here(),
           ...AutoMovieMotionHumanExpressive.mimeWall({
             side,
             wall: {

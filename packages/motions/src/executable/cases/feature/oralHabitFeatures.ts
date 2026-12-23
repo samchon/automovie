@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanFaceAct } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceAct";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -28,7 +29,6 @@ export function oralHabitFeatures(): readonly IMotionFeatureCase[] {
   ];
 }
 
-const FILE = "packages/motions/src/executable/cases/feature/oralHabitFeatures.ts";
 
 const START: IMotionFeatureCase.IEvent = {
   type: "event", subject: "a", action: "oralHabit", event: "start",
@@ -71,7 +71,7 @@ function play(
   };
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "oralHabit",
-    location: { file: FILE, line: 74, column: 5 },
+    location: here(),
     ...declaration,
   });
 }
@@ -84,7 +84,7 @@ function habitCase(
 ): IMotionFeatureCase {
   return {
     name,
-    location: { file: FILE, line: 87, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: play(times, operations),
     promises,

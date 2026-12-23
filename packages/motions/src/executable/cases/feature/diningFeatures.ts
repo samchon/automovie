@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeCleaning, AutoMovieArchetypeDrinkware, AutoMovieArchetypeFood } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanDining as Dining } from "../../../templates/everyday/household/AutoMovieMotionHumanDining";
 import { AutoMovieMotionHumanKitchen as Kitchen } from "../../../templates/everyday/household/AutoMovieMotionHumanKitchen";
 import { socialActCase } from "../internal/socialActCase";
@@ -105,6 +106,4 @@ function eat(): IMotionFeatureCase {
   });
 }
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/diningFeatures.ts", line: 16, column: 17,
-};
+const LOCATION = here();

@@ -1,6 +1,5 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
@@ -10,6 +9,7 @@ import { describe, test } from "vitest";
 import { AutoMovieMotionHumanReach, AutoMovieMotionHumanWeapon } from "../../../../index";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
+import { here } from "../../../../internal/test/here";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 /** The bodies every played case runs on, by their fixture names. */
@@ -17,11 +17,7 @@ const BODIES = ["m-average", "f-small"] as const;
 
 const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/hand/AutoMovieMotionHumanWeapon.test.ts",
-  line: 20,
-  column: 3,
-};
+const location = here();
 
 /** The blow's clock: a guard, the launch, the contact and the return. */
 const BLOW: readonly playHumanOperand.IPhase[] = [

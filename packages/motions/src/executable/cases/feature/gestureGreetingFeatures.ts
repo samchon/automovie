@@ -1,8 +1,9 @@
 import { AutoMovieArchetypeCloth, AutoMovieArchetypeTable } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { sided } from "../../../internal/social-act/sided";
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanGestureGreeting as Greeting } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureGreeting";
@@ -17,9 +18,7 @@ import { socialActCase } from "../internal/socialActCase";
 import { workCase } from "./workCase";
 
 const { at, fixture, world } = socialActCase;
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/gestureGreetingFeatures.ts", line: 1, column: 1,
-};
+const LOCATION = here();
 
 /** A cloth lying on a table: its size, height and near edge, metres. */
 const CLOTH = { width: 0.5, length: 0.7, height: 0.752, near: 0.3 } as const;

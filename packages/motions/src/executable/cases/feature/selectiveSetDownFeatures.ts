@@ -6,6 +6,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSelectiveSetDown } from "../../../templates/interaction/handling/AutoMovieMotionHumanSelectiveSetDown";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
@@ -44,12 +45,12 @@ export function selectiveSetDownFeatures(
   return [
     {
       name: "handling-selective-set-down",
-      location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 56, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
         const blockBody = stage.block ?? DEFAULT_BLOCK;
         const { seed, ...tableParams } = stage.table ?? DEFAULT_TABLE;
-        const location = { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 64, column: 9 };
+        const location = here();
         const table = AutoMovieArchetypeTable.create(
           { ...tableParams, kind: "dining", id: "table", location },
           seed,
@@ -77,7 +78,7 @@ export function selectiveSetDownFeatures(
       get composition() {
         return AutoMovieMotionHumanSelectiveSetDown.stage({
           id: "selectiveSetDown/sort",
-          location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 33, column: 5 },
+          location: here(),
           performer: "a",
           hand: "right",
           selected: { prop: "selected", grip: "grip" },
@@ -137,7 +138,7 @@ function block(
   return rigidCaptureProp(
     {
       id: subject,
-      location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 138, column: 7 },
+      location: here(),
       frame: { position: at, rotation: IDENTITY },
       points: {},
     },

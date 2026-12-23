@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanInstrumentStroke } from "./AutoMovieMotionHumanInstrumentStroke";
@@ -25,7 +26,7 @@ test("two bars keep the authored ictuses and the holder decides the tracing arm"
   }
   const [action] = AutoMovieMotionHumanChain.subject("conductor").play({
     id: "mark", name: "conduct",
-    location: { file: "AutoMovieMotionHumanInstrumentStroke.declarations.test.ts", line: 26, column: 20 },
+    location: here(),
     law: {
       type: "human", timing: { type: "input" },
       base: { type: "entered", props: {} },

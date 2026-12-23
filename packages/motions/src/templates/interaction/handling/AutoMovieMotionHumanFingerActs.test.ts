@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanFingerActs as Fingers } from "./AutoMovieMotionHumanFingerActs";
 
-const location = {
-  file: "packages/motions/src/templates/interaction/handling/AutoMovieMotionHumanFingerActs.test.ts",
-  line: 13, column: 16,
-};
+const location = here();
 
 test("finger acts text refuses taps on an unstaged touchscreen", () => {
   const play = Fingers.text({

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
@@ -7,6 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import {
   humanPerformer,
   motionSession,
@@ -16,11 +16,7 @@ import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanBase } from "../authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach } from "../authoring/reach/AutoMovieMotionHumanReach";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanEvaluator.preparedPlayback.test.ts",
-  line: 28,
-  column: 3,
-};
+const location = here();
 
 test("a prepared stomp keeps its impact and never rereads the occurrence", () => {
   const strike = AutoMovieMotionHumanReach.strike({

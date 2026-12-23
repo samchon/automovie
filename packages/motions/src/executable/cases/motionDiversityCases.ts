@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../internal/test/here";
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -34,11 +35,7 @@ export namespace motionDiversityCases {
   export type IStage = Partial<Record<string, IPair>>;
 }
 
-const LOCATION = {
-  file: "packages/motions/src/executable/cases/motionDiversityCases.ts",
-  line: 38,
-  column: 3,
-} as const;
+const LOCATION = here();
 
 const PAIR_NAMES = [
   "diversity-wave-seed",

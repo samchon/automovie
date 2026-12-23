@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionAgenda,
   IAutoMovieMotionDefinition,
 } from "@automovie/interface";
@@ -7,13 +6,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanAgenda } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanAgenda.test.ts",
-  line: 12,
-  column: 3,
-};
+const location = here();
 
 const AGENDA: IAutoMovieMotionAgenda = {
   stations: [

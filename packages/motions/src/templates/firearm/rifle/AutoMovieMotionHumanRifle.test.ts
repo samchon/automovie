@@ -5,7 +5,6 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
@@ -15,6 +14,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import {
@@ -29,11 +29,7 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanRifle as Rifle } from "./AutoMovieMotionHumanRifle";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/firearm/rifle/AutoMovieMotionHumanRifle.test.ts",
-  line: 30,
-  column: 7,
-};
+const location = here();
 const ONE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
 const { position: ZERO, rotation: IDENTITY } = movementRig.ORIGIN;
 const SITE_TOL: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;

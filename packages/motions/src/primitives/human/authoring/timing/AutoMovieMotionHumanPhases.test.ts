@@ -1,6 +1,5 @@
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanSequenceTiming,
   IAutoMovieMotionPerformance,
@@ -9,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../../internal/test/here";
 import { movementModel } from "../../../../internal/test/motions/entity/playMovement";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../../internal/test/motions/movementRig";
@@ -16,9 +16,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 
 const pauses = { none: 0, brief: 0.1, beat: 0.4, long: 1 };
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.test.ts", line: 30, column: 19,
-};
+const location = here();
 
 /** This clock reads no anatomy. A rigid frame carries the entered base. */
 function prepareTiming(

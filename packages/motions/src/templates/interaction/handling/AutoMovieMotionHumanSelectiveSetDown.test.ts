@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanSelectiveSetDown } from "./AutoMovieMotionHumanSelectiveSetDown";
 
 test("the pinch sets down only the selected die on the named face", (): void => {
   const mark = { x: 0.1, y: 0, z: -0.02 };
   const chain = AutoMovieMotionHumanSelectiveSetDown.stage({
     id: "sort",
-    location: { file: "packages/motions/src/templates/interaction/handling/AutoMovieMotionHumanSelectiveSetDown.test.ts", line: 8, column: 17 },
+    location: here(),
     performer: "dealer", hand: "left",
     retained: { prop: "white", grip: "edges" },
     selected: { prop: "red", grip: "sides" },

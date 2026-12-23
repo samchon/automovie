@@ -1,11 +1,11 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import type { AutoMovieMotionHumanDrill } from "../../../templates/activity/exercise/AutoMovieMotionHumanDrill";
 import type { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import type { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
@@ -14,11 +14,7 @@ import type { listMotionFeatureFamilies } from "./listMotionFeatureFamilies";
 type Triple = readonly [number, number, number];
 type Joints = Partial<Record<AutoMovieHumanoidBone, Triple>>;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/authoredFeatureStageBody.ts",
-  line: 17,
-  column: 7,
-};
+const LOCATION = here();
 
 function bothArms(shoulder: Triple, elbow: number): Joints {
   return {

@@ -1,5 +1,6 @@
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSurfaceTasks } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSurfaceTasks";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -24,13 +25,13 @@ export function surfaceFeatures(stage: ISurfaceStage = {}): readonly IMotionFeat
   return [
     {
       name: "surface-wipe-counter",
-      location: { file: "packages/motions/src/executable/cases/feature/surfaceFeatures.ts", line: 20, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
         const wipe: NonNullable<ISurfaceStage["wipe"]> = stage.wipe ?? DEFAULT_WIPE;
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "wipe",
-          location: { file: "packages/motions/src/executable/cases/feature/surfaceFeatures.ts", line: 24, column: 9 },
+          location: here(),
           ...AutoMovieMotionHumanSurfaceTasks.wipe({
             ...wipe,
             hand: "right",

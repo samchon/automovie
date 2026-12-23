@@ -16,6 +16,8 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished } from "vitest";
 
+import { here } from "../../here";
+
 export interface IMovementModel {
   readonly reference: IAutoMovieCompilerReference<"model" | "supplied-model">;
   readonly declaration: IAutoMovieModelDeclaration | IAutoMovieSuppliedModel;
@@ -32,7 +34,7 @@ export function movementModel(
     declaration = {
       type: "supplied-model",
       id,
-      location: { file: "playMovement.ts", line: 26, column: 7 },
+      location: here(),
       source: { type: "rig", entity },
       ...(runningGear === undefined ? {} : { runningGear }),
     };
@@ -43,7 +45,7 @@ export function movementModel(
       type: "reference",
       target: declaration.type,
       id: declaration.id,
-      location: { file: "playMovement.ts", line: 34, column: 7 },
+      location: here(),
     },
   };
 }
@@ -89,12 +91,12 @@ export function playPlacedMovement(
   const program: ReturnType<AutoMovieCompiler["motion"]["author"]["program"]> = compiler.motion.author.program({
     type: "program",
     id: "movement",
-    location: { file: "playMovement.ts", line: 57, column: 5 },
+    location: here(),
     parameters: [{ type: "movement", name: "movement" }],
     commands: [{
       type: "solve",
       id: "move",
-      location: { file: "playMovement.ts", line: 62, column: 7 },
+      location: here(),
       source: "move",
       law: { type: "movement", movement: "movement" },
     }],

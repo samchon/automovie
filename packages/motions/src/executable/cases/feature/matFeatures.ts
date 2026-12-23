@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMat } from "../../../templates/activity/exercise/AutoMovieMotionHumanMat";
@@ -36,7 +37,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
     ...VARIANTS.map((variant): IMotionFeatureCase => {
       return {
         name: `mat-push-up-${variant}`,
-        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 39, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get props() {
           if (variant === "incline") return [bench(stage.bench, INCLINE_EDGE, 180)];
@@ -46,7 +47,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
         get composition() {
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "pushUp",
-            location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 49, column: 13 },
+            location: here(),
             ...pushUp(variant, stage),
           });
         },
@@ -68,12 +69,12 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
     ...(["left", "right"] as const satisfies readonly AutoMovieHumanSide[]).map(
       (side): IMotionFeatureCase => ({
         name: `mat-side-plank-${side}`,
-        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 71, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get composition() {
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "sidePlank",
-            location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 76, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanMat.sidePlank({ ...(stage.side?.[side] ?? DEFAULT_SIDE_PLANK), hold: 2, side }),
           });
         },
@@ -100,12 +101,12 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
     ),
     {
       name: "mat-sun-salutation",
-      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 103, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "sunSalutation",
-          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 108, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanMat.sunSalutation({ ...(stage.sun ?? DEFAULT_SUN), hold: 1 }),
         });
       },
@@ -127,12 +128,12 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
     },
     {
       name: "mat-plank",
-      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 130, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "plank",
-          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 135, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanMat.plank({ ...(stage.plank ?? DEFAULT_FRONT), hold: 2 }),
         });
       },
@@ -145,12 +146,12 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
     ...SETS.map(
       ([name, template, events, moves]): IMotionFeatureCase => ({
         name: `mat-${name}`,
-        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 148, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get composition() {
           return AutoMovieMotionHumanChain.subject("a").play({
             id: name,
-            location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 153, column: 13 },
+            location: here(),
             ...template({ ...(stage.sets?.[name] ?? DEFAULT_SETS[name]), count: 2 }),
           });
         },
@@ -326,7 +327,7 @@ const INCLINE_EDGE: number = 0.9;
 const DECLINE_EDGE: number = -1;
 
 const DEFAULT_BENCH: NonNullable<IMatStage["bench"]> = {
-  location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 325, column: 3 },
+  location: here(),
   seatHeight: 0.45,
   seatDepth: 0.55,
   mass: 20,

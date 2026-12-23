@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
@@ -40,14 +41,14 @@ export function courtFeatures(stage: ICourtStage = {}): readonly IMotionFeatureC
     shot("court-layup", "layup", stage.layup, AutoMovieMotionHumanCourt.layup),
     {
       name: "court-rebound",
-      location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 41, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         if (!stage.rebound)
           throw new MissingMotionFeatureInput("Missing rebound jump, timing and arm goals.");
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "rebound",
-          location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 48, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanCourt.rebound({ ...stage.rebound, at: BOARD }),
         });
       },
@@ -77,14 +78,14 @@ export function courtFeatures(stage: ICourtStage = {}): readonly IMotionFeatureC
     },
     {
       name: "court-high-hand-contest",
-      location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 78, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         if (!stage.contest)
           throw new MissingMotionFeatureInput("Missing contest timing, posture and arm marks.");
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "contest",
-          location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 85, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanCourt.highHandContest({ ...stage.contest, at: BOARD }),
         });
       },
@@ -114,14 +115,14 @@ export function courtFeatures(stage: ICourtStage = {}): readonly IMotionFeatureC
     },
     {
       name: "court-box-out",
-      location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 115, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         if (!stage.boxOut)
           throw new MissingMotionFeatureInput("Missing seal posture, hands, set and rise.");
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "boxOut",
-          location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 122, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanCourt.boxOut({ ...stage.boxOut, hold: 0.5 }),
         });
       },
@@ -142,14 +143,14 @@ export function courtFeatures(stage: ICourtStage = {}): readonly IMotionFeatureC
     },
     {
       name: "court-ready",
-      location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 143, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get composition() {
         if (!stage.ready)
           throw new MissingMotionFeatureInput("Missing ready posture, hands and set duration.");
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "ready",
-          location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 150, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanCourt.ready({ ...stage.ready, relax: 0, hold: 0.6 }),
         });
       },
@@ -162,7 +163,7 @@ export function courtFeatures(stage: ICourtStage = {}): readonly IMotionFeatureC
     },
     {
       name: "court-guard",
-      location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 163, column: 7 },
+      location: here(),
       performers: [
         PERFORMER,
         { subject: "b", body: "m-average", at: ATTACKER, yaw: 180 },
@@ -175,7 +176,7 @@ export function courtFeatures(stage: ICourtStage = {}): readonly IMotionFeatureC
             chain: AutoMovieMotionHumanChain.subject("b"),
             playing: {
               id: "drive",
-              location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 176, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanGait.walk({ to: DRIVE, steps: stage.steps }),
             },
           },
@@ -183,7 +184,7 @@ export function courtFeatures(stage: ICourtStage = {}): readonly IMotionFeatureC
             chain: AutoMovieMotionHumanChain.subject("a"),
             playing: {
               id: "guard",
-              location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 184, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanCourt.guard({
                 ...stage.guard, opponent: "b", gap: GAP,
                 protect: { type: "world", transform: { position: BASKET, rotation: AutoMovieGeometryQuaternion.identity() } },
@@ -260,13 +261,13 @@ function dribble(): IMotionFeatureCase {
   const ball = { type: "site", prop: THROW_CASE_BALL.id, site: "grip" } as const;
   return {
     name: "court-dribble",
-    location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 261, column: 5 },
+    location: here(),
     performers: [PERFORMER],
     props: [THROW_CASE_BALL],
     solids: { ball: [THROW_CASE_SPHERE] },
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "dribble",
-      location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 267, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanCourt.dribble({
         ball: THROW_CASE_BALL.id,
         hand: "right",
@@ -317,7 +318,7 @@ function shot<T extends Shot>(
   });
   return {
     name,
-    location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 318, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     props: [THROW_CASE_BALL],
     solids: { ball: [THROW_CASE_SPHERE] },
@@ -326,7 +327,7 @@ function shot<T extends Shot>(
         throw new MissingMotionFeatureInput("Missing shot flight, jump timing and arm goals.");
       return AutoMovieMotionHumanChain.subject("a").play({
         id: action,
-        location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 327, column: 9 },
+        location: here(),
         ...template({
           ...input, prop: THROW_CASE_BALL.id, at: RIM,
           aim: {

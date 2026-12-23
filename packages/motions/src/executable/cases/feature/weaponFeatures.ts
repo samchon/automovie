@@ -4,13 +4,13 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionFrameTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -78,19 +78,19 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
   return [
     {
       name: "weapon-guard-low-then-high",
-      location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 84, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() { return [sword()]; },
       get composition() {
         return armed("sword", "grip")
           .play({
             id: "low",
-            location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 91, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanFencing.guard({ ...guardPose(stage.low, DEFAULT_LOW_GUARD), guard: "low" }),
           })
           .play({
             id: "high",
-            location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 96, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanFencing.guard({ ...guardPose(stage.high, DEFAULT_HIGH_GUARD), guard: "high" }),
           });
       },
@@ -110,7 +110,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     meeting("weapon-thrust", "sword", sword, "grip", "point", "thrust", (chain) =>
       chain.play({
         id: "thrust",
-        location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 116, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanFencing.thrust({
           ...(stage.thrust ?? DEFAULT_THRUST),
           side: "right", blade: "sword", target: THRUST_TARGET,
@@ -121,7 +121,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     meeting("weapon-club-swing", "club", () => baton(stage.baton), "grip", "strike", "swing", (chain) =>
       chain.play({
         id: "swing",
-        location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 126, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanMelee.clubSwing({
           ...(stage.clubSwing ?? DEFAULT_SWING),
           side: "right", blade: "club", target: TARGET,
@@ -131,7 +131,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     meeting("weapon-club-strike", "club", () => baton(stage.baton), "grip", "strike", "chop", (chain) =>
       chain.play({
         id: "chop",
-        location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 136, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanMelee.clubStrike({
           ...(stage.clubStrike ?? DEFAULT_SWING),
           side: "right", blade: "club", target: TARGET,
@@ -141,7 +141,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     meeting("weapon-knife-stab", "knife", knife, "grip", "point", "stab", (chain) =>
       chain.play({
         id: "stab",
-        location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 146, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanMelee.knifeStab({
           ...(stage.knifeStab ?? DEFAULT_KNIFE_STAB),
           side: "right", blade: "knife", target: TARGET,
@@ -157,7 +157,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
       (chain) =>
         chain.play({
           id: "stab",
-          location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 162, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanMelee.stabOverhand({
             ...(stage.stabOverhand ?? DEFAULT_SWING),
             side: "right", blade: "knife", target: TARGET,
@@ -167,13 +167,13 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     ...(["knifeSlash", "knifeBackslash"] as const).map(
       (stroke): IMotionFeatureCase => ({
         name: `weapon-${stroke}`,
-        location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 172, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get props() { return [knife()]; },
         get composition() {
           return armed("knife", "grip").play({
             id: stroke,
-            location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 178, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanMelee[stroke]({
               ...(stage[stroke] ?? DEFAULT_SWING),
               side: "right", blade: "knife", target: TARGET,
@@ -197,7 +197,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     falling(sword, "weapon-fencing-cut", (chain) =>
       chain.play({
         id: "cut",
-        location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 202, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanFencing.cut({
           ...(stage.cut ?? DEFAULT_CUT),
           side: "right", blade: "sword", target: TARGET, from: "above",
@@ -207,7 +207,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     falling(sword, "weapon-strike-cut", (chain) =>
       chain.play({
         id: "cut",
-        location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 212, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanStrike.cut({
           ...(stage.strikeCut ?? DEFAULT_SWING),
           side: "right", blade: "sword", target: TARGET,
@@ -217,7 +217,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     meeting("weapon-strike-riposte", "sword", sword, "grip", "point", "riposte", (chain) =>
       chain.play({
         id: "riposte",
-        location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 222, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanStrike.riposte({
           ...(stage.riposte ?? DEFAULT_THRUST),
           side: "right", blade: "sword", target: THRUST_TARGET,
@@ -236,7 +236,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
       (chain) =>
         chain.play({
           id: "lunge",
-          location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 240, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanStrike.lunge({
             ...(stage.lunge ?? DEFAULT_LUNGE),
             side: "right", blade: "sword", target: LUNGE_TARGET,
@@ -246,13 +246,13 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     ),
     {
       name: "weapon-strike-en-garde",
-      location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 250, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() { return [sword()]; },
       get composition() {
         return armed("sword", "grip").play({
           id: "guard",
-          location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 256, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanStrike.enGarde(guardPose(stage.middle, DEFAULT_MIDDLE_GUARD)),
         });
       },
@@ -264,14 +264,14 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     ...(["parry", "bind"] as const).map(
       (stroke): IMotionFeatureCase => ({
         name: `weapon-strike-${stroke}`,
-        location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 268, column: 9 },
+        location: here(),
         performers: [PERFORMER],
         get props() { return [sword()]; },
         get composition() {
           const drill = stage[stroke] ?? DEFAULT_PARRY;
           return armed("sword", "grip").play({
             id: stroke,
-            location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 275, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanStrike[stroke]({
               ...drill, blade: "sword", side: "right", axis, line: drill.highOutside,
             }),
@@ -287,7 +287,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     // parry ends; with no such parry placed the taken blade is refused.
     {
       name: "weapon-strike-taken",
-      location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 291, column: 7 },
+      location: here(),
       performers: [
         PERFORMER,
         { subject: "b", body: "m-average", at: { x: 0, y: 0, z: DUEL }, yaw: 180 },
@@ -299,7 +299,7 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
           armed("sword", "grip")
             .play({
               id: "thrust",
-              location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 303, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanFencing.thrust({
                 ...duel.thrust, blade: "sword", side: "right",
                 outcome: { type: "land" }, taken: true, follow: 0, followSeconds: 0,
@@ -307,18 +307,18 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
             })
             .play({
               id: "taken",
-              location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 311, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanStrike.taken({ ...duel.taken, blade: "sword", side: "right", axis, against: parry, until: parry }),
             }),
           AutoMovieMotionHumanChain.subject("b")
             .play({
               id: "take",
-              location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 317, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanHandling.pickUp({ prop: "rival", handle: "grip", hand: "right", lift: 0, reach: 0.35, gripClosed: 0 }),
             })
             .play({
               id: "parry",
-              location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 322, column: 15 },
+              location: here(),
               ...AutoMovieMotionHumanStrike.parry({
                 ...duel.parry, blade: "rival", side: "right", axis,
                 line: { against: { performer: "a", action: "thrust" }, share: duel.parry.share },
@@ -340,13 +340,13 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     },
     {
       name: "weapon-strike-taken-unplaced",
-      location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 344, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() { return [sword()]; },
       get composition() {
         return armed("sword", "grip").play({
           id: "taken",
-          location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 350, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanStrike.taken({ ...(stage.unplaced ?? DEFAULT_UNPLACED), blade: "sword", side: "right", axis, against: parry, until: parry }),
         });
       },
@@ -354,13 +354,13 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     },
     {
       name: "weapon-stage-prop-figure-eight",
-      location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 358, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() { return [sword()]; },
       get composition() {
         return armed("sword", "grip").play({
           id: "beat",
-          location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 364, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanStageFight.stageProp({ ...(stage.figureEight ?? DEFAULT_FIGURE_EIGHT), performer: "a", hand: "right", prop: "sword" }),
         });
       },
@@ -392,13 +392,13 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     },
     {
       name: "weapon-prop-cue",
-      location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 396, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() { return [sword()]; },
       get composition() {
         return armed("sword", "grip").play({
           id: "cue",
-          location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 402, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanStageFight.propCue({
             performer: "a",
             prop: "sword",
@@ -418,13 +418,13 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     },
     {
       name: "weapon-drop",
-      location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 422, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() { return [sword()]; },
       get composition() {
         return armed("sword", "grip").play({
           id: "drop",
-          location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 428, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFencing.dropWeapon({
             prop: "sword",
             side: "right",
@@ -446,13 +446,13 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
     },
     {
       name: "weapon-armed-travel",
-      location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 450, column: 7 },
+      location: here(),
       performers: [PERFORMER],
       get props() { return [sword()]; },
       get composition() {
         return armed("sword", "grip").play({
           id: "travel",
-          location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 456, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanFencing.armedTravel({ side: "right", prop: "sword", mode: "walk", path: [AHEAD], seconds: 4 }),
         });
       },
@@ -484,7 +484,7 @@ function meeting(
 ): IMotionFeatureCase {
   return {
     name,
-    location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 488, column: 5 },
+    location: here(),
     performers: [PERFORMER],
     get props() { return [create()]; },
     get composition() {
@@ -540,12 +540,12 @@ function armed(prop: string, handle: string): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 544, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: "take",
-      location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 549, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanHandling.pickUp({ prop, handle, hand: "right", lift: 0, reach: 0.35, gripClosed: 0 }),
     });
 }
@@ -574,7 +574,7 @@ function baton(input: IWeaponStage["baton"]): IAutoMovieMotionPerformance.IProp 
   const { mass, seed } = input ?? DEFAULT_BATON;
   return lying(
     "club",
-    AutoMovieArchetypeClub.create({ location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 578, column: 5 }, kind: "baton", id: "club", mass }, seed),
+    AutoMovieArchetypeClub.create({ location: here(), kind: "baton", id: "club", mass }, seed),
   );
 }
 
@@ -582,7 +582,7 @@ function baton(input: IWeaponStage["baton"]): IAutoMovieMotionPerformance.IProp 
 function facing(subject: string, model: IAutoMovieModelDeclaration): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: subject,
-    location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 586, column: 5 },
+    location: here(),
     subject: model,
     frame: { position: { x: 0.25, y: 0.95, z: DUEL - 0.2 }, rotation: { x: 0, y: 1, z: 0, w: 0 } },
     fixed: false,
@@ -596,7 +596,7 @@ function lying(
 ): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: subject,
-    location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 600, column: 5 },
+    location: here(),
     subject: model,
     frame: { position: { x: -0.25, y: 0.95, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
     fixed: false,
@@ -628,11 +628,7 @@ const DISPLAY: IAutoMovieVector3 = { x: -0.2, y: 1.4, z: 0.35 };
 /** Where the armed walk ends. */
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };
 
-const WEAPON_LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts",
-  line: 630,
-  column: 7,
-};
+const WEAPON_LOCATION = here();
 
 const IDENTITY = AutoMovieGeometryQuaternion.identity();
 

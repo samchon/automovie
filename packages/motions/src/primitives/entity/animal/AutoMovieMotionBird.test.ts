@@ -11,6 +11,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionBird } from "./AutoMovieMotionBird";
 import { type IMovementModel, movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 
@@ -19,7 +20,7 @@ const span: number = 0.647;
 const mass: number = 0.32;
 
 function pigeon(): IMovementModel {
-  return movementModel(AutoMovieArchetypeBird.create({ location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionBird.test.ts", line: 22, column: 24 }, length: 0.33, span, mass }));
+  return movementModel(AutoMovieArchetypeBird.create({ location: here(), length: 0.33, span, mass }));
 }
 
 /**

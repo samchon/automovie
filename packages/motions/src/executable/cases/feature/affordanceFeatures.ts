@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanOperateInsert,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanAffordance } from "../../../primitives/affordance/AutoMovieMotionHumanAffordance";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -39,11 +40,11 @@ function operate(
     throw new Error("A staged mark is a point");
   return {
     name: `affordance-${label}`,
-    location: { file: "packages/motions/src/executable/cases/feature/affordanceFeatures.ts", line: 34, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "operate",
-      location: { file: "packages/motions/src/executable/cases/feature/affordanceFeatures.ts", line: 38, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanAffordance.operate(drive),
     }),
     promises: [

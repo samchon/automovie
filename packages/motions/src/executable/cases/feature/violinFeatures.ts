@@ -5,6 +5,7 @@ import {
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMusic } from "../../../templates/performance/music/AutoMovieMotionHumanMusic";
@@ -24,7 +25,7 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
   return (["down", "up"] as const).map(
     (direction): IMotionFeatureCase => ({
       name: `violin-bow-${direction}`,
-      location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 27, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
         const { seed, ...violinParams } = stage.violin ?? DEFAULT_VIOLIN;
@@ -32,12 +33,12 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
         return [
           AutoMovieMotionHumanObject.prop({
             id: "violin",
-            location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 34, column: 13 },
+            location: here(),
             subject: AutoMovieArchetypeViolin.create(
               {
                 ...violinParams,
                 id: "violin",
-                location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 38, column: 17 },
+                location: here(),
               },
               seed,
             ),
@@ -47,11 +48,11 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
           {
             ...AutoMovieMotionHumanObject.prop({
               id: "bow",
-              location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 47, column: 15 },
+              location: here(),
               subject: AutoMovieArchetypeInstrument.createViolinBow({
                 ...bowParams,
                 id: "bow",
-                location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 51, column: 17 },
+                location: here(),
               }),
               frame: { position: { x: -0.2, y: 1.35, z: 0.25 }, rotation: IDENTITY },
             }),
@@ -62,7 +63,7 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "bow",
-          location: { file: "packages/motions/src/executable/cases/feature/violinFeatures.ts", line: 63, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanMusic.bowViolin({
             ...(stage.stroke ?? DEFAULT_STROKE),
             bow: "bow",

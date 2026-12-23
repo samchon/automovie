@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeWall } from "@automovie/archetypes";
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionIndexedCloth,
   IAutoMovieMotionPerformance,
@@ -14,6 +13,7 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanThrowing,
 } from "../../../index";
+import { here } from "../../../internal/test/here";
 import {
   heldPose,
   humanPerformer,
@@ -21,11 +21,7 @@ import {
   readPerformance,
 } from "../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanPerformance.test.ts",
-  line: 25,
-  column: 3,
-};
+const location = here();
 
 const ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
 const ORIGIN: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: ROTATION };

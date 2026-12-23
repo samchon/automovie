@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionAircraft } from "./AutoMovieMotionAircraft";
 import { type IMovementModel, movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 
@@ -51,7 +52,7 @@ const AIRCRAFT_INPUT = {
 } as const;
 
 test("the flight takes the stock aircraft archetype off the runway", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create({ ...AIRCRAFT_INPUT, location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionAircraft.test.ts", line: 21, column: 47 } }, 1));
+  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create({ ...AIRCRAFT_INPUT, location: here() }, 1));
   const plan: IAutoMovieMotionEntityPlan = playMovementRig(
     AutoMovieMotionAircraft.flight({
       model: model.reference,
@@ -96,7 +97,7 @@ test("the flight takes the stock aircraft archetype off the runway", (): void =>
 
 /** A powered aircraft flies its timed trajectory at cruise power and banks in the turn. */
 test("along carries the aircraft along its trajectory at cruise propeller speed", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create({ ...AIRCRAFT_INPUT, location: { file: "packages/motions/src/primitives/entity/aircraft/AutoMovieMotionAircraft.test.ts", line: 66, column: 47 } }, 1));
+  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create({ ...AIRCRAFT_INPUT, location: here() }, 1));
   const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {
     start: { x: 0, z: -10, heading: 0 },
     time: 0,

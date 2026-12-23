@@ -2,7 +2,6 @@ import { AutoMovieArchetypeFlower, AutoMovieArchetypeSphericalBall } from "@auto
 import { nclose, qclose, vclose } from "@automovie/config";
 
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionPlan,
@@ -17,6 +16,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionProp } from "./AutoMovieMotionProp";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import {
@@ -35,7 +35,7 @@ import { movementRig } from "../../../internal/test/motions/movementRig";
  */
 test("a wind leans the stock flower's stem downwind about its held base", (): void => {
   const model: IMovementModel = movementModel(AutoMovieArchetypeFlower.create({
-    location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts", line: 36, column: 47 },
+    location: here(),
     mass: 0.00213,
   }, 1));
   const height: number | undefined = movementDimensions(model).height;
@@ -96,17 +96,13 @@ const TRANSFORM = {
 const FRAME = TRANSFORM;
 const BALL: IMovementModel = movementModel(
   AutoMovieArchetypeSphericalBall.create({
-    location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts", line: 94, column: 3 },
+    location: here(),
     kind: "football",
     id: "ball",
     grip: "power",
   }, 1),
 );
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts",
-  line: 94,
-  column: 5,
-};
+const location = here();
 
 /** A joint track raises the authored hinge and holds its end value after the span. */
 test("articulate moves each named link along its track and holds the end", (): void => {

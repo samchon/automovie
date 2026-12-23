@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanSwim,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanAquatic } from "../../../templates/activity/sport/AutoMovieMotionHumanAquatic";
 import { AutoMovieMotionHumanSwimming } from "../../../templates/activity/sport/AutoMovieMotionHumanSwimming";
@@ -19,11 +20,11 @@ export function swimFeatures(): readonly IMotionFeatureCase[] {
     params: P,
   ): IMotionFeatureCase => ({
     name,
-    location: { file: "packages/motions/src/executable/cases/feature/swimFeatures.ts", line: 22, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: name,
-      location: { file: "packages/motions/src/executable/cases/feature/swimFeatures.ts", line: 26, column: 7 },
+      location: here(),
       ...template(params),
     }),
     promises: [{ type: "end", base: "immersed" }],
@@ -32,11 +33,11 @@ export function swimFeatures(): readonly IMotionFeatureCase[] {
     ...KINDS.map(
       (kind): IMotionFeatureCase => ({
         name: `swim-${kind}`,
-        location: { file: "packages/motions/src/executable/cases/feature/swimFeatures.ts", line: 35, column: 9 },
+        location: here(),
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           id: "swim",
-          location: { file: "packages/motions/src/executable/cases/feature/swimFeatures.ts", line: 39, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanAquatic.swim({ kind, water: WATER, count: 3 }),
         }),
         promises: [
@@ -48,11 +49,11 @@ export function swimFeatures(): readonly IMotionFeatureCase[] {
     ...(["frontCrawl", "falter"] as const).map(
       (kind): IMotionFeatureCase => ({
         name: `swim-surface-in-place-${kind}`,
-        location: { file: "packages/motions/src/executable/cases/feature/swimFeatures.ts", line: 51, column: 9 },
+        location: here(),
         performers: [{ subject: "a", body: "m-average" }],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           id: "swim",
-          location: { file: "packages/motions/src/executable/cases/feature/swimFeatures.ts", line: 55, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanAquatic.surfaceInPlace({ kind, water: WATER, cycles: 2 }),
         }),
         promises: [{ type: "end", base: "immersed" }],

@@ -1,6 +1,7 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanDrill } from "../../../templates/activity/exercise/AutoMovieMotionHumanDrill";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
@@ -23,7 +24,7 @@ export function drillFeatures(
     KINDS.map(
       (kind): IMotionFeatureCase => ({
         name: `drill-${kind}-${side}`,
-        location: { file: "packages/motions/src/executable/cases/feature/drillFeatures.ts", line: 25, column: 9 },
+        location: here(),
         performers: [{ subject: "a", body: "m-average" }],
         get composition() {
           const exercise = stage[kind]?.[side];
@@ -33,7 +34,7 @@ export function drillFeatures(
           if (hold === undefined) throw new MissingMotionFeatureInput(`${side} ${kind} needs effort hold seconds.`);
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "drill",
-            location: { file: "packages/motions/src/executable/cases/feature/drillFeatures.ts", line: 35, column: 13 },
+            location: here(),
             ...AutoMovieMotionHumanDrill.drill({
               ...exercise, kind, side, hold, count: repeated ? 2 : 1,
             }),

@@ -2,8 +2,9 @@ import {
   AutoMovieArchetypeFood, AutoMovieArchetypeFoodPortion, AutoMovieArchetypeFryingPan, AutoMovieArchetypeKitchenUtensil,
   AutoMovieArchetypeSpoon, AutoMovieArchetypeTableKnife, AutoMovieArchetypeTableware,
 } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanKitchen as Kitchen } from "../../../templates/everyday/household/AutoMovieMotionHumanKitchen";
 import { socialActCase } from "../internal/socialActCase";
 import { actingAt, actingDuring, actingEvent, actingOrder, actingRests, actingShows } from "./actingCase";
@@ -307,6 +308,4 @@ function plate(): IMotionFeatureCase {
   });
 }
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/kitchenFeatures.ts", line: 18, column: 17,
-};
+const LOCATION = here();

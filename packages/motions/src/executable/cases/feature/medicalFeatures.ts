@@ -1,10 +1,10 @@
 import { AutoMovieArchetypeClinicalMedical, AutoMovieArchetypeSeat } from "@automovie/archetypes";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanMedical as Medical } from "../../../templates/everyday/tasks/AutoMovieMotionHumanMedical";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanEmergency as Emergency } from "../../../templates/interaction/social/AutoMovieMotionHumanEmergency";
@@ -13,11 +13,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 const { ONE, FACING, at, bystander, fixture, inHand, siteOf, withPartner, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/medicalFeatures.ts",
-  line: 1,
-  column: 1,
-};
+const LOCATION = here();
 const TIMING = { approach: 0.7, withdraw: 0.6 } as const;
 /** The examined person stands face to face with the examiner. */
 const EXAMINED = { ...TIMING, patient: "b", hand: "right" } as const;

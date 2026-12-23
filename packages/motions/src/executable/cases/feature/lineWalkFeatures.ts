@@ -1,6 +1,7 @@
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBalanceWalk } from "../../../templates/activity/exercise/AutoMovieMotionHumanBalanceWalk";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -22,12 +23,12 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
   return [
     {
       name: "balance-line-walk",
-      location: { file: "packages/motions/src/executable/cases/feature/lineWalkFeatures.ts", line: 25, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       props: [
         {
           id: "line",
-          location: { file: "packages/motions/src/executable/cases/feature/lineWalkFeatures.ts", line: 30, column: 11 },
+          location: here(),
           frame: {
             position: { x: 0, y: 0, z: 0 },
             rotation: AutoMovieGeometryQuaternion.identity(),
@@ -38,7 +39,7 @@ export function lineWalkFeatures(): readonly IMotionFeatureCase[] {
       ],
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "walk",
-        location: { file: "packages/motions/src/executable/cases/feature/lineWalkFeatures.ts", line: 41, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanBalanceWalk.lineWalk({
           type: "footwork",
           on: "line",

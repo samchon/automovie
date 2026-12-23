@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanJumping } from "../../../templates/locomotion/walking/AutoMovieMotionHumanJumping";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -11,12 +12,12 @@ export function jumpFeatures(
   return [
     {
       name: "jump-forward",
-      location: { file: "packages/motions/src/executable/cases/feature/jumpFeatures.ts", line: 14, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "jump",
-          location: { file: "packages/motions/src/executable/cases/feature/jumpFeatures.ts", line: 20, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanJumping.jump({ ...(stage ?? DEFAULT_JUMP), to: MARK }),
         });
       },

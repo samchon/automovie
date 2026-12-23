@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -31,13 +32,13 @@ export function custodyFeatures(stage: ICustodyStage = {}): readonly IMotionFeat
     let resolvedPlant: IAutoMovieVector3 | undefined;
     return {
       name,
-      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 35, column: 7 },
+      location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       composition: taken(),
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
         const spec = stage.pole ?? DEFAULT_POLE;
         const { seed, ...rest } = spec;
-        const location = { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 44, column: 9 };
+        const location = here();
         const model = AutoMovieArchetypeVaultingPole.create({ ...rest, id: "pole", location }, seed);
         return {
           model,
@@ -94,12 +95,12 @@ function taken(): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "stand",
-      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 101, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
     })
     .play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 106, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "pole", handle: "topGrip", hand: "right", lift: 0, reach: 0.35, gripClosed: 0 }),
     });
 }
@@ -109,7 +110,7 @@ function bendOf(plant: IAutoMovieVector3): AutoMovieMotionHumanChainCore.IProps 
   return {
     id: "bend",
     name: "bend",
-    location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 116, column: 5 },
+    location: here(),
     law: {
       type: "human",
       timing: { type: "input" },
@@ -151,7 +152,7 @@ function standing(
 ): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "pole",
-    location: { file: "packages/motions/src/executable/cases/feature/custodyFeatures.ts", line: 158, column: 5 },
+    location: here(),
     subject: model,
     frame: { position: { x: -0.2, y: GRIP_HEIGHT - top, z: 0.3 }, rotation: IDENTITY },
   });

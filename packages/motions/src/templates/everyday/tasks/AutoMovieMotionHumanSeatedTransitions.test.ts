@@ -2,7 +2,6 @@ import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
@@ -11,6 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import {
@@ -23,10 +23,7 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSeatedTransitions as Seated } from "./AutoMovieMotionHumanSeatedTransitions";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.test.ts",
-  line: 38, column: 17,
-};
+const location = here();
 
 const timing = { descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5 };
 const rise = { seatOff: 0.9, standing: 2.15, seconds: 2.5 };

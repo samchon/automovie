@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanRest,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanFace } from "../../../templates/everyday/tasks/AutoMovieMotionHumanFace";
 import { AutoMovieMotionHumanRest } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRest";
@@ -150,12 +151,12 @@ function habit(
 ): IMotionFeatureCase {
   return {
     name,
-    location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 143, column: 5 },
+    location: here(),
     performers: [PERFORMER],
     get composition() {
       return AutoMovieMotionHumanChain.subject("a").play({
         id: "habit",
-        location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 148, column: 9 },
+        location: here(),
         ...play(),
       });
     },
@@ -184,11 +185,11 @@ function rest(
   const claspedBehind = params.left === "claspedBehind";
   return {
     name,
-    location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 187, column: 5 },
+    location: here(),
     performers: [PERFORMER],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "rest",
-      location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 191, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanRest.rest({
         ...params,
         hold: 1,

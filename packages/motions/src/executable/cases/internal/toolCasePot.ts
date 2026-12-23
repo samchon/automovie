@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { rigidCaptureProp } from "./rigidCaptureProp";
 import { toolCaseContact } from "./toolCaseContact";
 
@@ -14,11 +15,7 @@ import { toolCaseContact } from "./toolCaseContact";
 export function toolCasePot(at: IAutoMovieVector3): IAutoMovieMotionPerformance.IProp {
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const x: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const location = {
-    file: "packages/motions/src/executable/cases/internal/toolCasePot.ts",
-    line: 17,
-    column: 3,
-  };
+  const location = here();
   return rigidCaptureProp(
     {
       id: "pot",

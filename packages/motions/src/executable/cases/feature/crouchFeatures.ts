@@ -1,5 +1,6 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -32,11 +33,11 @@ function crouch(
   const lowest: IMotionFeatureCase.Span = { type: "at", instants: ["lowest"] };
   return {
     name: `crouch-${depth}`,
-    location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 28, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "crouch",
-      location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 32, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.crouch(params),
     }),
     promises: [
@@ -67,11 +68,11 @@ function kneel(
   };
   return {
     name: `kneel-${kind}`,
-    location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 60, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "kneel",
-      location: { file: "packages/motions/src/executable/cases/feature/crouchFeatures.ts", line: 64, column: 7 },
+      location: here(),
       ...AutoMovieMotionHumanEveryday.kneel({
         ...params,
         kind,

@@ -1,15 +1,12 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { here } from "../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanExpression as Expression } from "./AutoMovieMotionHumanExpression";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanExpression.test.ts",
-  line: 10,
-  column: 3,
-};
+const location = here();
 
 function admit(play: IAutoMovieMotionHumanPlay): void {
   const [action] = humanPerformer(location, "a", [play]).actions;

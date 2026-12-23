@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { here } from "../../internal/test/here";
 import { humanPerformer, motionSession } from "../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanCarrier as Carrier } from "./AutoMovieMotionHumanCarrier";
 
@@ -18,9 +19,7 @@ for (const play of [
   Carrier.pushCart({ ...cart, to: arrival.position }),
 ]) {
   test(`${play.name} refuses the unstaged cart`, () => {
-    const location = {
-      file: "packages/motions/src/templates/carrier/AutoMovieMotionHumanCarrier.test.ts", line: 24, column: 20,
-    };
+    const location = here();
     const result = motionSession().motion.author.prepare({
       type: "performance", id: "missing", location,
       performers: [humanPerformer(location, "pusher", [play])],

@@ -1,18 +1,14 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanSlot as Slot } from "../../../../index";
+import { here } from "../../../../internal/test/here";
 import { heldPose, humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanSlot.test.ts",
-  line: 10,
-  column: 3,
-};
+const location = here();
 
 describe("AutoMovieMotionHumanSlot", () => {
   test("claim and frame declare site reservations and station targets", () => {

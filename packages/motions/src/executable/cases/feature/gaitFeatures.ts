@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanPace as Pace } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanPace";
 import { AutoMovieMotionHumanProxemics as Proxemics } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanProxemics";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -28,7 +29,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       "tiptoe",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "tiptoe",
-        location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 20, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanGait.tiptoe({
           ...need(stage.tiptoe, "gait-tiptoe needs authored gait step and posture parameters."),
           to: NEAR,
@@ -40,7 +41,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       "stroll",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "stroll",
-        location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 29, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanGait.stroll({
           ...need(stage.stroll, "gait-stroll needs authored stride parameters."),
           to: NEAR,
@@ -52,7 +53,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       "hurry",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "hurry",
-        location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 38, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanGait.hurry({
           ...need(stage.hurry, "gait-hurry needs authored stride parameters."),
           to: NEAR,
@@ -64,7 +65,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       "trudge",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "trudge",
-        location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 47, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanGait.trudge({
           ...need(stage.trudge, "gait-trudge needs authored stride parameters."),
           to: NEAR,
@@ -76,7 +77,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       "swagger",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "swagger",
-        location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 56, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanGait.swagger({
           ...need(stage.swagger, "gait-swagger needs authored carriage parameters."),
           to: NEAR,
@@ -89,7 +90,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
         `walk-${name}`,
         AutoMovieMotionHumanChain.subject("a").play({
           id: "walk",
-          location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 66, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanGait.walk({ to: NEAR, pace }),
         }),
         NEAR,
@@ -99,7 +100,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       "walk-path",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "walk",
-        location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 76, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanGait.walk({
           to: BENT,
           via: [VIA],
@@ -115,7 +116,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       "jog",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "jog",
-        location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 92, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanGait.jog({ to: FAR }),
       }),
       FAR,
@@ -124,7 +125,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       "sprint",
       AutoMovieMotionHumanChain.subject("a").play({
         id: "sprint",
-        location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 101, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanGait.sprint({ to: FAR }),
       }),
       FAR,
@@ -134,7 +135,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
         `run-${name}`,
         AutoMovieMotionHumanChain.subject("a").play({
           id: "run",
-          location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 111, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanGait.run({ to: FAR, pace }),
         }),
         FAR,
@@ -144,7 +145,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       "approach",
       {
         id: "approach",
-        location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 121, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanGait.approach({ target: PERSON_SHOULDER, at: GAP }),
       },
       [stops(GAP)],
@@ -153,7 +154,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       "follow",
       {
         id: "follow",
-        location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 140, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanGait.follow({ target: PERSON_SHOULDER }),
       },
       // The person faces the walker's start, so their back is beyond them.
@@ -163,7 +164,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       "escort",
       {
         id: "escort",
-        location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 149, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanGait.escort({ target: PERSON_SHOULDER }),
       },
       // The left of a person who faces -Z.
@@ -173,7 +174,7 @@ export function gaitFeatures(stage: IGaitStage = {}): readonly IMotionFeatureCas
       "confront",
       {
         id: "confront",
-        location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 158, column: 9 },
+        location: here(),
         ...AutoMovieMotionHumanGait.confront({ target: PERSON_SHOULDER }),
       },
       [stops(Proxemics.FACE_TO_FACE), lies({ x: 0, y: 0, z: -1 })],
@@ -189,7 +190,7 @@ function gait(
 ): IMotionFeatureCase {
   return {
     name: `gait-${label}`,
-    location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 174, column: 5 },
+    location: here(),
     performers: [{ subject: "a", body: "m-average" }],
     composition: chain,
     promises: [
@@ -218,7 +219,7 @@ function approach(
 ): IMotionFeatureCase {
   return {
     name: `gait-${label}`,
-    location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 203, column: 5 },
+    location: here(),
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: PERSON, yaw: 180 },
@@ -228,7 +229,7 @@ function approach(
         chain: AutoMovieMotionHumanChain.subject("b"),
         playing: {
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/gaitFeatures.ts", line: 213, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanEveryday.stand({ hold: 0.5 }),
         },
       },

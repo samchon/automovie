@@ -1,10 +1,10 @@
 import { AutoMovieArchetypeInfant, AutoMovieArchetypeTable } from "@automovie/archetypes";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanEveryday as Everyday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanTasks as Tasks } from "../../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
@@ -13,11 +13,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 const { ONE, at, inHand, loose, withPartner, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/careTaskFeatures.ts",
-  line: 1,
-  column: 1,
-};
+const LOCATION = here();
 
 /** Care given by hand: chest compressions with the check and airway. */
 export function careTaskFeatures(): readonly IMotionFeatureCase[] {

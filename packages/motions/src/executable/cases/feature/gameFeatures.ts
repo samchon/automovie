@@ -2,8 +2,9 @@ import {
   AutoMovieArchetypeChessBoard, AutoMovieArchetypeChessPiece, AutoMovieArchetypeDie, AutoMovieArchetypePlayingCard,
   AutoMovieArchetypeTabletopSocialProps as Social,
 } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionPerformance } from "@automovie/interface";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanPlay as Play } from "../../../templates/performance/play/AutoMovieMotionHumanPlay";
 import { socialActCase } from "../internal/socialActCase";
 import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
@@ -15,9 +16,7 @@ type Prop = IAutoMovieMotionPerformance.IProp;
 
 const { at, fixture, inHand, loose, siteOf, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/gameFeatures.ts", line: 1, column: 1,
-};
+const LOCATION = here();
 
 const RIGHT = { x: -1, y: 0, z: 0 } as const;
 const DOWN = { x: 0, y: -1, z: 0 } as const;

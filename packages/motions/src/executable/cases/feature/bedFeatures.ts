@@ -1,10 +1,10 @@
 import { AutoMovieArchetypeBlanket } from "@automovie/archetypes";
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
@@ -20,11 +20,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 const { ONE, at, siteOf, world } = socialActCase;
 
-const LOCATION: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/executable/cases/feature/bedFeatures.ts",
-  line: 1,
-  column: 1,
-};
+const LOCATION = here();
 const PULL = { approach: 0.6, pullSeconds: 1.2, holdSeconds: 0.6, withdraw: 0.6 } as const;
 
 /** Rising from a bed and drawing its blanket over. */

@@ -11,7 +11,6 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanInstrumentStroke,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionHumanVariation,
@@ -28,6 +27,7 @@ import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IM
 import { listMotionFeatureTimes } from "../../../../executable/cases/feature/listMotionFeatureTimes";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 import { toolCaseContact } from "../../../../executable/cases/internal/toolCaseContact";
+import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
@@ -36,11 +36,7 @@ const BODIES = ["m-average", "f-small"] as const;
 
 const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
-const location: IAutoMovieCompilerLocation = {
-  file: "packages/motions/src/primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke.test.ts",
-  line: 38,
-  column: 3,
-};
+const location = here();
 
 describe("AutoMovieMotionHumanInstrumentStroke", () => {
   test("beatFigure meets each ictus on its beat with the holding hand's baton tip, high and inward where the figure says, for either hand and any body", (): void => {

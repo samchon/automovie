@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
+import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanStageFight } from "../../../templates/activity/striking/AutoMovieMotionHumanStageFight";
@@ -159,9 +160,7 @@ function clear(
     if (pass !== undefined) return pass;
     const compiler = new AutoMovieCompiler();
     try {
-      const body = captureBody("m-average", {
-        file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 160, column: 7,
-      });
+      const body = captureBody("m-average", here());
       pass = requireValue(compiler.model.product(body, { type: "bodyMeasure", name: "hand" })) / 2;
       return pass;
     } finally {
@@ -172,7 +171,7 @@ function clear(
   const b: IMotionFeaturePoint = { type: "region", subject: "b", region: staged.region };
   return {
     name: `stagefight-${name}`,
-    location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 172, column: 5 },
+    location: here(),
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: staged.distance }, yaw: 180 },
@@ -182,7 +181,7 @@ function clear(
         staged.blow("a", name),
         AutoMovieMotionHumanChain.subject("b").play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 180, column: 11 },
+          location: here(),
           ...AutoMovieMotionHumanEveryday.stand({ hold: 2 }),
         }),
       ];
@@ -230,7 +229,7 @@ function blow(
 ): IMotionFeatureCase {
   return {
     name: `stagefight-${name}`,
-    location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 221, column: 5 },
+    location: here(),
     performers: [
       { subject: "a", body: "m-average" },
       {
@@ -275,7 +274,7 @@ function row(
   return (subject, name) =>
     AutoMovieMotionHumanChain.subject(subject).play({
       id: name,
-      location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 266, column: 7 },
+      location: here(),
       ...template(),
     });
 }
