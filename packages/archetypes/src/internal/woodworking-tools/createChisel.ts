@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -11,15 +12,6 @@ import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
 type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
 type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Point = Readonly<{ x: Value; y: Value; z: Value }>;
-
-/** The butt's share of the handle diameter, shared by the butt and its site. */
-const BUTT_SCALE: number = 0.74;
-
-/** Where the round neck ends and the shoulder widens, as a share of the neck. */
-const SHOULDER: number = 0.55;
-
-/** The authored relative density of the steel ferrule, neck and blade to the wood. */
-const STEEL_DENSITY: number = 11;
 
 /**
  * A wood chisel with its butt on the origin and everything on one axis
@@ -39,7 +31,11 @@ export function createChisel(
   const handleDiameter = { dimension: "handleDiameter" } as const;
   const ferruleLength = { dimension: "ferruleLength" } as const;
   const ferruleDiameter = { dimension: "ferruleDiameter" } as const;
+  const buttDiameter = { dimension: "buttDiameter" } as const;
+  const waistDiameter = { dimension: "waistDiameter" } as const;
+  const neckDiameter = { dimension: "neckDiameter" } as const;
   const neckLength = { dimension: "neckLength" } as const;
+  const shoulderLength = { dimension: "shoulderLength" } as const;
   const bladeLength = { dimension: "bladeLength" } as const;
   const bevelLength = { dimension: "bevelLength" } as const;
   const bladeWidth = { dimension: "bladeWidth" } as const;
@@ -51,10 +47,9 @@ export function createChisel(
   const halfWidth = scaled(0.5, bladeWidth);
   const halfThickness = scaled(0.5, bladeThickness);
   const freeHandle = difference(handleLength, ferruleLength);
-  const shoulderStart = sum(handleLength, scaled(SHOULDER, neckLength));
   const neckEnd = sum(handleLength, neckLength);
+  const shoulderStart = difference(neckEnd, shoulderLength);
   const bladeEnd = sum(neckEnd, bladeLength);
-  const buttWidth = scaled(BUTT_SCALE, handleDiameter);
   const bladeProfile = (x: Value): readonly Point[] => [
     { x, y: bladeEnd, z: scaled(-1, halfThickness) },
     { x, y: neckEnd, z: scaled(-1, halfThickness) },
@@ -100,9 +95,34 @@ export function createChisel(
           reason: "The ferrule bore wraps the handle's diameter.",
         },
         {
-          terms: { ferruleDiameter: 1, bladeThickness: -1 },
+          terms: { handleDiameter: 1, buttDiameter: -1 },
           minimum: 0,
-          reason: "The neck narrows from the ferrule to the blade's thickness.",
+          reason: "The handle tapers to its butt.",
+        },
+        {
+          terms: { handleDiameter: 1, waistDiameter: -1 },
+          minimum: 0,
+          reason: "The handle's waist is no thicker than its ends.",
+        },
+        {
+          terms: { handleDiameter: 1, neckDiameter: -1 },
+          minimum: 0,
+          reason: "The neck's root is set in the handle's front end.",
+        },
+        {
+          terms: { neckDiameter: 1, bladeThickness: -1 },
+          minimum: 0,
+          reason: "The neck narrows to the blade's thickness.",
+        },
+        {
+          terms: { bladeWidth: 1, bladeThickness: -1 },
+          minimum: 0,
+          reason: "The shoulder widens from the neck's end to the blade.",
+        },
+        {
+          terms: { neckLength: 1, shoulderLength: -1 },
+          minimum: 0,
+          reason: "The shoulder lies within the neck's length.",
         },
       ],
     },
@@ -113,13 +133,14 @@ export function createChisel(
           type: "tube",
           segments: 24,
           stations: [
-            { y: 0, outer: scaled(BUTT_SCALE, halfHandle) },
+            { y: 0, outer: scaled(0.5, buttDiameter) },
             { y: scaled(0.1, handleLength), outer: halfHandle },
-            { y: scaled(0.55, handleLength), outer: scaled(0.94, halfHandle) },
+            { y: scaled(0.55, handleLength), outer: scaled(0.5, waistDiameter) },
             { y: handleLength, outer: halfHandle },
           ],
         },
         color: "#8a5a32",
+        density: MATERIAL_DENSITIES.beech,
       },
       {
         id: "ferrule",
@@ -132,7 +153,7 @@ export function createChisel(
           ],
         },
         color: "#b9bec4",
-        density: STEEL_DENSITY,
+        density: MATERIAL_DENSITIES.steel,
       },
       {
         id: "neck",
@@ -140,12 +161,12 @@ export function createChisel(
           type: "tube",
           segments: 24,
           stations: [
-            { y: handleLength, outer: scaled(0.6, halfFerrule) },
+            { y: handleLength, outer: scaled(0.5, neckDiameter) },
             { y: shoulderStart, outer: halfThickness },
           ],
         },
         color: "#c4c9ce",
-        density: STEEL_DENSITY,
+        density: MATERIAL_DENSITIES.steel,
       },
       {
         id: "shoulder",
@@ -157,7 +178,7 @@ export function createChisel(
           ],
         },
         color: "#c4c9ce",
-        density: STEEL_DENSITY,
+        density: MATERIAL_DENSITIES.steel,
       },
       {
         id: "blade",
@@ -169,7 +190,7 @@ export function createChisel(
           ],
         },
         color: "#c4c9ce",
-        density: STEEL_DENSITY,
+        density: MATERIAL_DENSITIES.steel,
         surface: "steel",
       },
     ],
@@ -198,8 +219,8 @@ export function createChisel(
           align: { y: "min" },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
-        width: buttWidth,
-        depth: buttWidth,
+        width: buttDiameter,
+        depth: buttDiameter,
       },
       {
         id: "bladeEdge",

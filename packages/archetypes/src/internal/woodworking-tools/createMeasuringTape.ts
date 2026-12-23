@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -22,24 +23,8 @@ type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
 
 const CASE: string = "#d7b52c";
 
-/** Each blade leaf's length as a share of the case's. */
-const LEAF: number = 0.8;
-
-/** Where the lock button's middle stands along the case, as a share. */
-const LOCK: number = 0.72;
-
-/** The case's front corner, as shares of its length and height. */
-const CORNER_ALONG: number = 0.94;
-const CORNER_UP: number = 0.12;
-
 /** The slot round the lock button, as a share of the button's length. */
 const SLOT: number = 1.04;
-
-/** The hook plate's thickness in blade thicknesses. */
-const HOOK: number = 4;
-
-/** The authored relative density of the steel blade to the plastic case. */
-const STEEL_DENSITY: number = 7;
 
 /**
  * A retractable measuring tape standing on its narrow side, its mouth at the
@@ -58,11 +43,16 @@ export function createMeasuringTape(
   const caseWidth = { dimension: "caseWidth" } as const;
   const caseHeight = { dimension: "caseHeight" } as const;
   const wall = { dimension: "caseWall" } as const;
+  const cornerLength = { dimension: "cornerLength" } as const;
+  const cornerHeight = { dimension: "cornerHeight" } as const;
+  const leafLength = { dimension: "leafLength" } as const;
   const travel = { dimension: "travel" } as const;
   const bladeWidth = { dimension: "bladeWidth" } as const;
   const bladeThickness = { dimension: "bladeThickness" } as const;
   const bladeCurve = { dimension: "bladeCurve" } as const;
   const hookDrop = { dimension: "hookDrop" } as const;
+  const hookThickness = { dimension: "hookThickness" } as const;
+  const lockCenter = { dimension: "lockPlace" } as const;
   const lockLength = { dimension: "lockLength" } as const;
   const buttonRise = { dimension: "buttonRise" } as const;
   const lockTravel = { dimension: "lockTravel" } as const;
@@ -73,15 +63,14 @@ export function createMeasuringTape(
   const innerWidth = difference(caseWidth, scaled(2, wall));
   const innerFront = difference(caseLength, wall);
   const innerTop = difference(caseHeight, wall);
-  const frontCorner = scaled(CORNER_ALONG, caseLength);
-  const cornerLow = scaled(CORNER_UP, caseHeight);
-  const cornerHigh = scaled(1 - CORNER_UP, caseHeight);
+  const frontCorner = difference(caseLength, cornerLength);
+  const cornerLow = cornerHeight;
+  const cornerHigh = difference(caseHeight, cornerHeight);
   const mouthLow = difference(hookDrop, bladeThickness);
   const mouthHigh = sum(
     sum(hookDrop, bladeCurve),
     scaled(leaves + 1, bladeThickness),
   );
-  const lockCenter = scaled(LOCK, caseLength);
   const slotBack = difference(lockCenter, scaled(0.5 * SLOT, lockLength));
   const slotFront = sum(lockCenter, scaled(0.5 * SLOT, lockLength));
   const buttonHalf = scaled(0.48, innerWidth);
@@ -101,6 +90,10 @@ export function createMeasuringTape(
     { x: caseLength, y: cornerLow },
     { x: frontCorner, y: 0 },
   ];
+  // @todo The inner outline is moved inward by hand, with shares of the wall,
+  // because an extrusion's outline cannot be another one offset inward by a
+  // thickness. That offset replaces `inward` and the inner points of
+  // `caseFront` and `caseBack`.
   const inward = (along: number, up: number): Corner => ({
     x: sum(scaled(along, caseLength), wall),
     y: scaled(up, caseHeight),
@@ -129,6 +122,7 @@ export function createMeasuringTape(
     id: name,
     shape: { type: "extrusion", outer, depth },
     color: CASE,
+    density: MATERIAL_DENSITIES.abs,
   });
   const hang = (
     name: string,
@@ -165,9 +159,14 @@ export function createMeasuringTape(
       },
       constraints: [
         {
-          terms: { caseLength: LEAF * leaves, travel: -1 },
+          terms: { leafLength: leaves, travel: -1 },
           minimum: 0,
           reason: "The drawn blade's leaves still overlap.",
+        },
+        {
+          terms: { caseLength: 1, caseWall: -1, leafLength: -1 },
+          minimum: 0,
+          reason: "The wound blade's leaves lie in the case.",
         },
         {
           terms: { buttonRise: 1, lockTravel: -1 },
@@ -180,18 +179,29 @@ export function createMeasuringTape(
           reason: "The blade lies between the case's sides.",
         },
         {
-          terms: { caseLength: CORNER_ALONG - LOCK, lockLength: -0.5 * SLOT },
+          terms: {
+            caseLength: 1,
+            cornerLength: -1,
+            lockPlace: -1,
+            lockLength: -0.5 * SLOT,
+          },
           minimum: 0,
           reason: "The lock button ends before the case's front corner.",
         },
         {
-          terms: { hookDrop: 1, bladeThickness: -1, caseHeight: -CORNER_UP },
+          terms: { lockPlace: 1, caseLength: -0.2, lockLength: -0.5 * SLOT },
+          minimum: 0,
+          reason: "The lock button starts on the flat of the case's top.",
+        },
+        {
+          terms: { hookDrop: 1, bladeThickness: -1, cornerHeight: -1 },
           minimum: 0,
           reason: "The mouth opens above the case's lower corner.",
         },
         {
           terms: {
-            caseHeight: 1 - CORNER_UP,
+            caseHeight: 1,
+            cornerHeight: -1,
             hookDrop: -1,
             bladeCurve: -1,
             bladeThickness: -leaves - 1,
@@ -248,10 +258,10 @@ export function createMeasuringTape(
           shape: {
             type: "extrusion",
             outer: bladeOutline,
-            depth: scaled(LEAF, caseLength),
+            depth: leafLength,
           },
           color: "#e8c93a",
-          density: STEEL_DENSITY,
+          density: MATERIAL_DENSITIES.steel,
           surface: "steel",
         }),
       ),
@@ -261,10 +271,10 @@ export function createMeasuringTape(
           type: "box",
           width: bladeWidth,
           height: sum(sum(hookDrop, bladeCurve), bladeThickness),
-          depth: scaled(HOOK, bladeThickness),
+          depth: hookThickness,
         },
         color: "#b9bec4",
-        density: STEEL_DENSITY,
+        density: MATERIAL_DENSITIES.steel,
         surface: "steel",
       },
       {
@@ -296,6 +306,7 @@ export function createMeasuringTape(
           ],
         },
         color: "#2f3338",
+        density: MATERIAL_DENSITIES.abs,
       },
     ],
     connections: [
