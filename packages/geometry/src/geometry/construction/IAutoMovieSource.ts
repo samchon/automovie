@@ -1,4 +1,4 @@
-import type { IAutoMovieViewSection } from "../chart/IAutoMovieViewSection";
+import type { IAutoMovieViewSection } from "../loft/IAutoMovieViewSection";
 
 /** Prepared source and measured length, before inspection-only observations. */
 export type IAutoMovieSource = Pick<

@@ -4,9 +4,7 @@ import type {
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionNode,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMovieResult,
-  IAutoMovieSolidBody,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometryLoftChain";
@@ -18,6 +16,8 @@ import { createConstructionRing } from "./createConstructionRing";
 
 import { signConstructionContinuation } from "./signConstructionContinuation";
 import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;

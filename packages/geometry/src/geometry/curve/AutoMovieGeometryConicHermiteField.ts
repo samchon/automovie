@@ -1,13 +1,11 @@
-import type {
-  IAutoMovieAlgebra,
-  IAutoMovieConicArc,
-  IAutoMovieConicFieldJet,
-  IAutoMovieConicHermite,
-} from "@automovie/interface";
 
 import * as implementation from "../../internal/conic/engineConicHermiteField";
 import type { IAutoMovieConicArcField } from "./IAutoMovieConicArcField";
 import type { IAutoMovieConicHermiteField } from "./IAutoMovieConicHermiteField";
+import type { IAutoMovieAlgebra } from "../construction/IAutoMovieAlgebra";
+import type { IAutoMovieConicArc } from "./IAutoMovieConicArc";
+import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
+import type { IAutoMovieConicHermite } from "./IAutoMovieConicHermite";
 
 /** Shared projective G2 geometry at an already selected numeric clock. */
 export namespace AutoMovieGeometryConicHermiteField {

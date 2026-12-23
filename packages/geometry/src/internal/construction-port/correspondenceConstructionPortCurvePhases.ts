@@ -1,16 +1,12 @@
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionNative,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
 import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { ICorrespondenceConstructionPortCurveUnwrapped } from "./ICorrespondenceConstructionPortCurveUnwrapped";
+import type { IAutoMovieLoftSectionNative } from "../../geometry/loft/IAutoMovieLoftSectionNative";
 
 /**
  * Read the child's rail phase at each loop point by angle, or the refusal.

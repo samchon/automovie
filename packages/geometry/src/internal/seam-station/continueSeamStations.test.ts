@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { continueSeamStations } from "./continueSeamStations";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
 describe("continueSeamStations", () => {
   // Stations 0, 1, 3, 4 (intervals 1, 2, 1). The natural spline through

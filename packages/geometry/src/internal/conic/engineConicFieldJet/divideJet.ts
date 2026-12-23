@@ -1,4 +1,5 @@
-import type { IAutoMovieConicFieldJet } from "@automovie/interface";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+
 
 /**
  * Divide two jets by differentiating `a = q * b`, without reciprocal powers.

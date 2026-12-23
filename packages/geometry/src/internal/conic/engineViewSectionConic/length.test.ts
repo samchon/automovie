@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieQuarters, IAutoMovieViewConic, IAutoMovieViewSection } from "@automovie/interface";
+import type { IAutoMovieQuarters } from "@automovie/interface";
 
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures } from "../engineConicPreparation/curvatures";
@@ -8,6 +8,8 @@ import { create } from "../engineViewConic/create";
 import { point } from "../engineViewConic/point";
 import { length } from "./length";
 import { prepare } from "./prepare";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 const E: number = Math.SQRT2 - 1;
 const box: IAutoMovieViewSection.IBox = { extents: [3, 2, 3, 2] };

@@ -4,10 +4,7 @@ import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/A
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
-  IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -22,6 +19,9 @@ import type {
   IAutoMovieConstructionSplitBand,
 } from "../../geometry/construction/IAutoMovieConstructionSplitBand";
 import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;

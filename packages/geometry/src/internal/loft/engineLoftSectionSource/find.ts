@@ -1,6 +1,8 @@
-import type { IAutoMovieLoftSectionSourceBinding } from "@automovie/interface";
 
 import { prepareFirstAtOrAfter } from "../../keyframes/keyframeSearch/prepareFirstAtOrAfter";
+import type {
+  IAutoMovieLoftSectionSourceBinding,
+} from "../../../geometry/loft/IAutoMovieLoftSectionSourceBinding";
 
 /**
  * Find the original binding of a station.

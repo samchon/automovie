@@ -1,9 +1,9 @@
-import type { IAutoMovieLoftViewRead } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { point } from "./point";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
 const ELLIPSE: number = Math.SQRT2 - 1;
 const input: IAutoMovieLoftViewRead.IValues = {

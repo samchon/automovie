@@ -23,3 +23,5 @@ export type * from "./IAutoMovieRigSurfaceBridge";
 export type * from "./IAutoMovieSurfaceLayout";
 export type * from "./IAutoMovieSurfaceRegistry";
 export type * from "./IAutoMovieSurfaceSample";
+export type * from "./IAutoMovieHoldSurfaceGirths";
+export type * from "./IAutoMovieSurfacePoint";

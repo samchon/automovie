@@ -9,10 +9,8 @@ import type {
   IAutoMovieSurfaceConstruction,
   IAutoMovieSurfaceCurveRig,
   IAutoMovieSurfaceNetwork,
-  IAutoMovieSurfacePoint,
   IAutoMovieSurfaceRig,
   IAutoMovieSweepBinding,
-  IAutoMovieSweepRig,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -38,6 +36,8 @@ import type {
 } from "../../geometry/surface/IAutoMoviePlanSurfaceRigPatchesOutput";
 import type { IAutoMovieSurfaceRegistry } from "../../geometry/surface/IAutoMovieSurfaceRegistry";
 import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieSurfaceSample";
+import type { IAutoMovieSurfacePoint } from "../../geometry/surface/IAutoMovieSurfacePoint";
+import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 
 /** Compile a tier's rest cage and fixed topology for repeated posing. */
 export function rigSurfaceNetwork(

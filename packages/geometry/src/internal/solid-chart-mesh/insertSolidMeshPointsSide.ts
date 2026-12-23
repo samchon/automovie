@@ -1,12 +1,8 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidMeshPlan,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

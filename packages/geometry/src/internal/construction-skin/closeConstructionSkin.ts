@@ -1,16 +1,12 @@
 import { AutoMovieGeometrySolidMeshTessellate } from "../../geometry/solid/AutoMovieGeometrySolidMeshTessellate";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieResult,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
 import { closeConstructionSkinOwnedPoint } from "./closeConstructionSkinOwnedPoint";
 import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 export function closeConstructionSkin(
   body: IAutoMovieSolidBody.IBody,

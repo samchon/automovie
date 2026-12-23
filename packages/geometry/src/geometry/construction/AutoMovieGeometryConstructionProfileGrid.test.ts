@@ -7,9 +7,9 @@ import type {
   IAutoMovieConstructionProfile,
   IAutoMovieConstructionProfileSource,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
 
 describe("AutoMovieGeometryConstructionProfileGrid.create", (): void => {
   /**

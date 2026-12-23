@@ -1,10 +1,8 @@
 import { AutoMovieGeometrySortedSearchOperations } from "../../operations/AutoMovieGeometrySortedSearchOperations";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieSolidMeshConstraints,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
 

@@ -1,12 +1,8 @@
 import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftSectionNative,
   IAutoMovieLoftSectionPhase,
-  IAutoMovieLoftViewRead,
   IAutoMovieResult,
-  IAutoMovieViewChain,
-  IAutoMovieViewConic,
 } from "@automovie/interface";
 
 import type { Reader } from "./Reader";
@@ -16,6 +12,10 @@ import { phaseFrom } from "./phaseFrom";
 
 import { reader } from "./types/reader";
 import { valued } from "./valued";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 const declares = AutoMovieGeometryLoftSectionNativeOperations.declares;
 const prepare = AutoMovieGeometryLoftSectionNativeOperations.prepare;

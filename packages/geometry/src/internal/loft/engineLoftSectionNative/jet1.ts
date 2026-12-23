@@ -2,14 +2,7 @@ import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operation
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometryViewSectionField } from "../../../geometry/surface/AutoMovieGeometryViewSectionField";
 import { AutoMovieGeometryViewSectionReading } from "../../../geometry/surface/AutoMovieGeometryViewSectionReading";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionNative,
-  IAutoMovieLoftViewRead,
-  IAutoMovieResult,
-  IAutoMovieViewConic,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { buildNumberConicGeometry } from "../../conic/engineConicPreparation/buildNumberConicGeometry";
 import type { IChainFieldInput1 } from "../../conic/engineViewChain/IChainFieldInput1";
@@ -26,6 +19,10 @@ import { controls1 } from "./controls1";
 
 import { locate } from "./locate";
 import { direction } from "./types/direction";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

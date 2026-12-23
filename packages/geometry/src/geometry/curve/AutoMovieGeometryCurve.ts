@@ -5,7 +5,6 @@ import type {
   IAutoMovieBicubicAtlasTessellation64,
   IAutoMovieCanonicalBoundaryPhase64,
   IAutoMovieContourLoft64,
-  IAutoMovieContourLoftCurves64,
   IAutoMovieContourLoftEmission64,
   IAutoMovieContourLoftSink64,
   IAutoMovieCubicBezierCurve64,
@@ -25,7 +24,6 @@ import type {
   IAutoMoviePlanLocalHermite64,
   IAutoMoviePrepareBicubicAtlasBoundary64,
   IAutoMovieResult,
-  IAutoMovieSampleContourRing64,
   IAutoMovieTessellateContourPath64,
   IAutoMovieTessellateParametricAtlas64,
 } from "@automovie/interface";
@@ -50,6 +48,8 @@ import type { IAutoMoviePrepareContourBoundaries64Ring } from "./IAutoMoviePrepa
 import type { IAutoMovieRefineContourInteractions64 } from "./IAutoMovieRefineContourInteractions64";
 import type { IAutoMovieRefineContourInteractions64Ring } from "./IAutoMovieRefineContourInteractions64Ring";
 import type { IAutoMovieSplitContourLeaf64 } from "./IAutoMovieSplitContourLeaf64";
+import type { IAutoMovieContourLoftCurves64 } from "./IAutoMovieContourLoftCurves64";
+import type { IAutoMovieSampleContourRing64 } from "./IAutoMovieSampleContourRing64";
 
 /** Public operations for Auto Movie Engine Curve. */
 export namespace AutoMovieGeometryCurve {

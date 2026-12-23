@@ -8,10 +8,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftSectionNative,
   IAutoMovieLoftSurfaceJet,
-  IAutoMovieLoftViewFullSource,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
@@ -21,6 +18,9 @@ import { prepareOriginalViewJet } from "../../solid-construction/prepareOriginal
 import { prepareReliefJetStation } from "../engineLoftReliefCompose/prepareReliefJetStation";
 
 import { withSectionReading } from "../withSectionReading";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftViewFullSource } from "../../../geometry/loft/IAutoMovieLoftViewFullSource";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const prepareReliefPointStation = AutoMovieGeometryLoftReliefComposeOperations.prepareReliefPointStation;

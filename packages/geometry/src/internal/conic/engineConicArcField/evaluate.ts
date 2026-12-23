@@ -1,4 +1,3 @@
-import type { IAutoMovieAlgebra } from "@automovie/interface";
 
 import type { Basis } from "./Basis";
 import { norm } from "./norm";
@@ -6,6 +5,7 @@ import { pointBasis } from "./pointBasis";
 import { restorePoint } from "./restorePoint";
 import { velocity } from "./velocity";
 import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
+import type { IAutoMovieAlgebra } from "../../../geometry/construction/IAutoMovieAlgebra";
 
 /**
  * Read the rational point and unit tangent at a native parameter.

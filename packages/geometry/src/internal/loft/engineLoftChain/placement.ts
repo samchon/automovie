@@ -2,12 +2,12 @@ import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../operation
 import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { center } from "./center";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 const normal = AutoMovieGeometrySurfaceFrameOperations.normal;
 const place = AutoMovieGeometrySurfaceFrameOperations.place;

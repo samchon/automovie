@@ -7,16 +7,16 @@ import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/Aut
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
-  IAutoMovieLoftCapSource,
-  IAutoMovieLoftChain,
   IAutoMovieLoftRelief,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftSectionNative,
-  IAutoMovieLoftViewRead,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { phase as capPhase } from "./phase";
+import type { IAutoMovieLoftCapSource } from "../../../geometry/loft/IAutoMovieLoftCapSource";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const place = AutoMovieGeometrySurfaceFrameOperations.place;

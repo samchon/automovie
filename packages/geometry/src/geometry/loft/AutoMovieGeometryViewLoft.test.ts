@@ -8,10 +8,10 @@ import { readGeometryRefusal } from "../../internal/test/engine/geometry/readGeo
 import { describe, test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieLoftChain,
   IAutoMovieLoftViewSource,
   IAutoMovieViewPart,
 } from "@automovie/interface";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 
 function add(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];

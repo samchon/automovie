@@ -7,7 +7,6 @@ import { requireGeometryValue } from "../../internal/test/engine/geometry/requir
 import { describe, test } from "vitest";
 import type {
   IAutoMovieResult,
-  IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
@@ -17,6 +16,7 @@ import {
   ConstructionBlendFixture as Fixture,
 } from "../../internal/test/engine/construction/ConstructionBlendFixture";
 import type { IAutoMovieSolidClip } from "./IAutoMovieSolidClip";
+import type { IAutoMovieSolidBody } from "./IAutoMovieSolidBody";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

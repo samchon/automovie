@@ -1,4 +1,5 @@
-import type { IAutoMovieLoftSectionConnect } from "@automovie/interface";
+import type { IAutoMovieLoftSectionConnect } from "../../../geometry/loft/IAutoMovieLoftSectionConnect";
+
 
 /** Station owner holding a connecting span. */
 export interface ILoftSpanOwner {

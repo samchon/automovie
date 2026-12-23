@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieQuarters, IAutoMovieViewSection } from "@automovie/interface";
+import type { IAutoMovieQuarters } from "@automovie/interface";
 
 import { bare } from "./bare";
 import { diagonals } from "./diagonals";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 const E: number = Math.SQRT2 - 1;
 const box: IAutoMovieViewSection.IBox = { extents: [3, 2, 3, 2] };

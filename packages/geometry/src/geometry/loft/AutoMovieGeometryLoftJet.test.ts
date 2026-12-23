@@ -10,11 +10,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieLoftChain,
   IAutoMovieLoftRelief,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSurfaceJet,
-  IAutoMovieLoftViewFullSource,
   IAutoMovieSolidSurface,
   IAutoMovieViewAxisJet,
   IAutoMovieViewPart,
@@ -24,6 +22,8 @@ import {
   ConstructionNativeContinuation as Made,
 } from "../../internal/test/engine/construction/ConstructionNativeContinuation";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
+import type { IAutoMovieLoftViewFullSource } from "./IAutoMovieLoftViewFullSource";
 
 function add(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];

@@ -1,6 +1,6 @@
-import type { IAutoMovieViewChain } from "@automovie/interface";
 
 import { read } from "./read";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 
 /**
  * Prepare the reader of the chain's radius at a phase, in millimetres.

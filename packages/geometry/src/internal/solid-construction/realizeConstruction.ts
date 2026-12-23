@@ -15,17 +15,13 @@ import type {
   IAutoMovieConstructionTrim,
   IAutoMovieConstructionView,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMovieLoftContract,
   IAutoMovieResult,
-  IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
-  IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
   IAutoMovieSolidTrim,
-  IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -84,6 +80,13 @@ import type {
 } from "../../geometry/construction/IAutoMovieConstructionSharedLoop";
 import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
 import type { IAutoMovieConstructionWidths } from "../../geometry/construction/IAutoMovieConstructionWidths";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieViewLoft } from "../../geometry/loft/IAutoMovieViewLoft";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -104,7 +107,7 @@ const snapConstructionState = AutoMovieGeometrySolidConstructionOperations.snapC
 export function realizeConstruction(
   construction: IAutoMovieConstruction,
   props: IRealizeConstructionWithoutSkinProps,
-): IAutoMovieConstructionRealization.IWithoutSkin;
+): IAutoMovieGeometryRealization.IWithoutSkin;
 
 /**
  * Realize the normal required mesh when the skin request is omitted or true.
@@ -112,7 +115,7 @@ export function realizeConstruction(
 export function realizeConstruction(
   construction: IAutoMovieConstruction,
   props: IRealizeConstructionWithSkinProps,
-): IAutoMovieConstructionRealization.IRealization;
+): IAutoMovieGeometryRealization.IRealization;
 
 /**
  * A runtime boolean request returns either result; callers must distinguish
@@ -123,8 +126,8 @@ export function realizeConstruction(
   props: IRealizeConstructionProps,
   selection?: IConstructionSelection,
 ):
-  | IAutoMovieConstructionRealization.IRealization
-  | IAutoMovieConstructionRealization.IWithoutSkin;
+  | IAutoMovieGeometryRealization.IRealization
+  | IAutoMovieGeometryRealization.IWithoutSkin;
 
 /**
  * Realize a construction tree: loft declared views or explicit complete
@@ -158,8 +161,8 @@ export function realizeConstruction(
   props: IRealizeConstructionProps,
   selection?: IConstructionSelection,
 ):
-  | IAutoMovieConstructionRealization.IRealization
-  | IAutoMovieConstructionRealization.IWithoutSkin {
+  | IAutoMovieGeometryRealization.IRealization
+  | IAutoMovieGeometryRealization.IWithoutSkin {
   let profilingActive: boolean = props.profile !== undefined;
   const profiler: IRealizationProfiler | undefined =
     props.profile === undefined
@@ -171,8 +174,8 @@ export function realizeConstruction(
         );
 
   function execute():
-    | IAutoMovieConstructionRealization.IRealization
-    | IAutoMovieConstructionRealization.IWithoutSkin {
+    | IAutoMovieGeometryRealization.IRealization
+    | IAutoMovieGeometryRealization.IWithoutSkin {
     let probes: ReadonlySet<string> | undefined;
     function runAdmit(): void {
       const admitted: ReturnType<typeof admitConstructionGrid> = admitConstructionGrid(
@@ -1059,10 +1062,10 @@ export function realizeConstruction(
           !state.chains.has(face.surface.name)
         )
           continue;
-          const spec: IAutoMovieConstructionRealization.IFaceGrid | undefined =
+          const spec: IAutoMovieGeometryRealization.IFaceGrid | undefined =
           props.grid.get(face.surface.name);
           if (spec === undefined) continue;
-          const activeSpec: IAutoMovieConstructionRealization.IFaceGrid = spec;
+          const activeSpec: IAutoMovieGeometryRealization.IFaceGrid = spec;
           function resampleFace(): void {
             let nextPhases: number[] =
             activeSpec.phases === undefined
@@ -1366,7 +1369,7 @@ export function realizeConstruction(
    * Shared result fields in their original order, before either mesh variant.
    */
     const records: Omit<
-    IAutoMovieConstructionRealization.IRealization,
+    IAutoMovieGeometryRealization.IRealization,
     "mesh" | "diagnostics"
   > = {
     name: construction.name,

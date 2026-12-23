@@ -4,7 +4,6 @@ import { AutoMovieGeometryViewLoftInputsOperations } from "../../operations/Auto
 import type {
   IAutoMovieAxis,
   IAutoMovieGeometryError,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieLoftWorldJetWorld,
   IAutoMovieResult,
@@ -15,6 +14,7 @@ import type {
 import { AutoMovieGeometryLoftSectionNative } from "../../geometry/loft/AutoMovieGeometryLoftSectionNative";
 
 import { readOriginalViewJetFrameRows } from "./readOriginalViewJetFrameRows";
+import type { IAutoMovieLoftViewRead } from "../../geometry/loft/IAutoMovieLoftViewRead";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

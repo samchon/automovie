@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector2Tuple, IAutoMovieSolidMeshPlan } from "@automovie/interface";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import { insertSolidMeshPointsDescribe } from "./insertSolidMeshPointsDescribe";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 describe("insertSolidMeshPointsDescribe", () => {
   const vertices: ReadonlyMap<number, AutoMovieVector2Tuple> = new Map<number, AutoMovieVector2Tuple>([

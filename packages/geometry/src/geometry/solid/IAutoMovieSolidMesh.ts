@@ -1,9 +1,12 @@
-import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
-import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieSolidCycle } from "./IAutoMovieSolidCycle";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidCycle,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
+
 import type { IAutoMovieSolidMeshPlan } from "./IAutoMovieSolidMeshPlan";
-import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /** Data and callback contracts shared by the SolidMesh operations. */
 export namespace IAutoMovieSolidMesh {

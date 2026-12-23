@@ -3,12 +3,12 @@ import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/A
 import type {
   IAutoMovieConstructionProfileRealize,
   IAutoMovieConstructionProfileSource,
-  IAutoMovieSolidBody,
 } from "@automovie/interface";
 
 import { appendConstructionProfileBody } from "./appendConstructionProfileBody";
 import { constructionProfileRealizeEqual } from "./constructionProfileRealizeEqual";
 import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;
 const snapConstructionState = AutoMovieGeometrySolidConstructionOperations.snapConstructionState;

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidBody } from "@automovie/interface";
 
 import { solidBodyPublish } from "./solidBodyPublish";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 describe("solidBodyPublish", () => {
   // Vertex 0 is owner A at chart (0.1, 0.2); vertex 1 is owner B at chart (0.3, 0.4).

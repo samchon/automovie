@@ -1,4 +1,5 @@
-import type { IAutoMoviePolarSector } from "@automovie/interface";
+import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
+
 
 /** Read the polar guide of an evaluated normalized interior point. */
 export function interiorGuide(

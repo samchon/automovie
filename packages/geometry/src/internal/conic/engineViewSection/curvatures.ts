@@ -1,10 +1,8 @@
-import type {
-  IAutoMovieQuarters,
-  IAutoMovieViewSection,
-} from "@automovie/interface";
+import type { IAutoMovieQuarters } from "@automovie/interface";
 
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures as preparationCurvatures } from "../engineConicPreparation/curvatures";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 /** Shared positive guide curvatures, in inverse millimetres. */
 export function curvatures(

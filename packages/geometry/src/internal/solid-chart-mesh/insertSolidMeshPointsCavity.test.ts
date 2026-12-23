@@ -2,13 +2,11 @@ import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/Auto
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieSolidMeshPlan,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 import { insertSolidMeshPointsCavity } from "./insertSolidMeshPointsCavity";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 type Triangle = IAutoMovieSolidMeshPlan.ITriangle;
 

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftCapSource, IAutoMovieLoftChain } from "@automovie/interface";
 
 import { bounds } from "./bounds";
+import type { IAutoMovieLoftCapSource } from "../../../geometry/loft/IAutoMovieLoftCapSource";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 /** A retained cap source from a station to its adjacent end layer. */
 function source(station: number, adjacent: number): IAutoMovieLoftCapSource.ISource {

@@ -1,9 +1,10 @@
-import type { IAutoMovieSolidBody, IAutoMovieSolidCycle } from "@automovie/interface";
+import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
 import type { IConstructionSplitRealizeChildRailPublication } from "./IConstructionSplitRealizeChildRailPublication";
 import type { ISplitRailVertices } from "./ISplitRailVertices";
 import { constructionSplitRealizeEnds } from "./constructionSplitRealizeEnds";
 import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 /*
  * Publish the child's rail cycle in increasing child phase, each edge

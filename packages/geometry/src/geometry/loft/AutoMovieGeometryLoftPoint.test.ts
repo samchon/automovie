@@ -4,16 +4,13 @@ import { AutoMovieGeometryViewLoft } from "./AutoMovieGeometryViewLoft";
 import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieSolidSurface,
-  IAutoMovieViewLoft,
-} from "@automovie/interface";
+import type { IAutoMovieLoftSectionFrame, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { ConstructionShapes } from "../../internal/test/engine/construction/ConstructionShapes";
 import { requireGeometryValue as admitted } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { requireLoftSample } from "../../internal/test/engine/geometry/requireLoftSample";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
+import type { IAutoMovieViewLoft } from "./IAutoMovieViewLoft";
 
 const partConstructionViews = AutoMovieGeometrySolidConstructionOperations.partConstructionViews;
 

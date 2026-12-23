@@ -1,5 +1,5 @@
-import type { IAutoMovieBoneBuffer } from "../primitive/IAutoMovieBoneBuffer";
-import type { IAutoMovieSurfaceNetwork } from "../surface/IAutoMovieSurfaceNetwork";
+import type { IAutoMovieBoneBuffer, IAutoMovieSurfaceNetwork } from "@automovie/interface";
+
 import type { IAutoMovieSurfacePoint } from "../surface/IAutoMovieSurfacePoint";
 
 /**

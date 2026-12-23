@@ -1,9 +1,6 @@
-import type {
-  IAutoMovieConicFieldJet,
-  IAutoMovieGeometryError,
-  IAutoMoviePolarSector,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
+import type { IAutoMoviePolarSector } from "./IAutoMoviePolarSector";
 
 /** Data and callback contracts shared by the ConicArcField operations. */
 export namespace IAutoMovieConicArcField {

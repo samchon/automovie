@@ -1,10 +1,8 @@
-import type {
-  IAutoMovieQuarters,
-  IAutoMovieViewSection,
-} from "@automovie/interface";
+import type { IAutoMovieQuarters } from "@automovie/interface";
 
 import { prepare } from "../engineViewSectionConic/prepare";
 import { observations } from "./observations";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 /**
  * Prepare only the source and its observation partition.

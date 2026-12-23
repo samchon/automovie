@@ -1,4 +1,4 @@
-import type { IAutoMovieQuarters, IAutoMovieRootSearch, IAutoMovieViewSection } from "@automovie/interface";
+import type { IAutoMovieQuarters, IAutoMovieRootSearch } from "@automovie/interface";
 
 import { searchIllinoisRoot } from "../../numeric-search/searchIllinoisRoot";
 import { fault } from "../engineViewSectionConic/fault";
@@ -9,6 +9,7 @@ import type { Measured } from "./Measured";
 import { completed } from "./completed";
 import { range } from "./range";
 import type { IViewSectionRange } from "../engineViewSectionRange/IViewSectionRange";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 /** Solve the source section of a requested girth, or its reach diagnostic. */
 export function solve(

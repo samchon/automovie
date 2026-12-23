@@ -21,25 +21,17 @@ import type {
   IAutoMovieConstructionProfilePiece,
   IAutoMovieConstructionProfileRealize,
   IAutoMovieConstructionProfileSource,
-  IAutoMovieConstructionRealization,
   IAutoMovieConstructionSplit,
   IAutoMovieFairSolidMesh,
   IAutoMovieGeometryError,
-  IAutoMovieGridSolidMeshGrid,
-  IAutoMovieLoftChain,
   IAutoMovieLoftViewSource,
   IAutoMovieLoftWorldJetLocal,
   IAutoMovieLoftWorldJetWorld,
   IAutoMovieMark,
-  IAutoMovieOpenSolidMeshResult,
   IAutoMoviePreparedConstructionKnownPort,
   IAutoMovieResult,
   IAutoMovieSampleConstructionCurves,
   IAutoMovieSolidAtlas,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshPlan,
   IAutoMovieSolidSurface,
   IAutoMovieViewAxis,
   IAutoMovieViewHermite,
@@ -93,6 +85,14 @@ import type { IAutoMovieConstructionProfileBody } from "./IAutoMovieConstruction
 import type { IAutoMovieConstructionState } from "./IAutoMovieConstructionState";
 import type { IAutoMovieSolidMeshIncidence } from "../solid/IAutoMovieSolidMeshIncidence";
 import type { IAutoMovieSolidTraceTrialTrial } from "../solid/IAutoMovieSolidTraceTrialTrial";
+import type { IAutoMovieGeometryRealization } from "./IAutoMovieGeometryRealization";
+import type { IAutoMovieGridSolidMeshGrid } from "../curve/IAutoMovieGridSolidMeshGrid";
+import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
+import type { IAutoMovieOpenSolidMeshResult } from "../solid/IAutoMovieOpenSolidMeshResult";
+import type { IAutoMovieSolidBody } from "../solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidMeshConstraints } from "../solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlan } from "../solid/IAutoMovieSolidMeshPlan";
 
 const constructionPortAddressImplementation = AutoMovieGeometryConstructionPortOperations.constructionPortAddress;
 const constructionProfileSurfaceImplementation = AutoMovieGeometryConstructionProfileOperations.constructionProfileSurface;
@@ -138,7 +138,7 @@ export namespace AutoMovieGeometryConstruction {
   export function realize(
     construction: IAutoMovieConstruction,
     props: IRealizeWithoutSkinProps,
-  ): IAutoMovieConstructionRealization.IWithoutSkin;
+  ): IAutoMovieGeometryRealization.IWithoutSkin;
 
   /**
    * Realize an admitted construction tree with its required final mesh, when
@@ -147,7 +147,7 @@ export namespace AutoMovieGeometryConstruction {
   export function realize(
     construction: IAutoMovieConstruction,
     props: IRealizeWithSkinProps,
-  ): IAutoMovieConstructionRealization.IRealization;
+  ): IAutoMovieGeometryRealization.IRealization;
 
   /**
    * Realize an admitted construction tree for a runtime boolean skin request.
@@ -157,15 +157,15 @@ export namespace AutoMovieGeometryConstruction {
     construction: IAutoMovieConstruction,
     props: IRealizeProps,
   ):
-    | IAutoMovieConstructionRealization.IRealization
-    | IAutoMovieConstructionRealization.IWithoutSkin;
+    | IAutoMovieGeometryRealization.IRealization
+    | IAutoMovieGeometryRealization.IWithoutSkin;
 
   export function realize(
     construction: IAutoMovieConstruction,
     props: IRealizeProps,
   ):
-    | IAutoMovieConstructionRealization.IRealization
-    | IAutoMovieConstructionRealization.IWithoutSkin {
+    | IAutoMovieGeometryRealization.IRealization
+    | IAutoMovieGeometryRealization.IWithoutSkin {
     return realizeConstruction(construction, props);
   }
 
@@ -1237,7 +1237,7 @@ export namespace AutoMovieGeometryConstruction {
    */
   export function sampleConstructionCurves(
     realization: Pick<
-      IAutoMovieConstructionRealization.IRealization,
+      IAutoMovieGeometryRealization.IRealization,
       "chains" | "surfaces" | "diagnostics"
     >,
     options: IAutoMovieSampleConstructionCurves.IOptions,

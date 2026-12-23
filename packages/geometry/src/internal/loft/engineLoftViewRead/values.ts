@@ -1,6 +1,5 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -8,6 +7,7 @@ import type {
 import { blend } from "./blend";
 import { sampleLoftViewSource } from "./sampleLoftViewSource";
 import { value } from "./value";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
 /** Read a view source's station values. */
 export function values(

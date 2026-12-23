@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSweepRig } from "@automovie/interface";
 
 import { registerSurfaceVertices } from "./registerSurfaceVertices";
 import type { IAutoMovieSurfaceRegistry } from "../../geometry/surface/IAutoMovieSurfaceRegistry";
+import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 
 type Cell = [number, number, number, number];
 

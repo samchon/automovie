@@ -10,7 +10,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionJet,
   IAutoMovieLoftSectionPhase,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
   IAutoMovieViewPart,
@@ -19,6 +18,7 @@ import type {
 import { AutoMovieGeometryLoftSectionNative } from "../../geometry/loft/AutoMovieGeometryLoftSectionNative";
 
 import type { IConstructionNativeProfileStation } from "./IConstructionNativeProfileStation";
+import type { IAutoMovieLoftViewRead } from "../../geometry/loft/IAutoMovieLoftViewRead";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

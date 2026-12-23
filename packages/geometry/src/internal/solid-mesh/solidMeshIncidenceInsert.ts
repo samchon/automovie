@@ -1,6 +1,7 @@
 import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
-import type { AutoMovieVector2Tuple, IAutoMovieSolidMeshConstraints } from "@automovie/interface";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
 import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 type ISolidMeshIncidenceHalfedge = AutoMovieGeometrySolidMeshOperations.ISolidMeshIncidenceHalfedge;
 type ISolidMeshIncidenceState = AutoMovieGeometrySolidMeshOperations.ISolidMeshIncidenceState;

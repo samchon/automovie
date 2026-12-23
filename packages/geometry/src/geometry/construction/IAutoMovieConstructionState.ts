@@ -1,8 +1,6 @@
 import type {
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieConstructionRealization,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMoviePreparedConstructionProfile,
   IAutoMovieResult,
   IAutoMovieSolidCycle,
@@ -11,6 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieConstructionProfileBody } from "./IAutoMovieConstructionProfileBody";
+import type { IAutoMovieGeometryRealization } from "./IAutoMovieGeometryRealization";
+import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
 
 /**
  * Mutable state and append-only checkpoints of one construction realization
@@ -56,7 +56,7 @@ export namespace IAutoMovieConstructionState {
     fairs?: IStateFair[];
 
     /** The kept joins. */
-    joins: IAutoMovieConstructionRealization.IJoin[];
+    joins: IAutoMovieGeometryRealization.IJoin[];
 
     /** The kept trims. */
     trims: IAutoMovieSolidTrim.ITrim[];

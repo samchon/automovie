@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidBody, IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { snapConstructionState } from "./snapConstructionState";
 import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 describe("snapConstructionState", () => {
   const surface = (name: string): IAutoMovieSolidSurface => ({

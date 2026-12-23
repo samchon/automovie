@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
 import { constructionBoundaryRows } from "./constructionBoundaryRows";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
 describe("constructionBoundaryRows", () => {
   // An order-1 chain: every row holds two entries.

@@ -1,13 +1,7 @@
 import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
 import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
 import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftPhaseReading,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { phase as capPhase } from "../engineLoftCapRead/phase";
 import { prepareReliefPhaseStation } from "../engineLoftReliefCompose/prepareReliefPhaseStation";
@@ -15,6 +9,8 @@ import { phase as sectionPhase } from "../engineLoftSection/phase";
 
 import type { IPhaseSamplerLocal } from "./IPhaseSamplerLocal";
 import { legacyPhase } from "./legacyPhase";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftPhaseReading } from "../../../geometry/loft/IAutoMovieLoftPhaseReading";
 
 const normal = AutoMovieGeometrySurfaceFrameOperations.normal;
 const place = AutoMovieGeometrySurfaceFrameOperations.place;

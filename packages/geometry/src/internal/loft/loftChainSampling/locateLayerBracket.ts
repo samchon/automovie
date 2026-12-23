@@ -1,4 +1,5 @@
-import type { IAutoMovieLoftChain } from "@automovie/interface";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+
 
 /** Locate the right-hand interval, clamping to the end spans for cap queries. */
 export function locateLayerBracket(

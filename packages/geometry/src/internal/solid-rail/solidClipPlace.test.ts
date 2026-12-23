@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidBody, IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidBodyCreate } from "../solid-body/solidBodyCreate";
 import { solidClipPlace } from "./solidClipPlace";
 import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 // A flat chart read directly in millimetres, with either face orientation.
 function sheet(name: string, orientation: 1 | -1): IAutoMovieSolidSurface {

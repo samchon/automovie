@@ -3,8 +3,6 @@ import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/Aut
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionNative,
   IAutoMovieLoftSectionPhase,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -16,6 +14,8 @@ import type { Owner } from "./Owner";
 import { phase } from "./phase";
 import { present } from "./present";
 import { owner } from "./types/owner";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 
 const sectionPoint = AutoMovieGeometryLoftSectionNativeOperations.point;
 const viewValues = AutoMovieGeometryLoftViewReadOperations.values;

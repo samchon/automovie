@@ -1,13 +1,9 @@
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidMeshConstraints,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
 import { solidMeshConstraintsImages } from "./solidMeshConstraintsImages";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 export function solidMeshConstraintsContains(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,

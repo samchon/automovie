@@ -3,16 +3,14 @@ import { AutoMovieGeometryViewAxis } from "../../../geometry/surface/AutoMovieGe
 import { AutoMovieGeometryViewSection } from "../../../geometry/surface/AutoMovieGeometryViewSection";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionSource,
-  IAutoMovieViewLoft,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieViewPart } from "@automovie/interface";
 
 import { AutoMovieGeometryViewLoft } from "../../../geometry/loft/AutoMovieGeometryViewLoft";
 
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionSource } from "../../../geometry/loft/IAutoMovieLoftSectionSource";
+import type { IAutoMovieViewLoft } from "../../../geometry/loft/IAutoMovieViewLoft";
 
 const check = AutoMovieGeometryLoftCapSourceOperations.check;
 const retain = AutoMovieGeometryLoftCapSourceOperations.retain;

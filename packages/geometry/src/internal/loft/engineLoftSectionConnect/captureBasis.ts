@@ -1,8 +1,8 @@
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { prepare } from "../engineLoftSectionBasis/prepare";
 import type { Basis } from "./Basis";
 import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 /** Capture a complete basis endpoint as functions, not phase samples. */
 export function captureBasis(

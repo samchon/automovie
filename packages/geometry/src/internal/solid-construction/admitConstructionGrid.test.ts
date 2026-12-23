@@ -1,9 +1,12 @@
-import type { IAutoMovieConstructionNode, IAutoMovieConstructionRealization } from "@automovie/interface";
+import type { IAutoMovieConstructionNode } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { admitConstructionGrid } from "./admitConstructionGrid";
 import { realizeConstruction } from "./realizeConstruction";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
 
 test("reports an invalid circumferential chord", () => {
   const result = admitConstructionGrid({
@@ -19,7 +22,7 @@ test("reports an invalid circumferential chord", () => {
 test("only global and window chord requests need retained station rings", (): void => {
   const result: ReturnType<typeof admitConstructionGrid> = admitConstructionGrid({
     chord: 0.001,
-    grid: new Map<string, IAutoMovieConstructionRealization.IFaceGrid>([
+    grid: new Map<string, IAutoMovieGeometryRealization.IFaceGrid>([
       ["phase", { phases: 48 }],
       ["step", { maxStationStep: 0.01 }],
       ["global", { stationChord: 0.002 }],
@@ -41,7 +44,7 @@ test("non-positive chord controls reject before any construction node is read", 
 });
 
 test("construction grid reports every invalid scalar in encounter order", (): void => {
-  const spec: IAutoMovieConstructionRealization.IFaceGrid = {
+  const spec: IAutoMovieGeometryRealization.IFaceGrid = {
     stationChord: 0,
     minStationStep: 0,
     maxStationStep: -1,
@@ -73,7 +76,7 @@ test("construction grid reports every invalid scalar in encounter order", (): vo
 });
 
 test("zero weights and inverted intervals remain separate from valid equal station steps", (): void => {
-  const valid: IAutoMovieConstructionRealization.IFaceGridWindow = { start: -1, end: 1, stationChord: 0.001, minStationStep: 0.01, maxStationStep: 0.01 };
+  const valid: IAutoMovieGeometryRealization.IFaceGridWindow = { start: -1, end: 1, stationChord: 0.001, minStationStep: 0.01, maxStationStep: 0.01 };
   assert.ok(admitConstructionGrid({ chord: 0.001, grid: new Map([["a", {
     phases: 12, windows: [valid], phaseWindows: [{ start: -1, end: 1, weight: 1 }],
   }]]) }).success);

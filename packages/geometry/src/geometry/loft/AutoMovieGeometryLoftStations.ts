@@ -1,10 +1,7 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftStations";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 
 /**
  * Tessellation stations of a chain: where a face's grid rings stand.

@@ -50,7 +50,6 @@ export type * from "./IAutoMovieRegisteredConicArc";
 export type * from "./IAutoMovieRegisteredPlanarCurvePiece";
 export type * from "./IAutoMovieRegisteredPlanarCurvePieceConic";
 export type * from "./IAutoMovieRegisteredPlanarCurvePiecePolynomial";
-export type * from "./IAutoMovieRigSurfaceCurve";
 export type * from "./IAutoMovieScalarHermiteKnot";
 export type * from "./IAutoMovieSpline";
 export type * from "./IAutoMovieSurfaceCurveRig";

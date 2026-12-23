@@ -3,10 +3,7 @@ import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/Aut
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftCapSource,
-  IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftViewRead,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -14,6 +11,9 @@ import { jet as nativeJet } from "../engineLoftSectionNative/jet";
 
 import { finite } from "./finite";
 import type { ILoftCapRead } from "./ILoftCapRead";
+import type { IAutoMovieLoftCapSource } from "../../../geometry/loft/IAutoMovieLoftCapSource";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const at = AutoMovieGeometryLoftCapSourceOperations.at;

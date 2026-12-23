@@ -1,8 +1,11 @@
-import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { IAutoMovieSolidMeshPlanConstructionError } from "../../errors/IAutoMovieSolidMeshPlanConstructionError";
-import type { IAutoMovieSolidMeshPlanPartitionError } from "../../errors/IAutoMovieSolidMeshPlanPartitionError";
-import type { AutoMovieVector2Tuple } from "../../geometry/primitive/AutoMovieVector2Tuple";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieResult,
+  IAutoMovieSolidMeshPlanConstructionError,
+} from "@automovie/interface";
+
 import type { IAutoMovieSolidMeshConstraints } from "./IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlanPartitionError } from "./IAutoMovieSolidMeshPlanPartitionError";
 
 /** Data and callback contracts shared by the SolidMeshPlan operations. */
 export namespace IAutoMovieSolidMeshPlan {

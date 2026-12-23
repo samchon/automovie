@@ -1,11 +1,9 @@
 import { AutoMovieGeometryLoftSectionConnectOperations } from "../../../operations/AutoMovieGeometryLoftSectionConnectOperations";
 import { AutoMovieGeometryLoftSectionSourceOperations } from "../../../operations/AutoMovieGeometryLoftSectionSourceOperations";
-import type {
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionConnect,
-} from "@automovie/interface";
 
 import { present } from "./present";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionConnect } from "../../../geometry/loft/IAutoMovieLoftSectionConnect";
 
 const bounds = AutoMovieGeometryLoftSectionConnectOperations.bounds;
 const available = AutoMovieGeometryLoftSectionSourceOperations.regular;

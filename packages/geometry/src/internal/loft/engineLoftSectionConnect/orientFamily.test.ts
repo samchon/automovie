@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieFamily } from "@automovie/interface";
 
 import { orientFamily } from "./orientFamily";
+import type { IAutoMovieFamily } from "../../../geometry/construction/IAutoMovieFamily";
 
 // Three controls per axis: x then z.
 const basis: IAutoMovieFamily = {

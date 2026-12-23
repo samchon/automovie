@@ -1,15 +1,11 @@
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidMeshConstraints,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 import type { ISolidMeshConstraintsCut } from "./ISolidMeshConstraintsCut";
 import type { ISolidMeshConstraintsPreparedSubconstraint } from "./ISolidMeshConstraintsPreparedSubconstraint";
 import { solidMeshConstraintsImages } from "./solidMeshConstraintsImages";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 /**
  * Largest vertex bound whose `(a, b, turn)` with `turn in {-1, 0, 1}` packs

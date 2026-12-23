@@ -1,9 +1,9 @@
-import type { IAutoMovieViewConic } from "@automovie/interface";
 
 import { point as arcPoint } from "../engineConicArc/point";
 import { point as hermitePoint } from "../engineConicHermite/point";
 import type { Selection } from "./Selection";
 import { selectPiece } from "./selectPiece";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 /** Locate a phase's value in the selected quarter and source piece. */
 export function point(

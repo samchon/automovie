@@ -1,8 +1,5 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewLoft,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieViewLoft } from "../../geometry/loft/IAutoMovieViewLoft";
 
 /** One requested source occurrence, scoped to one construction invocation. */
 export interface IConstructionSourceSlot {

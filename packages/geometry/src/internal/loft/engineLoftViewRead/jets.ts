@@ -1,10 +1,8 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
   IAutoMovieViewOutline,
-  IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryViewSection } from "../../../geometry/surface/AutoMovieGeometryViewSection";
@@ -15,6 +13,8 @@ import type { CapReading } from "./CapReading";
 import { blend } from "./blend";
 import { jet } from "./jet";
 import { sampleLoftViewSource } from "./sampleLoftViewSource";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 /** Read a view source's second-order station jets. */
 export function jets(

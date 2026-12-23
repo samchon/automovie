@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionJet, IAutoMovieViewSectionField } from "@automovie/interface";
+import type { IAutoMovieLoftSectionJet } from "@automovie/interface";
 
 import { jet } from "./jet";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 const E: number = Math.SQRT2 - 1;
 const extent: IAutoMovieViewSectionField.IStationJet = [3, 0.5, -0.25];

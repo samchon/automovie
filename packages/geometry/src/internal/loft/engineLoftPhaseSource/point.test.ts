@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewConic } from "@automovie/interface";
 
 import { NUMBER } from "../../conic/engineConicFieldJet/NUMBER";
 import { curvatures } from "../../conic/engineConicPreparation/curvatures";
 import { create } from "../../conic/engineViewConic/create";
 import { point } from "./point";
 import type { IAutoMovieLoftPhaseSource } from "../../../geometry/loft/IAutoMovieLoftPhaseSource";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 const E: number = Math.SQRT2 - 1;
 

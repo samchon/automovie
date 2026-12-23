@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { IAutoMoviePolarSector } from "@automovie/interface";
 
 import { readPolarSectorJet } from "./readPolarSectorJet";
+import type { IAutoMoviePolarSector } from "../../geometry/curve/IAutoMoviePolarSector";
 
 describe("readPolarSectorJet", () => {
   const a: IAutoMoviePolarSector.IGuide = { angle: 0, value: 2, slope: 0.3, curvature: -1 };

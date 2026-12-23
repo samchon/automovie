@@ -5,10 +5,8 @@ import type {
   IAutoMovieConstruction,
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
-  IAutoMovieConstructionRealization,
   IAutoMovieConstructionTrim,
   IAutoMovieConstructionView,
-  IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -17,6 +15,10 @@ import { AutoMovieGeometryViewLoft } from "../../geometry/loft/AutoMovieGeometry
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
 import type { IRealizationProfiler } from "./IRealizationProfiler";
 import { createRealizationProfiler } from "./createRealizationProfiler";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
+import type { IAutoMovieViewLoft } from "../../geometry/loft/IAutoMovieViewLoft";
 
 const partConstructionViews = AutoMovieGeometrySolidConstructionOperations.partConstructionViews;
 
@@ -179,16 +181,16 @@ describe("realizeConstruction opt-in profiling", (): void => {
       name: "merge-profile",
       root,
     };
-    const grid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> =
+    const grid: Map<string, IAutoMovieGeometryRealization.IFaceGrid> =
       new Map([
         ["beam", { phases: 24, stationChord: 0.002 }],
       ]);
 
-    const baseline: IAutoMovieConstructionRealization.IRealization =
+    const baseline: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(construction, { chord: 0.002, grid });
     const profile: AutoMovieGeometryConstruction.IRealizationProfile =
       AutoMovieGeometryConstruction.createRealizationProfile();
-    const measured: IAutoMovieConstructionRealization.IRealization =
+    const measured: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(construction, {
         chord: 0.002,
         grid,
@@ -263,7 +265,7 @@ describe("realizeConstruction opt-in profiling", (): void => {
       part,
       seed: { ...host.seed, partFace: part.name },
     };
-    const real: IAutoMovieConstructionRealization.IWithoutSkin =
+    const real: IAutoMovieGeometryRealization.IWithoutSkin =
       AutoMovieGeometryConstruction.realize(
         { name: "nested", root },
         { chord: 0.002, skin: false, profile },
@@ -299,7 +301,7 @@ describe("realizeConstruction opt-in profiling", (): void => {
 
     const diffProfile: AutoMovieGeometryConstruction.IRealizationProfile =
       AutoMovieGeometryConstruction.createRealizationProfile();
-    const diffReal: IAutoMovieConstructionRealization.IWithoutSkin =
+    const diffReal: IAutoMovieGeometryRealization.IWithoutSkin =
       AutoMovieGeometryConstruction.realize(
         { name: "diff-profile", root: diffWithSource },
         { chord: 0.002, skin: false, sources, lofts, profile: diffProfile },
@@ -322,7 +324,7 @@ describe("realizeConstruction opt-in profiling", (): void => {
 
     const trimProfile: AutoMovieGeometryConstruction.IRealizationProfile =
       AutoMovieGeometryConstruction.createRealizationProfile();
-    const trimReal: IAutoMovieConstructionRealization.IRealization =
+    const trimReal: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(trimTree(), {
         chord: 0.002,
         profile: trimProfile,
@@ -459,11 +461,11 @@ describe("realizeConstruction opt-in profiling", (): void => {
       name: "lifetime-check",
       root: joinTree("merge", "blend.post"),
     };
-    const baseline: IAutoMovieConstructionRealization.IRealization =
+    const baseline: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(construction, { chord: 0.004 });
     const profile: AutoMovieGeometryConstruction.IRealizationProfile =
       AutoMovieGeometryConstruction.createRealizationProfile();
-    const measured: IAutoMovieConstructionRealization.IRealization =
+    const measured: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(construction, {
         chord: 0.004,
         profile,
@@ -471,9 +473,9 @@ describe("realizeConstruction opt-in profiling", (): void => {
 
     assert.equal(measured.joins.length, 1);
     const profileSnapshot: string = JSON.stringify(profile);
-    const baselineJoin: IAutoMovieConstructionRealization.IRealization["joins"][number]["join"] =
+    const baselineJoin: IAutoMovieGeometryRealization.IRealization["joins"][number]["join"] =
       baseline.joins[0]!.join;
-    const measuredJoin: IAutoMovieConstructionRealization.IRealization["joins"][number]["join"] =
+    const measuredJoin: IAutoMovieGeometryRealization.IRealization["joins"][number]["join"] =
       measured.joins[0]!.join;
     const cachedT: number = measuredJoin.curve.points[0]!.t;
     const freshT: number = cachedT + 0.137;

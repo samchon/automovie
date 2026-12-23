@@ -1,8 +1,3 @@
-import type {
-  IAutoMovieLoftChain,
-  IAutoMovieLoftCoefficientSource,
-  IAutoMovieStationHermite,
-} from "@automovie/interface";
 
 import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
 import { at } from "../../curve/engineViewParameter/at";
@@ -13,6 +8,9 @@ import { endpoint } from "./endpoint";
 import { forward } from "./forward";
 import { poleStation } from "./poleStation";
 import { validate } from "./validate";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
+import type { IAutoMovieStationHermite } from "../../../geometry/curve/IAutoMovieStationHermite";
 
 /**
  * Read the Hermite coefficient controls of the layer span holding a station.

@@ -1,13 +1,13 @@
 import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
 import type {
   IAutoMovieSolidAtlas,
-  IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type { ISolidBodyMergeAtlasBest } from "./ISolidBodyMergeAtlasBest";
 import { solidBodyMergeKept } from "./solidBodyMergeKept";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 type ISolidCyclePrepared = AutoMovieGeometrySolidCycleOperations.ISolidCyclePrepared;
 const prepareSolidCycleChart = AutoMovieGeometrySolidCycleOperations.prepareSolidCycleChart;

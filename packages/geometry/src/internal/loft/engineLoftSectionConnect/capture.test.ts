@@ -1,11 +1,15 @@
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieFamily, IAutoMovieLoftChain, IAutoMovieLoftSectionConnect, IAutoMovieLoftViewRead, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { create } from "../engineLoftSectionBoundary/create";
 import { bind } from "../engineLoftSectionSource/bind";
 import { capture } from "./capture";
+import type { IAutoMovieFamily } from "../../../geometry/construction/IAutoMovieFamily";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionConnect } from "../../../geometry/loft/IAutoMovieLoftSectionConnect";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
 // Constant controls 1 at y = 0 and 3 at y = 10 at rest: 2, 0.3 and 0 at y = 5.
 const layer = (y: number, v: number): IAutoMovieLoftChain.ILayer => ({

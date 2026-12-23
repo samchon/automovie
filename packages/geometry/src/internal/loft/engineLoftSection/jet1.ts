@@ -2,9 +2,7 @@ import { AutoMovieGeometryLoftSectionBoundaryOperations } from "../../../operati
 import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMovieLoftSectionJet,
-  IAutoMovieLoftSectionNative,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -16,6 +14,8 @@ import type { Owner } from "./Owner";
 import { prepareOwnedSectionJet } from "./prepareOwnedSectionJet";
 import { present } from "./present";
 import { owner } from "./types/owner";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 
 const read = AutoMovieGeometryLoftSectionBoundaryOperations.read;
 const jets = AutoMovieGeometryLoftViewReadOperations.jets;

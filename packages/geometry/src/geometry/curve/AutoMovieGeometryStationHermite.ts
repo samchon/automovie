@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
-  IAutoMovieStationHermite,
-} from "@automovie/interface";
+import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
 import { flattenSectionFrame } from "../../internal/station-hermite/flattenSectionFrame";
 import { interpolateStationHermite } from "../../internal/station-hermite/interpolateStationHermite";
@@ -11,6 +7,8 @@ import { isFramedLoftLayer } from "../../internal/station-hermite/isFramedLoftLa
 import { prepareLoftFrameEnd } from "../../internal/station-hermite/prepareLoftFrameEnd";
 import { prepareStationHermiteWeights } from "../../internal/station-hermite/prepareStationHermiteWeights";
 import { unflattenSectionFrame } from "../../internal/station-hermite/unflattenSectionFrame";
+import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
+import type { IAutoMovieStationHermite } from "./IAutoMovieStationHermite";
 
 /**
  * Interpolation of a chain's values between two principal layers from their

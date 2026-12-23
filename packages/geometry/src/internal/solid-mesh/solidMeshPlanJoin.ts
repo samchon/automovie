@@ -1,11 +1,5 @@
 import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshPlan,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
 import { prepareSolidMeshProbeIndex } from "../solid-chart-mesh/prepareSolidMeshProbeIndex";
@@ -19,6 +13,8 @@ import { solidMeshPlanClassify } from "./solidMeshPlanClassify";
 import { solidMeshPlanProbeInsert } from "./solidMeshPlanProbeInsert";
 import { solidMeshPlanRefused } from "./solidMeshPlanRefused";
 import { solidMeshPlanSortVertices } from "./solidMeshPlanSortVertices";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 type ISolidMeshIncidenceState = AutoMovieGeometrySolidMeshOperations.ISolidMeshIncidenceState;
 const solidMeshIncidencePrepare = AutoMovieGeometrySolidMeshOperations.solidMeshIncidencePrepare;

@@ -1,7 +1,7 @@
 import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
-import type { IAutoMovieViewChain } from "@automovie/interface";
 
 import { compileChainSection } from "./compileChainSection";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 
 const CHAIN_RAY_HIT = AutoMovieGeometryConicOperations.CHAIN_RAY_HIT;
 type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;

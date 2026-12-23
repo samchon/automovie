@@ -5,10 +5,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
-  IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -19,6 +17,8 @@ import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 
 import { solidDomainJet1 } from "./solidDomainJet1";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieViewLoft } from "../../geometry/loft/IAutoMovieViewLoft";
 
 const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 

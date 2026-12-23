@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionRealization } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
+
 
 /**
  * Resample a face's draw-grid phases to a deterministic target count while
@@ -14,7 +17,7 @@ export function resampleConstructionFacePhases(
   existing: readonly number[],
   period: number | undefined,
   count: number,
-  phaseWindows?: readonly IAutoMovieConstructionRealization.IFacePhaseWindow[],
+  phaseWindows?: readonly IAutoMovieGeometryRealization.IFacePhaseWindow[],
 ): number[] {
   if (period === undefined) {
     const start: number = existing[0]!;

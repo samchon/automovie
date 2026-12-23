@@ -6,16 +6,12 @@ import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
-  IAutoMovieGridSolidMeshGrid,
-  IAutoMovieLoftChain,
   IAutoMovieLoftRelief,
   IAutoMovieLoftSurfaceJet,
   IAutoMovieResult,
-  IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
-  IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -32,6 +28,10 @@ import { requireGeometryValue } from "../../test/engine/geometry/requireGeometry
 import type { ISurfaceJet1 } from "./ISurfaceJet1";
 import { sampler } from "./sampler";
 import { sampler1 } from "./sampler1";
+import type { IAutoMovieGridSolidMeshGrid } from "../../../geometry/curve/IAutoMovieGridSolidMeshGrid";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidMesh } from "../../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieViewLoft } from "../../../geometry/loft/IAutoMovieViewLoft";
 
 describe("engineLoftJet sampler1 and gridSolidMesh parity", (): void => {
   /** Build a synthetic lofted chain with reliefs to exercise native and bearing paths. */

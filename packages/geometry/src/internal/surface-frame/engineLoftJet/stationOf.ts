@@ -4,14 +4,7 @@ import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieG
 import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
 import { AutoMovieGeometryStationHermiteOperations } from "../../../operations/AutoMovieGeometryStationHermiteOperations";
 import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftCoefficientSource,
-  IAutoMovieResult,
-  IAutoMovieStationHermite,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { jet as readCapJet } from "../../loft/engineLoftCapRead/jet";
 import { jet1 as readCapJet1 } from "../../loft/engineLoftCapRead/jet1";
@@ -21,6 +14,9 @@ import { jet1 as prepareSectionJet1 } from "../../loft/engineLoftSection/jet1";
 
 import type { IStation } from "./IStation";
 import { liftFits } from "./liftFits";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
+import type { IAutoMovieStationHermite } from "../../../geometry/curve/IAutoMovieStationHermite";
 
 const controls = AutoMovieGeometryLoftCoefficientSourceOperations.controls;
 const readCoefficientWeights = AutoMovieGeometryLoftCoefficientSourceOperations.weights;

@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieSource,
-  IAutoMovieViewSection,
-} from "@automovie/interface";
 
 import * as implementation from "../../internal/conic/engineViewSectionConic";
+import type { IAutoMovieSource } from "../construction/IAutoMovieSource";
+import type { IAutoMovieViewSection } from "../loft/IAutoMovieViewSection";
 
 /**
  * Prepares, measures and diagnoses the actual conic/G2 source without replacing

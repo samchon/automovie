@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCubicBezierControls3, IAutoMovieContourLoftCurves64 } from "@automovie/interface";
+import type { AutoMovieCubicBezierControls3 } from "@automovie/interface";
 
 import { controls } from "./controls";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 
 /** A linear cubic along X with controls at thirds, so halves stay exact. */
 const line: AutoMovieCubicBezierControls3 = [

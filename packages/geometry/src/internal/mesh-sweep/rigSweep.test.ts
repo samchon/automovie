@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSweep, IAutoMovieSweepRig } from "@automovie/interface";
+import type { IAutoMovieSweep } from "@automovie/interface";
 
 import { rigSweep } from "./rigSweep";
+import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 
 /** A straight 1 m parameter sweep of a square `size` metres wide, off its spine. */
 function parameterRig(size: number): IAutoMovieSweepRig {

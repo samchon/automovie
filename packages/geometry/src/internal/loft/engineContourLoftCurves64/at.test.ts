@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieContourLoftCurves64 } from "@automovie/interface";
 
 import { at } from "./at";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 
 /** A 4 × 2 mm rectangle, 12 mm around, starting at the origin. */
 const rectangle: IAutoMovieContourLoftCurves64.ICurve = {

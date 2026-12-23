@@ -5,10 +5,6 @@ import { AutoMovieGeometrySolidBody } from "../../../../geometry/solid/AutoMovie
 import { AutoMovieGeometrySolidChain } from "../../../../geometry/solid/AutoMovieGeometrySolidChain";
 import type {
   IAutoMovieConstructionNode,
-  IAutoMovieConstructionRealization,
-  IAutoMovieLoftChain,
-  IAutoMovieSolidBlendChain,
-  IAutoMovieSolidBody,
   IAutoMovieSolidJoin,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
@@ -17,6 +13,12 @@ import { createConstructionRing } from "../../../solid-construction/createConstr
 import { signConstructionContinuation } from "../../../solid-construction/signConstructionContinuation";
 import { ConstructionShapes } from "./ConstructionShapes";
 import { requireGeometryValue } from "../geometry/requireGeometryValue";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../../../geometry/construction/IAutoMovieGeometryRealization";
+import type { IAutoMovieLoftChain } from "../../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidBlendChain } from "../../../../geometry/solid/IAutoMovieSolidBlendChain";
+import type { IAutoMovieSolidBody } from "../../../../geometry/solid/IAutoMovieSolidBody";
 
 /**
  * The smallest merge the body-level clip functions need: a post (radius 0.015
@@ -95,7 +97,7 @@ export namespace ConstructionBlendFixture {
       0.08,
     );
     const width: number = 0.006;
-    const real: IAutoMovieConstructionRealization.IWithoutSkin =
+    const real: IAutoMovieGeometryRealization.IWithoutSkin =
       AutoMovieGeometryConstruction.realize(
         {
           name: "made",
@@ -118,7 +120,7 @@ export namespace ConstructionBlendFixture {
         },
         { chord: 1e-2, skin: false },
       );
-    const joined: IAutoMovieConstructionRealization.IJoin = real.joins[0]!;
+    const joined: IAutoMovieGeometryRealization.IJoin = real.joins[0]!;
     function face(
       chain: IAutoMovieLoftChain,
       surface: IAutoMovieSolidSurface,

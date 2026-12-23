@@ -8,3 +8,5 @@ export type * from "./IAutoMovieSampleParameterSweep";
 export type * from "./IAutoMovieSolveSubdivisionLimit";
 export type * from "./IAutoMovieSweepOrientation";
 export type * from "./IAutoMovieSweepTransport";
+export type * from "./IAutoMovieRigSurfaceCurve";
+export type * from "./IAutoMovieSweepRig";

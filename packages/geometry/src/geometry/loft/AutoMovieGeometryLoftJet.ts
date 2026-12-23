@@ -1,12 +1,12 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMovieLoftSurfaceJet,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import * as implementation from "../../internal/surface-frame/engineLoftJet";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 
 /**
  * A chain's surface point with its exact first and second derivatives in

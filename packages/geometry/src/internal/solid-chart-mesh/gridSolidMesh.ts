@@ -9,12 +9,8 @@ import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
-  IAutoMovieGridSolidMeshGrid,
   IAutoMovieGridSolidMeshSample,
   IAutoMovieResult,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshPlan,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -30,6 +26,10 @@ import { gridSolidMeshBend } from "./gridSolidMeshBend";
 import { gridSolidMeshRegular } from "./gridSolidMeshRegular";
 import { gridSolidMeshTouches } from "./gridSolidMeshTouches";
 import type { IAutoMovieSolidMeshLoop } from "../../geometry/solid/IAutoMovieSolidMeshLoop";
+import type { IAutoMovieGridSolidMeshGrid } from "../../geometry/curve/IAutoMovieGridSolidMeshGrid";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidCyclePreparePolyline = AutoMovieGeometrySolidCycleOperations.solidCyclePreparePolyline;

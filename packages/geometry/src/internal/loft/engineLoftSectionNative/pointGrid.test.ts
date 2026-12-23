@@ -1,14 +1,10 @@
 import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftViewRead,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { pointGrid } from "./pointGrid";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
 const point = AutoMovieGeometryLoftSectionNativeOperations.point;
 

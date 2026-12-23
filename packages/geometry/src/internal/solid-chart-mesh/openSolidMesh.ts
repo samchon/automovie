@@ -1,17 +1,14 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidMeshIncidence } from "../../geometry/solid/AutoMovieGeometrySolidMeshIncidence";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieOpenSolidMeshResult,
-  IAutoMovieResult,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshPlan,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
 import type { IOpenSolidMeshEdge } from "./IOpenSolidMeshEdge";
 import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
+import type { IAutoMovieOpenSolidMeshResult } from "../../geometry/solid/IAutoMovieOpenSolidMeshResult";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

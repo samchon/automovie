@@ -1,4 +1,5 @@
-import type { IAutoMovieConicHermite } from "@automovie/interface";
+import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
+
 
 /** Refusal of an angle the patch's inverse does not reach. */
 export function unread(

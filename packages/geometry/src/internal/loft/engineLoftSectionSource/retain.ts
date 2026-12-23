@@ -1,8 +1,5 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionSourceBinding,
-  IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -10,6 +7,11 @@ import type {
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { jets as readJets } from "../engineLoftViewRead/jets";
 import { remember } from "./remember";
+import type {
+  IAutoMovieLoftSectionSourceBinding,
+} from "../../../geometry/loft/IAutoMovieLoftSectionSourceBinding";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
 /** Bind a view source's station jets to every layer of a chain. */
 export function retain(

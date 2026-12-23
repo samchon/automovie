@@ -1,6 +1,6 @@
-import type { IAutoMovieConicFieldJet } from "@automovie/interface";
 
 import * as implementation from "../../internal/conic/engineConicFieldJet";
+import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
 
 /**
  * Scalar source partials for the shared numeric and differentiated conic

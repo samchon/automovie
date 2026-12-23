@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import { gridSolidMesh } from "../solid-chart-mesh/gridSolidMesh";
 import { solidMeshCreate } from "../solid-mesh/solidMeshCreate";
 import { solidBodyMergeReverses } from "./solidBodyMergeReverses";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 // A tube of radius r(u) about the station axis y; v is the phase.
 function tube(radius: (u: number) => number, slope: (u: number) => number): IAutoMovieSolidSurface {

@@ -1,7 +1,10 @@
-import type { IAutoMovieLoftChain } from "../assembly/IAutoMovieLoftChain";
-import type { IAutoMovieLoftContract } from "../assembly/IAutoMovieLoftContract";
-import type { IAutoMovieLoftSectionFrame } from "../assembly/IAutoMovieLoftSectionFrame";
-import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type {
+  IAutoMovieLoftContract,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
+
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 import type { IAutoMovieViewChain } from "./IAutoMovieViewChain";
 import type { IAutoMovieViewSection } from "./IAutoMovieViewSection";
 

@@ -1,4 +1,5 @@
-import type { IAutoMovieLoftChain } from "@automovie/interface";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+
 
 /** Accessor of a layer's Hermite-interpolated values and station slopes. */
 export type Pick = (

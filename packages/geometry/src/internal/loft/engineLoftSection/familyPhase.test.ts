@@ -1,16 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieLoftSectionNative,
-  IAutoMovieLoftSectionPhase,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
+import type { IAutoMovieLoftSectionPhase } from "@automovie/interface";
 
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { phase as basisPhase } from "../engineLoftSectionBasis/phase";
 import type { Family } from "./Family";
 import { familyPhase } from "./familyPhase";
 import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 const E: number = Math.SQRT2 - 1;
 const row = (v: number): IAutoMovieViewSectionField.IStationJet => [v, 0.3, -0.2];

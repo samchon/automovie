@@ -1,7 +1,6 @@
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionJet,
-  IAutoMovieLoftSectionNative,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -9,6 +8,7 @@ import { jet as basisJet } from "../engineLoftSectionBasis/jet";
 import { jet as nativeJet } from "../engineLoftSectionNative/jet";
 import type { Family } from "./Family";
 import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 
 /** Read a retained endpoint family's complete local jet. */
 export function familyJet(

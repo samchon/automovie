@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
-import type { IAutoMovieSolidMeshPlan } from "@automovie/interface";
 
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 import { insertSolidMeshPointsSide } from "./insertSolidMeshPointsSide";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 describe("insertSolidMeshPointsSide", () => {
   const triangle: IAutoMovieSolidMeshPlan.ITriangle = { vertices: [4, 5, 6], lifts: [1, 1, 2] };

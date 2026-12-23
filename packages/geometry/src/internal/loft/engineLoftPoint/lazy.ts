@@ -6,17 +6,13 @@ import { constructionPhase } from "../../scalar-arithmetic/scalarArithmetic/cons
 import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
 import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
 import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftCoefficientSource,
-  IAutoMovieLoftSectionNative,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { Entry } from "./Entry";
 import type { Pick } from "./Pick";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 
 const cubicHermiteBasis = AutoMovieGeometryInterpolationOperations.cubicHermiteBasis;
 const normal = AutoMovieGeometrySurfaceFrameOperations.normal;

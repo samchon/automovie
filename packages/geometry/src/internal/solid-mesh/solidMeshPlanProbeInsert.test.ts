@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidMeshConstraints } from "@automovie/interface";
 
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
 import { prepareSolidMeshProbeIndex } from "../solid-chart-mesh/prepareSolidMeshProbeIndex";
 import { solidMeshPlanProbeInsert } from "./solidMeshPlanProbeInsert";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 /* A 16 x 16 square ring of 64 unit edges, IDs counterclockwise from (0, 0), and vertex 64 on no edge. */
 function square(): {

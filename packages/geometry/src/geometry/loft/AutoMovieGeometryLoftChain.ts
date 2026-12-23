@@ -2,12 +2,12 @@ import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeo
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftChain";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

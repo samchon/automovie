@@ -12,12 +12,9 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionSplit,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
-  IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
-  IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -64,6 +61,9 @@ import type {
   IAutoMovieConstructionSplitSeam,
 } from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
 import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const nearestCycle = AutoMovieGeometryScalarArithmeticOperations.nearestCycle;

@@ -1,10 +1,11 @@
-import type { IAutoMovieSource, IAutoMovieViewSection } from "@automovie/interface";
 
 import { ELLIPSE } from "../engineViewSection/ELLIPSE";
 import { fault } from "../engineViewSectionConic/fault";
 import { TOLERANCE } from "./TOLERANCE";
 import { measure } from "./measure";
 import type { IViewSectionRange } from "./IViewSectionRange";
+import type { IAutoMovieSource } from "../../../geometry/construction/IAutoMovieSource";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 /**
  * Find a section near a requested girth.

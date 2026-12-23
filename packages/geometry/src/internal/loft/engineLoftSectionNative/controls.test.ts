@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewSectionField } from "@automovie/interface";
 
 import { controls } from "./controls";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 const E: number = Math.SQRT2 - 1;
 const flat = (v: number): IAutoMovieViewSectionField.IStationJet => [v, 0, 0];

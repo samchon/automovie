@@ -1,7 +1,6 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   IAutoMovieConstructionCurve,
-  IAutoMovieConstructionRealization,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSampleConstructionCurves,
@@ -9,12 +8,15 @@ import type {
 } from "@automovie/interface";
 
 import { sampleConstructionCurvesSampleChain } from "./sampleConstructionCurvesSampleChain";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 export function sampleConstructionCurves(
   realization: Pick<
-    IAutoMovieConstructionRealization.IRealization,
+    IAutoMovieGeometryRealization.IRealization,
     "chains" | "surfaces" | "diagnostics"
   >,
   options: IAutoMovieSampleConstructionCurves.IOptions,

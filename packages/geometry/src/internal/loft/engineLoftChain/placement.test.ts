@@ -1,12 +1,10 @@
-import type {
-  IAutoMovieLoftCapSource,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
-} from "@automovie/interface";
+import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { placement } from "./placement";
+import type { IAutoMovieLoftCapSource } from "../../../geometry/loft/IAutoMovieLoftCapSource";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 test("frame, centroid and lift use one bracket search for each new station", (): void => {
   let middle: number = 0;

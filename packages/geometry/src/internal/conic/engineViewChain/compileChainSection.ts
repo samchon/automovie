@@ -1,5 +1,5 @@
 import type { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
-import type { IAutoMovieViewChain } from "@automovie/interface";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 
 type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
 

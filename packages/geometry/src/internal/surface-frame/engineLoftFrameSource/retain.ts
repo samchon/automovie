@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
 import { copyFrame } from "./copyFrame";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 /**
  * Retain an analytic axis on every final loft layer, replacing respline jets.

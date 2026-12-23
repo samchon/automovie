@@ -3,7 +3,6 @@ import type {
   IAutoMovieBlendColumn,
   IAutoMovieConstructionSplit,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
@@ -13,6 +12,7 @@ import type {
 } from "./IAutoMovieConstructionSplitBandStretchSeam";
 import type { IAutoMovieConstructionSplitBandStretchArc } from "./IAutoMovieConstructionSplitBandStretchArc";
 import type { IAutoMovieConstructionSplitSeam } from "./IAutoMovieConstructionSplitSeam";
+import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
 
 /**
  * Borrowed rail inputs and published strips for continuation, split and port

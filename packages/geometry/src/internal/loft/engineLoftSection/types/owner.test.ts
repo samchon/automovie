@@ -3,11 +3,21 @@ import { AutoMovieGeometryLoftSectionSourceOperations } from "../../../../operat
 import { AutoMovieGeometryViewOutlineOperations } from "../../../../operations/AutoMovieGeometryViewOutlineOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionBoundary, IAutoMovieLoftSectionConnect, IAutoMovieLoftSectionSourceBinding, IAutoMovieLoftSectionSourceFamily, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
+import type { IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
 import { requireGeometryValue as admitted } from "../../../test/engine/geometry/requireGeometryValue";
 import { readGeometryRefusal } from "../../../test/engine/geometry/readGeometryRefusal";
 import { owner } from "./owner";
+import type {
+  IAutoMovieLoftSectionSourceBinding,
+} from "../../../../geometry/loft/IAutoMovieLoftSectionSourceBinding";
+import type {
+  IAutoMovieLoftSectionSourceFamily,
+} from "../../../../geometry/loft/IAutoMovieLoftSectionSourceFamily";
+import type { IAutoMovieLoftChain } from "../../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionBoundary } from "../../../../geometry/loft/IAutoMovieLoftSectionBoundary";
+import type { IAutoMovieLoftSectionConnect } from "../../../../geometry/loft/IAutoMovieLoftSectionConnect";
+import type { IAutoMovieLoftViewRead } from "../../../../geometry/loft/IAutoMovieLoftViewRead";
 
 const outline = AutoMovieGeometryViewOutlineOperations.create;
 const create = AutoMovieGeometryLoftSectionBoundaryOperations.create;

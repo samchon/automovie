@@ -1,9 +1,8 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -14,7 +13,7 @@ const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
  * faces will need chord probes while visiting those fields for admission.
  */
 export function admitConstructionGrid(
-  props: Pick<IAutoMovieConstructionRealization.IProps, "chord" | "chords" | "grid">,
+  props: Pick<IAutoMovieGeometryRealization.IProps, "chord" | "chords" | "grid">,
 ): IAutoMovieResult<ReadonlySet<string> | undefined, IAutoMovieGeometryError, null> {
   const errors: IAutoMovieGeometryError[] = [];
   let probes: Set<string> | undefined;
@@ -38,7 +37,7 @@ export function admitConstructionGrid(
   }
   function interval(
     path: string,
-    window: IAutoMovieConstructionRealization.IFaceGridWindow | IAutoMovieConstructionRealization.IFacePhaseWindow,
+    window: IAutoMovieGeometryRealization.IFaceGridWindow | IAutoMovieGeometryRealization.IFacePhaseWindow,
     label: string,
   ): void {
     const { start, end } = window;
@@ -47,7 +46,7 @@ export function admitConstructionGrid(
   }
   function steps(
     path: string,
-    spec: IAutoMovieConstructionRealization.IFaceGrid | IAutoMovieConstructionRealization.IFaceGridWindow,
+    spec: IAutoMovieGeometryRealization.IFaceGrid | IAutoMovieGeometryRealization.IFaceGridWindow,
     face: string,
     index?: number,
   ): void {

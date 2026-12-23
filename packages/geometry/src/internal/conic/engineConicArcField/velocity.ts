@@ -1,4 +1,5 @@
-import type { IAutoMovieAlgebra } from "@automovie/interface";
+import type { IAutoMovieAlgebra } from "../../../geometry/construction/IAutoMovieAlgebra";
+
 
 /** Positive magnitudes of the quadratic's native velocity. */
 export function velocity<T>(

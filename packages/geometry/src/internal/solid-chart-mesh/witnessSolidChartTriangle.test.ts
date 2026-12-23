@@ -1,11 +1,9 @@
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieSolidMeshConstraints,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { witnessSolidChartTriangle } from "./witnessSolidChartTriangle";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 test("periodic witnesses keep the closed bounds of the lifted triangle", (): void => {
   const base: IAutoMovieSolidMeshConstraints.ISegment = { a: 0, b: 1, turn: 0 };

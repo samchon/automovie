@@ -1,6 +1,5 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftViewRead,
   IAutoMovieNativeCoordinate,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -9,6 +8,7 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { point } from "../loft/engineLoftSectionNative/point";
 import type { IFoldedRootSearch } from "../numeric-search/bracketedSearch/IFoldedRootSearch";
 import { foldRootSearch } from "../numeric-search/bracketedSearch/foldRootSearch";
+import type { IAutoMovieLoftViewRead } from "../../geometry/loft/IAutoMovieLoftViewRead";
 
 /**
  * Locate the phase on one half of a native section whose coordinate

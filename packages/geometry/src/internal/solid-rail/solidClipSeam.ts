@@ -1,10 +1,5 @@
 import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidCycle,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieSolidCycle } from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidClip } from "../../geometry/solid/AutoMovieGeometrySolidClip";
 
@@ -12,6 +7,7 @@ import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { ISolidClipSeamBest } from "./ISolidClipSeamBest";
 import type { ISolidClipStandoff } from "./ISolidClipStandoff";
 import { solidClipNearest } from "./solidClipNearest";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 const solidCycleShift = AutoMovieGeometrySolidCycleOperations.solidCycleShift;
 

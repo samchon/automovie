@@ -1,13 +1,12 @@
 import { AutoMovieGeometryResultOperations } from "../../../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometryUnitStepOperations } from "../../../../operations/AutoMovieGeometryUnitStepOperations";
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionConnectSpanMixed,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { smootherstepJet } from "../../../unit-step/smootherstepJet";
 import type { Weight } from "../Weight";
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+} from "../../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;

@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieQuarters,
-  IAutoMovieViewSection,
-} from "@automovie/interface";
+import type { IAutoMovieQuarters } from "@automovie/interface";
 
 import { create } from "../engineViewSectionRange/create";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 /** Admitted common-shoulder reach, with each quarter's departure. */
 export function range(

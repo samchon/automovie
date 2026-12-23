@@ -1,4 +1,5 @@
-import type { IAutoMovieSolidMesh } from "@automovie/interface";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+
 
 export function solidMeshCreate(): IAutoMovieSolidMesh.IMesh {
   return {

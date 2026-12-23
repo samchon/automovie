@@ -6,8 +6,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMoviePreparedConstructionProfile,
   IAutoMovieResult,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -17,6 +15,8 @@ import type { IConstructionProfileGridIndex } from "./IConstructionProfileGridIn
 import type {
   IAutoMovieConstructionProfileBody,
 } from "../../geometry/construction/IAutoMovieConstructionProfileBody";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const createConstructionProfileGrid = AutoMovieGeometryConstructionProfileOperations.createConstructionProfileGrid;

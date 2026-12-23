@@ -1,5 +1,5 @@
-import type { IAutoMovieSolidBody } from "@automovie/interface";
 import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 export function restoreConstructionState(
   body: IAutoMovieSolidBody.IBody,

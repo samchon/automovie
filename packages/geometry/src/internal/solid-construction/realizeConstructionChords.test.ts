@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { throwsError } from "@automovie/config";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieConstructionNode,
-  IAutoMovieConstructionRealization,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionNode } from "@automovie/interface";
 
 import { AutoMovieGeometryConstruction } from "../../geometry/construction/AutoMovieGeometryConstruction";
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
 
 /**
  * Build a two-face merged construction using curved `ConstructionShapes.part`
@@ -81,12 +81,12 @@ function openEdgeCount(indices: readonly number[]): number {
 describe("realizeConstruction per-face chords and display grid", (): void => {
   test("keeps unaffected host vertices bit-identical while relaxing only the overridden part face", (): void => {
     const root: IAutoMovieConstructionNode = buildJoinedBarrel();
-    const uniform: IAutoMovieConstructionRealization.IRealization =
+    const uniform: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "uniform", root },
         { chord: 0.0002 },
       );
-    const mixed: IAutoMovieConstructionRealization.IRealization =
+    const mixed: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "mixed", root },
         { chord: 0.0002, chords: new Map([["part", 0.004]]) },
@@ -126,12 +126,12 @@ describe("realizeConstruction per-face chords and display grid", (): void => {
 
   test("ignores unknown face names in chords without changing geometry or diagnostics", (): void => {
     const root: IAutoMovieConstructionNode = buildJoinedBarrel();
-    const base: IAutoMovieConstructionRealization.IRealization =
+    const base: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "base", root },
         { chord: 0.001 },
       );
-    const extra: IAutoMovieConstructionRealization.IRealization =
+    const extra: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "base", root },
         { chord: 0.001, chords: new Map([["nonexistent.face", 0.005]]) },
@@ -151,12 +151,12 @@ describe("realizeConstruction per-face chords and display grid", (): void => {
       0.08,
       25,
     );
-    const dense: IAutoMovieConstructionRealization.IRealization =
+    const dense: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "dense", root: closed },
         { chord: 0.0002 },
       );
-    const grid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> =
+    const grid: Map<string, IAutoMovieGeometryRealization.IFaceGrid> =
       new Map([
         [
           "shell",
@@ -167,12 +167,12 @@ describe("realizeConstruction per-face chords and display grid", (): void => {
           },
         ],
       ]);
-    const lodA: IAutoMovieConstructionRealization.IRealization =
+    const lodA: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "lod", root: closed },
         { chord: 0.0002, grid },
       );
-    const lodB: IAutoMovieConstructionRealization.IRealization =
+    const lodB: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "lod", root: closed },
         { chord: 0.0002, grid },
@@ -192,7 +192,7 @@ describe("realizeConstruction per-face chords and display grid", (): void => {
 
   test("preserves joined seam continuity when display grid thins both faces around a blend", (): void => {
     const root: IAutoMovieConstructionNode = buildJoinedBarrel();
-    const grid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> =
+    const grid: Map<string, IAutoMovieGeometryRealization.IFaceGrid> =
       new Map([
         [
           "host",
@@ -211,12 +211,12 @@ describe("realizeConstruction per-face chords and display grid", (): void => {
           },
         ],
       ]);
-    const dense: IAutoMovieConstructionRealization.IRealization =
+    const dense: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "dense-join", root },
         { chord: 0.0002 },
       );
-    const lod: IAutoMovieConstructionRealization.IRealization =
+    const lod: IAutoMovieGeometryRealization.IRealization =
       AutoMovieGeometryConstruction.realize(
         { name: "lod-join", root },
         { chord: 0.0002, grid },

@@ -3,12 +3,12 @@ import { AutoMovieGeometryLoftChain } from "./AutoMovieGeometryLoftChain";
 import { AutoMovieGeometryLoftStations } from "./AutoMovieGeometryLoftStations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 import { requireGeometryValue as admitted } from "../../internal/test/engine/geometry/requireGeometryValue";
 
 import {
   ConstructionShapes,
 } from "../../internal/test/engine/construction/ConstructionShapes";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 
 type V3 = [number, number, number];
 

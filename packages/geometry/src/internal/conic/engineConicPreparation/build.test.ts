@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieConicFieldJet, IAutoMovieViewConic } from "@automovie/interface";
 
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { build } from "./build";
 import type { Own } from "./Own";
 import { policy } from "./policy";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 describe("conic quarter build work", () => {
   // Exact ellipse ends equal their shared curvature; uneven shoulders keep active ends.

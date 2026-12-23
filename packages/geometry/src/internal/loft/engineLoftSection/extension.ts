@@ -1,7 +1,9 @@
-import type { IAutoMovieLoftSectionConnectSpanMixed } from "@automovie/interface";
 
 import { extend } from "../engineLoftSectionBasis/extend";
 import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+} from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
 
 /**
  * Prepare the basis law's quadratic station extension over a receiving span.

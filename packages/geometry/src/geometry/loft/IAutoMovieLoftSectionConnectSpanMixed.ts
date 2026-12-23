@@ -1,4 +1,5 @@
-import type { IAutoMovieLoftViewSource } from "../chart/IAutoMovieLoftViewSource";
+import type { IAutoMovieLoftViewSource } from "@automovie/interface";
+
 import type { IAutoMovieLoftSectionBoundary } from "./IAutoMovieLoftSectionBoundary";
 import type { IAutoMovieLoftSectionSource } from "./IAutoMovieLoftSectionSource";
 

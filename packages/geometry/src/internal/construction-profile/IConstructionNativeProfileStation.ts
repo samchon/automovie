@@ -2,11 +2,11 @@ import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionJet,
-  IAutoMovieLoftSectionNative,
   IAutoMovieLoftSectionPhase,
-  IAutoMovieLoftViewRead,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieLoftSectionNative } from "../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftViewRead } from "../../geometry/loft/IAutoMovieLoftViewRead";
 
 /*
  * One caller-owned actual station preparation, independent of output density.

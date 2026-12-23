@@ -2,13 +2,13 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
 import { closeConstructionSkin } from "../../internal/construction-skin/closeConstructionSkin";
 import { meshConstructionSkin } from "../../internal/construction-skin/meshConstructionSkin";
 import type { IAutoMovieConstructionState } from "./IAutoMovieConstructionState";
+import type { IAutoMovieSolidBody } from "../solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "../solid/IAutoMovieSolidMesh";
 
 /**
  * A realized construction's skin: every face's open end that its chain closes

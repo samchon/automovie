@@ -1,14 +1,12 @@
-import type {
-  IAutoMovieLoftChain,
-  IAutoMovieLoftCoefficientSource,
-  IAutoMovieStationHermite,
-} from "@automovie/interface";
 
 import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
 import { controls } from "../engineLoftCoefficientSource/controls";
 import { weights as coefficientWeights } from "../engineLoftCoefficientSource/weights";
 import { readLoftChainLayerBracket } from "../loftChainSampling";
 import type { ILoftSectionBasis } from "./ILoftSectionBasis";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
+import type { IAutoMovieStationHermite } from "../../../geometry/curve/IAutoMovieStationHermite";
 
 /**
  * Prepare the spline basis rows of a station, to order 0 or 2.

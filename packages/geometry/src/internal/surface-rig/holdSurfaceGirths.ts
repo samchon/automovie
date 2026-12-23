@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieHoldSurfaceGirths,
-  IAutoMovieSurfaceNetwork,
-} from "@automovie/interface";
+import type { IAutoMovieSurfaceNetwork } from "@automovie/interface";
 
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { interpolateSpline } from "../mesh-sweep/interpolateSpline";
@@ -11,6 +8,7 @@ import { HOLD_SURFACE_GIRTHS_MAX_ITERATIONS } from "./HOLD_SURFACE_GIRTHS_MAX_IT
 import { HOLD_SURFACE_GIRTHS_TOLERANCE } from "./HOLD_SURFACE_GIRTHS_TOLERANCE";
 import type { IHoldSurfaceGirthsLevelResult } from "./IHoldSurfaceGirthsLevelResult";
 import { solveGirthRingSystem } from "./solveGirthRingSystem";
+import type { IAutoMovieHoldSurfaceGirths } from "../../geometry/surface/IAutoMovieHoldSurfaceGirths";
 
 /** Solve radial factors for declared Catmull-Clark limit perimeters. */
 export function holdSurfaceGirths(

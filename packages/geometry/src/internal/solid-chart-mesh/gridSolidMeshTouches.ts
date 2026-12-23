@@ -1,8 +1,6 @@
 import { AutoMovieGeometrySolidMeshAuthorities } from "../../geometry/solid/AutoMovieGeometrySolidMeshAuthorities";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieSolidMeshConstraints,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 /*
  * True cuts retain their conservative bound; exactly consumed domain sides do

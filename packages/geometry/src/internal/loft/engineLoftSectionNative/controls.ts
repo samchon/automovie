@@ -1,12 +1,9 @@
 import { AutoMovieGeometryConicFieldJet } from "../../../geometry/curve/AutoMovieGeometryConicFieldJet";
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
-import type {
-  IAutoMovieConicFieldJet,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewChain,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

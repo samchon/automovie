@@ -1,10 +1,8 @@
-import type {
-  IAutoMovieLoftChain,
-  IAutoMovieSeamStation,
-} from "@automovie/interface";
+import type { IAutoMovieSeamStation } from "@automovie/interface";
 
 import { AutoMovieGeometryStationHermite } from "../../geometry/curve/AutoMovieGeometryStationHermite";
 import { horizontal } from "../surface-frame/engineLoftFrame/horizontal";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
 /**
  * Copy a shared layer's owner jets, scaling slopes by `factor` and curvatures

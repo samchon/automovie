@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import type { ISplitRailVertices } from "./ISplitRailVertices";
-import type { IAutoMovieConstructionBandEdge, IAutoMovieLoftChain, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieConstructionBandEdge, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import type { IConstructionSplitRealizeChildRailPublication } from "./IConstructionSplitRealizeChildRailPublication";
 import { bandRailCycle } from "./bandRailCycle";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
 describe("bandRailCycle", () => {
   const surface: IAutoMovieSolidSurface = {

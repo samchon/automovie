@@ -1,11 +1,11 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftViewRead,
   IAutoMovieNativeCoordinate,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { locateNativeCoordinate } from "../../internal/native-coordinate/locateNativeCoordinate";
+import type { IAutoMovieLoftViewRead } from "../loft/IAutoMovieLoftViewRead";
 
 /**
  * Locate an original native coordinate on one declared monotone half profile.

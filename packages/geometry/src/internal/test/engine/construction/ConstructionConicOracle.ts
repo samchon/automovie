@@ -1,8 +1,7 @@
-import type {
-  IAutoMovieConicHermite,
-  IAutoMoviePolarSector,
-  IAutoMovieViewSection,
-} from "@automovie/interface";
+import type { IAutoMovieConicHermite } from "../../../../geometry/curve/IAutoMovieConicHermite";
+import type { IAutoMoviePolarSector } from "../../../../geometry/curve/IAutoMoviePolarSector";
+import type { IAutoMovieViewSection } from "../../../../geometry/loft/IAutoMovieViewSection";
+
 
 /**
  * Independent implicit conics and Taylor arithmetic for source-section tests.

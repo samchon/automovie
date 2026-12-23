@@ -2,15 +2,15 @@ import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionJet,
-  IAutoMovieLoftSectionNative,
   IAutoMovieLoftSectionPhase,
-  IAutoMovieLoftViewRead,
-  IAutoMoviePolarSector,
   IAutoMovieResult,
-  IAutoMovieViewChain,
 } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftSectionNative";
+import type { IAutoMovieLoftSectionNative } from "./IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftViewRead } from "./IAutoMovieLoftViewRead";
+import type { IAutoMoviePolarSector } from "../curve/IAutoMoviePolarSector";
+import type { IAutoMovieViewChain } from "./IAutoMovieViewChain";
 
 /**
  * Sample the original native scalar generating field.

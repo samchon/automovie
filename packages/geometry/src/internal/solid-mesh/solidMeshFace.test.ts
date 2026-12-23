@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidMeshCreate } from "./solidMeshCreate";
 import { solidMeshFace } from "./solidMeshFace";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 function plane(orientation: 1 | -1): IAutoMovieSolidSurface {
   return {

@@ -1,9 +1,6 @@
 import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionConnectSpanMixed,
-  IAutoMovieLoftSectionNative,
   IAutoMovieLoftSectionPhase,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -21,6 +18,11 @@ import { phaseProduct } from "./phaseProduct";
 import { present } from "./present";
 import { owner } from "./types/owner";
 import { weight } from "./types/weight";
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+} from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 
 const viewValues = AutoMovieGeometryLoftViewReadOperations.values;
 

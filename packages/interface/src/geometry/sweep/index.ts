@@ -15,7 +15,6 @@ export type * from "./IAutoMovieSweepByDirection";
 export type * from "./IAutoMovieSweepByParameter";
 export type * from "./IAutoMovieSweepFrame";
 export type * from "./IAutoMovieSweepPath";
-export type * from "./IAutoMovieSweepRig";
 export type * from "./IAutoMovieSweepSection";
 export type * from "./IAutoMovieSweepSectionBSpline";
 export type * from "./IAutoMovieSweepSectionBezier";

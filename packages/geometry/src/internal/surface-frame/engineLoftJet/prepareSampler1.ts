@@ -3,7 +3,6 @@ import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovie
 import { AutoMovieGeometryViewLoftInputsOperations } from "../../../operations/AutoMovieGeometryViewLoftInputsOperations";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
@@ -19,6 +18,7 @@ import type { ISurfaceJet1 } from "./ISurfaceJet1";
 import { applyLiftFirstOrder } from "./applyLiftFirstOrder";
 import { fill } from "./fill";
 import { stationOf } from "./stationOf";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const loftWorldJet1 = AutoMovieGeometryViewLoftInputsOperations.loftWorldJet1;

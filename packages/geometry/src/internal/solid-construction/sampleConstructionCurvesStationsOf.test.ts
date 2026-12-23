@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { sampleConstructionCurvesStationsOf } from "./sampleConstructionCurvesStationsOf";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
 describe("sampleConstructionCurvesStationsOf", () => {
   const layers = (...ys: number[]): IAutoMovieLoftChain.ILayer[] => ys.map((y) => ({ y, coefficients: [], slopes: [] }));

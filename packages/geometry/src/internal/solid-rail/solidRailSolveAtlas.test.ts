@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidAtlas, IAutoMovieSolidBody, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidAtlas, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidBodyCreate } from "../solid-body/solidBodyCreate";
 import { solidBodyMergeAtlas } from "../solid-body/solidBodyMergeAtlas";
 import { solidRailSolveAtlas } from "./solidRailSolveAtlas";
 import type { ISolidRailSolve } from "./ISolidRailSolve";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 type Vec3 = [number, number, number];
 

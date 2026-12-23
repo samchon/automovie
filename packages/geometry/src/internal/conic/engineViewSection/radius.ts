@@ -1,9 +1,7 @@
-import type {
-  IAutoMoviePolarSector,
-  IAutoMovieViewSection,
-} from "@automovie/interface";
 
 import { radius as conicRadius } from "../engineViewConic/radius";
+import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 /**
  * Read the source radius and two angle derivatives at a periodic angle.

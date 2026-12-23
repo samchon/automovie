@@ -1,13 +1,7 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshPlan,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { insertSolidMeshPoints } from "../solid-chart-mesh/insertSolidMeshPoints";
 import { legalizeSolidMesh } from "../solid-chart-mesh/legalizeSolidMesh";
@@ -19,6 +13,8 @@ import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import { solidMeshPlanCentroid } from "./solidMeshPlanCentroid";
 import { solidMeshPlanJoin } from "./solidMeshPlanJoin";
 import { solidMeshPlanRefused } from "./solidMeshPlanRefused";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;

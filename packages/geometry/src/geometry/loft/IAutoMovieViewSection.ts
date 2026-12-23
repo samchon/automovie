@@ -1,6 +1,6 @@
-import type { IAutoMovieLoftContract } from "../assembly/IAutoMovieLoftContract";
-import type { IAutoMovieQuarters } from "../assembly/IAutoMovieQuarters";
-import type { IAutoMoviePolarSector } from "./IAutoMoviePolarSector";
+import type { IAutoMovieLoftContract, IAutoMovieQuarters } from "@automovie/interface";
+
+import type { IAutoMoviePolarSector } from "../curve/IAutoMoviePolarSector";
 import type { IAutoMovieViewConic } from "./IAutoMovieViewConic";
 
 /** Data and callback contracts shared by the ViewSection operations. */

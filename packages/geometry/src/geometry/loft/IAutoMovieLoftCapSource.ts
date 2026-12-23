@@ -1,4 +1,4 @@
-import type { IAutoMovieViewPart } from "../chart/IAutoMovieViewPart";
+import type { IAutoMovieViewPart } from "@automovie/interface";
 
 /** Data and callback contracts shared by the LoftCapSource operations. */
 export namespace IAutoMovieLoftCapSource {

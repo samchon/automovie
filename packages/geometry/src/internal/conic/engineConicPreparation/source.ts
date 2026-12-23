@@ -1,13 +1,11 @@
-import type {
-  IAutoMovieConicFieldJet,
-  IAutoMovieConicHermite,
-  IAutoMovieViewConic,
-} from "@automovie/interface";
 
 import { AD } from "../engineConicFieldJet/AD";
 import type { Own } from "./Own";
 import { build } from "./build";
 import { policy } from "./policy";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 const LOG_EMPTY_OWN: readonly number[] = [];
 

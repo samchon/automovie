@@ -1,6 +1,8 @@
-import type { IAutoMovieViewAxis } from "../chart/IAutoMovieViewAxis";
-import type { IAutoMovieViewAxisJet } from "../chart/IAutoMovieViewAxisJet";
-import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";
+import type {
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+} from "@automovie/interface";
 
 /** Data and callback contracts shared by the LoftFrameSource operations. */
 export namespace IAutoMovieLoftFrameSource {

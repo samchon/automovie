@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { prepare } from "./prepare";
 import type { ILoftSectionBasis } from "./ILoftSectionBasis";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 // Constant controls 1 at y = 0 and 3 at y = 10, both at rest. The cubic
 // Hermite join is f(u) = 1 + 2 (3u^2 - 2u^3), so at u = 1/2 the value is 2,

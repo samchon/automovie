@@ -2,7 +2,6 @@ import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeo
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
@@ -14,6 +13,7 @@ import { solidBodyCreate } from "../solid-body/solidBodyCreate";
 import { solidClipRail } from "./solidClipRail";
 import { solidClipTrim } from "./solidClipTrim";
 import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

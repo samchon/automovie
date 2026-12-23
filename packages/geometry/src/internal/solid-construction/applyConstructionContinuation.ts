@@ -3,12 +3,7 @@ import { AutoMovieGeometryLoftSectionConnect } from "../../geometry/loft/AutoMov
 import { AutoMovieGeometryLoftSectionSource } from "../../geometry/loft/AutoMovieGeometryLoftSectionSource";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySurfaceFrameOperations } from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
-import type {
-  IAutoMovieFamily,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometryLoftChain";
 import { AutoMovieGeometryLoftSection } from "../../geometry/loft/AutoMovieGeometryLoftSection";
@@ -16,6 +11,8 @@ import { AutoMovieGeometryLoftSection } from "../../geometry/loft/AutoMovieGeome
 import { applyConstructionContinuationTransform } from "./applyConstructionContinuationTransform";
 import { constructionBoundary } from "./constructionBoundary";
 import { signConstructionContinuation } from "./signConstructionContinuation";
+import type { IAutoMovieFamily } from "../../geometry/construction/IAutoMovieFamily";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const controls = AutoMovieGeometryLoftCoefficientSourceOperations.controls;

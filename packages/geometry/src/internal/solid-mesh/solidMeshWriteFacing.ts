@@ -3,11 +3,11 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { solidMeshWriteOutward } from "./solidMeshWriteOutward";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 export function solidMeshWriteFacing(
   mesh: IAutoMovieSolidMesh.IMesh,

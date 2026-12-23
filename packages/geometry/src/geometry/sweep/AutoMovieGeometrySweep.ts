@@ -3,7 +3,6 @@ import {
   type IAutoMovieBoneBuffer,
   type IAutoMovieFitSubdivisionLimit,
   type IAutoMovieGeometryError,
-  type IAutoMovieHoldSurfaceGirths,
   type IAutoMovieInterpolateMonotone,
   type IAutoMovieInterpolateSpline,
   type IAutoMovieLocateSurfaceCoordinate,
@@ -16,7 +15,6 @@ import {
   type IAutoMoviePoseSweep,
   type IAutoMovieResolvedBone,
   type IAutoMovieResult,
-  type IAutoMovieRigSurfaceCurve,
   type IAutoMovieRigSurfaceNetwork,
   type IAutoMovieRigSweep,
   type IAutoMovieSampleSurfaceNetwork,
@@ -32,7 +30,6 @@ import {
   type IAutoMovieSurfaceRig,
   type IAutoMovieSweep,
   type IAutoMovieSweepPath,
-  type IAutoMovieSweepRig,
   type IAutoMovieSweepSection,
   type IAutoMovieSweepSectionRadial,
   type IAutoMovieSweepSectionSketch,
@@ -100,6 +97,9 @@ import type { IAutoMovieSurfaceLayout } from "../surface/IAutoMovieSurfaceLayout
 import type { IAutoMovieSurfaceRegistry } from "../surface/IAutoMovieSurfaceRegistry";
 import type { IAutoMovieSweepOrientation } from "./IAutoMovieSweepOrientation";
 import type { IAutoMovieSweepTransport } from "./IAutoMovieSweepTransport";
+import type { IAutoMovieHoldSurfaceGirths } from "../surface/IAutoMovieHoldSurfaceGirths";
+import type { IAutoMovieRigSurfaceCurve } from "./IAutoMovieRigSurfaceCurve";
+import type { IAutoMovieSweepRig } from "./IAutoMovieSweepRig";
 
 /** Public operations for Auto Movie Engine Sweep. */
 export namespace AutoMovieGeometrySweep {

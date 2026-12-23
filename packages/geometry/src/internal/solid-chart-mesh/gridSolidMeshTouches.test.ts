@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector2Tuple, IAutoMovieSolidMeshConstraints } from "@automovie/interface";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import { gridSolidMeshTouches } from "./gridSolidMeshTouches";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 describe("gridSolidMeshTouches", () => {
   const turn: number = 2 * Math.PI;

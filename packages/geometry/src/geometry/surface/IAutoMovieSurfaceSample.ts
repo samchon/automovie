@@ -1,4 +1,5 @@
-import type { IAutoMovieSurfaceCurveRig, IAutoMovieSweepRig } from "@automovie/interface";
+import type { IAutoMovieSurfaceCurveRig } from "@automovie/interface";
+import type { IAutoMovieSweepRig } from "../sweep/IAutoMovieSweepRig";
 
 /**
  * One point of a patch side or loop as a surface rig plans it: its identity,

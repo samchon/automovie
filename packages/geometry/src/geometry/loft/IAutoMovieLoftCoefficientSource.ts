@@ -1,5 +1,6 @@
-import type { IAutoMovieStationHermite } from "../chart/IAutoMovieStationHermite";
-import type { IAutoMovieConstructionOutlineParameter } from "./IAutoMovieConstructionOutlineParameter";
+import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
+
+import type { IAutoMovieStationHermite } from "../curve/IAutoMovieStationHermite";
 
 /** Data and callback contracts shared by the LoftCoefficientSource operations. */
 export namespace IAutoMovieLoftCoefficientSource {

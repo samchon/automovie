@@ -1,11 +1,8 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidBlendChain,
-  IAutoMovieSolidJoin,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieSolidJoin } from "@automovie/interface";
 
 import { solidBlendChainOf } from "../../internal/solid-join/solidBlendChainOf";
 import { solidBlendChainStrip } from "../../internal/solid-join/solidBlendChainStrip";
+import type { IAutoMovieSolidBlendChain } from "./IAutoMovieSolidBlendChain";
 
 /**
  * A join's blend published as a lofted chain, so the skin, its normals, its

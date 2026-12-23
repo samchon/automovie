@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidCycle, IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidMeshMembership } from "./solidMeshMembership";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 const PLANE: IAutoMovieSolidSurface = {
   name: "plane",

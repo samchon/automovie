@@ -1,4 +1,4 @@
-import type { IAutoMovieLoftViewRead } from "../chart/IAutoMovieLoftViewRead";
+import type { IAutoMovieLoftViewRead } from "./IAutoMovieLoftViewRead";
 
 /** The `kind: "native"` variant of `IAutoMovieLoftSectionSourceFamily`. */
 export interface IAutoMovieLoftSectionSourceFamilyNative {

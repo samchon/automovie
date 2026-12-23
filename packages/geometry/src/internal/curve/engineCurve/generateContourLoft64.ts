@@ -1,10 +1,8 @@
 import {
   type AutoMovieVector3Tuple,
   type IAutoMovieContourLoft64,
-  type IAutoMovieContourLoftCurves64,
   type IAutoMovieContourLoftEmission64,
   type IAutoMovieContourLoftSink64,
-  type IAutoMovieSampleContourRing64,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
@@ -37,6 +35,8 @@ import type {
 import type { IAutoMovieMeasureContourFace64 } from "../../../geometry/curve/IAutoMovieMeasureContourFace64";
 import type { IAutoMovieSplitContourLeaf64 } from "../../../geometry/curve/IAutoMovieSplitContourLeaf64";
 import type { IContourLoftWork64 } from "./IContourLoftWork64";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
+import type { IAutoMovieSampleContourRing64 } from "../../../geometry/curve/IAutoMovieSampleContourRing64";
 
 /**
  * Generate indexed loft strips from cubic sections and declared topology.

@@ -1,6 +1,6 @@
-import type { IAutoMovieSolidMeshConstraints } from "@automovie/interface";
 
 import { solidMeshConstraintsTurnKey } from "./solidMeshConstraintsTurnKey";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 export function solidMeshConstraintsKey(
   edge: IAutoMovieSolidMeshConstraints.ISegment,

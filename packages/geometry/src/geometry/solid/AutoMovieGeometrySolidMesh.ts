@@ -1,14 +1,10 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidMeshPlan,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { solidMeshCreate } from "../../internal/solid-mesh/solidMeshCreate";
 import { solidMeshEvaluate } from "../../internal/solid-mesh/solidMeshEvaluate";
 import { solidMeshFace } from "../../internal/solid-mesh/solidMeshFace";
+import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
+import type { IAutoMovieSolidMeshPlan } from "./IAutoMovieSolidMeshPlan";
 
 /** Indexed source surfaces with authoritative shared boundary identities. */
 export namespace AutoMovieGeometrySolidMesh {

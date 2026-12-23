@@ -1,10 +1,13 @@
-import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
-import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieLoftSectionNative } from "../assembly/IAutoMovieLoftSectionNative";
-import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
-import type { IAutoMovieLoftViewSource } from "./IAutoMovieLoftViewSource";
-import type { IAutoMovieViewPart } from "./IAutoMovieViewPart";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieLoftViewSource,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import type { IAutoMovieLoftSectionNative } from "./IAutoMovieLoftSectionNative";
 
 /**
  * Original native field values and physical2 before any loft or mesh.

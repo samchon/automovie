@@ -1,8 +1,9 @@
-import type { IAutoMovieSolidMeshConstraints, IAutoMovieSolidMeshPlan } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { openSolidMesh } from "./openSolidMesh";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 test("face publication pairs a diagonal exactly twice and retains boundary order", (): void => {
   const chart: Map<number, [number, number]> = new Map([

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCubicBezierControls3, IAutoMovieContourLoftCurves64, IAutoMovieCubicBezierCurve64 } from "@automovie/interface";
+import type { AutoMovieCubicBezierControls3, IAutoMovieCubicBezierCurve64 } from "@automovie/interface";
 
 import { tessellate } from "./tessellate";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 
 /** A closed cubic contour with one span per phase interval. */
 function contour(spans: AutoMovieCubicBezierControls3[], closed: boolean = true): IAutoMovieCubicBezierCurve64 {

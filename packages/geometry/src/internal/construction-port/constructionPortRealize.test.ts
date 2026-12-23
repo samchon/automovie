@@ -7,7 +7,6 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
   IAutoMovieConstructionPortLoop,
-  IAutoMovieConstructionRealization,
   IAutoMovieConstructionView,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
@@ -18,6 +17,9 @@ import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeomet
 import { createConstructionSharedLoop } from "../solid-construction/createConstructionSharedLoop";
 import { ConstructionRead } from "../test/engine/construction/ConstructionRead";
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
 
 const constructionPortAddress = AutoMovieGeometryConstructionPortOperations.constructionPortAddress;
 const curveConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.curveConstructionPortCurve;
@@ -61,7 +63,7 @@ describe("constructionPortRealize", () => {
     assert.ok(res.success);
     return res.value;
   };
-  const realize = (root: IAutoMovieConstructionNode): IAutoMovieConstructionRealization.IRealization =>
+  const realize = (root: IAutoMovieConstructionNode): IAutoMovieGeometryRealization.IRealization =>
     AutoMovieGeometryConstruction.realize({ name: "made", root }, { chord: 1e-4 });
 
   test("opens a bent slit whose band leaves both rims as a crease", () => {
@@ -346,7 +348,7 @@ describe("constructionPortRealize", () => {
     const wallReal = realize(
       ConstructionShapes.cylinder("wall", ConstructionShapes.DOWN, 0.08, 0.2),
     );
-    const branchReal: IAutoMovieConstructionRealization.IRealization = realize(branch);
+    const branchReal: IAutoMovieGeometryRealization.IRealization = realize(branch);
     const wallSurface: IAutoMovieSolidSurface = ConstructionRead.surface(
       wallReal,
       "wall",

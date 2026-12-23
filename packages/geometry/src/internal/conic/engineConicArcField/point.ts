@@ -1,7 +1,7 @@
-import type { IAutoMovieAlgebra } from "@automovie/interface";
 
 import { pointBasis } from "./pointBasis";
 import { restorePoint } from "./restorePoint";
+import type { IAutoMovieAlgebra } from "../../../geometry/construction/IAutoMovieAlgebra";
 
 /** Read the Cartesian point without velocity or tangent. */
 export function point<T>(

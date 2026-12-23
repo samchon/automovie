@@ -1,4 +1,4 @@
-import type { IAutoMovieLoftChain } from "../assembly/IAutoMovieLoftChain";
+import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
 
 /** The `IStripResult`. */
 export interface IAutoMovieSolidBlendChainStripResultValue {

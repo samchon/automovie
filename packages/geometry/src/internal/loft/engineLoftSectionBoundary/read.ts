@@ -1,10 +1,4 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftSectionBoundary,
-  IAutoMovieLoftViewRead,
-  IAutoMovieResult,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
@@ -13,6 +7,9 @@ import { admit } from "./admit";
 import { copy } from "./copy";
 import { inverse } from "./inverse";
 import { valid } from "./valid";
+import type { IAutoMovieLoftSectionBoundary } from "../../../geometry/loft/IAutoMovieLoftSectionBoundary";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 /** Read a bridge's interpolated station jets, returning endpoints exactly. */
 export function read(

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieConicFieldJet } from "@automovie/interface";
 
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures } from "./curvatures";
 import { geometry } from "./geometry";
 import { source } from "./source";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 
 const constant = (value: number): IAutoMovieConicFieldJet.IJet => [value, 0, 0, 0, 0, 0];
 const extents: number[] = [3, 2, 4, 1];

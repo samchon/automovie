@@ -1,15 +1,12 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftCapSource,
-  IAutoMovieLoftChain,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { validate as validateFrameSource } from "../../surface-frame/engineLoftFrameSource/validate";
 import { validate as validateSectionSource } from "../engineLoftSectionSource/validate";
 import type { Pole } from "./Pole";
 import { binding } from "./binding";
+import type { IAutoMovieLoftCapSource } from "../../../geometry/loft/IAutoMovieLoftCapSource";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 /** Check a cap source fully against its chain's end. */
 export function check(

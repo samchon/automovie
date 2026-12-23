@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidMesh } from "@automovie/interface";
 
 import type { ISolidMeshLoopState } from "./ISolidMeshLoopState";
 import { solidMeshLoopState } from "./solidMeshLoopState";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 function loopOf(chart: [number, number][]): IAutoMovieSolidMesh.ILoop {
   return { kind: "hole", vertices: chart.map((_: [number, number], k: number): number => k), chart };

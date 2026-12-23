@@ -1,17 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
-import type {
-  IAutoMovieConstructionSplit,
-  IAutoMovieLoftChain,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionSplit, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import { constructionSplitRealizeCompose } from "./constructionSplitRealizeCompose";
 import type {
   IAutoMovieConstructionSplitCompose,
 } from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
 describe("constructionSplitRealizeCompose", () => {
   const surface = { name: "host", orientation: 1 } as IAutoMovieSolidSurface;

@@ -1,4 +1,5 @@
-import type { IAutoMovieLoftChain } from "@automovie/interface";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+
 
 /**
  * Key a layer's exact compatibility, frame and lift numbers.

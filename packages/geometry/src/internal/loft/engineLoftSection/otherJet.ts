@@ -1,9 +1,7 @@
 import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftSectionConnectSpanMixed,
   IAutoMovieLoftSectionJet,
-  IAutoMovieLoftSectionNative,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -13,6 +11,10 @@ import { jet as nativeJet } from "../engineLoftSectionNative/jet";
 import { withSectionReading } from "../withSectionReading";
 import { extension } from "./extension";
 import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+} from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 
 const jets = AutoMovieGeometryLoftViewReadOperations.jets;
 

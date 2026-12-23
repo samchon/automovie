@@ -38,3 +38,7 @@ export type * from "./IAutoMovieConstructionSplitCompose";
 export type * from "./IAutoMovieConstructionSplitSeam";
 export type * from "./IAutoMovieConstructionState";
 export type * from "./IAutoMovieConstructionWidths";
+export type * from "./IAutoMovieAlgebra";
+export type * from "./IAutoMovieFamily";
+export type * from "./IAutoMovieGeometryRealization";
+export type * from "./IAutoMovieSource";

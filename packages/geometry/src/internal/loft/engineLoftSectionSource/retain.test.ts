@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
+import type { IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
 import { create } from "../../curve/engineViewOutline/create";
 import { retain } from "./retain";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 /** A constant outline; bounded, on an angle parameter over [-1, 11], so that it refuses stations past it. */
 const constant = (v: number, bounded: boolean = false): IAutoMovieViewOutline.IOutline => {

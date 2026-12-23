@@ -3,7 +3,6 @@ import {
 } from "../../../../geometry/construction/AutoMovieGeometryConstruction";
 import type {
   IAutoMovieConstructionNode,
-  IAutoMovieConstructionRealization,
   IAutoMovieConstructionSplit,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
@@ -11,6 +10,9 @@ import type {
 import { requireGeometryValue } from "../geometry/requireGeometryValue";
 import { ConstructionRead } from "./ConstructionRead";
 import { ConstructionShapes } from "./ConstructionShapes";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../../../geometry/construction/IAutoMovieGeometryRealization";
 
 /**
  * The curved-seam split fixture (metres, the `DOWN` frame, stations advancing
@@ -133,7 +135,7 @@ export namespace ConstructionSplitSeam {
   export function realize(
     root: IAutoMovieConstructionNode,
     skin: boolean = false,
-  ): IAutoMovieConstructionRealization.IRealization {
+  ): IAutoMovieGeometryRealization.IRealization {
     const result = AutoMovieGeometryConstruction.realize(
       { name: "made", root },
       { chord: skin ? 1e-4 : 1e-2, skin },
@@ -200,7 +202,7 @@ export namespace ConstructionSplitSeam {
    * column, degrees.
    */
   export function fork(
-    r: IAutoMovieConstructionRealization.IRealization,
+    r: IAutoMovieGeometryRealization.IRealization,
     name: string,
     k: number,
     phi: number,

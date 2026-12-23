@@ -1,10 +1,8 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
-  IAutoMovieStationHermite,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
@@ -13,6 +11,8 @@ import { interpolate as interpolateLoftFrame } from "../engineLoftFrame/interpol
 import { rate as rateLoftFrame } from "../engineLoftFrame/rate";
 import { copyFrame } from "./copyFrame";
 import { owner } from "./owner";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieStationHermite } from "../../../geometry/curve/IAutoMovieStationHermite";
 
 /**
  * Read the source frame, or the component and rotation Hermite between layers.

@@ -1,4 +1,5 @@
-import type { IAutoMovieLoftCoefficientSource } from "@automovie/interface";
+import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
+
 
 /**
  * Read the coefficient weights of one station derivative order.

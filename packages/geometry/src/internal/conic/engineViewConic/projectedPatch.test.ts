@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieConicFieldJet } from "@automovie/interface";
 
 import { AD } from "../engineConicFieldJet/AD";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { prepare } from "../engineConicHermite/prepare";
 import { projectedPatch } from "./projectedPatch";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 
 const jet = (value: number): IAutoMovieConicFieldJet.IJet => [value, 0.5, -0.25, 1, 0, 0];
 

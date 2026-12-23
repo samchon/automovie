@@ -1,6 +1,5 @@
 import { AutoMovieGeometryResultOperations } from "../../../../operations/AutoMovieGeometryResultOperations";
 import type {
-  IAutoMovieSolidBlendChain,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
   IAutoMovieSolidSurface,
@@ -12,6 +11,7 @@ import type { ConstructionShapes } from "./ConstructionShapes";
 
 import { requireGeometryValue } from "../geometry/requireGeometryValue";
 import { ConstructionSurfaceComparison } from "./ConstructionSurfaceComparison";
+import type { IAutoMovieSolidBlendChain } from "../../../../geometry/solid/IAutoMovieSolidBlendChain";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

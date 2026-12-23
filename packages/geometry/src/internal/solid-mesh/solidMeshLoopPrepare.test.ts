@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidMeshLoopKeeps } from "./solidMeshLoopKeeps";
 import { solidMeshLoopPrepare } from "./solidMeshLoopPrepare";
 import type { IAutoMovieSolidMeshLoop } from "../../geometry/solid/IAutoMovieSolidMeshLoop";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 function jet(shear: number): IAutoMovieSolidSurface.IJet {
   return { p: [0, 0, 0], u: [1, 0, 0], v: [shear, 1, 0], uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0] };

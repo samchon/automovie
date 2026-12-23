@@ -1,12 +1,9 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidBody,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { solidBodyMergeAtlas } from "../../internal/solid-body/solidBodyMergeAtlas";
 import { solidBodyMergeKept } from "../../internal/solid-body/solidBodyMergeKept";
 import { solidBodyMergeMerge } from "../../internal/solid-body/solidBodyMergeMerge";
+import type { IAutoMovieSolidBody } from "./IAutoMovieSolidBody";
 
 /** Existing transactional body assembly and frozen host snapshots. */
 export namespace AutoMovieGeometrySolidBodyMerge {

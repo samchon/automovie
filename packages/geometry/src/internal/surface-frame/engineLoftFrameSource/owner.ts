@@ -1,11 +1,7 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieResult,
-  IAutoMovieViewAxis,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieViewAxis } from "@automovie/interface";
 
 import { validate } from "./validate";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 /**
  * Validate both explicit records of a span.

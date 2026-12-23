@@ -1,4 +1,5 @@
-import type { IAutoMovieViewSectionField } from "@automovie/interface";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
+
 
 /**
  * Invert a log or logit station jet.

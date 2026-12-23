@@ -1,7 +1,7 @@
-import type { IAutoMovieConicFieldJet } from "@automovie/interface";
 
 import { curvature } from "../engineConicArcField/curvature";
 import type { Own } from "./Own";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 
 /** Keep own values only for the fixed source-algebra assembly. */
 export function policy<T>(

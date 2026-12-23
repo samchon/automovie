@@ -1,4 +1,5 @@
-import type { IAutoMovieAlgebra } from "@automovie/interface";
+import type { IAutoMovieAlgebra } from "../../../geometry/construction/IAutoMovieAlgebra";
+
 
 /** Map a dimensionless shoulder to the middle weight `r / (1 - r)`. */
 export function weight<T>(ops: IAutoMovieAlgebra<T>, r: T): T {

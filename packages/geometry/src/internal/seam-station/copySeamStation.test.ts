@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { copySeamStation } from "./copySeamStation";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
 describe("copySeamStation", () => {
   const frame = { origin: [1, 2, 3], u: [4, 5, 6], v: [7, 8, 9] } satisfies NonNullable<

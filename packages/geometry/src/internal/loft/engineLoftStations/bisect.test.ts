@@ -4,11 +4,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieConstructionOutlineParameter,
-  IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
-  IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -17,6 +15,8 @@ import { AutoMovieGeometryViewLoft } from "../../../geometry/loft/AutoMovieGeome
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import type { Ring } from "./Ring";
 import { bisect } from "./bisect";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieViewLoft } from "../../../geometry/loft/IAutoMovieViewLoft";
 
 /**
  * A first-harmonic circle chain on unframed layers: the bottom radius 10 mm

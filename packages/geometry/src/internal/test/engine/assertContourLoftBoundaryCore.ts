@@ -11,12 +11,12 @@ import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
-  IAutoMovieContourLoftCurves64,
   IAutoMovieCubicBezierCurve64,
 } from "@automovie/interface";
 
 import { contourLoftBoundaryOracle as B } from "../contourLoftBoundaryOracle";
 import { contourStripOracle as O } from "./contourStripOracle";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 
 const { rectangle, edges, aligned }: typeof B = B;
 

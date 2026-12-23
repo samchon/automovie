@@ -1,8 +1,6 @@
 import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftSectionConnectSpanMixed,
-  IAutoMovieLoftSectionNative,
   IAutoMovieLoftSectionPhase,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -13,6 +11,10 @@ import { phase as nativePhase } from "../engineLoftSectionNative/phase";
 import { withSectionReading } from "../withSectionReading";
 import { extension } from "./extension";
 import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+} from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 
 const values = AutoMovieGeometryLoftViewReadOperations.values;
 

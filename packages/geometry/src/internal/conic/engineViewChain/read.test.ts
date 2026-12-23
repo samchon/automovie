@@ -1,9 +1,9 @@
 import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieViewChain } from "@automovie/interface";
 
 import { read } from "./read";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 
 const of = AutoMovieGeometryConicOperations.of;
 

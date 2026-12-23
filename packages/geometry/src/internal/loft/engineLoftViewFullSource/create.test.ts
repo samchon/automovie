@@ -9,7 +9,6 @@ import type {
   IAutoMovieLoftRelief,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSurfaceJet,
-  IAutoMovieLoftViewFullSource,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieViewPart,
@@ -17,6 +16,7 @@ import type {
 
 import { ConstructionNativeContinuation as Made } from "../../test/engine/construction/ConstructionNativeContinuation";
 import { create } from "./create";
+import type { IAutoMovieLoftViewFullSource } from "../../../geometry/loft/IAutoMovieLoftViewFullSource";
 
 // r(y) = 3 + y + y^2 about the y axis over stations 0..1, with ellipse shoulders.
 const part: IAutoMovieViewPart = Made.source("circle", 64, 40, 0);

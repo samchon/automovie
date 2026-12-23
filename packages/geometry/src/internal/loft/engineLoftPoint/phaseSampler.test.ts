@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieLoftChain,
-  IAutoMovieLoftPhaseReading,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieSolidSurface } from "@automovie/interface";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 
 import { phaseSampler } from "./phaseSampler";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftPhaseReading } from "../../../geometry/loft/IAutoMovieLoftPhaseReading";
 
 // A spline chain of order 4 whose section is the fixed point (2, -5) at every station.
 const layer = (y: number, lift?: number[]): IAutoMovieLoftChain.ILayer => ({

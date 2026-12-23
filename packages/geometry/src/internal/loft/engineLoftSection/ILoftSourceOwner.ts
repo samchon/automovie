@@ -1,4 +1,5 @@
-import type { IAutoMovieLoftSectionSource } from "@automovie/interface";
+import type { IAutoMovieLoftSectionSource } from "../../../geometry/loft/IAutoMovieLoftSectionSource";
+
 
 /** Station owner holding a native section source. */
 export interface ILoftSourceOwner {

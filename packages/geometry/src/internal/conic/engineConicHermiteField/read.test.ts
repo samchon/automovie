@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
-import type { IAutoMovieConicArc, IAutoMovieConicFieldJet } from "@automovie/interface";
 
 import { AD } from "../engineConicFieldJet/AD";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { prepare } from "../engineConicHermite/prepare";
 import { projective } from "./projective";
 import { read } from "./read";
+import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 
 const jet = (value: number): IAutoMovieConicFieldJet.IJet => [value, 0, 0, 0, 0, 0];
 function ray(position: "first" | "interior", clock: number | null): IAutoMovieConicArc.IRay {

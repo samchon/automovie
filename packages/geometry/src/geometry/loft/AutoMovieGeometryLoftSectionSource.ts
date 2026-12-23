@@ -1,13 +1,13 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionSource,
-  IAutoMovieLoftSectionSourceFamily,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftSectionSource";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionSource } from "./IAutoMovieLoftSectionSource";
+import type { IAutoMovieLoftSectionSourceFamily } from "./IAutoMovieLoftSectionSourceFamily";
 
 /** Explicit original scalar ownership and numeric binding snapshots. */
 export namespace AutoMovieGeometryLoftSectionSource {

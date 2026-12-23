@@ -1,11 +1,9 @@
-import type {
-  IAutoMovieConicFieldJet,
-  IAutoMovieViewConic,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
 
 import { patchMatches } from "./patchMatches";
 import { samePrimal } from "./samePrimal";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 /**
  * Check source data against its copied numeric geometry.

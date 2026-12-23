@@ -1,5 +1,5 @@
-import type { IAutoMovieConicArc } from "./IAutoMovieConicArc";
-import type { IAutoMovieConicHermite } from "./IAutoMovieConicHermite";
+import type { IAutoMovieConicArc } from "../curve/IAutoMovieConicArc";
+import type { IAutoMovieConicHermite } from "../curve/IAutoMovieConicHermite";
 
 /** Data and callback contracts shared by the ViewConic operations. */
 export namespace IAutoMovieViewConic {

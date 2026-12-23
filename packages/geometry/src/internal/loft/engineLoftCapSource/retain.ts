@@ -1,13 +1,9 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieResult,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieViewPart } from "@automovie/interface";
 
 import type { Pole } from "./Pole";
 import { binding } from "./binding";
 import { check } from "./check";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 /**
  * Copy a chain with a retained cap source on each pole.

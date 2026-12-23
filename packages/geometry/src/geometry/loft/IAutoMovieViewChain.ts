@@ -1,5 +1,6 @@
-import type { AutoMovieVector2Tuple } from "../../geometry/primitive/AutoMovieVector2Tuple";
-import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
+
+import type { IAutoMovieConicFieldJet } from "../curve/IAutoMovieConicFieldJet";
 
 /** Data and callback contracts shared by the ViewChain operations. */
 export namespace IAutoMovieViewChain {

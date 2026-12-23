@@ -1,4 +1,5 @@
-import type { IAutoMovieSolidBody } from "@automovie/interface";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+
 
 /**
  * A loft's singular pole cannot be a regular grid row. A trim may enter

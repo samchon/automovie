@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieConicFieldJet,
-  IAutoMovieViewConic,
-} from "@automovie/interface";
 
 import { build } from "./build";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 /** Admit generic quarters and sequence their end callbacks. */
 export function geometry<T>(

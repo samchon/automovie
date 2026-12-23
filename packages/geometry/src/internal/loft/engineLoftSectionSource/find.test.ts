@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionSourceBinding } from "@automovie/interface";
 
 import { find } from "./find";
+import type {
+  IAutoMovieLoftSectionSourceBinding,
+} from "../../../geometry/loft/IAutoMovieLoftSectionSourceBinding";
 
 const row = (station: number): IAutoMovieLoftSectionSourceBinding => ({
   station,

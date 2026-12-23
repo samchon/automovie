@@ -1,12 +1,9 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftFrameSource,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { sameFrame } from "./sameFrame";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftFrameSource } from "../../../geometry/loft/IAutoMovieLoftFrameSource";
 
 /** Validate a present retained source without changing its meaning. */
 export function validate(

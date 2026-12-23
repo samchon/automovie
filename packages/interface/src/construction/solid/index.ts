@@ -1,7 +1,4 @@
-export type * from "./IAutoMovieOpenSolidMeshResult";
 export type * from "./IAutoMovieSolidAtlas";
-export type * from "./IAutoMovieSolidBody";
-export type * from "./IAutoMovieSolidBodyMergeFace";
 export type * from "./IAutoMovieSolidBodyMergeIndex";
 export type * from "./IAutoMovieSolidCycle";
 export type * from "./IAutoMovieSolidFoot";
@@ -12,9 +9,6 @@ export type * from "./IAutoMovieSolidIntersection";
 export type * from "./IAutoMovieSolidIntersectionParameterAngle";
 export type * from "./IAutoMovieSolidIntersectionParameterArc";
 export type * from "./IAutoMovieSolidIntersectionParameterPhase";
-export type * from "./IAutoMovieSolidMesh";
-export type * from "./IAutoMovieSolidMeshConstraints";
-export type * from "./IAutoMovieSolidMeshPlan";
 export type * from "./IAutoMovieSolidRail";
 export type * from "./IAutoMovieSolidRailChord";
 export type * from "./IAutoMovieSolidRailPartWidth";

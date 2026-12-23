@@ -1,12 +1,9 @@
-import type {
-  IAutoMovieFamily,
-  IAutoMovieGeometryError,
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionConnect,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftSectionConnect";
+import type { IAutoMovieFamily } from "../construction/IAutoMovieFamily";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionConnect } from "./IAutoMovieLoftSectionConnect";
 
 /** Complete generating laws for the one span changed by continuation. */
 export namespace AutoMovieGeometryLoftSectionConnect {

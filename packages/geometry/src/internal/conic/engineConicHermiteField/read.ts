@@ -1,11 +1,9 @@
-import type {
-  IAutoMovieConicArc,
-  IAutoMovieConicFieldJet,
-  IAutoMovieConicHermite,
-} from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
+import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
 
 const LN3: number = Math.log(3);
 const LN2: number = Math.log(2);

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSource } from "@automovie/interface";
 
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { endpoint } from "./endpoint";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionSource } from "../../../geometry/loft/IAutoMovieLoftSectionSource";
 
 const source = (): IAutoMovieLoftSectionSource.IEndpoint => ({
   kind: "endpoint",

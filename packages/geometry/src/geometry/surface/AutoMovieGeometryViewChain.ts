@@ -1,11 +1,7 @@
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieViewChain,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import * as implementation from "../../internal/conic/engineViewChain";
+import type { IAutoMovieViewChain } from "../loft/IAutoMovieViewChain";
 
 /**
  * A closed section as a chain of rational quadratic arcs through the section's

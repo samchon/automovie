@@ -1,6 +1,5 @@
 export type * from "./AutoMovieRingPlacement";
 export type * from "./IAutoMovieContourLoft64";
-export type * from "./IAutoMovieContourLoftCurves64";
 export type * from "./IAutoMovieContourLoftEmission64";
 export type * from "./IAutoMovieContourLoftSink64";
 export type * from "./IAutoMovieCreateEllipticLoftAtlas";
@@ -9,7 +8,6 @@ export type * from "./IAutoMovieLimitSubdivisionRing";
 export type * from "./IAutoMovieNearestContourIntervals64";
 export type * from "./IAutoMovieRealizeConvexSupportLoft";
 export type * from "./IAutoMovieRegionRing";
-export type * from "./IAutoMovieSampleContourRing64";
 export type * from "./IAutoMovieStationHermiteLoop";
 export type * from "./IAutoMovieSubdivisionRing";
 export type * from "./IAutoMovieSubdivisionRingEigenbasis";

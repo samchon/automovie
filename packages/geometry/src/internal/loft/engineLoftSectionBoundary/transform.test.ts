@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionBoundaryControls, IAutoMovieViewSectionField } from "@automovie/interface";
 
 import { transform } from "./transform";
+import type {
+  IAutoMovieLoftSectionBoundaryControls,
+} from "../../../geometry/loft/IAutoMovieLoftSectionBoundaryControls";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 describe("transform", () => {
   test("maps extents to log and shoulders to logit by the chain rule", () => {

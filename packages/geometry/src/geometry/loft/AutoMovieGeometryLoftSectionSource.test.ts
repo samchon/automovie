@@ -11,16 +11,16 @@ import assert from "node:assert/strict";
 import { requireLoftSample } from "../../internal/test/engine/geometry/requireLoftSample";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieLoftChain,
   IAutoMovieLoftSectionPhase,
-  IAutoMovieLoftSectionSourceFamily,
-  IAutoMovieLoftViewRead,
-  IAutoMovieViewConic,
-  IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 import type { IAutoMovieLoftPhaseSource } from "./IAutoMovieLoftPhaseSource";
+import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionSourceFamily } from "./IAutoMovieLoftSectionSourceFamily";
+import type { IAutoMovieLoftViewRead } from "./IAutoMovieLoftViewRead";
+import type { IAutoMovieViewConic } from "./IAutoMovieViewConic";
+import type { IAutoMovieViewSectionField } from "./IAutoMovieViewSectionField";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

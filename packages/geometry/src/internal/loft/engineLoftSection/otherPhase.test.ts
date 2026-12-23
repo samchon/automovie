@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
+import type { IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
 import { extend } from "../engineLoftSectionBasis/extend";
 import { phase as basisPhase } from "../engineLoftSectionBasis/phase";
@@ -12,6 +12,9 @@ import { phase } from "../engineLoftSectionNative/phase";
 
 import { requireGeometryValue as admitted } from "../../test/engine/geometry/requireGeometryValue";
 import { otherPhase } from "./otherPhase";
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+} from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
 
 const outline = AutoMovieGeometryViewOutlineOperations.create;
 const values = AutoMovieGeometryLoftViewReadOperations.values;

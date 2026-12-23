@@ -1,6 +1,6 @@
-import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
-import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+
+import type { IAutoMovieConicFieldJet } from "../curve/IAutoMovieConicFieldJet";
 import type { IAutoMovieViewConic } from "./IAutoMovieViewConic";
 
 /** Data and callback contracts shared by the ViewSectionField operations. */

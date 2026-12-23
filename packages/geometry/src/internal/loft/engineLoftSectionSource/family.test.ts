@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftViewRead } from "@automovie/interface";
 
 import { family } from "./family";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 
 const inputs: IAutoMovieLoftViewRead.IJets = {
   extents: [[2, 0, 0], [2, 0, 0], [2, 0, 0], [2, 0, 0]],

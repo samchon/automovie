@@ -1,4 +1,5 @@
-import type { IAutoMoviePolarSector } from "@automovie/interface";
+import type { IAutoMoviePolarSector } from "../../geometry/curve/IAutoMoviePolarSector";
+
 
 /**
  * A section point and its first and second angle derivatives for a radius

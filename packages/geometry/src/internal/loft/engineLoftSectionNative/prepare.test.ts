@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
-import type { IAutoMovieViewConic } from "@automovie/interface";
 
 import { prepare } from "./prepare";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 const E: number = Math.SQRT2 - 1;
 

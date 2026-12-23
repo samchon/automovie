@@ -1,14 +1,12 @@
-import type {
-  IAutoMovieResult,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidMesh,
-} from "@automovie/interface";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import { solidBodyCreate } from "../../internal/solid-body/solidBodyCreate";
 import { solidBodyDraw } from "../../internal/solid-body/solidBodyDraw";
 import { solidBodyEnded } from "../../internal/solid-body/solidBodyEnded";
 import { solidBodyMergeAtlas } from "../../internal/solid-body/solidBodyMergeAtlas";
 import { solidBodyPublish } from "../../internal/solid-body/solidBodyPublish";
+import type { IAutoMovieSolidBody } from "./IAutoMovieSolidBody";
+import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
 
 /**
  * A solid built by merges and diffs, as trimmed faces that share their

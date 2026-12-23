@@ -2,12 +2,13 @@ import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeo
 import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidBody, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidMeshIncidence } from "../solid-mesh/solidMeshIncidence";
 
 import { solidBodyCreate } from "./solidBodyCreate";
 import { solidBodyDraw } from "./solidBodyDraw";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;

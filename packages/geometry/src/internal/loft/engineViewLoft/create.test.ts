@@ -1,17 +1,14 @@
 import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieLoftChain,
-  IAutoMovieViewAxis,
-  IAutoMovieViewLoft,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieViewAxis, IAutoMovieViewPart } from "@automovie/interface";
 
 import { AutoMovieGeometryViewChain } from "../../../geometry/surface/AutoMovieGeometryViewChain";
 import { ConstructionNativeContinuation as Made } from "../../test/engine/construction/ConstructionNativeContinuation";
 import { CONTINUITY } from "./CONTINUITY";
 import { create } from "./create";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieViewLoft } from "../../../geometry/loft/IAutoMovieViewLoft";
 
 // r(y) = 3 + y + y^2 about the y axis over stations 0, 0.5 and 1, order 64, 40 samples.
 const part: IAutoMovieViewPart = Made.source("circle", 64, 40, 0);

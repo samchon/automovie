@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { constructionBoundaryLift } from "./constructionBoundaryLift";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
 describe("constructionBoundaryLift", () => {
   const layer = (rows: Partial<IAutoMovieLoftChain.ILayer>): IAutoMovieLoftChain.ILayer => ({ y: 0, coefficients: [], slopes: [], ...rows });

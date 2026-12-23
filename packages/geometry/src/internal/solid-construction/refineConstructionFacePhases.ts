@@ -4,13 +4,15 @@ import { AutoMovieGeometrySegmentGeometryOperations } from "../../operations/Aut
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionRealization,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { constructionProbeIndex } from "./constructionProbeIndex";
+import type {
+  IAutoMovieGeometryRealization,
+} from "../../geometry/construction/IAutoMovieGeometryRealization";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const segmentShare = AutoMovieGeometrySegmentGeometryOperations.segmentShare;
@@ -28,7 +30,7 @@ export function refineConstructionFacePhases(
   stations: readonly number[],
   source: readonly number[],
   requested: readonly number[],
-  spec: IAutoMovieConstructionRealization.IFaceGrid,
+  spec: IAutoMovieGeometryRealization.IFaceGrid,
   columns: Map<number, Float64Array>,
   cachedRings?: ReadonlyMap<number, readonly AutoMovieVector3Tuple[]>,
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
