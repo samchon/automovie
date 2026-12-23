@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { openTrueTypeBytes } from "./openTrueTypeBytes";
 import { chooseTrueTypeName } from "./chooseTrueTypeName";
-import type { ITrueTypeName } from "./ITrueTypeName";
+import type { IAutoMovieFont } from "@automovie/interface";
 import { readTrueTypeNames } from "./readTrueTypeNames";
 
 /** One `name` record: platform, encoding, language, name ID and its string bytes. */
@@ -17,7 +17,7 @@ describe("readTrueTypeNames", (): void => {
       [1, 0, 0, 13, [0x4c]],
       [1, 0, 0, 14, [0xff]],
     ]);
-    const read: ITrueTypeName[] = readTrueTypeNames(openTrueTypeBytes(bytes));
+    const read: IAutoMovieFont.IName[] = readTrueTypeNames(openTrueTypeBytes(bytes));
     assert.deepEqual(read, [
       { id: 1, language: "und", text: "U" },
       { id: 1, language: "fr-FR", text: "F" },

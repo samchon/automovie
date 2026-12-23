@@ -1,4 +1,4 @@
-import type { ITrueTypeName } from "./ITrueTypeName";
+import type { IAutoMovieFont } from "@automovie/interface";
 
 /**
  * Text of a name in the first wanted language that the font has, otherwise its first
@@ -7,17 +7,17 @@ import type { ITrueTypeName } from "./ITrueTypeName";
  * @reference RFC 4647, 3.3.1 "Basic Filtering", https://www.rfc-editor.org/rfc/rfc4647
  */
 export function chooseTrueTypeName(
-  names: readonly ITrueTypeName[],
+  names: readonly IAutoMovieFont.IName[],
   id: number,
   languages: readonly string[] = [],
 ): string | null {
-  const own: ITrueTypeName[] = names.filter(
-    (name: ITrueTypeName): boolean => name.id === id,
+  const own: IAutoMovieFont.IName[] = names.filter(
+    (name: IAutoMovieFont.IName): boolean => name.id === id,
   );
   for (const wanted of languages) {
     const range: string = wanted.toLowerCase();
-    const found: ITrueTypeName | undefined = own.find(
-      ({ language }: ITrueTypeName): boolean =>
+    const found: IAutoMovieFont.IName | undefined = own.find(
+      ({ language }: IAutoMovieFont.IName): boolean =>
         language.toLowerCase() === range ||
         language.toLowerCase().startsWith(range + "-"),
     );

@@ -22,7 +22,6 @@ import { readTrueTypePairAdjustments } from "./readTrueTypePairAdjustments";
 import { readTrueTypeTables } from "./readTrueTypeTables";
 import { readTrueTypeUint16 } from "./readTrueTypeUint16";
 import { readTrueTypeUint32 } from "./readTrueTypeUint32";
-import type { ITrueTypeName } from "./ITrueTypeName";
 
 /** Decode the required TrueType tables from the supplied font bytes. */
 export function decodeTrueTypeFont(
@@ -49,7 +48,18 @@ export function decodeTrueTypeFont(
   const descender: number = readTrueTypeInt16(hhea, 6, "hhea");
   const lineGap: number = readTrueTypeInt16(hhea, 8, "hhea");
   const metrics: number = readTrueTypeUint16(hhea, 34, "hhea");
-  const glyphCount: number = readTrueTypeUint16(table("maxp", 6), 4, "maxp");
+  const maxp: ITrueTypeBytes = table("maxp", 6);
+  const glyphCount: number = readTrueTypeUint16(maxp, 4, "maxp");
+  // Version 1.0 also declares the limits of its glyphs; version 0.5 ends at the count.
+  const limited: boolean =
+    readTrueTypeUint32(maxp, 0, "maxp") === 0x00010000 &&
+    maxp.bytes.length >= 32;
+  const maxCompositePoints: number | null = limited
+    ? readTrueTypeUint16(maxp, 10, "maxp")
+    : null;
+  const maxComponentDepth: number = limited
+    ? readTrueTypeUint16(maxp, 30, "maxp")
+    : Infinity;
   if (metrics === 0 || metrics > glyphCount)
     throw new Error(
       `TrueType hhea declares ${formatCount(metrics, "horizontal metric")} for ${formatCount(glyphCount, "glyph")}`,
@@ -100,6 +110,7 @@ export function decodeTrueTypeFont(
       glyf: glyf.offset,
       loca,
       glyph,
+      maxCompositePoints,
       outlines,
       cache,
     });
@@ -124,8 +135,8 @@ export function decodeTrueTypeFont(
 
   // Kerning by glyph pair, expanded to every code point pair that maps to it. A font
   // that states it in both tables means the same pairs, and GPOS is the newer one.
-  // @todo `IAutoMovieFont.kerning` lists each pair, although GPOS states classes of
-  //   glyphs. Once it holds a class table, the pairs are no longer spelled out.
+  // @todo Waits for `layoutText` of the geometry package to take the classes of glyphs
+  //   that GPOS states. Then `IAutoMovieFont` holds them and no pair is spelled out.
   const kerning: IAutoMovieFontKerning[] = [];
   const pairs: ReadonlyMap<number, number> =
     (tables.has("GPOS")
@@ -147,9 +158,18 @@ export function decodeTrueTypeFont(
       a.left - b.left || a.right - b.right,
   );
 
-  // @todo `IAutoMovieFont.names` holds one text for each name. Once it holds a list with
-  //   languages, the choice made here moves to the reader of the font.
-  const names: readonly ITrueTypeName[] = tables.has("name")
+  const findings: IAutoMovieFont.IFinding[] = [...outlines]
+    .filter(
+      ([, { depth }]: [number, IGlyphOutline]): boolean =>
+        depth > maxComponentDepth,
+    )
+    .map(
+      ([glyph, { depth }]: [number, IGlyphOutline]): IAutoMovieFont.IFinding => ({
+        path: `glyf[${glyph}]`,
+        reason: `The glyph nests ${formatCount(depth, "level")} of components, past the ${maxComponentDepth} that maxComponentDepth of the maxp table declares. It was read in full.`,
+      }),
+    );
+  const names: IAutoMovieFont.IName[] = tables.has("name")
     ? readTrueTypeNames(table("name", 6))
     : [];
   return {
@@ -166,6 +186,8 @@ export function decodeTrueTypeFont(
       family: chooseTrueTypeName(names, 1, options.languages),
       licenseDescription: chooseTrueTypeName(names, 13, options.languages),
       licenseUrl: chooseTrueTypeName(names, 14, options.languages),
+      ...(names.length === 0 ? {} : { all: names }),
     },
+    ...(findings.length === 0 ? {} : { findings }),
   };
 }

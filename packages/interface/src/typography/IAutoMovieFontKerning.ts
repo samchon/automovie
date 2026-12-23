@@ -1,6 +1,6 @@
 /**
- * One horizontal kerning adjustment between two code points, from a `kern`
- * format 0 subtable.
+ * One horizontal kerning adjustment between two code points, from the pair
+ * adjustments of `GPOS` or a `kern` format 0 subtable.
  *
  * Glyph pairs shared by several code points appear once per code point pair.
  */

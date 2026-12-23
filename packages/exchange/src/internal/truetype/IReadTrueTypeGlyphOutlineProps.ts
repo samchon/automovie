@@ -27,6 +27,12 @@ export interface IReadTrueTypeGlyphOutlineProps {
   glyph: number;
 
   /**
+   * Most points of a composite glyph that the `maxp` table declares. Omit it when the
+   * font declares none; the format's own bound still holds.
+   */
+  maxCompositePoints?: number | null;
+
+  /**
    * Numbered points of the glyphs already read, by glyph index.
    */
   outlines: Map<number, IGlyphOutline>;

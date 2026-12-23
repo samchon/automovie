@@ -11,17 +11,24 @@ import { MAX_GLYPH_POINTS } from "./MAX_GLYPH_POINTS";
  * Joined point numbers address the points of the outlines alone. The four metric points
  * that the format numbers after them belong to hinting, so a component that names one is
  * refused.
+ *
+ * @param maximum Most points that the font declares for a composite glyph.
  */
 export function place(
   glyph: number,
   outline: IGlyphOutline,
   component: IGlyphComponent,
   source: IGlyphOutline,
+  maximum: number | null = null,
 ): void {
   const first: number = outline.points.length;
   if (first + source.points.length > MAX_GLYPH_POINTS)
     throw new Error(
       `TrueType composite glyph ${glyph} has more than ${MAX_GLYPH_POINTS} points, the most that the format numbers`,
+    );
+  if (maximum !== null && first + source.points.length > maximum)
+    throw new Error(
+      `TrueType composite glyph ${glyph} has ${first + source.points.length} points or more, past the ${maximum} that maxCompositePoints of the font's maxp table declares`,
     );
   const [a, b, c, d]: IGlyphComponent["matrix"] = component.matrix;
   const joint: IGlyphComponent["place"] = component.place;
@@ -48,4 +55,5 @@ export function place(
       on,
     });
   for (const end of source.ends) outline.ends.push(first + end);
+  outline.depth = Math.max(outline.depth, source.depth + 1);
 }

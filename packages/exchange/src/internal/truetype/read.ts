@@ -13,9 +13,6 @@ import { simple } from "./simple";
 /**
  * Read the points of a glyph and of all glyphs that it is composed of. A list of open
  * glyphs stands in place of recursion, so any depth of nesting without a loop is read.
- *
- * @todo `IAutoMovieFont` has no list of findings. Once it does, a glyph that nests deeper
- *   than `maxComponentDepth` of the font's `maxp` table is reported there.
  */
 export function read(
   props: IReadTrueTypeGlyphOutlineProps,
@@ -38,7 +35,7 @@ export function read(
     );
     if (source === undefined) enter(component.glyph);
     else {
-      place(top.glyph, top.outline, component, source);
+      place(top.glyph, top.outline, component, source, props.maxCompositePoints);
       ++top.next;
     }
   }
@@ -57,7 +54,7 @@ export function read(
     const start: number = props.glyf + props.loca[glyph]!;
     const end: number = props.glyf + props.loca[glyph + 1]!;
     if (end === start) {
-      props.outlines.set(glyph, { points: [], ends: [] });
+      props.outlines.set(glyph, { points: [], ends: [], depth: 0 });
       return;
     }
     const span: ISpan = { reader: props.reader, end, glyph };
@@ -70,7 +67,7 @@ export function read(
       glyph,
       components: components(span, start + 10),
       next: 0,
-      outline: { points: [], ends: [] },
+      outline: { points: [], ends: [], depth: 0 },
     };
     open.set(glyph, entry);
     stack.push(entry);

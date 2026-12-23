@@ -7,4 +7,7 @@ export interface IGlyphOutline {
 
   /** Index of the last point of each contour, increasing. */
   readonly ends: number[];
+
+  /** Levels of components below the glyph: 0 for a simple one. */
+  depth: number;
 }

@@ -78,7 +78,7 @@ The `read` functions return only the sounded MIDI keys and report the rest in `u
 
 `AutoMovieIngestPpmImage.decodeAll` reads every image of a binary PPM file at its stored depth. `decode` reads a single 8-bit image. Both need the transfer convention and size limits.
 
-`AutoMovieIngestFont.decode` returns the outlines, metrics and kerning of a TrueType font. Pass `languages` to choose the language of its names, and `script` and `language` to choose its kerning. `names` lists every name in every language.
+`AutoMovieIngestFont.decode` returns the outlines, metrics and kerning of a TrueType font. Pass `languages` to choose the language of its names, and `script` and `language` to choose its kerning. `font.names.all` lists every name in every language, `chooseName` picks one of them later, and `names` reads them without decoding the font. `font.findings` tells what the file states wrongly about itself. A composite glyph with more points than the font declares is refused.
 
 ## Write an asset
 

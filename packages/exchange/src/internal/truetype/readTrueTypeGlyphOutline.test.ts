@@ -100,6 +100,16 @@ describe("readTrueTypeGlyphOutline", (): void => {
     ]);
   });
 
+  test("counts component levels and refuses more points than the font declares", (): void => {
+    const props: Props = { ...outlines(), glyph: 2, maxCompositePoints: 6 };
+    readTrueTypeGlyphOutline(props);
+    assert.equal(props.outlines.get(2)!.depth, 1);
+    assert.equal(props.outlines.get(0)!.depth, 0);
+    assert.throws((): ReturnType<typeof readTrueTypeGlyphOutline> => readTrueTypeGlyphOutline({ ...outlines(), glyph: 2, maxCompositePoints: 5 }), {
+      message: "TrueType composite glyph 2 has 6 points or more, past the 5 that maxCompositePoints of the font's maxp table declares",
+    });
+  });
+
   test("reads signed word deltas as one closed contour and caches it", (): void => {
     const props: Props = font();
     const segments: IAutoMovieFontSegment[][] = readTrueTypeGlyphOutline(props);

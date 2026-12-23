@@ -10,7 +10,7 @@ export function simple(
   offset: number,
   count: number,
 ): IGlyphOutline {
-  if (count === 0) return { points: [], ends: [] };
+  if (count === 0) return { points: [], ends: [], depth: 0 };
   const ends: number[] = [];
   for (let contour: number = 0; contour < count; ++contour) {
     const last: number = at(span, offset + contour * 2, 2, "u16");
@@ -61,5 +61,6 @@ export function simple(
       on: (flags[index]! & 1) !== 0,
     })),
     ends,
+    depth: 0,
   };
 }

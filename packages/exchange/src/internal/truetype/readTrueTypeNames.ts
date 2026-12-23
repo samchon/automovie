@@ -1,5 +1,6 @@
+import type { IAutoMovieFont } from "@automovie/interface";
+
 import type { ITrueTypeBytes } from "./ITrueTypeBytes";
-import type { ITrueTypeName } from "./ITrueTypeName";
 import { MACINTOSH_LANGUAGES } from "./MACINTOSH_LANGUAGES";
 import { NAME_ENCODINGS } from "./NAME_ENCODINGS";
 import { WINDOWS_LANGUAGES } from "./WINDOWS_LANGUAGES";
@@ -12,7 +13,7 @@ import { requireTrueTypeSpan } from "./requireTrueTypeSpan";
  *
  * A record in an encoding without a decoder is left out, and an out-of-bounds one throws.
  */
-export function readTrueTypeNames(reader: ITrueTypeBytes): ITrueTypeName[] {
+export function readTrueTypeNames(reader: ITrueTypeBytes): IAutoMovieFont.IName[] {
   const version: number = readTrueTypeUint16(reader, 0, "name header");
   const count: number = readTrueTypeUint16(reader, 2, "name header");
   const strings: number = readTrueTypeUint16(reader, 4, "name header");
@@ -27,7 +28,7 @@ export function readTrueTypeNames(reader: ITrueTypeBytes): ITrueTypeName[] {
       tags.push(string(at + 2 + index * 4, "utf-16be"));
   }
 
-  const names: ITrueTypeName[] = [];
+  const names: IAutoMovieFont.IName[] = [];
   for (let index: number = 0; index < count; ++index) {
     const record: number = 6 + index * 12;
     const platform: number = readTrueTypeUint16(reader, record, "name record");
