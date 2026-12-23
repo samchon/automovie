@@ -52,6 +52,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
     public readonly bound: IBoundEdit,
     public readonly plays: ReadonlyMap<string, IShotReader>,
     public readonly events: readonly IAutoMovieCompilerFilm.IEvent[],
+    public readonly continuity: readonly IAutoMovieProductionReader.IContinuity[] = [],
   ) {
     this.sequenceId = bound.edit.display.id;
     for (const [i, span] of bound.edit.spans.entries()) this.indices.set(span.entry.entryId, i);

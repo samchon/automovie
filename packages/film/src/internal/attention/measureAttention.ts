@@ -28,8 +28,14 @@ export function measureAttention(
     if (!(value > 0) || !Number.isFinite(value))
       return refuse("film.attention", "service", [field], value, "A finite number above zero",
         `The ${field} of this observation is not above zero.`, `Supply a positive ${field}, or leave it out.`);
-  if (start > end || start < performance.interval.start || end > performance.interval.end ||
-    !Number.isSafeInteger(Math.ceil((end - start) / step)))
+  if (end - start < limit)
+    return refuse("film.attention", "clock", ["interval"], { start, end }, `At least ${limit} seconds`,
+      "The interval is shorter than the shortest still span, so nothing in it can be judged.",
+      "Give a longer interval, or a shorter `shortest`.");
+  // @todo The performance reader gives no bound on the speed of a joint. Once it
+  // does, the bounds between two observations replace this fixed step.
+  const count: number = Math.max(1, Math.ceil((end - start) / step - 1e-6));
+  if (start < performance.interval.start || end > performance.interval.end || !Number.isSafeInteger(count))
     return refuse("film.attention", "clock", ["interval"], { start, end }, "An addressable performance interval",
       "The requested sampling window is invalid.", "Select ordered film seconds within the retained performance.");
 
@@ -58,11 +64,10 @@ export function measureAttention(
   }
 
   // One world observation serves every requested subject at this instant.
-  // An integer ordinal avoids drifting across the closing performance pose.
+  // An integer ordinal avoids drifting, and the last one is the end itself.
   let prior: number = start;
-  for (let i: number = 0; ; ++i) {
-    const filmSecond: number = start + i * step;
-    if (filmSecond > end) break;
+  for (let i: number = 0; i <= count; ++i) {
+    const filmSecond: number = i === count ? end : start + i * step;
     if (i > 0 && filmSecond <= prior)
       return refuse("film.attention", "clock", ["interval"], { start, end }, "Distinct sample times",
         "The clock cannot distinguish adjacent observations.", "Choose a nearer time origin.");
@@ -93,7 +98,6 @@ export function measureAttention(
     }
     if (errors.length) return { success: false, value: null, errors };
     prior = filmSecond;
-    if (filmSecond === end || end - start < limit) break;
   }
 
   const errors: IAutoMovieCompilerFinding[] = [];

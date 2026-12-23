@@ -1064,15 +1064,15 @@ describe("AutoMovieFilmObservation.measure", (): void => {
         [
           "reachableAgrees",
           (): boolean =>
-            reachable.leftHandReachable ===
+            (reachable.leftHandReach === "reached") ===
               (reachable.leftHandGap as number) <= 1e-6 &&
-            reachable.reachable === (reachable.nearestGap as number) <= 1e-6,
+            "reachable" in reachable === false,
         ],
         [
           "rightArmLengths",
           (): boolean =>
             nclose(reachable.rightHandLengthGap as number, 0.15, 1e-12) &&
-            reachable.rightHandReachable === false,
+            reachable.rightHandReach === "impossible",
         ],
         [
           "otherLimbs",
@@ -1090,7 +1090,7 @@ describe("AutoMovieFilmObservation.measure", (): void => {
             Object.keys(far)
               .filter((key) => key.endsWith("Gap") && !key.endsWith("LengthGap"))
               .every((key) => (far[key] as number) >= (far.nearestGap as number)) &&
-            far.reachable === false,
+            far.leftHandReach === "impossible",
         ],
         ["askedTime", (): boolean => nclose(far.sampledTime as number, 2, 0)],
         [

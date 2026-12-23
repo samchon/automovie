@@ -85,13 +85,12 @@ describe("measureGeometryReach", (): void => {
           continue;
         }
         close(held[`${slot}Gap`], 0, 1e-6, `${body.id} ${end} at rest`);
-        assert.equal(held[`${slot}Reachable`], true);
-        assert.equal(held.reachable, true);
+        assert.equal(held[`${slot}Reach`], "reached");
         const past: number = length + 1;
         const far: Values = reach(body, { x: base.x + 0.6 * past, y: base.y, z: base.z - 0.8 * past });
         close(far[`${slot}LengthGap`], 1, 1e-9, `${body.id} ${end} past its length`);
         assert.ok((far[`${slot}Gap`] as number) >= 1 - 1e-9);
-        assert.equal(far[`${slot}Reachable`], false);
+        assert.equal(far[`${slot}Reach`], "impossible");
       }
   });
 
@@ -105,6 +104,7 @@ describe("measureGeometryReach", (): void => {
    *    the arc and 0.3 m beside it. The lengths alone leave less.
    * 2. A point under the hinge is nearest to the lowest place the hinge allows.
    * 3. A tool 0.5 m past the hook makes the arc 2 m wide.
+   * 4. A point beside the arc that the lengths would allow is only not found.
    */
   test("a hinge is measured on its own arc and inside its own range", (): void => {
     const hook: string = TEST_MACHINE.slot("hook");
@@ -118,6 +118,10 @@ describe("measureGeometryReach", (): void => {
       reach(TEST_MACHINE, { x: 0, y: 0, z: 0 })[`${hook}Gap`],
       Math.hypot(1.5 * Math.cos(low), 1.5 - 1.5 * Math.sin(low)), 1e-6, "under the hinge",
     );
+
+    const beside: Values = reach(TEST_MACHINE, { x: 1.5, y: 1.5, z: 0 });
+    assert.ok((beside[`${hook}LengthGap`] as number) <= 1e-9);
+    assert.equal(beside[`${hook}Reach`], "not-found");
 
     const tool: Values = reach(TEST_MACHINE, raised, {
       base: TEST_MACHINE.slot("boom"), end: TEST_MACHINE.slot("hook"), point: { x: 0, y: 0, z: 0.5 },
@@ -138,7 +142,7 @@ describe("measureGeometryReach", (): void => {
   test("a chain may cross branches, and must lead outward", (): void => {
     const hand: string = TEST_PERSON.slot("leftHand");
     const ahead: IAutoMovieVector3 = { x: 0.2, y: 1.1, z: 0.7 };
-    assert.equal(reach(TEST_PERSON, ahead)[`${hand}Reachable`], false);
+    assert.equal(reach(TEST_PERSON, ahead)[`${hand}Reach`], "impossible");
     // The base stands at the hips, so the length of the trunk is added.
     const bent: Values = reach(TEST_PERSON, ahead, { base: "hips", end: "leftHand" });
     assert.equal(bent[`${hand}LengthGap`], 0);

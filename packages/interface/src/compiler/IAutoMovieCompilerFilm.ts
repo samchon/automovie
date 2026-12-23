@@ -275,6 +275,7 @@ export declare namespace IAutoMovieCompilerFilm {
   export interface IAttention {
     readonly performance: IAutoMoviePerformanceReader;
     readonly subjects: readonly string[];
+    /** Film seconds to judge, at least as long as `shortest`. A shorter one is refused. */
     readonly interval: IAutoMovieMotionInterval;
     /** Intentional holds in the same film seconds. */
     readonly holds?: readonly IAutoMovieMotionHumanVerdicts.IActingSpan[];

@@ -34,10 +34,12 @@ const REACHED: number = 1e-6;
  *
  * - `leftHandGap`: the smallest distance found, in model metres.
  * - `leftHandLengthGap`: what the lengths alone leave, in model metres.
- * - `leftHandReachable`: whether the limb comes to the point inside its ranges.
+ * - `leftHandReach`: `reached` when the limb came to the point inside its
+ *   ranges, `impossible` when its lengths alone keep it away, and `not-found`
+ *   when the search ended elsewhere, which proves nothing.
  *
- * `reachable` holds when any limb does, and `nearestJoint` and `nearestGap`
- * name the limb that comes nearest. A limb without length is left out, and a
+ * `nearestJoint` and `nearestGap` name the limb that comes nearest. Whether
+ * that limb is the one meant is for the caller to say, with a `chain`. A limb without length is left out, and a
  * rig without any limb that has length refuses.
  *
  * A request with a `chain` is answered for that one run of joints alone, which
@@ -143,7 +145,12 @@ export function measureGeometryReach(
     );
     values[`${end}Gap`] = reach.gap;
     values[`${end}LengthGap`] = reach.lengthGap;
-    values[`${end}Reachable`] = reach.gap <= REACHED;
+    values[`${end}Reach`] =
+      reach.gap <= REACHED
+        ? "reached"
+        : reach.lengthGap > REACHED
+          ? "impossible"
+          : "not-found";
     if (reach.gap < nearestGap) {
       nearestGap = reach.gap;
       nearestJoint = end;
@@ -156,7 +163,6 @@ export function measureGeometryReach(
       kind: "measurement",
       values: {
         ...values,
-        reachable: nearestGap <= REACHED,
         nearestJoint,
         nearestGap,
       },

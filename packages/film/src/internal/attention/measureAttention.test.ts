@@ -41,9 +41,11 @@ function performer(id: string, places: Places, dx: number = 0): IAutoMoviePerfor
   };
 }
 
+type Input = Partial<Omit<Parameters<typeof measureAttention>[0], "performance">> & { readonly subjects: readonly string[] };
+
 function observe(
   performers: (filmSecond: number) => IAutoMoviePerformanceReader.ISubject[],
-  input: Partial<Omit<Parameters<typeof measureAttention>[0], "performance">> & { readonly subjects: readonly string[] },
+  input: Input,
 ): ReturnType<typeof measureAttention> & { readonly reads: number } {
   let reads: number = 0;
   const result = measureAttention({
@@ -130,6 +132,24 @@ test("reports from the declared shortest span on", (): void => {
       assert.ok(result.success);
       assert.equal(result.value.length, count);
     }
+  });
+});
+
+test("judges the interval to its very end, and refuses one that is too short to judge", (): void => {
+  each(({ rest }): void => {
+    // A quarter does not divide the interval, and the body moves in the rest.
+    const late = (filmSecond: number): IAutoMoviePerformanceReader.ISubject[] =>
+      [performer("late", rest, filmSecond > 4 ? 1 : 0)];
+    const result = observe(late, { subjects: ["late"], interval: { start: 2, end: 4.1 } });
+    assert.ok(result.success);
+    assert.equal(result.reads, 10);
+    assert.deepEqual(result.value.map(({ start, end }) => [start, end]), [[2, 4]]);
+
+    const short = observe(late, { subjects: ["late"], interval: { start: 2, end: 3.4 } });
+    assert.ok(!short.success);
+    assert.equal(short.errors[0]!.path, "$input.interval");
+    assert.equal(short.reads, 0);
+    assert.ok(observe(late, { subjects: ["late"], interval: { start: 2, end: 3.4 }, shortest: 1 }).success);
   });
 });
 

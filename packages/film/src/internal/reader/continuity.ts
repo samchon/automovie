@@ -1,17 +1,17 @@
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMoviePerformanceReader, IAutoMovieSequenceShot } from "@automovie/interface";
+import type { IAutoMoviePerformanceReader, IAutoMovieProductionReader, IAutoMovieSequenceShot } from "@automovie/interface";
 
 import type { IShotReader } from "./IShotReader";
 import { eventSubject } from "./eventSubject";
 
-/** Compare one channel across a hard cut. Null means it continues; a text says why it does not. */
+/** Compare one channel across a hard cut. A text says why it does not continue. */
 export function continuity(
   previous: IShotReader,
   current: IShotReader,
   before: number,
   after: number,
   requirement: IAutoMovieSequenceShot.IContinuity,
-): string | null {
+): Pick<IAutoMovieProductionReader.IContinuity, "compared" | "change"> | string {
   if (previous.binding.scene.id !== current.binding.scene.id ||
     previous.binding.scene.scope?.length !== current.binding.scene.scope?.length) return "The two plays show different scenes.";
   for (const [i, owner] of (previous.binding.scene.scope ?? []).entries()) {
@@ -30,12 +30,12 @@ export function continuity(
   if (a.id !== b.id) return `"${requirement.node}" is "${a.id}" before the cut and "${b.id}" after it.`;
   // @todo The performance reader gives the rigid root of a body. Once it gives
   // the value of any channel by its address, scale, weights and every joint
-  // are compared here with the same rule.
+  // are compared here with the same rule, and `compared` names the channel.
   if (requirement.component !== "rotation" && requirement.component !== "translation")
     return `The performance does not measure the ${requirement.component} of "${requirement.node}".`;
   const change: number = requirement.component === "rotation"
     ? AutoMovieGeometryQuaternion.angleAfterNormalize(a.root.rotation, b.root.rotation)
     : AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(a.root.position, b.root.position));
-  if (change <= requirement.tolerance) return null;
+  if (change <= requirement.tolerance) return { compared: "root", change };
   return `The ${requirement.component} changes by ${change} ${requirement.component === "rotation" ? "radians" : "metres"}, more than ${requirement.tolerance}.`;
 }

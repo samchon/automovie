@@ -1,4 +1,5 @@
 import type { IAutoMovieSequenceDisplay } from "../cinematics";
+import type { IAutoMovieNodeChannel } from "../core/IAutoMovieNodeChannel";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerReader,
@@ -36,6 +37,12 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   playId(index: number, shotId?: string): string | undefined;
   readonly rate: IAutoMovieProductionFrameRate;
   readonly duration: number;
+  /**
+   * Every continuity requirement of the edit, with what was compared for it.
+   *
+   * An edit with a requirement that fails or cannot be measured has no reader.
+   */
+  readonly continuity: readonly IAutoMovieProductionReader.IContinuity[];
   /**
    * Select the retained performance of a particular play before trimming.
    *
@@ -113,6 +120,23 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
 }
 
 export namespace IAutoMovieProductionReader {
+  /** One channel compared across the hard cut into a play. */
+  export interface IContinuity {
+    /** The play after the cut. */
+    readonly entryId: string;
+    readonly node: string;
+    readonly component: IAutoMovieNodeChannel["path"];
+    /**
+     * What the comparison covers. `root` is the place of the body as a whole:
+     * its joints were not compared, so the pose may differ across the cut.
+     */
+    readonly compared: "root";
+    /** Measured change, in metres for translation and radians for rotation. */
+    readonly change: number;
+    /** The declared inclusive maximum, in the unit of `change`. */
+    readonly tolerance: number;
+  }
+
   /** Visible portion of a single play in production seconds. */
   export interface IProjection {
     /** Included opening second. */

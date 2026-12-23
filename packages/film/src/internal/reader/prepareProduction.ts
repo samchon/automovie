@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest } from "@automovie/interface";
+import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMovieProductionReader } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IBoundEdit } from "../binding/IBoundEdit";
@@ -22,6 +22,7 @@ export function prepareProduction(
   const { edit, sequence } = bound;
   const plays: Map<string, IShotReader> = new Map();
   const events: IAutoMovieCompilerFilm.IEvent[] = [];
+  const continued: IAutoMovieProductionReader.IContinuity[] = [];
   for (const [i, span] of edit.spans.entries()) {
     const input: typeof sequence.entries[number] = sequence.entries[i]!;
     if (input.type === "gap") continue;
@@ -40,15 +41,17 @@ export function prepareProduction(
     for (const [j, requirement] of (input.continuity ?? []).entries()) {
       const prior: ISpan | undefined = edit.spans[i - 1];
       const previous: IShotReader | undefined = prior && plays.get(prior.entry.entryId);
-      const broken: string | null = !prior || !previous ? "No play comes before this one." :
+      const found: ReturnType<typeof continuity> = !prior || !previous ? "No play comes before this one." :
         prior.entry.play?.transition ? "The plays are joined by a transition, not by a hard cut." :
           continuity(previous, prepared.value, filmInterval(prior)[1], filmInterval(span)[0], requirement);
-      if (broken !== null)
+      if (typeof found === "string")
         return refuse("film.continuity", "edit", ["entries", i, "continuity", j], requirement.node,
-          "Matching measured channels across a hard cut", broken,
+          "Matching measured channels across a hard cut", found,
           "Use the same staged node on each side and align the measured channels.");
+      const { node, component, tolerance } = requirement;
+      continued.push({ entryId: input.id, node, component, tolerance, ...found });
     }
   }
   events.sort((a: IAutoMovieCompilerFilm.IEvent, b: IAutoMovieCompilerFilm.IEvent): number => a.productionSecond - b.productionSecond);
-  return { success: true, value: new ProductionReader(bound, plays, events) };
+  return { success: true, value: new ProductionReader(bound, plays, events, continued) };
 }

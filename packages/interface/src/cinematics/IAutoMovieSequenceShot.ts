@@ -44,6 +44,9 @@ export namespace IAutoMovieSequenceShot {
    * Require the same staged prop node in the same scene on both sides.
    * Refuse missing channel data or an ambiguous boundary. Never substitute
    * a rest transform or a different placement of the same model.
+   *
+   * The channel is that of the node itself. A body whose root matches passes
+   * even when its joints do not; the reader of the edit names what it compared.
    */
   export interface IContinuity {
     readonly node: string;

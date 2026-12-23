@@ -23,7 +23,10 @@ import { solveDampedStep } from "./solveDampedStep";
 
 const FIELDS = ["flexion", "abduction", "twist"] as const;
 
-/** Starts after the authored pose; a descent finds only the nearest minimum. */
+/**
+ * Starts after the authored pose; a descent finds only the nearest minimum.
+ * More starts find more, and none of them proves that a point is out of reach.
+ */
 const RESTARTS: number = 12;
 
 /** Steps of one descent. It normally stops long before by gaining nothing. */
