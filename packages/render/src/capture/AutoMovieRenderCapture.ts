@@ -22,6 +22,7 @@ import type {
   IAutoMovieRunCaptureProps,
   IAutoMovieRunVideoCaptureProps,
 } from "@automovie/interface";
+import type * as THREE from "three";
 
 import { assertCaptureClock } from "../internal/capture-host/assertCaptureClock";
 import { compareRounds as compareRoundsInternal } from "../internal/capture-host/compareRounds";
@@ -37,6 +38,7 @@ import { planCaptureVideoFrames } from "../internal/capture-host/planCaptureVide
 import { planRenderCapture } from "../internal/capture-host/planRenderCapture";
 import { readCaptureArguments } from "../internal/capture-host/readCaptureArguments";
 import { readCapturePart } from "../internal/capture-host/readCapturePart";
+import { readPicturePoints as readPicturePointsInternal } from "../internal/capture-host/readPicturePoints";
 import { resolveCaptureCue } from "../internal/capture-host/resolveCaptureCue";
 import { run as runInternal } from "../internal/capture-host/run";
 import { runVideo as runVideoInternal } from "../internal/capture-host/runVideo";
@@ -191,30 +193,88 @@ export namespace AutoMovieRenderCapture {
     frameRate: readonly [number, number];
     /** First and last native indices, both included. */
     frames: readonly [number, number];
-    /** Keep every native frame in these inclusive decisive intervals. */
+    /**
+     * Keep every native frame in these inclusive decisive intervals: the frames
+     * beside a cut, a contact, a cue, and a change of light or material, which
+     * no movement shows.
+     */
     decisive?: readonly (readonly [number, number])[];
+    /**
+     * Longest time between two chosen frames, in seconds as a fraction. By
+     * default two seconds with {@link movement} and a tenth without it.
+     */
+    largestGap?: readonly [number, number];
+    /** Choose the frames by the way the drawn objects go on the picture. */
+    movement?: IReviewMovement;
+  }
+
+  /** What stands where on one picture, by an object's own name. */
+  export type IPicturePoints = ReadonlyMap<
+    string,
+    readonly (readonly [number, number])[]
+  >;
+
+  /** The movement a review must not miss. */
+  export interface IReviewMovement {
+    /**
+     * Points of each object on the picture of a native frame, in parts of the
+     * picture's height; {@link readPicturePoints} reads them from a placed
+     * scene. Asked in ascending order.
+     */
+    picture: (frame: number) => IPicturePoints;
+    /**
+     * Longest way of a point between two chosen frames, as a part of the
+     * picture's height; a fiftieth by default.
+     */
+    share?: number;
+    /** Most pictures wanted; the share is raised until the plan has no more. */
+    most?: number;
   }
 
   /** Native indices and planned cadence for the requested interval. */
   export interface INativeReviewFramePlan {
-    /** A source below ten frames per second cannot meet the review cadence. */
+    /** Whether the source has frames enough for a gap its caller stated. */
     type: "planned" | "source-rate-below-review";
     /** Endpoints and selected native indices in strictly ascending order. */
     frames: readonly number[];
     /** Largest gap in seconds as an exact fraction, or null for a single frame. */
     largestGap: readonly [number, number] | null;
+    /**
+     * The share of the picture's height the plan was made with, and the longest
+     * way of a point between two neighbouring native frames, which no choice of
+     * frames can divide.
+     */
+    movement?: { share: number; largestStep: number };
   }
 
   /**
-   * Choose native review frames at intervals of at most 0.1 seconds.
+   * Choose the native frames a review looks at.
    *
-   * Keep both endpoints and all decisive frames. A slower grid retains every
-   * sample and reports the cadence shortfall.
+   * Keep both endpoints and all decisive frames. With the movement of the
+   * picture given, choose the others so that nothing moves farther than a share
+   * of its height unseen; without it, at a constant gap. A stated gap shorter
+   * than one frame retains every sample and is reported.
    */
   export function planReviewFrames(
     props: AutoMovieRenderCapture.INativeReviewFramePlanProps,
   ): AutoMovieRenderCapture.INativeReviewFramePlan {
     return planCaptureReviewFrames(props);
+  }
+
+  /**
+   * Read where the drawn objects of a placed scene stand on the picture, for
+   * {@link IReviewMovement.picture}. Nothing is drawn.
+   *
+   * @param scene The scene at the frame's time, its matrices current.
+   * @param camera The camera at that time.
+   * @param aspect Width of the picture over its height.
+   */
+  export function readPicturePoints(
+    scene: THREE.Object3D,
+    camera: THREE.Camera,
+    aspect: number,
+  ): IPicturePoints {
+    return readPicturePointsInternal(scene, camera, aspect);
   }
 
   /**
