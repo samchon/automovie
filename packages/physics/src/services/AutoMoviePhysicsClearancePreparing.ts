@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRefusalOperations,
+  type AutoMovieGeometrySeparationOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRigSolid,
   IAutoMovieStagingResult,
@@ -44,10 +47,17 @@ export namespace AutoMoviePhysicsClearancePreparing {
      * the order of its solids. `null` where a solid needs none.
      */
     readonly trees: readonly (readonly (Float64Array | null)[])[];
+
+    /**
+     * Convex form of each solid, by link and then in the order of its solids. That of
+     * a cylinder is a prism around it, in the axes of the cylinder. `null` for a mesh
+     * and for a ground.
+     */
+    readonly cores: readonly (readonly (AutoMovieGeometrySeparationOperations.ISeparationCore | null)[])[];
   }
 
   /**
-   * Compute balls and search trees of the solids.
+   * Compute balls, search trees and convex forms of the solids.
    *
    * Everything in the answer follows from the shapes and not from a pose, so one
    * preparation serves every second and every rig question of the same bodies. A

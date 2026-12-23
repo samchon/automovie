@@ -46,7 +46,7 @@ export const HORSE_TROTS_STAGING: IAutoMovieStaging = {
     },
     {
       type: "cycle", id: "trot", location: line(13), from: instant("start"),
-      until: { type: "moment", at: instant("stop"), pass: "finished" }, period: { least: 0.6, most: 0.9, prefers: 0.72 },
+      until: { type: "passes", count: 5 }, period: { least: 0.6, most: 0.9, prefers: 0.72 },
       members: [...PHASES.map(([end, phase], index): IAutoMovieStagingCycle.IMember => ({
         phase,
         statements: [
