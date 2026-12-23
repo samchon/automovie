@@ -15,3 +15,5 @@ The chosen catalogue row states the diameter, height and mass. The wall is decla
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The household case spans the diameter, puts the rim at the height, and finds the inside floor above the base and below the rim. The dish case repeats it for the catalogued ashtray.
+
+- satisfied: false

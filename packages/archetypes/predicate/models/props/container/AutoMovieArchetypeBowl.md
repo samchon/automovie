@@ -15,3 +15,5 @@ Diameter, height and mass are one row of the maker's. Halving the diameter, taki
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The container case rests the bowl at zero, reads its height, width and weight and turns the rim's face up.
+
+- satisfied: false

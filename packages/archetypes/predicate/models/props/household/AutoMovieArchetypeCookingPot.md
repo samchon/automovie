@@ -15,3 +15,5 @@ The rod's 18 cm and the stockpot bars' length and stand-off are named design con
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The tableware cases hold the saucepan 18 cm out, mirror the stockpot's two grips, and refuse a negative diameter.
+
+- satisfied: true

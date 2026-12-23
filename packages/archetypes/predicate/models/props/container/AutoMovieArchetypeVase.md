@@ -15,3 +15,5 @@ The grip lies at half of the height. The height has a maker's band, while the ri
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The container cases read the height and width that were given and refuse a height outside the maker's and a negative rim, each by its reason.
+
+- satisfied: false

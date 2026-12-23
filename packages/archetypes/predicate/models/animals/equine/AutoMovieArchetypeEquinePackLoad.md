@@ -4,10 +4,16 @@
 
 One box is declared and returned for both sides, with a `base` surface that rests on a pad. The author states the box and the pad; seating a load on the horse is left to whoever attaches the two sites.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The pad supplies only upper limits, its length and half its span, and the compiler compares the box with them. Mass is the author's.
 
+- satisfied: false
+
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The test `packLoad.test.ts` matches the compiled box with the compiled pad's site, refuses empty and oversized dimensions by name, and refuses the load sites on a riding saddle. `equineTack.test.ts` admits a flush pair and reports both overhangs of a larger one.
+
+- satisfied: true
