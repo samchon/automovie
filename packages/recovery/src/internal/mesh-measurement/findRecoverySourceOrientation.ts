@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryPlanarArea,
   AutoMovieGeometrySolidVector,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
@@ -16,6 +17,9 @@ import { projectRecoveryPlanePoint } from "./projectRecoveryPlanePoint";
 /**
  * Prepare a supporting-face orientation witness for classifying section
  * contours.
+ *
+ * Among the segments that lie on a source face, the one that runs farthest
+ * across its face's normal decides, so no length limit is needed.
  */
 export function findRecoverySourceOrientation(
   skin: IAutoMovieRecoveryIndexedMesh,
@@ -57,6 +61,7 @@ export function findRecoverySourceOrientation(
   ): number => {
     if (!polyline.closed)
       throw new Error("An open arc does not define a material winding");
+    let witness: number = 0;
     for (let i: number = 0; i < polyline.pts.length; i++) {
       const a: IAutoMovieMeshPlaneIntersection = polyline.pts[i],
         b: IAutoMovieMeshPlaneIntersection =
@@ -65,13 +70,9 @@ export function findRecoverySourceOrientation(
       const triangle: number | undefined = (
         edges.get(key(a.a, a.b)) ?? []
       ).find((t: number): boolean => other.includes(t));
-      if (
-        triangle === undefined ||
-        AutoMovieGeometrySolidVector.distance(a.p, b.p) < 1e-12
-      )
-        continue;
+      if (triangle === undefined) continue;
       const t: [number, number, number] = skin.triangles[triangle];
-      const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
+      const normal: AutoMovieVector3Tuple = AutoMovieGeometryVector3.normalizeTuple(
         AutoMovieGeometrySolidVector.cross(
           AutoMovieGeometrySolidVector.sub(
             skin.vertices[t[1]],
@@ -82,29 +83,28 @@ export function findRecoverySourceOrientation(
             skin.vertices[t[0]],
           ),
         ),
-        outward,
       );
-      const sense: number = Math.sign(
-        AutoMovieGeometrySolidVector.dot(
-          AutoMovieGeometrySolidVector.sub(b.p, a.p),
-          AutoMovieGeometrySolidVector.cross(plane.n, normal),
-        ),
+      const run: number = AutoMovieGeometrySolidVector.dot(
+        AutoMovieGeometrySolidVector.sub(b.p, a.p),
+        AutoMovieGeometrySolidVector.cross(plane.n, normal),
       );
-      if (sense)
-        return (
-          sense *
-          Math.sign(
-            AutoMovieGeometryPlanarArea.measureTuples(
-              polyline.pts.map(
-                (p: IAutoMovieMeshPlaneIntersection): AutoMovieVector2Tuple =>
-                  projectRecoveryPlanePoint(plane, p.p),
-              ),
-            ),
-          )
-        );
+      if (Math.abs(run) > Math.abs(witness)) witness = run;
     }
-    throw new Error(
-      "Closed source contour lacks a supporting-face orientation witness",
+    if (witness === 0)
+      throw new Error(
+        "Closed source contour lacks a supporting-face orientation witness",
+      );
+    return (
+      outward *
+      Math.sign(witness) *
+      Math.sign(
+        AutoMovieGeometryPlanarArea.measureTuples(
+          polyline.pts.map(
+            (p: IAutoMovieMeshPlaneIntersection): AutoMovieVector2Tuple =>
+              projectRecoveryPlanePoint(plane, p.p),
+          ),
+        ),
+      )
     );
   };
 }

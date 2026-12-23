@@ -46,13 +46,6 @@ export function observeRecoveryOrderedCuts(
     u: [...frame.u],
     v: [...frame.v],
   };
-  if (
-    ![frame.n, frame.u, frame.v].every(
-      (v: Readonly<AutoMovieVector3Tuple>): boolean =>
-        Math.abs(Math.hypot(...v) - 1) < 1e-10,
-    )
-  )
-    throw new Error("Ordered lineage requires an orthonormal frame");
   if (input.originalTriangleIds.length !== input.triangles.length)
     throw new Error("Original face mapping is not a complete injection");
   const inverse: Map<number, number> = new Map();

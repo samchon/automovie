@@ -19,6 +19,19 @@ describe("createRecoveryPlaneFrame", (): void => {
     );
   });
 
+  test("reads only the direction of the reference and the normal", (): void => {
+    for (const length of [1e-9, 1, 1e9])
+      assert.deepEqual(
+        requireRecoveryValue(createRecoveryPlaneFrame([0, 0, 0], [0, 0, length], [0, length, 0])),
+        { origin: [0, 0, 0], n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] },
+      );
+    // A reference 1e-9 radians away from the normal still has a direction in the plane.
+    assert.deepEqual(
+      requireRecoveryValue(createRecoveryPlaneFrame([0, 0, 0], [0, 0, 1], [0, 1e-9, 1])).v,
+      [0, 1, 0],
+    );
+  });
+
   test("refuses a zero normal and a reference parallel to the normal", (): void => {
     const cases = [
       [createRecoveryPlaneFrame([0, 0, 0], [0, 0, 0], [0, 1, 0]), /Cutting plane normal is zero/u],

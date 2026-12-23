@@ -245,16 +245,14 @@ export function extractRecoveryMeshSections(
     observations += observed.observations;
     spans += observed.spans;
     cache.set(coordinateMm, observed);
-    if (cache.size % 64 === 0 || cache.size === requestedLevels.length) {
-      const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
-        "sections",
-        cache.size,
-        requestedLevels.length,
-      );
-      if (polled?.success === false) {
-        stopped = polled;
-        break;
-      }
+    const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
+      "sections",
+      cache.size,
+      requestedLevels.length,
+    );
+    if (polled?.success === false) {
+      stopped = polled;
+      break;
     }
   }
   if (stopped !== undefined && cache.size < 2) return stopped;
@@ -360,14 +358,12 @@ export function extractRecoveryMeshSections(
       afterMm: after.section.coordinateMm,
       groups: observed.value,
     });
-    if (i % 64 === 0 || i === entries.length - 1) {
-      const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
-        "slabs",
-        i,
-        entries.length - 1,
-      );
-      if (polled?.success === false) stopped = polled;
-    }
+    const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
+      "slabs",
+      i,
+      entries.length - 1,
+    );
+    if (polled?.success === false) stopped = polled;
   }
   const policy: IAutoMovieRecoveryMeshSections["policy"] =
     createRecoveryObservationPolicy(input);

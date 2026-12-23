@@ -328,8 +328,7 @@ export function observeRecoveryOpenContinuation(
         output.diagnostics.push(diagnostic);
     }
     previous = row;
-    if (i % 64 === 0 || i + 1 === bundle.loft.sections.length)
-      progress?.(i + 1, bundle.loft.sections.length);
+    progress?.(i + 1, bundle.loft.sections.length);
   }
   return { success: true, value: output };
 
