@@ -11,6 +11,7 @@ import * as THREE from "three";
 
 import type { IFilmMediumPass } from "../volumetric-lighting/IFilmMediumPass";
 import { prepareFilmMediumTarget } from "../volumetric-lighting/prepareFilmMediumTarget";
+import { BEAUTY_SAMPLES } from "./BEAUTY_SAMPLES";
 import { createFilmPassTarget } from "./createFilmPassTarget";
 import { createFilmProbeTexture } from "./createFilmProbeTexture";
 import { createFilmResponseStage } from "./createFilmResponseStage";
@@ -93,6 +94,28 @@ function allocate(props: IAutoMovieFilmPassPlan.IProps): Held[] {
 }
 
 describe("createFilmPassTarget", (): void => {
+  test("multisamples only the frame geometry is drawn into", (): void => {
+    const targets: IFilmTargets = prepareFilmResponseTargets(
+      createFilmResponseStage(),
+      64,
+      96,
+      { ev100: 0, toneMapping: "none", glare: { strength: 0.2 } },
+    );
+    assert.equal(targets.linear.samples, BEAUTY_SAMPLES);
+    assert.deepEqual(
+      [
+        ...targets.pyramid,
+        ...targets.kernels.flatMap(
+          (kernel: IFilmKernelTargets): THREE.WebGLRenderTarget[] => [
+            kernel.across,
+            kernel.output,
+          ],
+        ),
+      ].filter((target: THREE.WebGLRenderTarget): boolean => target.samples !== 0),
+      [],
+    );
+  });
+
   test("allocates exactly the planned targets for every combination of passes and rasters", (): void => {
     const glares: (IAutoMovieFilmOptics.IGlare | undefined)[] = [
       undefined,

@@ -274,8 +274,10 @@ export namespace AutoMovieRenderDraw {
    *    diagnostics over the composite at full strength;
    * 6. Reads the picture back and assembles the result by `readDrawResultParts`.
    *
-   * It reads the renderer's own canvas back in the same task. Without optics
-   * the scene is drawn straight to the canvas, so colour conversion and tone
+   * It reads the renderer's own canvas back in the same task. Beauty geometry
+   * is multisampled in a frame of its own, while identity, depth and guide
+   * passes keep one sample per texel. Without optics that frame is
+   * display-encoded and copied to the canvas, so colour conversion and tone
    * mapping are the ones the interactive page applies to its canvas; with
    * optics the stage's final pass writes the canvas, so the response is the
    * film's whatever the renderer's own curve and exposure. The film camera's

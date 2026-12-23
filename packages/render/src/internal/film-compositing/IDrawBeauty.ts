@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "../../draw/IAutoMovieRenderAccumulateFilmSamplesProps";
+import type { IBeautyDisplay } from "./IBeautyDisplay";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import type { ITransitionDisplays } from "./ITransitionDisplays";
@@ -23,6 +24,9 @@ export interface IDrawBeauty {
 
   /** The stage giving a subject's optics their response. */
   readonly response: IFilmResponseStage;
+
+  /** The multisampled frame of a subject without optics. */
+  readonly display: IBeautyDisplay;
 
   /** The stage measuring a subject's indirect shading around each sample. */
   readonly indirect: IFilmIndirectStage;
