@@ -1,6 +1,5 @@
-import type { IAutoMovieMesh } from "@automovie/interface";
-
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
+import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairShade } from "./IHumanHairShade";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 
@@ -17,17 +16,16 @@ export interface IHumanScalpHair {
    */
   readonly guides: number;
 
-  /** Hairs of the cut, one ribbon each. */
+  /** Hairs of the cut. */
   readonly strands: IHumanHairStrands;
 
   /** Light that the cut leaves for itself and for the skin under it. */
   readonly shade: IHumanHairShade;
 
   /**
-   * Emit an independent mesh of the ribbons in figure metres without another
-   * surface query.
+   * Make what draws the cut, in figure metres and without another surface query.
    *
    * @param blend Pigmented strands of a mixture, null for a single colour.
    */
-  readonly create: (blend?: IHumanHairBlend | null) => IAutoMovieMesh;
+  readonly create: (blend?: IHumanHairBlend | null) => IHumanHairCover;
 }

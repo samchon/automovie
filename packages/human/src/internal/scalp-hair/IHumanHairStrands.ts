@@ -1,3 +1,5 @@
+import type { IHumanHairLocks } from "./IHumanHairLocks";
+
 /** Every hair of one cut as a polyline from its root to its tip. */
 export interface IHumanHairStrands {
   /**
@@ -27,4 +29,7 @@ export interface IHumanHairStrands {
 
   /** Stream states, one per hair. */
   readonly keys: Uint32Array;
+
+  /** Locks of hair that hangs, absent on hair that lies or stands by itself. */
+  readonly locks?: IHumanHairLocks;
 }

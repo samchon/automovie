@@ -2,13 +2,13 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanScalpHair,
-  IAutoMovieMesh,
 } from "@automovie/interface";
 
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
 import { HUMAN_HAIR_HELICES } from "./HUMAN_HAIR_HELICES";
+import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairCut } from "./IHumanHairCut";
 import type { IHumanHairHelix } from "./IHumanHairHelix";
 import type { IHumanHairRoots } from "./IHumanHairRoots";
@@ -17,7 +17,7 @@ import type { IHumanHairShell } from "./IHumanHairShell";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
 import type { IHumanScalpHair } from "./IHumanScalpHair";
-import { emitHumanHairRibbons } from "./emitHumanHairRibbons";
+import { coverHumanHair } from "./coverHumanHair";
 import { growHumanHair } from "./growHumanHair";
 import { hangHumanHair } from "./hangHumanHair";
 import { isHumanHairlineShaped } from "./isHumanHairlineShaped";
@@ -112,8 +112,8 @@ export function prepareHumanHeadHair(
     guides: count,
     strands,
     shade,
-    create: (blend: IHumanHairBlend | null = null): IAutoMovieMesh =>
-      emitHumanHairRibbons(strands, shade, centre, blend),
+    create: (blend: IHumanHairBlend | null = null): IHumanHairCover =>
+      coverHumanHair(strands, shade, centre, blend),
   };
 }
 

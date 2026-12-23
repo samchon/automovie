@@ -1,6 +1,8 @@
 import type { AutoMovieHumanHairColor } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IHumanHairAtlas } from "../../../internal/scalp-hair";
+
 /** One capture's immutable borrowed hair surfaces. */
 export interface IHumanHairMaterials {
   /**
@@ -8,6 +10,15 @@ export interface IHumanHairMaterials {
    * Omit the call for shaved or absent hair.
    */
   strands(color: AutoMovieHumanHairColor): THREE.MeshPhysicalMaterial;
+
+  /**
+   * Make the surface of one atlas of cards, which the caller releases together
+   * with its two pictures by `dispose`.
+   */
+  cards(color: AutoMovieHumanHairColor, atlas: IHumanHairAtlas): {
+    readonly material: THREE.MeshPhysicalMaterial;
+    dispose(): void;
+  };
 
   /**
    * Borrow the opaque surface of one modelled strand, such as a lash. A mixture,

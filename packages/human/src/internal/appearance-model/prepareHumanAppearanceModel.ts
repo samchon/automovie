@@ -1,11 +1,13 @@
 import {
   AutoMovieGeometryPicture,
+  AutoMovieGeometryRandom,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanHairColor,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanScalpHair,
+  IAutoMovieImage,
   IAutoMovieMaterial,
   IAutoMovieMesh,
   IAutoMovieModelPart,
@@ -23,7 +25,10 @@ import { HUMAN_HAIR_MIXTURES } from "../hair-material/HUMAN_HAIR_MIXTURES";
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
 import { blendHumanHair } from "../hair-material/blendHumanHair";
 import { humanBrowMaterial } from "../hair-material/humanBrowMaterial";
+import { humanHairCardMaterial } from "../hair-material/humanHairCardMaterial";
 import { humanHairMaterial } from "../hair-material/humanHairMaterial";
+import type { IHumanHairAtlas } from "../scalp-hair/IHumanHairAtlas";
+import type { IHumanHairCover } from "../scalp-hair/IHumanHairCover";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { listHumanScalpHairRefusals } from "../scalp-hair/listHumanScalpHairRefusals";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
@@ -42,7 +47,8 @@ import { bindHumanLashes } from "./bindHumanLashes";
  * Put one person's hair, brows and lashes into a model any consumer can draw
  * or export.
  *
- * Scalp hair becomes ribbons riding the head bone. Each side's brow becomes
+ * Scalp hair rides the head bone. Its locks become cards, whose pictures the
+ * model carries, and hairs that lie by themselves become ribbons. Each side's brow becomes
  * ribbons on its skin and each side's lashes tubes, both skinned parts sharing
  * the body's joints and shape names. The body keeps its shape and takes the
  * light under the hair into a copy of its vertex colours. A shaved scalp, zero
@@ -76,7 +82,7 @@ export function prepareHumanAppearanceModel(
     readonly length: number;
     readonly curl: IAutoMovieHumanScalpHair["curl"];
     readonly hairline: IAutoMovieHumanScalpHair["hairline"];
-    readonly part: IAutoMovieModelPart | null;
+    readonly worn: IWornHair | null;
 
     /** The dressed body in the light that the cut leaves it. */
     readonly body: IAutoMovieModelPart | null;
@@ -95,7 +101,7 @@ export function prepareHumanAppearanceModel(
 
     const sets: readonly IHumanBrowSet[] = brows(appearance.browPair);
     const seed: number = appearance.skin?.seed ?? 0;
-    const hair: IAutoMovieModelPart | null = appearance.hair === undefined
+    const hair: IWornHair | null = appearance.hair === undefined
       ? null
       : cut(appearance.hair, seed);
     if (hair === null && sets.length === 0 && outcome.value.length === 0)
@@ -107,15 +113,17 @@ export function prepareHumanAppearanceModel(
     if (hair !== null) {
       parts[parts.findIndex(({ id }: IAutoMovieModelPart): boolean => id === "body")] = scalp!.body!;
       const color: AutoMovieHumanHairColor = appearance.hair!.color;
-      parts.push(hair);
+      parts.push(...hair.parts);
       materials.push(humanHairMaterial(color, true));
-      losses.push(fibre(hair.id), {
-        part: hair.id,
-        feature: "physics",
-        loss: "unsupported",
-        profile: "motion",
-        reason: "Scalp hair rides the head without swinging or clearing a moving neck and shoulders.",
-      });
+      if (hair.pictures !== null) materials.push(humanHairCardMaterial(color, hair.pictures));
+      for (const { id } of hair.parts)
+        losses.push(fibre(id), {
+          part: id,
+          feature: "physics",
+          loss: "unsupported",
+          profile: "motion",
+          reason: "Scalp hair rides the head without swinging or clearing a moving neck and shoulders.",
+        });
     }
     for (const set of sets) {
       const { side, color }: IHumanBrowSet = set;
@@ -143,6 +151,9 @@ export function prepareHumanAppearanceModel(
         id: `${dressed.model.id}.${digest(appearance)}`,
         parts,
         materials,
+        ...(hair === null || hair.images.length === 0
+          ? {}
+          : { images: [...(dressed.model.images ?? []), ...hair.images] }),
       },
       losses,
     };
@@ -204,7 +215,7 @@ export function prepareHumanAppearanceModel(
     }
   };
 
-  function cut(hair: IAutoMovieHumanScalpHair, seed: number): IAutoMovieModelPart | null {
+  function cut(hair: IAutoMovieHumanScalpHair, seed: number): IWornHair | null {
     // Single dyes share their strands. A mixture dyes each strand by itself.
     const blend: IHumanHairBlend | null = blendHumanHair(hair.color, seed);
     const dye: string = blend === null ? "" : `${hair.color} ${seed}`;
@@ -216,9 +227,9 @@ export function prepareHumanAppearanceModel(
       scalp.curl === hair.curl &&
       scalp.hairline === hair.hairline
     )
-      return scalp.part;
+      return scalp.worn;
     const prepared: IHumanScalpHair | null = prepareHumanHeadHair(skin, hair);
-    let part: IAutoMovieModelPart | null = null;
+    let worn: IWornHair | null = null;
     let body: IAutoMovieModelPart | null = null;
     if (prepared !== null) {
       const head: IAutoMovieResolvedBone | undefined =
@@ -234,11 +245,34 @@ export function prepareHumanAppearanceModel(
           rotation: head.worldRotation,
         },
       );
-      part = {
-        id: "hair", name: "hair", material: "hair.strands", attachedBone: "head",
-        transform: { translation: position, rotation, scale: { x: 1, y: 1, z: 1 } },
-        geometry: { type: "mesh", mesh: prepared.create(blend) },
-      };
+      function ride(id: string, material: string, mesh: IAutoMovieMesh): IAutoMovieModelPart {
+        return {
+          id, name: id, material, attachedBone: "head",
+          transform: { translation: position, rotation, scale: { x: 1, y: 1, z: 1 } },
+          geometry: { type: "mesh", mesh },
+        };
+      }
+      const { cards, ribbons }: IHumanHairCover = prepared.create(blend);
+      const strands: IAutoMovieModelPart = ride("hair", "hair.strands", ribbons);
+      if (cards === null) worn = { parts: [strands], images: [], pictures: null };
+      else {
+        const { atlas }: { readonly atlas: IHumanHairAtlas } = cards;
+        const [shadow, flow]: IAutoMovieImage[] = (["shade", "flow"] as const).map((kind): IAutoMovieImage => ({
+          // The id digests all that the picture was drawn from.
+          id: `human.hair.${kind}.${AutoMovieGeometryRandom.deriveSeed(
+            revision, kind, String(atlas.size), dye, hair.style, String(hair.length), hair.curl, hair.hairline,
+          )}`,
+          mimeType: "image/png",
+          data: AutoMovieGeometryPicture.encodeAutoMoviePng({
+            width: atlas.size, height: atlas.size, channels: 4, pixels: atlas[kind],
+          }),
+        }));
+        worn = {
+          parts: [strands, ride("hair.cards", "hair.cards", cards.mesh)],
+          images: [shadow!, flow!],
+          pictures: { shade: shadow!.id, flow: flow!.id, cutoff: atlas.cutoff },
+        };
+      }
       body = shade(prepared);
     }
     scalp = {
@@ -247,10 +281,10 @@ export function prepareHumanAppearanceModel(
       length: hair.length,
       curl: hair.curl,
       hairline: hair.hairline,
-      part,
+      worn,
       body,
     };
-    return part;
+    return worn;
   }
 
   /** The body with its vertex colours in the light under a cut. */
@@ -268,6 +302,18 @@ export function prepareHumanAppearanceModel(
       },
     };
   }
+}
+
+/** Scalp hair as the model carries it. */
+interface IWornHair {
+  /** Single hairs, then the cards of the locks. */
+  readonly parts: readonly IAutoMovieModelPart[];
+
+  /** Pictures of the cards. */
+  readonly images: readonly IAutoMovieImage[];
+
+  /** What the surface of the cards reads, null without cards. */
+  readonly pictures: Parameters<typeof humanHairCardMaterial>[1] | null;
 }
 
 /** One side's last brow or lashes. */

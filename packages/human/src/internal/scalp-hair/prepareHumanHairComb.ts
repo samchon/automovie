@@ -18,7 +18,11 @@ import { easeHumanHair } from "./easeHumanHair";
  *   comb and its fairing. The fairing weighs the links instead of the points,
  *   which would close up and make a link of fixed length turn back. The part is
  *   central and no ear is tucked, though the comb leads hair past
- *   each. The
+ *   each. The source sends every hair of the front to the end of the face,
+ *   where they pile up to a ridge over the ear. Here the hair of the whole side
+ *   shares the way from there to the nape evenly, in the order of its roots. No
+ *   hair is held farther from the skin than it can have risen, or a short one
+ *   would stand up and curl over. The
  *   source's shell of a photographed style is the bob's own breadth here, and
  *   its nearest skin vertex is the shell of the head. The photographed style
  *   also held the hair down over the crown. Without one, its weight does.
@@ -72,9 +76,7 @@ export function prepareHumanHairComb(
       const polar: number = DEGREE * Math.acos((y0 - cy) / sizes[root]!);
       const loft: number = clip(1 - (polar - 12) / 96);
       const front: number = Math.max(0, 1 - Math.abs(bearing) / FRONT);
-      const target: number = 74 + 12 * front * (1 - 0.35 * polar / 90);
-      // A hair that turned down before the end of the face would be lifted again.
-      const exit: number = side * Math.max(FACE, target * front + Math.max(Math.abs(bearing), 72) * (1 - front));
+      const exit: number = side * (FACE + (1 - FACE / 180) * Math.abs(bearing));
       const way: number = wrap(exit - bearing);
 
       let span: number;
@@ -162,7 +164,7 @@ export function prepareHumanHairComb(
           path[at + 2]! += 0.45 * side * step;
           measure(path, at, step);
         }
-        const layer: number = 0.0035 + 0.48 * loft * LOFT * (1 - 0.55 * t);
+        const layer: number = Math.min(0.0035 + 0.48 * loft * LOFT * (1 - 0.55 * t), RISE * k * step);
         shell.clear(path, at, layer);
         rest(path, at, shell, layer);
         measure(path, at, step);
@@ -179,7 +181,7 @@ export function prepareHumanHairComb(
             path[axis] = path[axis - 3]! + 0.56 * link(axis) +
               0.22 * (link(at === 3 ? axis : axis - 3) + link(at === path.length - 3 ? axis : axis + 3));
           measure(path, at, step);
-          shell.clear(path, at, 0.0032);
+          shell.clear(path, at, Math.min(0.0032, RISE * at / 3 * step));
           measure(path, at, step);
         }
       }
@@ -261,6 +263,9 @@ const FRONT: number = 76;
 
 /** Bearing up to which the comb keeps hair up off the face, degrees. */
 const FACE: number = 82;
+
+/** Rise of a hair over the skin for its way from the root, as steep as it starts. */
+const RISE: number = 0.45 / Math.hypot(0.45, 0.85);
 
 /** Distance from an ear within which the comb goes past it, metres. */
 const EAR: number = 0.026;

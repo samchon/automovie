@@ -20,6 +20,7 @@ import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
 import { prepareHumanEyelashes } from "../eyelashes/prepareHumanEyelashes";
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
+import type { IHumanHairCover } from "../scalp-hair/IHumanHairCover";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
@@ -72,7 +73,13 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const hair: IHumanScalpHair = prepareHumanHeadHair(skin, { ...CROP, ...edit })!;
     const { count, points, positions }: IHumanScalpHair["strands"] = hair.strands;
     assert.deepEqual(prepareHumanHeadHair(decoded, { ...CROP, ...edit })!.strands.positions, positions);
-    assert.equal(hair.create().positions.length, 2 * positions.length);
+    const { cards, ribbons }: IHumanHairCover = hair.create();
+    // Hung hair keeps its single hairs, and every other hair lies on a card.
+    const singles: number = hair.strands.locks === undefined
+      ? count
+      : hair.strands.locks.singles.reduce((sum: number, one: number): number => sum + one, 0);
+    assert.equal(ribbons.positions.length, 6 * points * singles);
+    assert.equal(cards === null, singles === count);
     const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
     const longest: number = ("length" in edit ? edit.length! : CROP.length) / 1000;
     let inside: number = 0;

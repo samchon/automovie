@@ -8,7 +8,7 @@ export interface IHumanHairProfile {
   readonly cuts: number;
 
   /**
-   * Requested float32 attribute and index bytes of the resident cuts,
+   * Requested attribute, index and picture bytes of the resident cuts,
    * excluding GPU copies and driver overhead.
    *
    * @minimum 0

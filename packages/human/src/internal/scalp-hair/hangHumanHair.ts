@@ -124,6 +124,7 @@ export function hangHumanHair(
   const radii: Float32Array = new Float32Array(points * count);
   const tones: Float32Array = new Float32Array(count);
   const keys: Uint32Array = roots.keys.slice(0, count);
+  const singles: Uint8Array = new Uint8Array(count);
   for (let i: number = 0; i < count; ++i) {
     const own: IHumanHairRandom = createHumanHairRandom(keys[i]!);
     const strand: number = strandOf[i]!;
@@ -134,6 +135,7 @@ export function hangHumanHair(
     const baby: boolean = roots.edges[i]! < 0.012 && x > -0.01 && own.next() < 0.28;
     const loose: boolean = !baby && own.next() < 0.035;
 
+    singles[i] = baby || loose ? 1 : 0;
     const ragged: number = 0.005 * drawHumanHairNormal(own);
     // A hair rooted close over the cut keeps a fall of its own.
     const end: number = Math.min(level + Math.abs(ragged), y - Math.min(y - level, 0.045));
@@ -184,7 +186,7 @@ export function hangHumanHair(
       for (let axis: number = 0; axis < 3; ++axis) positions[at + axis]! += centre[axis]!;
     }
   }
-  return { count, points, positions, radii, tones, keys };
+  return { count, points, positions, radii, tones, keys, locks: { of: strandOf, sides, singles } };
 }
 
 /**

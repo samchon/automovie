@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanScalpHair,
   IAutoMovieMesh,
 } from "@automovie/interface";
+import { AutoMovieRenderStrands, type IAutoMovieRenderStrandsObject } from "@automovie/render";
 import * as THREE from "three";
 
 import type { IHumanHairBlend } from "../../../internal/hair-material/IHumanHairBlend";
@@ -10,6 +11,8 @@ import { blendHumanHair } from "../../../internal/hair-material/blendHumanHair";
 import {
   prepareHumanHeadHair,
   readHumanHairDetail,
+  widenHumanHair,
+  type IHumanHairCover,
   type IHumanHairDetail,
   type IHumanHairlineSkin,
   type IHumanScalpHair,
@@ -45,13 +48,38 @@ export function prepareHumanHairMount(
   let shown: IHumanHairCut | null = null;
   let staged: IHumanHairCut | null = null;
   let mesh: THREE.Mesh | undefined;
+  let strands: IAutoMovieRenderStrandsObject | undefined;
+  let cards: THREE.Mesh | undefined;
+  let surface: ReturnType<IHumanHairMaterials["cards"]> | undefined;
   let cuts: number = 0;
   let camera: number | null = null;
   let disposed: boolean = false;
 
-  /** Draw the shown buffer at the current distance. */
+  /** Move plain arrays into a buffer. */
+  function upload({ positions, normals, uvs, colors, indices }: IAutoMovieMesh): THREE.BufferGeometry {
+    const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals!, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs!, 2));
+    if (colors !== undefined) geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors!, 3));
+    geometry.setIndex(indices!);
+    return geometry;
+  }
+
+  function weigh(geometry: THREE.BufferGeometry): number {
+    let bytes: number = geometry.index!.array.byteLength;
+    for (const attribute of Object.values(geometry.attributes)) bytes += attribute.array.byteLength;
+    return bytes;
+  }
+
+  function release(cut: IHumanHairCut | null): void {
+    cut?.geometry.dispose();
+    cut?.cards?.geometry.dispose();
+  }
+
+  /** Draw the shown buffer at the current distance. Cards keep all of theirs. */
   function refine(): void {
-    if (mesh === undefined || shown === null) return;
+    if (mesh === undefined || shown === null || shown.cards !== null) return;
     const geometry: THREE.BufferGeometry = mesh.geometry;
     const { density, width }: IHumanHairDetail =
       camera === null ? { density: 1, width: 1 } : readHumanHairDetail(camera);
@@ -67,6 +95,7 @@ export function prepareHumanHairMount(
     );
     mesh.updateMorphTargets();
     mesh.morphTargetInfluences![0] = width - 1;
+    strands!.width = width;
   }
 
   return {
@@ -84,23 +113,25 @@ export function prepareHumanHairMount(
         shown?.key === key ? shown : staged?.key === key ? staged : undefined;
       if (cut === undefined) {
         const crop: IHumanScalpHair = prepareHumanHeadHair(skin, hair)!;
-        const data: IAutoMovieMesh = crop.create(blend);
-        const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-        geometry.setAttribute("position", new THREE.Float32BufferAttribute(data.positions, 3));
-        geometry.setAttribute("normal", new THREE.Float32BufferAttribute(data.normals!, 3));
-        geometry.setAttribute("uv", new THREE.Float32BufferAttribute(data.uvs!, 2));
-        geometry.setAttribute("color", new THREE.Float32BufferAttribute(data.colors!, 3));
-        geometry.setIndex(data.indices!);
-        let bytes: number = geometry.index!.array.byteLength;
-        for (const attribute of Object.values(geometry.attributes))
-          bytes += attribute.array.byteLength;
+        const cover: IHumanHairCover = crop.create(blend);
+        const geometry: THREE.BufferGeometry = upload(cover.ribbons);
+        geometry.setAttribute(
+          AutoMovieRenderStrands.OFFSET, new THREE.BufferAttribute(widenHumanHair(cover.ribbons.positions), 3),
+        );
+        const laid: IHumanHairCut["cards"] = cover.cards === null
+          ? null
+          : { geometry: upload(cover.cards.mesh), atlas: cover.cards.atlas };
+        const bytes: number = weigh(geometry) + (laid === null
+          ? 0
+          : weigh(laid.geometry) + laid.atlas.shade.byteLength + laid.atlas.flow.byteLength);
         ++cuts;
-        staged?.geometry.dispose();
-        cut = { key, crop, geometry, bytes };
+        release(staged);
+        cut = { key, crop, geometry, cards: laid, bytes };
         staged = cut;
       }
       return {
         crop: cut.crop,
+        color: hair.color,
         geometry: cut.geometry,
         material: materials.strands(hair.color),
       };
@@ -109,6 +140,7 @@ export function prepareHumanHairMount(
       if (disposed) throw new Error("The scalp mount has been disposed.");
       if (draw === null) {
         mesh?.removeFromParent();
+        cards?.removeFromParent();
         return;
       }
       const cut: IHumanHairCut | null =
@@ -123,15 +155,31 @@ export function prepareHumanHairMount(
         // The cut's own shade already darkens the skin and the hair under it.
         mesh.castShadow = false;
         mesh.receiveShadow = true;
+        strands = AutoMovieRenderStrands.bind(mesh);
       } else {
         mesh.geometry = draw.geometry;
         mesh.material = draw.material;
       }
       if (mesh.parent !== head) head.add(mesh);
       mesh.updateMatrixWorld(true);
+      cards?.removeFromParent();
+      surface?.dispose();
+      cards = undefined;
+      surface = undefined;
+      if (cut.cards !== null) {
+        surface = materials.cards(draw.color, cut.cards.atlas);
+        cards = new THREE.Mesh(cut.cards.geometry, surface.material);
+        cards.name = "scalp.cards";
+        cards.matrixAutoUpdate = false;
+        cards.matrix.copy(local);
+        cards.castShadow = false;
+        cards.receiveShadow = true;
+        head.add(cards);
+        cards.updateMatrixWorld(true);
+      }
       if (cut !== shown) {
         // Swap first, so the released buffer is no longer drawn.
-        shown?.geometry.dispose();
+        release(shown);
         shown = cut;
         staged = null;
       }
@@ -154,14 +202,17 @@ export function prepareHumanHairMount(
       if (disposed) return;
       disposed = true;
       mesh?.removeFromParent();
+      cards?.removeFromParent();
+      strands?.dispose();
       mesh = undefined;
+      cards = undefined;
       const failures: unknown[] = [];
       for (const cut of [shown, staged]) {
-        if (cut === null) continue;
-        try { cut.geometry.dispose(); } catch (error) { failures.push(error); }
+        try { release(cut); } catch (error) { failures.push(error); }
       }
       shown = null;
       staged = null;
+      try { surface?.dispose(); } catch (error) { failures.push(error); }
       try { materials.dispose(); } catch (error) { failures.push(error); }
       if (failures.length !== 0)
         throw new AggregateError(failures, "Scalp resource disposal failed.");

@@ -13,8 +13,8 @@ test("a width of one gives every ribbon its own width again about its hair", ():
       count: 2, points: 3, positions: Float64Array.from(way), keys: Uint32Array.of(1, 2),
       radii: new Float32Array(6).fill(0.00015), tones: Float32Array.of(1, 1),
     },
-    { sky: new Float32Array(6).fill(1), tilts: new Float32Array(18) },
-    [0, 0, 0], null,
+    { tilts: new Float32Array(18) },
+    [0, 0, 0], new Float32Array(18).fill(1), [0, 1],
   );
   const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(mesh.positions, 3));

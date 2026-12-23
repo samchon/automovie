@@ -65,6 +65,25 @@ test("a colour lends one opaque surface to strands and one to shafts", (): void 
   assert.throws((): THREE.Material => owner.shaft("black"), /disposed/u);
 });
 
+test("cards read their pictures over the strands' colour and release both", (): void => {
+  const owner: IHumanHairMaterials = prepareHumanHairMaterials();
+  const { material, dispose }: ReturnType<IHumanHairMaterials["cards"]> = owner.cards("brown", {
+    size: 2, tiles: [], shade: new Uint8Array(16).fill(200), flow: new Uint8Array(16).fill(255), cutoff: 0.4,
+  });
+  assert.ok(material.color.equals(owner.strands("brown").color));
+  assert.equal(material.alphaTest, 0.4);
+  assert.equal(material.side, THREE.DoubleSide);
+  assert.equal(material.map!.colorSpace, THREE.SRGBColorSpace);
+  assert.equal(material.anisotropyMap!.colorSpace, THREE.NoColorSpace);
+  assert.ok(material.specularIntensityMap !== null);
+  let released: number = 0;
+  for (const resource of [material, material.map!, material.anisotropyMap!])
+    resource.addEventListener("dispose", (): void => { ++released; });
+  dispose();
+  assert.equal(released, 3);
+  owner.dispose();
+});
+
 test("a throwing surface listener cannot strand the remaining hair resources", (): void => {
   const owner: IHumanHairMaterials = prepareHumanHairMaterials();
   const events: string[] = [];
