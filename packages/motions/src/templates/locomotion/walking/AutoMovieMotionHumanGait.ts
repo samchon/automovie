@@ -805,15 +805,12 @@ export namespace AutoMovieMotionHumanGait {
     family: "run" | "walk" = "walk",
     carriage?: Carriage.ICarriage,
   ): IAutoMovieMotionHumanPlay {
-    // A cut leaves the carriage as well, in the seconds its author gives that.
-    const decay: Pick<IAutoMovieMotionHumanInterruptRow, "blend"> =
-      carriage === undefined ? {} : { blend: carriage.release };
-    const moving: readonly IAutoMovieMotionHumanInterruptRow[] = [
-      { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0, ...decay },
-    ];
-    const settled: readonly IAutoMovieMotionHumanInterruptRow[] = [
-      { window: { start: "lastFootfall", end: 1 }, kind: "inertialize", entry: 0, ...decay },
-    ];
+    // Any action may take over at any instant, from the pose, the feet and the speed the
+    // gait has then. A cut leaves the carriage as well, in the seconds its author gives that.
+    const cut: IAutoMovieMotionHumanInterruptRow = {
+      window: { start: 0, end: 1 }, kind: "inertialize", entry: 0,
+      ...(carriage === undefined ? {} : { blend: carriage.release }),
+    };
     const length: IAutoMovieMotionHumanPhases.Length = {
       type: "operation", operation: { type: "input", name: "route" },
     };
@@ -828,15 +825,7 @@ export namespace AutoMovieMotionHumanGait {
         policy: {
           family,
           yields: YIELDED,
-          interrupts: {
-            any: settled, walk: moving, run: moving, jump: moving,
-            ...(family === "walk"
-              ? { stand: moving, approach: moving }
-              : {
-                  stand: settled, dunk: moving, fosburyFlop: moving,
-                  slidingTackle: moving, goalkeeperDive: moving,
-                }),
-          },
+          interrupts: { any: [cut] },
         },
       },
       binding: {

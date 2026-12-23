@@ -532,7 +532,7 @@ export namespace AutoMovieMotionHumanLocomotion {
   }
 
   const settled = {
-    stand: [{ window: { start: 1, end: 1 }, kind: "inertialize", entry: 0 }],
+    any: [{ window: { start: 1, end: 1 }, kind: "inertialize", entry: 0 }],
   } as const;
 
   type Travel = IAutoMovieMotionHumanPartStepLocomote<string> | IAutoMovieMotionHumanPartTravel<string>;

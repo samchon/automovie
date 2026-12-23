@@ -98,7 +98,7 @@ export namespace AutoMovieMotionHumanExpressive {
           },
         }),
         parts: [{ type: "input", name: "gesture", operation: gesture.type, over: ["base"] }],
-        policy: { decisive, interrupts: { stand: [cut], walk: [cut] } },
+        policy: { decisive, interrupts: { any: [cut] } },
       },
       binding: { timing, operands: { gesture } },
     };

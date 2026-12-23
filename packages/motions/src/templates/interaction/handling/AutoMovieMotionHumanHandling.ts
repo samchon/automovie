@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanInstrumentPassage,
-  IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartCustodyPlace,
   IAutoMovieMotionHumanPhases,
@@ -50,30 +49,20 @@ export namespace AutoMovieMotionHumanHandling {
     };
   }
 
-  /** A walk can carry the prop once it has cleared its initial support. */
+  /**
+   * Any action may take over before the hand has closed, and again with the prop in the hand
+   * once it has cleared its support. A prop that stays with its carrier need not clear it.
+   */
   export function pickUpCuts(carrier = false): IAutoMovieMotionHumanPreparedCuts {
-    const lifted: IAutoMovieMotionHumanInterruptRow = {
-      window: { start: "lifted", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"],
-    };
-    const held: IAutoMovieMotionHumanInterruptRow = {
-      ...lifted, window: { start: "gripClosed", end: 1 },
-    };
-    return {
-      stand: [
-        { window: { start: 0, end: "gripClosed" }, kind: "inertialize", entry: 0 },
-        carrier ? held : lifted,
-      ],
-      ...(carrier ? { takeFromCarrier: [held] } : {}),
-      walk: [lifted],
-    };
+    return { any: [
+      { window: { start: 0, end: "gripClosed" }, kind: "inertialize", entry: 0 },
+      { window: { start: carrier ? "gripClosed" : "lifted", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] },
+    ] };
   }
 
-  /** The hand must finish opening before walking away. */
+  /** Any action may take over once the hand has let go. */
   export function putDownCuts(): IAutoMovieMotionHumanPreparedCuts {
-    const released: IAutoMovieMotionHumanInterruptRow = {
-      window: { start: "release", end: 1 }, kind: "inertialize", entry: 0,
-    };
-    return { stand: [released], walk: [released] };
+    return { any: [{ window: { start: "release", end: 1 }, kind: "inertialize", entry: 0 }] };
   }
 
   export type IPickUp = IAutoMovieMotionHumanPickUp.IParams & {

@@ -118,7 +118,7 @@ export namespace AutoMovieMotionHumanExchange {
           { type: "inputs", name: "custody", over: ["base", "body"] },
         ],
         policy: {
-          family: name, interrupts: { stand: cuts, walk: cuts },
+          family: name, interrupts: { any: cuts },
           ...(decisive === undefined ? {} : { decisive }),
         },
       },
@@ -270,11 +270,11 @@ export namespace AutoMovieMotionHumanExchange {
         policy: {
           family: "handshake", decisive: "ready",
           interrupts: {
-            stand: [
+            // Anything may take over but while the hands are joined.
+            any: [
               { window: { start: 0, end: "ready" }, entry: 0, kind: "inertialize" },
               { window: { start: "relax", end: 1 }, entry: 0, kind: "inertialize" },
             ],
-            walk: [{ window: { start: "relax", end: 1 }, entry: 0, kind: "inertialize" }],
           },
         },
       },

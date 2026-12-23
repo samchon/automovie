@@ -40,7 +40,7 @@ const POSE: IAutoMovieMotionHumanExerciseKey.IKey = {
   joints: {},
 };
 
-test("hang holds both grips through the window and opens grip-preserving ledge cuts", () => {
+test("hang holds both grips through the window and lets any action go on from them", () => {
   const play = Ledge.hang({ grips: GRIPS, hold: 1 });
   const support = play.binding?.operands?.ledge;
   assert.ok(support?.type === "support");
@@ -51,12 +51,9 @@ test("hang holds both grips through the window and opens grip-preserving ledge c
     contacts.map((c) => c.kind),
     ["grip", "grip"],
   );
-  assert.deepEqual(Object.keys(play.law.policy?.interrupts ?? {}), [
-    "shimmy",
-    "mantle",
-    "climbUp",
-    "dropDown",
-  ]);
+  assert.deepEqual(play.law.policy?.interrupts, {
+    any: [{ window: { start: "hanging", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }],
+  });
   const [action] = humanPerformer(location, "a", [play]).actions;
   assert.ok(action?.program.type === "program");
   const result = motionSession().motion.author.program(action.program);

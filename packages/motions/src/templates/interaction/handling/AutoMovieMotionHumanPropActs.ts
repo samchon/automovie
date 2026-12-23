@@ -113,7 +113,7 @@ export namespace AutoMovieMotionHumanPropActs {
             set: "start", start, end: "release", release: "release",
           }),
         },
-        ...(p.blend === undefined ? {} : { interrupts: { stand: [cut], walk: [cut] } }),
+        ...(p.blend === undefined ? {} : { interrupts: { any: [cut] } }),
       },
     };
   }

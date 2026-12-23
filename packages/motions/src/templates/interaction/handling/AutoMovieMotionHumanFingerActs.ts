@@ -140,7 +140,7 @@ export namespace AutoMovieMotionHumanFingerActs {
       },
       binding: {
         timing, groups: { work: parts },
-        ...(transition === undefined ? {} : { interrupts: { stand: [transition], walk: [transition] } }),
+        ...(transition === undefined ? {} : { interrupts: { any: [transition] } }),
       },
     };
   }

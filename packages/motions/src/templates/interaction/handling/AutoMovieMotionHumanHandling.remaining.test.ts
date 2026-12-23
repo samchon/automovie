@@ -7,22 +7,22 @@ import { AutoMovieMotionHumanHandling } from "./AutoMovieMotionHumanHandling";
 
 const location = here();
 
-/** pickUpCuts returns a fresh copy of the pickup cut table. */
-test("handling pickUpCuts returns a fresh pickup cut table", (): void => {
-  const first = AutoMovieMotionHumanHandling.pickUpCuts();
-  const second = AutoMovieMotionHumanHandling.pickUpCuts();
-  assert.notEqual(first, second);
-  assert.ok(Object.keys(first).length > 0);
-  assert.deepEqual(first, second);
+/** Nothing takes over from a pick-up between the closing of the hand and the clearing of the support. */
+test("handling pickUpCuts lets any action in before the grip and after the lift, with the grip kept", (): void => {
+  const rows = (carrier?: boolean) => {
+    const cuts = AutoMovieMotionHumanHandling.pickUpCuts(carrier);
+    assert.deepEqual(Object.keys(cuts), ["any"]);
+    return (cuts.any ?? []).map(({ window, keep }) => [window.start, window.end, keep?.[0]]);
+  };
+  assert.deepEqual(rows(), [[0, "gripClosed", undefined], ["lifted", 1, "grip"]]);
+  assert.deepEqual(rows(true), [[0, "gripClosed", undefined], ["gripClosed", 1, "grip"]]);
 });
 
-/** putDownCuts returns a fresh copy of the put-down cut table. */
-test("handling putDownCuts returns a fresh put-down cut table", (): void => {
-  const first = AutoMovieMotionHumanHandling.putDownCuts();
-  const second = AutoMovieMotionHumanHandling.putDownCuts();
-  assert.notEqual(first, second);
-  assert.ok(Object.keys(first).length > 0);
-  assert.deepEqual(first, second);
+/** Nothing takes over from a set-down while the hand still holds. */
+test("handling putDownCuts lets any action in once the hand lets go", (): void => {
+  assert.deepEqual(AutoMovieMotionHumanHandling.putDownCuts(), {
+    any: [{ window: { start: "release", end: 1 }, kind: "inertialize", entry: 0 }],
+  });
 });
 
 /** drawFromCarrier refuses a draw when the carrier and held object are not staged. */

@@ -95,6 +95,13 @@ test("the next action takes over from a carriage in the seconds its author gives
   for (const row of rows) assert.equal(row?.blend, 0.7);
 });
 
+test("any action may take over from a walk and from a run at any instant", () => {
+  for (const play of [AutoMovieMotionHumanGait.walk({ to: AHEAD }), AutoMovieMotionHumanGait.sprint({ to: AHEAD })])
+    assert.deepEqual(play.law.policy?.interrupts, {
+      any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+    });
+});
+
 /** The landings of one performer who starts at the origin facing +Z. */
 function footfalls(play: IAutoMovieMotionHumanPlay): readonly IAutoMoviePerformanceReader.IFootfall[] {
   const prepared = motionSession().motion.author.prepare({

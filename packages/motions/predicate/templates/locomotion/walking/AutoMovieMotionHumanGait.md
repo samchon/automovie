@@ -296,7 +296,7 @@ The case `walking-style-pacing-thoughtful` asks for the hand on the lower back o
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One travel at `Pace.JOG` under the interruption rules of a run, which let a jump, a dunk or a slide take over from it at any step.
+One travel at `Pace.JOG` under the interruption rule every gait shares: any action may take over from it at any instant.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
