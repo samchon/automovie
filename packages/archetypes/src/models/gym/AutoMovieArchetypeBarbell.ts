@@ -34,11 +34,14 @@ export namespace AutoMovieArchetypeBarbell {
    *   set here.
    * - `spinLeft`, `spinRight`: the bearing each sleeve turns on with its discs and
    *   its plates, without limit, while the hands hold the shaft still.
+   * - `endLeft`, `endRight`: the ends of the bar, `+Y` out of it, one of which a
+   *   landmine's `sleeve` takes.
    */
   export type Affordance =
     | "gripLeft" | "gripRight"
     | "sleeveLeft" | "sleeveRight"
-    | "spinLeft" | "spinRight";
+    | "spinLeft" | "spinRight"
+    | "endLeft" | "endRight";
 
   /**
    * The free dimensions, metres unless stated:

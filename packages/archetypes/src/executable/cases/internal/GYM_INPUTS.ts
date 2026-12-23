@@ -104,6 +104,98 @@ export const GYM_INPUTS = {
       },
     },
   },
+  /**
+   * `medicine` is the 14 pound ball of its maker, 14 inches across. The stability
+   * ball's weight is authored.
+   *
+   * @reference https://www.roguefitness.com/rogue-medicine-balls, diameter, weights
+   *   and shell, read 2026-12-23.
+   */
+  exerciseBall: {
+    stability: { fill: "air", diameter: 0.65, mass: 1.2, material: "plastic" },
+    medicine: { fill: "solid", diameter: 0.3556, mass: 6.35, material: "plastic" },
+  },
+  /**
+   * `solid` is 6 inches across and 18 long, of foam of 2.8 pounds a cubic foot.
+   *
+   * @reference https://www.roguefitness.com/rogue-high-density-foam-roller, sizes and
+   *   density, read 2026-12-23.
+   */
+  foamRoller: {
+    solid: { length: 0.4572, diameter: 0.1524, mass: 0.374 },
+    bored: { length: 0.33, diameter: 0.14, bore: 0.1, mass: 0.6, color: "#e07a2f" },
+  },
+  /**
+   * 7 inches across, 0.35 pound each. The thicknesses are authored.
+   *
+   * @reference https://americanbarbell.com/collections/new-items/products/american-barbell-floor-sliders-pair,
+   *   diameter and weight, read 2026-12-23.
+   */
+  floorSlider: { diameter: 0.1778, thickness: 0.012, base: 0.004, mass: 0.159, underside: "plastic", topside: "foam" },
+  /**
+   * Handles 13.5 cm long and 3.2 cm thick, straps from 60 to 170 cm. The other
+   * figures are authored.
+   *
+   * @reference https://www.decathlon.co.za/p/309804-8679-suspension-trainer-blue-red.html,
+   *   handle sizes and strap range as a search result quotes them, 2026-12-23.
+   */
+  suspensionTrainer: {
+    height: 2.4, anchor: 0.25, length: 1.2, spread: 0.3, webbing: 0.03, yoke: 0.12,
+    handleLength: 0.135, handleDiameter: 0.032, cradle: 0.16, mass: 1,
+  },
+  /**
+   * 50 feet long, 1.5 inches thick, 25 pounds. The other figures are authored.
+   *
+   * @reference https://www.roguefitness.com/rogue-battle-rope, length, diameter and
+   *   weight, read 2026-12-23.
+   */
+  battleRope: {
+    length: 15.24, diameter: 0.0381, mass: 11.34, height: 0.1, post: 0.12, spread: 0.5, slack: 0.8,
+    hand: 0.19, handleDiameter: 0.042,
+  },
+  /**
+   * 15.5 inches long, grips 2 inches thick and 6 long, a strap of 58.5 inches, 7
+   * pounds. The middle, the strap's thickness and the clip are authored.
+   *
+   * @reference https://www.roguefitness.com/rogue-wrist-roller, sizes and weight, read
+   *   2026-12-23.
+   */
+  wristRoller: {
+    length: 0.3937, diameter: 0.0508, hand: 0.1524, core: 0.04, strap: 1.4859, cord: 0.01, clip: 0.06, mass: 3.18,
+  },
+  /**
+   * 54.5 inches long, 31.5 between sleeves of 10.5 by 1.96, a shaft of 28.5 mm, 30
+   * pounds. The grips' lengths and slope are authored.
+   *
+   * @reference https://www.roguefitness.com/rogue-curl-bar, specifications, read
+   *   2026-12-23.
+   */
+  curlBar: {
+    between: 0.8001, collar: 0.0254, loadable: 0.2667, sleeve: 0.0498, diameter: 0.0285, mass: 13.6,
+    middle: 0.1, inner: 0.13, outer: 0.13, camber: 0.045,
+  },
+  /**
+   * 88.5 inches long and 28.5 wide, handles 1.34 inches thick and 25 apart, sleeves
+   * of 16 by 1.91, 60 pounds. The other figures are authored.
+   *
+   * @reference https://www.roguefitness.com/rogue-tb-2-trap-bar, specifications, read
+   *   2026-12-23.
+   */
+  trapBar: {
+    between: 1.3843, collar: 0.0254, loadable: 0.4064, sleeve: 0.0485, mass: 27.2,
+    width: 0.7239, flat: 0.5, tube: 0.038, spacing: 0.635, handleDiameter: 0.034, raise: 0.1,
+  },
+  /**
+   * A tube 10 inches deep and 2 wide, and 9 pounds of weight. The other figures
+   * are authored.
+   *
+   * @reference https://www.roguefitness.com/post-landmine, weight of the post landmine
+   *   and the sleeve of the Monster Landmine 2.0, read 2026-12-23.
+   */
+  landmine: {
+    plate: 0.3, plateThickness: 0.01, pivot: 0.09, stem: 0.03, arm: 0.06, bore: 0.0508, outer: 0.06,
+    depth: 0.254, swing: 80, raise: 90, lower: 5, mass: 4.08,
+  },
   dumbbell: { kind: "fixed", handle: 0.13, diameter: 0.03, squat: 0.8, mass: 8 },
   barbell: { grip: 0.6, hand: 0.1, load: 0 },
   /**

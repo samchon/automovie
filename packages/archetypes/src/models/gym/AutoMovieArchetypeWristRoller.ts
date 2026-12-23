@@ -1,0 +1,91 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { WRIST_ROLLER_UNITS } from "../../internal/strength-equipment/WRIST_ROLLER_UNITS";
+import { createWristRoller } from "../../internal/strength-equipment/createWristRoller";
+
+/** A bar that both hands turn to wind up a strap with a load on it. */
+export namespace AutoMovieArchetypeWristRoller {
+  /**
+   * Declares one wrist roller held level along `X`, its strap run out.
+   *
+   * The origin is the middle of the bar. The user is at `-Z` and faces `+Z`.
+   * Turning the bar by `turn` winds the strap up and raises the clip that the load
+   * hangs from.
+   *
+   * @param params The roller's own measures.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeWristRoller.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeWristRoller.Affordance,
+    AutoMovieArchetypeWristRoller.Dimension
+  > {
+    return createWristRoller(params, seed);
+  }
+
+  /**
+   * The affordance ids:
+   *
+   * - `turn`: the bar about its axis, degrees from the strap run out. A positive turn
+   *   winds it up.
+   * - `raise`: how far the clip has come up, metres; it follows `turn`.
+   * - `leftGrip`, `rightGrip`: the grips at `+X` and `-X`.
+   * - `load`: the end of the clip, where a plate or a kettlebell hangs.
+   */
+  export type Affordance = "turn" | "raise" | "leftGrip" | "rightGrip" | "load";
+
+  /**
+   * Every dimension, described at the parameters. The last two follow from the
+   * others: the bar between the hands and the clip's whole way.
+   */
+  export type Dimension =
+    | "length" | "diameter" | "hand" | "core" | "strap" | "cord" | "clip" | "mass"
+    | "middle" | "rise";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieModelUnit>
+  > = WRIST_ROLLER_UNITS;
+
+  /** Every size is the author's, so no dimension has a band. */
+  export const BANDS = {} as const;
+
+  /** One wrist roller. Lengths are in metres. */
+  export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `wristRoller` when absent. */
+    id?: string;
+
+    /** The bar from end to end. */
+    length: number;
+
+    /** Diameter of a grip. */
+    diameter: number;
+
+    /** Length of a grip, from either end. */
+    hand: number;
+
+    /** Diameter the strap winds at between the grips. */
+    core: number;
+
+    /** The strap run out, from the bar's axis to the clip. */
+    strap: number;
+
+    /** Thickness of the strap. */
+    cord: number;
+
+    /** Length of the clip. */
+    clip: number;
+
+    /** The whole roller without a load, kilograms. */
+    mass: number;
+  }
+}

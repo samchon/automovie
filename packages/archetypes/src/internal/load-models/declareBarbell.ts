@@ -45,8 +45,8 @@ export function declareBarbell(
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
   const collar = BARBELL_BETWEEN / 2;
   const sides = [
-    { name: "left", site: "gripLeft", sleeve: "sleeveLeft", spin: "spinLeft", side: 1 },
-    { name: "right", site: "gripRight", sleeve: "sleeveRight", spin: "spinRight", side: -1 },
+    { name: "left", site: "gripLeft", sleeve: "sleeveLeft", spin: "spinLeft", end: "endLeft", side: 1 },
+    { name: "right", site: "gripRight", sleeve: "sleeveRight", spin: "spinRight", end: "endRight", side: -1 },
   ] as const;
   const edge = (side: number, end: number): Anchor => ({
     part: null,
@@ -118,7 +118,7 @@ export function declareBarbell(
       carries: [`sleeve-${name}`, ...(params.load === 0 ? [] : [`discs-${name}`])],
       rides: null,
     })),
-    sites: sides.flatMap(({ site, sleeve, spin, side }): Site[] => [
+    sites: sides.flatMap(({ site, sleeve, spin, end, side }): Site[] => [
       {
         id: site, kind: "handle", symmetry: "round",
         at: {
@@ -137,6 +137,16 @@ export function declareBarbell(
         },
         radius: BARBELL_SLEEVE / 2,
         rides: spin,
+      },
+      {
+        id: end, kind: "socket",
+        at: {
+          part: null,
+          offset: { x: { operator: "*", left: side * 0.5, right: length } },
+          facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: -side } },
+        },
+        radius: BARBELL_SLEEVE / 2,
+        rides: null,
       },
     ]),
     physics: { shares: [{ parts: pieces.map(({ id }) => id), mass }], material: "steel" },

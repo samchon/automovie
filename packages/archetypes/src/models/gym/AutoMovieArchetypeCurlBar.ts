@@ -1,0 +1,88 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import type { BarSleeveAffordance } from "../../internal/strength-equipment/BarSleeveAffordance";
+import type { BarSleeveDimension } from "../../internal/strength-equipment/BarSleeveDimension";
+import { CURL_BAR_UNITS } from "../../internal/strength-equipment/CURL_BAR_UNITS";
+import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
+import { createCurlBar } from "../../internal/strength-equipment/createCurlBar";
+
+/** A short bar with slanted grips: the EZ curl bar. */
+export namespace AutoMovieArchetypeCurlBar {
+  /**
+   * Declares one curl bar along `X`, its sleeves' axis through the origin.
+   *
+   * Each hand takes the inner or the outer grip of its half, slanted opposite
+   * ways, from the `-Z` side. Each sleeve turns on a bearing of its own and
+   * carries `discs`, loose plates or both.
+   *
+   * @param params The bar's own measures and its load.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeCurlBar.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeCurlBar.Affordance,
+    AutoMovieArchetypeCurlBar.Dimension
+  > {
+    return createCurlBar(params, seed);
+  }
+
+  /**
+   * The affordance ids, the left ones at `+X`:
+   *
+   * - `leftInner`, `rightInner`: the grips beside the middle, lower at their outer
+   *   ends.
+   * - `leftOuter`, `rightOuter`: the grips beside the sleeves, lower at their inner
+   *   ends.
+   * - `sleeveLeft`, `sleeveRight`: where the `bore` of the next loose plate is set.
+   * - `spinLeft`, `spinRight`: the bearing each sleeve turns on, without limit.
+   */
+  export type Affordance =
+    | "leftInner" | "leftOuter" | "rightInner" | "rightOuter"
+    | BarSleeveAffordance;
+
+  /** Every dimension, described at the parameters; `length` is the whole bar. */
+  export type Dimension =
+    | "diameter" | "mass" | "middle" | "inner" | "outer" | "camber"
+    | BarSleeveDimension;
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieModelUnit>
+  > = CURL_BAR_UNITS;
+
+  /** Every size is the author's, so no dimension has a band. */
+  export const BANDS = {} as const;
+
+  /** One curl bar. Lengths are in metres. */
+  export interface IParams extends IBarSleeveParams {
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `curlBar` when absent. */
+    id?: string;
+
+    /** Diameter of the bar where it is gripped. */
+    diameter: number;
+
+    /** The bar without its discs, kilograms. */
+    mass: number;
+
+    /** Length of the level piece in the middle. */
+    middle: number;
+
+    /** Length of an inner grip across the bar. */
+    inner: number;
+
+    /** Length of an outer grip across the bar. */
+    outer: number;
+
+    /** How far the bend between the two grips lies under the sleeves' axis. */
+    camber: number;
+  }
+}

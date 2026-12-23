@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A men's or a women's bar carries one stack of discs on each sleeve, or none, and offers each sleeve a seat for loose plates. Its shaft is cut into pieces so that each hand closes on one of them. Each sleeve turns with its load on a bearing of its own. The compiler joins the pieces, turns the sleeves and weighs the whole. The shaft does not bend.
+A men's or a women's bar carries one stack of discs on each sleeve, or none, and offers each sleeve a seat for loose plates. Its shaft is cut into pieces so that each hand closes on one of them. Each sleeve turns with its load on a bearing of its own, and either end of the bar can be set in a landmine. The compiler joins the pieces, turns the sleeves and weighs the whole. The shaft does not bend.
 
 - satisfied: false
 
@@ -16,6 +16,6 @@ A stack is one tube as thick as the author says, not a sum over plates; separate
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The gym cases weigh a 20 kg bar with 12.5 kg a side and a bare 15 kg one, and centre each held piece on its hand. Unit tests load the discs outward from the collars, refuse a stack too long for its sleeve, and turn one sleeve a quarter while the grips stay. The test of loose plates reads where each sleeve seats the next one. The two last tests are written and not run.
+The gym cases weigh a 20 kg bar with 12.5 kg a side and a bare 15 kg one, and centre each held piece on its hand. Unit tests load the discs outward from the collars, refuse a stack too long for its sleeve, and turn one sleeve a quarter while the grips stay. The test of loose plates reads where each sleeve seats the next one, and the landmine's test reads both ends. The three last tests are written and not run.
 
 - satisfied: true
