@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import { STAGE_JACKET_REFERENCE } from "../../../internal/stage-prop-geometry/STAGE_JACKET_REFERENCE";
 import { createStageJacketArchetype } from "../../../internal/stage-prop-geometry/createStageJacketArchetype";
 
 /** Declares an open-front short-sleeve jacket of rigid panels for staging. */
@@ -34,8 +35,8 @@ export namespace AutoMovieArchetypeStageJacket {
    *   `+Y` points back along `-Z`, and its +Z points down the sleeve.
    * - `leftSleeveExit`, `rightSleeveExit`: where the arm leaves each sleeve, at
    *   the sleeve's bottom `sleeveLength` below, an unrotated socket.
-   * - `hold`: the front collar edge, a 7 cm handle a hand holds in a power grip
-   *   round its 36 mm, its `+Y` out along `+Z`; any turn about it is the same
+   * - `hold`: the front collar edge, a handle `collarLength` long that a hand
+   *   holds in a power grip round its `collarDiameter`, its `+Y` out along `+Z`; any turn about it is the same
    *   grasp.
    * - `backCollar`: the same handle on the back panel's collar edge, its `+Y` out
    *   along `-Z`, which a dresser standing behind the wearer takes.
@@ -47,11 +48,11 @@ export namespace AutoMovieArchetypeStageJacket {
    *   the way down it, pinched.
    * - `frontEdgeLeft`, `frontEdgeRight`: the same edge three quarters of the way
    *   down.
-   * - `pocketLeft`, `pocketRight`: a mouth half a front panel wide at the same
-   *   height, toward the side seam. The panel is solid, so a hand rests at the
-   *   mouth and has no bag to enter.
-   * - `shoulderSeamLeft`, `shoulderSeamRight`: the top edge of the back panel two
-   *   fifths of the jacket's width from its middle, on `+X` and `-X`, pinched
+   * - `pocketLeft`, `pocketRight`: the mouth cut into each front panel,
+   *   `pocketWidth` wide and `pocketMouth` high. Behind it a bag `pocketRoom`
+   *   thick hangs `pocketDepth` down from the mouth's upper edge.
+   * - `shoulderSeamLeft`, `shoulderSeamRight`: the top edge of the back panel
+   *   `shoulderSeam` from its middle, on `+X` and `-X`, pinched
    *   from behind with `+Y` out along `-Z`, so two hands hold the jacket up for
    *   its wearer.
    */
@@ -74,7 +75,7 @@ export namespace AutoMovieArchetypeStageJacket {
     | "shoulderSeamRight";
 
   /** Torso, sleeves and zipper travel in metres, complete mass in kilograms. */
-  export type Dimension =
+  export type Measure =
     | "mass"
     | "width"
     | "depth"
@@ -83,8 +84,54 @@ export namespace AutoMovieArchetypeStageJacket {
     | "sleeveLength"
     | "zipTravel";
 
+  /**
+   * The measures every jacket needs, and sizes in metres that have a value of
+   * their own until the author states them:
+   *
+   * - `wall`: every panel's thickness.
+   * - `backRoom`: how much farther out the back hangs than the fronts.
+   * - `frontWidth`: each front panel; 0.42 of `width` when absent.
+   * - `collarHeight`: the band across the opening.
+   * - `collarDiameter`, `collarLength`: the round holds at the collar.
+   * - `zipStop`: the track beyond each end of the pull's travel.
+   * - `pullWidth`, `pullHeight`: the zipper's pull.
+   * - `pocketAcross`, `pocketDrop`: the mouth's middle from its front's middle,
+   *   toward the side seam and down; 0.15 of the front's width and a quarter of
+   *   the panel's height when absent.
+   * - `pocketWidth`, `pocketMouth`: the mouth; half the front wide when absent.
+   * - `pocketDepth`, `pocketRoom`, `lining`: the bag's height, its room for the
+   *   hand and its cloth; a quarter of the panel high when absent.
+   * - `shoulderSeam`: where each shoulder is pinched, from the back's middle; 0.4
+   *   of `width` when absent.
+   */
+  export type Dimension =
+    | Measure
+    | "wall"
+    | "backRoom"
+    | "frontWidth"
+    | "collarHeight"
+    | "collarDiameter"
+    | "collarLength"
+    | "zipStop"
+    | "pullWidth"
+    | "pullHeight"
+    | "pocketAcross"
+    | "pocketDrop"
+    | "pocketWidth"
+    | "pocketMouth"
+    | "pocketDepth"
+    | "pocketRoom"
+    | "lining"
+    | "shoulderSeam";
+
+  /** The sizes a jacket has where its author says nothing, metres. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    STAGE_JACKET_REFERENCE;
+
   /** Input constraints and optional scene identity. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams
+    extends Record<Measure, number>,
+      Partial<Record<Exclude<Dimension, Measure>, number>> {
     location: IAutoMovieCompilerLocation;
     /** The garment's stable scene identity. */
     id?: string;

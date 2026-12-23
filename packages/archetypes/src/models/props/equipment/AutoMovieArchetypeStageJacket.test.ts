@@ -7,6 +7,7 @@ import { describe, test } from "vitest";
 
 import { inspectArchetypeModel } from "../../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeStageJacket } from "./AutoMovieArchetypeStageJacket";
 
 type Jacket = IAutoMovieModelPublication["model"];
@@ -35,10 +36,11 @@ describe("AutoMovieArchetypeStageJacket", (): void => {
       const publication = build(seed);
     const jacket = publication.model;
       const { length, sleeveLength } = figures(jacket);
+      const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
       for (const id of ["back", "left-front", "right-front", "left-side", "right-side"]) {
-        const panel = box(jacket, id);
-        assert.ok(Math.abs(panel.at.y - panel.size.height / 2 + length) <= 1e-15, `${seed} ${id}`);
-        assert.ok(Math.abs(panel.at.y + panel.size.height / 2 + sleeveLength) <= 1e-15, `${seed} ${id}`);
+        const panel = archetypeExtent(reader, "y", [id]);
+        assert.ok(Math.abs(panel.low + length) <= 1e-12, `${seed} ${id}`);
+        assert.ok(Math.abs(panel.high + sleeveLength) <= 1e-12, `${seed} ${id}`);
       }
       assert.deepEqual(inspectArchetypeModel(compiler, publication), []);
     }

@@ -4,6 +4,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { JACKET_INPUTS } from "./internal/JACKET_INPUTS";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { partReaches } from "./internal/partReaches";
 import { refusalCases } from "./internal/refusalCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
@@ -48,7 +49,9 @@ const zipPull = (closed: 0 | 1): IArchetypePromise => ({
   },
 });
 
-const jacket = (changes: { sleeveWidth?: number; zipTravel?: number } = {}) =>
+const jacket = (
+  changes: Partial<AutoMovieArchetypeStageJacket.IParams> = {},
+) =>
   AutoMovieArchetypeStageJacket.create({
     ...JACKET_INPUTS,
     ...changes,
@@ -87,7 +90,53 @@ export const stageJacketCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { zip: 0.16 },
     refused: "Coordinate outside travel on zip",
   },
+  "stageJacket-deep-pockets": {
+    create: () =>
+      jacket({
+        wall: 0.006,
+        backRoom: 0.05,
+        frontWidth: 0.18,
+        pocketAcross: 0.02,
+        pocketWidth: 0.12,
+        pocketMouth: 0.03,
+        pocketDrop: 0.05,
+        pocketDepth: 0.12,
+        pocketRoom: 0.025,
+        lining: 0.001,
+        shoulderSeam: 0.15,
+      }),
+    promises: [
+      MASS_PROMISE,
+      {
+        name: "the hand has the pocket's room behind its front",
+        read: {
+          type: "distance",
+          from: { parts: ["left-pocket-back"], align: { z: "max" } },
+          to: { parts: ["left-front"], align: { z: "min" } },
+          along: "z",
+        },
+        equals: 0.025,
+        within: 1e-9,
+      },
+      {
+        name: "the bag hangs its depth below the mouth's upper edge",
+        read: { type: "extent", parts: ["right-pocket-back"], along: "y" },
+        equals: 0.12,
+        within: 1e-9,
+      },
+      {
+        name: "the mouth is as wide as its author's",
+        read: { type: "size", site: "pocketLeft", of: "width" },
+        equals: 0.12,
+        within: 1e-9,
+      },
+      partReaches("back", "x", "max", JACKET_INPUTS.width / 2),
+    ],
+  },
   ...refusalCases(jacket, {
+    "stageJacket-pocket-through-its-hem": [{ pocketDepth: 0.4 }, "The pocket's bag ends above the hem."],
+    "stageJacket-pocket-past-its-front": [{ pocketAcross: 0.15 }, "The pocket lies within its front."],
+    "stageJacket-closed-front": [{ frontWidth: 0.4 }, "The fronts leave the middle open."],
     "stageJacket-zipper-into-collar": [{ zipTravel: 0.4 }, "Leave the collar and the track beyond each zipper stop."],
     "stageJacket-sleeve-past-side": [{ sleeveWidth: 0.35 }, "The sleeve walls sit on the side seam."],
   }),

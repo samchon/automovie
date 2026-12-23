@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A stiff jacket is declared as flat body panels, two square sleeves open at both ends and a pull that slides up the front. The compiler moves the pull and reads the openings; nothing here drapes, so a worn cloth jacket is a garment instead.
+A stiff jacket is declared as flat body panels, two square sleeves open at both ends, a pull that slides up the front and a pocket in each front: a mouth cut through the panel and a bag behind it. The compiler moves the pull and reads the openings. Nothing here drapes, and the track fills the opening however high the pull stands; a jacket that is worn as cloth or closed by its zipper is a garment.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Every size of the panels, sleeves and zip path is given by the author, and constraints keep the collar over the track and the sleeves outside the side seams. The pockets are places on the panels with no room behind them, and sliding the pull does not join the fronts.
+The author gives body, sleeves, zip travel and weight. Panel thickness, collar, track, pull, pockets and the shoulders' holds are dimensions too, with authored values or shares that an author's own figure replaces. Constraints keep the collar over the track, the sleeves outside the side seams, the middle open and each pocket within its front.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The panels hang from the sleeves' depth to the hem, each sleeve keeps its clear width down to its exit, the pull travels its stated way and no farther, and the two shoulder places lie on the back panel's top edge, four fifths of the width apart. Zipper stops that would pass the hem are refused.
+The panels hang from the sleeves' depth to the hem, each sleeve keeps its clear width down to its exit, the pull travels its stated way and no farther. Zipper stops that would pass the hem are refused. A named case reads a jacket with deep pockets of its author's sizes, and three refuse a pocket through the hem, one past its front and fronts that meet. The cases and the changed panel test are written and have not run.
 
-- satisfied: true
+- satisfied: false
