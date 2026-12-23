@@ -131,6 +131,13 @@ export namespace AutoMoviePhysicsImpact {
     readonly restitution: number;
 
     /**
+     * Whether the author stated the restitution. It is then reached exactly.
+     * Otherwise it is that of materials: the push of the rebound is this share of the
+     * push that stopped both, so that no energy appears.
+     */
+    readonly stated: boolean;
+
+    /**
      * Metres by which both together give way for each newton, or `null` when it is
      * unknown. It gives the length of the touch and never changes a speed.
      */
@@ -196,7 +203,10 @@ export namespace AutoMoviePhysicsImpact {
     /** Push along each row of each join, newton seconds. */
     readonly joins: readonly Float64Array[];
 
-    /** Energy that was lost, joules. Never negative without a stated push. */
+    /**
+     * Energy that was lost, joules. It is negative only by what the author states: a
+     * push, a side that does not answer, or a rebound that is reached exactly.
+     */
     readonly lost: number;
 
     /**

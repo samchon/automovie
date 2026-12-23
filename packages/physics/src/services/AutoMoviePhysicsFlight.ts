@@ -212,8 +212,19 @@ export namespace AutoMoviePhysicsFlight {
      */
     readonly keeps: boolean;
 
-    /** What the touch does, or `null` when both go through each other. */
-    readonly response: AutoMoviePhysicsImpact.IResponse | null;
+    /**
+     * What the touch does. `sticks` ends every movement against it at the first touch,
+     * and `null` lets both go through each other.
+     */
+    readonly response: AutoMoviePhysicsImpact.IResponse | "sticks" | null;
+
+    /**
+     * Force against the motion through the other while both overlap, newtons, or
+     * `null` for none. It counts only for a solid without a response.
+     *
+     * @minimum 0
+     */
+    readonly resists: number | null;
 
     /**
      * Metres by which its push lies ahead of a rolling touch.

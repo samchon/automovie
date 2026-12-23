@@ -65,7 +65,7 @@ describe("Parts that move by their own mechanics", (): void => {
         body: 1, link: 0, material: { id: "stone", friction: 0.5, restitution: 0 }, solid: { ...solid, id: "plate", halfExtents: { x: 2, y: 0.5, z: 2 } },
         move: { place: curve("place", [0, -0.5, 0]), attitude: curve("attitude", [0, 0, 0, 1]) },
       }],
-      start: [{ part: { body: 0, link: null, loose: null }, places: Float64Array.of(0, 0.4, 0, 0, 0, 0, 1), speeds: new Float64Array(6), rest: null }],
+      start: [{ part: { body: 0, link: null, loose: null }, places: Float64Array.of(0, 0.4, 0, 0, 0, 0, 1), speeds: new Float64Array(6), rest: null, memory: new Float64Array(0) }],
     });
     const place = free?.place;
     assert.ok(place);

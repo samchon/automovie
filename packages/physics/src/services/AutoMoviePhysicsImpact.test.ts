@@ -18,7 +18,7 @@ describe("Speeds after an impact", (): void => {
   const side = (body: number, link = 0, answers = body >= 0): AutoMoviePhysicsImpact.ISide => ({ body, link, answers });
   const touch = (a: number, b: number, restitution: number | null, height = 0): AutoMoviePhysicsImpact.ITouch => ({
     statement: -1, a: side(a), b: side(b), point: { x: 0, y: height, z: 0 }, normal: { x: 0, y: 1, z: 0 },
-    response: restitution === null ? null : { friction: 0, restitution, compliance: null },
+    response: restitution === null ? null : { friction: 0, restitution, stated: true, compliance: null },
   });
   const resolve = (props: Pick<AutoMoviePhysicsImpact.IProps, "bodies" | "touches"> & Partial<AutoMoviePhysicsImpact.IProps>): AutoMoviePhysicsImpact.IImpact => {
     const result = AutoMoviePhysicsImpact.resolve({ joins: [], pushes: [], wanted: null, ...props });

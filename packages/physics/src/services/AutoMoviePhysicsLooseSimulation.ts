@@ -165,6 +165,21 @@ export namespace AutoMoviePhysicsLooseSimulation {
      * answer with the given numbers.
      */
     readonly response: "passes" | "sticks" | AutoMoviePhysicsImpact.IResponse;
+
+    /**
+     * Force against the motion through the other while both overlap, newtons, or
+     * `null` for none. It counts only for a pair that passes.
+     *
+     * @minimum 0
+     */
+    readonly resists: number | null;
+
+    /**
+     * Pull at which a pair that sticks lets go, newtons, or `null` for never.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly breaks: number | null;
   }
 
   /** A link or a loose part of a body. */
@@ -231,6 +246,13 @@ export namespace AutoMoviePhysicsLooseSimulation {
 
     /** The changed rest shape, or `null` when it is that of the rig. */
     readonly rest: Float64Array | null;
+
+    /**
+     * What else the next step needs, such as the places at which surfaces hold to each
+     * other. It is handed on as it is and means nothing outside. Empty at a begin that
+     * goes on from no other request.
+     */
+    readonly memory: Float64Array;
   }
 
   /** The movement that was found. */
@@ -256,7 +278,7 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** Seconds of one step. */
     readonly step: number;
 
-    /** Pairs that met without a known answer, with the numbers that were taken. */
+    /** Pairs that met without a statement about them, with the numbers of their materials. */
     readonly assumed: readonly IAssumed[];
   }
 
@@ -284,7 +306,7 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly impulse: IAutoMovieVector3;
   }
 
-  /** A pair whose materials do not say how it answers. */
+  /** A pair about which nobody stated anything. An unknown material is refused. */
   export interface IAssumed {
     /** One side. */
     readonly a: IPart;

@@ -14,7 +14,7 @@ describe("The time of a flight", (): void => {
     const result = AutoMoviePhysicsFlightTiming.time({
       body: { body: 0, mass, solids: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(1, 1, 1, 0, 0, 0), inner: zero }] },
       gravity: { x: 0, y: -9.81, z: 0 }, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
-      start: { place: zero, attitude: { x: 0, y: 0, z: 0, w: 1 }, velocity: null, turning: null }, wishes, outside: null,
+      start: { place: zero, attitude: { x: 0, y: 0, z: 0, w: 1 }, velocity: null, turning: null }, wishes, outside: null, begins: 0,
     });
     assert.ok(result.success);
     return result.value;

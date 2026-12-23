@@ -29,7 +29,8 @@ export namespace AutoMoviePhysicsInfluenceMeasuring {
     readonly interval: IAutoMovieMotionInterval;
 
     /**
-     * Greatest error of a force as a share of the weight of its body.
+     * Greatest error of a force as a share of the weight that its body has at 9.80665
+     * metres per second squared, whatever `gravity` is.
      *
      * @exclusiveMinimum 0
      */
@@ -46,6 +47,9 @@ export namespace AutoMoviePhysicsInfluenceMeasuring {
 
     /** Ties that parted, in order of time. */
     readonly parted: readonly IParted[];
+
+    /** First touches of a body with the surface of a fluid, in order of time. */
+    readonly entered: readonly IEntered[];
 
     /**
      * Numbers about a stream that no rig stated and that were taken from what is
@@ -91,6 +95,18 @@ export namespace AutoMoviePhysicsInfluenceMeasuring {
 
     /** Number of the statement. */
     readonly statement: number;
+  }
+
+  /** A body that begins to touch the surface of a fluid. */
+  export interface IEntered {
+    /** Second. */
+    readonly second: number;
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Number of the body. */
+    readonly body: number;
   }
 
   /** A number that nobody stated. */

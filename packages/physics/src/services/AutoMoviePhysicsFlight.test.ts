@@ -45,7 +45,7 @@ describe("A free body", (): void => {
       ...slab, solids: [{ kind: "sphere", id: "ball", material: "rubber", radius: 0.1, transform: { position: zero, rotation: still } }],
     };
     const plate = (keeps: boolean): AutoMoviePhysicsFlight.ISolid => ({
-      body: 1, link: 0, keeps, rolling: 0, response: { friction: 0, restitution: 0.5, compliance: null },
+      body: 1, link: 0, keeps, rolling: 0, resists: null, response: { friction: 0, restitution: 0.5, stated: false, compliance: null },
       solid: { kind: "box", id: "plate", material: "stone", halfExtents: { x: 5, y: 0.5, z: 5 }, transform: { position: { x: 0, y: -0.5, z: 0 }, rotation: still } },
       place: line("place", [0, 0, 0], [0, 0, 0]), attitude: line("attitude", [0, 0, 0, 1], [0, 0, 0, 0]),
     });

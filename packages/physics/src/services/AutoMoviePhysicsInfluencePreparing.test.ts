@@ -40,7 +40,7 @@ describe("Forces as a function of the state", (): void => {
   test("a cord pulls only when it is too long", (): void => {
     const tie = (length: number): AutoMoviePhysicsInfluencePreparing.ILaw => ({
       ...base, type: "tie", a: { type: "moves", move: { place: curve("place", [0, 3, 0]), attitude: curve("attitude", [0, 0, 0, 1]) } }, over: [],
-      b: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } }, length: curve("scalar", [length]), stretch: 200, damping: 0, breaks: null,
+      b: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } }, length: curve("scalar", [length]), stretch: 500, damping: 0, breaks: null,
     });
     assert.ok(Math.abs((force(1, tie(2.5), 0)[1] ?? 0) - 100) < 1e-9);
     assert.equal(force(1, tie(3.5), 0)[1], 0);

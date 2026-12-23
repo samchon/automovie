@@ -171,7 +171,10 @@ export namespace AutoMoviePhysicsInfluencePreparing {
       readonly surface: IFrame;
     }
 
-    /** A cord without a mass between two frames. */
+    /**
+     * A cord without a mass between two frames. One that cannot be stretched is no
+     * law but a hold.
+     */
     export interface ITie extends IBase {
       /** The variant. */
       readonly type: "tie";
@@ -188,10 +191,10 @@ export namespace AutoMoviePhysicsInfluencePreparing {
       /** Its length without a pull over time, metres. */
       readonly length: IAutoMovieStagedCurve;
 
-      /** Newtons for each metre beyond it. */
+      /** Newtons for each unit of strain beyond it. */
       readonly stretch: number;
 
-      /** Newton seconds for each metre. */
+      /** Newtons for each unit of strain per second. */
       readonly damping: number;
 
       /** Newtons at which it parts, or `null`. */

@@ -7,9 +7,21 @@ import type { AutoMoviePhysicsFlight } from "./AutoMoviePhysicsFlight";
 export namespace AutoMoviePhysicsFlightTiming {
   /** What is asked. */
   export interface IProps
-    extends Pick<AutoMoviePhysicsFlight.IProps, "body" | "gravity" | "start" | "wishes" | "outside" | "tolerance"> {}
+    extends Pick<AutoMoviePhysicsFlight.IProps, "body" | "gravity" | "start" | "wishes" | "outside" | "tolerance"> {
+    /**
+     * The second of the staging at which it is assumed to leave. A target that moves
+     * and a stream that changes are read from there on.
+     */
+    readonly begins: number;
+  }
 
-  /** Seconds after the begin. */
+  /**
+   * Seconds after the begin.
+   *
+   * A place under a bound on the speed is often met in two separate ranges, by a flat
+   * way and by a high one. The range of the flat way is given then. A stated height or
+   * direction asks for the other.
+   */
   export interface ITime {
     /** The least time in which every wish can be met. */
     readonly least: number;
