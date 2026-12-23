@@ -155,7 +155,7 @@ function reel(): IMotionFeatureCase {
   return workCase({
     name: "outdoor-reel", props: [rod()],
     play: Outdoor.fishingCastAndReel({
-      type: "reel", rod: "rod", hand: "right", ready: READY, at: 0, reach: 0.7, settle: 0.2, withdraw: 0.5,
+      type: "reel", rod: "rod", hand: "right", ready: READY, reach: 0.7, settle: 0.2, withdraw: 0.5,
       legs: [
         { name: "half", degrees: 180, seconds: 0.4 }, { name: "wound", degrees: 540, seconds: 1 },
         { name: "twitched", grip: RAISED, seconds: 0.25 }, { name: "eased", grip: READY, seconds: 0.4 }, { name: "rewound", degrees: 720, seconds: 1.2 },
@@ -177,7 +177,7 @@ function fight(): IMotionFeatureCase {
   return workCase({
     name: "outdoor-fight-fish", props: [rod()],
     play: Outdoor.fishingCastAndReel({
-      type: "fightFish", rod: "rod", hand: "right", ready: READY, at: 0, reach: 0.7, settle: 0.2, withdraw: 0.6,
+      type: "fightFish", rod: "rod", hand: "right", ready: READY, reach: 0.7, settle: 0.2, withdraw: 0.6,
       brace: { lean: 12, knees: 30 }, raised: RAISED, lowered: READY, pumps: 3, seconds: { raise: 1.1, lower: 0.6 }, degrees: 540,
     }),
     promises: [

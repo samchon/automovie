@@ -711,8 +711,8 @@ export namespace AutoMovieMotionHumanFace {
     /** Where the pad of the thumb lies on the rim of the wheel, +Y out of it; it turns with the wheel. */
     readonly rim: Target;
 
-    /** The degrees of the wheel before and after the roll. */
-    readonly roll: { readonly from: number; readonly to: number };
+    /** Degrees the wheel is rolled from where it stands, negative against its own turn. */
+    readonly roll: number;
 
     /** Metres the gas lever goes down. */
     readonly valveMetres: number;
@@ -882,7 +882,7 @@ export namespace AutoMovieMotionHumanFace {
           }),
           AutoMovieMotionHumanMechanism.drive<string>({
             prop: lighter, articulation: "wheel",
-            keys: [{ time: "raised", travel: roll.from, stop: true }, { time: "sparked", travel: roll.to, stop: true }],
+            keys: [{ time: "raised", travel: 0, stop: true }, { time: "sparked", travel: roll, stop: true }],
           }),
           AutoMovieMotionHumanMechanism.drive<string>({
             prop: lighter, articulation: "valve",

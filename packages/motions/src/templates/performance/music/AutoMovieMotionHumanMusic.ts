@@ -34,6 +34,7 @@ import { AutoMovieMotionHumanContact as Contact } from "../../../primitives/huma
 import { AutoMovieMotionHumanGrip as Grip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanMechanism as Mechanism } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
 import { AutoMovieMotionHumanGroove as Groove } from "../../../primitives/human/authoring/dance/AutoMovieMotionHumanGroove";
+import { AutoMovieMotionHumanFaceExpression as FaceExpression } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceExpression";
 import { AutoMovieMotionHumanSpeech as Speech } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanSpeech";
 import { AutoMovieMotionHumanFoot as Foot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanInstrumentStroke as Stroke } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke";
@@ -698,10 +699,22 @@ export namespace AutoMovieMotionHumanMusic {
             start: leave, reached, leave: next, end: closed,
             angles: { head: [-look.headBack, 0, 0] },
             ...(look.lean > 0 ? { lean: look.lean } : {}),
-            face: look.face,
           }),
           ...(speech === undefined ? [] : [Speech.speak<string>({ start: reached, speech })]),
         ]),
+        // One face for the whole song: it goes from the look of a passage to that of the next.
+        FaceExpression.expression<string>({
+          face: {
+            type: "keys",
+            keys: [
+              { time: passages[0]!.leave, target: passages[0]!.look.face, weight: 0 },
+              ...passages.flatMap(({ look, reached, next }) => [
+                { time: reached, target: look.face, weight: 1 }, { time: next, target: look.face, weight: 1 },
+              ]),
+              { time: "end", target: passages[passages.length - 1]!.look.face, weight: 0 },
+            ],
+          },
+        }),
         ...(p.mode === "handheld"
           ? [
             Reach.arm<string>({

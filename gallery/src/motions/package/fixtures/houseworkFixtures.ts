@@ -66,7 +66,7 @@ const BED = 0.6;
 
 function single(): IAutoMovieMotionPerformance.IProp {
   return fixture(
-    "bed", AutoMovieArchetypeBed.create({ location: LOCATION, id: "bed", kind: "single", height: BED, mass: 45 }, 1), at(0, 0, 0.82, 90),
+    "bed", AutoMovieArchetypeBed.create({ location: LOCATION, id: "bed", kind: "single", height: BED, thickness: 0.2, mass: 45 }, 1), at(0, 0, 0.82, 90),
   );
 }
 
@@ -191,7 +191,7 @@ function curtains(): MotionFixture {
   return work({
       props: [fixture("curtain", createCovering({ location: LOCATION, id: "curtain", kind: "curtain", ...COVERING.curtain }), at(0, 0, 0.5, 180))],
       play: act("operateCurtainsAndWindow", {
-      kind: "curtain", prop: "curtain", hand: "right", at: 0, both: true, travels: [{ travel: 0.42, seconds: 1.2 }], pace: { reach: 0.8, settle: 0.2, withdraw: 0.6 },
+      kind: "curtain", prop: "curtain", hand: "right", both: true, travels: [{ travel: 0.42, seconds: 1.2 }], pace: { reach: 0.8, settle: 0.2, withdraw: 0.6 },
     }),
   });
 }
@@ -204,7 +204,7 @@ function tilt(): MotionFixture {
   return work({
       props: [blinds(0.3)],
       play: act("operateCurtainsAndWindow", {
-      kind: "blindsTilt", prop: "blinds", hand: "right", at: 0, travels: [{ travel: 40, seconds: 0.6, hold: 0.4 }, { travel: 10, seconds: 0.5 }],
+      kind: "blindsTilt", prop: "blinds", hand: "right", travels: [{ travel: 40, seconds: 0.6, hold: 0.4 }, { travel: 10, seconds: 0.5 }],
       pace: { reach: 0.8, settle: 0.2, withdraw: 0.6 },
     }),
   });
@@ -214,7 +214,7 @@ function lift(): MotionFixture {
   return work({
       props: [blinds(-0.3)],
       play: act("operateCurtainsAndWindow", {
-      kind: "blindsLift", prop: "blinds", hand: "left", at: 0, travels: [{ travel: 0.4, seconds: 1 }], pace: { reach: 0.8, settle: 0.2, withdraw: 0.6 },
+      kind: "blindsLift", prop: "blinds", hand: "left", travels: [{ travel: 0.4, seconds: 1 }], pace: { reach: 0.8, settle: 0.2, withdraw: 0.6 },
     }),
   });
 }
@@ -224,7 +224,7 @@ function sash(): MotionFixture {
   return work({
       props: [fixture("window", model, at(0, 0, 0.55, 180))],
       play: act("operateCurtainsAndWindow", {
-      kind: "window", prop: "window", hand: "right", at: 0, travels: [{ travel: 0.35, seconds: 1.3 }],
+      kind: "window", prop: "window", hand: "right", travels: [{ travel: 0.35, seconds: 1.3 }],
       // On the lower rail of the sash beside the handle, 2 cm behind it.
       palm: { type: "proportional", of: siteOf("window", "handle"), x: { metres: -0.2 }, y: { metres: -0.02 } },
       pace: { reach: 0.8, settle: 0.2, withdraw: 0.6 },

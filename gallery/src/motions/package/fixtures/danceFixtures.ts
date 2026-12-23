@@ -16,6 +16,6 @@ export function danceFixtures(): readonly MotionFixture[] {
     act("popChoreo", { ...music, variant: "robot" }),
     act("celebratoryDance", { ...music, ...passage, bpm: 124, pivot: "left", hands: "fist" }),
     act("jazzCharleston", { ...music, ...passage, bpm: 200 }),
-    act("balletFundamentals", { figure: "plie", depth: "demi", prepare: 1.5, duration: 3 }),
+    act("balletFundamentals", { figure: "plie", depth: "demi", lift: 0.03, prepare: 1.5, duration: 3 }),
   ].map((play) => work({ play }));
 }

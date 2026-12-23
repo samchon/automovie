@@ -161,12 +161,16 @@ export function ensembleFeatures(): readonly IMotionFeatureCase[] {
     }),
     workCase({
       name: "ensemble-dj-mix",
-      props: [socialActCase.fixture(
-        "deck",
-        AutoMovieArchetypeDjDeck.create({ location: LOCATION, id: "deck", ...AutoMovieArchetypeDjDeck.REFERENCE }),
-        // The operator is on the deck's +Z side.
-        socialActCase.at(0, 0.95, 0.5, 180),
-      )],
+      props: [{
+        ...socialActCase.fixture(
+          "deck",
+          AutoMovieArchetypeDjDeck.create({ location: LOCATION, id: "deck", ...AutoMovieArchetypeDjDeck.REFERENCE }),
+          // The operator is on the deck's +Z side.
+          socialActCase.at(0, 0.95, 0.5, 180),
+        ),
+        // The mix pushes both faders from here.
+        travels: { crossfader: -0.025, channelFaderRight: -0.02 },
+      }],
       play: Music.djTurntableMix({
         ...MUSIC, deck: "deck", bpm: 124, stages: ["cue", "scratch", "eqBuild", "dropHype"], barsPerStage: 1,
       }),

@@ -107,7 +107,7 @@ test("a Charleston frees the right foot about one and the left one about three",
 
 test("a pirouette keeps one foot down and the head on its spot for the last and the first quarter of each turn", () => {
   const spotTarget = { type: "root", entity: "judge" } as const;
-  const play = Dance.balletFundamentals({ figure: "pirouette", turns: 2, spotTarget, prepare: 1, duration: 4 });
+  const play = Dance.balletFundamentals({ figure: "pirouette", turns: 2, spotTarget, lift: 0.03, prepare: 1, duration: 4 });
   const pivots = feet(play, "left").filter(({ kind }) => kind === "pivot");
   assert.deepEqual(pivots.map(({ start, end }) => [start, end]), [["leave1", "land"]]);
   assert.equal(feet(play, "right").some(({ start }) => start === "leave1"), false);
@@ -123,8 +123,10 @@ test("a pirouette keeps one foot down and the head on its spot for the last and 
 });
 
 test("a figure on the left leg is the mirrored one, and an arabesque takes the asked height", () => {
-  const play = Dance.balletFundamentals({ figure: "arabesque", side: "left", extensionDegrees: 90, prepare: 1, duration: 3 });
+  const play = Dance.balletFundamentals({ figure: "arabesque", side: "left", extensionDegrees: 90, lift: 0.03, prepare: 1, duration: 3 });
   assert.deepEqual(feet(play, "left").map(({ start }) => start), ["start"]);
+  // The foot stood on is set into its position once, clear of the floor.
+  assert.deepEqual(feet(play, "right").map(({ start, lift }) => [start, lift]), [["start", undefined], ["supportSet", 0.03]]);
   const top = supportOf(play).keys?.at(-1);
   assert.equal(top?.mirrored, true);
   assert.ok(typeof top.posture === "object" && "right" in top.posture);
@@ -132,7 +134,7 @@ test("a figure on the left leg is the mirrored one, and an arabesque takes the a
 });
 
 test("a phrase goes from the plie to the arabesque in order", () => {
-  const play = Dance.balletFundamentals({ figure: "phrase", prepare: 1, duration: 12 });
+  const play = Dance.balletFundamentals({ figure: "phrase", lift: 0.03, prepare: 1, duration: 12 });
   assert.deepEqual(supportOf(play).keys?.map(({ time }) => time), [
     "start", "sink", "straighten", "rise", "balance", "lower", "load", "leave1", "whip1", "home1", "land", "finish",
     "extend", "poise", "end",

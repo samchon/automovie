@@ -559,10 +559,10 @@ export namespace AutoMovieMotionHumanService {
    */
   export const CARRY = {
     high: carried("shoulderLeft", 0.12, 0.05, 0.12),
-    low: carried("waist", 0.24, 0.05, 0.3),
+    low: carried("abdomen", 0.24, 0.05, 0.2),
   } as const satisfies Record<string, IAutoMovieMotionFrameTarget>;
 
-  function carried(site: "shoulderLeft" | "waist", x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
+  function carried(site: "shoulderLeft" | "abdomen", x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
     return {
       type: "proportional", of: { type: "root" }, axes: "heading",
       x: { from: { type: "site", site }, metres: x }, y: { from: { type: "site", site }, metres: y }, z: { from: { type: "site", site }, metres: z },
@@ -717,11 +717,8 @@ export namespace AutoMovieMotionHumanService {
      */
     readonly press: number;
 
-    /** Degrees the filter holder stands from its lock as it is taken. */
-    readonly twist: number;
-
     /**
-     * Seconds of the twist.
+     * Seconds of the twist from where the filter holder stands into its lock.
      *
      * @exclusiveMinimum 0
      */
@@ -862,18 +859,18 @@ export namespace AutoMovieMotionHumanService {
   }
 
   function tamped(props: ITampLock): IActed {
-    const { machine, tampHand, lockHand, lift, stroke, press, twist, turn, reach, withdraw } = props;
+    const { machine, tampHand, lockHand, lift, stroke, press, turn, reach, withdraw } = props;
     const shared = { prop: machine, settle: press, withdraw, ...(reach === undefined ? {} : { reach }) };
     return {
       decisive: "locked",
       beats: [
         drivenBeat({
-          ...shared, name: "tamper", articulation: "tamperLift", handle: "tamper", hand: tampHand, at: 0,
+          ...shared, name: "tamper", articulation: "tamperLift", handle: "tamper", hand: tampHand,
           travels: [{ name: "tamperUp", travel: lift, seconds: stroke }, { name: "tamped", travel: 0, seconds: stroke, hold: press }],
         }, "start", "tamperOut"),
         drivenBeat({
-          ...shared, name: "lock", articulation: "portafilter", handle: "portafilterGrip", hand: lockHand, at: twist,
-          travels: [{ name: "locked", travel: 0, seconds: turn }],
+          ...shared, name: "lock", articulation: "portafilter", handle: "portafilterGrip", hand: lockHand,
+          travels: [{ name: "locked", travel: "rest", seconds: turn }],
         }, "tamperOut", "end"),
       ],
     };

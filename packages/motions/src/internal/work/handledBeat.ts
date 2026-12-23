@@ -63,7 +63,9 @@ export function handledBeat(props: handledBeat.IHandled, from: string, after: st
       target: gripped(prop, grip), side: hand, start: from, time: taken,
       ...(along === undefined ? {} : { along }), ...(digits === undefined ? {} : { digits: { close: digits } }),
       ...(kind === undefined ? {} : { grip: kind }), ...(stages.length === 0 ? {} : { stages }),
-      ...(place === undefined ? { take: true } : { release: placed, back: after, place: { target: place.target, ...via } }),
+      ...(place === undefined ? { take: true } : {
+        release: placed, ...(place.stays === undefined ? { back: after } : {}), place: { target: place.target, ...via },
+      }),
     })] };
   }
   const operations: readonly IAutoMovieMotionHumanOperand<string>[] = place === undefined
@@ -279,10 +281,13 @@ export namespace handledBeat {
     readonly setback?: number;
 
     /**
-     * Seconds until the hand is back.
+     * Seconds until the hand is back, or open where it `stays`.
      *
      * @exclusiveMinimum 0
      */
     readonly withdraw: number;
+
+    /** A hand that took the prop stays there for the beat that follows; it goes back when absent. */
+    readonly stays?: true;
   }
 }

@@ -11,7 +11,7 @@ import { SceneBuild } from "../../../scenes/data/SceneBuild";
 import { MotionFixture } from "./MotionFixture";
 
 const { act }: typeof SceneBuild = SceneBuild;
-const { acting, seated, UP, AHEAD, world } = MotionFixture;
+const { acting, seated, UP, work, world } = MotionFixture;
 
 /** One staging of each gesture of the hands, the head and the trunk, over planted feet or on a chair. */
 export function gestureFixtures(): readonly MotionFixture[] {
@@ -21,9 +21,9 @@ export function gestureFixtures(): readonly MotionFixture[] {
 function greetings(): readonly MotionFixture[] {
   return [
     acting(act("wave", { ...Greeting.WAVES.friendly, sides: ["right"], approach: 0.5 })),
-    acting(act("farewellTurnAndWave", {
+    work({ play: act("farewellTurnAndWave", {
       ...Greeting.FAREWELL, side: "right", approach: 0.5, partner: world(0, 1.6, 2), walk: { to: { x: 3, y: 0, z: -0.5 } },
-    })),
+    }) }),
     acting(act("bow", { ...Greeting.BOWS.polite, arms: "claspedFront" })),
     acting(act("curtsy", { ...Greeting.CURTSIES.light, backFoot: "right" })),
     acting(act("raiseHand", { approach: 0.5, hold: 0.8, retract: 0.5, side: "right", form: "classroom" })),
@@ -66,12 +66,12 @@ function applause(): readonly MotionFixture[] {
 
 function feelings(): readonly MotionFixture[] {
   return [
-    acting(act("shrug", { ...Feeling.SHRUGS.full, tilt: { side: "right", degrees: 8 } })),
+    acting(act("shrug", { ...Feeling.SHRUGS.full, approach: 0.4, tilt: { side: "right", degrees: 8 } })),
     acting(act("palmsUp", { sides: ["left", "right"], approach: 0.4, hold: 0.6 })),
     acting(act("slump", Feeling.SLUMP)),
-    acting(act("defeatedSlump", Feeling.DEFEATED_SLUMP)),
+    work({ play: act("defeatedSlump", Feeling.DEFEATED_SLUMP) }),
     acting(act("squareShoulders", Feeling.SQUARE_SHOULDERS)),
-    acting(act("dropToKnees", { ...Feeling.DROP_TO_KNEES, knee: "right" })),
+    work({ play: act("dropToKnees", { ...Feeling.DROP_TO_KNEES, knee: "right" }) }),
     acting(act("prayer", { ...Feeling.PRAYERS.namaste, approach: 0.6 })),
     acting(act("pleadBeg", { ...Feeling.PLEAD_BEG, approach: 0.4 })),
     acting(act("facepalm", { ...Feeling.FACEPALMS.singleSlap, side: "right" })),
@@ -102,7 +102,9 @@ function restless(): readonly MotionFixture[] {
       ...Restless.DRUM_FINGERS, side: "right", approach: 0.5, retract: 0.5,
       surface: {
         type: "proportional", of: { type: "link", link: "chest" }, axes: "heading",
-        x: { from }, y: { from }, z: { from }, facing: { y: UP, z: AHEAD },
+        x: { from }, y: { from }, z: { from },
+        // The fingers point ahead and inward, so the forearm comes over the outside of the thigh.
+        facing: { y: UP, z: { x: 0.7, y: 0, z: 0.7 } },
       },
     })),
     acting(act("tapFoot", { ...Restless.FOOT_TAPS.forefootTap, side: "right" })),

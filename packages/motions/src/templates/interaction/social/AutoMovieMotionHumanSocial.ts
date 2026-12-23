@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
+  IAutoMovieExpressionRecipe,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBearing,
@@ -11,7 +12,6 @@ import type {
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanSocial,
   IAutoMovieMotionHumanTemplateParams,
   IAutoMovieMotionHumanTrace,
@@ -19,6 +19,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { besides } from "../../../internal/gesture/besides";
+import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
+import { handPhrase } from "../../../internal/gesture/handPhrase";
+import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
+import { SIGN_FINGERS } from "../../../internal/hand/SIGN_FINGERS";
 import { contactPlay } from "../../../internal/play/contactPlay";
 import { modifyPlay } from "../../../internal/play/modifyPlay";
 import { faceShown } from "../../../internal/social-act/faceShown";
@@ -789,22 +794,176 @@ export namespace AutoMovieMotionHumanSocial {
     return [rolePlay("first", props.second.performer), rolePlay("second", props.first.performer)];
   }
 
-  /** Three synchronized fist strokes precede the reveal. */
-  export function rockPaperScissors(props: IDuet & {
-    strokes: readonly [IAutoMovieMotionHumanRepeat.IStroke, IAutoMovieMotionHumanRepeat.IStroke];
-  }): Pair {
-    const participants = [{ ...props.first, role: "first" }, { ...props.second, role: "second" }];
-    function shake(role: string, stroke: IAutoMovieMotionHumanRepeat.IStroke): IAutoMovieMotionHumanPlay {
-      return contactPlay("rockPaperScissors", props, [
-        AutoMovieMotionHumanHand.shape({ side: "right", shape: "fist", start: "start", end: "reveal" }),
-        AutoMovieMotionHumanRepeat.of({
-          stroke, count: 3, start: "shake", end: "reveal",
-          effector: { type: "hand", side: "right", surface: "fist" },
-        }),
-      ], "shake", "reveal", { role, participants });
-    }
-    return [shake("first", props.strokes[0]), shake("second", props.strokes[1])];
+  /** One player of {@link rockPaperScissors}. */
+  export type IPlayer = Actor & {
+    /** The hand that plays; an `anvil` lies under it in the other one. */
+    readonly side: AutoMovieHumanSide;
+
+    readonly sign: keyof typeof SIGN_FINGERS;
+  };
+
+  /** The parameters of {@link rockPaperScissors}. Both players share everything but hand and sign. */
+  export interface IRound extends IAutoMovieMotionHumanTemplateParams {
+    readonly first: IPlayer;
+    readonly second: IPlayer;
+
+    /**
+     * How often the fists come down before the signs.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly pumps: number;
+
+    /** Where the palm of the fist is between two pumps, as for a hand at the player's own proportions. */
+    readonly raised: IHandPlace;
+
+    /** Where it comes down to, and where the sign is shown. */
+    readonly lowered: Omit<IHandPlace, "fingers" | "palm">;
+
+    /** The open palm of the other hand under the fist; that hand stays at rest when absent. */
+    readonly anvil?: IHandPlace;
+
+    /** The faces once each player has seen both signs; none when absent. */
+    readonly faces?: Readonly<Record<"win" | "lose" | "tie", IAutoMovieExpressionRecipe>>;
+
+    readonly seconds: IRound.ISeconds;
   }
+
+  /** Companion types of {@link IRound}. */
+  export namespace IRound {
+    export interface ISeconds {
+      /**
+       * To the raised fist.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly raise: number;
+
+      /**
+       * Of one pump, down and up.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly pump: number;
+
+      /**
+       * Of the last way down, on which the sign opens.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly show: number;
+
+      /**
+       * The eyes are on the other's hand.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly glance: number;
+
+      /**
+       * The eyes and the face go to the other.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly react: number;
+
+      /**
+       * The sign stays up after that.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly hold: number;
+
+      /**
+       * Until the hands are back.
+       *
+       * @exclusiveMinimum 0
+       */
+      readonly withdraw: number;
+    }
+  }
+
+  /**
+   * Play a round of rock, paper, scissors: the fists pump together and open into the two
+   * signs at one instant.
+   *
+   * Both signs are there at `reveal`. The eyes go to the other's hand then, and at `seen`
+   * to the other's face, where the outcome shows.
+   *
+   * @param props The players with their signs, the pumps, the places of the hands, the
+   *   faces and the times.
+   * @returns The two plays, first and second.
+   */
+  export function rockPaperScissors(props: IRound): Pair {
+    const { pumps, raised, lowered, anvil, faces, seconds, first, second } = props;
+    const participants = roles({
+      first: { performer: first.performer, action: first.action }, second: { performer: second.performer, action: second.action },
+    });
+    function rolePlay(role: "first" | "second", { side, sign }: IPlayer, partner: IPlayer): IAutoMovieMotionHumanPlay {
+      const { fingers, palm } = raised;
+      const { clock, operations } = handPhrase({
+        beats: [
+          {
+            name: "shake", approach: seconds.raise, repeat: { count: pumps, cycle: seconds.pump },
+            hands: [
+              { side, at: raised, to: { ...lowered, fingers, palm }, events: "pump", fingers: "fist" },
+              ...(anvil === undefined ? [] : [{ side: other(side), at: anvil, fingers: "saluteFlat" as const }]),
+            ],
+          },
+          { name: "reveal", approach: seconds.show, hands: [{ side, at: { ...lowered, ...SIGN_FACING[sign] }, fingers: SIGN_FINGERS[sign] }] },
+          { name: "seen", approach: seconds.glance, hands: [] },
+          { name: "reacted", approach: seconds.react, hold: seconds.hold, hands: [] },
+        ],
+        retract: seconds.withdraw,
+        ...(props.manner === undefined ? {} : { manner: props.manner }),
+      });
+      const outcome = sign === partner.sign ? "tie" : BEATEN[sign] === partner.sign ? "win" : "lose";
+      return contactSequence("rockPaperScissors", clock, [
+        ...operations,
+        AutoMovieMotionHumanLook.at<string>({
+          target: place(sided("palm", partner.side), partner.performer), recruit: "head", start: "reveal", end: "seen",
+        }),
+        ...besides({
+          start: "seen", reached: "reacted", leave: "reactedLeave",
+          gaze: { target: place("noseBridge", partner.performer), recruit: "head" },
+          ...(faces === undefined ? {} : { face: faces[outcome] }),
+        }),
+      ], "reveal", { role, participants });
+    }
+    return [rolePlay("first", first, second), rolePlay("second", second, first)];
+  }
+
+  /** What each sign beats. */
+  const BEATEN = { rock: "scissors", scissors: "paper", paper: "rock" } as const;
+
+  /** How the hand is turned under each sign. */
+  const SIGN_FACING = {
+    rock: { fingers: { x: 0, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } },
+    paper: { fingers: { x: 0, y: 0, z: 1 }, palm: { x: 0, y: -1, z: 0 } },
+    scissors: { fingers: { x: 0, y: 0, z: 1 }, palm: { x: -0.4, y: -1, z: 0 } },
+  } as const satisfies Record<keyof typeof SIGN_FINGERS, Pick<IHandPlace, "fingers" | "palm">>;
+
+  const ROUND = {
+    pumps: 3,
+    faces: { win: GESTURE_FACES.grin, lose: GESTURE_FACES.wincing, tie: GESTURE_FACES.sly },
+    seconds: { raise: 0.6, pump: 0.5, show: 0.3, glance: 0.45, react: 0.3, hold: 1, withdraw: 0.7 },
+  } as const;
+
+  const FIST_AHEAD = { fingers: { x: 0, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } } as const;
+
+  /** Rounds in the free air and on the palm of the other hand. The numbers are authored choices. */
+  export const ROUNDS = {
+    open: { ...ROUND, raised: { out: 0.6, up: 0.1, ahead: 1, ...FIST_AHEAD }, lowered: { out: 0.6, up: -0.4, ahead: 1.05 } },
+
+    /** The palm of the other hand crosses under the fist, a fist's half height below its palm. */
+    onPalm: {
+      ...ROUND,
+      raised: { out: 0.1, up: 0, ahead: 0.95, ...FIST_AHEAD },
+      lowered: { out: 0.1, up: -0.45, upMetres: 0.045, ahead: 0.95 },
+      anvil: { out: -0.1, up: -0.45, ahead: 0.95, fingers: { x: -1, y: 0, z: 0.4 }, palm: { x: 0, y: 1, z: 0 } },
+    },
+  } as const satisfies Record<string, Omit<IRound, "first" | "second">>;
 
   /** Seconds from go at which the clasp reaches each authored sway extreme. */
   export interface IReversal {

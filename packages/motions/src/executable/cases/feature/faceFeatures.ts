@@ -276,7 +276,7 @@ function lighting(): IMotionFeatureCase {
         type: "proportional", of: { type: "site", site: "mouth" }, axes: "heading", y: { metres: -0.01 }, z: { metres: 0.1 },
         facing: { y: UP, z: { x: 1, y: 0, z: 0 } },
       },
-      shield: { outMetres: 0.08, fingers: UP, palm: { x: -1, y: 0, z: 0 } }, rim, roll: { from: 60, to: 0 }, valveMetres: 0.003,
+      shield: { outMetres: 0.08, fingers: UP, palm: { x: -1, y: 0, z: 0 } }, rim, roll: -60, valveMetres: 0.003,
       pace: { raise: 0.7, roll: 0.15, press: 0.15, burn: 1, release: 0.2, withdraw: 0.6 },
     }),
     promises: [

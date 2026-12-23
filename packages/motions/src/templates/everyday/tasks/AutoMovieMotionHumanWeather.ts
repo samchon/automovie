@@ -43,12 +43,20 @@ export namespace AutoMovieMotionHumanWeather {
   }
 
   /** Push the runner up the shaft and raise the canopy, or draw it down again. */
-  export interface IRunner extends IUmbrella {
-    stage: "open" | "close";
+  export type IRunner = ISlid & (
+    | {
+      stage: "open";
 
-    /** Metres of the runner on the shaft between folded and open, as the model has it. */
-    travel: number;
+      /** Metres the runner goes up the shaft from where it stands, as the model has it. */
+      travel: number;
+    }
+    | {
+      /** The runner goes back to its own zero, where the canopy is folded. */
+      stage: "close";
+    }
+  );
 
+  interface ISlid extends IUmbrella {
     /**
      * Seconds to bring the umbrella before the body, to take the runner, to move it, to
      * stay on it, to let go, and to raise or lower the umbrella.
@@ -140,13 +148,13 @@ export namespace AutoMovieMotionHumanWeather {
   }
 
   function slid(props: IRunner): IAutoMovieMotionHumanPlay {
-    const { stage, umbrella, hand, travel, seconds, hold } = props;
-    const opens: boolean = stage === "open";
+    const { umbrella, hand, seconds, hold } = props;
+    const opens: boolean = props.stage === "open";
     const ended: string = opens ? "raised" : "lowered";
     const runner = drivenBeat({
       name: "runner", prop: umbrella, articulation: "runner", handle: "runner", hand: AutoMovieMotionHumanSide.other(hand),
-      reach: seconds.take, at: opens ? 0 : travel,
-      travels: [{ name: opens ? "opened" : "closed", travel: opens ? travel : 0, seconds: seconds.slide }],
+      reach: seconds.take,
+      travels: [{ name: opens ? "opened" : "closed", travel: props.stage === "open" ? props.travel : "rest", seconds: seconds.slide }],
       settle: seconds.settle, withdraw: seconds.withdraw,
     }, "ready", "freed");
     return workPlay({

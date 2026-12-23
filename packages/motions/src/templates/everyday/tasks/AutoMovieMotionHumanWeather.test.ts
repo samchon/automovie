@@ -14,7 +14,7 @@ const RUNNER = {
 } as const;
 
 test("the free hand drives the runner up to open an umbrella and down to close it", () => {
-  for (const [stage, from, to, there] of [["open", 0, 0.3, "opened"], ["close", 0.3, 0, "closed"]] as const) {
+  for (const [stage, from, to, there] of [["open", 0, 0.3, "opened"], ["close", 0, "rest", "closed"]] as const) {
     const play = Weather.umbrellaCycle({ stage, ...RUNNER });
     const drive = operations(play).find((part) => part.type === "drive");
     assert.ok(drive?.type === "drive");

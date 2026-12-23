@@ -86,7 +86,7 @@ The case `ensemble-cello` asks for three notes in order, for the right hand on t
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One `Reach.arm` holds the microphone before the lips and carries the free palm, or two `Grip.on` hold a stand and tip it over its kept foot. `Pose.add`, `Trunk.lean` and the face go with each passage through `besides`, and `Speech.speak` says the words.
+One `Reach.arm` holds the microphone before the lips and carries the free palm, or two `Grip.on` hold a stand and tip it over its kept foot. `Pose.add` and `Trunk.lean` go with each passage through `besides`, one expression of keys goes from the face of a passage to that of the next, and `Speech.speak` says the words.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
@@ -94,7 +94,7 @@ The passages, the style, the seconds between them and the tilt are parameters, a
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `ensemble-sing-handheld` asks for a microphone some centimetres from the mouth and farther away at full voice. The test beside the file asks for both distances and for a stand that tips about the place of its foot. A stand has no case.
+The case `ensemble-sing-handheld` asks for a microphone some centimetres from the mouth and farther away at full voice. The test beside the file asks for both distances and for a stand that tips about the place of its foot, and for one row of faces from nothing to nothing. A stand has no case.
 
 # src/templates/performance/music/AutoMovieMotionHumanMusic.ts#AutoMovieMotionHumanMusic.djTurntableMix
 

@@ -113,12 +113,16 @@ export function ensembleFixtures(): readonly MotionFixture[] {
       }),
     }),
     work({
-      props: [fixture(
-        "deck",
-        AutoMovieArchetypeDjDeck.create({ location: LOCATION, id: "deck", ...AutoMovieArchetypeDjDeck.REFERENCE }),
-        // The operator is on the deck's +Z side.
-        at(0, 0.95, 0.5, 180),
-      )],
+      props: [{
+        ...fixture(
+          "deck",
+          AutoMovieArchetypeDjDeck.create({ location: LOCATION, id: "deck", ...AutoMovieArchetypeDjDeck.REFERENCE }),
+          // The operator is on the deck's +Z side.
+          at(0, 0.95, 0.5, 180),
+        ),
+        // Both faders stand near the end they are moved from.
+        travels: { crossfader: -0.025, channelFaderRight: -0.02 },
+      }],
       play: act("djTurntableMix", {
         ...MUSIC, deck: "deck", bpm: 124, stages: ["cue", "scratch", "eqBuild", "dropHype"], barsPerStage: 1,
       }),

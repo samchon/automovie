@@ -146,6 +146,13 @@ test("a singer draws the microphone away at full voice, and a stand tips over it
   assert.deepEqual(arm.props.stages.map((stage) =>
     stage.type === "goal" && stage.goal.target.type === "proportional" ? stage.goal.target.z : undefined),
   [{ metres: 0.03 }, { metres: 0.06 }]);
+  // One face goes through the song, from nothing and to nothing.
+  const faces = (held.binding?.groups?.work ?? []).flatMap((part) =>
+    part.type === "expression" && part.props.face.type === "keys" ? [part.props.face.keys] : []);
+  assert.equal(faces.length, 1);
+  assert.deepEqual(faces[0]!.map(({ time, weight }) => [time, weight]), [
+    ["change.1", 0], ["phrase.1", 1], ["change.2", 1], ["phrase.2", 1], ["release", 1], ["end", 0],
+  ]);
   const stand = Music.singWithMicrophone({ ...song, mode: "stand", tilt: 15 });
   const grips = (stand.binding?.groups?.work ?? []).flatMap((part) => part.type === "gripOn" ? [part.props] : []);
   assert.deepEqual(grips.map(({ target }) => "site" in target ? target.site : undefined), ["clip", "shaftGrip"]);

@@ -807,16 +807,14 @@ export namespace AutoMovieMotionHumanHousehold {
     readonly prop: string;
     readonly hand: AutoMovieHumanSide;
 
-    /** Where the joint stands as it is taken, in degrees or metres, or as it was staged. */
-    readonly at: number | "rest";
-
     /**
-     * The pulls or turns in order: where the joint is then, in degrees or metres, the
+     * The pulls or turns in order: how far the joint is then from where it stood as the
+     * action was entered, in degrees or metres, or `rest` for its own zero; and the
      * seconds of the way and of a rest after it, each longer than 0.
      *
      * @minItems 1
      */
-    readonly travels: readonly { readonly travel: number; readonly seconds: number; readonly hold?: number }[];
+    readonly travels: readonly { readonly travel: number | "rest"; readonly seconds: number; readonly hold?: number }[];
 
     /** The trunk, the head, the face and the eyes meanwhile; still when absent. */
     readonly body?: besides.IBody;
@@ -851,13 +849,13 @@ export namespace AutoMovieMotionHumanHousehold {
    * @returns The play. The joint stays where the last travel left it.
    */
   export function operateCurtainsAndWindow(props: IWindowWork): IAutoMovieMotionHumanPlay {
-    const { prop, hand, at, travels, body, pace, manner } = props;
+    const { prop, hand, travels, body, pace, manner } = props;
     const free: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
     return workPlay({
       name: "operateCurtainsAndWindow", decisive: "moved1", ...(manner === undefined ? {} : { manner }),
       beats: [
         drivenBeat({
-          name: "covering", prop, hand, ...COVERINGS[props.kind], at, reach: pace.reach, settle: pace.settle, withdraw: pace.withdraw,
+          name: "covering", prop, hand, ...COVERINGS[props.kind], reach: pace.reach, settle: pace.settle, withdraw: pace.withdraw,
           travels: travels.map((travel, i) => ({ name: `moved${i + 1}`, ...travel })),
         }, "start", "end"),
         {

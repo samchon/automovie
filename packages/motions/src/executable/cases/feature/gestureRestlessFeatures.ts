@@ -48,11 +48,11 @@ function drumming(): IMotionFeatureCase {
   });
   return actingSeatedCase("gesture-drum-fingers", Restless.drumFingers({
     ...Restless.DRUM_FINGERS, side: "right", approach: 0.5, retract: 0.5,
-    // The middle of the thigh, the fingers toward the knee.
+    // The middle of the thigh, the fingers toward the knee and inward, with the forearm outside the thigh.
     surface: {
       type: "proportional", of: { type: "link", link: "chest" }, axes: "heading",
       x: { from: { type: "site", site: "thighFrontRight" } }, y: { from: { type: "site", site: "thighFrontRight" } },
-      z: { from: { type: "site", site: "thighFrontRight" } }, facing: { y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } },
+      z: { from: { type: "site", site: "thighFrontRight" } }, facing: { y: { x: 0, y: 1, z: 0 }, z: { x: 0.7, y: 0, z: 0.7 } },
     },
   }), [
     actingOrder("stroke", "ring", "middle", "index", "littleEnd", "ringEnd", "middleEnd", "indexEnd"),

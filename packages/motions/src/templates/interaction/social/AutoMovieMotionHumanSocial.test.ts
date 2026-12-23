@@ -112,3 +112,21 @@ test("fistBump, lowFive, pinkyPromise and toast keep exact agreed action ids", (
     assert.equal(play.law.timing.roles.responder?.action, expected);
   }
 });
+
+test("a round opens both signs at one instant, and each face shows its own outcome", () => {
+  const round = (one: "rock" | "paper" | "scissors", other: "rock" | "paper" | "scissors") => Social.rockPaperScissors({
+    ...Social.ROUNDS.open, first: { ...first, side: "right", sign: one }, second: { ...second, side: "left", sign: other },
+  });
+  const { win, lose, tie } = Social.ROUNDS.open.faces;
+  const faces = (plays: readonly IAutoMovieMotionHumanPlay[]) => plays.map((play) => (play.binding?.groups?.contact ?? []).flatMap((part) =>
+    part.type === "expression" && part.props.face.type === "envelope" ? [part.props.face.target.name] : []));
+  admit(round("rock", "scissors"));
+  assert.deepEqual(faces(round("rock", "scissors")), [[win.name], [lose.name]]);
+  assert.deepEqual(faces(round("rock", "paper")), [[lose.name], [win.name]]);
+  assert.deepEqual(faces(round("paper", "paper")), [[tie.name], [tie.name]]);
+  const [played] = round("rock", "scissors");
+  const clock = played.law.timing;
+  assert.ok(clock.type === "agreed");
+  const instants = clock.roles.first?.props.phases.map(({ name }) => name);
+  assert.ok(instants && instants.indexOf("reveal") > instants.indexOf("shake") && instants.indexOf("seen") > instants.indexOf("reveal"));
+});

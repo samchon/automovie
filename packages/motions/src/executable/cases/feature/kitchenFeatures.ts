@@ -127,13 +127,13 @@ function knead(): IMotionFeatureCase {
   return workCase({
     name: "kitchen-knead", props: [BENCH],
     play: Kitchen.kneadAndRollDough({
-      mode: "knead", steps: { pushed: both(0.03, 0.62, 0.05), folded: both(0.06, 0.5, 0.05), turned: both(0.06, 0.54, 0.09) },
-      rounds: 2, leanDegrees: 12, pace: { push: 0.5, fold: 0.4, turn: 0.4, withdraw: 0.6 },
+      mode: "knead", steps: { pushed: both(0.03, 0.55, 0.05), folded: both(0.06, 0.43, 0.05), turned: both(0.06, 0.46, 0.09) },
+      rounds: 2, leanDegrees: 15, pace: { push: 0.5, fold: 0.4, turn: 0.4, withdraw: 0.6 },
     }),
     promises: [
       actingOrder("pushed1", "folded1", "turned1", "pushed2", "folded2", "turned2"),
       ...(["palmLeft", "palmRight"] as const).flatMap((palm): readonly IMotionFeaturePromise[] => [1, 2].flatMap((round): readonly IMotionFeaturePromise[] => [
-        { type: "past", point: region(palm), of: point(0, TOP, 0.62), along: UP, during: actingAt(`pushed${round}`), minimum: 0.02, maximum: 0.04 },
+        { type: "past", point: region(palm), of: point(0, TOP, 0.55), along: UP, during: actingAt(`pushed${round}`), minimum: 0.02, maximum: 0.04 },
         { type: "travel", point: region(palm), from: actingEvent(`pushed${round}`), to: actingEvent(`folded${round}`), along: BACK, minimum: 0.1 },
       ])),
       { type: "travel", point: region("sternum"), from: actingEvent("start"), to: actingEvent("pushed1"), along: AHEAD, minimum: 0.04 },
@@ -145,9 +145,9 @@ function knead(): IMotionFeatureCase {
 function roll(): IMotionFeatureCase {
   return workCase({
     name: "kitchen-roll-dough",
-    props: [BENCH, loose("pin", create({ location: LOCATION, id: "pin", kind: "rollingPin", ...REFERENCE.rollingPin }, 1), at(0, TOP, 0.52))],
+    props: [BENCH, loose("pin", create({ location: LOCATION, id: "pin", kind: "rollingPin", ...REFERENCE.rollingPin }, 1), at(0, TOP, 0.46))],
     play: Kitchen.kneadAndRollDough({
-      mode: "roll", pin: "pin", on: world(0, TOP, 0.52), taken: at(0, 0, 0), far: at(0, 0, 0.14), near: at(0, 0, -0.04), rounds: 2, leanDegrees: 10,
+      mode: "roll", pin: "pin", on: world(0, TOP, 0.46), taken: at(0, 0, 0), far: at(0, 0, 0.14), near: at(0, 0, -0.04), rounds: 2, leanDegrees: 15,
       pace: { reach: 0.8, out: 0.6, in: 0.5 },
     }),
     promises: [

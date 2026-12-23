@@ -527,9 +527,6 @@ export namespace AutoMovieMotionHumanOutdoor {
     /** Where the grip is as the other hand takes the crank, at `crankHeld`. */
     readonly ready: Place;
 
-    /** Degrees the crank stands at. */
-    readonly at: number;
-
     /**
      * Seconds to there.
      *
@@ -669,15 +666,15 @@ export namespace AutoMovieMotionHumanOutdoor {
   }
 
   /** The rod in one hand and its crank in the other through the legs. */
-  function wound({ rod, hand, ready, at, reach, settle, withdraw }: IWinding, legs: readonly ILeg[]): IWorkBeat {
+  function wound({ rod, hand, ready, reach, settle, withdraw }: IWinding, legs: readonly ILeg[]): IWorkBeat {
     const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [{ name: "start", length: reach }, { name: "crankHeld", length: legs[0]!.seconds }];
     const effector = { type: "held", prop: rod, site: "grip" } as const;
     const stages: IAutoMovieMotionHumanReach.IStage<string>[] = [];
-    const keys: heldDrive.IProps["keys"][number][] = [{ time: "crankHeld", travel: at, stop: true }];
+    const keys: heldDrive.IProps["keys"][number][] = [{ time: "crankHeld", travel: 0, stop: true }];
     const still = (degrees: number | undefined): { stop?: true } => degrees === undefined ? { stop: true } : {};
     let grip: Place = ready;
     let since: string = "crankHeld";
-    let turned: number = at;
+    let turned: number = 0;
     for (const [i, leg] of legs.entries()) {
       const next: ILeg | undefined = legs[i + 1];
       phases.push({ name: leg.name, length: next?.seconds ?? settle });

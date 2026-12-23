@@ -9,6 +9,7 @@ import {
   actingApart, actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder,
   actingPast, actingRises, actingSeatedCase, actingShows,
 } from "./actingCase";
+import { workCase } from "./workCase";
 
 /** The shoulders, the back and the hands go where the feeling puts them, and stay for as long as asked. */
 export function gestureFeelingFeatures(): readonly IMotionFeatureCase[] {
@@ -68,7 +69,8 @@ function bearings(): readonly IMotionFeatureCase[] {
       actingRises("crown", "start", "stroke", { maximum: -0.02 }),
       actingBends("chest", "flexion", "end", 0),
     ]),
-    actingCase("gesture-defeated-slump", Feeling.defeatedSlump(DEFEATED_SLUMP), [
+    // The face stays with the slump, so nothing comes after it.
+    workCase({ name: "gesture-defeated-slump", play: Feeling.defeatedSlump(DEFEATED_SLUMP), promises: [
       actingOrder("sagged", "stroke"),
       // The shoulders have given way before the head begins to fall.
       actingBends("rightShoulder", "flexion", "sagged", DEFEATED_SLUMP.rollDegrees),
@@ -77,7 +79,7 @@ function bearings(): readonly IMotionFeatureCase[] {
       actingBends("chest", "flexion", "end", DEFEATED_SLUMP.roundDegrees),
       actingBends("head", "flexion", "end", DEFEATED_SLUMP.nodDegrees),
       actingShows("eyeDroopLeft", "end", 0.35),
-    ]),
+    ] }),
     actingCase("gesture-square-shoulders", Feeling.squareShoulders(SQUARE_SHOULDERS), [
       actingBends("chest", "flexion", "stroke", -SQUARE_SHOULDERS.openDegrees),
       actingBends("leftShoulder", "flexion", "stroke", -SQUARE_SHOULDERS.drawDegrees),
@@ -99,27 +101,27 @@ function bearings(): readonly IMotionFeatureCase[] {
 
 /** The hands hang limp in {@link knees}; here they brace on the thighs. */
 function bracedKnees(): IMotionFeatureCase {
-  return actingCase("gesture-drop-to-knees-braced", Feeling.dropToKnees({
+  return workCase({ name: "gesture-drop-to-knees-braced", play: Feeling.dropToKnees({
     ...Feeling.DROP_TO_KNEES, knee: "left", hands: { thighs: 0.5 },
-  }), [
+  }), promises: [
     actingOrder("kneeContact", "secondKnee", "settled"),
     { type: "height", bones: ["leftLowerLeg"], during: actingAt("kneeContact"), minimum: -0.01, maximum: 0.03 },
     actingMeets("palmLeft", "thighFrontLeft", actingAt("settled")),
     actingMeets("palmRight", "thighFrontRight", actingAt("settled")),
     { type: "end", base: "kneeling" },
-  ]);
+  ] });
 }
 
 function knees(): IMotionFeatureCase {
   const { seconds } = Feeling.DROP_TO_KNEES;
-  return actingCase("gesture-drop-to-knees", Feeling.dropToKnees({ ...Feeling.DROP_TO_KNEES, knee: "right" }), [
+  return workCase({ name: "gesture-drop-to-knees", play: Feeling.dropToKnees({ ...Feeling.DROP_TO_KNEES, knee: "right" }), promises: [
     actingOrder("kneeContact", "secondKnee", "settled"),
     { type: "last", from: actingEvent("settled"), to: actingEvent("end"), minimum: seconds.hold - 1e-6 },
     { type: "height", bones: ["rightLowerLeg"], during: actingAt("kneeContact"), minimum: -0.01, maximum: 0.03 },
     { type: "height", bones: ["leftLowerLeg"], during: actingAt("settled"), minimum: -0.01, maximum: 0.03 },
     actingBends("head", "flexion", "settled", Feeling.DROP_TO_KNEES.nodDegrees),
     { type: "end", base: "kneeling" },
-  ]);
+  ] });
 }
 
 /** The palms lie on each other before the breast, the nose or the brow. */

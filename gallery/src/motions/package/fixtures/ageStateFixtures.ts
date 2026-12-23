@@ -6,7 +6,7 @@ import { SceneBuild } from "../../../scenes/data/SceneBuild";
 import { MotionFixture } from "./MotionFixture";
 
 const { act, person, to }: typeof SceneBuild = SceneBuild;
-const { at, fixture, siteOf, work, world } = MotionFixture;
+const { AHEAD, UP, at, fixture, siteOf, work, world } = MotionFixture;
 
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "gallery/src/motions/package/fixtures/ageStateFixtures.ts", line: 1, column: 1,
@@ -36,7 +36,10 @@ export function ageStateFixtures(): readonly MotionFixture[] {
       name: "childPlayfulLocomotion",
       performers: [
         person("a", "f1", 0, 0, 0, [act("stand", { hold: 0.3 }), act("childPlayfulLocomotion", {
-          ...tugSleeve, side: "right", approach: 0.7, cuff: siteOf("b", "wristLeft"), face: siteOf("b", "noseBridge"),
+          ...tugSleeve, side: "right", approach: 0.7, cuff: {
+            // The palm comes down on the cuff from the small one's side.
+            type: "proportional", of: siteOf("b", "wristLeft"), axes: "world", facing: { y: UP, z: AHEAD },
+          }, face: siteOf("b", "noseBridge"),
         })]),
         person("b", "m1", 0.1, 0.5, 180, [act("stand", { hold: 0.3 }), act("sleeveTugged", {
           tugs: tugSleeve.tugs, cycle: tugSleeve.cycle, recover: 0.8, give: { leftShoulder: [0, -5, 0], leftUpperArm: [8, 0, 0] },

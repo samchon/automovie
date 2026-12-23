@@ -19,6 +19,9 @@ const CARRIED = actingDuring("carried", "carriedEnd");
 /** Three metres straight ahead. */
 const ROUTE = { to: { x: 0, y: 0, z: 3 } } as const;
 
+/** Seven metres straight ahead, long enough for what happens on the way. */
+const LONG_ROUTE = { to: { x: 0, y: 0, z: 7 } } as const;
+
 /** People under umbrellas, in the cold and in the wind. None has been played yet. */
 export function weatherFeatures(): readonly IMotionFeatureCase[] {
   return [...umbrellas(), ...cold(), ...wind()];
@@ -95,11 +98,11 @@ function cold(): readonly IMotionFeatureCase[] {
       ...still(),
     ]),
     workCase({
-      name: "weather-cold-walk", play: Weather.coldShiverAndWarm({ ...Weather.WARMING.hunchedWalk, route: ROUTE }),
+      name: "weather-cold-walk", play: Weather.coldShiverAndWarm({ ...Weather.WARMING.hunchedWalk, route: LONG_ROUTE }),
       promises: [
         actingOrder("carried", "shiverHeld", "shiverAgainHeld", "carriedEnd"),
         actingMeets("palmLeft", "upperArmRight", actingAt("carried")),
-        actingMoves("sternum", "start", "end", { minimum: 2.7 }),
+        actingMoves("sternum", "start", "end", { minimum: 6.7 }),
       ],
     }),
   ];
@@ -129,7 +132,7 @@ function wind(): readonly IMotionFeatureCase[] {
       }, 1), "right", "hold")],
       before: [donned("hat", "right", { type: "site", site: "crown" }, faceFrame("crown", UP, AHEAD))],
       play: Weather.braceAgainstWind({
-        azimuth: 90, newtons: 40, on: { type: "walk", route: ROUTE }, carriage: Weather.WINDS.side,
+        azimuth: 90, newtons: 40, on: { type: "walk", route: LONG_ROUTE }, carriage: Weather.WINDS.side,
         hat: { prop: "hat", site: "crownTop", side: "right" }, gusts: [{ ...gust, name: "gust" }],
       }),
       promises: [
@@ -137,7 +140,7 @@ function wind(): readonly IMotionFeatureCase[] {
         actingOrder("carried", "gustHeld", "carriedEnd"),
         // The body leans to the side the wind comes from.
         actingPast("sternum", "left", "abdomen", actingAt("gustHeld"), 0.01),
-        actingMoves("sternum", "start", "end", { minimum: 2.7 }),
+        actingMoves("sternum", "start", "end", { minimum: 6.7 }),
       ],
     }),
   ];

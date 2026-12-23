@@ -104,7 +104,7 @@ One `Base.support` puts the feet into the position, holds or pivots the supporti
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The position, the depth, the turns, the height of the leg, the spot and the seconds are parameters, and `POSITIONS` and `BALLET` are exported tables of authored feet and shapes. The template takes shares of the given seconds and quarters of a whole turn. A spot of its own lies five metres ahead at eye height.
+The position, the depth, the turns, the height of the leg, the clearance of a foot on its way into the position, the spot and the seconds are parameters, and `POSITIONS` and `BALLET` are exported tables of authored feet and shapes. The template takes shares of the given seconds and quarters of a whole turn. A spot of its own lies five metres ahead at eye height.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

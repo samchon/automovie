@@ -15,6 +15,9 @@ const LOCATION: IAutoMovieCompilerLocation = {
 /** Three metres straight ahead. */
 const ROUTE = { to: { x: 0, y: 0, z: 3 } } as const;
 
+/** Seven metres straight ahead, long enough for what happens on the way. */
+const LONG_ROUTE = { to: { x: 0, y: 0, z: 7 } } as const;
+
 /** People under umbrellas, in the cold and in the wind. */
 export function weatherFixtures(): readonly MotionFixture[] {
   return [...umbrellas(), ...cold(), ...wind()];
@@ -58,7 +61,7 @@ function cold(): readonly MotionFixture[] {
   return [
     acting(act("coldShiverAndWarm", { ...Weather.WARMING.hugTorso, hold: 8 })),
     acting(act("coldShiverAndWarm", { ...Weather.WARMING.warmHands, hold: 8 })),
-    work({ play: act("coldShiverAndWarm", { ...Weather.WARMING.hunchedWalk, route: ROUTE }),
+    work({ play: act("coldShiverAndWarm", { ...Weather.WARMING.hunchedWalk, route: LONG_ROUTE }),
     }),
   ];
 }
@@ -77,7 +80,7 @@ function wind(): readonly MotionFixture[] {
         location: LOCATION, id: "hat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14,
       }, 1), "head", "crown")],
       play: act("braceAgainstWind", {
-        azimuth: 90, newtons: 40, on: { type: "walk", route: ROUTE }, carriage: Weather.WINDS.side,
+        azimuth: 90, newtons: 40, on: { type: "walk", route: LONG_ROUTE }, carriage: Weather.WINDS.side,
         hat: { prop: "hat", site: "crownTop", side: "right" }, gusts: [{ ...gust, name: "gust" }],
       }),
     }),

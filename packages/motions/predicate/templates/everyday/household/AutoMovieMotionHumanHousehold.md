@@ -146,7 +146,7 @@ One hand drives the joint of the prop through the grip and mechanism primitives 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The table `COVERINGS` names the joint and the handle of each kind. The travels, their seconds and where the joint stands at first are the author's. The parts that follow the joint belong to the model.
+The table `COVERINGS` names the joint and the handle of each kind. The travels, each stated from where the joint stands as the action is entered, and their seconds are the author's. The parts that follow the joint belong to the model.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

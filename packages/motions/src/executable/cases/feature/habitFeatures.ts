@@ -243,7 +243,7 @@ function ties(): readonly IMotionFeatureCase[] {
         }, 1), "right", "wideBlade"), travels: { knotDrop: from },
       }],
       before: [donned("tie", "right", { type: "site", site: "nape" }, faceFrame("nape", UP, AHEAD))],
-      play: Habit.adjustTie({ ...knot, tie: "tie", hand: "right", at: from, reach: 0.6, withdraw: 0.6 }),
+      play: Habit.adjustTie({ ...knot, tie: "tie", hand: "right", reach: 0.6, withdraw: 0.6 }),
       promises: [
         gripsOn("right", "tie", "knot", "knotHeld", "knotLeft"), goesTo("tie", "knot", "knotHeld", way === "loosen" ? "slid3" : "slid1", along, least),
         actingBends("head", "flexion", "knotHeld", knot.body.angles.head[0]),
@@ -342,7 +342,7 @@ function fiddling(): readonly IMotionFeatureCase[] {
 }
 
 function sleeves(): readonly IMotionFeatureCase[] {
-  return [actingCase("habit-roll-sleeves", Habit.rollUpSleeves({ ...Habit.SLEEVES, sides: ["left", "right"], approach: 0.5 }), [
+  return [workCase({ name: "habit-roll-sleeves", play: Habit.rollUpSleeves({ ...Habit.SLEEVES, sides: ["left", "right"], approach: 0.5 }), promises: [
     actingOrder("leftHeld", "leftFold1", "leftAgain2", "leftFold2", "rightHeld", "rightFold1", "rightAgain2", "rightFold2"),
     ...(["left", "right"] as const).flatMap((arm): readonly IMotionFeaturePromise[] => [
       actingApart(sided("indexPad", other(arm)), sided("wrist", arm), actingAt(`${arm}Held`), { maximum: 0.07 }),
@@ -350,7 +350,7 @@ function sleeves(): readonly IMotionFeatureCase[] {
       actingApart(sided("indexPad", other(arm)), sided("wrist", arm), actingAt(`${arm}Fold2`), { minimum: 0.12 }),
     ]),
     actingShows("browDownLeft", "end", 0.3),
-  ])];
+  ] })];
 }
 
 function coats(): readonly IMotionFeatureCase[] {
@@ -362,10 +362,10 @@ function coats(): readonly IMotionFeatureCase[] {
     actingBends("rightShoulder", "abduction", "stroke", 10),
   ];
   return [
-    actingCase("habit-pull-coat-closed", Habit.pullCoatClosed({ ...huddle, approach: 0.45, stays: true }), [
+    workCase({ name: "habit-pull-coat-closed", play: Habit.pullCoatClosed({ ...huddle, approach: 0.45, stays: true }), promises: [
       actingOrder("open", "stroke"), ...shut, actingBends("head", "flexion", "stroke", huddle.body.angles.head[0]),
       actingMoves("palmLeft", "stroke", "end", { maximum: 0.01 }), actingMoves("palmRight", "stroke", "end", { maximum: 0.01 }),
-    ]),
+    ] }),
     actingCase("habit-pop-collar", Habit.pullCoatClosed({ ...popCollar, approach: 0.45 }), [
       actingOrder("collarHeld", "popped", "open", "stroke", "strokeLeave"),
       actingRises("palmLeft", "collarHeld", "popped", { minimum: 0.04 }), actingRises("palmRight", "collarHeld", "popped", { minimum: 0.04 }), ...shut,

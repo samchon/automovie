@@ -455,7 +455,7 @@ export namespace AutoMovieMotionHumanAgeState {
     return supportedPlay({
       name: "childHop",
       phases,
-      base: AutoMovieMotionHumanBase.support<string>({ contacts, keys, flights, balance: "static", ends: "standing" }),
+      base: AutoMovieMotionHumanBase.support<string>({ contacts, keys, flights, balance: "free", ends: "standing" }),
       work: [],
       decisive: "leave1",
       ...(manner === undefined ? {} : { manner }),
@@ -660,7 +660,8 @@ export namespace AutoMovieMotionHumanAgeState {
           { time: "seatContact", posture: landed, stop: true },
           { time: "end", posture: rested, stop: true },
         ],
-        balance: "static", ends: "seated",
+        // It is a fall: the centre is behind the feet until the seat bears.
+        balance: "free", ends: "seated",
       }),
       work: [],
       decisive: "seatContact",
@@ -671,7 +672,8 @@ export namespace AutoMovieMotionHumanAgeState {
   /** The legs give way and the padded seat takes the fall. The numbers are authored choices. */
   export const PLOP = {
     drop: 0.45, settle: 0.4,
-    landed: { trunk: { pitch: 18 }, both: { hip: 100, knee: 95 } },
-    rested: { trunk: { pitch: 4 }, both: { hip: 90, knee: 80 } },
+    // The feet are flat on the floor with the seat, so the knees stand up between them.
+    landed: { trunk: { pitch: -15, spine: [25, 0, 0], neck: 8 }, both: { hip: 115, knee: 80, ankle: -40 } },
+    rested: { trunk: { pitch: -12, spine: [12, 0, 0] }, both: { hip: 118, knee: 80, ankle: -40 } },
   } as const satisfies IPlop;
 }

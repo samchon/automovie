@@ -671,12 +671,12 @@ export namespace AutoMovieMotionHumanHabit {
    *   `slid1`, `slid2` and so on.
    */
   export function adjustTie(props: ITie): IAutoMovieMotionHumanPlay {
-    const { tie, hand, at, slides, steady, reach, settle, withdraw, body, manner } = props;
+    const { tie, hand, slides, steady, reach, settle, withdraw, body, manner } = props;
     return workPlay({
       name: "adjustTie", decisive: `slid${slides.length}`, ...(manner === undefined ? {} : { manner }),
       beats: [
         drivenBeat({
-          name: "knot", prop: tie, articulation: "knotDrop", handle: "knot", hand, at, settle, withdraw,
+          name: "knot", prop: tie, articulation: "knotDrop", handle: "knot", hand, settle, withdraw,
           ...(reach === undefined ? {} : { reach }),
           travels: slides.map(({ metres, seconds }, i) => ({ name: `slid${i + 1}`, travel: metres, seconds })),
         }, "start", "end"),
@@ -697,15 +697,13 @@ export namespace AutoMovieMotionHumanHabit {
     /** The worn necktie. */
     readonly tie: IAutoMoviePropRef<"knot" | "knotDrop" | "narrowBlade">;
 
-    /** Metres the knot hangs below its top as it is taken. */
-    readonly at: number;
-
     /**
-     * Where the knot is slid, in order: metres below its top and the seconds there.
+     * Where the knot is slid, in order, and the seconds there: metres below where it was
+     * taken, or `rest` for snug at its top.
      *
      * @minItems 1
      */
-    readonly slides: readonly { readonly metres: number; readonly seconds: number }[];
+    readonly slides: readonly { readonly metres: number | "rest"; readonly seconds: number }[];
 
     /** The other hand holds the narrow blade meanwhile; it is free when absent. */
     readonly steady?: true;
@@ -720,7 +718,7 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** Ways of a knot. The numbers are authored choices. */
   export const KNOTS = {
-    tighten: { slides: [{ metres: 0, seconds: 0.6 }], steady: true, settle: 0.2, body: { angles: { head: [-6, 0, 0] } } },
+    tighten: { slides: [{ metres: "rest", seconds: 0.6 }], steady: true, settle: 0.2, body: { angles: { head: [-6, 0, 0] } } },
     loosen: {
       slides: [{ metres: 0.02, seconds: 0.25 }, { metres: 0.015, seconds: 0.2 }, { metres: 0.045, seconds: 0.35 }], settle: 0.2,
       body: { angles: { head: [-8, 6, 0] }, face: GESTURE_FACES.exasperated },
@@ -879,7 +877,7 @@ export namespace AutoMovieMotionHumanHabit {
       beats: [
         drivenBeat({
           name: "ring", prop: ring, articulation: "spin", handle: hand === "left" ? "bandLeft" : "bandRight", hand,
-          reach: pace.reach, at: 0, settle: pace.settle, withdraw: pace.withdraw,
+          reach: pace.reach, settle: pace.settle, withdraw: pace.withdraw,
           travels: Array.from({ length: turns }, (_, i) => ({
             name: `turned${i + 1}`, travel: i % 2 === 0 ? degrees : 0, seconds: pace.turn,
           })),
@@ -955,7 +953,7 @@ export namespace AutoMovieMotionHumanHabit {
       beats: [
         drivenBeat({
           name: "crown", prop: watch, articulation: "crown", handle: "crownPinch", hand,
-          reach: pace.reach, at: 0, settle: pace.settle, withdraw: pace.withdraw,
+          reach: pace.reach, settle: pace.settle, withdraw: pace.withdraw,
           travels: Array.from({ length: turns }, (_, i) => ({
             name: `wound${i + 1}`, travel: i % 2 === 0 ? degrees : 0, seconds: pace.turn,
           })),
@@ -1135,7 +1133,10 @@ export namespace AutoMovieMotionHumanHabit {
      */
     readonly retract: number;
 
-    /** The head and the face as the work is ready to begin; they go back when absent. */
+    /**
+     * The head and the face as the work is ready to begin, kept to the end of the action;
+     * they go back when absent. With a face, the action ends the performance.
+     */
     readonly glance?: besides.IBody;
   }
 
@@ -1222,7 +1223,10 @@ export namespace AutoMovieMotionHumanHabit {
      */
     readonly retract: number;
 
-    /** The hands hold it on past the end of the act; they return when absent. */
+    /**
+     * The hands hold it on past the end of the act; they return when absent. With a face in
+     * `body`, the act then ends the performance.
+     */
     readonly stays?: true;
   }
 

@@ -103,15 +103,15 @@ export namespace AutoMovieMotionHumanLogistics {
   }
 
   /** One flap, or two opposite ones at once, held at `<name>Held` and turned at `<name>`. */
-  export interface IFold extends Pick<drivenBeat.IDriven, "at" | "reach" | "settle" | "withdraw"> {
+  export interface IFold extends Pick<drivenBeat.IDriven, "reach" | "settle" | "withdraw"> {
     /** The stem of the published instants. */
     readonly name: string;
 
     /** The flap of each hand; at least one hand has one. */
     readonly flaps: Readonly<Partial<Record<AutoMovieHumanSide, Flap>>>;
 
-    /** Degrees the flap stands open at the end; 0 lies shut. */
-    readonly travel: number;
+    /** Degrees the flap opens from where it stands, or `rest` to lie shut. */
+    readonly travel: number | "rest";
 
     /**
      * Seconds of the turn.
@@ -329,13 +329,13 @@ export namespace AutoMovieMotionHumanLogistics {
 
   /** The folds one after another. */
   function folded(box: string, folds: readonly IFold[], from: string, after: string): readonly IWorkBeat[] {
-    return folds.map(({ name, flaps, at, travel, seconds, reach, settle, withdraw }, i) => {
+    return folds.map(({ name, flaps, travel, seconds, reach, settle, withdraw }, i) => {
       const [first, second] = (["left", "right"] as const).flatMap((hand) => {
         const flap: Flap | undefined = flaps[hand];
         return flap === undefined ? [] : [{ articulation: flap, handle: `${flap}Edge`, hand }];
       });
       return drivenBeat({
-        name, prop: box, ...first!, ...(second === undefined ? {} : { also: second }), at, settle, withdraw,
+        name, prop: box, ...first!, ...(second === undefined ? {} : { also: second }), settle, withdraw,
         ...(reach === undefined ? {} : { reach }), travels: [{ name, travel, seconds }],
       }, i === 0 ? from :`${folds[i - 1]!.name}Out`, i === folds.length - 1 ? after : `${name}Out`);
     });

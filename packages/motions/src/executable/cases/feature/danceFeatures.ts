@@ -58,18 +58,18 @@ export function danceFeatures(): readonly IMotionFeatureCase[] {
       actingPast("soleLeft", "behind", "soleRight", actingAt("beat.3"), 0.2),
       actingPast("palmLeft", "ahead", "palmRight", actingAt("beat.1")),
     ]),
-    actingCase("dance-ballet-plie", Dance.balletFundamentals({ figure: "plie", depth: "demi", prepare: 1.5, duration: 3 }), [
+    actingCase("dance-ballet-plie", Dance.balletFundamentals({ figure: "plie", depth: "demi", lift: 0.03, prepare: 1.5, duration: 3 }), [
       actingOrder("sink", "straighten"),
       actingBends("leftLowerLeg", "flexion", "straighten", 62),
       actingMoves("soleLeft", "sink", "end", { maximum: 0.01 }),
       actingMoves("soleRight", "sink", "end", { maximum: 0.01 }),
     ]),
-    actingCase("dance-ballet-releve", Dance.balletFundamentals({ figure: "releve", position: "second", prepare: 1.5, duration: 3 }), [
+    actingCase("dance-ballet-releve", Dance.balletFundamentals({ figure: "releve", position: "second", lift: 0.03, prepare: 1.5, duration: 3 }), [
       { type: "travel", measure: "height", point: { type: "region", region: "crown" }, from: actingEvent("rise"), to: actingEvent("balance"), minimum: 0.04 },
       actingPast("palmLeft", "above", "crown", actingDuring("balance", "lower")),
     ]),
     actingCase("dance-ballet-pirouette", Dance.balletFundamentals({
-      figure: "pirouette", turns: 2, prepare: 1.5, duration: 4,
+      figure: "pirouette", turns: 2, lift: 0.03, prepare: 1.5, duration: 4,
       spotTarget: { type: "world", transform: { position: { x: 0, y: 1.6, z: 6 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
     }), [
       actingOrder("load", "leave1", "whip1", "home1", "leave2", "whip2", "home2", "land"),
@@ -80,7 +80,7 @@ export function danceFeatures(): readonly IMotionFeatureCase[] {
       actingPast("soleRight", "above", "soleLeft", actingDuring("whip1", "home2"), 0.2),
       { type: "end", base: "standing" },
     ]),
-    actingCase("dance-ballet-arabesque", Dance.balletFundamentals({ figure: "arabesque", prepare: 1.5, duration: 4 }), [
+    actingCase("dance-ballet-arabesque", Dance.balletFundamentals({ figure: "arabesque", lift: 0.03, prepare: 1.5, duration: 4 }), [
       actingPast("soleRight", "behind", "abdomen", actingDuring("poise", "end"), 0.4),
       actingMoves("soleLeft", "poise", "end", { maximum: 0.01 }),
     ]),

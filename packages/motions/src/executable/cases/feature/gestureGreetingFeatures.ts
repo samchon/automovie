@@ -14,6 +14,7 @@ import {
 } from "./actingCase";
 import { SOFT_SOLVER } from "../internal/SOFT_SOLVER";
 import { socialActCase } from "../internal/socialActCase";
+import { workCase } from "./workCase";
 
 const { at, fixture, world } = socialActCase;
 const LOCATION: IAutoMovieCompilerLocation = {
@@ -81,11 +82,11 @@ function wavingBoth(): IMotionFeatureCase {
 
 /** The first wave is over before the feet go, and the last one is made on the way, looking back. */
 function farewell(): IMotionFeatureCase {
-  return actingCase("gesture-farewell", Greeting.farewellTurnAndWave({
+  return workCase({ name: "gesture-farewell", play: Greeting.farewellTurnAndWave({
     ...Greeting.FAREWELL, side: "right", approach: 0.5,
     partner: { type: "world", transform: { position: { x: 0, y: 1.6, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
     walk: { to: { x: 3, y: 0, z: -0.5 } },
-  }), [
+  }), promises: [
     actingOrder("wave", "waveEnd", "farewell", "farewellEnd", "walked"),
     actingPast("middleTipRight", "above", "shoulderRight", actingAt("wave", "farewell"), 0.05),
     { type: "travel", measure: "floor", point: { type: "root" }, from: actingEvent("start"), to: actingEvent("waveEnd"), maximum: 0.1 },
@@ -93,7 +94,7 @@ function farewell(): IMotionFeatureCase {
     // The hand is down again before the walk is over.
     actingPast("hipRight", "above", "middleTipRight", actingAt("walked")),
     { type: "end", base: "standing" },
-  ]);
+  ] });
 }
 
 /** The trunk goes as deep as stated over planted feet, with the hands where they belong. */

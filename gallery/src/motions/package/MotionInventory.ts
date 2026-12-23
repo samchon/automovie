@@ -577,6 +577,8 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanPlay: {
       rockPaperScissors: "rockPaperScissors",
+      boardGameMove: "boardGameMove",
+      shuffleAndFanCards: "shuffleAndFanCards",
     },
     AutoMovieMotionHumanShowcase: {
       modelShowcasePose: "modelShowcasePose",
@@ -1173,7 +1175,9 @@ export namespace MotionInventory {
     glasses?: Readonly<Partial<Record<"host" | "guest" | "third" | "fourth", ToastGlass>>>;
   };
   type DuetParams = Omit<AutoMovieMotionHumanSocial.IDuet, "first" | "second">;
-  type RpsParams = Omit<Parameters<typeof AutoMovieMotionHumanSocial.rockPaperScissors>[0], "first" | "second">;
+  type RpsParams = Omit<AutoMovieMotionHumanSocial.IRound, "first" | "second"> & {
+    players: Readonly<Record<"one" | "other", Pick<AutoMovieMotionHumanSocial.IPlayer, "side" | "sign">>>;
+  };
   type ArmWrestleParams = IAutoMovieMotionHumanSocial.IArmWrestle & (
     | { sway: 0; reversals: readonly [] }
     | { reversals: readonly [AutoMovieMotionHumanSocial.IReversal, ...AutoMovieMotionHumanSocial.IReversal[]] }
@@ -1315,11 +1319,11 @@ export namespace MotionInventory {
         }));
       },
     } satisfies IMutualBinding<"host" | "guest" | "third" | "fourth", ToastOfFourParams>,
-    rockPaperScissors: pair<"one" | "other", RpsParams>(["one", "other"], ["rockPaperScissors"], (p, cast, ids) =>
+    rockPaperScissors: pair<"one" | "other", RpsParams>(["one", "other"], ["rockPaperScissors"], ({ players, ...p }, cast, ids) =>
       AutoMovieMotionHumanSocial.rockPaperScissors({
         ...p,
-        first: { performer: cast.one, action: ids.one },
-        second: { performer: cast.other, action: ids.other },
+        first: { performer: cast.one, action: ids.one, ...players.one },
+        second: { performer: cast.other, action: ids.other, ...players.other },
       }),
     ),
     armWrestle: pair<"one" | "other", ArmWrestleParams>(["one", "other"], ["armWrestleRole"], (p, cast, ids) => {

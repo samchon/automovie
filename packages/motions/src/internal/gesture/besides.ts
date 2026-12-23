@@ -89,7 +89,10 @@ export namespace besides {
     priority?: "base" | "beat";
     /** The instant everything is there. */
     reached: string;
-    /** The instant everything starts to go. */
+    /**
+     * The instant everything starts to go. When it is the end of the window, everything stays
+     * to there; a face may do that only where the performance ends, since it has no way back.
+     */
     leave: string;
   }
 }

@@ -296,15 +296,15 @@ The case `social-shoulderClasp` asks for the first partner's palm on the second'
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A right fist and one repeated stroke of it for each partner. The shape shown after the reveal belongs to the next action.
+Each player's round is one hand phrase, whose first beat repeats the fist and whose second one opens it, with the other palm under it where the author asks for that. Two gazes and one face lie beside it, on one clock that both agree on.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Both strokes and the lengths are parameters. The three strokes are those the description names, and the right hand is stated in the template.
+Hands, signs, the number of pumps, the places and the seconds are parameters, and `ROUNDS` has authored numbers for a round in the air and one on the palm. Which sign beats which is a table of the game, read to choose the face of the outcome.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A case has to ask for three strokes of both fists at the same seconds.
+The cases `social-rock-paper-scissors-open` and `social-rock-paper-scissors-onPalm` ask for the three pumps in order, for both signs at the same second, for bent and straight fingers of each sign, for the grin of the winner and the wince of the loser and, in the second one, for the fist on the palm. They have not been played. The test beside the file asks for the face of each of the three outcomes.
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.armWrestle
 

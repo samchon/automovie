@@ -90,7 +90,7 @@ The knot of the worn tie is slid by `Mechanism.drive` while `Grip.on` holds it. 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Where the knot stands, each of its ways and all seconds are parameters. `KNOTS` are exported and stated as authored.
+Each way of the knot, stated from where it stands as the action is entered, and all seconds are parameters; a knot that is tightened goes to the zero of its own joint. `KNOTS` are exported and stated as authored.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

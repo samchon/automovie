@@ -1,10 +1,9 @@
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanRepeatBetween,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanExpression } from "@automovie/motions";
+import { type AutoMovieMotionHumanExpression, AutoMovieMotionHumanSocial } from "@automovie/motions";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
@@ -38,35 +37,6 @@ const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
   x: { shares: { shoulderHalfWidth: 0.4 } },
   y: { metres: 0.05 },
   z: { shares: { forearm: 0.85 } },
-};
-
-/** One fist shake stroke for rock, paper, scissors. */
-const RPS_STROKE: IAutoMovieMotionHumanRepeatBetween = {
-  type: "between",
-  from: {
-    effector: { type: "hand", side: "right", surface: "fist" },
-    target: {
-      type: "proportional",
-      of: { type: "link", link: "chest" },
-      axes: "heading",
-      x: { shares: { shoulderHalfWidth: -0.7 } },
-      y: { metres: -0.05 },
-      z: { shares: { forearm: 0.9 } },
-    },
-    align: "frame",
-  },
-  to: {
-    effector: { type: "hand", side: "right", surface: "fist" },
-    target: {
-      type: "proportional",
-      of: { type: "link", link: "chest" },
-      axes: "heading",
-      x: { shares: { shoulderHalfWidth: -0.7 } },
-      y: { metres: -0.18 },
-      z: { shares: { forearm: 0.9 } },
-    },
-    align: "frame",
-  },
 };
 
 /** One full neck roll orbit. */
@@ -507,10 +477,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
         name: "rockPaperScissors",
         cast: { one: "kas", other: "lin" },
         params: {
-          approach: 0.4,
-          hold: 1.5,
-          withdraw: 0.35,
-          strokes: [RPS_STROKE, RPS_STROKE],
+          ...AutoMovieMotionHumanSocial.ROUNDS.open,
+          players: { one: { side: "right", sign: "scissors" }, other: { side: "right", sign: "paper" } },
         },
       }),
       mutual({

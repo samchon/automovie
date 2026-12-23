@@ -257,7 +257,7 @@ export namespace AutoMovieMotionHumanTerrain {
   export function stairsWithHandrailOrLoad({ stairs, coupling }: IOccupiedStairs): IAutoMovieMotionHumanPlay {
     const { manner, ...flight } = stairs;
     const climb = Step.climb<string>({
-      ...flight, end: "end", ...(coupling.kind === "handrail" ? { rail: coupling.rail } : {}),
+      ...flight, end: "arrived", ...(coupling.kind === "handrail" ? { rail: coupling.rail } : {}),
     });
     const { carriage, more } = coupling.kind === "handrail" ? { carriage: coupling.carriage, more: [] }
       : coupling.kind === "carriedBox" ? { carriage: coupling.carriage, more: [boxed(coupling)] }

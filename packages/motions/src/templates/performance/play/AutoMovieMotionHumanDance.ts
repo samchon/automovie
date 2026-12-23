@@ -334,6 +334,13 @@ export namespace AutoMovieMotionHumanDance {
     /** What the eyes stay on through a turn; a point five metres ahead at eye height when absent. */
     spotTarget?: IAutoMovieMotionFrameTarget;
 
+    /**
+     * Metres each foot clears the floor on its way into the position.
+     *
+     * @exclusiveMinimum 0
+     */
+    lift: number;
+
     /** Seconds to take the position. */
     prepare: number;
 
@@ -432,6 +439,7 @@ export namespace AutoMovieMotionHumanDance {
         if (index > 0 && last?.end === name && last.kind === kind) last.end = ends(index);
         else contacts.push({
           effector: { type: "foot", side, point: "ball" }, kind, start: index === 0 ? placed : name, end: ends(index),
+          ...(contacts.length > 1 ? {} : { lift: p.lift }),
           ...(contacts.length > 1 && side === support ? {} : {
             target: {
               type: "proportional", of: { type: "root" }, axes: "heading",

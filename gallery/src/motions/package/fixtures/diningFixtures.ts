@@ -21,7 +21,7 @@ const DOWN = { x: 0, y: -1, z: 0 } as const;
 
 /** A mug on a counter or in the hand; the lip that is drunk from is toward the performer. */
 function sip(cradled: boolean): MotionFixture {
-  const mug = AutoMovieArchetypeDrinkware.create({ location: LOCATION, id: "mug", kind: "mug", wall: 0.004, diameter: 0.08, height: 0.09 }, 1);
+  const mug = AutoMovieArchetypeDrinkware.create({ location: LOCATION, id: "mug", kind: "mug", wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 }, 1);
   const stand = at(-0.14, TOP, 0.44, 180);
   const near = { below: 0.05, before: 0.05 } as const;
   return work({
@@ -30,7 +30,7 @@ function sip(cradled: boolean): MotionFixture {
       cup: "mug", hand: "right", grip: "handle", near, gap: 0.004, sipDegrees: 18,
       ...(cradled
         // The side of the mug away from its handle.
-        ? { cradle: { type: "proportional", of: { type: "site", entity: "mug", site: "body" }, axes: "heading", x: { metres: 0.04 }, facing: { y: X, z: UP } } }
+        ? { cradle: { type: "proportional", of: { type: "site", entity: "mug", site: "body" }, axes: "heading", x: { metres: 0.0445 }, facing: { y: X, z: UP } } }
         : { rest: { type: "rest", on: { type: "world", transform: stand } } }),
       blow: { face: Kitchen.BLOW, seconds: 1.2 }, swallow: 0.8, body: { angles: { neck: [6, 0, 0] } },
       pace: { reach: 0.8, raise: 1, near: 0.5, tilt: 0.4, sip: 0.8, pause: 0.6, lower: 0.9, withdraw: 0.5 },

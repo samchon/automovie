@@ -104,7 +104,7 @@ function ties(): readonly MotionFixture[] {
       }, 1), "neck", "nape"),
       travels: { knotDrop: from },
     }],
-      play: act(name, { tie: "tie", hand: "right", at: from, reach: 0.6, withdraw: 0.6 }),
+      play: act(name, { tie: "tie", hand: "right", reach: 0.6, withdraw: 0.6 }),
   }));
 }
 
@@ -146,8 +146,8 @@ function clothes(): readonly MotionFixture[] {
     acting(act("wrapScarf", { side: "right", approach: 0.4 })),
     acting(act("loosenScarf", { approach: 0.45 })),
     acting(act("fidgetNecklaceThoughtful", { side: "right", approach: 0.4 })),
-    acting(act("rollUpSleevesForWork", { sides: ["left", "right"], approach: 0.5 })),
-    acting(act("huddleInCoat", { approach: 0.45, stays: true })),
+    work({ play: act("rollUpSleevesForWork", { sides: ["left", "right"], approach: 0.5 }) }),
+    work({ play: act("huddleInCoat", { approach: 0.45, stays: true }) }),
     acting(act("popCollar", { approach: 0.45 })),
     ...(["dustShoulder", "dustShoulderSmug", "dustFrontAndThighs", "dustSeat", "dustAll"] as const).map((name) =>
       acting(act(name, { side: "right", approach: 0.45 }))),

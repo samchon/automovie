@@ -6,7 +6,7 @@ Opening and closing state the joint of the runner, the free hand that rides it a
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The runner's travel is the caller's, read off the model, and the ribs follow it in the model. Places of the grip are shares of the performer's own measures in exported tables, and the tip to the rain is an azimuth and an angle laid on that place.
+The runner opens by the caller's travel, read off the model, and closes to the zero of its own joint, and the ribs follow it in the model. Places of the grip are shares of the performer's own measures in exported tables, and the tip to the rain is an azimuth and an angle laid on that place.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

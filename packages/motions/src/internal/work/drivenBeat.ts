@@ -15,7 +15,7 @@ import { handWay } from "./handWay";
  * @param after The instant the hand is back.
  */
 export function drivenBeat(props: drivenBeat.IDriven, from: string, after: string): IWorkBeat {
-  const { name, prop, articulation, handle, hand, reach, at, travels, withdraw } = props;
+  const { name, prop, articulation, handle, hand, reach, travels, withdraw } = props;
   const held: string = `${name}Held`;
   const left: string = `${name}Left`;
   const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
@@ -27,7 +27,7 @@ export function drivenBeat(props: drivenBeat.IDriven, from: string, after: strin
     },
     { name: held, length: travels[0]!.seconds },
   ];
-  const keys: { time: string; travel: number | "rest"; stop?: true }[] = [{ time: held, travel: at }];
+  const keys: { time: string; travel: number | "rest"; stop?: true }[] = [{ time: held, travel: 0 }];
   for (const [i, { name: there, travel, hold }] of travels.entries()) {
     const way: number | undefined = travels[i + 1]?.seconds;
     // The hand lets go where the last travel ends.
@@ -73,11 +73,9 @@ export namespace drivenBeat {
      */
     readonly reach?: number;
 
-    /** Where the joint stands as it is taken, in degrees or metres, or as it was staged. */
-    readonly at: number | "rest";
-
     /**
-     * Where it is moved, in order.
+     * Where it is moved, in order. It starts from wherever the joint stands as the action
+     * is entered.
      *
      * @minItems 1
      */
@@ -103,8 +101,11 @@ export namespace drivenBeat {
     /** The instant the joint is there. */
     readonly name: string;
 
-    /** Degrees or metres of the joint. */
-    readonly travel: number;
+    /**
+     * How far the joint is from where it stood as the action was entered, in degrees or
+     * metres; `rest` is its own zero.
+     */
+    readonly travel: number | "rest";
 
     /**
      * Seconds it takes.

@@ -52,7 +52,7 @@ function computer(): readonly MotionFixture[] {
       play: act("mouseAndKeyboardWorkflow", { beats: [
         { type: "type", name: "typed", keyboard: "laptop", text: "hello" },
         {
-          type: "mouse", name: "mouse", mouse: "mouse", hand: "right", at: world(-0.28, TOP, 0.55),
+          type: "mouse", name: "mouse", mouse: "mouse", hand: "right", reach: 0.5, at: world(-0.28, TOP, 0.55),
           grip: 0.15, clickTravel: 0.001, withdraw: 0.4,
           acts: [
             { type: "glide", name: "glide", to: world(-0.22, TOP, 0.6), seconds: 0.5 },
@@ -67,7 +67,7 @@ function computer(): readonly MotionFixture[] {
     work({
       props: [bench(), laptop()],
       play: act("mouseAndKeyboardWorkflow", { beats: [{
-        type: "trackpad", name: "scroll", hand: "right", fingers: scroll,
+        type: "trackpad", name: "scroll", hand: "right", reach: 0.6, fingers: scroll,
         // The heel of the hand rests ahead of the deck, its fingers toward the display.
         wrist: {
           type: "offset", of: siteOf("laptop", "trackpad"),
@@ -93,7 +93,7 @@ function notebook(): readonly MotionFixture[] {
     clickButton: { length: 0.008, diameter: 0.006, travel: 0.005 },
   }), "right", "grip");
   const shared = {
-    pen: "pen", tip: "face", hand: "right", surface, withdraw: 0.5,
+    pen: "pen", tip: "face", hand: "right", surface, approach: 0.7, withdraw: 0.5,
     anchor: world(page.x + 0.045, page.y, page.z - 0.04, 180),
   } as const;
   return [
@@ -142,7 +142,7 @@ function board(): readonly MotionFixture[] {
         }, 1), "right", "grip"),
       ],
       play: act("whiteboardPresentAndErase", {
-        mode: "write", marker: "marker", tip: "tip", hand: "right", surface,
+        mode: "write", marker: "marker", tip: "tip", hand: "right", surface, approach: 0.8,
         first: { x: 0, y: 0, z: 0 },
         segments: [
           { point: { x: -0.1, y: 0, z: 0.05 }, seconds: 0.5 }, { point: { x: -0.25, y: 0, z: 0 }, seconds: 0.7 },
@@ -166,7 +166,7 @@ function board(): readonly MotionFixture[] {
       play: act("whiteboardPresentAndErase", {
         mode: "erase", eraser: "eraser", hand: "right", surface, rest: { type: "world", transform: rest },
         sweep: [{ x: 0.1, y: 0, z: 0.1 }, { x: -0.3, y: 0, z: 0.1 }, { x: -0.3, y: 0, z: 0.03 }, { x: 0.1, y: 0, z: 0.03 }],
-        carry: 0.7, wipe: 1.4, withdraw: 0.4,
+        reach: 0.7, carry: 0.7, wipe: 1.4, withdraw: 0.4,
       }),
     }),
     work({
@@ -174,7 +174,7 @@ function board(): readonly MotionFixture[] {
         location: LOCATION, id: "pointer", kind: "laserPointer", ...tools.laserPointer,
       }), "right", "grip")],
       play: act("whiteboardPresentAndErase", {
-        mode: "laserPoint", pointer: "pointer", hand: "right", from: world(-0.2, 1.25, 0.4),
+        mode: "laserPoint", pointer: "pointer", hand: "right", from: world(-0.2, 1.25, 0.4), raise: 0.7,
         spots: [
           { name: "high", at: world(0.6, 2, 4), hold: 0.8, travel: 0.5 },
           { name: "low", at: world(-0.8, 1.2, 4), hold: 0.8, travel: 0.5 },
@@ -259,14 +259,14 @@ function bag(): readonly MotionFixture[] {
       ],
       play: act("zipAndSlingBag", {
         action: "retrieve", hand: "right", item: { type: "site", entity: "stamp", site: "handle" },
-        mouth: world(-0.05, TOP + 0.4, 0.55), out: world(-0.2, TOP + 0.35, 0.3), dip: 0.6, bring: 0.7,
+        mouth: world(-0.05, TOP + 0.4, 0.55), out: world(-0.2, TOP + 0.35, 0.3), reach: 0.7, dip: 0.6, bring: 0.7,
       }),
     }),
     work({
       props: [loose("tote", tote, at(-0.4, 0, 0.2, 90))],
       play: act("zipAndSlingBag", {
         action: "sling", bag: "tote", strap: "strap", hand: "right", shoulder: "right",
-        over: world(-0.35, 1.6, 0.15), seat: { type: "site", site: "shoulderRight" }, lift: 0.7, lower: 0.4, withdraw: 0.4,
+        over: world(-0.35, 1.6, 0.15), seat: { type: "site", site: "shoulderRight" }, reach: 0.7, lift: 0.7, lower: 0.4, withdraw: 0.4,
       }),
     }),
   ];
@@ -324,7 +324,7 @@ function paperwork(): readonly MotionFixture[] {
       play: act("deskPaperworkAndStamp", {
         mode: "stamp", stamp: "stamp", hand: "right", ink: siteOf("inkPad", "padFace"), mark: world(mark.x, mark.y, mark.z),
         over: world(0.04, TOP + 0.08, 0.5), rest: { type: "world", transform: stampRest },
-        carry: 0.45, dab: 0.2, dwell: 0.3, withdraw: 0.4,
+        reach: 0.6, carry: 0.45, dab: 0.2, dwell: 0.3, withdraw: 0.4,
       }),
     }),
     work({

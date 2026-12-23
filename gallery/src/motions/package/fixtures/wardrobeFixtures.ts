@@ -104,7 +104,7 @@ function belt(direction: "on" | "off"): MotionFixture {
 /** A pack of 42 by 30 by 14 centimetres with 3 kilograms in it, its straps standing 12 centimetres off the panel. */
 function pack() {
   return AutoMovieArchetypeBag.create({
-    location: LOCATION, id: "pack", kind: "backpack", wear: { strapClearance: 0.12 }, width: 0.3, height: 0.42, depth: 0.14, mass: 0.8, load: 3,
+    location: LOCATION, id: "pack", kind: "backpack", wear: { strapClearance: 0.12 }, width: 0.3, height: 0.42, depth: 0.14, handleDiameter: 0.025, mass: 0.8, load: 3,
   }, 1);
 }
 
@@ -135,7 +135,7 @@ function packOff(): MotionFixture {
 
 /** A tote whose strap is hung on the left shoulder by the right hand. */
 function tote() {
-  return AutoMovieArchetypeBag.create({ location: LOCATION, id: "bag", kind: "tote", load: 1 }, 1);
+  return AutoMovieArchetypeBag.create({ location: LOCATION, id: "bag", kind: "tote", width: 0.34, height: 0.32, depth: 0.16, handleDrop: 0.18, strapDrop: 0.58, handleDiameter: 0.025, mass: 0.6, load: 1 }, 1);
 }
 
 /** The strap over the left shoulder, along the body or across it. */

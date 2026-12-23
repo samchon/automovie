@@ -136,7 +136,10 @@ function tugSleeve(): IMotionFeatureCase {
       tracks: [
         ["a", "act", () => Age.childPlayfulLocomotion({
           ...Age.PLAYFUL.tugSleeve, side: "right", approach: 0.7,
-          cuff: siteOf("b", "wristLeft"), face: siteOf("b", "noseBridge"),
+          cuff: {
+            // The palm comes down on the cuff from the small one's side.
+            type: "proportional", of: siteOf("b", "wristLeft"), axes: "world", facing: { y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } },
+          }, face: siteOf("b", "noseBridge"),
         })],
         ["b", "act", () => Age.sleeveTugged({
           tugs: Age.PLAYFUL.tugSleeve.tugs, cycle: Age.PLAYFUL.tugSleeve.cycle, recover: 0.8,

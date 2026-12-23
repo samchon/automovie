@@ -186,7 +186,8 @@ export namespace AutoMovieMotionHumanGestureFeeling {
    * Give up by stages: the shoulders go first, then the back, then the head hangs.
    *
    * @param props How far everything goes and the times. Without `retract` the
-   *   slump stays to the action's end.
+   *   slump stays to the action's end, and a face in `body` then needs the
+   *   performance to end there too.
    * @returns The play. The shoulders are down at `sagged` and the head at
    *   `stroke`.
    */
@@ -346,7 +347,7 @@ export namespace AutoMovieMotionHumanGestureFeeling {
     /** Seconds of the step back, down to each knee, of the last give and on the knees. */
     readonly seconds: Readonly<Record<"step" | "lower" | "settle" | "hold", number>>;
 
-    /** The face at its fullest; still when absent. */
+    /** The face at its fullest, to the end of the action, which ends the performance; still when absent. */
     readonly face?: besides.IBody["face"];
   }
 

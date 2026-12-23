@@ -124,18 +124,15 @@ function clothIndices(topology: IAutoMovieGarmentTopology): number[] {
   return topology.indices.map((draw: number): number => topology.particles[draw]!);
 }
 
+/** The particle on one side of a closure, as the cut placed it. */
 function closureParticleIndex(
   topology: IAutoMovieGarmentTopology,
-  site: IAutoMovieGarmentClosure["left"],
+  closure: IAutoMovieGarmentClosure,
+  side: "left" | "right",
 ): number {
-  const draw: number = topology.flat.findIndex(
-    (point, i) =>
-      topology.panels[i] === site.panel &&
-      point.x === site.point.x &&
-      point.y === site.point.y,
-  );
-  if (draw < 0) throw new Error(`Missing closure vertex on ${site.panel}`);
-  return topology.particles[draw]!;
+  const shut = topology.closures?.find(({ id }) => id === closure.id);
+  if (shut === undefined) throw new Error(`Missing closure ${closure.id} in the cut`);
+  return topology.particles[shut[side]]!;
 }
 
 function particlePoint(positions: readonly number[], index: number): IAutoMovieVector3 {
@@ -296,8 +293,8 @@ function closurePlan(
   performance: IAutoMovieMotionPerformance,
 ): IProfileEntityPlan {
   const pairs = sites.map((site) => ({
-    left: closureParticleIndex(topology, site.left),
-    right: closureParticleIndex(topology, site.right),
+    left: closureParticleIndex(topology, site, "left"),
+    right: closureParticleIndex(topology, site, "right"),
   }));
   const moved = compileMovement(Closures.prepare(movement), [], performance);
   if (moved.cloth === undefined) throw new Error("Missing garment closure cloth reader");
@@ -365,7 +362,7 @@ function closeButton(): IProfileEntityPlan {
   const button: IAutoMovieGarmentClosure = buttons[1]!;
   const radius: number = 0.006;
   // The hole lies on the side that its piece faces, and the button comes through to there.
-  const out: 1 | -1 = facedZ(topology, closureParticleIndex(topology, button.right));
+  const out: 1 | -1 = facedZ(topology, closureParticleIndex(topology, button, "right"));
   const hole: IAutoMovieVector3 = {
     x: button.right.point.x, y: FRONT.y + button.right.point.y, z: FRONT.z + out * FACING_GAP,
   };

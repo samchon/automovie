@@ -26,7 +26,7 @@ export function serviceFeatures(): readonly IMotionFeatureCase[] {
 
 /** A plastic bottle of half a litre, held round its body and by its neck. */
 function bottle(id: string, frame: IAutoMovieRigidTransform): IAutoMovieMotionPerformance.IProp {
-  return loose(id, AutoMovieArchetypeDrinkware.create({ location: LOCATION, id, kind: "waterBottle", wall: 0.001, neckHeight: 0.03 }, 1), frame);
+  return loose(id, AutoMovieArchetypeDrinkware.create({ location: LOCATION, id, kind: "waterBottle", wall: 0.001, height: 0.22, diameter: 0.065, neckDiameter: 0.028, neckHeight: 0.03, mass: 0.023 }, 1), frame);
 }
 
 function checkout(): readonly IMotionFeatureCase[] {
@@ -164,9 +164,9 @@ function payment(): readonly IMotionFeatureCase[] {
 /** A tray on the palm, brought to a table where a glass is served or cleared. */
 function table(): readonly IMotionFeatureCase[] {
   const height: number = 0.74;
-  const board = fixture("table", AutoMovieArchetypeTable.create({ kind: "workbench", id: "table", location: LOCATION, height, mass: 40 }, 1), at(0, 0, 2.75));
+  const board = fixture("table", AutoMovieArchetypeTable.create({ kind: "desk", id: "table", location: LOCATION, height, depth: 0.635, mass: 40 }, 1), at(0, 0, 2.75));
   const tray = inHand("tray", AutoMovieArchetypeServingTray.create({ location: LOCATION, id: "tray", model: "grilltider", mass: 0.6, wall: 0.004 }), "left", "palm");
-  const glass = AutoMovieArchetypeDrinkware.create({ location: LOCATION, id: "glass", kind: "glass", wall: 0.003 }, 1);
+  const glass = AutoMovieArchetypeDrinkware.create({ location: LOCATION, id: "glass", kind: "glass", wall: 0.003, height: 0.12, diameter: 0.075, mass: 0.23 }, 1);
   const spot = at(-0.2, height, 2.55);
   const shared = { tray: "tray", hand: "left", raise: 0.8, route: { target: world(0, 0, 2) } } as const;
   const paces = { reach: 0.7, carry: 0.8, withdraw: 0.5 } as const;
@@ -257,7 +257,7 @@ function bar(): readonly IMotionFeatureCase[] {
       name: "service-tamp-and-lock",
       props: [BENCH, { ...machine, travels: { portafilter: 45 } }],
       play: Service.baristaAndBartend({
-        type: "baristaTampLock", machine: "machine", tampHand: "right", lockHand: "right", lift: 0.05, stroke: 0.4, press: 0.6, twist: 45, turn: 0.5,
+        type: "baristaTampLock", machine: "machine", tampHand: "right", lockHand: "right", lift: 0.05, stroke: 0.4, press: 0.6, turn: 0.5,
         reach: 0.7, withdraw: 0.4,
       }),
       promises: [
@@ -270,7 +270,7 @@ function bar(): readonly IMotionFeatureCase[] {
     workCase({
       name: "service-steam-and-pour",
       props: [
-        BENCH, cup, loose("pitcher", AutoMovieArchetypePourVessel.create({ location: LOCATION, id: "pitcher", kind: "pitcher", height: 0.12, diameter: 0.09, mass: 0.3 }, 1), stand),
+        BENCH, cup, loose("pitcher", AutoMovieArchetypePourVessel.create({ location: LOCATION, id: "pitcher", kind: "pitcher", height: 0.17, diameter: 0.11, mass: 0.68 }, 1), stand),
       ],
       play: Service.baristaAndBartend({
         type: "baristaSteamPour", hand: "right", pitcher: "pitcher", wand: world(-0.15, TOP + 0.3, 0.45), steam: 1.2,

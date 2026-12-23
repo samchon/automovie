@@ -20,7 +20,7 @@ Each game has its own means. The hop is one `Base.support` with a flight for eac
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-A hop states its seconds in the air and its landing places, and the compiler finds the height. A twirl states degrees for each foot about the middle of the entered soles as a `turn` frame, which the compiler places. A hop on the left foot uses the author's posture through `mirrored`.
+A hop states its seconds in the air and its landing places, and the compiler finds the height. A twirl states degrees for each foot about the middle of the entered soles as a `turn` frame, which the compiler places. No key of a hop asks for a balanced body, since the body travels over the foot. A hop on the left foot uses the author's posture through `mirrored`.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -58,7 +58,7 @@ The case `age-toddler-walk` walks two metres. It asks for palms above the should
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The feet and, from `seatContact`, the pelvis are contacts of one `Base.support`. The two postures of the author are its keys.
+The feet and, from `seatContact`, the pelvis are contacts of one `Base.support`. The two postures of the author are its keys, and the body is free to fall between them.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
