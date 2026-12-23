@@ -26,16 +26,16 @@ describe("integrateRadialField", () => {
     assert.ok(close(far.integral, (2 * Math.PI) / 3));
   });
 
-  test("matches the polynomial moments of a centred square for both powers, with no gradient", () => {
-    // (1 - r^2)^p over the unit square about its centre: 127/180 for p = 2 and
-    // 509/840 for p = 3.
+  test("matches the polynomial moments of a centred square for each power, with no gradient", () => {
+    // (1 - r^2)^p over the unit square about its centre: 5/6 for p = 1, 127/180
+    // for p = 2 and 509/840 for p = 3.
     const square: IAutoMovieIntegrateRadialField.IProps = {
       polygon: [[0, 0], [1, 0], [1, 1], [0, 1]],
       sites: [{ x: 0.5, y: 0.5, z: 0 }],
       radius: 1,
       power: 2,
     };
-    for (const [power, integral] of [[2, 127 / 180], [3, 509 / 840]] as const) {
+    for (const [power, integral] of [[1, 5 / 6], [2, 127 / 180], [3, 509 / 840]] as const) {
       const result: IAutoMovieIntegrateRadialField.IOutput = integrateRadialField({ ...square, power });
       assert.ok(Math.abs(result.integral - integral) <= 1e-12, `p ${power}: ${result.integral}`);
       assert.equal(result.area, 1);
@@ -67,9 +67,19 @@ describe("integrateRadialField", () => {
     );
   });
 
-  test("ignores spheres that do not reach the plane and refuses a nonpositive radius or too many sites", () => {
+  test("ignores spheres that do not reach the plane and refuses a nonpositive radius or a power that is no positive whole number", () => {
     assert.deepEqual(integrateRadialField(props(HALF, [{ x: 0, y: 0, z: 1 }])), { integral: 0, gradient: [0, 0], area: 8 });
     assert.throws(() => integrateRadialField(props(HALF, [], 0)), /positive radius/);
-    assert.throws(() => integrateRadialField(props(HALF, Array.from({ length: 513 }, () => ({ x: 0, y: 0, z: 0 })))), /at most 512/);
+    for (const power of [0, -1, 1.5])
+      assert.throws(() => integrateRadialField({ ...props(HALF, []), power }), /positive whole power/);
+  });
+  test("takes a high power and more than 512 sites", () => {
+    // Over the whole disk the integral of (1 - r^2)^p is pi / (p + 1).
+    const whole: [number, number][] = [[-2, -2], [2, -2], [2, 2], [-2, 2]];
+    const high = integrateRadialField({ ...props(whole, [{ x: 0, y: 0, z: 0 }]), power: 20 });
+    assert.ok(Math.abs(high.integral - Math.PI / 21) <= 1e-13);
+    const row: [number, number][] = [[-2, -2], [1202, -2], [1202, 2], [-2, 2]];
+    const many = integrateRadialField(props(row, Array.from({ length: 600 }, (_: unknown, i: number) => ({ x: 2 * i, y: 0, z: 0 }))));
+    assert.ok(Math.abs(many.integral - (600 * Math.PI) / 3) <= 1e-9);
   });
 });

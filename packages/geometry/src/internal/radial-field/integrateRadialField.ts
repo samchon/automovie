@@ -10,10 +10,10 @@ import { integrate } from "./integrate";
 export function integrateRadialField(
   props: IAutoMovieIntegrateRadialField.IProps,
 ): IAutoMovieIntegrateRadialField.IOutput {
-  if (props.radius <= 0 || props.sites.length > 512)
-    throw new Error(
-      "Radial footprint needs a positive radius and at most 512 sites",
-    );
+  if (props.radius <= 0)
+    throw new Error("Radial footprint needs a positive radius");
+  if (!Number.isInteger(props.power) || props.power < 1)
+    throw new Error("Radial footprint needs a positive whole power");
   const radiusSquared: number = props.radius * props.radius;
   // Detects underflow or overflow of this code's own squared radius, not an
   // invalid input.

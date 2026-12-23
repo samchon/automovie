@@ -1,17 +1,20 @@
 /*
- * Radial divergence primitive inside the support, polynomial in squared radius.
+ * Radial divergence primitive inside the support, for `t = s / radius2`:
+ * `(q0^n - (q0 - t)^n) / (2 n t)` with `n = power + 1`, written as the sum that
+ * needs no division by `t`.
  */
 export function flux(
   s: number,
   q0: number,
   radius2: number,
-  power: 2 | 3,
+  power: number,
 ): number {
-  const t: number = s / radius2;
-  return power === 2
-    ? (q0 * q0) / 2 - (q0 * t) / 2 + (t * t) / 6
-    : (q0 * q0 * q0) / 2 -
-        (3 * q0 * q0 * t) / 4 +
-        (q0 * t * t) / 2 -
-        (t * t * t) / 8;
+  const rest: number = q0 - s / radius2;
+  let sum: number = 0;
+  let head: number = 1;
+  for (let i: number = 0; i <= power; i++) {
+    sum = sum * rest + head;
+    head *= q0;
+  }
+  return sum / (2 * (power + 1));
 }

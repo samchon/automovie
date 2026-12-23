@@ -17,11 +17,13 @@ export function integrate(
   polygon: Point[],
   site: IAutoMovieIntegrateRadialField.ISite,
   radius2: number,
-  power: 2 | 3,
+  power: number,
 ): IRadialIntegral {
   const q0: number = 1 - (site.z * site.z) / radius2;
   const result: IRadialIntegral = { integral: 0, gradient: [0, 0] };
   if (q0 <= 0 || polygon.length < 3) return result;
+  // Both edge integrands are polynomials of degree twice the power.
+  const nodes: number = Math.max(4, power + 1);
   const support2: number = radius2 * q0;
   const exterior: number = (radius2 *
     powBinary64(q0, power + 1)) /
@@ -61,12 +63,14 @@ export function integrate(
             (t: number): number => flux(square(t), q0, radius2, power),
             lo,
             hi,
+            nodes,
           );
         const height: number = gauss(
           (t: number): number =>
             powBinary64(Math.max(0, q0 - square(t) / radius2), power),
           lo,
           hi,
+          nodes,
         );
         result.gradient[0] += edge[1] * height;
         result.gradient[1] -= edge[0] * height;

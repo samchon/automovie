@@ -4,9 +4,9 @@
  *
  * All coordinates and radius share one caller-selected length unit; scalar
  * integral and area have squared units, and integrated gradient has length
- * units. The producer admits dense coordinates, positive representable radius
- * and powers 2 or 3, with at most 512 sites; convexity remains a premise and
- * finite precision is not a certified bound.
+ * units. The producer admits dense coordinates, a positive representable radius
+ * and any positive whole power; convexity remains a premise and finite precision
+ * is not a certified bound.
  */
 export namespace IAutoMovieIntegrateRadialField {
   /**
@@ -44,21 +44,21 @@ export namespace IAutoMovieIntegrateRadialField {
    * strongest positive sphere section q^power, where q=1-distance²/radius².
    * Equal radii make the strongest site a nearest-site half-plane partition.
    * Green's theorem reduces each cell's radial polynomial to edge integrals:
-   * four-point Gauss-Legendre is exact for the interior degree-six polynomial
-   * in real arithmetic, and the exterior zero-divergence flux uses a signed
+   * Gauss-Legendre with one node more than the power is exact for the interior
+   * polynomial in real arithmetic, and the exterior zero-divergence flux uses a signed
    * angle. The returned gradient is the area integral of that scalar's physical
    * planar derivative, not a normal-map or BRDF average.
    *
    * The caller supplies the actual convex domain, rather than an extrapolation
    * from a smaller domain. This operation neither enumerates sites nor chooses
-   * an application-specific field scale or eligibility. At most 512 sites bound
-   * quadratic cell clipping; larger requests fail explicitly. Floating-point
+   * an application-specific field scale or eligibility. Its cost grows with the
+   * square of the number of sites that reach the plane. Floating-point
    * cancellation near tangent circles or nearly coincident sites remains finite
    * precision, not a directed-rounding certificate. Degenerate footprints
    * return zero after input admission.
    *
    * Input collections are borrowed and unchanged. The implementation validates
-   * dense entries, radius arithmetic and the site cap; convexity and an
+   * dense entries, radius arithmetic and the power; convexity and an
    * orthonormal frame are caller premises, not measured by this operation.
    */
   export interface IProps {
@@ -69,11 +69,8 @@ export namespace IAutoMovieIntegrateRadialField {
     polygon: readonly (readonly [number, number])[];
 
     /**
-     * Borrowed dense list of at most 512 equal-radius sphere centres; empty
-     * gives zero scalar and gradient integrals while preserving footprint
-     * area.
-     *
-     * @maxItems 512
+     * Borrowed dense list of equal-radius sphere centres; empty gives zero
+     * scalar and gradient integrals while preserving footprint area.
      */
     sites: readonly ISite[];
 
@@ -86,10 +83,13 @@ export namespace IAutoMovieIntegrateRadialField {
     radius: number;
 
     /**
-     * Supported compact radial polynomial exponent; these two degrees use the
-     * exact interior quadrature rule.
+     * Positive whole exponent of the compact radial polynomial; a higher one
+     * gathers the field closer to each centre.
+     *
+     * @type int32
+     * @minimum 1
      */
-    power: 2 | 3;
+    power: number;
   }
 
   /** Equal-radius sphere centre in the integration plane's coordinate frame. */
