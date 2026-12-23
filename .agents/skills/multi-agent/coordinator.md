@@ -22,7 +22,7 @@ Send the supervisor each new agent's complete brief in one message, ready to pas
 
 ## Delegate the mission
 
-Check current orders, ownership and evidence. Write each owner one complete brief.
+Check current orders, ownership and evidence. Check each plan against [compiler ownership](../project/SKILL.md#compiler-ownership) before passing it on. Write each owner one complete brief.
 
 - Name the recipient, role, supervisor and coordinator.
 - State every active user order that concerns the recipient as an instruction, omitting superseded orders.

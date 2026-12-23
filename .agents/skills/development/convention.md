@@ -28,6 +28,8 @@ Trace each option to a supported use. Represent valid states explicitly and esta
 
 Compute each quantity at one owner and read it from there. Derive each value from its inputs by the owning law. Never hardcode a result or special-case a particular scene, asset or input.
 
+Give each parameter a meaning, a unit and a range, or derive it from such parameters by a rule that holds for every body. A constant stays hardcoded after it is moved or renamed, and so does a table that reproduces one body. Never try one value after another in place of a method.
+
 Never replace or wrap a global, a prototype or a method another module owns at run time. Change it at its owner.
 
 Identify who releases resources after completion, failure, cancellation or transfer.

@@ -34,7 +34,7 @@ Inspect the commissioned artifact and report unverified stages.
 
 ### Authorable capability
 
-Put authorable types in `interface` as closed unions and parameters. Add a new kind of object or motion as an additive axis of the owning contract and package.
+Put authorable types in `interface` as closed unions and parameters. Extend them only by a [general capability](#general-engine) they lack.
 
 Product packages and the scaffold provide only general capability. Keep finished content in productions.
 
@@ -48,15 +48,29 @@ Judge an expression by what it decides. Even a single multiplication belongs to 
 
 A compiler service decides which of its own prepared states, such as a simulation checkpoint, stays valid for its inputs. `@automovie/compiler` decides reuse across requests and edits, including what to recompute and whether an archive is reusable.
 
-Consumers compose public SDK operations and use their results. The host supplies declarations and I/O. The compiler decides what changed and how to handle failure. If a capability is missing, extend its compiler service. Never substitute a local heuristic, store or fallback.
+Consumers compose public SDK operations and use their results. The host supplies declarations and I/O. The compiler decides what changed and how to handle failure. If a capability is missing, extend its compiler service in [general form](#general-engine). Never substitute a local heuristic, store or fallback.
 
 Review each primitive, template, model and environment from its intended use. Establish the action, composition, shape or spatial relation it promises. Check the parameters, units, frames, contacts, limits and variation it declares. Correct mistaken declarations and remove unjustified choices. Verify the compiled result against the intended behavior and independent evidence, including boundary cases.
 
+### General engine
+
+The engine is the set of compiler services that plan, solve, simulate and play motion. It works on joint hierarchies with limits and masses, frames, constraints with priorities and tolerances, contacts and attachments that begin and end, paths, time and dependencies. It knows no action, body part or human, so the same unchanged code plays a person, a horse and a machine.
+
+A motion is a declaration and a body is rig data. Adding either changes no engine code, and no package implements a single motion. An action's data and authored relationships stay in its declaration. That a declaration may hold no domain calculation is no reason to move them into the engine.
+
+The compiler validates a declaration, lowers it to a representation that names no action, orders the work by dependency and runs general passes over it. The passes emit prepared data, which playback reads under [stage](../optimization/work.md#stage). Every combination the authoring types allow compiles, except what [refusal](#refusal) covers.
+
+Define engine work by the general capability it adds, never by the cases that fail. A rule that serves one action shows a wrong design. So does a rule for one body part, and so does code that grows with the number of motions or bodies. The work is complete when a new declaration plays on the unchanged engine, however many earlier cases pass.
+
+Delete a part that breaks these rules whole and write it new. Its size, its users, its passing tests and the effort spent on it are no reason to keep it.
+
 ### Evidence
+
+Use the established method for each problem where one exists, and invent none in its place.
 
 Where an open-source implementation exists, cite the implementation and tests that the [optimization](../optimization/SKILL.md) research read for each domain algorithm, solver and numerical coefficient, with its revision and source location. Authored proportions such as half a width express design intent and need no algorithm citation. If evidence for a law is missing, record the gap, leave the unsupported behavior unavailable and continue independent work. Never invent a provisional value.
 
-Human laws and calibrations are the exception. They cover the body, face, limbs, skin and the garment fitting services of `@automovie/human`. Cloth material laws in `@automovie/physics` follow the general rule. Their evidence is the basis that the Human research skill records for each rule or preset, plus firsthand visual verification. An upstream source helps but is never a precondition. Never refuse, remove or leave unavailable a Human law or calibration for lack of a source. Replace one only when a measurement shows a better result.
+Human laws and calibrations need no such citation. They cover the body, face, limbs, skin and the garment fitting services of `@automovie/human`. Cloth material laws in `@automovie/physics` follow the general rule. Their evidence is the basis that the Human research skill records for each rule or preset, plus firsthand visual verification. An upstream source helps but is never a precondition. Never refuse, remove or leave unavailable a Human law or calibration for lack of a source. Replace one only when a measurement shows a better result or when it stores the values of one body.
 
 ### Refusal
 
@@ -104,7 +118,9 @@ Dependency and import boundaries:
 - Keep a type with the package that uses it. When a contract crosses package boundaries, put the shared part in `interface` and import it by type.
 - Consumers import the compiler SDK only from `@automovie/compiler`.
 - Implementation packages never import the executable SDK. They reach the compiler only through the `interface` registration and read contracts that `compiler` injects.
-- From highest to lowest the implementation layers are `film`, `kinematics`, the independent pair `human` and `physics`, `geometry`, then `interface`. Each may import lower layers. Declaration packages depend only on `interface` in shipped source.
+- From highest to lowest the implementation layers are `film`, `kinematics`, `physics`, `geometry`, then `interface`. Each may import lower layers.
+- Among these layers, `human` imports only `geometry` and `interface`, and only `film` imports `human`, because the [engine](#general-engine) receives a body as data.
+- Declaration packages depend only on `interface` in shipped source.
 - `render` imports the executable SDK and the public roots of implementation packages and `exchange` only to draw their products.
 - No product package depends on `archetypes`.
 - Only `render` and `viewer` expose `three.js` in their public surface.

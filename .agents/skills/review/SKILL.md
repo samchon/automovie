@@ -11,7 +11,7 @@ Review in complete rounds. Read the declared scope as a whole in the current che
 
 Judge a change to a calculation under [measurement](../optimization/measurement.md#judge-the-change).
 
-Review primitives, templates, models and environments under [compiler ownership](../project/SKILL.md#compiler-ownership). Trace a derived value through helpers to the operation that decides it.
+Review primitives, templates, models, environments and the engine under [compiler ownership](../project/SKILL.md#compiler-ownership). Trace a derived value through helpers to the operation that decides it.
 
 Fix defects introduced, worsened or already present within the scope. Report defects outside it.
 
