@@ -124,7 +124,6 @@ test("missing sports equipment does not hide independent actions", () => {
   const compiler = new AutoMovieCompiler();
   try {
     for (const [name, missing] of [
-      ["sport-hammer-turn", /heel/],
       ["sport-high-jump", /bar and mat/],
       ["sport-sprint-start", /leg length/],
     ] as const) {

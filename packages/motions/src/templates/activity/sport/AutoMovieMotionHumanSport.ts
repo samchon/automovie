@@ -33,6 +33,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { hammerTurns } from "../../../internal/sport/hammerTurns";
 import { racketStroke as courtStroke } from "../../../internal/sport/racketStroke";
 import { teamStroke } from "../../../internal/sport/teamStroke";
 import type { ITeamSeconds } from "../../../internal/sport/ITeamSeconds";
@@ -61,8 +62,42 @@ export namespace AutoMovieMotionHumanSport {
     implement?: Required<IAutoMovieMotionHumanHammerTurn.IImplement>;
   }
 
-  /** Pivot on each stated heel and ball mark before the free sole returns. */
-  export function hammerTurn({ pivot, windup, turns, recovery, implement, release }: IHammer): IAutoMovieMotionHumanPlay {
+  /** The turns of a hammer throw by their number, for any body and either foot. */
+  export interface IHammerTurns extends Pick<IHammer, "pivot" | "implement" | "release"> {
+    /**
+     * Whole turns toward the side of the pivot foot. Throwers take three or four.
+     *
+     * @type uint
+     * @minimum 1
+     */
+    turns: number;
+
+    /** The pace of the first turn, each part alone; every later turn is quicker. The form's own when absent. */
+    seconds?: Partial<hammerTurns.ISeconds>;
+
+    windup?: undefined;
+  }
+
+  /**
+   * Turn across the throwing circle on the heel and then the ball of one foot, while the
+   * other foot comes round to it, and let the hammer go at the end of the last turn.
+   *
+   * By a number of turns the thrower turns toward the pivot foot, to the left on the
+   * left one, and each turn is quicker than the one before. With `turns` laid out part by
+   * part every mark, posture and duration is the author's. Without an implement the
+   * hands mime the handle.
+   *
+   * Events: `windup`, `heel`, `ball1`, `plant1`, `turn1`, `ball2` and so on; the last
+   * turn ends at `release` when the hammer is let go.
+   *
+   * @param props The pivot foot, the turns, the hammer and whether it is thrown.
+   * @returns The turns, decisive at the end of the last one.
+   */
+  export function hammerTurn(props: IHammer | IHammerTurns): IAutoMovieMotionHumanPlay {
+    const { pivot, implement, release } = props;
+    const { windup, turns, recovery, hands }: hammerTurns.ITurning = props.windup === undefined
+      ? hammerTurns({ ...props, ...(implement === undefined ? {} : { hand: implement.hand }) })
+      : { windup: props.windup, turns: props.turns, recovery: props.recovery, hands: [] };
     const free = pivot === "left" ? "right" : "left";
     const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
       { name: "windup", length: windup.seconds, fixed: true },
@@ -106,7 +141,7 @@ export namespace AutoMovieMotionHumanSport {
     phases.push({ name: finish, length: recovery.seconds, fixed: true });
     keys.push({ time: "end", posture: recovery.posture });
     if (release) names[finish] = "release";
-    const arms: IAutoMovieMotionHumanOperand<string>[] = [];
+    const arms: IAutoMovieMotionHumanOperand<string>[] = [...hands];
     if (implement !== undefined) {
       const { hand, prop, support, freedom } = implement;
       const side = hand === "left" ? "right" : "left";

@@ -66,7 +66,7 @@ export namespace captureFeatureCases {
     dance: ["exercise-dance-*", "dance-*"],
     ball: ["sport-header", "sport-forehand", "sport-kick-ball", "sport-chest-trap", "sport-thigh-trap", "sport-golf-*"],
     athletics: [
-      "sport-sprint-start", "sport-hammer-turn", "sport-high-jump", "sport-step-vault", "sport-sliding-tackle",
+      "sport-sprint-start", "sport-hammer-turn", "sport-hammer-throw", "sport-high-jump", "sport-step-vault", "sport-sliding-tackle",
       "sport-keeper-dive-*",
     ],
     baseball: ["sport-baseball-*"],

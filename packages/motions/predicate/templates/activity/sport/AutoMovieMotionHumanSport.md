@@ -2,15 +2,25 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One `Base.support` lists the heel pivot, the ball pivot and the free sole's plant of every turn, and a carried implement adds a carry, a second grip and a launch that inherits the hand's motion.
+One `Base.support` lists the heel pivot, the ball pivot and the free sole's plant of every turn. Arm reaches hold both hands ahead of the breastbone, and a carried implement adds a carry, a second grip and a launch that inherits the hand's motion.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Each turn's marks, postures and seconds are the author's, and the template only numbers them. The turning body between the marks and the speed of the released hammer are the compiler's.
+By a number of turns, every mark is a frame over the feet as they stand at the entry: the ball turned about the heel, the heel turned about that ball, and the free sole kept beside the heel. No length of a body and no place in the world is stored. The angles of the two pivots, the knees and the lean, the hands in shares of the arm and the pace are authored form for every body. Turns laid out part by part keep the author's marks, postures and seconds. The turning body between the marks and the speed of the released hammer are the compiler's.
+
+The way the hammer's wire points is declared by the palms, because no grip lets a held thing swing by its own weight and speed. Repair: when the engine has that grip, leave the wire's direction to it.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `sport-hammer-turn` asks for heel, ball, plant and turn in order, for a heel and then a ball that stay in place while the foot turns about them, and for a standing end. The ball must end where 156 degrees about the heel take it, and the free sole on its target, two hip half widths and about half a foot from where the second turn takes the heel. It refuses until they are supplied, and no case turns with an implement.
+`sport-hammer-turn` makes two turns on the left foot, `sport-hammer-turn-right` one on the right and `sport-hammer-throw` three with a men's hammer that is let go. They ask for the parts in order, a ball that ends where 156 degrees about the heel take it and a heel where the other 204 about that ball take it, a chest that turns toward the pivot foot, shoulders that go round once for every turn, feet that land on their own sides again, a way backward across the circle and a standing end. The thrown hammer is in both hands on the last turn, in none at the end, and leaves upward faster than 4 metres a second.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.fosburyFlop
 

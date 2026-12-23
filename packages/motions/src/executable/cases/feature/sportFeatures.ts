@@ -1,11 +1,11 @@
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeBench,
+  AutoMovieArchetypeHammerThrow,
 } from "@automovie/archetypes";
 
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -13,6 +13,7 @@ import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
+import { armed } from "../internal/armed";
 import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
@@ -21,7 +22,6 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 type Sprint = Omit<Extract<AutoMovieMotionHumanSport.ISprintStart, { drive: number }>, "on">;
 type Fielding = Pick<Extract<AutoMovieMotionHumanSport.IBaseball, { kind: "catcherCrouch" }>, "throwing" | "set">;
 interface ISportStage {
-  hammer?: Record<"heel" | "ball" | "plant", IAutoMovieMotionFrameTarget>;
   sprint?: Omit<Sprint, "front" | "hold" | "drive">;
   catcherCrouch?: Fielding;
   groundBall?: Fielding & { diameter: number };
@@ -44,127 +44,122 @@ export function sportFeatures(stage: ISportStage = {}): readonly IMotionFeatureC
     fielding(stage, "catcherCrouch"),
     fielding(stage, "groundBall"),
     stepVault(stage),
-    hammerTurn(stage),
+    hammerTurn("sport-hammer-turn", "left", 2, false),
+    hammerTurn("sport-hammer-turn-right", "right", 1, false),
+    hammerTurn("sport-hammer-throw", "left", 3, true),
   ];
 }
 
 /**
- * The first whole turn of the gallery's hammer throw on the left foot, with
- * its marks and keys: the left heel bears on its mark, then the left ball on
- * its own, then the right sole plants on its mark, and the thrower ends
- * standing.
+ * Turns of a hammer thrower by their number alone, toward the pivot foot. The foot turns
+ * on its heel and then on its ball, the free foot lands beside it again, and the body
+ * goes round once for each turn. Thrown, the hammer is in both hands until the end of the
+ * last turn and flies off from there.
  */
-function hammerTurn(stage: ISportStage): IMotionFeatureCase {
-  const at = (event: string): IMotionFeatureCase.IEvent => ({
-    type: "event",
-    subject: "a",
-    event,
-    action: "hammerTurn",
-  });
-  const posture = (yaw: number, pitch: number) => ({
-    yaw,
-    pitch,
-    roll: 0,
-    lift: 0,
-    joints: {
-      leftUpperArm: [47, 30, 0], rightUpperArm: [50, -35, -45],
-      leftLowerArm: [28, 0, 0], rightLowerArm: [60, 0, 0],
-      leftUpperLeg: [13, 0, 0], rightUpperLeg: [16, 0, 0],
-      leftLowerLeg: [23, 0, 0], rightLowerLeg: [26, 0, 0],
-      leftFoot: [10, 0, 0], rightFoot: [10, 0, 0],
-    },
-  } as const);
-  const marks = () => need(stage.hammer, "Hammer turn needs the left heel and ball and right sole marks for this performer.");
-  const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
+function hammerTurn(name: string, pivot: AutoMovieHumanSide, turns: number, thrown: boolean): IMotionFeatureCase {
+  const at = (event: string): IMotionFeatureCase.IEvent => armed.at("hammerTurn", event);
+  const way: 1 | -1 = pivot === "left" ? 1 : -1;
+  const free: AutoMovieHumanSide = pivot === "left" ? "right" : "left";
+  const socket = (point: "heel" | "ball" | "sole", side: AutoMovieHumanSide): IMotionFeaturePoint =>
+    ({ type: "socket", subject: "a", socket: `${point}${side === "left" ? "Left" : "Right"}` });
+  const finish = at(thrown ? "release" : `turn${turns}`);
+  const start = at("start");
+  const hammer: IMotionFeaturePoint = { type: "root", subject: "hammer" };
+  const turning = {
+    id: "hammerTurn", location: here(),
+    ...AutoMovieMotionHumanSport.hammerTurn({
+      pivot, turns, release: thrown,
+      ...(thrown ? {
+        implement: { prop: "hammer", hand: free, support: "handle", freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } } },
+      } : {}),
+    }),
+  } as const;
+  const each = Array.from({ length: turns }, (_, index) => index + 1);
   return {
-    name: "sport-hammer-turn",
+    name,
     location: here(),
     performers: [{ subject: "a", body: "m-average" }],
-    get composition() {
-      return AutoMovieMotionHumanChain.subject("a").play({
-        id: "hammerTurn",
-        location: here(),
-        ...AutoMovieMotionHumanSport.hammerTurn({
-          pivot: "left",
-          windup: { seconds: 0.62, posture: posture(0, 14) },
-          turns: [
-            {
-              heel: { seconds: 0.38, posture: posture(-156, 16), target: marks().heel },
-              ball: { seconds: 0.38, posture: posture(-316, 13), target: marks().ball },
-              plant: { seconds: 0.16, posture: posture(-360, 11), target: marks().plant },
-            },
-          ],
-          recovery: { seconds: 0.68, posture: posture(-360, 6) },
-        }),
-      });
-    },
+    ...(thrown ? { props: [armed.prop("hammer", HAMMER(), free)] } : {}),
+    composition: thrown
+      ? armed.take("hammer", "handle", free).play(turning)
+      : AutoMovieMotionHumanChain.subject("a").play(turning),
     promises: [
       {
         type: "order",
-        instants: [at("windup"), at("heel"), at("ball1"), at("plant1"), at("turn1")],
+        instants: [
+          at("heel"), ...each.flatMap((n) => [at(`ball${n}`), at(`plant${n}`), n === turns ? finish : at(`turn${n}`)]),
+          { type: "film", bound: "end" },
+        ],
       },
-      // The foot turns about the heel, so its ball ends where that turn takes it.
+      // The foot turns about the heel, so its ball ends where that turn takes it, and the
+      // heel then ends where the rest of the turn about the ball takes it.
       {
-        type: "turned",
-        point: { type: "socket", subject: "a", socket: "ballLeft" },
-        to: at("ball1"),
-        of: { type: "socket", subject: "a", socket: "ballLeft" },
-        from: start,
-        about: { point: { type: "socket", subject: "a", socket: "heelLeft" }, at: start },
-        degrees: -156,
-      },
-      // It then turns about the ball, and the free sole comes down beside where
-      // that second turn takes the heel, by the target's shares of this body.
-      {
-        type: "turned",
-        point: { type: "socket", subject: "a", socket: "soleRight" },
-        to: at("plant1"),
-        of: { type: "socket", subject: "a", socket: "heelLeft" },
-        from: start,
-        about: { point: { type: "socket", subject: "a", socket: "ballLeft" }, at: at("ball1") },
-        degrees: -204,
-        offset: { x: { hipHalfWidth: -2 }, z: { footLength: 0.55 } },
+        type: "turned", point: socket("ball", pivot), to: at("ball1"), of: socket("ball", pivot), from: start,
+        about: { point: socket("heel", pivot), at: start }, degrees: way * 156,
       },
       {
-        type: "travel",
-        point: { type: "socket", subject: "a", socket: "ballLeft" },
-        from: at("ball1"),
-        to: at("plant1"),
-        measure: "floor",
-        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        type: "turned", point: socket("heel", pivot), to: at("plant1"), of: socket("heel", pivot), from: start,
+        about: { point: socket("ball", pivot), at: at("ball1") }, degrees: way * 204,
+      },
+      { type: "travel", point: socket("heel", pivot), from: start, to: at("ball1"), measure: "floor", maximum: SITE },
+      { type: "travel", point: socket("ball", pivot), from: at("ball1"), to: at("plant1"), measure: "floor", maximum: SITE },
+      // A quarter turn in, the chest faces the side of the pivot foot.
+      {
+        type: "faces", point: { type: "region", subject: "a", region: "sternum" }, toward: { x: way, y: 0, z: 0 }, maximum: 60,
+        during: { type: "at", instants: [{ type: "after", of: at("heel"), seconds: 0.2 }] },
       },
       {
-        type: "travel",
-        point: { type: "socket", subject: "a", socket: "heelLeft" },
-        from: start,
-        to: at("heel"),
-        measure: "floor",
-        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        type: "circles", point: { type: "joint", subject: "a", bone: "rightUpperArm" },
+        about: { type: "joint", subject: "a", bone: "hips" }, along: { x: 0, y: 1, z: 0 }, count: turns,
+        during: { type: "between", from: at("heel"), to: finish },
       },
+      // Each turn lands the free foot on its own side again, about as far as it stood.
+      ...each.map((n): IMotionFeaturePromise => ({
+        type: "past", point: socket("sole", "left"), of: socket("sole", "right"), along: { x: 1, y: 0, z: 0 },
+        per: { measures: ["hipHalfWidth"] }, minimum: 1.4, maximum: 3, during: { type: "at", instants: [n === turns ? finish : at(`turn${n}`)] },
+      })),
+      // The thrower crosses the circle backward, by nearly two feet's lengths a turn.
       {
-        type: "contact",
-        part: "leftFoot",
-        open: true,
-        during: { type: "at", instants: [at("heel"), at("ball1")] },
+        type: "travel", point: socket("heel", pivot), from: start, to: finish, along: { x: 0, y: 0, z: -1 },
+        per: { measures: ["footLength"] }, minimum: turns, maximum: 2 * turns,
       },
+      ...each.slice(1).map((n): IMotionFeaturePromise => ({
+        type: "last", from: at(`ball${n}`), to: at(`plant${n}`), minimum: 0.1, maximum: 0.36,
+      })),
+      ...(["left", "right"] as const).map((side): IMotionFeaturePromise => ({
+        type: "contact", part: `${side}Foot`, open: true, during: { type: "at", instants: [finish] },
+      })),
       {
-        type: "contact",
-        part: "rightFoot",
-        open: true,
-        during: { type: "at", instants: [at("plant1")] },
+        type: "contact", part: `${free}Foot`, open: false,
+        during: { type: "at", instants: [{ type: "after", of: at("heel"), seconds: 0.2 }] },
       },
-      {
-        type: "travel",
-        point: { type: "socket", subject: "a", socket: "soleRight" },
-        from: start,
-        to: at("plant1"),
-        measure: "floor",
-        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-      },
+      ...(thrown ? [
+        ...(["left", "right"] as const).map((side) => armed.held("hammer", at(`ball${turns}`), side)),
+        ...(["left", "right"] as const).map((side): IMotionFeaturePromise => ({
+          type: "contact", part: `${side}Hand`, kind: "grip", with: "hammer", open: false,
+          during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+        })),
+        // It leaves faster than a run, and upward.
+        {
+          type: "travel", point: hammer, from: finish, to: { type: "after", of: finish, seconds: 0.1 }, minimum: 0.4,
+        },
+        {
+          type: "travel", point: hammer, from: finish, to: { type: "after", of: finish, seconds: 0.1 }, measure: "height",
+          minimum: 0,
+        },
+      ] as const : []),
       { type: "end", base: "standing" },
     ],
   };
 }
+
+/** Metres a bearing point may stray from its mark. */
+const SITE = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+
+/** The men's hammer, at most 1.215 m long and 7.26 kg. */
+const HAMMER = () => AutoMovieArchetypeHammerThrow.create({
+  location: here(), kind: "men", id: "hammer", handleDiameter: 0.012, handleWidth: 0.11, wireDiameter: 0.003,
+}, 1);
 
 /**
  * A step vault bears on the left palm and the right foot on a low top, crosses

@@ -207,53 +207,6 @@ export function authoredFeatureStageSport(): Pick<
     release: { offset: [0.22, 0.12, 0.24], ...GUIDE_PALM[side] },
     follow: { offset: [0.24, 0.06, 0.22], ...GUIDE_PALM[side] },
   });
-  const identity = { x: 0, y: 0, z: 0, w: 1 } as const;
-  const hammerHeel: IAutoMovieMotionFrameTarget = {
-    type: "proportional",
-    of: { type: "site", site: "heelLeft" },
-    axes: "heading",
-    yaw: -65,
-  };
-  const hammerBallPivot: IAutoMovieMotionFrameTarget = {
-    type: "turn",
-    degrees: -156,
-    from: { type: "site", site: "heelLeft" },
-    to: {
-      type: "offset",
-      of: { type: "site", site: "heelLeft" },
-      axes: "world",
-      transform: { position: { x: 0, y: 1, z: 0 }, rotation: identity },
-    },
-    of: { type: "site", site: "ballLeft" },
-  };
-  const hammerBall: IAutoMovieMotionFrameTarget = {
-    type: "proportional",
-    of: hammerBallPivot,
-    axes: "world",
-    yaw: -242,
-  };
-  const hammerNextHeel: IAutoMovieMotionFrameTarget = {
-    type: "turn",
-    degrees: -204,
-    from: hammerBallPivot,
-    to: {
-      type: "offset",
-      of: hammerBallPivot,
-      axes: "world",
-      transform: { position: { x: 0, y: 1, z: 0 }, rotation: identity },
-    },
-    of: { type: "site", site: "heelLeft" },
-  };
-  const hammerPlant: IAutoMovieMotionFrameTarget = {
-    type: "proportional",
-    of: hammerNextHeel,
-    // The mark is laid out in the thrower's entry axes. The heel's frame has
-    // already turned past a half turn, so its heading would mirror the offset.
-    axes: "world",
-    x: { shares: { hipHalfWidth: -2 } },
-    z: { shares: { footLength: 0.55 } },
-    yaw: -360,
-  };
 
   return {
     catch: { one: chestPassStage, paired: chestPassStage },
@@ -369,11 +322,6 @@ export function authoredFeatureStageSport(): Pick<
       steps: { lead: "right", length: 0.6, period: 0.55, swing: 0.4, lift: 0.06 },
     },
     sport: {
-      hammer: {
-        heel: hammerHeel,
-        ball: hammerBall,
-        plant: hammerPlant,
-      },
       sprint: {
         line: { type: "root" },
         frontStep: 0.4,
