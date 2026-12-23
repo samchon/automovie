@@ -56,6 +56,7 @@ export const workTopicInventory = {
       inspectNails: "inspectNails",
     },
     AutoMovieMotionHumanLogistics: { unboxAndPackBox: "unboxAndPackBox" },
+    AutoMovieMotionHumanAnimalCare: { feedAndPetCompanion: "feedAndPetCompanion" },
     AutoMovieMotionHumanOutdoor: { gardenDigAndPlant: "gardenDigAndPlant", fishingCastAndReel: "fishingCastAndReel" },
     AutoMovieMotionHumanService: {
       scanAndBagCheckout: "scanAndBagCheckout",

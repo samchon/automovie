@@ -201,7 +201,7 @@ const onCrown = (degrees: number): IAutoMovieMotionFrameTarget =>
 
 function hats(): readonly IMotionFeatureCase[] {
   const hat = () => inHand("hat", AutoMovieArchetypeHat.create({
-    location: LOCATION, id: "hat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14,
+    location: LOCATION, id: "hat", style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14,
   }, 1), "right", "hold");
   const times = { hat: "hat", hand: "right", reach: 0.6, move: 0.35, withdraw: 0.6 } as const;
   const before = [donned("hat", "right", { type: "site", site: "crown" }, onCrown(0))];
@@ -293,7 +293,7 @@ function scarves(): readonly IMotionFeatureCase[] {
 
 function fiddling(): readonly IMotionFeatureCase[] {
   const watch = () => inHand("watch", AutoMovieArchetypeWatch.create({
-    location: LOCATION, id: "watch", wristDiameter: 0.062, thickness: 0.002, strapWidth: 0.018, crownDiameter: 0.007,
+    location: LOCATION, id: "watch", wristDiameter: 0.062, thickness: 0.002, strapWidth: 0.018, crownDiameter: 0.007, crownSide: "right",
   }, 1), "right", "hold");
   /** The underside of the case on the left wrist, moved along the arm and turned about its normal. */
   const seat = (along: number): IAutoMovieMotionFrameTarget => ({

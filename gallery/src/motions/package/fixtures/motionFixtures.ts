@@ -1,11 +1,13 @@
 import { accessFixtures } from "./accessFixtures";
 import { ageStateFixtures } from "./ageStateFixtures";
+import { animalCareFixtures } from "./animalCareFixtures";
 import { coSpeechFixtures } from "./coSpeechFixtures";
 import { danceFixtures } from "./danceFixtures";
 import { diningFixtures } from "./diningFixtures";
 import { emoteFixtures } from "./emoteFixtures";
 import { ensembleFixtures } from "./ensembleFixtures";
 import { faceFixtures } from "./faceFixtures";
+import { filmCrewFixtures } from "./filmCrewFixtures";
 import { gaitFixtures } from "./gaitFixtures";
 import { gameFixtures } from "./gameFixtures";
 import { gestureFixtures } from "./gestureFixtures";
@@ -35,12 +37,14 @@ export function motionFixtures(): ReadonlyMap<string, MotionFixture> {
   for (const fixture of [
     ...accessFixtures(),
     ...ageStateFixtures(),
+    ...animalCareFixtures(),
     ...coSpeechFixtures(),
     ...danceFixtures(),
     ...diningFixtures(),
     ...emoteFixtures(),
     ...ensembleFixtures(),
     ...faceFixtures(),
+    ...filmCrewFixtures(),
     ...gaitFixtures(),
     ...gameFixtures(),
     ...gestureFixtures(),

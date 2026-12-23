@@ -580,6 +580,7 @@ export namespace MotionInventory {
       boardGameMove: "boardGameMove",
       shuffleAndFanCards: "shuffleAndFanCards",
     },
+    AutoMovieMotionHumanProduction: { operateFilmGear: "operateFilmGear" },
     AutoMovieMotionHumanShowcase: {
       modelShowcasePose: "modelShowcasePose",
       turnaroundShowcase: "turnaroundShowcase",

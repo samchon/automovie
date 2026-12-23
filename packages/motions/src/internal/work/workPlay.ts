@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartEntered,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanTemplateParams,
 } from "@automovie/interface";
@@ -36,7 +37,7 @@ export namespace workPlay {
     /** The instant the work is about; its end when absent. */
     readonly decisive?: string;
 
-    /** What carries the body meanwhile; the entered posture when absent. */
-    readonly base?: IAutoMovieMotionHumanOperand<string>;
+    /** What carries the body meanwhile, or the entered posture with what it requires; the entered posture when absent. */
+    readonly base?: IAutoMovieMotionHumanOperand<string> | IAutoMovieMotionHumanPartEntered;
   }
 }

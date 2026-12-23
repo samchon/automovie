@@ -128,7 +128,7 @@ function wind(): readonly IMotionFeatureCase[] {
     workCase({
       name: "weather-wind-walk",
       props: [socialActCase.inHand("hat", AutoMovieArchetypeHat.create({
-        location: LOCATION, id: "hat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14,
+        location: LOCATION, id: "hat", style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14,
       }, 1), "right", "hold")],
       before: [donned("hat", "right", { type: "site", site: "crown" }, faceFrame("crown", UP, AHEAD))],
       play: Weather.braceAgainstWind({
