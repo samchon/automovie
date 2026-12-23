@@ -191,7 +191,8 @@ async function readCheckout(
 function git(checkout: string, args: readonly string[]): string {
   return execFileSync("git", ["--literal-pathspecs", "-C", checkout, ...args], {
     encoding: "utf8",
-    maxBuffer: 16 * 1024 * 1024,
+    // The identity needs the whole listing, whatever the checkout's size.
+    maxBuffer: Number.POSITIVE_INFINITY,
     stdio: ["ignore", "pipe", "ignore"],
     windowsHide: true,
   });

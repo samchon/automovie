@@ -1,5 +1,6 @@
 import { createHash, type Hash } from "node:crypto";
 
+import { HUMAN_SKIN_ARCHIVE_BYTES } from "./HUMAN_SKIN_ARCHIVE_BYTES";
 import { acceptableHumanSkinArchiveSize } from "./acceptableHumanSkinArchiveSize";
 
 /** Check the Human codec envelope without retaining the tensor data. */
@@ -15,7 +16,7 @@ export async function verifyHumanSkinArchive(
 
   if (!acceptableHumanSkinArchiveSize(size))
     throw invalid(
-      `the prepared archive holds ${size} bytes, outside the store's budget`,
+      `the prepared archive holds ${size} bytes, outside the store's budget of 40 to ${HUMAN_SKIN_ARCHIVE_BYTES} bytes`,
     );
   if (size !== reported) throw invalid("Incorrect skin archive length");
   const end: number = size - 32;

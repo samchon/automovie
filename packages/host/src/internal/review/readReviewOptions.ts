@@ -32,11 +32,6 @@ export function readReviewOptions(
 }
 
 /**
- * The longest inspector recording in wall-clock seconds, one day.
- */
-const LONGEST: number = 86_400;
-
-/**
  * Record only a loopback HTTP inspector for a finite wall-clock duration.
  */
 function inspectorOptions(
@@ -64,9 +59,9 @@ function inspectorOptions(
       `Review --url "${url}" is not an HTTP page on this machine`,
     );
   const seconds: number | null = decimal(text);
-  if (seconds === null || seconds <= 0 || seconds > LONGEST)
+  if (seconds === null || seconds <= 0 || seconds === Infinity)
     throw new Error(
-      `Review --seconds "${text}" is not a number of seconds above 0 and at most ${LONGEST}`,
+      `Review --seconds "${text}" is not a number of seconds above 0`,
     );
   return {
     type: "inspector",

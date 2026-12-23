@@ -30,8 +30,8 @@ export namespace AutoMovieHostPhysics {
    * Load a production's `createSimulation` export and write a playback
    * archive.
    *
-   * Resolve the paths from the production root. The byte limit defaults to 256
-   * MiB.
+   * Resolve the paths from the production root. The byte limit defaults to half
+   * of the memory that was available when the process started.
    *
    * @param root The production directory.
    * @param options Input module, output path and archive size limit.

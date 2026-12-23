@@ -6,6 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
 import type { IHostCommand } from "../command/IHostCommand";
 import type { IHostCommandContext } from "../command/IHostCommandContext";
 import { PHYSICS_FORM } from "./PHYSICS_FORM";
@@ -32,6 +33,21 @@ export const PHYSICS_COMMAND: IHostCommand = {
       JSON.stringify(
         {
           errors: result.errors,
+          ...(result.errors.some(
+            (
+              error:
+                | IAutoMovieCompilerMotion.IFinding
+                | IAutoMovieCompilerLocated<IAutoMoviePhysicalPlaybackError>,
+            ): boolean =>
+              error.domain === "physical-playback" && error.kind === "budget",
+          )
+            ? {
+                budget: {
+                  allowedBytes: Number(args[2] ?? MEMORY_BUDGET_BYTES),
+                  raise: `Give more bytes as the last argument: automovie ${PHYSICS_FORM}`,
+                },
+              }
+            : {}),
           completed:
             result.value === null
               ? null

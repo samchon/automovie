@@ -1,23 +1,32 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 
 import { isProcessAlive } from "../file/isProcessAlive";
 import { readErrorCode } from "../file/readErrorCode";
 import { releaseRenderOutput } from "./releaseRenderOutput";
 
-/** Atomically claim a render output with a process ticket. */
+/**
+ * Atomically claim a render output with a process ticket.
+ *
+ * A failed try means that another render changed the reservation, or that
+ * Windows still holds the folder open. Both end by themselves, so the claim is
+ * repeated until it succeeds, a living process owns the output, or `patience`
+ * has passed.
+ */
 export async function reserveRenderOutput(
   staging: string,
   reservation: string,
   out: string,
+  patience: number = PATIENCE,
 ): Promise<string> {
   const pending: string = path.join(staging, "reservation");
   const ticket: string =
     "owner-" + process.pid + "-" + path.basename(staging);
   await fs.mkdir(pending);
   await fs.writeFile(path.join(pending, ticket), "");
-  // Bound the number of races with another failed or completing reservation.
-  for (let pass: number = 0; pass < 4; pass++) {
+  const started: number = performance.now();
+  for (;;) {
     try {
       await fs.rename(pending, reservation);
       return ticket;
@@ -43,11 +52,21 @@ export async function reserveRenderOutput(
           code: "AUTOMOVIE_RESERVED",
         });
       await releaseRenderOutput(reservation, owner);
+      if (performance.now() - started >= patience)
+        throw new Error(
+          `Could not reserve ${out} within ${patience} ms: ${cause instanceof Error ? cause.message : String(cause)}`,
+          { cause },
+        );
+      await wait(PAUSE);
     }
   }
-  throw new Error(
-    "Could not reserve " +
-      out +
-      " while another render changed its reservation",
-  );
 }
+
+/**
+ * Milliseconds to keep trying. A choice, not a measurement: a person at the
+ * terminal can wait this long.
+ */
+const PATIENCE: number = 10_000;
+
+/** Milliseconds between two tries, so that waiting does not use a processor. */
+const PAUSE: number = 20;

@@ -180,10 +180,19 @@ test("a reference reader sees earlier lines and final UTF-8 text beyond the diag
   assert.deepEqual(rows, ["header", "last π"]);
 });
 
-test("oversized audit lines and premature exits refuse their operations", async (): Promise<void> => {
+test("a reader receives a line longer than the kept text whole", async (): Promise<void> => {
+  const lengths: number[] = [];
+  const pipe: IFfmpegPipe = openFfmpegPipe(NODE, [
+    "-e", 'process.stderr.write("x".repeat(65537) + "\\nend");',
+  ], (line: string): void => { lengths.push(line.length); });
+  await pipe.finish();
+  assert.deepEqual(lengths, [65537, 3]);
+});
+
+test("a failing consumer and a premature exit refuse their operations", async (): Promise<void> => {
   const broken: IFfmpegPipe = openFfmpegPipe(NODE, [
-    "-e", 'process.stderr.write("x".repeat(65537));',
-  ], (): void => { assert.fail("An oversized reference line cannot be consumed"); });
+    "-e", 'process.stderr.write("line");',
+  ], (): void => { throw new Error("The reader refuses the line"); });
   await assert.rejects(broken.finish(), /reference log consumer failed/u);
   const early: IFfmpegPipe = openFfmpegPipe(NODE, [
     "-e", 'process.stderr.write("encoder failed"); process.exitCode = 2;',

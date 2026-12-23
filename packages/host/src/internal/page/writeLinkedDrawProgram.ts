@@ -63,7 +63,18 @@ export function writeLinkedDrawProgram(
   };
 }
 
-/** Remove a folder that a scanner may still hold open for a moment. */
+/**
+ * Remove a folder that a virus scanner or the ended bundler may still hold open
+ * on Windows.
+ *
+ * Node waits 100 ms longer before each try, 0.6 s in all. The three tries are
+ * a choice: this call blocks the process.
+ */
 function removeFolder(folder: string): void {
-  fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
+  fs.rmSync(folder, {
+    recursive: true,
+    force: true,
+    maxRetries: 3,
+    retryDelay: 100,
+  });
 }

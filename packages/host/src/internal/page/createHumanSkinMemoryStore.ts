@@ -1,15 +1,17 @@
+import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
 import type { IHumanSkinMemoryStore } from "./IHumanSkinMemoryStore";
 
 /**
  * Create a byte-bounded archive memory evicting the least recently used entry.
  *
- * The default budget holds two maximum-size archives: one host serves few
- * distinct subjects per invocation, and compact archives fit many times over.
+ * By default the kept archives take half of the memory budget. The other half
+ * is for the archive that is being read. An archive that does not fit is
+ * served from the disk each time.
  * `Map` iteration order is insertion order, so deleting and re-inserting a
  * read entry moves it behind entries not read since.
  */
 export function createHumanSkinMemoryStore(
-  maximumBytes: number = DEFAULT_MAXIMUM_BYTES,
+  maximumBytes: number = Math.floor(MEMORY_BUDGET_BYTES / 2),
 ): IHumanSkinMemoryStore {
   const entries: Map<string, Uint8Array> = new Map();
   let total: number = 0;
@@ -63,6 +65,3 @@ export function createHumanSkinMemoryStore(
 
   return { read, write, beginFill, delete: invalidate, clear };
 }
-
-/** Two maximum-size archives, 2 GiB. */
-const DEFAULT_MAXIMUM_BYTES: number = 2 * 1024 * 1024 * 1024;

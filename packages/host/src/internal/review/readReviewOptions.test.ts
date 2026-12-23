@@ -22,7 +22,7 @@ describe("readReviewOptions", () => {
   test("admits a local inspector recording and keeps its path and duration", () => {
     const cases: readonly [string, string, number, string | null][] = [
       ["http://127.0.0.1:5173/?subject=starter", "12.5", 12.5, null],
-      ["http://localhost:5173/", "86400", 86_400, "media/review"],
+      ["http://localhost:5173/", "90000", 90_000, "media/review"],
     ];
     for (const [address, duration, seconds, out] of cases) {
       const input: [string, string][] = [
@@ -59,12 +59,12 @@ describe("readReviewOptions", () => {
           ],
           /on this machine/u,
         ],
-        ...["0", "-1", "86401", "soon"].map(
+        ...["0", "-1", "1e999", "soon"].map(
           (
             seconds: string,
           ): [ReadonlyArray<readonly [string, string]>, RegExp] => [
             [url, ["seconds", seconds]],
-            /above 0 and at most 86400/u,
+            /is not a number of seconds above 0$/u,
           ],
         ),
         [[url, ["seconds", "3"], module], /^Error: Review --url takes no --module$/u],

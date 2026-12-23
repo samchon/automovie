@@ -27,7 +27,7 @@ import type { IHumanSkinPrepareRequest } from "./IHumanSkinPrepareRequest";
 import type { IHumanSkinPrepareRunner } from "./IHumanSkinPrepareRunner";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { runResolvedSkin } from "./runResolvedSkin";
-import { MAXIMUM_BYTES } from "./MAXIMUM_BYTES";
+import { HUMAN_SKIN_ARCHIVE_BYTES } from "./HUMAN_SKIN_ARCHIVE_BYTES";
 import { acceptableHumanSkinArchiveSize } from "./acceptableHumanSkinArchiveSize";
 import { humanSkinCacheFailureStatus } from "./humanSkinCacheFailureStatus";
 import { loadProductionEsbuild } from "./loadProductionEsbuild";
@@ -300,7 +300,7 @@ export function createHumanSkinCachePlugin(
         await session.prepareSkin({
           sdkIdentity: await sdkIdentity(),
           preparation: record.preparation,
-          maximumBytes: MAXIMUM_BYTES,
+          maximumBytes: HUMAN_SKIN_ARCHIVE_BYTES,
           replace: record.replace === true,
           storage,
           run: (preparation, cancellation) =>
