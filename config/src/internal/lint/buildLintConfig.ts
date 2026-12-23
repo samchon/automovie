@@ -2,20 +2,48 @@ import { evidence } from "@ttsc/evidence";
 import type { ITtscLintBoundariesElement, ITtscLintConfig } from "@ttsc/lint";
 
 import type { ICreateLintConfigOptions } from "../../lint/ICreateLintConfigOptions";
+import { escapePattern } from "../bundle/escapePattern.ts";
+import type { IWorkspaceMember } from "../workspace/IWorkspaceMember";
+import { SOURCE_ENDINGS } from "../workspace/SOURCE_ENDINGS.ts";
 
-/** Build the lint rules and the format block that every workspace shares. */
+/**
+ * Build the lint rules and the format block that every workspace shares.
+ *
+ * @param options The rules one member adds.
+ * @param members The members of the workspace.
+ * @param current The folder of the member that is linted, relative to the repository.
+ */
 export function buildLintConfig(
-  options?: ICreateLintConfigOptions,
+  options: ICreateLintConfigOptions | undefined,
+  members: readonly IWorkspaceMember[],
+  current: string,
 ): ITtscLintConfig {
+  const hidden: readonly IWorkspaceMember[] = members.filter((member: IWorkspaceMember): boolean => member.private);
+  const groups: readonly string[] = [
+    ...new Set(
+      members
+        .filter((member: IWorkspaceMember): boolean => !member.private)
+        .map(({ pattern }: IWorkspaceMember): string => pattern),
+    ),
+  ];
+  const published: boolean = members.some(
+    ({ folder, private: unpublished }: IWorkspaceMember): boolean => folder === current && !unpublished,
+  );
+  // Other packages enter a package through its root, its build scripts too.
+  const entry: string = "*/src/index.ts";
   const elements: readonly ITtscLintBoundariesElement[] = [
-    { type: "test", pattern: "packages/*/src/**/*.test.ts" },
-    { type: "test", pattern: "packages/*/src/**/*.test.tsx" },
-    { type: "test", pattern: "packages/*/src/internal/test/**" },
-    { type: "test", pattern: "packages/*/test/integration/**" },
-    // Build tools and source share one package. Other packages enter through its root.
-    { type: "package", pattern: "packages/*/**", entry: "*/src/index.ts" },
-    { type: "test", pattern: "test/**" },
-    { type: "website", pattern: "website/**" },
+    ...hidden.map(({ folder }: IWorkspaceMember): ITtscLintBoundariesElement => ({ type: "private", pattern: `${folder}/**` })),
+    ...groups.flatMap((group: string): ITtscLintBoundariesElement[] => [
+      ...SOURCE_ENDINGS.map((ending: string): ITtscLintBoundariesElement => ({
+        type: "test",
+        pattern: `${group}/src/**/*.test.${ending}`,
+      })),
+      { type: "test", pattern: `${group}/src/internal/test/**` },
+      { type: "test", pattern: `${group}/test/integration/**` },
+      { type: "tool", pattern: `${group}/scripts/**`, entry },
+      { type: "tool", pattern: `${group}/src/executable/**`, entry },
+      { type: "package", pattern: `${group}/**`, entry },
+    ]),
   ];
   return {
     ...(options?.documented
@@ -66,15 +94,31 @@ export function buildLintConfig(
         {
           elements,
           default: "allow",
-          rules: [{ from: "package", disallow: ["test", "website"] }],
+          rules: [
+            { from: "package", disallow: ["private", "test"] },
+            { from: "tool", disallow: ["private"] },
+          ],
         },
       ],
       "no-restricted-imports": [
         "error",
         {
           patterns: [
+            ...(published
+              ? [
+                  {
+                    regex: `^(${hidden.map(({ name }: IWorkspaceMember): string => escapePattern(name)).join("|")})(/|$)`,
+                    message: "A published package cannot depend on a member that is never published.",
+                  },
+                ]
+              : []),
             {
-              regex: "^(\\.\\./)+(packages|test|website)/",
+              // A folder of the package may be named like a member, so the path
+              // must enter a folder that only the member has.
+              regex: `^(\\.\\./)+(${[
+                ...groups.map((group: string): string => escapePattern(group.replace(/\/\*$/u, ""))),
+                ...hidden.map(({ folder }: IWorkspaceMember): string => `${escapePattern(folder)}/(src|lib|scripts)`),
+              ].join("|")})(/|$)`,
               message: "Import the workspace by its package name instead.",
             },
             {

@@ -23,7 +23,11 @@
     "../packages/motions/src/executable/**",
     "../packages/*/src/**/*.test.ts",
     "../packages/*/src/**/*.test.tsx",
+    "../packages/*/src/**/*.test.mts",
+    "../packages/*/src/**/*.test.cts",
     "../packages/*/src/internal/test/**/*.ts",
-    "../packages/*/src/internal/test/**/*.tsx"
+    "../packages/*/src/internal/test/**/*.tsx",
+    "../packages/*/src/internal/test/**/*.mts",
+    "../packages/*/src/internal/test/**/*.cts"
   ]
 }

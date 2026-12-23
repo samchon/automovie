@@ -51,6 +51,12 @@ test("never lets a test keep a file alive", () => {
   assert.deepEqual(result.leaving, ["src/helper.test.ts"]);
 });
 
+test("keeps a suite of any ending that TypeScript compiles", () => {
+  const files: string[] = ["src/index.ts", "src/a.test.ts", "src/b.test.tsx", "src/c.test.mts", "src/d.test.cts"];
+  const result: IUnusedFiles = classifyUnusedFiles(files, new Map());
+  assert.deepEqual(result, { deleted: [], leaving: [] });
+});
+
 test("deletes a fixture that imports dead logic, with the tests that use it", () => {
   const imports: Map<string, string[]> = new Map([
     ["src/index.ts", []],

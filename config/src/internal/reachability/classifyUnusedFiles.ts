@@ -1,3 +1,4 @@
+import { classifySource } from "../workspace/classifySource.ts";
 import type { IUnusedFiles } from "./IUnusedFiles";
 
 /**
@@ -5,8 +6,8 @@ import type { IUnusedFiles } from "./IUnusedFiles";
  *
  * Paths are relative to the package folder, as `src/...`. The roots are the
  * published SDK entries, binaries and every non-test file below
- * `src/executable/`. A file they reach through imports stays. Only a `*.test.ts` file is a test, and a test
- * never keeps a file. Every other unreached file is deleted, except fixtures
+ * `src/executable/`. A file they reach through imports stays. `classifySource` says which file is a test, and a
+ * test never keeps a file. Every other unreached file is deleted, except fixtures
  * below `src/internal/test/`, which no file needs to reach. A test or fixture
  * leaves when it imports a file that leaves.
  */
@@ -16,15 +17,15 @@ export function classifyUnusedFiles(
   entries: readonly string[] = ["src/index.ts"],
 ): IUnusedFiles {
   function isTest(file: string): boolean {
-    return /\.test\.tsx?$/u.test(file);
+    return classifySource(file) === "test";
   }
   function isFixture(file: string): boolean {
-    return file.startsWith("src/internal/test/");
+    return classifySource(file) === "fixture";
   }
   const used: Set<string> = new Set(
     files.filter(
       (file: string): boolean =>
-        !isTest(file) && (entries.includes(file) || file.startsWith("src/executable/")),
+        !isTest(file) && (entries.includes(file) || classifySource(file) === "tool"),
     ),
   );
   for (const file of used)

@@ -8,8 +8,8 @@ import {
 } from "typescript/sync";
 
 import type { ISdkInventory } from "./ISdkInventory";
+import { classifySource } from "../workspace/classifySource.ts";
 import { collectDeclaredNames } from "./collectDeclaredNames.ts";
-import { isSdkTestFile } from "./isSdkTestFile.ts";
 import { prepareSdkShipped } from "./prepareSdkShipped.ts";
 import { sdkRelativePath } from "./sdkRelativePath.ts";
 import { sdkSourceLocation } from "./sdkSourceLocation.ts";
@@ -54,8 +54,7 @@ export function inspectSdk(
       const relative: string = sdkRelativePath(directory, declaration.path);
       if (relative.startsWith("../")) continue;
       if (
-        isSdkTestFile(relative) ||
-        relative.startsWith("executable/") ||
+        classifySource(prefix + relative) !== "source" ||
         bins.includes(relative) ||
         !shipped(prefix + relative)
       )
@@ -70,7 +69,8 @@ export function inspectSdk(
   for (const entry of new Set([root, ...entries])) {
     if (declarations && !shipped("lib/" + entry))
       result.errors.push(`Excluded declaration entry ${entry}`);
-    if (isSdkTestFile(entry) || entry.startsWith("internal/") || bins.includes(entry))
+    // A published entry may be a program that the package offers.
+    if (["test", "fixture"].includes(classifySource(prefix + entry)) || entry.startsWith("internal/") || bins.includes(entry))
       result.errors.push(`Invalid SDK entry ${entry}`);
     const source: ts.SourceFile | undefined = project.program.getSourceFile(
       path.join(directory, entry),
@@ -94,8 +94,7 @@ export function inspectSdk(
     if (relative.startsWith("../") || path.isAbsolute(relative)) continue;
     if (!shipped(prefix + relative)) continue;
     if (
-      isSdkTestFile(relative) ||
-      relative.startsWith("executable/") ||
+      classifySource(prefix + relative) !== "source" ||
       bins.includes(relative)
     ) {
       if (declarations && !entries.includes(relative))
