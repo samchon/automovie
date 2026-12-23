@@ -9,6 +9,7 @@ import { createAlbedoMaterial } from "../material-textures/createAlbedoMaterial"
 import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
 import { applyGraphicsMode } from "../surface-graphics/applyGraphicsMode";
 import { hideSurfaceGraphic } from "../surface-graphics/hideSurfaceGraphic";
+import type { IHiddenSceneHelpers } from "./IHiddenSceneHelpers";
 import { DEPTH_NORMALIZATION_RANGE } from "./DEPTH_NORMALIZATION_RANGE";
 import { EDGE_WIDTH } from "./EDGE_WIDTH";
 import type { IApplyRenderModeOptions } from "./IApplyRenderModeOptions";
@@ -63,8 +64,9 @@ import { suspendFog } from "./suspendFog";
  *   for a neural renderer that is given lighting separately.
  *
  * Every pass draws the meshes and instances that beauty draws, except helpers
- * marked with `AutoMovieRenderSceneRenderMode.markHelper`. An unmarked point
- * cloud, line or sprite throws, because no pass material can draw it.
+ * marked with `AutoMovieRenderSceneRenderMode.markHelper`. No pass
+ * material can draw a point cloud, line or sprite, so an unmarked one is left
+ * out and named in the handle's `omitted`.
  *
  * Surface graphics from `prepareSurfaceGraphics` draw in `beauty`,
  * `mask` and `graphics` only; every other pass hides them for its duration.
@@ -152,7 +154,7 @@ export function applyRenderMode(
   // then build the pass (whose own overlay, if any, is added afterward and
   // stays visible). Restore reverses these three suspensions and the pass
   // builder's own resources and background transition.
-  const restoreHelpers: () => void = hideSceneHelpers(scene);
+  const helpers: IHiddenSceneHelpers = hideSceneHelpers(scene);
   // The graphics plate keeps the beauty pass's fog and image lighting and
   // removes the backdrop itself, so it suspends neither.
   const restoreFog: () => void =
@@ -172,13 +174,14 @@ export function applyRenderMode(
     handle = build();
   } catch (error) {
     restoreRenderModeState(
-      [restoreGraphics, restoreEnvironment, restoreFog, restoreHelpers],
+      [restoreGraphics, restoreEnvironment, restoreFog, helpers.restore],
       { error },
     );
   }
   return {
     mode,
     semantic: handle.semantic,
+    omitted: helpers.omitted,
     ...(handle.update === undefined ? {} : { update: handle.update }),
     restore: restoreSceneRenderModeOnce((): void => {
       guardRenderModeRetirement(scene, {
@@ -188,7 +191,7 @@ export function applyRenderMode(
             restoreGraphics,
             restoreEnvironment,
             restoreFog,
-            restoreHelpers,
+            helpers.restore,
           ]);
         },
       });

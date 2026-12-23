@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderSemanticMask } from "../../scene/viewer/AutoMovieRenderSemanticMask";
 import type { IAutoMovieRenderSemanticMaskHandle } from "../../scene/viewer/IAutoMovieRenderSemanticMaskHandle";
+import type { IHiddenSceneHelpers } from "../render-modes/IHiddenSceneHelpers";
 import type { IMaterialSwap } from "../render-modes/IMaterialSwap";
 import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetirement";
 import { hideSceneHelpers } from "../render-modes/hideSceneHelpers";
@@ -52,7 +53,7 @@ export function applySceneSemanticMask(
   const fog: THREE.Scene["fog"] = scene.fog;
   const environment: THREE.Scene["environment"] = scene.environment;
   const background: THREE.Scene["background"] = scene.background;
-  const restoreHelpers: () => void = hideSceneHelpers(scene);
+  const helpers: IHiddenSceneHelpers = hideSceneHelpers(scene);
   const swaps: IMaterialSwap[] = [];
   const colors: IInstanceColorSnapshot[] = [];
   const created: THREE.Material[] = [];
@@ -84,7 +85,7 @@ export function applySceneSemanticMask(
       ...created.map((material: THREE.Material): (() => void) => (): void => {
         material.dispose();
       }),
-      restoreHelpers,
+      helpers.restore,
       (): void => {
         scene.background = background;
       },
@@ -149,7 +150,13 @@ export function applySceneSemanticMask(
       instanced.instanceColor!.needsUpdate = true;
     });
 
-    return { painted, unaddressed, unresolved, restore };
+    return {
+      painted,
+      unaddressed,
+      unresolved,
+      omitted: helpers.omitted,
+      restore,
+    };
   } catch (error) {
     guardRenderModeRetirement(scene, {
       run: restoreState,

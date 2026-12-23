@@ -29,6 +29,7 @@ export function applySemanticMaskMode(
       unaddressed: handle.unaddressed,
       unresolved: handle.unresolved,
     },
+    omitted: handle.omitted,
     restore: handle.restore,
   };
 }

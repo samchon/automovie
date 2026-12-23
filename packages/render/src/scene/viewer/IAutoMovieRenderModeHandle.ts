@@ -35,6 +35,14 @@ export interface IAutoMovieRenderModeHandle {
   semantic: IAutoMovieRenderModeHandle.ISemanticCoverage | null;
 
   /**
+   * What the beauty picture draws and this pass cannot: point clouds, lines and
+   * sprites that are not marked as helpers, by type and name. Absent on a
+   * beauty handle. Build one as a mesh or as instances to have it in every
+   * pass, or mark it with `AutoMovieRenderSceneRenderMode.markHelper`.
+   */
+  omitted?: readonly string[];
+
+  /**
    * Bring the override to the scene as it stands now. Present when the override
    * holds a copy of scene state that the scene's own animation does not move,
    * which is the pose overlay's segments and the outline's shells; absent when

@@ -42,8 +42,9 @@ export namespace AutoMovieRenderSceneRenderMode {
    * Mark an object and everything beneath it as helpers, such as a floor grid:
    * drawn in the beauty picture and left out of every guide pass.
    *
-   * A guide pass draws every other mesh and instance, and refuses an unmarked
-   * point cloud, line or sprite, which it cannot draw. Mark an object after its
+   * A guide pass draws every other mesh and instance. It cannot draw a point
+   * cloud, line or sprite, so it leaves an unmarked one out and names it in the
+   * handle's `omitted`. Mark an object after its
    * children are attached.
    */
   export function markHelper(object: THREE.Object3D): void {

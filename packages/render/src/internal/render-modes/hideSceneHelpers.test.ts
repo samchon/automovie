@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
+import type { IHiddenSceneHelpers } from "./IHiddenSceneHelpers";
 import { hideSceneHelpers } from "./hideSceneHelpers";
 import { markSceneHelper } from "./markSceneHelper";
 
@@ -21,24 +22,28 @@ test("hides the marked drawn objects alone and shows exactly those again", (): v
     return all.map((object: THREE.Object3D): boolean => object.visible);
   }
 
-  const restore: () => void = hideSceneHelpers(scene);
+  const { omitted, restore }: IHiddenSceneHelpers = hideSceneHelpers(scene);
+  assert.deepEqual(omitted, []);
   assert.deepEqual(shown(), [false, false, true, false, true]);
   restore();
   assert.deepEqual(shown(), [true, false, true, true, true]);
 });
 
-test("refuses by name what no guide pass can draw, before it hides anything", (): void => {
-  for (const object of [new THREE.Points(), new THREE.Line(), new THREE.Sprite()]) {
-    const scene: THREE.Scene = new THREE.Scene();
-    const grid: THREE.GridHelper = new THREE.GridHelper();
-    markSceneHelper(grid);
-    const group: THREE.Group = new THREE.Group();
-    object.name = "sparks";
-    group.add(object);
-    scene.add(grid, group);
-    assert.throws((): void => void hideSceneHelpers(scene), /"sparks"/);
-    assert.equal(grid.visible, true);
-    group.visible = false;
-    hideSceneHelpers(scene)();
-  }
+test("leaves out and names what no guide pass can draw", (): void => {
+  const scene: THREE.Scene = new THREE.Scene();
+  const group: THREE.Group = new THREE.Group();
+  const objects: readonly THREE.Object3D[] = [new THREE.Points(), new THREE.Line(), new THREE.Sprite()];
+  for (const object of objects) object.name = "sparks";
+  group.add(...objects);
+  scene.add(group);
+
+  const { omitted, restore }: IHiddenSceneHelpers = hideSceneHelpers(scene);
+  assert.deepEqual(omitted, ['Points "sparks"', 'Line "sparks"', 'Sprite "sparks"']);
+  assert.ok(objects.every((object: THREE.Object3D): boolean => !object.visible));
+  restore();
+  assert.ok(objects.every((object: THREE.Object3D): boolean => object.visible));
+
+  // What the beauty picture does not draw either is no loss.
+  group.visible = false;
+  assert.deepEqual(hideSceneHelpers(scene).omitted, []);
 });
