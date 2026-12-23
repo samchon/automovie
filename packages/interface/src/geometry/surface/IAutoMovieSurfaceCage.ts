@@ -1,6 +1,5 @@
 import type { IAutoMovieSubdivisionCage } from "../mesh/IAutoMovieSubdivisionCage";
 import type { IAutoMovieSubdivisionCrease } from "../mesh/IAutoMovieSubdivisionCrease";
-import type { AutoMovieSurfaceTier } from "./AutoMovieSurfaceTier";
 import type { IAutoMovieSurfaceCoordinate } from "./IAutoMovieSurfaceCoordinate";
 
 /**
@@ -16,7 +15,16 @@ import type { IAutoMovieSurfaceCoordinate } from "./IAutoMovieSurfaceCoordinate"
  */
 export interface IAutoMovieSurfaceCage {
   /** The tier sampled. */
-  tier: AutoMovieSurfaceTier;
+  tier: string;
+
+  /**
+   * Cage segments along each segment that the tier states, when the network was
+   * sampled to a stated deviation. Omitted, one.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  divisions?: number;
 
   /** Control cage in metres, quads only, with face-varying UVs. */
   cage: IAutoMovieSurfaceCage.ICage;

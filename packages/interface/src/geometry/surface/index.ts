@@ -1,4 +1,3 @@
-export type * from "./AutoMovieSurfaceTier";
 export type * from "./IAutoMovieAdmitBicubicAtlas";
 export type * from "./IAutoMovieBicubicAtlas64";
 export type * from "./IAutoMovieDisplaceSurface";

@@ -1,5 +1,4 @@
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
-import type { AutoMovieSurfaceTier } from "./AutoMovieSurfaceTier";
 import type { IAutoMovieSurfaceConstruction } from "./IAutoMovieSurfaceConstruction";
 import type { IAutoMovieSurfaceNetwork } from "./IAutoMovieSurfaceNetwork";
 import type { IAutoMovieSurfaceNetworkBindings } from "./IAutoMovieSurfaceNetworkBindings";
@@ -79,7 +78,19 @@ export namespace IAutoMovieRigSurfaceNetwork {
      * must be safe positive integers; invalid or unavailable counts throw
      * during compilation.
      */
-    tier: AutoMovieSurfaceTier;
+    tier: string;
+
+    /**
+     * Largest distance in metres that a face of the cage may keep from the
+     * surface. Every authored count of the tier is then multiplied by the same
+     * whole number, which keeps sides, bands and rings matched, until the
+     * middles of its faces and edges are that near. Omitted, the authored counts
+     * are used as they are. A ring held to stated positions has one for each of
+     * its authored vertices and refuses more.
+     *
+     * @exclusiveMinimum 0
+     */
+    deviation?: number;
     /**
      * Whether to solve control positions so the Catmull-Clark limit reaches
      * authored surface targets. Omitted means true. False keeps samples as

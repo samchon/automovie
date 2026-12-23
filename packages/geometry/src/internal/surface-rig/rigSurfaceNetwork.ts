@@ -24,6 +24,7 @@ import { solveSubdivisionLimit } from "../subdivision-limit/solveSubdivisionLimi
 import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";
 import { SURFACE_NETWORK_FIT_LIMIT } from "./SURFACE_NETWORK_FIT_LIMIT";
 import { SURFACE_NETWORK_KEY_DIGITS } from "./SURFACE_NETWORK_KEY_DIGITS";
+import { chooseSurfaceDivisions } from "./chooseSurfaceDivisions";
 import { collectSurfaceRigMetadata } from "./collectSurfaceRigMetadata";
 import { holdSurfaceGirths } from "./holdSurfaceGirths";
 import { planSurfaceRigPatches } from "./planSurfaceRigPatches";
@@ -39,9 +40,20 @@ import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieS
 import type { IAutoMovieSurfacePoint } from "../../geometry/surface/IAutoMovieSurfacePoint";
 import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 
-/** Compile a tier's rest cage and fixed topology for repeated posing. */
+/**
+ * Compile a tier's rest cage and fixed topology for repeated posing.
+ *
+ * @param divisions Cage segments along each segment that the tier states.
+ */
 export function rigSurfaceNetwork(
   props: IAutoMovieRigSurfaceNetwork.IProps,
+  divisions: number = props.deviation === undefined
+    ? 1
+    : chooseSurfaceDivisions(
+        props.deviation,
+        (n: number): IAutoMovieSurfaceCage =>
+          rigSurfaceNetwork({ network: props.network, tier: props.tier, fit: false }, n).cage,
+      ),
 ): IAutoMovieSurfaceRig {
   const { network, tier }: typeof props = props;
   const bindings: NonNullable<typeof props.bindings> = props.bindings ?? {};
@@ -109,12 +121,12 @@ export function rigSurfaceNetwork(
     counts: IAutoMovieSurfaceNetwork.ICounts,
     what: string,
   ): number {
-    const n: number = counts[tier];
-    if (n < 1)
+    const n: number | undefined = counts[tier];
+    if (n === undefined || !Number.isSafeInteger(n) || n < 1)
       throw new Error(
         `${what} needs a positive integer count at tier ${tier}`,
       );
-    return n;
+    return n * divisions;
   }
   const SCALE: number = powBinary64(10, SURFACE_NETWORK_KEY_DIGITS);
   function round(x: number): number {
@@ -347,7 +359,7 @@ export function rigSurfaceNetwork(
     layout,
     faces,
     rings,
-    tier,
+    count,
   });
   const inspect: () => IAutoMovieSurfaceConstruction[] =
     prepareSurfaceConstruction({
@@ -425,6 +437,7 @@ export function rigSurfaceNetwork(
   }
   const cage: IAutoMovieSurfaceCage = {
     tier,
+    ...(props.deviation === undefined ? {} : { divisions }),
     cage: {
       positions: Array.from(restPositions),
       faces,

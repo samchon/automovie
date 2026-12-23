@@ -1,5 +1,4 @@
 import type {
-  AutoMovieSurfaceTier,
   IAutoMovieSubdivisionCrease,
   IAutoMovieSurfaceNetwork,
 } from "@automovie/interface";
@@ -40,9 +39,9 @@ export function collectSurfaceRigMetadata(props: {
   readonly layout: IAutoMovieSurfaceLayout;
   readonly faces: readonly (readonly number[])[];
   readonly rings: Readonly<Record<string, number[]>>;
-  readonly tier: AutoMovieSurfaceTier;
+  readonly count: (counts: IAutoMovieSurfaceNetwork.ICounts, what: string) => number;
 }): ISurfaceRigMetadata {
-  const { network, layout, faces, rings, tier } = props;
+  const { network, layout, faces, rings, count } = props;
   const edges: Map<string, { from: number; to: number; sharpness: number }> =
     new Map();
   const scale: number = powBinary64(10, SURFACE_NETWORK_KEY_DIGITS);
@@ -98,7 +97,7 @@ export function collectSurfaceRigMetadata(props: {
     what: string,
   ): number {
     if (edge.type === "sweep") {
-      const n: number = edge.segments[tier];
+      const n: number = count(edge.segments, "a crease");
       if (!Number.isInteger(n) || n < 1)
         throw new Error(`${what} needs a positive integer segment count`);
       return n;
@@ -107,7 +106,7 @@ export function collectSurfaceRigMetadata(props: {
       network.curves?.[edge.curve];
     if (curve === undefined)
       throw new Error(`${what} names unknown curve ${edge.curve}`);
-    const n: number = curve.segments[tier];
+    const n: number = count(curve.segments, "a crease");
     if (!Number.isInteger(n) || n < 1)
       throw new Error(`${what} needs a positive integer segment count`);
     return n;
@@ -132,8 +131,8 @@ export function collectSurfaceRigMetadata(props: {
     }
     if (patch.type === "transition") continue;
     if (patch.type === "sweep") {
-      const columnCount: number = patch.columns[tier];
-      const rowCount: number = patch.rows[tier];
+      const columnCount: number = count(patch.columns, `patch ${patch.name}`);
+      const rowCount: number = count(patch.rows, `patch ${patch.name}`);
       const grid: number[][] = gridOf(patch, columnCount, rowCount, false);
       const sweep: IAutoMovieSurfaceNetwork["sweeps"][string] | undefined =
         network.sweeps[patch.sweep];
@@ -211,7 +210,7 @@ export function collectSurfaceRigMetadata(props: {
           sum + segmentsOf(edge, `patch ${patch.name}`),
         0,
       );
-      const rows: number = patch.rows[tier]!;
+      const rows: number = count(patch.rows, `patch ${patch.name}`);
       const grid: number[][] = gridOf(patch, columns, rows, true);
       function markLoop(
         loop: IAutoMovieSurfaceNetwork.ILoop,

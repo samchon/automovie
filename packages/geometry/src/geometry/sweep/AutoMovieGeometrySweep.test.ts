@@ -7,7 +7,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
-  AutoMovieSurfaceTier,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSubdivisionParameter,
@@ -745,7 +744,7 @@ describe("AutoMovieGeometrySweep.rigSurfaceNetwork", (): void => {
       leftLowerLeg: turn(1, 0, 0, 60),
       neck: turn(0, 1, 0, 20),
     });
-    for (const tier of ["lowest", "high"] satisfies AutoMovieSurfaceTier[]) {
+    for (const tier of ["lowest", "high"]) {
       const rig: IAutoMovieSurfaceRig = AutoMovieGeometrySweep.rigSurfaceNetwork({
         network,
         tier,
@@ -793,9 +792,9 @@ describe("AutoMovieGeometrySweep.mapSurfaceTier", (): void => {
    *    patch the cage lacks are refused by their own diagnostics.
    */
   test("`mapSurfaceTier` carries a point bound to one tier's cage to another tier through its surface coordinate (patch, s, t), and `locateSurfaceCoordinate` admits such a coordinate", (): void => {
-    const tiers: AutoMovieSurfaceTier[] = ["lowest", "low", "medium", "high"];
+    const tiers: string[] = ["lowest", "low", "medium", "high"];
     const cages: IAutoMovieSurfaceCage[] = tiers.map(
-      (tier: AutoMovieSurfaceTier) =>
+      (tier: string) =>
         AutoMovieGeometrySweep.sampleSurfaceNetwork({
           network: sweepBranchedBody(),
           tier,
@@ -953,7 +952,7 @@ describe("AutoMovieGeometrySweep.compileSweep", (): void => {
       }
       return length;
     }
-    const tiers: AutoMovieSurfaceTier[] = ["lowest", "low", "medium"];
+    const tiers: string[] = ["lowest", "low", "medium"];
     for (const exponent of [2, 4]) {
       const sweep: IAutoMovieSweepSurface = AutoMovieGeometrySweep.compileSweep(
         sweepGirthTube({ exponent }).sweeps.tube!,
@@ -1351,7 +1350,7 @@ describe("AutoMovieGeometrySweep.sampleSurfaceNetwork", (): void => {
    *    an order-dependent rule would break it.
    */
   test("`sampleSurfaceNetwork` samples a surface network into a cage that is a closed 2-manifold except at its declared rings, at every tier", (): void => {
-    const tiers: AutoMovieSurfaceTier[] = ["lowest", "low", "medium", "high"];
+    const tiers: string[] = ["lowest", "low", "medium", "high"];
     const bodies: [string, IAutoMovieSurfaceNetwork][] = [
       ["bottle", sweepBottle()],
       ["holed", sweepHoledNetwork()],
@@ -1371,7 +1370,7 @@ describe("AutoMovieGeometrySweep.sampleSurfaceNetwork", (): void => {
     assert.equal(sweepManifold(
         AutoMovieGeometrySweep.sampleSurfaceNetwork({ network: open, tier: "low" }),
       ).boundaryIsRings, false, "undeclared opening");
-    const edges: AutoMovieSurfaceTier[] = ["lowest", "high"];
+    const edges: string[] = ["lowest", "high"];
     const body: IAutoMovieSurfaceNetwork = sweepBranchedBody();
     const reshaped: IAutoMovieSurfaceNetwork = sweepBranchedBody({
       breadth: 1.15,
@@ -1435,7 +1434,7 @@ describe("AutoMovieGeometrySweep.sampleSurfaceNetwork", (): void => {
       "low",
       "medium",
       "high",
-    ] satisfies AutoMovieSurfaceTier[]) {
+    ]) {
       const cage: IAutoMovieSurfaceCage =
         AutoMovieGeometrySweep.sampleSurfaceNetwork({
           network: sweepBranchedBody(),
@@ -1851,7 +1850,7 @@ describe("AutoMovieGeometrySweep.layoutSurfaceTransition", (): void => {
       ["low", 0.012, 5],
       ["medium", 0.012, 5],
       ["high", 0.003, 2.5],
-    ] satisfies [AutoMovieSurfaceTier, number, number][]) {
+    ] satisfies [string, number, number][]) {
       const [r, n]: [number, number] = sweepTransitionDeviation(tier);
       assert.ok(r <= radial && n <= normal, `${tier}: ${r} radial, ${n} degrees`);
     }

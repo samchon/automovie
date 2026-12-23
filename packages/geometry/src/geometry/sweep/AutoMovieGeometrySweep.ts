@@ -267,6 +267,8 @@ export namespace AutoMovieGeometrySweep {
    *
    * @param props.network The network, only read.
    * @param props.tier The tier to sample.
+   * @param props.deviation Largest distance of the cage's faces from the
+   *   surface in metres; omitted, the tier's own counts decide.
    * @param props.fit Whether to fit controls to the limit surface; omitted,
    *   true.
    * @returns The cage, its targets, coordinates, patch grids and rings.
@@ -908,6 +910,8 @@ export namespace AutoMovieGeometrySweep {
    * @param props.network The network, only read; its sweeps are retained
    *   through their rigs.
    * @param props.tier The tier to sample.
+   * @param props.deviation Largest distance of the cage's faces from the
+   *   surface in metres; omitted, the tier's own counts decide.
    * @param props.fit Whether to fit controls to the limit surface; omitted,
    *   true.
    * @param props.bindings Bones by name for sweeps, free nodes, curves and

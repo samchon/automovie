@@ -1,7 +1,6 @@
 import { AutoMovieGeometrySweep } from "../../../geometry/sweep/AutoMovieGeometrySweep";
 import { AutoMovieGeometrySubdivisionRefinementOperations } from "../../../operations/AutoMovieGeometrySubdivisionRefinementOperations";
 import type {
-  AutoMovieSurfaceTier,
   IAutoMovieSubdivisionSurface,
   IAutoMovieSurfaceCage,
 } from "@automovie/interface";
@@ -20,7 +19,7 @@ import { sweepTransitionTube } from "./sweepTransitionTube";
  * @returns The largest radial deviation over the radius, and the largest normal angle in degrees.
  */
 export function sweepTransitionDeviation(
-  tier: AutoMovieSurfaceTier,
+  tier: string,
 ): [number, number] {
   const cage: IAutoMovieSurfaceCage = AutoMovieGeometrySweep.sampleSurfaceNetwork(
     {

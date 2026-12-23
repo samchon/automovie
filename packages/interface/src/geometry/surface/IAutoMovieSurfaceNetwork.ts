@@ -4,7 +4,6 @@ import type { IAutoMovieSurfaceNetworkSweepEdge } from "../sweep/IAutoMovieSurfa
 import type { IAutoMovieSurfaceNetworkSweepNode } from "../sweep/IAutoMovieSurfaceNetworkSweepNode";
 import type { IAutoMovieSurfaceNetworkSweepPatch } from "../sweep/IAutoMovieSurfaceNetworkSweepPatch";
 import type { IAutoMovieSweep } from "../sweep/IAutoMovieSweep";
-import type { AutoMovieSurfaceTier } from "./AutoMovieSurfaceTier";
 import type { IAutoMovieSurfaceNetworkBridgePatch } from "./IAutoMovieSurfaceNetworkBridgePatch";
 import type { IAutoMovieSurfaceNetworkCoonsPatch } from "./IAutoMovieSurfaceNetworkCoonsPatch";
 import type { IAutoMovieSurfaceNetworkFreeNode } from "./IAutoMovieSurfaceNetworkFreeNode";
@@ -67,8 +66,14 @@ export interface IAutoMovieSurfaceNetwork {
 
 /** Data and callback contracts shared by the SurfaceNetwork operations. */
 export namespace IAutoMovieSurfaceNetwork {
-  /** Segment count by tier. */
-  export type ICounts = Record<AutoMovieSurfaceTier, number>;
+  /**
+   * Segment count by the name of a tier.
+   *
+   * The author names any number of tiers, and every count of a network states
+   * each of them. All tiers address the same surface coordinates, so a point, a
+   * texture or a garment placed on one maps onto every other.
+   */
+  export type ICounts = Readonly<Record<string, number>>;
 
   /**
    * A node: a free point, or a point of a sweep's domain so curves meet the
