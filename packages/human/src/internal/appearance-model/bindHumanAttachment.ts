@@ -59,7 +59,7 @@ export function bindHumanAttachment(
   const normals: Float32Array = draw.normals.slice();
   const vertices: number = positions.length / 3;
 
-  const stride: 4 | 8 = skin.influences ?? 4;
+  const stride: number = skin.influences ?? 4;
   const boneIndices: Uint16Array = new Uint16Array(stride * vertices);
   const weights: Float32Array = new Float32Array(stride * vertices);
   let dropped: number = 0;

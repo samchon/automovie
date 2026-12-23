@@ -28,6 +28,7 @@ import { buildGeometry } from "./buildGeometry";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
+import { readSkinRest } from "./readSkinRest";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
@@ -134,7 +135,12 @@ export function buildModelTemplate(
     const weighted: boolean = geo.hasAttribute("reliefWeight");
     const dualQuaternion: boolean =
       (skin ?? partSkin)?.method === "dual-quaternion";
-    const eightSlot: boolean = skin?.influences === 8;
+    const skinRest: boolean =
+      readSkinRest(geo) !== undefined ||
+      regions.some(
+        (region: IMorphRegionTemplate): boolean =>
+          readSkinRest(region.geometry) !== undefined,
+      );
     const sparseMorph: boolean =
       readSparseMorphLayout(geo) !== undefined ||
       regions.some(
@@ -142,7 +148,7 @@ export function buildModelTemplate(
           readSparseMorphLayout(region.geometry) !== undefined,
       );
     const vertexDeformations: readonly IVertexDeformation[] =
-      listSkinDeformations({ dualQuaternion, eightSlot, sparseMorph });
+      listSkinDeformations({ dualQuaternion, skinRest, sparseMorph });
     let mat: THREE.MeshStandardMaterial;
     if (definition?.wear !== undefined) {
       // A worn material reads this geometry's own feature edges, so each
@@ -175,7 +181,7 @@ export function buildModelTemplate(
           geo.userData.automovieSourceVertices = Int32Array.from(rawIndices);
       }
     } else {
-      const cacheKey: string = `${definition === undefined ? "none" : `id:${definition.id}`}|c=${colored ? 1 : 0}|w=${weighted ? 1 : 0}|dq=${dualQuaternion ? 1 : 0}|i8=${eightSlot ? 1 : 0}|sm=${sparseMorph ? 1 : 0}`;
+      const cacheKey: string = `${definition === undefined ? "none" : `id:${definition.id}`}|c=${colored ? 1 : 0}|w=${weighted ? 1 : 0}|dq=${dualQuaternion ? 1 : 0}|rest=${skinRest ? 1 : 0}|sm=${sparseMorph ? 1 : 0}`;
       const cached: THREE.MeshStandardMaterial | undefined =
         materialCache.get(cacheKey);
       if (cached === undefined) {
@@ -217,7 +223,7 @@ export function buildModelTemplate(
       skin,
       partSkin,
       dualQuaternion,
-      eightSlot,
+      skinRest,
       driven: listDrivenMorphTargets(
         drawnGeometry.type === "mesh"
           ? drawnGeometry.mesh.targets

@@ -483,7 +483,7 @@ describe("occludeFilmIndirectStage", (): void => {
         joints: ["hips"],
         boneIndices: new Uint16Array(3 * 8),
         weights: Float32Array.from({ length: 3 * 8 }, (_: unknown, i: number): number =>
-          i % 8 === 0 ? 1 : 0,
+          i % 8 < 5 ? 0.2 : 0,
         ),
       },
     };
@@ -526,7 +526,7 @@ describe("occludeFilmIndirectStage", (): void => {
       assert.strictEqual(seenPlainOverride, stage.normal);
       assert.equal(stage.normalVariants.size, 0);
 
-      // Mixed scene with plain multi-material mesh + sparse-morphed 8-slot DQ skin.
+      // Mixed scene with plain multi-material mesh + sparse-morphed DQ skin of five influences.
       const mixedScene: THREE.Scene = new THREE.Scene();
       mixedScene.add(plainMesh);
       mixedScene.add(instance.model.object);
@@ -564,7 +564,6 @@ describe("occludeFilmIndirectStage", (): void => {
         observedBodyMaterials[0] as THREE.MeshNormalMaterial;
       assert.ok(variant instanceof THREE.MeshNormalMaterial);
       assert.equal(variant.side, THREE.DoubleSide);
-      assert.equal(variant.defines?.AUTOMOVIE_SKINNING_8, 1);
       assert.ok(readSparseMorphUniforms(variant) !== undefined);
       const patchKeys: string[] = readMaterialShaderPatches(variant).map(
         (patch: IAutoMovieRenderMaterialShaderPatch): string => patch.key,
@@ -573,7 +572,7 @@ describe("occludeFilmIndirectStage", (): void => {
       const compiled = compileMaterialShaderSource(variant);
       assert.ok(compiled.vertexShader.includes("automovieMorphPosOffsets"));
       assert.ok(compiled.vertexShader.includes("automovieMorphNormEntries"));
-      assert.ok(compiled.vertexShader.includes("automovieBlendDualQuaternion8("));
+      assert.ok(compiled.vertexShader.includes("#define AUTOMOVIE_SKIN_REST"));
 
       // Original materials (including multi-material array) are restored after prepass.
       assert.strictEqual(body.material, originalBodyMaterial);

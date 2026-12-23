@@ -20,6 +20,7 @@ import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { readGeometryPhysicalVertices } from "./readGeometryPhysicalVertices";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { writeOwnedGeometryPhysicalVertices } from "./writeOwnedGeometryPhysicalVertices";
+import { writeSkinAttributes } from "./writeSkinAttributes";
 import { writeTessellationGeometry } from "./writeTessellationGeometry";
 
 /**
@@ -27,8 +28,8 @@ import { writeTessellationGeometry } from "./writeTessellationGeometry";
  * parametric primitive or bicubic atlas through its engine owner, or uploading
  * raw mesh arrays. Finite partial atlas output remains drawable with its
  * processing diagnostics. A skin's or part skin's influences become the
- * `skinIndex` and `skinWeight` attributes (and `skinIndex1`/`skinWeight1` for
- * eight-slot skins). Morph targets pack into a per-geometry CSR sparse GPU
+ * `skinIndex` and `skinWeight` attributes, with those beyond four in a vertex
+ * in a texture. Morph targets pack into a per-geometry CSR sparse GPU
  * layout stored in `userData.automovieMorphLayout` (`RGBA32F` nonzero position
  * deltas and optional `RGBA16F` nonzero normal deltas) without allocating
  * Three's dense `morphAttributes` textures; the layout's textures dispose with
@@ -145,46 +146,13 @@ export function buildGeometry(
             influences?: IAutoMovieMeshSkin["influences"];
           })
         | null = mesh.skin ?? mesh.partSkin ?? null;
-      if (influences !== null) {
-        const stride: number = influences.influences ?? 4;
-        if (stride === 8) {
-          const vertices: number = positions.length / 3;
-          const idx0: Uint16Array = new Uint16Array(vertices * 4);
-          const idx1: Uint16Array = new Uint16Array(vertices * 4);
-          const w0: Float32Array = new Float32Array(vertices * 4);
-          const w1: Float32Array = new Float32Array(vertices * 4);
-          for (let v: number = 0; v < vertices; ++v) {
-            const src: number = v * 8;
-            const dst: number = v * 4;
-            for (let k: number = 0; k < 4; ++k) {
-              idx0[dst + k] = influences.boneIndices[src + k]!;
-              w0[dst + k] = influences.weights[src + k]!;
-              idx1[dst + k] = influences.boneIndices[src + 4 + k]!;
-              w1[dst + k] = influences.weights[src + 4 + k]!;
-            }
-          }
-          geo.setAttribute("skinIndex", new THREE.BufferAttribute(idx0, 4));
-          geo.setAttribute("skinWeight", new THREE.BufferAttribute(w0, 4));
-          geo.setAttribute("skinIndex1", new THREE.BufferAttribute(idx1, 4));
-          geo.setAttribute("skinWeight1", new THREE.BufferAttribute(w1, 4));
-        } else {
-          // A typed binding uploads in place: the base attribute stores its
-          // array by reference, exactly the dtype the shader contract reads,
-          // where the typed subclasses would copy it element by element.
-          geo.setAttribute(
-            "skinIndex",
-            influences.boneIndices instanceof Uint16Array
-              ? new THREE.BufferAttribute(influences.boneIndices, 4)
-              : new THREE.Uint16BufferAttribute(influences.boneIndices, 4),
-          );
-          geo.setAttribute(
-            "skinWeight",
-            influences.weights instanceof Float32Array
-              ? new THREE.BufferAttribute(influences.weights, 4)
-              : new THREE.Float32BufferAttribute(influences.weights, 4),
-          );
-        }
-      }
+      if (influences !== null)
+        writeSkinAttributes({
+          geometry: geo,
+          binding: influences,
+          width: influences.influences ?? 4,
+          own,
+        });
       if (mesh.targets !== undefined && mesh.targets.length !== 0) {
         // Relative CSR sparse GPU morph layout (#5149): stores only nonzero
         // position deltas in RGBA32F and optional nonzero normal deltas in

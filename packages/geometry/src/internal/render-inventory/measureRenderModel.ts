@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
+import { measureSkinRestBytes } from "./measureSkinRestBytes";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 
 const realizeGeometry = AutoMovieGeometryPrimitiveMeshingOperations.realizeGeometry;
@@ -89,13 +90,9 @@ export function measureRenderModel(
       part.material !== null &&
       materialById.get(part.material)?.wear !== undefined;
     const skinBytes: number =
-      mesh.skin !== null
-        ? (mesh.skin.influences ?? 4) === 8
-          ? 2 * AutoMovieGeometrySkinBytes
-          : AutoMovieGeometrySkinBytes
-        : mesh.partSkin !== undefined
-          ? AutoMovieGeometrySkinBytes
-          : 0;
+      mesh.skin !== null || mesh.partSkin !== undefined
+        ? AutoMovieGeometrySkinBytes
+        : 0;
     const bufferVertices: number =
       worn && indices !== null ? indices.length : count;
     const wearListBytes: number = worn ? 2 * Float32Array.BYTES_PER_ELEMENT : 0;
@@ -124,6 +121,7 @@ export function measureRenderModel(
             : Float32Array.BYTES_PER_ELEMENT) +
           skinBytes +
           wearListBytes) +
+      (mesh.skin === null ? 0 : measureSkinRestBytes(mesh.skin, bufferVertices)) +
       indexBytes;
   }
   return {

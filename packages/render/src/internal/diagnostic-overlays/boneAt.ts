@@ -1,6 +1,8 @@
 import * as THREE from "three";
 
 import type { IAutoMovieRenderPickDescriber } from "../../scene/inspection/IAutoMovieRenderPickDescriber";
+import type { VisitSkinInfluences } from "../skeletal-pose/VisitSkinInfluences";
+import { prepareSkinInfluenceVisit } from "../skeletal-pose/prepareSkinInfluenceVisit";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IPickedBone } from "./IPickedBone";
 import { inspectionBarycentric } from "./inspectionBarycentric";
@@ -17,36 +19,22 @@ export function boneAt(
 ): IPickedBone | null {
   const { object: mesh, vertices, corners, barycentric }: typeof hit = hit;
   if (!isSkinnedMesh(mesh)) return null;
-  const indices: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
-    mesh.geometry.getAttribute("skinIndex");
-  const weights: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
-    mesh.geometry.getAttribute("skinWeight");
-  const indices1:
-    | THREE.BufferAttribute
-    | THREE.InterleavedBufferAttribute
-    | undefined = mesh.geometry.getAttribute("skinIndex1");
-  const weights1:
-    | THREE.BufferAttribute
-    | THREE.InterleavedBufferAttribute
-    | undefined = mesh.geometry.getAttribute("skinWeight1");
+  const visit: VisitSkinInfluences | undefined = prepareSkinInfluenceVisit(
+    mesh.geometry,
+  );
+  if (visit === undefined) return null;
   const blend: Map<number, number> = new Map<number, number>();
+  let terms: number = 0;
   function accumulate(shares: readonly number[]): number | null {
     blend.clear();
-    for (const [k, vertex] of vertices.entries()) {
-      for (let j: number = 0; j < weights.itemSize; ++j) {
-        const weight: number = weights.getComponent(vertex, j) * shares[k]!;
-        if (weight === 0) continue;
-        const bone: number = indices.getComponent(vertex, j);
+    terms = 0;
+    for (const [k, vertex] of vertices.entries())
+      visit!(vertex, (bone: number, share: number): void => {
+        const weight: number = share * shares[k]!;
+        if (weight === 0) return;
+        ++terms;
         blend.set(bone, (blend.get(bone) ?? 0) + weight);
-      }
-      if (indices1 !== undefined && weights1 !== undefined)
-        for (let j: number = 0; j < weights1.itemSize; ++j) {
-          const weight: number = weights1.getComponent(vertex, j) * shares[k]!;
-          if (weight === 0) continue;
-          const bone: number = indices1.getComponent(vertex, j);
-          blend.set(bone, (blend.get(bone) ?? 0) + weight);
-        }
-    }
+      });
     let best: number | null = null;
     for (const [bone, weight] of blend)
       if (
@@ -63,7 +51,7 @@ export function boneAt(
   if (blend.size > 1) {
     // Each normalized joint weight is at most one. Changing the three
     // corner weights moves each score by at most their L1 difference.
-    // Include rounding of three banks of up to eight multiply-adds.
+    // Include the rounding of one multiply-add for each influence.
     const { x, y, z }: typeof hit.point = hit.point;
     const projected: number[] = inspectionBarycentric(
       corners,
@@ -75,7 +63,7 @@ export function boneAt(
       Math.abs(projected[1]! - barycentric[1]) +
       Math.abs(projected[2]! - barycentric[2]);
     if (delta > 0) {
-      const margin: number = 2 * (delta + 3 * 8 * 2 * Number.EPSILON);
+      const margin: number = 2 * (delta + 2 * terms * Number.EPSILON);
       for (const [bone, weight] of blend)
         if (bone !== best && blend.get(best)! - weight <= margin) {
           best = accumulate(projected);

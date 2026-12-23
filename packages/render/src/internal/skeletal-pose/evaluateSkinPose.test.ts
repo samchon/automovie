@@ -8,7 +8,10 @@ import type { ISkinPose } from "./ISkinPose";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { SKIN_GPU_RELATIVE_ERROR } from "./SKIN_GPU_RELATIVE_ERROR";
-import { applyEightSlotSkinning } from "./applyEightSlotSkinning";
+import { listSkinDeformations } from "./listSkinDeformations";
+import { readSkinRest } from "../scene-assembly/readSkinRest";
+import { writeSkinAttributes } from "../scene-assembly/writeSkinAttributes";
+import { installVertexDeformations } from "../vertex-deformation/installVertexDeformations";
 import { buildSparseMorphLayout } from "../scene-assembly/buildSparseMorphLayout";
 
 interface IRigged {
@@ -210,7 +213,7 @@ describe("evaluateSkinPose", (): void => {
     assert.equal(pose.padding, 2 * SKIN_GPU_RELATIVE_ERROR);
   });
 
-  test("evaluates eight-influence linear and dual-quaternion skins across skinIndex1/skinWeight1 and preserves 8-slot normalization", (): void => {
+  test("blends and normalizes eight influences of a vertex with either method", (): void => {
     const bones: THREE.Bone[] = Array.from({ length: 8 }, (_: unknown, i: number): THREE.Bone => {
       const b: THREE.Bone = new THREE.Bone();
       b.position.set(0.1 * i, 0.2 * i, -0.05 * i);
@@ -232,10 +235,13 @@ describe("evaluateSkinPose", (): void => {
     for (const method of ["linear", "dual-quaternion"] as const) {
       const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
       geometry.setAttribute("position", new THREE.Float32BufferAttribute([p0.x, p0.y, p0.z], 3));
-      geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute([0, 1, 2, 3], 4));
-      geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(weights8.slice(0, 4), 4));
-      geometry.setAttribute("skinIndex1", new THREE.Uint16BufferAttribute([4, 5, 6, 7], 4));
-      geometry.setAttribute("skinWeight1", new THREE.Float32BufferAttribute(weights8.slice(4, 8), 4));
+      writeSkinAttributes({
+        geometry,
+        binding: { boneIndices: [7, 6, 5, 4, 3, 2, 1, 0], weights: weights8.map((weight: number): number => 2 * weight).reverse() },
+        width: 8,
+        own: <T>(resource: T): T => resource,
+      });
+      assert.deepEqual([...geometry.getAttribute("skinIndex").array], [0, 1, 2, 3]);
 
       const skeleton: THREE.Skeleton = new THREE.Skeleton(bones, inv);
       const mesh: PosedSkinnedMesh = new PosedSkinnedMesh(
@@ -244,13 +250,12 @@ describe("evaluateSkinPose", (): void => {
         method,
       );
       mesh.bind(skeleton, new THREE.Matrix4());
-      // Overridden normalizeSkinWeights must normalize across all 8 slots.
       mesh.normalizeSkinWeights();
       const w0 = geometry.getAttribute("skinWeight");
-      const w1 = geometry.getAttribute("skinWeight1");
+      const rest: Float32Array = readSkinRest(geometry)!.pairs;
       const sum8: number =
         w0.getX(0) + w0.getY(0) + w0.getZ(0) + w0.getW(0) +
-        w1.getX(0) + w1.getY(0) + w1.getZ(0) + w1.getW(0);
+        rest[1]! + rest[3]! + rest[5]! + rest[7]!;
       assert.ok(Math.abs(sum8 - 1) < 1e-6, `${method}: sum8=${sum8}`);
 
       const viaMesh: THREE.Vector3 = p0.clone();
@@ -283,7 +288,7 @@ describe("evaluateSkinPose", (): void => {
       }
       // Verify shader injection rewrites both linear and DQ vertex shaders cleanly.
       const mat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
-      applyEightSlotSkinning(mat, method === "dual-quaternion");
+      installVertexDeformations(mat, listSkinDeformations({ dualQuaternion: method === "dual-quaternion", skinRest: true, sparseMorph: false }));
       const shader = {
         uniforms: {} as Record<string, THREE.IUniform>,
         vertexShader:
@@ -291,8 +296,9 @@ describe("evaluateSkinPose", (): void => {
         fragmentShader: "",
       };
       mat.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
-      assert.ok(shader.vertexShader.includes("skinIndex1"), `${method}: missing skinIndex1 in shader`);
-      assert.ok(shader.vertexShader.includes("skinWeight1"), `${method}: missing skinWeight1 in shader`);
+      const read: number = shader.vertexShader.indexOf("vec2 automovieSkinRest( const in int k )");
+      assert.ok(read >= 0 && shader.vertexShader.indexOf("automovieSkinRest( k )") > read, `${method}: the rest is read before its function`);
+      assert.equal(shader.uniforms.automovieSkinRestPairs?.value instanceof THREE.DataTexture, true);
       mat.dispose();
     }
   });

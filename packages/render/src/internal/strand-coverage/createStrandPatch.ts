@@ -64,12 +64,16 @@ varying float vAutomovieStrandCoverage;`;
 /** The offset follows the vertex through skin and instance to the view. */
 const COVERAGE: string = `vec4 strandSide = vec4(${STRAND_OFFSET} * automovieStrandWidth, 0.0);
 #ifdef USE_SKINNING
+#ifdef AUTOMOVIE_DUAL_QUATERNION
+  strandSide.xyz = automovieRotate(automovieSkinRotation, strandSide.xyz);
+#else
   strandSide = bindMatrix * strandSide;
   strandSide = bindMatrixInverse * (
-    getBoneMatrix(skinIndex.x) * strandSide * skinWeight.x +
-    getBoneMatrix(skinIndex.y) * strandSide * skinWeight.y +
-    getBoneMatrix(skinIndex.z) * strandSide * skinWeight.z +
-    getBoneMatrix(skinIndex.w) * strandSide * skinWeight.w);
+    boneMatX * strandSide * skinWeight.x +
+    boneMatY * strandSide * skinWeight.y +
+    boneMatZ * strandSide * skinWeight.z +
+    boneMatW * strandSide * skinWeight.w);
+#endif
 #endif
 #ifdef USE_BATCHING
   strandSide = batchingMatrix * strandSide;

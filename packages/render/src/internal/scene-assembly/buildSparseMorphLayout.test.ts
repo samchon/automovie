@@ -30,7 +30,7 @@ import { applySparseMorphVertex } from "../skeletal-pose/applySparseMorphVertex"
 import { createContactGeometry } from "../skeletal-pose/createContactGeometry";
 import { evaluateSparseMorphNormal } from "../skeletal-pose/evaluateSparseMorphNormal";
 import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
-import { isSparseMorphMaterialHook } from "../skeletal-pose/isSparseMorphMaterialHook";
+import { isDrawBindingHook } from "../skeletal-pose/isDrawBindingHook";
 import { readSparseMorphUniforms } from "../skeletal-pose/readSparseMorphUniforms";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
@@ -255,7 +255,7 @@ describe("buildSparseMorphLayout", (): void => {
 
       // Material compiles with sparse morph + dual quaternion patches and stock admission accepts it.
       const mat: THREE.Material = partA.material as THREE.Material;
-      assert.equal(isSparseMorphMaterialHook(mat.onBeforeRender), true);
+      assert.equal(isDrawBindingHook(mat.onBeforeRender), true);
       assert.ok(mat.customProgramCacheKey().includes(SPARSE_MORPH_SHADER_KEY));
       assert.equal(supportsStockDisplayedMaterial(partA), true);
       assert.equal(supportsStockDisplayedMaterial(regionA), true);

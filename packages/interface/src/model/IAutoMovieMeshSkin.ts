@@ -6,9 +6,9 @@ import type { IAutoMovieSkinRollHelper } from "./IAutoMovieSkinRollHelper";
  * Per-vertex skeletal binding: which bones influence each vertex and by how
  * much. Drives mesh deformation when the skeleton poses.
  *
- * Both arrays are grouped in `influences` slots per vertex (4 by default,
- * matching glTF 2.0's `JOINTS_0`/`WEIGHTS_0`; or 8, matching glTF 2.0's
- * `JOINTS_1`/`WEIGHTS_1` and Godot's `ARRAY_FLAG_USE_8_BONE_WEIGHTS`): vertex
+ * Both arrays are grouped in `influences` slots per vertex, 4 by default and
+ * otherwise as many as the skin needs, as glTF 2.0 allows any number of
+ * `JOINTS_n`/`WEIGHTS_n` and OpenUSD any `elementSize`: vertex
  * `i` is influenced by `boneIndices[s*i .. s*i+s-1]` with normalized
  * `weights[s*i .. s*i+s-1]`, where `s = influences ?? 4`.
  *
@@ -22,11 +22,14 @@ import type { IAutoMovieSkinRollHelper } from "./IAutoMovieSkinRollHelper";
  */
 export interface IAutoMovieMeshSkin {
   /**
-   * Influences stored per vertex in `boneIndices` and `weights`; omission
-   * means `4` (glTF 2.0 `JOINTS_0`/`WEIGHTS_0`), while `8` adds the second
-   * vec4 pair (`JOINTS_1`/`WEIGHTS_1`).
+   * Influences stored per vertex in `boneIndices` and `weights`, a positive
+   * integer; omission means `4`. A vertex with fewer fills its other slots
+   * with zero weights.
+   *
+   * @type uint32
+   * @minimum 1
    */
-  influences?: 4 | 8;
+  influences?: number;
 
   /**
    * The joint palette addressed by this mesh's bone indices. Entries can

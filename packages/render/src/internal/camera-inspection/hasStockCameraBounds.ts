@@ -31,7 +31,7 @@ export function hasStockCameraBounds(
     )
   )
     return false;
-  const { position, skinIndex, skinWeight, skinIndex1, skinWeight1 } =
+  const { position, skinIndex, skinWeight, skinRest } =
     mesh.geometry.attributes;
   return skin === undefined
     ? hasStockCameraAttribute(position, runtimes)
@@ -43,8 +43,7 @@ export function hasStockCameraBounds(
           position,
           skinIndex,
           skinWeight,
-          ...(skinIndex1 !== undefined ? [skinIndex1] : []),
-          ...(skinWeight1 !== undefined ? [skinWeight1] : []),
+          ...(skinRest !== undefined ? [skinRest] : []),
         ].every((attribute: typeof position): boolean =>
           hasStockCameraAttribute(attribute, runtimes),
         );

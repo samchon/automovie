@@ -20,7 +20,10 @@ export interface IModelPartTemplate {
   readonly skin: IAutoMovieMeshSkin | null;
   readonly partSkin: IAutoMovieMeshPartSkin | undefined;
   readonly dualQuaternion: boolean;
-  readonly eightSlot: boolean;
+
+  /** Whether a drawn vertex has influences beyond the four attributes. */
+  readonly skinRest: boolean;
+
   readonly driven: readonly Pick<
     IAutoMovieMeshMorphTarget,
     "name" | "driver"

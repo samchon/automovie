@@ -35,7 +35,7 @@ export interface ISkinPose {
   /** Padding for GPU float32 rounding at the largest cached coordinate. */
   padding: number;
 
-  /** The skin attributes and weighted slots read, or null before any. */
+  /** The influences and their sources, or null before any was read. */
   skin: ISkinPoseSkin | null;
 
   /** The position attribute the rest sphere was computed from. */
@@ -112,12 +112,6 @@ export interface ISkinPose {
 
   /** Per-pose reusable rotation scratch for {@link writeSkinJoint}. */
   readonly jointRotation: THREE.Quaternion;
-
-  /** Per-pose reusable 8-slot offset scratch for {@link evaluateSkinPose}. */
-  readonly offsets8: Int32Array;
-
-  /** Per-pose reusable 8-slot weight scratch for {@link evaluateSkinPose}. */
-  readonly weights8: Float64Array;
 
   /** Per-pose cached per-target radii for the active sparse morph layout. */
   sparseMorphRadii:

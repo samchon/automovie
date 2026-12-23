@@ -4,7 +4,7 @@ import { SKIN_WEIGHT_STEP } from "./SKIN_WEIGHT_STEP";
 import { validateBufferLength } from "./validateBufferLength";
 
 /**
- * Require four or eight joint references and weights per vertex, each reference
+ * Require `slotCount` joint references and weights per vertex, each reference
  * an integer index into a palette of `jointCount` joints, each weight in
  * `[0,1]` and each vertex's weights summing to one within `SKIN_WEIGHT_STEP` for
  * each nonzero weight.
@@ -24,22 +24,21 @@ export function validateSkinInfluences(
   vertexCount: number,
   path: string,
   collector: IAutoMovieViolationAppendRangeSink,
-  slotCount: 4 | 8 = 4,
+  slotCount: number = 4,
 ): void {
   const expected: number = vertexCount * slotCount;
-  const countWord: string = slotCount === 4 ? "four" : `${slotCount}`;
   validateBufferLength(
     influences.boneIndices,
     expected,
     `${path}.boneIndices`,
-    `boneIndices must contain ${countWord} joint references per position vertex`,
+    `boneIndices must contain ${slotCount} joint references per position vertex`,
     collector,
   );
   validateBufferLength(
     influences.weights,
     expected,
     `${path}.weights`,
-    `weights must contain ${countWord} influence values per position vertex`,
+    `weights must contain ${slotCount} influence values per position vertex`,
     collector,
   );
 

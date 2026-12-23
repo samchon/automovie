@@ -199,7 +199,7 @@ describe("validateMeshSkin", (): void => {
     );
   });
 
-  test("admits eight influences per vertex and rejects mismatched stride or invalid influences count", (): void => {
+  test("admits any positive number of influences and refuses another length or count", (): void => {
     assert.deepEqual(
       check({
         joints: ["hips", "spine"],
@@ -219,12 +219,20 @@ describe("validateMeshSkin", (): void => {
       wrongLength.map((item) => item[1]),
       ["$s.boneIndices", "$s.weights"],
     );
-    const badStride = check({
-      joints: ["hips", "spine"],
-      influences: 6,
-      boneIndices: [0, 1, 0, 0],
-      weights: [0.5, 0.5, 0, 0],
-    });
-    assert.ok(badStride.some((item) => item[1] === "$s.influences"));
+    for (const influences of [1, 6, 20])
+      assert.deepEqual(
+        check({
+          joints: ["hips"],
+          influences,
+          boneIndices: new Array<number>(influences).fill(0),
+          weights: Array.from({ length: influences }, (_: unknown, slot: number): number => (slot === 0 ? 1 : 0)),
+        }),
+        [],
+      );
+    for (const influences of [0, -4, 2.5])
+      assert.deepEqual(
+        check({ joints: ["hips"], influences, boneIndices: [0], weights: [1] }).map((item) => item[1]),
+        ["$s.influences"],
+      );
   });
 });

@@ -1,14 +1,19 @@
 import * as THREE from "three";
 
+import { readSkinRest } from "../scene-assembly/readSkinRest";
+import { DRAW_BINDINGS } from "./DRAW_BINDINGS";
 import type { ISkinReadbackPiece } from "./ISkinReadbackPiece";
 import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
 import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { SPARSE_MORPH_UNIFORMS } from "./SPARSE_MORPH_UNIFORMS";
 import { applySparseMorphVertex } from "./applySparseMorphVertex";
+import { createSkinRestBinding } from "./createSkinRestBinding";
+import { createSkinRestUniforms } from "./createSkinRestUniforms";
+import { createSparseMorphBinding } from "./createSparseMorphBinding";
 import { createSparseMorphUniforms } from "./createSparseMorphUniforms";
 import { releaseSparseMorphInfluences } from "./releaseSparseMorphInfluences";
 import { dualQuaternionSkinningVertex } from "./dualQuaternionSkinningVertex";
-import { eightSlotLinearSkinningVertex } from "./eightSlotLinearSkinningVertex";
+import { skinRestVertex } from "./skinRestVertex";
 
 /**
  * Route Three's skin and morph chunks, plus AutoMovie's CSR sparse morph
@@ -49,24 +54,25 @@ export function createSkinReadbackPiece(
       gl_PointSize = 1.0;
     }
   `;
-  const eightSlot: boolean =
-    mesh.geometry.getAttribute("skinIndex1") !== undefined;
-  const skinnedShader: string =
+  const rest: boolean = readSkinRest(mesh.geometry) !== undefined;
+  const skinned: string =
     mesh.method === "dual-quaternion"
       ? dualQuaternionSkinningVertex(source)
-      : eightSlot
-        ? eightSlotLinearSkinningVertex(source)
-        : source;
-  const vertexShader: string = applySparseMorphVertex(skinnedShader);
+      : source;
+  const vertexShader: string = applySparseMorphVertex(
+    rest ? skinRestVertex(skinned) : skinned,
+  );
   const sparseUniforms: ISparseMorphUniforms = createSparseMorphUniforms();
+  const restUniforms: ReturnType<typeof createSkinRestUniforms> =
+    createSkinRestUniforms();
   const material: THREE.ShaderMaterial = new THREE.ShaderMaterial({
     uniforms: {
       side: { value: side },
       sentinel: { value: 1 },
       readMode: { value: 0 },
       ...sparseUniforms,
+      ...restUniforms,
     },
-    ...(eightSlot ? { defines: { AUTOMOVIE_SKINNING_8: 1 } } : {}),
     vertexShader,
     fragmentShader: /* glsl */ `
       varying vec3 localValue;
@@ -81,6 +87,10 @@ export function createSkinReadbackPiece(
     toneMapped: false,
   });
   SPARSE_MORPH_UNIFORMS.set(material, sparseUniforms);
+  DRAW_BINDINGS.set(material, [
+    createSparseMorphBinding(sparseUniforms),
+    createSkinRestBinding(restUniforms),
+  ]);
   material.addEventListener("dispose", (): void =>
     releaseSparseMorphInfluences(sparseUniforms),
   );

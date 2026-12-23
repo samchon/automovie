@@ -85,7 +85,7 @@ export function checkSkinReadback(): number[] {
               boneIndices.push(1, 0, 0, 0);
               weights.push(1 - weight, weight, 0, 0);
             } else {
-              // Split both influences across slots 0..3 and 4..7 (`skinIndex1`/`skinWeight1`).
+              // Split both influences across eight slots.
               const w1: number = 1 - weight;
               boneIndices.push(1, 0, 0, 0, 1, 0, 0, 0);
               weights.push(

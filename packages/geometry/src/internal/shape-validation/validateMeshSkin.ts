@@ -11,7 +11,7 @@ import { validateSkinInfluences } from "./validateSkinInfluences";
 
 /**
  * Require declared unique joints (humanoid bones, declared roll helpers or
- * skeleton helpers), optional strain or correctives, and the four- or eight-influence
+ * skeleton helpers), optional strain or correctives, and the influence
  * packing `validateSkinInfluences` judges.
  *
  * J joints and I influences are scanned linearly; one joint seen set shares
@@ -26,14 +26,14 @@ export function validateMeshSkin(
   skeletonHelperNames: ReadonlySet<string> = new Set<string>(),
 ): void {
   const stride: number = skin.influences ?? 4;
-  if (stride !== 4 && stride !== 8)
+  const countable: boolean = Number.isInteger(stride) && stride > 0;
+  if (!countable)
     collector.push(
       "range",
       `${path}.influences`,
-      `skin influences per vertex must be 4 or 8, but was ${stride}`,
+      `skin influences per vertex must be a positive integer, but was ${stride}`,
       stride,
     );
-  const slotCount: 4 | 8 = stride === 8 ? 8 : 4;
   if (skin.strain !== undefined) {
     const { maximum, radii }: IAutoMovieMeshSkin.IStrain = skin.strain;
     collector.range(
@@ -137,12 +137,13 @@ export function validateMeshSkin(
     seen.add(joint);
   }
 
-  validateSkinInfluences(
-    skin,
-    skin.joints.length,
-    vertexCount,
-    path,
-    collector,
-    slotCount,
-  );
+  if (countable)
+    validateSkinInfluences(
+      skin,
+      skin.joints.length,
+      vertexCount,
+      path,
+      collector,
+      stride,
+    );
 }

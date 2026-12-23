@@ -5,11 +5,9 @@ import type { IAutoMovieRenderSkinReadback } from "../../scene/skeletal/IAutoMov
 import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { ISkinReadbackPiece } from "./ISkinReadbackPiece";
-import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
 import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { createSkinReadbackPiece } from "./createSkinReadbackPiece";
-import { readSparseMorphUniforms } from "./readSparseMorphUniforms";
-import { syncSparseMorphUniforms } from "./syncSparseMorphUniforms";
+import { runDrawBindings } from "./runDrawBindings";
 
 /** Share one floating-point draw target across all skinning inspections. */
 export function prepareSkinReadback(
@@ -72,14 +70,7 @@ export function prepareSkinReadback(
         }
         points.geometry = mesh.geometry;
         points.morphTargetInfluences = mesh.morphTargetInfluences;
-        const sparseUniforms: ISparseMorphUniforms | undefined =
-          readSparseMorphUniforms(points.material);
-        if (sparseUniforms !== undefined)
-          syncSparseMorphUniforms(
-            sparseUniforms,
-            mesh.geometry,
-            mesh.morphTargetInfluences,
-          );
+        runDrawBindings(renderer, points.material, mesh.geometry, mesh);
         // Advance the expected alpha sentinel per piece so stale buffer
         // contents from an earlier piece or a failed readback can never pass
         // without zeroing the full float32 readback buffer on every piece.

@@ -1,84 +1,55 @@
 import * as THREE from "three";
 
+import type { ISkinRest } from "./ISkinRest";
 import { readBufferAttribute } from "./readBufferAttribute";
+import { readSkinRest } from "./readSkinRest";
 
 /**
- * Normalize per-vertex skin weights across all active influence slots (4 or 8)
- * on a shared template geometry once during model preparation, matching
- * `PosedSkinnedMesh.normalizeSkinWeights` without mutating a caller-owned
- * backing `Float32Array`.
+ * Scale each vertex's weights to the sum one over all its influences, once for
+ * a geometry that every copy of a model shares. A vertex without a weight goes
+ * to its first joint, as three.js puts it.
+ *
+ * @param shared The caller's own weights, which are copied before a change
+ *   when the geometry holds them by reference.
  */
 export function normalizeGeometrySkinWeights(
   geometry: THREE.BufferGeometry,
-  sharedSourceWeights?: Float32Array | readonly number[] | null,
+  shared?: Float32Array | readonly number[] | null,
 ): void {
   if (!geometry.hasAttribute("skinWeight")) return;
-  let w0: THREE.BufferAttribute = readBufferAttribute(geometry, "skinWeight");
-  const hasEightSlot: boolean = geometry.hasAttribute("skinWeight1");
-  const count: number = w0.count;
-  if (!hasEightSlot) {
-    let cloned: boolean = false;
-    let dirty: boolean = false;
-    for (let i: number = 0; i < count; ++i) {
-      const x: number = w0.getX(i);
-      const y: number = w0.getY(i);
-      const z: number = w0.getZ(i);
-      const w: number = w0.getW(i);
-      const sum: number =
-        Math.abs(x) + Math.abs(y) + Math.abs(z) + Math.abs(w);
-      if (sum === 1) continue;
-      if (!cloned && w0.array === sharedSourceWeights) {
-        w0 = w0.clone();
-        geometry.setAttribute("skinWeight", w0);
-        cloned = true;
-      }
-      dirty = true;
-      if (sum === 0) {
-        w0.setXYZW(i, 1, 0, 0, 0);
-      } else {
-        const inv: number = 1 / sum;
-        w0.setXYZW(i, x * inv, y * inv, z * inv, w * inv);
-      }
-    }
-    if (dirty) w0.needsUpdate = true;
-    return;
-  }
-  const w1: THREE.BufferAttribute = readBufferAttribute(
-    geometry,
-    "skinWeight1",
-  );
-  let dirty: boolean = false;
-  for (let i: number = 0; i < count; ++i) {
-    const x0: number = w0.getX(i);
-    const y0: number = w0.getY(i);
-    const z0: number = w0.getZ(i);
-    const ww0: number = w0.getW(i);
-    const x1: number = w1.getX(i);
-    const y1: number = w1.getY(i);
-    const z1: number = w1.getZ(i);
-    const ww1: number = w1.getW(i);
-    const sum: number =
-      Math.abs(x0) +
-      Math.abs(y0) +
-      Math.abs(z0) +
-      Math.abs(ww0) +
-      Math.abs(x1) +
-      Math.abs(y1) +
-      Math.abs(z1) +
-      Math.abs(ww1);
+  let weights: THREE.BufferAttribute = readBufferAttribute(geometry, "skinWeight");
+  const rest: ISkinRest | undefined = readSkinRest(geometry);
+  const ranges: THREE.BufferAttribute | null =
+    rest === undefined ? null : readBufferAttribute(geometry, "skinRest");
+  let changed: boolean = false;
+  let restChanged: boolean = false;
+  for (let vertex: number = 0; vertex < weights.count; ++vertex) {
+    const x: number = weights.getX(vertex);
+    const y: number = weights.getY(vertex);
+    const z: number = weights.getZ(vertex);
+    const w: number = weights.getW(vertex);
+    const first: number = ranges?.getX(vertex) ?? 0;
+    const end: number = first + (ranges?.getY(vertex) ?? 0);
+    let sum: number = Math.abs(x) + Math.abs(y) + Math.abs(z) + Math.abs(w);
+    for (let pair: number = first; pair < end; ++pair)
+      sum += Math.abs(rest!.pairs[2 * pair + 1]!);
     if (sum === 1) continue;
-    dirty = true;
+    if (!changed && weights.array === shared) {
+      weights = weights.clone();
+      geometry.setAttribute("skinWeight", weights);
+    }
+    changed = true;
     if (sum === 0) {
-      w0.setXYZW(i, 1, 0, 0, 0);
-      w1.setXYZW(i, 0, 0, 0, 0);
-    } else {
-      const inv: number = 1 / sum;
-      w0.setXYZW(i, x0 * inv, y0 * inv, z0 * inv, ww0 * inv);
-      w1.setXYZW(i, x1 * inv, y1 * inv, z1 * inv, ww1 * inv);
+      weights.setXYZW(vertex, 1, 0, 0, 0);
+      continue;
+    }
+    const scale: number = 1 / sum;
+    weights.setXYZW(vertex, x * scale, y * scale, z * scale, w * scale);
+    for (let pair: number = first; pair < end; ++pair) {
+      rest!.pairs[2 * pair + 1]! *= scale;
+      restChanged = true;
     }
   }
-  if (dirty) {
-    w0.needsUpdate = true;
-    w1.needsUpdate = true;
-  }
+  if (changed) weights.needsUpdate = true;
+  if (restChanged) rest!.texture.needsUpdate = true;
 }

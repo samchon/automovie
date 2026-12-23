@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import type { IAutoMovieRenderPickDescriber } from "../../scene/inspection/IAutoMovieRenderPickDescriber";
+import { createSkinRest } from "../scene-assembly/createSkinRest";
 import { boneAt } from "./boneAt";
 
 const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
@@ -58,18 +59,14 @@ test("names no bone on a rigid mesh", (): void => {
   assert.equal(boneAt(at(new THREE.Mesh(), 0, 0)), null);
 });
 
-test("accumulates duplicate influences across both banks and keeps a rounded tie", (): void => {
+test("accumulates duplicate influences of a joint beyond the attributes and keeps a rounded tie", (): void => {
   const mesh: THREE.SkinnedMesh = skinned();
   const geometry: THREE.BufferGeometry = mesh.geometry;
   geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute([
     0.5, 0, 0, 0, 0.25, 0, 0, 0, 0.5, 0.5, 0, 0,
   ], 4));
-  geometry.setAttribute("skinIndex1", new THREE.Uint16BufferAttribute([
-    0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0,
-  ], 4));
-  geometry.setAttribute("skinWeight1", new THREE.Float32BufferAttribute([
-    0.5, 0, 0, 0, 0.25, 0.5, 0, 0, 0, 0, 0, 0,
-  ], 4));
+  geometry.setAttribute("skinRest", new THREE.Float32BufferAttribute([0, 1, 1, 2, 3, 0], 2));
+  geometry.userData.automovieSkinRest = createSkinRest([0, 0.5, 1, 0.25, 1, 0.5]);
   const tie = boneAt(at(mesh, 0.5, 0, [0.5 - Number.EPSILON, 0.5 + Number.EPSILON, 0]));
   assert.equal(tie?.name, "hip");
   const knee = boneAt(at(mesh, 0.75, 0));

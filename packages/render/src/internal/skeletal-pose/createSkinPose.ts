@@ -41,8 +41,6 @@ export function createSkinPose(mesh: ISkinPoseMesh): ISkinPose {
     },
     jointMatrix: new THREE.Matrix4(),
     jointRotation: new THREE.Quaternion(),
-    offsets8: new Int32Array(8),
-    weights8: new Float64Array(8),
     sparseMorphRadii: null,
     stockMorphRadii: new Map(),
   };

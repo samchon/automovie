@@ -356,7 +356,7 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
       bMesh.skeleton.dispose();
     }
 
-    // Eight-slot skin weights normalize across both skinWeight and skinWeight1.
+    // A wider skin normalizes over all its influences, the largest ones first.
     const mesh8: IAutoMovieMesh = {
       ...basePart.geometry.mesh,
       skin: {
@@ -382,17 +382,15 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     try {
       const m8 = inst8.model.parts.get("body") as PosedSkinnedMesh;
       const w0 = m8.geometry.getAttribute("skinWeight");
-      const w1 = m8.geometry.getAttribute("skinWeight1");
       // Vertex 0 (all zeros) falls back to slot 0 = 1.
       assert.equal(w0.getX(0), 1);
-      assert.equal(w1.getX(0), 0);
       // Vertex 1 (sum = 4) normalizes each 1 -> 0.25.
       assert.ok(Math.abs(w0.getX(1) - 0.25) < 1e-6);
-      assert.ok(Math.abs(w1.getX(1) - 0.25) < 1e-6);
-      // Vertex 2 (sum = 8) normalizes (2,2,0,0 | 4,0,0,0) -> (0.25,0.25,0,0 | 0.5,0,0,0).
-      assert.ok(Math.abs(w0.getX(2) - 0.25) < 1e-6);
+      assert.ok(Math.abs(w0.getW(1) - 0.25) < 1e-6);
+      // Vertex 2 (sum = 8) normalizes (2, 2, 4) -> (0.5, 0.25, 0.25).
+      assert.ok(Math.abs(w0.getX(2) - 0.5) < 1e-6);
       assert.ok(Math.abs(w0.getY(2) - 0.25) < 1e-6);
-      assert.ok(Math.abs(w1.getX(2) - 0.5) < 1e-6);
+      assert.ok(Math.abs(w0.getZ(2) - 0.25) < 1e-6);
     } finally {
       inst8.dispose();
       prep8.dispose();

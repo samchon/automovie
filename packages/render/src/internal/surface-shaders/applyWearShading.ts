@@ -7,9 +7,11 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
+import type { ISkinRest } from "../scene-assembly/ISkinRest";
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
 import { expandSparseMorphLayout } from "../scene-assembly/expandSparseMorphLayout";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
+import { readSkinRest } from "../scene-assembly/readSkinRest";
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import type { IApplyMaterialWearResult } from "./IApplyMaterialWearResult";
 import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
@@ -78,6 +80,9 @@ export function applyWearShading(
     worn.userData.automovieMorphLayout = expanded;
     worn.addEventListener("dispose", expanded.dispose);
   }
+  // The expanded vertices keep their places in the source's table.
+  const rest: ISkinRest | undefined = readSkinRest(geometry);
+  if (rest !== undefined) worn.addEventListener("dispose", rest.dispose);
   const list: Float32Array = new Float32Array(
     worn.getAttribute("position").count * 2,
   );

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
+import type { ISkinRest } from "../scene-assembly/ISkinRest";
+import { createSkinRest } from "../scene-assembly/createSkinRest";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
@@ -86,13 +88,12 @@ describe("prepareSkinPoseSkin", (): void => {
     assert.throws(() => template.instantiate(), /disposed/);
   });
 
-  test("tracks both index and weight revisions across eight-slot actors", (): void => {
+  test("shares one list between actors and follows the versions of attributes and rest", (): void => {
     const a = skinned([1, 2, 0, 0], [0.5, 0, 0, 0]);
     const geometry = a.mesh.geometry;
-    const indices = new THREE.Uint16BufferAttribute([8, 9, 0, 0], 4);
-    const weights = new THREE.Float32BufferAttribute([0.5, 0, 0, 0], 4);
-    geometry.setAttribute("skinIndex1", indices);
-    geometry.setAttribute("skinWeight1", weights);
+    const rest: ISkinRest = createSkinRest([8, 0.5]);
+    geometry.setAttribute("skinRest", new THREE.Float32BufferAttribute([0, 1], 2));
+    geometry.userData.automovieSkinRest = rest;
     const mesh: ISkinPoseMesh = { ...a.mesh, [SKIN_POSE_TEMPLATE]: { geometry } };
     const first = createSkinPose(mesh);
     const second = createSkinPose({ ...mesh, skeleton: new THREE.Skeleton([]) });
@@ -102,24 +103,20 @@ describe("prepareSkinPoseSkin", (): void => {
       assert.equal(prepareSkinPoseSkin(first), skin);
     };
     check([1, 8]);
-    indices.setX(0, 300);
-    indices.needsUpdate = true;
+    rest.pairs[0] = 300;
+    rest.texture.needsUpdate = true;
     check([1, 300]);
-    weights.setXYZW(0, 0, 0.5, 0, 0);
-    weights.needsUpdate = true;
-    check([1, 9]);
-    geometry.setAttribute("skinIndex1", new THREE.Uint16BufferAttribute([0, 4, 0, 0], 4));
+    geometry.userData.automovieSkinRest = createSkinRest([4, 0.5]);
     check([1, 4]);
-    geometry.deleteAttribute("skinIndex1");
-    geometry.deleteAttribute("skinWeight1");
+    delete geometry.userData.automovieSkinRest;
     check([1]);
   });
 
   test("reads the skin attributes, their versions and the weighted slots", (): void => {
     const pose: ISkinPose = skinned([3, 1, 0, 0], [0.5, 0.5, 0, 0]);
     const skin: ISkinPoseSkin = prepareSkinPoseSkin(pose);
-    assert.equal(skin.indices, pose.mesh.geometry.getAttribute("skinIndex"));
-    assert.equal(skin.weights, pose.mesh.geometry.getAttribute("skinWeight"));
+    assert.equal(skin.skinIndex, pose.mesh.geometry.getAttribute("skinIndex"));
+    assert.equal(skin.skinWeight, pose.mesh.geometry.getAttribute("skinWeight"));
     assert.deepEqual([...skin.used], [1, 3]);
     assert.equal(pose.skin, skin);
   });

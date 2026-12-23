@@ -42,7 +42,7 @@ function createMultiRegionModel(
       weights.push(1, 0, 0, 0);
     } else {
       boneIndices.push(0, 0, 0, 0, 0, 0, 0, 0);
-      weights.push(0.5, 0, 0, 0, 0.5, 0, 0, 0);
+      weights.push(...new Array<number>(8).fill(0.125));
     }
   }
   const mesh: IAutoMovieMesh = {
@@ -104,13 +104,10 @@ describe("prepareSkinReadback", (): void => {
             assert.ok(vs.includes("uniform int readMode"));
             assert.ok(fs.includes("uniform float sentinel"));
             if (method === "dual-quaternion") {
-              assert.ok(vs.includes(influences === 8
-                ? "automovieBlendDualQuaternion8("
-                : "automovieBlendDualQuaternion("));
+              assert.ok(vs.includes("automovieBlendDualQuaternion("));
               assert.ok(vs.includes("automovieRotate( automovieSkinRotation, objectNormal )"));
             }
-            if (influences === 8)
-              assert.equal(piece.points.material.defines.AUTOMOVIE_SKINNING_8, 1);
+            assert.equal(vs.includes("#define AUTOMOVIE_SKIN_REST"), influences === 8);
             assert.ok(readSparseMorphUniforms(piece.points.material) !== undefined);
             assert.equal(
               piece.points.material.userData.automovieSparseMorphUniforms,

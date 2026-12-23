@@ -5,7 +5,7 @@ import { describe, it } from "vitest";
 import { validateSkinInfluences } from "./validateSkinInfluences";
 
 /** Whether one vertex whose first weights are these is admitted. */
-function admits(weights: readonly number[], slots: 4 | 8): boolean {
+function admits(weights: readonly number[], slots: number): boolean {
   let faults: number = 0;
   const sink = { push: (): void => void ++faults, range: (): void => undefined };
   const row: number[] = Array.from({ length: slots }, (_: unknown, slot: number): number => weights[slot] ?? 0);
