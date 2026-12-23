@@ -10,6 +10,7 @@ import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { BOOM_MIC_BUILD } from "./BOOM_MIC_BUILD";
 import { BOOM_MIC_UNITS } from "./BOOM_MIC_UNITS";
 
 type Dimension = AutoMovieArchetypeDeskBoomMic.Dimension;
@@ -41,6 +42,10 @@ export function createDeskBoomMicArchetype(
   AutoMovieArchetypeDeskBoomMic.Affordance,
   Dimension
 > {
+  const { post, springs, ring, popArm } = {
+    ...BOOM_MIC_BUILD,
+    ...params.build,
+  };
   const clampWidth = quantity<Dimension>("clampWidth");
   const clampDepth = quantity<Dimension>("clampDepth");
   const jawThickness = quantity<Dimension>("jawThickness");
@@ -74,16 +79,20 @@ export function createDeskBoomMicArchetype(
     y: difference(elbow.y, upperDrop),
     z: sum(elbow.z, upperReach),
   };
-  const micY = difference(head.y, micDiameter);
+  const micY = difference(head.y, scaled(ring.radius, micDiameter));
   const micBack = difference(head.z, scaled(0.5, micLength));
   const popZ = sum(sum(head.z, scaled(0.5, micLength)), popGap);
-  /** A spring beside an arm, between two shares of the arm's own length. */
+  /**
+   * A spring beside an arm, between two shares of the arm's own length.
+   *
+   * @todo No joint has a spring. Once one has, these balance the arm; until then
+   *   they are drawn and the joints hold what the author poses.
+   */
   const spring = (
     id: string,
     arm: "lowerArm" | "upperArm",
     x: 1 | -1,
-    from: number,
-    to: number,
+    { from, to }: AutoMovieArchetypeDeskBoomMic.ISpring,
   ) => {
     const beside = (share: number) => ({
       part: arm,
@@ -100,6 +109,7 @@ export function createDeskBoomMicArchetype(
         to: beside(to),
       },
       color: "#b9bcc2",
+      drawn: true as const,
     };
   };
   const nod = {
@@ -121,15 +131,13 @@ export function createDeskBoomMicArchetype(
         minimum: 0,
         reason: "The arm's end stays above the shoulder.",
       },
-      // @todo The compiler cannot refuse sizes at which declared parts meet.
-      // A relation that keeps a part on or clear of another replaces these sums.
       {
-        terms: { clampDepth: 1, armDiameter: -1.4 },
+        terms: { clampDepth: 1, armDiameter: -post },
         minimum: 0,
         reason: "The post stands on the upper jaw.",
       },
       {
-        terms: { lowerRise: 0.5, gripLength: -1 },
+        terms: { lowerRise: springs.lower.from - 0.05, gripLength: -1 },
         minimum: 0,
         reason: "The hand's grip fits below the springs of the lower arm.",
       },
@@ -157,19 +165,19 @@ export function createDeskBoomMicArchetype(
         bevel,
         STEEL,
       ),
-      roundPart("post", scaled(0.7, armDiameter), postHeight, "#3a3d42"),
+      roundPart("post", scaled(post / 2, armDiameter), postHeight, "#3a3d42"),
       rodPart("lowerArm", armRadius, shoulder, elbow, STEEL, true),
       rodPart("upperArm", armRadius, elbow, head, STEEL, true),
       ...SIDES.flatMap(({ side, x }) => [
-        spring(`lowerSpring${side}`, "lowerArm", x, 0.55, 0.9),
-        spring(`upperSpring${side}`, "upperArm", x, 0.1, 0.5),
+        spring(`lowerSpring${side}`, "lowerArm", x, springs.lower),
+        spring(`upperSpring${side}`, "upperArm", x, springs.upper),
       ]),
       {
         id: "shockRing",
         shape: {
           type: "torus",
-          radius: micDiameter,
-          tube: scaled(0.08, micDiameter),
+          radius: scaled(ring.radius, micDiameter),
+          tube: scaled(ring.tube, micDiameter),
           segments: 24,
         },
         color: "#55595f",
@@ -177,15 +185,15 @@ export function createDeskBoomMicArchetype(
       ...CORDS.map(({ id, x, y }) =>
         rodPart<Dimension>(
           id,
-          scaled(0.03, micDiameter),
+          scaled(ring.cord, micDiameter),
           {
             x: scaled(0.5 * x, micDiameter),
             y: sum(micY, scaled(0.5 * y, micDiameter)),
             z: head.z,
           },
           {
-            x: scaled(x, micDiameter),
-            y: sum(micY, scaled(y, micDiameter)),
+            x: scaled(ring.radius * x, micDiameter),
+            y: sum(micY, scaled(ring.radius * y, micDiameter)),
             z: head.z,
           },
           "#c4432f",
@@ -201,7 +209,7 @@ export function createDeskBoomMicArchetype(
       ),
       rodPart(
         "popArm",
-        scaled(0.2, armDiameter),
+        scaled(popArm / 2, armDiameter),
         { y: head.y, z: head.z },
         { y: sum(micY, scaled(0.48, popDiameter)), z: popZ },
         "#55595f",

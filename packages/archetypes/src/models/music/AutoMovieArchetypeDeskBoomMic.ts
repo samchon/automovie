@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BOOM_MIC_BUILD } from "../../internal/desk-boom-mic/BOOM_MIC_BUILD";
 import { BOOM_MIC_UNITS } from "../../internal/desk-boom-mic/BOOM_MIC_UNITS";
 import { createDeskBoomMicArchetype } from "../../internal/desk-boom-mic/createDeskBoomMicArchetype";
 
@@ -76,7 +77,52 @@ export namespace AutoMovieArchetypeDeskBoomMic {
   export interface IParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** What the arm is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How an arm is made. */
+  export interface IBuild {
+    /** Diameter of the post on the clamp, of the arm's. */
+    post: number;
+
+    /** Where the springs lie beside each arm. */
+    springs: ISprings;
+
+    /** The shock ring round the microphone. */
+    ring: IRing;
+
+    /** Diameter of the bar that holds the pop filter, of the arm's. */
+    popArm: number;
+  }
+
+  /** The springs of both arms. */
+  export interface ISprings {
+    lower: ISpring;
+    upper: ISpring;
+  }
+
+  /** The two ends of a spring, in shares of its arm's length. */
+  export interface ISpring {
+    from: number;
+    to: number;
+  }
+
+  /** The shock ring, in microphone diameters. */
+  export interface IRing {
+    /** Its radius to the middle of its tube. */
+    radius: number;
+
+    /** Radius of its tube. */
+    tube: number;
+
+    /** Radius of each elastic cord. */
+    cord: number;
+  }
+
+  /** The build of an arm whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = BOOM_MIC_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

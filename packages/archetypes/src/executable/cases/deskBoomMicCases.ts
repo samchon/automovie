@@ -114,6 +114,42 @@ export const deskBoomMicCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("popRemoval"),
     promises: [partReaches("popFilter", "z", "max", POP_FACE + R.popTravel)],
   },
+  "deskBoomMic-long": {
+    create: () =>
+      AutoMovieArchetypeDeskBoomMic.create({
+        location: { file: "src/executable/cases/deskBoomMicCases.ts", line: 130, column: 7 },
+        ...R,
+        clampDepth: 0.08,
+        tableThickness: 0.045,
+        armDiameter: 0.03,
+        lowerRise: 0.4,
+        lowerReach: 0.2,
+        upperDrop: 0.1,
+        upperReach: 0.35,
+        gripLength: 0.12,
+        micDiameter: 0.06,
+        micLength: 0.2,
+        popGap: 0.06,
+        mass: 2.4,
+        build: { ring: { radius: 1.2, tube: 0.1, cord: 0.02 } },
+      }),
+    promises: [
+      facingPromise("micClip", "z", 0),
+      partReaches("popFilter", "z", "max", 0.756),
+      {
+        name: "the shock ring is as wide as its author drew it",
+        read: { type: "extent", parts: ["shockRing"], along: "x" },
+        equals: 0.156,
+        within: 1e-3,
+      },
+      {
+        name: "the jaws take the thicker desk between them",
+        read: { type: "gap", from: ["bottomJaw"], to: ["topJaw"] },
+        equals: 0.045,
+        within: 1e-6,
+      },
+    ],
+  },
   "deskBoomMic-end-below-shoulder": refusal(
     { upperDrop: 0.5 },
     "The arm's end stays above the shoulder.",
