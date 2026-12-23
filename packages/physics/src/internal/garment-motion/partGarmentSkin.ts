@@ -1,18 +1,20 @@
 import { AutoMovieGeometryTriangleGeometryOperations as Triangles } from "@automovie/geometry";
 
-/** Metres that two parts of a body leave between them for a cloth, the source's clearance. */
-const ROOM: number = 0.008;
 /**
  * Metres that one part may reach into another one and still be led out of it. An
  * estimate: more than the 13 mm that a hand entered a thigh in a measured walk, and
  * about the thickness of a finger, past which the nearest face can be the far side.
  */
 const DEPTH: number = 0.02;
-/** Metres of the room that may stay missing. An estimate: a quarter of the 1 mm that trousers keep from the skin. */
-const EXACT: number = 2.5e-4;
 /**
- * Most repetitions of one pose. An estimate from six poses of a walk: 4.3 mm of the room
- * were missing at most after 36, and what is left holds a cloth with 1 mm on both sides.
+ * Share of the room that may stay missing. An estimate: of the 4 mm that two layers of
+ * trousers ask for, 3 mm are the range in which contacts begin to push, so an eighth less
+ * still holds them.
+ */
+const MISSING: number = 1 / 8;
+/**
+ * Most repetitions of one pose. An estimate from six poses of a walk: 4.3 mm of 8 mm
+ * were missing at most after 36.
  */
 const ROUNDS: number = 40;
 /**
@@ -40,26 +42,33 @@ const REACH: number = 0.05;
  *
  * A cloth caught between two parts of a body that overlap has no valid place. It
  * therefore touches a copy of the skin. Wherever a vertex is closer to another part
- * than `ROOM`, one or both go the missing distance, the ways are smoothed over the
+ * than `room`, one or both go the missing distance, the ways are smoothed over the
  * surrounding surface, and this is repeated until the room is there. The drawn body
  * stays as it is.
  *
  * Difference from the source, which names the arm and the torso: every two places that
  * face each other take part here, and none have to be farther apart than at `rest`. An
- * armpit therefore stays one. A bare hand goes the whole way from a clothed thigh, a
+ * armpit therefore stays one, and so does the crease behind a bent knee. A cloth comes
+ * between two places only when it goes in with one edge and out with another, so places
+ * nearer to each other along the skin than twice the `spacing` stay as they are. A bare hand goes the whole way from a clothed thigh, a
  * share that the source leaves open, since a thigh that gave way would be drawn outside
- * the cloth that followed it.
+ * the cloth that followed it. For the same reason `room` is what the cloth needs, and not
+ * the 8 mm that the source leaves a shirt.
  *
  * @param rest The skin where no part lies in another one, as the garment was fitted there.
  * @param cloth The fitted cloth there. Only places that it can come between take part.
+ * @param spacing Mean metres between neighbouring vertices of the cloth.
+ * @param room Metres that two parts have to leave between them.
  * @returns A function that takes a pose of the skin and returns the way of each coordinate.
  * @reference Leng and Plötz, "IMUdrape" (2026), arXiv 2611.02393, sections 3.2.1, A.3 and
- *   A.4: the copy, equation 10 with its smoothing, and the 8 mm.
+ *   A.4: the copy, and equation 10 with its smoothing.
  */
 export function partGarmentSkin(
   indices: readonly number[],
   rest: Float64Array,
   cloth: ArrayLike<number>,
+  spacing: number,
+  room: number,
 ): (positions: Float64Array) => Float64Array {
   const size: number = rest.length;
   const count: number = size / 3;
@@ -73,16 +82,48 @@ export function partGarmentSkin(
     return 0;
   });
 
-  /** Signed metres from a face to a vertex, negative behind it. The weights name the closest point. */
-  function gap(xyz: Float64Array, normals: Float64Array, vertex: number, face: number): number {
+  const patches: Map<number, ReadonlySet<number>> = new Map();
+  /** The vertices that are nearer to one along the skin's edges at rest than two edges of the cloth. */
+  const beside = (vertex: number): ReadonlySet<number> => {
+    const known: ReadonlySet<number> | undefined = patches.get(vertex);
+    if (known) return known;
+    const ways: Map<number, number> = new Map([[vertex, 0]]);
+    for (const [v, way] of ways) for (let i: number = around.from[v]!; i < around.from[v + 1]!; ++i) {
+      const other: number = around.others[i]!;
+      const next: number = way + Math.hypot(rest[3 * v]! - rest[3 * other]!,
+        rest[3 * v + 1]! - rest[3 * other + 1]!, rest[3 * v + 2]! - rest[3 * other + 2]!);
+      if (next >= 2 * spacing || next >= (ways.get(other) ?? Infinity)) continue;
+      // A shorter way is followed again.
+      ways.delete(other);
+      ways.set(other, next);
+    }
+    const patch: ReadonlySet<number> = new Set(ways.keys());
+    patches.set(vertex, patch);
+    return patch;
+  };
+
+  /** Metres from a face to a vertex. The weights name the closest point. */
+  function gap(xyz: Float64Array, vertex: number, face: number): number {
     const p: number = 3 * vertex;
     const a: number = 3 * indices[face]!;
     const b: number = 3 * indices[face + 1]!;
     const c: number = 3 * indices[face + 2]!;
-    const distance: number = Math.sqrt(Triangles.closestPointOnTriangle(
+    return Math.sqrt(Triangles.closestPointOnTriangle(
       xyz[p]!, xyz[p + 1]!, xyz[p + 2]!, xyz[a]!, xyz[a + 1]!, xyz[a + 2]!,
       xyz[b]!, xyz[b + 1]!, xyz[b + 2]!, xyz[c]!, xyz[c + 1]!, xyz[c + 2]!, weights));
-    return along(xyz, normals, vertex, face) < 0 ? -distance : distance;
+  }
+  /** Metres that a vertex is at least away from a face. */
+  function apart(xyz: Float64Array, vertex: number, face: number): number {
+    const p: number = 3 * vertex;
+    const a: number = 3 * indices[face]!;
+    let away: number = 0;
+    let long: number = 0;
+    for (let k: number = 0; k < 3; ++k) away += (xyz[p + k]! - xyz[a + k]!) ** 2;
+    for (let i: number = 1; i < 3; ++i) {
+      const b: number = 3 * indices[face + i]!;
+      long = Math.max(long, (xyz[b]! - xyz[a]!) ** 2 + (xyz[b + 1]! - xyz[a + 1]!) ** 2 + (xyz[b + 2]! - xyz[a + 2]!) ** 2);
+    }
+    return Math.sqrt(away) - Math.sqrt(long);
   }
   /** Metres from the point of the weights to a vertex along the skin's normal there. */
   function along(xyz: Float64Array, normals: Float64Array, vertex: number, face: number): number {
@@ -106,7 +147,7 @@ export function partGarmentSkin(
     const xyz: Float64Array = positions.slice();
     const normals: Float64Array = prepareNormals(indices, xyz);
     // The repetitions move no part far enough to face another one.
-    const pairs: readonly (readonly [vertex: number, faces: number[]])[] = face(indices, xyz, normals, covered);
+    const pairs: readonly (readonly [vertex: number, faces: number[]])[] = face(indices, xyz, normals, covered, beside);
     const push: Float64Array = new Float64Array(size);
     const share: Float64Array = new Float64Array(count);
     const near: Int32Array = surround(pairs, indices, around);
@@ -114,25 +155,31 @@ export function partGarmentSkin(
     for (let round: number = 0; pairs.length && round < ROUNDS; ++round) {
       push.fill(0);
       share.fill(0);
-      let most: number = 0;
+      let missing: boolean = false;
       for (const [vertex, faces] of pairs) {
-        let nearest: number = Infinity;
+        // A place farther away than this neither lacks room nor may be led out.
+        let nearest: number = DEPTH;
         let lack: number = 0;
+        let wide: number = 0;
         let at: number = -1;
         for (const one of faces) {
-          const now: number = gap(xyz, normals, vertex, one);
-          if (Math.abs(now) >= nearest || now < -DEPTH) continue;
-          if (Math.abs(along(xyz, normals, vertex, one)) < STRAIGHT * Math.abs(now)) continue;
+          if (apart(xyz, vertex, one) >= nearest) continue;
+          const distance: number = gap(xyz, vertex, one);
+          if (distance >= nearest) continue;
+          const height: number = along(xyz, normals, vertex, one);
+          if (Math.abs(height) < STRAIGHT * distance) continue;
+          const now: number = height < 0 ? -distance : distance;
           const first: number = measureRest(vertex, one);
           // The far side of a thin part lies behind its own face, and stays there.
           if (first < 0 && first > THIN * now) continue;
-          nearest = Math.abs(now);
-          lack = Math.min(ROOM, Math.abs(first)) - now;
+          nearest = distance;
+          wide = Math.min(room, Math.abs(first));
+          lack = wide - now;
           at = one;
         }
         if (lack <= 0) continue;
-        most = Math.max(most, lack);
-        gap(xyz, normals, vertex, at);
+        if (lack > MISSING * wide) missing = true;
+        gap(xyz, vertex, at);
         let square: number = 0;
         for (let i: number = 0; i < 3; ++i) square += weights[i]! ** 2;
         const own: number = covered[vertex] ? covered[indices[at]!] ? lack / 2 : 0 : lack;
@@ -146,7 +193,7 @@ export function partGarmentSkin(
         share[vertex]! += lack;
         for (let i: number = 0; i < 3; ++i) share[indices[at + i]!]! += lack * weights[i]!;
       }
-      if (most <= EXACT) break;
+      if (!missing) break;
       for (const v of near)
         if (share[v]! > 0) for (let k: number = 0; k < 3; ++k) push[3 * v + k]! /= share[v]!;
       for (let pass: number = 0; pass < PASSES; pass += 2) {
@@ -260,25 +307,42 @@ function prepareNormals(indices: readonly number[], xyz: Float64Array): Float64A
   return normals;
 }
 
-/** List for each vertex the faces around it that point against it, by the index of their first corner. */
+/** List for each vertex the faces around it that point against it and lie beside none of it, by the index of their first corner. */
 function face(
   indices: readonly number[],
   xyz: Float64Array,
   normals: Float64Array,
   covered: Uint8Array,
+  beside: (vertex: number) => ReadonlySet<number>,
 ): [vertex: number, faces: number[]][] {
   const cell: number = 1.5 * DEPTH;
-  const cells: Map<number, number[]> = new Map();
-  const key = (x: number, y: number, z: number): number => (x + 65536) * 17179869184 + (y + 65536) * 131072 + z + 65536;
-  for (let v: number = 0; v < xyz.length / 3; ++v) {
-    const place: number = key(Math.floor(xyz[3 * v]! / cell), Math.floor(xyz[3 * v + 1]! / cell), Math.floor(xyz[3 * v + 2]! / cell));
-    const list: number[] | undefined = cells.get(place);
-    if (list) list.push(v);
-    else cells.set(place, [v]);
+  const count: number = xyz.length / 3;
+  // The first cell and the number of cells along each axis.
+  const least: [number, number, number] = [Infinity, Infinity, Infinity];
+  const most: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  for (let i: number = 0; i < xyz.length; ++i) {
+    const at: number = Math.floor(xyz[i]! / cell);
+    if (at < least[i % 3]!) least[i % 3] = at;
+    if (at > most[i % 3]!) most[i % 3] = at;
   }
+  const [wide, deep]: [number, number] = [most[1] - least[1] + 1, most[2] - least[2] + 1];
+  const key = (x: number, y: number, z: number): number => ((x - least[0]) * wide + y - least[1]) * deep + z - least[2];
+  /** Where the vertices of each cell begin in `members`. */
+  const from: Int32Array = new Int32Array((most[0] - least[0] + 1) * wide * deep + 1);
+  const places: Int32Array = new Int32Array(count);
+  for (let v: number = 0; v < count; ++v) {
+    places[v] = key(Math.floor(xyz[3 * v]! / cell), Math.floor(xyz[3 * v + 1]! / cell), Math.floor(xyz[3 * v + 2]! / cell));
+    ++from[places[v]! + 1]!;
+  }
+  for (let i: number = 1; i < from.length; ++i) from[i]! += from[i - 1]!;
+  const members: Int32Array = new Int32Array(count);
+  const next: Int32Array = from.slice();
+  for (let v: number = 0; v < count; ++v) members[next[places[v]!]!++] = v;
   const found: Map<number, number[]> = new Map();
   const low: [number, number, number] = [0, 0, 0];
   const high: [number, number, number] = [0, 0, 0];
+  const begin: [number, number, number] = [0, 0, 0];
+  const end: [number, number, number] = [0, 0, 0];
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = 3 * indices[i]!;
     const b: number = 3 * indices[i + 1]!;
@@ -291,15 +355,20 @@ function face(
     const nx: number = normals[a]! + normals[b]! + normals[c]!;
     const ny: number = normals[a + 1]! + normals[b + 1]! + normals[c + 1]!;
     const nz: number = normals[a + 2]! + normals[b + 2]! + normals[c + 2]!;
-    for (let x: number = Math.floor(low[0] / cell); x <= Math.floor(high[0] / cell); ++x)
-      for (let y: number = Math.floor(low[1] / cell); y <= Math.floor(high[1] / cell); ++y)
-        for (let z: number = Math.floor(low[2] / cell); z <= Math.floor(high[2] / cell); ++z)
-          for (const v of cells.get(key(x, y, z)) ?? []) {
+    for (let k: number = 0; k < 3; ++k) {
+      begin[k] = Math.max(least[k]!, Math.floor(low[k]! / cell));
+      end[k] = Math.min(most[k]!, Math.floor(high[k]! / cell));
+    }
+    for (let x: number = begin[0]; x <= end[0]; ++x)
+      for (let y: number = begin[1]; y <= end[1]; ++y)
+        for (let z: number = begin[2], place: number = key(x, y, z); z <= end[2]; ++z, ++place)
+          for (let n: number = from[place]!; n < from[place + 1]!; ++n) {
+            const v: number = members[n]!;
             if (!clothed && !covered[v]) continue;
             const p: number = 3 * v;
             if (nx * normals[p]! + ny * normals[p + 1]! + nz * normals[p + 2]! >= 0 ||
               xyz[p]! < low[0] || xyz[p]! > high[0] || xyz[p + 1]! < low[1] || xyz[p + 1]! > high[1] ||
-              xyz[p + 2]! < low[2] || xyz[p + 2]! > high[2]) continue;
+              xyz[p + 2]! < low[2] || xyz[p + 2]! > high[2] || beside(v).has(indices[i]!)) continue;
             const list: number[] | undefined = found.get(v);
             if (list) list.push(i);
             else found.set(v, [i]);

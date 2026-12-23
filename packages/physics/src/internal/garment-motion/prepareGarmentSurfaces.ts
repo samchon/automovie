@@ -16,6 +16,7 @@ import type {
 
 import type { AutoMoviePhysicsGarmentMotion as Motion } from "../../garment/AutoMoviePhysicsGarmentMotion";
 import type { IGarmentObstacle } from "../garment-barrier/IGarmentObstacle";
+import { GARMENT_ACTIVATION } from "../garment-wear/GARMENT_ACTIVATION";
 import { placementError } from "../inspection/placementError";
 import type { IGarmentBodyMesh } from "./IGarmentBodyMesh";
 import type { IGarmentBodySpan } from "./IGarmentBodySpan";
@@ -86,7 +87,11 @@ export function prepareGarmentSurfaces(
       for (const [k, point] of mesh.points.entries()) set(xyz, at + k, place(point));
     } };
   }));
-  const part = skin && partGarmentSkin(skin.indices, skin.approach[0]!, start);
+  // A coarser skin takes its own deviation from the room that the fit left.
+  const close: number = skin ? Math.max(0, worn.clearance - skin.deviation) : worn.clearance;
+  // Two layers fit between two places when no contact pushes: not on either side, nor between the layers.
+  const room: number = 2 * close + worn.fabric.thickness + 3 * GARMENT_ACTIVATION;
+  const part = skin && partGarmentSkin(skin.indices, skin.approach[0]!, start, spacing, room);
   const stride: number = Math.max(1, Math.floor(STRIDE / domain.solver.fixedStepDuration));
   const ways: Map<number, Float64Array> = new Map();
   /** How far the wearer's parts are led from one of the boundary samples. */
@@ -98,8 +103,7 @@ export function prepareGarmentSurfaces(
     return way;
   };
   if (skin) list.push({
-    // A coarser skin takes its own deviation from the room that the fit left.
-    name: worn.wearer, clearance: Math.max(0, worn.clearance - skin.deviation), solid: false,
+    name: worn.wearer, clearance: close, solid: false,
     mesh: { indices: skin.indices, points: unpack(skin.approach[0]!) },
     write: (_frames, step, xyz, at, approach) => {
       const pose: Float64Array = approach === undefined ? skin.frames[step]! : skin.approach[approach]!;
