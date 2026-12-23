@@ -1,24 +1,30 @@
-import { CORD_RADIAL_SEGMENTS } from "./CORD_RADIAL_SEGMENTS";
-import { CORD_RING_SIZE } from "./CORD_RING_SIZE";
 import type { ISoftPropCordTopology } from "./ISoftPropCordTopology";
 
-/** Create the open tube's seam UVs and two triangles per adjacent ring side. */
-export function softPropCordTopology(ringCount: number): ISoftPropCordTopology {
-  const uvs: number[] = [];
+/**
+ * Create two triangles for each side between two rings, whose seam vertex is
+ * repeated, and a fan over each end of an open cord. The rings of the two ends
+ * follow the others and have no seam vertex.
+ */
+export function softPropCordTopology(
+  ringCount: number,
+  sides: number,
+  closed: boolean,
+): ISoftPropCordTopology {
   const indices: number[] = [];
-  const segments: number = ringCount - 1;
-  for (let ring: number = 0; ring < ringCount; ++ring) {
-    const u: number = Math.fround(ring / segments);
-    for (let side: number = 0; side < CORD_RING_SIZE; ++side)
-      uvs.push(u, side / CORD_RADIAL_SEGMENTS);
-  }
-  for (let ring: number = 0; ring < segments; ++ring) {
-    const start: number = ring * CORD_RING_SIZE;
-    for (let side: number = 0; side < CORD_RADIAL_SEGMENTS; ++side) {
+  const ringSize: number = sides + 1;
+  for (let ring: number = 0; ring < ringCount - 1; ++ring) {
+    const start: number = ring * ringSize;
+    for (let side: number = 0; side < sides; ++side) {
       const here: number = start + side;
-      const next: number = here + CORD_RING_SIZE;
+      const next: number = here + ringSize;
       indices.push(here, next, here + 1, next, next + 1, here + 1);
     }
   }
-  return { ringCount, uvs, indices };
+  if (!closed) {
+    const head: number = ringCount * ringSize;
+    const tail: number = head + sides;
+    for (let side: number = 1; side < sides - 1; ++side)
+      indices.push(head, head + side, head + side + 1, tail, tail + side + 1, tail + side);
+  }
+  return { ringCount, sides, closed, indices };
 }

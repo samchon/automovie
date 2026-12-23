@@ -60,7 +60,11 @@ export function syncCollisionBatch(
   const numbers: number[] = [
     ...mesh.matrixWorld.elements,
     cyclic ? 1 : 0,
-    instanced?.count ?? cord!.radius,
+    ...(instanced !== undefined
+      ? [instanced.count]
+      : typeof cord!.radius === "number"
+        ? [cord!.radius]
+        : cord!.radius),
   ];
   for (const value of cord?.points ?? instances?.slots ?? []) numbers.push(value);
   const source: object | undefined = instances;

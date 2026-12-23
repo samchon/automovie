@@ -3,6 +3,7 @@ import type * as THREE from "three";
 
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/assembly/IAutoMovieRenderSceneSoftProps";
 import type { IAutoMovieRenderSoftBodyObject } from "../../scene/geometry/IAutoMovieRenderSoftBodyObject";
+import type { IAutoMovieRenderSoftPropView } from "../../scene/geometry/IAutoMovieRenderSoftPropView";
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import { bindCollisionCord } from "../collision-inspection/bindCollisionCord";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
@@ -27,7 +28,10 @@ export function buildSceneSoftProps(
   const mounted: Map<string, IMountedSoftProp> = new Map();
   let closed: boolean = false;
   return {
-    update: (frames: readonly IAutoMovieRenderSoftPropFrame[]): void => {
+    update: (
+      frames: readonly IAutoMovieRenderSoftPropFrame[],
+      view?: IAutoMovieRenderSoftPropView,
+    ): void => {
       if (closed) throw new Error("The scene's soft props are closed.");
       const incoming: Map<string, IPreparedSoftProp> = new Map();
       for (const frame of frames) {
@@ -41,6 +45,7 @@ export function buildSceneSoftProps(
                 frame.surface,
                 frame.shape.radius,
                 mounted.get(frame.subject)?.topology,
+                view,
               )
             : null;
         incoming.set(frame.subject, { frame, cord });
@@ -72,7 +77,7 @@ export function buildSceneSoftProps(
         // Keep the last visible topology through a fully collapsed frame.
         if (frame.shape?.type !== "line") entry.topology = undefined;
         else if (cord !== null) entry.topology = cord.topology;
-        // Placed collision checks read the same particles the tube was drawn through.
+        // Placed collision checks read the same points the tube was drawn through.
         bindCollisionCord(
           entry.projection.object,
           cord?.source ?? null,

@@ -45,17 +45,18 @@ export namespace AutoMovieRenderCollisionSource {
     readonly slots: readonly number[];
   }
 
-  /** The solver particles a cord tube was drawn through. */
+  /** The points a cord tube was drawn through. */
   export interface ICord {
     /**
-     * Positive tube radius in object-local metres.
+     * Tube radius in object-local metres: a positive one for all points or one
+     * for each point.
      *
      * @exclusiveMinimum 0
      */
-    readonly radius: number;
+    readonly radius: number | readonly number[];
 
     /**
-     * Particle coordinates x, y, z in object-local metres, at least two
+     * Coordinates x, y, z of the points in object-local metres, at least two
      * distinct points.
      *
      * @minItems 6

@@ -40,10 +40,11 @@ export namespace IAutoMovieRenderSoftPropFrame {
     type: "line";
 
     /**
-     * Radius of the round section, metres.
+     * Radius of the round section, metres: one for the whole line, or one for
+     * each vertex, of which some may be zero, such as the tip of a tail.
      *
      * @exclusiveMinimum 0
      */
-    radius: number;
+    radius: number | readonly number[];
   }
 }

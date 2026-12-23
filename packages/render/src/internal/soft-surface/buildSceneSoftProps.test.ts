@@ -85,8 +85,8 @@ describe("buildSceneSoftProps", (): void => {
     props.update([frame("line", rope([0, 0, 0, 1, 0, 0, 2, 0, 0]), 0.1)]);
     const [line] = scene.children;
     assert.ok(line instanceof THREE.Mesh);
-    // Three rings of nine vertices.
-    assert.equal(line.geometry.getAttribute("position").count, 27);
+    // Three rings of 33 vertices and two ends of 32.
+    assert.equal(line.geometry.getAttribute("position").count, 163);
     assert.deepEqual(readBoundCollisionCord(line), { radius: 0.1, points: [0, 0, 0, 1, 0, 0, 2, 0, 0] });
     // A frame drawn as a plain surface drops the binding.
     props.update([frame("line", sheet)]);
