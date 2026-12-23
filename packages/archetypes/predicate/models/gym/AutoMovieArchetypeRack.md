@@ -8,9 +8,9 @@ Two uprights stand on feet that a crossbar ties behind. Each is bored with a hol
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The rest's height is a law of the lowest hole, the pitch and the pin, and the hook lies half a bar under it. The competition's holes stand unless the author states others. Bounds and constraints written by hand in `src/internal/load-models/createRack.ts` keep the hook over the floor, the arms under the hooks and metal between the holes; geometry's relation between parts replaces them.
+The rest's height is a law of the lowest hole, the pitch and the pin, and the hook lies half a bar under it. The competition's holes stand unless the author states others. The rows in `src/internal/load-models/createRack.ts` order the author's own heights and the holes of one upright, for every pin and not only the chosen one. They place no part.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

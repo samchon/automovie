@@ -25,11 +25,6 @@ export function createRingArchetype(
     seed,
     fixed: stated,
     ...withLimits(stated),
-    // @todo Waits for geometry's relation between parts: a post stands wholly on the
-    // deck. It replaces this inequality.
-    constraints: [
-      { terms: { postDiameter: 1, apron: -2 }, maximum: 0, reason: "Each post stands wholly on the deck." },
-    ],
   }, params, levels ?? RING_LEVELS);
 }
 

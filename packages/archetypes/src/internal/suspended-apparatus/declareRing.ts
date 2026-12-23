@@ -147,6 +147,7 @@ export function declareRing(
         depth: size,
       },
     ],
+    relations: [{ type: "on", things: corners.map(({ id }) => `${id}Post`), of: "platform" }],
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }

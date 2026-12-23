@@ -8,9 +8,9 @@ A men's or a women's bar carries one stack of discs on each sleeve, or none, and
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A stack is one tube as thick as the author says, not a sum over plates; separate plates stand on the sleeves as models of their own. The weightlifting rules size the bar, and the author may state another length, shaft, collar or sleeve in place of each. Bounds and constraints written by hand in `src/internal/load-models/createBarbellArchetype.ts` keep the hands inside the collars and the stacks on the sleeves; geometry's relation between parts replaces them.
+A stack is one tube as thick as the author says, not a sum over plates; separate plates stand on the sleeves as models of their own. The weightlifting rules size the bar, and the author may state another length, shaft, collar or sleeve in place of each. The model states that the shaft under each hand keeps off the sleeve and that a stack ends on it, and the compiler reads both from the built parts.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

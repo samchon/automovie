@@ -117,6 +117,7 @@ export function declareBoxingGlove(
         depth: { operator: "*", left: knuckles, right: height },
       },
     ],
+    relations: [{ type: "above", things: ["fist", "cuff", "thumb"] }],
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };
 }

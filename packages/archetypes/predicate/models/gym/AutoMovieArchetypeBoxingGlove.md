@@ -8,9 +8,9 @@ A fist swells from the cuff to its full section and rounds off at the knuckles, 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The mass follows the chosen ounces, and the fist's width is the author's. The rules draw the length, the height and the cuff. The cuff's share is read off the rules' figure, and the shares of the thumb, the swelling and the knuckles in `src/internal/training-apparatus/createBoxingGloveArchetype.ts` are authored; the author may state each instead. Inequalities written by hand there keep the thumb along the fist and above the floor; geometry's relation between parts replaces them.
+The mass follows the chosen ounces, and the fist's width is the author's. The rules draw the length, the height and the cuff. The cuff's share is read off the rules' figure, and the shares of the thumb, the swelling and the knuckles in `src/internal/training-apparatus/createBoxingGloveArchetype.ts` are authored; the author may state each instead. The model states that all of it lies above the floor, which the compiler reads from the built parts. The two rows left there order the thumb's own sizes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

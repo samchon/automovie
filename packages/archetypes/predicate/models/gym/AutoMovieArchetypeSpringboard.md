@@ -8,9 +8,9 @@ A deck rises in an arch from its run-up edge to a level crest, over a base and t
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The norm gives the outline and its tolerances. `src/internal/training-apparatus/SPRINGBOARD_SHARES.ts` holds what it leaves to the maker, as authored figures that stand until the author states others. The arch is a parabola over the straight way from edge to crest. Inequalities written by hand in `src/internal/training-apparatus/createSpringboardArchetype.ts` keep the deck above the floor and its base; geometry's relation between parts replaces them.
+The norm gives the outline and its tolerances. `src/internal/training-apparatus/SPRINGBOARD_SHARES.ts` holds what it leaves to the maker, as authored figures that stand until the author states others. The arch is a parabola over the straight way from edge to crest. The model states that the deck stays above the floor and off its base, and the compiler reads both at rest and with the springs pressed. The two rows left in `src/internal/training-apparatus/createSpringboardArchetype.ts` order the outline's own sizes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

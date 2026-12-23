@@ -171,6 +171,9 @@ export function declareUnevenBars(
       length,
       aperture: diameter,
     })),
+    relations: ends.map(({ name }) => ({
+      type: "on", things: bars.map(({ id }) => `${id}-post-${name}`), of: `foot-${name}`,
+    })),
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }

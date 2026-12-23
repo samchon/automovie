@@ -202,6 +202,13 @@ export function declareWoodenDummy(
         depth: { operator: "*", left: 2, right: legRadius },
       },
     ],
+    // Arms with play are read at both ends of it.
+    relations: [
+      { type: "apart", things: arms.map(({ name }) => name), from: arms.map(({ name }) => name) },
+      { type: "apart", things: ["armMiddle"], from: ["legUpper"] },
+      { type: "above", things: ["legUpper"] },
+      ...(mount === undefined ? [] : [{ type: "apart", things: ["trunk"], from: posts.map(([id]) => id) } as const]),
+    ],
     physics: { mass, material: "wood" },
   };
 }

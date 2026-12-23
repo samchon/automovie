@@ -49,8 +49,8 @@ describe("AutoMovieArchetypeStilt", (): void => {
   test("refuses a pole that shows beside its platform and a strap without room for a foot", (): void => {
     const refuse = (params: Partial<AutoMovieArchetypeStilt.IParams>, reason: RegExp) =>
       assertArchetypeRefused(AutoMovieArchetypeStilt.create({ location, ...gym, ...params }), reason);
-    refuse({ length: 0.04 }, /covers the pole heel to toe/);
+    refuse({ length: 0.04 }, /pole reaches .* over the edge of a face of platform/);
     refuse({ strap: { ...gym.strap, thickness: 0.06 } }, /foot fits between/);
-    refuse({ brace: { ...gym.brace, height: 0.02 } }, /cuff stands above the platform/);
+    refuse({ brace: { ...gym.brace, height: 0.02 } }, /cuff enters .* into platform/);
   });
 });

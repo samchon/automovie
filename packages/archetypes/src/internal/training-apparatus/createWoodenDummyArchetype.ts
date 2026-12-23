@@ -48,18 +48,12 @@ export function createWoodenDummyArchetype(
       tip: { required: true, minimum: "root", maximum: null, open: "minimum", unit: "m", source: "Measured tip of the apparatus." },
       kneeReach: { required: true, minimum: 0, maximum: "leg", open: "minimum", unit: "m", source: "Measured kneeReach of the apparatus." },
     },
-    // @todo Waits for geometry's relation between parts: arms, leg and slats apart
-    // from each other and rooted in the trunk, the trunk between its posts. It
-    // replaces these inequalities.
+    // @todo The arms' roots must lie in the trunk, and the slats pass through it. It
+    // waits for geometry's relation of one end of a part to another part.
     constraints: [
       { terms: { height: 1, upperDrop: -1, lowerDrop: -1, armRadius: -1 }, minimum: 0, reason: "The upper arms fit inside the top of the trunk." },
-      { terms: { shoulder: 1, upperDrop: -1, lowerDrop: -1, legRadius: -1 }, minimum: 0, reason: "The knee stays above the floor." },
       { terms: { diameter: 1, root: -2, armRadius: -2 }, minimum: 0, reason: "Both upper arm roots lie inside the trunk." },
-      { terms: { root: 1, armRadius: -1 }, minimum: 0, reason: "The upper arms have separate roots." },
-      { terms: { upperDrop: 1, armRadius: -2 }, minimum: 0, reason: "The middle arm lies below the upper pair." },
-      { terms: { lowerDrop: 1, armRadius: -1, legRadius: -1 }, minimum: 0, reason: "The middle arm clears the leg." },
       ...(mount === undefined ? [] : [
-        { terms: { mountSpan: 1, diameter: -1, post: -1 }, minimum: 0, reason: "The trunk hangs between its posts." },
         { terms: { mountUpper: 1, mountLower: -1, slat: -1 }, minimum: 0, reason: "The two slats lie apart." },
         {
           terms: { mountLower: 1, slat: -0.5, shoulder: -1, upperDrop: 1, lowerDrop: 1 }, minimum: 0,

@@ -68,24 +68,14 @@ export function createExerciseBikeArchetype(
       tube: measured,
       crankRadius: measured,
     },
-    // @todo Waits for geometry's relation between parts: pedals, cranks, stays,
-    // flywheel and posts kept apart, posts that stand on the base, pins that stay in
-    // their posts. It replaces these inequalities, and it will also keep the
-    // flywheel clear of the stem, which it may turn before or beyond.
+    // @todo A pin's lower end must stay in its post, and the saddle on its pin, at every
+    // setting. It waits for geometry's relation of one end of a part to another part. The
+    // row about the crank arms holds over their whole turn, which has no ends to read.
     constraints: [
-      { terms: { bracket: 1, crank: -1, pedalThickness: -1, baseHeight: -1 }, minimum: 0, reason: "A pedal must clear the base at bottom dead centre." },
       { terms: { hand: 2, handlebarWidth: -1 }, maximum: 0, reason: "Two grips fit on the handlebar." },
       { terms: { tube: 2, crankRadius: 2, stance: -1 }, maximum: 0, reason: "Crank arms must clear the frame." },
-      { terms: { reach: 2, tube: 2, length: -1 }, maximum: 0, reason: "The handlebar post stands on the base." },
-      { terms: { setback: 2, tube: 2, length: -1 }, maximum: 0, reason: "The saddle post stands on the base." },
-      { terms: { saddleHeight: 1, saddleThickness: -1, baseHeight: -1 }, minimum: 0, reason: "The saddle is above the frame base." },
       { terms: { handlebarHeight: 1, bracket: -1 }, minimum: 0, reason: "The stem must support the bracket tube." },
       ...(flywheel === undefined ? [] : [
-        { terms: { bracket: 1, flywheelDiameter: -0.5, baseHeight: -1 }, minimum: 0, reason: "The flywheel clears the base." },
-        {
-          terms: { flywheelThickness: 0.5, stay: 3, crankRadius: 1, stance: -0.5 }, maximum: 0,
-          reason: "The stays pass between the flywheel and the crank arms.",
-        },
         { terms: { flywheelMass: 1, mass: -1 }, maximum: 0, reason: "The flywheel is a part of the bike's weight." },
       ]),
       ...(saddleSlide?.rise === undefined ? [] : [{

@@ -29,9 +29,8 @@ export function createRack(
   const pins = params.pins ?? band.maximum + 1;
   const published = statedOrPublished<Dimension>({ pitch: RACK_BANDS.squat.pitch }, RACK_UNITS, { pitch });
   const step = quantity<Dimension>("pitch");
-  // @todo Waits for geometry's relation between parts: a hook wider than its bar,
-  // uprights kept apart, and hooks and arms that stay above what carries the rack.
-  // It replaces the bounds by another dimension and the constraints below.
+  // The rows below order the author's own heights and the holes of one upright. They
+  // hold for every pin, while the built rack shows only the chosen one.
   return declareRack({
     family: "rack", units: RACK_UNITS, seed,
     fixed: {

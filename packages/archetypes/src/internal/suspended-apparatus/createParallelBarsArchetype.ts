@@ -50,16 +50,10 @@ export function createParallelBarsArchetype(
         // The norm measures the rail's upper edge.
         : { height: difference(quantity<Dimension>("top"), scaled(0.5, quantity<Dimension>("rise"))) }),
     },
-    // @todo Waits for geometry's relation between parts: rails and posts kept apart
-    // by, posts that lie under their rail and stand on their girder, rails above the
-    // base. It replaces these inequalities.
+    // @todo A post's upper end must lie wholly under its round rail. It waits for
+    // geometry's relation of one end of a part to another part.
     constraints: [
-      { terms: { spacing: 1, diameter: -1 }, minimum: 0, reason: "Rails must not overlap." },
-      { terms: { spacing: 1, girder: -1 }, minimum: 0, reason: "The two girders must fit across the frame." },
-      { terms: { girder: 1, upright: -2 }, minimum: 0, reason: "A post stands wholly on its girder." },
-      { terms: { posts: 1, upright: -2 }, minimum: 0, reason: "Separate the front and rear columns." },
       { terms: { posts: 1, upright: 2, length: -1 }, maximum: 0, reason: "Columns must fit under the rail." },
-      { terms: { height: 2, rise: -1, girder: -2 }, minimum: 0, reason: "Rails must clear the base." },
     ],
     choices: {
       kind: {

@@ -30,14 +30,11 @@ export function createBalanceBeamArchetype(
       mass: authoredLimit("kg", "Weighed installed apparatus."),
     },
     bands,
-    // @todo Waits for geometry's relation between parts: the stands lie under the beam
-    // and apart, and each post stands wholly on its base. It replaces these
-    // inequalities.
+    // @todo The stands must stay under a beam narrower than their posts, and a brace must
+    // end on its post. It waits for geometry's relation of one end of a part to another
+    // part.
     constraints: [
       { terms: { stands: 1, baseDepth: 1, length: -1 }, maximum: 0, reason: "The stands stay under the beam's length." },
-      { terms: { stands: 1, baseDepth: -1 }, minimum: 0, reason: "The two stands stand apart." },
-      { terms: { postWidth: 1, baseWidth: -1 }, maximum: 0, reason: "A post stands wholly on its base." },
-      { terms: { postDepth: 1, baseDepth: -1 }, maximum: 0, reason: "A post stands wholly on its base." },
       { terms: { brace: 1, postDepth: -1 }, maximum: 0, reason: "A brace meets its post's side." },
       { terms: { height: 1, sectionDepth: -1, baseHeight: -1 }, minimum: 0, reason: "The beam lies above its bases." },
     ],

@@ -31,11 +31,10 @@ export function createKettlebellArchetype(
         } as const,
       }),
     },
-    // @todo Waits for geometry's relation between parts: both horns meet the body and
-    // the handle stays clear of it. It replaces these inequalities.
+    // @todo A horn's lower end must lie in the body. It waits for geometry's relation of
+    // one end of a part to another part.
     constraints: [
       { terms: { window: 1, handleDiameter: 2, diameter: -1 }, maximum: 0, reason: "Both horns must meet the body." },
-      { terms: { diameter: 1, handleDiameter: 1, height: -1 }, maximum: 0, reason: "The handle must clear the body." },
     ],
     choices: {
       kind: {

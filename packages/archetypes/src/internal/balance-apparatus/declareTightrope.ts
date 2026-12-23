@@ -88,6 +88,7 @@ export function declareTightrope(
         aperture: diameter,
       },
     ],
+    relations: [{ type: "above", things: ["wire"] }],
     physics: { mass, material: "steel" },
   };
 }

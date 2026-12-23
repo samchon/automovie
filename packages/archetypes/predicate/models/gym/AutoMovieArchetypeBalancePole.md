@@ -8,9 +8,9 @@ A wire walker's pole is one rod held at two places about its middle. It is strai
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Every size comes from the author. Each hand stands half the grip width from the middle. A hanging end falls away by the square of the distance from the hand, in eight straight pieces. A row and a bound written by hand in `src/internal/balance-apparatus/createBalancePole.ts` keep both hands on the rod and apart; geometry's relation between parts replaces them.
+Every size comes from the author. Each hand stands half the grip width from the middle. A hanging end falls away by the square of the distance from the hand, in eight straight pieces. The model states that both hands lie wholly on the rod, which the compiler reads from the built rod. A hand is no wider than the grip, so the two do not meet.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

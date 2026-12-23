@@ -367,6 +367,17 @@ export function declareExerciseBike(
         }),
       ),
     ],
+    relations: [
+      { type: "on", things: ["seatPost", "stem"], of: "base" },
+      // The right pedal rests at the bottom of its circle.
+      { type: "apart", things: ["pedal-left", "pedal-right", "saddle"], from: ["base"] },
+      ...(flywheel === undefined ? [] : [
+        // The wheel may turn before the stem or beyond it.
+        { type: "apart", things: ["flywheel"], from: ["base", "stem", "seatPost", "axle"] },
+        { type: "above", things: ["flywheel"] },
+        { type: "apart", things: ["crank-left", "crank-right"], from: ["stay-left", "stay-right"] },
+      ] as const),
+    ],
     physics: {
       mass,
       ...(flywheel === undefined

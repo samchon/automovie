@@ -71,9 +71,9 @@ describe("AutoMovieArchetypeWoodenDummy", (): void => {
   test("refuses parts that would meet and slats that would miss the trunk", (): void => {
     const refuse = (params: Partial<AutoMovieArchetypeWoodenDummy.IParams>, reason: RegExp) =>
       assertArchetypeRefused(AutoMovieArchetypeWoodenDummy.create({ location, ...gym, ...params }), reason);
-    refuse({ upperDrop: 0.04 }, /middle arm lies below the upper pair/);
+    refuse({ root: 0.03, upperDrop: 0.03, mount: undefined, play: undefined }, /armLeft enters .* into armMiddle/);
     refuse({ root: 0.09 }, /roots lie inside the trunk/);
-    refuse({ mount: { ...gym.mount, span: 0.25 } }, /hangs between its posts/);
+    refuse({ mount: { ...gym.mount, span: 0.25 } }, /trunk enters .* into post-/);
     refuse({ mount: { ...gym.mount, lower: 0.6 } }, /lower slat passes through the trunk/);
     refuse({ mount: { ...gym.mount, upper: 2.3 } }, /upper slat passes through the trunk/);
   });

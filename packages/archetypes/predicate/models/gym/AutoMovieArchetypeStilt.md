@@ -8,9 +8,9 @@ One stilt is a pole under a foot platform. A strap arches over the foot from edg
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The author measures every size. The pole ends at the platform's underside, which the compiler finds, and the brace ends in the cuff's wall. Inequalities written by hand in `src/internal/balance-apparatus/createStilt.ts` keep the pole under the platform, the strap on it and the cuff above it; geometry's relation between parts replaces them.
+The author measures every size. The pole ends at the platform's underside, which the compiler finds, and the brace ends in the cuff's wall. The model states that the pole and the strap lie wholly on the platform and that the cuff keeps off it, and the compiler reads both from the built parts. One row leaves room between the strap's two ends.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

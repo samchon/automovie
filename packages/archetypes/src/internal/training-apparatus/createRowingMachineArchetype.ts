@@ -60,17 +60,15 @@ export function createRowingMachineArchetype(
       seatTravel: measured,
       handleTravel: measured,
     },
-    // @todo Waits for geometry's relation between parts: seat and handle clear of
-    // the plates and the housing over their whole travel, plates and housing within
-    // the feet, the fan inside its housing. It replaces these inequalities.
+    // @todo The seat must stay on a rail narrower than itself. Geometry's relation
+    // of a part to a face reads every corner of the seat, so the rows for it stay.
+    // The rows about width and handle hold the machine's own footprint, and those
+    // about the fan leave the wall that its opening is cut in.
     constraints: [
       { terms: { seatThickness: 1, rail: 1, seatHeight: -1 }, maximum: 0, reason: "Support the seat above the rail." },
       { terms: { reach: 1, seatDepth: 1, seatTravel: 1, length: -1 }, maximum: 0, reason: "Keep the full seat on the rail at the finish." },
       { terms: { handleInset: 1, handleTravel: 1, length: -1 }, maximum: 0, reason: "The handle stops within the frame." },
-      { terms: { caseDepth: 1, grip: 0.5, handleInset: -1 }, maximum: 0, reason: "The handle clears the housing at the catch." },
       { terms: { plateGap: 1, plateWidth: 2, width: -1 }, maximum: 0, reason: "Both stretchers fit within the machine width." },
-      { terms: { plateInset: 1, plateThickness: 1, reach: -1 }, maximum: 0, reason: "The seat stops behind the feet." },
-      { terms: { footDepth: 2, length: -1 }, maximum: 0, reason: "Separate the two supports." },
       { terms: { caseWidth: 1, width: -1 }, maximum: 0, reason: "Housing fits inside the footprint." },
       ...(fan === undefined ? [] : [
         { terms: { fanDiameter: 1, caseDepth: -1 }, maximum: 0, reason: "The fan turns inside the length of its housing." },

@@ -92,7 +92,8 @@ describe("AutoMovieArchetypeRowingMachine", (): void => {
     assertNear(raised.model.properties!.mass, AutoMovieArchetypeRowingMachine.LEGS.standard.mass!, "the legs' mass");
     assertArchetypeRefused(create({ length: 1.5 }), /full seat on the rail/);
     assertArchetypeRefused(create({ width: 0.25 }), /stretchers fit within the machine width/);
-    assertArchetypeRefused(create({ handleInset: 0.4 }), /handle clears the housing/);
+    assertArchetypeRefused(create({ handleInset: 0.4 }), /handle enters .* into flywheel/);
+    assertArchetypeRefused(create({ plateInset: 0.95 }), /seat enters .* into \w+FootPlate/);
     assertArchetypeRefused(create({ fan: { diameter: 0.48, thickness: 0.1 } }), /inside the length of its housing/);
     assertArchetypeRefused(create({ fan: { diameter: 0.3, thickness: 0.4 } }), /inside the width of its housing/);
   });

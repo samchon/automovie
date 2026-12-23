@@ -33,13 +33,9 @@ export function createSpringboardArchetype(
     laws: fixed.deck === undefined
       ? { deck: scaled(SPRINGBOARD_SHARES.deck, quantity<Dimension>("front")) }
       : {},
-    // @todo Waits for geometry's relation between parts: the deck stays above the floor
-    // and above its base. It replaces these inequalities.
     constraints: [
-      { terms: { deck: 1, front: -1 }, maximum: 0, reason: "The deck lies above the floor at its run-up edge." },
       { terms: { crest: 1, length: -1 }, maximum: 0, reason: "The deck reaches its height within its length." },
       { terms: { height: 1, front: -1 }, minimum: 0, reason: "The deck rises along the run-up." },
-      { terms: { height: 1, deck: -1, base: -1 }, minimum: 0, reason: "The deck lies above its base." },
     ],
   }, { base: SPRINGBOARD_SHARES.thickness, spring: SPRINGBOARD_SHARES.spring }), { location, id, springs, press });
 }

@@ -30,9 +30,6 @@ export function createBarbellArchetype(
       hand: params.hand, load: params.load, grip: params.grip, stack: params.stack, disc: params.disc,
       between: params.between, shoulder: params.shoulder, sleeve: params.sleeve,
     },
-    // @todo Waits for geometry's relation between parts: hands apart from each
-    // other and between the collars, discs round the sleeve and wholly on it. It
-    // replaces the bounds by another dimension and the constraints below.
     limits: {
       grip: { minimum: 0, maximum: "between", open: "both", required: true, unit: "m", source: "Grip centres between the collars." },
       hand: { minimum: 0, maximum: "grip", open: "both", required: true, unit: "m", source: "Two separate hand spans." },
@@ -45,13 +42,6 @@ export function createBarbellArchetype(
         disc: { minimum: "sleeve", maximum: null, open: "minimum", required: true, unit: "m", source: "Disc spanning the sleeve." },
       } as const),
     },
-    constraints: [
-      { terms: { grip: 1, hand: 1, between: -1 }, maximum: 0, reason: "Both hands must fit inside the collars." },
-      ...(params.load === 0 ? [] : [{
-        terms: { stack: 2, length: -1, between: 1, shoulder: 2 }, maximum: 0,
-        reason: "Both stacks must fit beyond the inner collars and within the sleeve ends.",
-      }]),
-    ],
     choices: {
       kind: {
         value: params.kind,

@@ -67,8 +67,9 @@ describe("AutoMovieArchetypeBench", (): void => {
       const x = archetypeExtent(reader, "x", [id]);
       near(Math.abs(x.low + x.high) / 2, own.width / 2 - own.leg, `${id} under the pad's edge`);
     }
-    assertArchetypeRefused(AutoMovieArchetypeBench.create({ location, ...own, leg: 0.07 }), /Two legs fit across the pad/);
-    assertArchetypeRefused(AutoMovieArchetypeBench.create({ location, ...own, inset: 0.44 }), /feet must not overlap/);
+    assertArchetypeRefused(AutoMovieArchetypeBench.create({ location, ...own, leg: 0.07 }), /leg-\S+ enters .* into leg-/);
+    assertArchetypeRefused(AutoMovieArchetypeBench.create({ location, ...own, inset: 0.44 }), /leg-\S+ enters .* into leg-/);
+    assertArchetypeRefused(AutoMovieArchetypeBench.create({ location, ...own, inset: 0.01 }), /leg-\S+ reaches .* over the edge of a face of pad/);
   });
 
   test("gives only in its pads and only as it was measured", (): void => {

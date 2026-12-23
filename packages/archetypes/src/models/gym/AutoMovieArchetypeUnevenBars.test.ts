@@ -59,7 +59,7 @@ describe("AutoMovieArchetypeUnevenBars", (): void => {
   test("refuses a post wider than its foot and posts beyond the rail", (): void => {
     const create = (params: Partial<AutoMovieArchetypeUnevenBars.IParams>) =>
       AutoMovieArchetypeUnevenBars.create({ location, ...club, ...params });
-    assertArchetypeRefused(create({ post: 0.3 }), /A post stands wholly on its foot/);
+    assertArchetypeRefused(create({ post: 0.3 }), /Bar-post-\w+ reaches .* over the edge of a face of foot-/);
     assertArchetypeRefused(create({ between: 2.4 }), /The posts stand under the rail/);
   });
 });

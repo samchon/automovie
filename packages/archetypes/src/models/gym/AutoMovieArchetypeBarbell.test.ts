@@ -111,7 +111,8 @@ describe("AutoMovieArchetypeBarbell", (): void => {
     assertNear(archetypeExtent(reader, "y", ["sleeve-left"]).size, 0.052, "sleeve");
     assertNear(archetypeExtent(reader, "x", ["discs-left"]).low, 0.68, "discs against the collar");
     assertNear(site("sleeveRight").x, -0.8, "the next plate's seat");
-    assertArchetypeRefused(AutoMovieArchetypeBarbell.create({ ...own, stack: 0.55 }), /beyond the inner collars/);
+    assertArchetypeRefused(AutoMovieArchetypeBarbell.create({ ...own, stack: 0.55 }), /sleeveLeft reaches .* out of sleeve-left/);
+    assertArchetypeRefused(AutoMovieArchetypeBarbell.create({ ...own, grip: 1.28 }), /shaft-grip-left enters .* into sleeve-left/);
     assertArchetypeRefused(AutoMovieArchetypeBarbell.create({ ...own, disc: 0.05 }), /spanning the sleeve/);
   });
 });

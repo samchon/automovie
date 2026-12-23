@@ -59,6 +59,6 @@ describe("AutoMovieArchetypeBoxingGlove", (): void => {
       AutoMovieArchetypeBoxingGlove.create({ location, ...sparring, ...params });
     assertArchetypeRefused(create({ cuffShare: 1.2 }), /The cuff lies above the floor/);
     assertArchetypeRefused(create({ swell: 0.6 }), /swells before its middle/);
-    assertArchetypeRefused(create({ height: 0.04 }), /The thumb lies above the floor/);
+    assertArchetypeRefused(create({ height: 0.04 }), /thumb reaches .* below/);
   });
 });

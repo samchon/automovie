@@ -50,7 +50,8 @@ describe("AutoMovieArchetypeSpringboard", (): void => {
   test("refuses a deck thicker than its edge is high and a crest past the end", (): void => {
     const create = (params: Partial<AutoMovieArchetypeSpringboard.IParams>) =>
       AutoMovieArchetypeSpringboard.create({ location, ...junior, ...params });
-    assertArchetypeRefused(create({ deck: 0.05 }), /above the floor at its run-up edge/);
+    assertArchetypeRefused(create({ deck: 0.05 }), /board reaches .* below/);
+    assertArchetypeRefused(create({ press: 11 }), /board \w+ .* with press at/);
     assertArchetypeRefused(create({ crest: 1 }), /reaches its height within its length/);
   });
 });

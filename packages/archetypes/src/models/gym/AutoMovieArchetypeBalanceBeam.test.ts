@@ -66,6 +66,6 @@ describe("AutoMovieArchetypeBalanceBeam", (): void => {
     const create = (params: Partial<AutoMovieArchetypeBalanceBeam.IParams>) =>
       AutoMovieArchetypeBalanceBeam.create({ location, ...floor, ...params });
     assertArchetypeRefused(create({ stands: 2.9 }), /The stands stay under the beam's length/);
-    assertArchetypeRefused(create({ postWidth: 0.7 }), /A post stands wholly on its base/);
+    assertArchetypeRefused(create({ postWidth: 0.7 }), /stand-\w+ reaches .* over the edge of a face of foot-/);
   });
 });

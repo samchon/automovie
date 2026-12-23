@@ -8,9 +8,9 @@ A raised square has a post at each corner and ropes between them at the guide's 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The deck is the ring's size with an apron on either side. Each rope crosses its posts at its level's share of the highest, so a stated top rope spreads the others with it. An inequality written by hand in `src/internal/suspended-apparatus/createRingArchetype.ts` keeps each post on the deck; geometry's relation between parts replaces it.
+The deck is the ring's size with an apron on either side. Each rope crosses its posts at its level's share of the highest, so a stated top rope spreads the others with it. The model states that each post stands wholly on the deck, and the compiler reads it from the built parts.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

@@ -45,8 +45,9 @@ describe("AutoMovieArchetypeSled", (): void => {
     const { model, reader } = prepareArchetype(create({ height: 1.2 }));
     assertNear(archetypeExtent(reader, "y").size, 1.2, "stated height");
     assertNear(model.properties!.mass, AutoMovieArchetypeSled.MODELS.Slice.mass!, "the named sled's mass");
-    assertArchetypeRefused(create({ spacing: 0.56 }), /Both posts fit on the deck/);
-    assertArchetypeRefused(create({ base: 0.8 }), /grip clears the deck/);
+    assertArchetypeRefused(create({ spacing: 0.56 }), /leftPole reaches .* over the edge of a face of base/);
+    assertArchetypeRefused(create({ base: 0.8 }), /left enters .* into base/);
+    assertArchetypeRefused(create({ spacing: 0.02 }), /leftPole enters .* into rightPole/);
     assertArchetypeRefused(create({ poleMass: 20 }), /part of the sled's weight/);
     assert.ok(model.masses.base! > 0);
   });

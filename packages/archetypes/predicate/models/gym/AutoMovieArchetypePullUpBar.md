@@ -8,7 +8,7 @@ A round bar runs level between two posts, for a gym or for gymnastics. Each post
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A post stands one radius outside the bar's end. The norm measures the horizontal bar's upper edge, so its axis is that edge less half a bar, and every measure left out is drawn within the norm's tolerance. An inequality written by hand in `src/internal/training-apparatus/createPullUpBarArchetype.ts` keeps each post as wide as the bar's end; geometry's relation between parts replaces it.
+A post stands one radius outside the bar's end. The norm measures the horizontal bar's upper edge, so its axis is that edge less half a bar, and every measure left out is drawn within the norm's tolerance. A row in `src/internal/training-apparatus/createPullUpBarArchetype.ts` keeps each post as wide as the bar's end; geometry's relation of one end of a part to another part replaces it.
 
 - satisfied: false
 

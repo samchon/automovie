@@ -8,7 +8,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Every length, angle and weight of an adjustable bench is the author's own measure, and none is held to one product. The yoke under the axles is placed by the distance from an axle to its pad's inner corner, which the compiler measures. How far a lowered head end falls is a projection the compiler measures. Two rows in `src/internal/load-models/createAdjustableBench.ts` keep the pads off each other and off the base as they turn. They take a whole circle and not the stated travel, and a `@todo` marks them, because a declaration cannot yet say that parts stay clear through a joint's travel. The powerlifting rule gives a flat bench the width and height that its author leaves out. Inequalities written by hand in `src/internal/load-models/createBenchArchetype.ts` keep its legs apart and under the pad; geometry's relation between parts replaces them.
+Every length, angle and weight of an adjustable bench is the author's own measure, and none is held to one product. The yoke under the axles is placed by the distance from an axle to its pad's inner corner, which the compiler measures. How far a lowered head end falls is a projection the compiler measures. Two rows in `src/internal/load-models/createAdjustableBench.ts` keep the pads off each other and off the base as they turn. They take a whole circle and not the stated travel, and a `@todo` marks them, because a declaration cannot yet say that parts stay clear through a joint's travel. The powerlifting rule gives a flat bench the width and height that its author leaves out. The model states that a flat bench's legs stand apart and wholly under its pad, and the compiler reads it from the built parts.
 
 - satisfied: false
 

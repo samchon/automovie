@@ -45,18 +45,9 @@ export function createStilt(
       platform: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured platform of the installed apparatus." },
       poleDiameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured poleDiameter of the installed apparatus." },
     },
-    // @todo Waits for geometry's relation between parts: the pole's head lies wholly
-    // under the platform, and the strap's two feet stand apart on it. It replaces
-    // these inequalities.
     constraints: [
-      { terms: { width: 1, poleDiameter: -1 }, minimum: 0, reason: "The platform covers the pole across its width." },
-      { terms: { length: 1, poleDiameter: -1 }, minimum: 0, reason: "The platform covers the pole heel to toe." },
       ...(strap === undefined ? [] : [
         { terms: { width: 1, strapThickness: -2 }, minimum: 0, reason: "A foot fits between the strap's two ends." },
-        { terms: { length: 1, strapWidth: -1 }, minimum: 0, reason: "The strap is fastened to the platform over its width." },
-      ]),
-      ...(brace === undefined ? [] : [
-        { terms: { brace: 1, cuffHeight: -0.5 }, minimum: 0, reason: "The cuff stands above the platform." },
       ]),
     ],
   }, { id, location, strap, brace });

@@ -310,6 +310,11 @@ export function declareRowingMachine(
         }),
       ),
     ],
+    relations: [
+      { type: "apart", things: ["handle"], from: ["flywheel"] },
+      { type: "apart", things: ["seat"], from: plates.map(({ name }) => `${name}Plate`) },
+      { type: "apart", things: ["rearFoot"], from: ["frontFoot"] },
+    ],
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }

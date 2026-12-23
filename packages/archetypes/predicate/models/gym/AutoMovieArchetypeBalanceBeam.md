@@ -8,7 +8,7 @@ A beam widest at the middle of its depth is closed by a pad at either end. It re
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Six outline points name the section, which the beam and its pads share. A post is as tall as the height leaves once the beam and the base are taken off. `src/internal/balance-apparatus/BALANCE_BEAM_REFERENCE.ts` holds the stand's sizes that stand until the author states others. Inequalities written by hand in `src/internal/balance-apparatus/createBalanceBeamArchetype.ts` keep the stands apart under the beam and each post on its base; geometry's relation between parts replaces them.
+Six outline points name the section, which the beam and its pads share. A post is as tall as the height leaves once the beam and the base are taken off. `src/internal/balance-apparatus/BALANCE_BEAM_REFERENCE.ts` holds the stand's sizes that stand until the author states others. The model states that the two bases keep apart and that each post stands wholly on its base. Rows in `src/internal/balance-apparatus/createBalanceBeamArchetype.ts` still keep the stands under the beam and each brace on its post; geometry's relation of one end of a part to another part replaces them.
 
 - satisfied: false
 

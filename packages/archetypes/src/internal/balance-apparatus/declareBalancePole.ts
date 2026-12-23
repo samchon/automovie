@@ -81,6 +81,7 @@ export function declareBalancePole(
       length: hand,
       aperture: diameter,
     })),
+    relations: [{ type: "inside", things: hands.map(({ id }) => ({ site: id })), of: "pole" }],
     physics: { mass, material: "wood" },
   };
 }

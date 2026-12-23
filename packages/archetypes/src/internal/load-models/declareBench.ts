@@ -29,6 +29,7 @@ export function declareBench(
     { name: "right-front", x: -1, z: 1 },
     { name: "right-back", x: -1, z: -1 },
   ] as const;
+  const legs = corners.map(({ name }) => `leg-${name}`);
   return {
     type: "model",
     location: params.location,
@@ -77,6 +78,10 @@ export function declareBench(
         parent: { part: null, offset: { y: height } },
         child: { part: "pad", align: { y: "max" } },
       },
+    ],
+    relations: [
+      { type: "on", things: legs, of: "pad" },
+      { type: "apart", things: legs, from: legs },
     ],
     sites: [
       {

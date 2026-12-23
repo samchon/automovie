@@ -133,6 +133,15 @@ export function declareParallelBars(
       length,
       aperture: diameter,
     })),
+    relations: [
+      { type: "apart", things: ["bar-left"], from: ["bar-right"] },
+      { type: "apart", things: ["girder-left"], from: ["girder-right"] },
+      ...sides.flatMap(({ name }) => [
+        { type: "on", things: ends.map(({ name: end }) => `upright-${name}-${end}`), of: `girder-${name}` },
+        { type: "apart", things: [`upright-${name}-front`], from: [`upright-${name}-back`] },
+        { type: "apart", things: [`bar-${name}`], from: [`girder-${name}`] },
+      ] as const),
+    ],
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

@@ -47,7 +47,7 @@ describe("AutoMovieArchetypeBalancePole", (): void => {
   test("refuses hands that overlap or reach past the end", (): void => {
     const refuse = (params: Partial<AutoMovieArchetypeBalancePole.IParams>, reason: RegExp) =>
       assertArchetypeRefused(AutoMovieArchetypeBalancePole.create({ location, ...high, ...params }), reason);
-    refuse({ length: 0.95 }, /fit entirely on the pole/);
+    refuse({ length: 0.95 }, /leftGrip reaches .* out of pole/);
     refuse({ grip: 0.08 }, /Measured hand/);
   });
 });

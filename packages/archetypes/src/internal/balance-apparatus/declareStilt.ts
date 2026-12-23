@@ -131,6 +131,10 @@ export function declareStilt(
         radius: cuff,
       }]),
     ],
+    relations: [
+      { type: "on", things: ["pole", ...(strap === undefined ? [] : ["strap"])], of: "platform" },
+      ...(brace === undefined ? [] : [{ type: "apart", things: ["cuff"], from: ["platform"] } as const]),
+    ],
     physics: { mass, material: "wood" },
   };
 }

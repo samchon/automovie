@@ -120,6 +120,11 @@ export function declareSpringboard(
         depth: scaled(2, difference(length, crest)),
       },
     ],
+    // Read at rest and with the springs pressed down.
+    relations: [
+      { type: "above", things: ["board"] },
+      { type: "apart", things: ["board"], from: ["base"] },
+    ],
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "wood" },
   };
 }

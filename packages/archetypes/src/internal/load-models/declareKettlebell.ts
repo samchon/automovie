@@ -162,6 +162,7 @@ export function declareKettlebell(
         ];
       }),
     ],
+    relations: [{ type: "apart", things: ["handle"], from: ["body"] }],
     physics: { mass, material: "steel" },
   };
 }

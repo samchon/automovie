@@ -139,6 +139,10 @@ export function declareBalanceBeam(
         depth: length,
       },
     ],
+    relations: [
+      { type: "apart", things: ["foot-back"], from: ["foot-front"] },
+      ...stands.map(({ name }) => ({ type: "on", things: [`stand-${name}`], of: `foot-${name}` } as const)),
+    ],
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }

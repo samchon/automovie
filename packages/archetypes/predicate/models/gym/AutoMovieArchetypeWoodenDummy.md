@@ -8,7 +8,7 @@ A trunk with three arms and a bent leg is struck and blocked on five surfaces. A
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Heights step down from the shoulder by the author's two drops, and reaches start at the trunk's radius. A post ends level with the upper slat's top. Inequalities written by hand in `src/internal/training-apparatus/createWoodenDummyArchetype.ts` name what must clear or fit; geometry's relation between parts replaces them.
+Heights step down from the shoulder by the author's two drops, and reaches start at the trunk's radius. A post ends level with the upper slat's top. The model states that arms, leg, trunk and posts keep apart, also at the ends of the arms' play. Rows in `src/internal/training-apparatus/createWoodenDummyArchetype.ts` still root the arms in the trunk and lead the slats through it; geometry's relation of one end of a part to another part replaces them.
 
 - satisfied: false
 

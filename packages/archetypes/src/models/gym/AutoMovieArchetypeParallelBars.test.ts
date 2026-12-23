@@ -78,7 +78,7 @@ describe("AutoMovieArchetypeParallelBars", (): void => {
   test("refuses girders that would meet and posts outside their rail", (): void => {
     assertArchetypeRefused(
       AutoMovieArchetypeParallelBars.create({ location, ...dipStation, spacing: 0.05 }, 1),
-      /The two girders must fit across the frame/,
+      /girder-left enters .* into girder-right/,
     );
     assertArchetypeRefused(
       AutoMovieArchetypeParallelBars.create({ location, ...low, posts: 2.2 }),

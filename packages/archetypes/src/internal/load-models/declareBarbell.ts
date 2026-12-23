@@ -153,6 +153,11 @@ export function declareBarbell(
         rides: null,
       },
     ]),
+    relations: sides.flatMap(({ name, sleeve }) => [
+      // A hand's piece of the shaft ends before the sleeve, and a stack on it.
+      { type: "apart" as const, things: [`shaft-grip-${name}`], from: [`sleeve-${name}`] },
+      { type: "inside" as const, things: [{ site: sleeve }], of: `sleeve-${name}` },
+    ]),
     physics: { shares: [{ parts: pieces.map(({ id }) => id), mass }], material: "steel" },
   };
 }

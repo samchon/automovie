@@ -8,7 +8,7 @@ Seat and handle slide along the rail on their own joints, and the two foot plate
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The rail's top is the seat's height less its thickness. The published machine gives the length, the width and, by its legs, the seat's height and the weight that the author leaves out. The opening's rim lies midway between the fan and the housing's nearest side. Inequalities written by hand in `src/internal/training-apparatus/createRowingMachineArchetype.ts` keep both travels on the machine, the plates within its width and the fan inside its housing; geometry's relation between parts replaces them.
+The rail's top is the seat's height less its thickness. The published machine gives the length, the width and, by its legs, the seat's height and the weight that the author leaves out. The opening's rim lies midway between the fan and the housing's nearest side. The model states that the handle keeps off the housing, the seat off the foot plates and the two feet apart. Rows in `src/internal/training-apparatus/createRowingMachineArchetype.ts` still keep the seat on its narrower rail and everything within the machine; geometry has no relation of a wide part on a narrow one.
 
 - satisfied: false
 

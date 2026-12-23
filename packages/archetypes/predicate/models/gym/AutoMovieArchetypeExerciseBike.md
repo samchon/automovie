@@ -8,7 +8,7 @@ One crank turns two arms, and each pedal rides a spindle that turns back as far,
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The author measures the frame. The published bike gives the floor base and the weight that the author leaves out. Halves and signs put the two sides opposite each other, and the stays of the flywheel pass it one stay's width away. Inequalities written by hand in `src/internal/training-apparatus/createExerciseBikeArchetype.ts` say which parts would meet or miss their support; geometry's relation between parts replaces them.
+The author measures the frame. The published bike gives the floor base and the weight that the author leaves out. Halves and signs put the two sides opposite each other, and the stays of the flywheel pass it one stay's width away. The model states which parts keep apart and which posts stand on the base. Rows in `src/internal/training-apparatus/createExerciseBikeArchetype.ts` still keep the pins in their posts, the saddle on its pin and the turning crank arms beside the frame; geometry's relation of one end of a part to another part replaces the first two.
 
 - satisfied: false
 

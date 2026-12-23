@@ -54,7 +54,7 @@ describe("AutoMovieArchetypeRing", (): void => {
   test("refuses a post that would stand beyond the deck", (): void => {
     assertArchetypeRefused(
       AutoMovieArchetypeRing.create({ location, ...training, postDiameter: 1 }),
-      /Each post stands wholly on the deck/,
+      /corner\dPost reaches .* over the edge of a face of platform/,
     );
   });
 });

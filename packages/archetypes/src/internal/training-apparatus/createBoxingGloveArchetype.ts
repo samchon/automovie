@@ -57,10 +57,7 @@ export function createBoxingGloveArchetype(
       ...(thumb === undefined ? { thumb: scaled(THUMB, quantity<Dimension>("height")) } : {}),
       ...(thumbLength === undefined ? { thumbLength: scaled(THUMB_LENGTH, quantity<Dimension>("length")) } : {}),
     },
-    // @todo Waits for geometry's relation between parts: the thumb lies along the fist
-    // and above the floor the fist lies on. It replaces these inequalities.
     constraints: [
-      { terms: { thumb: 1, height: -1 }, maximum: 0, reason: "The thumb lies above the floor." },
       { terms: { thumbLength: 1, length: -1 }, maximum: 0, reason: "The thumb lies along the fist." },
       { terms: { thumbLength: 1, thumb: -1 }, minimum: 0, reason: "The thumb is longer than it is thick." },
     ],

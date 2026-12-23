@@ -30,10 +30,9 @@ export function createUnevenBarsArchetype(
       mass: authoredLimit("kg", "Weighed installed apparatus."),
     },
     bands,
-    // @todo Waits for geometry's relation between parts: a post stands wholly on its
-    // foot and under its rail. It replaces these inequalities.
+    // @todo A post's upper end must lie under its round rail. It waits for geometry's
+    // relation of one end of a part to another part.
     constraints: [
-      { terms: { post: 1, footWidth: -1 }, maximum: 0, reason: "A post stands wholly on its foot." },
       { terms: { between: 1, length: -1 }, maximum: 0, reason: "The posts stand under the rail." },
     ],
   }, UNEVEN_BARS_REFERENCE), { location, id });

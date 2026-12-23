@@ -52,7 +52,7 @@ describe("AutoMovieArchetypeKettlebell", (): void => {
     const create = (params: Partial<AutoMovieArchetypeKettlebell.IParams>) =>
       AutoMovieArchetypeKettlebell.create({ location, ...cast, ...params });
     assertArchetypeRefused(create({ window: 0.1 }), /Both horns must meet the body/);
-    assertArchetypeRefused(create({ height: 0.18 }), /handle must clear the body/);
+    assertArchetypeRefused(create({ height: 0.2 }), /handle enters .* into body/);
     assertArchetypeRefused(create({ base: 0.17 }), /foot narrower than the bell/);
   });
 
