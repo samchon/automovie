@@ -48,7 +48,12 @@ export namespace AutoMovieMotionSpacecraft {
     /** The burn's film second. */
     start: number;
 
-    /** The touchdown point, world metres. */
+    /**
+     * The touchdown point, world metres.
+     *
+     * @todo Waits for a course whose states name a frame. Then the craft lands on a
+     *   pad that moves, such as a ship's deck, and the pad is named, not copied.
+     */
     pad: IAutoMovieVector3;
 
     /** The touchdown's film second, after `start`. */
@@ -124,7 +129,12 @@ export namespace AutoMovieMotionSpacecraft {
     /** The chaser before departure, in the target's frame. */
     from: IAutoMovieMotionBodyState;
 
-    /** The docking port, target-frame metres. */
+    /**
+     * The docking port, target-frame metres.
+     *
+     * @todo Waits for a course whose states name a frame. Then the port is a site of
+     *   the station, and its place and its axis are read from it.
+     */
     port: IAutoMovieVector3;
 
     /** The port's outward unit direction. */

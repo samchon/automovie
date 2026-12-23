@@ -86,6 +86,8 @@ export namespace AutoMovieMotionInvertebrate {
    * tailward.
    *
    * @see {@link https://doi.org/10.1242/jeb.244688 | Diaz et al. on direct and retrograde centipede stepping}
+   * @todo Waits for a trail that reads the lengths and the gaps of its segments from
+   *   a model. Then a segment is named by its link alone.
    */
   export function myriapodTravel(
     props: IMyriapodTravel,

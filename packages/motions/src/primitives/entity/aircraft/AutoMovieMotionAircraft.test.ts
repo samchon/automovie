@@ -142,3 +142,26 @@ test("along carries the aircraft along its trajectory at cruise propeller speed"
   // A turn that needs more bank than allowed is refused.
   assert.equal(playMovement(along(15), model).success, false);
 });
+
+/** Another course: the aircraft is in the air already, heads elsewhere and climbs or sinks. */
+test("the flight follows other legs and refuses a negative acceleration", (): void => {
+  const model: IMovementModel = movementModel(AutoMovieArchetypeAircraft.create({ ...AIRCRAFT_INPUT, location: here() }, 1));
+  const fly = (acceleration: number, angle: number) => AutoMovieMotionAircraft.flight({
+    model: model.reference,
+    course: {
+      start: { position: { x: 5, y: 300, z: -20 }, heading: 90, climb: 0, speed: 50, time: 1 },
+      acceleration, deceleration: 1, legs: [{ type: "climb", length: 400, angle, speed: 45 }],
+    },
+  });
+  for (const angle of [-4, 3]) {
+    const plan = playMovementRig(fly(1, angle), model);
+    const [from, to] = [plan.pose(1).root.position, plan.pose(plan.end).root.position];
+    // Heading 90 is +X.
+    assert.ok(to.x - from.x > 380 && Math.abs(to.z - from.z) <= 1e-6, `it goes by (${to.x - from.x}, ${to.z - from.z})`);
+    assert.ok((to.y - from.y) * angle > 0, `it ends ${to.y - from.y} m higher on a path of ${angle} degrees`);
+    const before: IAutoMovieVector3 = plan.pose(plan.end - 0.1).root.position;
+    const last: number = Math.atan2(to.y - before.y, to.x - before.x) * 180 / Math.PI;
+    assert.ok(Math.abs(last - angle) <= 0.1, `it ends on ${last} degrees`);
+  }
+  assert.equal(playMovement(fly(-1, 3), model).success, false);
+});

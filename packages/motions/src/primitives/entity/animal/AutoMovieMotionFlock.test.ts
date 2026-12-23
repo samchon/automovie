@@ -228,3 +228,38 @@ test("school keeps every fish between its floor and ceiling", (): void => {
       assert.ok(y >= 1.4 - 1e-6 && y <= 1.6 + 1e-6, `fish y=${y} at ${t} s`);
     }
 });
+
+/** A larger, faster flock obeys the same words, and none flies at no speed. */
+test("every kind of flock keeps its own speed at any size and refuses to move without one", (): void => {
+  const agents = Array.from({ length: 8 }, (_, i) => ({
+    at: { x: (i % 4) * 3, y: 20 + (i % 2), z: Math.floor(i / 4) * 3 }, velocity: { x: 0, y: 0, z: 1 },
+  }));
+  const flocks = (speed: number) => {
+    const flock = { agents, repulsion: 1, attraction: 20, speed, turn: 120, vision: 300, noise: 2, seed: "large" };
+    return [
+      AutoMovieMotionFlock.plan({ ...flock, orientation: 6, goal: standing({ x: 4, y: 20, z: 60 }), start: 1, end: 4 }),
+      AutoMovieMotionFlock.birds({ ...flock, orientation: 6, guide: {
+        type: "flight", start: { time: 0, position: { x: 4, y: 20, z: 5 }, heading: 0, climb: 0, speed: 8 },
+        legs: [{ type: "climb", length: 40, angle: 0, speed: 8 }], acceleration: 2, deceleration: 2,
+      } }),
+      AutoMovieMotionFlock.school({ ...flock, orientation: 6, bottom: 19, surface: 22, start: 1, end: 4 }),
+      AutoMovieMotionFlock.swarm({ ...flock, start: 1, end: 4 }),
+    ];
+  };
+  for (const [kind, movement] of flocks(8).entries()) {
+    const moved = playMovement(movement);
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    assert.equal(moved.value.bodies.length, agents.length);
+    for (const body of moved.value.bodies) {
+      const step: number = (body.end - body.start) / 20;
+      let way: number = 0;
+      for (let i: number = 0; i < 20; ++i) {
+        const covered: number = separation(place(body, body.start + i * step), place(body, body.start + (i + 1) * step));
+        assert.ok(covered <= 8 * step + SITE, `flock ${kind} outruns its speed in step ${i}`);
+        way += covered;
+      }
+      assert.ok(way > 0.8 * 8 * (body.end - body.start), `flock ${kind} covers ${way} m`);
+    }
+  }
+  for (const movement of flocks(-8)) assert.equal(playMovement(movement).success, false);
+});

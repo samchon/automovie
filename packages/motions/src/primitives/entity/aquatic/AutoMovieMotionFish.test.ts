@@ -22,19 +22,8 @@ import {
  * over time about the upright axis, none past the archetype's 45 degree bend,
  * and the first and last poses hold outside the wave's span.
  */
-const FISH_INPUT = {
-  length: 0.3175,
-  peduncle: 0.269875,
-  widths: [0.012, 0.025, 0.038, 0.034, 0.027, 0.019, 0.014],
-  depths: [0.022, 0.046, 0.07, 0.062, 0.049, 0.037, 0.025],
-  caudalSpread: 0.076,
-  dorsalHeight: 0.025,
-  pectoralLength: 0.025,
-  finThickness: 0.002,
-} as const;
-
-test("the body-and-tail pose swims the stock fish archetype on its own hinges", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeFish.create({ ...FISH_INPUT, location: here() }));
+for (const [size, frequency] of [[1, 3], [2.4, 1]] as const) test(`the body-and-tail pose swims a fish ${size} times the stock one on its own hinges`, (): void => {
+  const model: IMovementModel = movementModel(AutoMovieArchetypeFish.create({ ...grown(size), location: here() }));
   const length: number | undefined = movementDimensions(model).length;
   assert.ok(length !== undefined);
   const count: number = AutoMovieArchetypeFish.SEGMENTS;
@@ -72,7 +61,7 @@ test("the body-and-tail pose swims the stock fish archetype on its own hinges", 
     AutoMovieMotionFish.bodyTailPose({
       links: ends.slice(1).map((end: number, i: number) => end - ends[i]!),
       wavelength: length,
-      frequency: 3,
+      frequency,
       // Subcarangiform: nothing at the head, growing toward the tail.
       amplitudes: Array.from(
         { length: count + 1 },
@@ -92,7 +81,7 @@ test("the body-and-tail pose swims the stock fish archetype on its own hinges", 
   const bound = playMovementRig(
     AutoMovieMotionFish.bodyTailPose({
       model: model.reference, hinges, placement, start: 1, end: 4,
-      length: "length", wavelengthRatio: 1, frequency: 3, tailRatio: 0.1,
+      length: "length", wavelengthRatio: 1, frequency, tailRatio: 0.1,
     }),
     model,
   );
@@ -122,6 +111,35 @@ test("the body-and-tail pose swims the stock fish archetype on its own hinges", 
   assert.ok(swung, "no hinge swings with the wave");
   assert.deepEqual(plan.pose(0), plan.pose(1));
   assert.deepEqual(plan.pose(5), plan.pose(4));
+});
+
+/** The stock fish's shape, so many times its size. */
+function grown(size: number) {
+  return {
+    length: 0.3175 * size,
+    peduncle: 0.269875 * size,
+    widths: [0.012 * size, 0.025 * size, 0.038 * size, 0.034 * size, 0.027 * size, 0.019 * size, 0.014 * size],
+    depths: [0.022 * size, 0.046 * size, 0.07 * size, 0.062 * size, 0.049 * size, 0.037 * size, 0.025 * size],
+    caudalSpread: 0.076 * size,
+    dorsalHeight: 0.025 * size,
+    pectoralLength: 0.025 * size,
+    finThickness: 0.002 * size,
+  } as const;
+}
+
+/** Links that are not the fish's own play a wave no fish of this size has. */
+test("a pose with links of another length than the fish's own is refused", (): void => {
+  const model: IMovementModel = movementModel(AutoMovieArchetypeFish.create({ ...grown(1), location: here() }));
+  const count: number = AutoMovieArchetypeFish.SEGMENTS;
+  const swum = (links: number, length: number) => playMovement(AutoMovieMotionFish.bodyTailPose({
+    links: Array.from({ length: links }, (): number => length / links), wavelength: length, frequency: 2,
+    amplitudes: Array.from({ length: links + 1 }, (_, i): number => 0.05 * length * i / links),
+    model: model.reference, hinges: Array.from({ length: count - 1 }, (_, i): string => `segment${i + 1}`),
+    placement: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, start: 0, end: 1,
+  }), model);
+  assert.equal(swum(count + 2, grown(1).length).success, false);
+  // Red until the compiler compares the lengths with the model's chain.
+  assert.equal(swum(count, grown(3).length).success, false, "a wave of a body three times as long plays");
 });
 
 /** An unrigged body-and-tail drives a lateral wave that grows toward the tail. */

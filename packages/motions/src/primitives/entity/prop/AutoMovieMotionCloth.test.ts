@@ -245,3 +245,56 @@ test("garment follow, closure and dressing execute through the public compiler a
   assert.ok(dressingRefused.errors.length > 0);
 });
 
+/** A faster capsule moves the corner further, and one that starts without a shape is refused. */
+test("a capsule moves a pinned patch by its own speed and refuses a pin on no particle", (): void => {
+  const identity = { x: 0, y: 0, z: 0, w: 1 } as const;
+  const prop: IMovementModel = movementModel(PROP);
+  const run = (speed: number, particle: number) => playMovement(
+    AutoMovieMotionCloth.capsuleExchange({
+      domain: PATCH,
+      start: 1,
+      pins: [
+        { particle: 1, target: { type: "world", transform: { position: { x: 1, y: 0, z: 0 }, rotation: identity } } },
+        { particle, target: { type: "world", transform: { position: { x: 1, y: 0, z: 1 }, rotation: identity } } },
+      ],
+      prop: prop.reference,
+      from: { position: { x: -0.5, y: 0, z: 0 }, rotation: identity },
+      velocity: { x: speed, y: 0, z: 0 },
+    }),
+    prop,
+  );
+  const [slow, fast] = [0.6, 0.9].map((speed) => {
+    const moved = run(speed, 2);
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    // The pins hold while the free corner gives way.
+    const { positions } = moved.value.cloth!(1.75);
+    assert.ok(Math.abs(positions[3]! - 1) <= 1e-9 && Math.abs(positions[6]! - 1) <= 1e-9, `${positions}`);
+    return positions[0]!;
+  });
+  assert.ok(fast! > slow!, `${slow} and ${fast} m`);
+  assert.equal(run(0.75, 9).success, false);
+});
+
+/** The patch goes wherever its own wearer stands. */
+test("follow ties a patch to the wearer it names among several", (): void => {
+  const location = here();
+  const places = { near: { x: -1.2, y: 0, z: 0.5 }, far: { x: 3, y: 0, z: -2 } };
+  const performance = motionSession().motion.author.prepare({
+    type: "performance", id: "two-wearers", location,
+    performers: Object.entries(places).map(([id, position]) =>
+      humanPerformer(location, id, [heldPose("stand", 0.75)], { position, rotation: { x: 0, y: 0, z: 0, w: 1 } })),
+  });
+  if (!performance.success) assert.fail(JSON.stringify(performance.errors));
+  for (const [wearer, { x, z }] of Object.entries(places)) {
+    const followed = playPlacedMovement(
+      AutoMovieMotionGarmentPose.follow({
+        cloth: { ...PATCH, anchors: [{ id: "corner", particle: 0, position: null, binding: { kind: "node", node: wearer, offset: { x: 0, y: 1, z: 0 } } }] },
+        wearer,
+      }),
+      { performance: performance.value },
+    );
+    if (!followed.success) assert.fail(JSON.stringify(followed.errors));
+    const [left, , ahead] = followed.value.cloth!(0.5).positions;
+    assert.ok(Math.abs(left! - x) <= 1e-6 && Math.abs(ahead! - z) <= 1e-6, `${wearer}: (${left}, ${ahead})`);
+  }
+});

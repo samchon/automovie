@@ -229,28 +229,29 @@ test("imprint declares tyre tracks from the driving source at each contact", ():
   assert.ok(Math.abs(pressed("rearRightSpin", 1, 4)) <= 1e-6, "a wheel presses outside its section");
 });
 
+const CART = {
+  kind: "cart",
+  model: "multiUse",
+  shaft: "in89",
+  mass: 98,
+  seatHeight: 1.2954,
+  withersHeight: 1.6,
+  girth: 1.9,
+  saddleBehind: 0.45,
+  terretX: 0.08,
+  terretHeight: 1.54,
+  tugHeight: 1.12,
+  draftHeight: 1.016,
+  buttockLength: 1.72,
+  singleTreeAhead: 0.9,
+  halfWidthPerGirth: 0.125735,
+  lineGripHeight: 1.55,
+  lineGripAhead: 0.35,
+} as const;
+
 /** A towed cart trails behind the leader's hitch while its wheels roll. */
 test("tow trails a cart behind its leader's coupling site", (): void => {
-  const cart: IMovementModel = movementModel(AutoMovieArchetypeCart.create({
-    location: here(),
-    kind: "cart",
-    model: "multiUse",
-    shaft: "in89",
-    mass: 98,
-    seatHeight: 1.2954,
-    withersHeight: 1.6,
-    girth: 1.9,
-    saddleBehind: 0.45,
-    terretX: 0.08,
-    terretHeight: 1.54,
-    tugHeight: 1.12,
-    draftHeight: 1.016,
-    buttockLength: 1.72,
-    singleTreeAhead: 0.9,
-    halfWidthPerGirth: 0.125735,
-    lineGripHeight: 1.55,
-    lineGripAhead: 0.35,
-  }, 73));
+  const cart: IMovementModel = movementModel(AutoMovieArchetypeCart.create({ ...CART, location: here() }, 73));
   const site = {
     id: "hitch",
     link: "base",
@@ -319,4 +320,88 @@ test("an independent joint track cannot take control of a rolling wheel", (): vo
   const moved = playMovement(drive, chair);
   assert.ok(!moved.success);
   assert.ok(JSON.stringify(moved.errors).includes(link));
+});
+
+/** The other way, at another speed and place, a slide is the mirror image; past its road it is none. */
+test("every slide goes to either side by its own angle and refuses one past the end of its road", (): void => {
+  const car: ReturnType<typeof vehicleEntities.car> = vehicleEntities.car();
+  const model: IMovementModel = movementModel(car.entity, car.vehicle);
+  const trajectory: IAutoMovieMotionTrajectory.ITrajectory = { ...road(), cruise: 5, startSpeed: 5, endSpeed: 5 };
+  const slides = (angle: number, from: number, to: number) => {
+    const slide = { ...SLIP, from, to };
+    return {
+      drift: AutoMovieMotionVehicle.drift({ model: model.reference, trajectory, slide: { ...slide, angle } }),
+      handbrakeTurn: AutoMovieMotionVehicle.handbrakeTurn({ model: model.reference, trajectory, slide: { ...slide, angle } }),
+      skid: AutoMovieMotionVehicle.skid({ model: model.reference, trajectory, slide }),
+    };
+  };
+  // At 5 m/s the slide is fully developed at its middle, 15 m on, after 3 s.
+  for (const angle of [-10, 25]) {
+    const { drift, handbrakeTurn, skid } = slides(angle, 10, 20);
+    for (const [movement, yaw] of [[drift, angle], [handbrakeTurn, angle], [skid, 0]] as const) {
+      const plan = playMovementRig(movement, model);
+      assert.ok(nclose(yawOf(plan.pose(3)), yaw * Math.PI / 180, 1e-12), `${yawOf(plan.pose(3))} rad`);
+      assert.equal(yawOf(plan.pose(plan.end)), 0);
+    }
+    const drifting = playMovementRig(drift, model);
+    assert.equal(drifting.pose(3).travels.frontLeftWheel, -angle);
+    assert.notEqual(drifting.pose(2.9).travels.rearLeftSpin, drifting.pose(3).travels.rearLeftSpin, "a drift locks its rear wheels");
+  }
+  for (const movement of Object.values(slides(10, 28, 60))) assert.equal(playMovement(movement, model).success, false);
+});
+
+/** A heavier wheel presses softer ground deeper, and a wheel the car lacks presses nothing. */
+test("a track is as deep as its load and its soil make it", (): void => {
+  const car: ReturnType<typeof vehicleEntities.car> = vehicleEntities.car();
+  const model: IMovementModel = movementModel(car.entity, car.vehicle);
+  const source = AutoMovieMotionVehicle.drive({ model: model.reference, trajectory: road() });
+  const press = (load: number, compliance: number, wheel: string = "rearLeftSpin") => playMovement(
+    AutoMovieMotionVehicle.imprint({
+      source,
+      material: { compliance, depth: 0.2, compression: 0.5, repose: 30, spacing: 0.05 },
+      contacts: [{ wheel, start: 1, end: 3, load, outline: [{ x: 0, y: 0, z: 0 }, { x: 0.1, y: 0, z: 0 }, { x: 0.1, y: 0, z: 0.2 }, { x: 0, y: 0, z: 0.2 }] }],
+    }),
+    model,
+  );
+  const { x, z } = playMovementRig(source, model).frame("link", "rearLeftSpin", 1)!.position;
+  const [light, heavy, soft] = [[300, 0.001], [600, 0.001], [300, 0.002]].map(([load, compliance]) => {
+    const moved = press(load!, compliance!);
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    return -moved.value.surface!.at(4)(x + 0.05, z + 0.1).height;
+  });
+  assert.ok(light! > 0 && heavy! > light! && soft! > light!, `${light}, ${heavy} and ${soft} m`);
+  assert.equal(press(300, 0.001, "spare").success, false);
+});
+
+/** A trailer is drawn by any leader round a bend, and by no hitch that is not there. */
+test("a chair towed round a bend turns after its leader and refuses a missing hitch", (): void => {
+  const { entity, vehicle } = vehicleEntities.car();
+  const site = {
+    id: "hitch", link: entity.rig.bones[0]!.bone,
+    affordance: {
+      id: "hitch", kind: "hook" as const, extent: null,
+      frame: { translation: { x: 0, y: 0.4, z: -1 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+    },
+  };
+  const tractor: IMovementModel = movementModel({ ...entity, sites: [...entity.sites, site] }, vehicle);
+  const cart: IMovementModel = movementModel(AutoMovieArchetypeCart.create({ ...CART, location: here() }, 73));
+  const tow = (hitch: string) => playMovement(
+    AutoMovieMotionVehicle.tow({
+      model: cart.reference,
+      leader: AutoMovieMotionVehicle.drive({ model: tractor.reference, trajectory: { ...road(), legs: [{ kind: "straight", length: 4 }, { kind: "turn", radius: 12, angle: -50 }] } }),
+      site: hitch, start: 0, end: 4, surface: { type: "plane", height: 0 },
+    }),
+    tractor,
+    cart,
+  );
+  const moved = tow("hitch");
+  if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+  const [leader, trailer] = moved.value.bodies;
+  for (const time of [0, 1, 2, 3, 4])
+    assert.ok(AutoMovieGeometryVector3.distance(
+      leader!.frame("site", "hitch", time)!.position, trailer!.frame("site", "coupling", time)!.position,
+    ) <= 0.005, `the cart leaves the hitch at ${time} s`);
+  const [ahead, behind] = [yawOf(leader!.pose(4)), yawOf(trailer!.pose(4))];
+  assert.ok(ahead < 0 && behind < 0 && behind > ahead, `${behind} rad after ${ahead} rad`);
+  assert.equal(tow("tail").success, false);
 });

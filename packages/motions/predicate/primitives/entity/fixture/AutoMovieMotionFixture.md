@@ -4,13 +4,19 @@
 
 The author names the band, its rated speed and the seconds it runs, and gets an entity that stands still with one band travel. The place of every tread and handrail at any second is the compiler's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The fields are sorted into a placement and a travel. No tread is placed here.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-One played plan runs a belt at half a metre a second for two seconds and asks for one metre each way, with a `tread` cycle. The condition suite also stands a walker on a running band. No case films it.
+Two belts of another length run at their own speeds and are where the speed puts them after two seconds, with a `tread` cycle, and a speed above the rating is refused.
+
+- satisfied: true
 
 # src/primitives/entity/fixture/AutoMovieMotionFixture.ts#AutoMovieMotionFixture.elevator
 
@@ -18,13 +24,19 @@ One played plan runs a belt at half a metre a second for two seconds and asks fo
 
 Trips between landings become one indexed travel with its door time and its rated speed, acceleration and jerk. How long a ride takes and when the car arrives follow from those limits in the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The only number made here is the ordinal in `shut1`, `depart1`, `arrive1` and `open1`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A suite rides a car up and down and reads its height, the car's door and the landing's door, which has to stay shut at another landing. A trip the car cannot make has to be refused. No feature case shows the ride.
+Two lifts with other landings ride up and down, stand level at each landing they are sent to, open the car's door and that landing's alone, and a trip the car cannot make is refused.
+
+- satisfied: true
 
 # src/primitives/entity/fixture/AutoMovieMotionFixture.ts#AutoMovieMotionFixture.hammock
 
@@ -32,27 +44,39 @@ A suite rides a car up and down and reads its height, the car's door and the lan
 
 A hammock is the playground swing with nobody pumping it, so the call is passed on with zero pumps. The period comes from the length and gravity inside the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Two zeros are added, and they are what `without pumping` means.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The test lets a cradle go at 12 degrees and asks for 12 degrees on the other side at the first turn. How a person lies in it is not tested anywhere.
+A short and a long hammock turn at the angle they are let go at on every sway, the long one in twice the time for four times the length, and a start past the stop is refused.
+
+- satisfied: true
 
 # src/primitives/entity/fixture/AutoMovieMotionFixture.ts#AutoMovieMotionFixture.pogo
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A hop course on one spot and a tip that keeps its contact are declared. Spring compression, takeoff speed and flight time are left to the compiler.
+A hop course on one spot and a tip that keeps its contact are declared. Spring compression, takeoff speed and flight time are left to the compiler. The support length is stated in `hop.leg` though the tip's link has it; the `@todo` there waits for a hop that reads it.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The distance is set to zero because a pogo stays on its point, and nothing is worked out from the hop's figures.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two hops are played and must lift the model by more than ten centimetres and take over a second. That the tip stays on its point is claimed by the declaration and has no assertion.
+Two sticks hop as often as asked, higher than ten centimetres, with the tip on one point through every hop, and no hop at all is refused. The case with a leg that is not the stick's is red until the hop reads the link.
+
+- satisfied: false
 
 # src/primitives/entity/fixture/AutoMovieMotionFixture.ts#AutoMovieMotionFixture.seesaw
 
@@ -60,13 +84,19 @@ Two hops are played and must lift the model by more than ten centimetres and tak
 
 The beam gets one track down to the first stop and one for each push-off to the other. The compiler moves it on those tracks and publishes `landed` and each `land`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The stop a push leaves from alternates with its place in the list. That is the order of the ends of a seesaw, not a prediction of the beam.
+Every push-off is written out as its own track, from the stop its place in the list gives to the other. The `@todo` at `seesaw` waits for a declaration repeated on each cue.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The suite asks for the four events of one push in order, a level beam before the release and 20 degrees at either stop. The riders are not in the test.
+Two seesaws publish their events in order, stand at their own stops at each, take their own time to get there, and a push before the beam has landed is refused.
+
+- satisfied: true
 
 # src/primitives/entity/fixture/AutoMovieMotionFixture.ts#AutoMovieMotionFixture.swing
 
@@ -74,13 +104,19 @@ The suite asks for the four events of one push in order, a level beam before the
 
 Hanger, length, first angle, pumps and increment are handed over as a swing travel. The turning points and the widening arc are integrated by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Everything after the placement is copied from the author's props.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A pumped swing is played and each half swing must open wider than the last, with a `turn1` event. No case puts a child on the seat.
+Each pumped half swing opens wider by the authored step, a swing four times as long takes twice the time, and a start past the stop is refused.
+
+- satisfied: true
 
 # src/primitives/entity/fixture/AutoMovieMotionFixture.ts#AutoMovieMotionFixture.turntable
 
@@ -88,10 +124,16 @@ A pumped swing is played and each half swing must open wider than the last, with
 
 The push is a profile over the spindle and the coast begins at its release. The speed the wheel keeps is read from that profile by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The release speed is not derived here. Only the instant of letting go is passed.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A test compares two spans after the release and finds the same angle in both. A second one checks that an unrelated edit does not recompile the potter's wheel.
+The wheel goes on at an even speed after the release, twice as fast after a push twice as far, and a push that ends before it starts is refused.
+
+- satisfied: true

@@ -10,7 +10,7 @@ import { onTestFinished, test } from "vitest";
 
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionRotorcraft } from "./AutoMovieMotionRotorcraft";
-import { type IMovementModel, movementModel, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { type IMovementModel, movementModel, playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { readRig } from "../../../internal/test/motions/readRig";
 
@@ -183,4 +183,29 @@ test("flight leans a quadrotor toward a waypoint at its side and back to stop", 
   assert.ok(up(0.3).x > 0.01 && up(1.7).x < -0.01, `${up(0.3).x}, ${up(1.7).x}`);
   for (const time of readRig.times(0, 2, 41))
     assert.ok(up(time).y >= Math.cos(30 * Math.PI / 180) - 1e-6, `it tilts past its limit at ${time} s`);
+});
+
+/** A deeper descent on another heading, its rotor turning the other way. */
+test("the autorotation follows its own keys on any heading and refuses one that climbs", (): void => {
+  const model: IMovementModel = movementModel(AutoMovieArchetypeHelicopter.create({ ...HELICOPTER_INPUT, location: here() }, 1));
+  const down = (middle: number) => AutoMovieMotionRotorcraft.autorotate({
+    model: model.reference,
+    rotor: "mainRotor",
+    descent: {
+      position: { x: 0, y: 40, z: 0 }, velocity: { x: 0, y: -8, z: 10 }, time: 0, heading: 0, pitch: 0, speed: 6, spin: "counterclockwise",
+      keys: [
+        { time: 4, position: { x: 0, y: middle, z: 38 }, velocity: { x: 0, y: -6, z: 8 }, pitch: -15, speed: 6 },
+        { time: 6, position: { x: 0, y: 2, z: 46 }, velocity: { x: 0, y: -2, z: 3 }, pitch: -6, speed: 6 },
+        { time: 7, position: { x: 0, y: 0, z: 48 }, velocity: { x: 0, y: -0.3, z: 0 }, pitch: 0, speed: 3 },
+      ],
+    },
+  });
+  const plan = playMovementRig(down(10), model);
+  assert.ok(readRig.meets(plan.pose(4).root.position, { x: 0, y: 10, z: 38 }, 1e-6));
+  assert.ok(readRig.meets(plan.pose(7).root.position, { x: 0, y: 0, z: 48 }, 1e-6));
+  for (const time of readRig.times(0, 6.9, 40))
+    assert.ok(plan.pose(time + 0.1).root.position.y < plan.pose(time).root.position.y + 1e-9, `it climbs at ${time} s`);
+  assert.ok(Math.abs(readRig.yaw(plan, 7)) <= 1e-6, "it turns off its heading");
+  assert.ok((plan.pose(7).travels.mainRotor ?? 0) > 360, `${plan.pose(7).travels.mainRotor}`);
+  assert.equal(playMovement(down(60), model).success, false);
 });

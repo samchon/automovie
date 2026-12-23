@@ -112,3 +112,49 @@ test("a cable car follows its guide path over the run", (): void => {
   const { y, z } = plan.pose(arrive).root.position;
   assert.ok(Math.abs(Math.hypot(y, z) - 40) <= 1e-6, `it travels ${Math.hypot(y, z)} m`);
 });
+
+const COACH = (): IMovementModel => movementModel(movementRig.entity("Rail", [
+  movementRig.bone("root", null, movementRig.ORIGIN.position, { type: "fixed" }),
+]));
+
+/** A slower run on a track that goes another way takes its own time to its own end. */
+test("each rail vehicle keeps to its own track and speed and refuses a run past the end", (): void => {
+  const model: IMovementModel = COACH();
+  const path = { points: [{ x: 10, y: 5, z: 0 }, { x: -50, y: 5, z: 0 }], join: "straight" as const };
+  const run = (to: number, rate: number) => ({ from: 5, to, start: 3, rate, acceleration: 1, jerk: 1 });
+  const vehicles = (to: number, rate: number) => [
+    AutoMovieMotionRail.tram({ car: { model: model.reference, length: 4 }, path, run: run(to, rate) }),
+    AutoMovieMotionRail.cableCar({ model: model.reference, path, run: run(to, rate) }),
+    AutoMovieMotionRail.train({ cars: [{ model: model.reference, length: 4 }], path, run: run(to, rate) }),
+  ];
+  const ran = (rate: number): number[] => vehicles(35, rate).map((movement) => {
+    const plan = playMovementRig(movement, model);
+    const time = (name: string): number => plan.instants.find((instant) => instant.name === name)!.time;
+    const [from, to] = [plan.pose(time("depart")).root.position, plan.pose(time("arrive")).root.position];
+    assert.ok(Math.abs(from.x - to.x - 30) <= 1e-6 && Math.abs(to.y - 5) <= 1e-9 && Math.abs(to.z) <= 1e-9, JSON.stringify([from, to]));
+    for (let t: number = time("depart"); t < time("arrive"); t += 0.1)
+      assert.ok(plan.pose(t).root.position.x - plan.pose(t + 0.1).root.position.x <= rate * 0.1 + 1e-6, `it is faster than its rate at ${t} s`);
+    return time("arrive") - time("depart");
+  });
+  const slow: number[] = ran(2);
+  const fast: number[] = ran(6);
+  slow.forEach((seconds, i) => assert.ok(seconds > fast[i]! + 5, `${seconds} and ${fast[i]} s`));
+  for (const movement of vehicles(80, 2)) assert.equal(playMovement(movement, model).success, false);
+});
+
+/** Three unequal cars stand as far apart as their halves and the gaps between them. */
+test("a train of unequal cars keeps each gap and refuses a car of no length", (): void => {
+  const model: IMovementModel = COACH();
+  const train = (last: number) => playMovement(AutoMovieMotionRail.train({
+    path: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 100 }], join: "straight" },
+    run: { from: 30, to: 60, start: 0, rate: 5, acceleration: 1, jerk: 1 },
+    cars: [{ model: model.reference, length: 8, gap: 0.5 }, { model: model.reference, length: 6, gap: 1 }, { model: model.reference, length: last }],
+  }), model);
+  const moved = train(4);
+  if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+  for (const time of [0, 4, 20]) {
+    const [a, b, c] = moved.value.bodies.map((body) => body.pose(time).root.position.z);
+    assert.ok(Math.abs(a! - b! - 7.5) <= 1e-6 && Math.abs(b! - c! - 6) <= 1e-6, `${a}, ${b}, ${c}`);
+  }
+  assert.equal(train(-4).success, false);
+});

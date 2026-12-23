@@ -4,13 +4,19 @@
 
 A slide with rolling rear wheels is added to a driven course. The yaw of the body and the countersteer at the wheels are the compiler's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The slide keeps the author's angle and window; only the handbrake is stated as off.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-At the middle of the slide the test wants 15 degrees of yaw and 15 of opposite lock, with the steering wheel turned by its ratio, and a straight car at the end.
+Slides to both sides at two speeds reach their own yaw with as much opposite lock, the rear wheels roll on, the car is straight at the end, and a slide past the end of the road is refused.
+
+- satisfied: true
 
 # src/primitives/entity/vehicle/AutoMovieMotionVehicle.ts#AutoMovieMotionVehicle.drive
 
@@ -18,13 +24,19 @@ At the middle of the slide the test wants 15 degrees of yaw and 15 of opposite l
 
 A model with wheels, crank or oars is set on a trajectory. Wheel spin, steering and the cycles it publishes follow from the way it covers, in the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It separates the guide from the extra joint tracks.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The other vehicle tests drive through it, and one asks that a track on a rolling wheel is refused. The published cycles have no assertion under this name.
+A chair's two wheels roll apart by its track and the swept heading, and a wheel the rig lacks and a second drive of a rolling wheel are refused by name. Cars, carts and boats of the other cases drive through it.
+
+- satisfied: true
 
 # src/primitives/entity/vehicle/AutoMovieMotionVehicle.ts#AutoMovieMotionVehicle.handbrakeTurn
 
@@ -32,13 +44,19 @@ The other vehicle tests drive through it, and one asks that a track on a rolling
 
 The rear wheels are locked during the slide and the body turns through the author's angle. How the yaw grows and fades is computed by the vehicle's compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It states the handbrake as on and nothing more.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A turn of 20 degrees is measured at its middle, with rear wheels that stand still and front wheels that go on rolling.
+Turns to both sides at two speeds reach their own yaw with the rear wheels standing still and the front ones rolling, and a slide past the end of the road is refused.
+
+- satisfied: true
 
 # src/primitives/entity/vehicle/AutoMovieMotionVehicle.ts#AutoMovieMotionVehicle.imprint
 
@@ -56,9 +74,9 @@ The displacement is handed on as it is.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Each of two wheels leaves the ground flat before its section, presses it at the wheel's place, leaves the track to the end and presses nothing outside its section. The depth is not compared with the load and the soil, and one car is driven.
+Each wheel leaves the ground flat before its section, presses it there, leaves the track to the end and presses nothing outside. A heavier load and a softer soil press deeper, and a wheel the car lacks is refused.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/entity/vehicle/AutoMovieMotionVehicle.ts#AutoMovieMotionVehicle.skid
 
@@ -66,13 +84,19 @@ Each of two wheels leaves the ground flat before its section, presses it at the 
 
 Locked rear wheels without a yaw make a straight skid. How the wheels stop and turn again is the compiler's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The angle is set to zero, since that is what tells a skid from a turn.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The yaw is zero at the middle and at the end in the test shared with `drift`, while the rear wheel does not turn.
+At two speeds the car keeps straight while its rear wheels stand still, and a slide past the end of the road is refused.
+
+- satisfied: true
 
 # src/primitives/entity/vehicle/AutoMovieMotionVehicle.ts#AutoMovieMotionVehicle.tow
 
@@ -80,10 +104,16 @@ The yaw is zero at the middle and at the end in the test shared with `drift`, wh
 
 The leader's coupling site and the trailer's own axles are named. The trailer's heading is integrated from the rule that its wheels do not slip sideways.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Leader and extra tracks are separated, without a starting pose.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A cart is towed by a tram in a test that asks for its place behind the coupling. No animal draws a cart in it.
+The cart stays on the hitch of a tram on a straight way and of a car round a bend, where it turns after it, and a hitch that is not there is refused.
+
+- satisfied: true

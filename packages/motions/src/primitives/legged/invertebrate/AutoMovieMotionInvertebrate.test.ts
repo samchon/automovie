@@ -1,11 +1,11 @@
 import { AutoMovieArchetypeInsect } from "@automovie/archetypes";
-import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
+import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionMovement, IAutoMovieMotionMovementEntity } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionInvertebrate } from "./AutoMovieMotionInvertebrate";
-import { movementModel, playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
+import { type IMovementModel, movementModel, playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 
 const location = here();
 
@@ -13,11 +13,20 @@ const location = here();
  * The stock honey bee hovers: its two wing hinges sweep back and forth together,
  * mirrored, within the asked peak-to-peak stroke.
  */
-test("a hover stroke sweeps the stock bee's mirrored wings within its amplitude", (): void => {
+for (const [amplitude, frequency] of [[70, 4], [40, 9]] as const)
+  test(`a hover stroke sweeps the stock bee's mirrored wings within ${amplitude} degrees at ${frequency} Hz`, (): void => {
+    const bee = movementModel(AutoMovieArchetypeInsect.create({ location }, 1));
+    hovers(playMovementRig(hover(bee, amplitude, frequency), bee), amplitude, frequency);
+  });
+
+test("a wing stroke past the joint is refused", (): void => {
   const bee = movementModel(AutoMovieArchetypeInsect.create({ location }, 1));
-  const amplitude: number = 70;
-  const frequency: number = 4;
-  const plan: IAutoMovieMotionEntityPlan = playMovementRig({
+  assert.equal(playMovement(hover(bee, 400, 4), bee).success, false);
+});
+
+/** The stock bee on one place in the air, its wings stroking to and fro. */
+function hover(bee: IMovementModel, amplitude: number, frequency: number): IAutoMovieMotionMovementEntity {
+  return {
     ...AutoMovieMotionInvertebrate.insectWings({
       mode: "hover",
       shoulders: { left: "leftWing", right: "rightWing" },
@@ -35,7 +44,10 @@ test("a hover stroke sweeps the stock bee's mirrored wings within its amplitude"
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       },
     },
-  }, bee);
+  };
+}
+
+function hovers(plan: IAutoMovieMotionEntityPlan, amplitude: number, frequency: number): void {
   // One beat, sampled finely enough to reach both ends of the stroke.
   const left: number[] = [];
   for (let i: number = 0; i <= 64; ++i) {
@@ -54,94 +66,120 @@ test("a hover stroke sweeps the stock bee's mirrored wings within its amplitude"
     swept <= amplitude + 1e-9,
     `the wings sweep ${swept} degrees, past ${amplitude}`,
   );
-});
+  for (const time of [0.01, 0.03, 0.05])
+    assert.ok(Math.abs((plan.pose(time).travels.leftWing ?? Number.NaN) - plan.pose(time + 1 / frequency).travels.leftWing!) <= 1e-6, "the beat does not repeat");
+}
+
+/** The seconds of a stride and each foot's touchdown and duty as shares of it. */
+function footfalls(movement: IAutoMovieMotionMovement): { period: number; feet: Record<string, readonly [touchdown: number, duty: number]> } {
+  const moved = playMovement(movement);
+  if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+  const cycle = moved.value.bodies[0]!.cycles.find(({ name }) => name === "stride");
+  assert.ok(cycle !== undefined, "no stride is published");
+  const round = (share: number): number => Math.round(share * 1e9) / 1e9;
+  return {
+    period: round(cycle.period(0.5)),
+    feet: Object.fromEntries(cycle.footfalls(0.5).map(({ effector, touchdown, duty }) => [effector, [round(touchdown), round(duty)]])),
+  };
+}
+
+/** The left and the right foot of one body pair. */
+function pair(name: string) {
+  return { left: `${name}Left`, right: `${name}Right` };
+}
 
 /** An insect tripod stride alternates two sets of three feet half a stride apart. */
-test("insectTripod publishes a stride cycle with alternating tripod footfalls", (): void => {
-  const movement = AutoMovieMotionInvertebrate.insectTripod({
-    start: 0,
-    end: 2,
-    frequency: 2,
-    pairs: [
-      { left: "frontLeft", right: "frontRight" },
-      { left: "middleLeft", right: "middleRight" },
-      { left: "hindLeft", right: "hindRight" },
-    ],
-  });
-  const moved = playMovement(movement);
-  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
-  const cycle = moved.value.bodies[0]!.cycles.find(({ name }) => name === "stride");
-  assert.ok(cycle !== undefined);
+test("insectTripod lands the outer feet of one side with the middle one of the other, half a stride before the rest", (): void => {
+  for (const frequency of [2, 8])
+    assert.deepEqual(
+      footfalls(AutoMovieMotionInvertebrate.insectTripod({
+        start: 0, end: 2, frequency, pairs: [pair("front"), pair("middle"), pair("hind")],
+      })),
+      {
+        period: 1 / frequency,
+        feet: {
+          frontLeft: [0, 0.5], middleRight: [0, 0.5], hindLeft: [0, 0.5],
+          frontRight: [0.5, 0.5], middleLeft: [0.5, 0.5], hindRight: [0.5, 0.5],
+        },
+      },
+    );
+  // One foot cannot stand for two.
+  assert.equal(playMovement(AutoMovieMotionInvertebrate.insectTripod({
+    start: 0, end: 2, frequency: 2, pairs: [pair("front"), pair("front"), pair("hind")],
+  })).success, false);
 });
 
 /** A spider tetrapod stride lands the alternate four feet half a stride apart. */
-test("spiderTetrapod publishes a stride cycle with alternating tetrapod footfalls", (): void => {
-  const pairs = [
-    { left: "frontLeft", right: "frontRight" },
-    { left: "secondLeft", right: "secondRight" },
-    { left: "thirdLeft", right: "thirdRight" },
-    { left: "hindLeft", right: "hindRight" },
-  ] as const;
-  const movement = AutoMovieMotionInvertebrate.spiderTetrapod({
-    start: 0,
-    end: 2,
-    frequency: 1.5,
-    pairs,
-  });
-  const moved = playMovement(movement);
-  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
-  const cycle = moved.value.bodies[0]!.cycles.find(({ name }) => name === "stride");
-  assert.ok(cycle !== undefined);
+test("spiderTetrapod lands every other foot around the body half a stride before the rest", (): void => {
+  for (const frequency of [1.5, 4])
+    assert.deepEqual(
+      footfalls(AutoMovieMotionInvertebrate.spiderTetrapod({
+        start: 0, end: 2, frequency, pairs: [pair("first"), pair("second"), pair("third"), pair("fourth")],
+      })),
+      {
+        period: Math.round(1e9 / frequency) / 1e9,
+        feet: {
+          firstRight: [0, 0.5], secondLeft: [0, 0.5], thirdRight: [0, 0.5], fourthLeft: [0, 0.5],
+          firstLeft: [0.5, 0.5], secondRight: [0.5, 0.5], thirdLeft: [0.5, 0.5], fourthRight: [0.5, 0.5],
+        },
+      },
+    );
+  assert.equal(playMovement(AutoMovieMotionInvertebrate.spiderTetrapod({
+    start: 0, end: 2, frequency: -1, pairs: [pair("first"), pair("second"), pair("third"), pair("fourth")],
+  })).success, false);
 });
 
 /** A myriapod follows its head along the path with a travelling leg wave. */
-test("myriapodTravel follows its segments along the path with a stride cycle", (): void => {
-  const moved = playMovement(
-    AutoMovieMotionInvertebrate.myriapodTravel({
-      path: {
-        points: [
-          { x: 0, y: 0, z: 0 },
-          { x: 0, y: 0, z: 5 },
-        ],
-        join: "straight",
-      },
-      run: { from: 0, to: 5, start: 0, rate: 2, acceleration: 1, jerk: 1 },
-      segments: [
-        {
-          id: "body-1",
-          length: 0.4,
-          pairs: [{ left: "left1", right: "right1" }],
-        },
-        {
-          id: "body-2",
-          length: 0.4,
-          pairs: [{ left: "left2", right: "right2" }],
-        },
-      ],
-      stride: { start: 0, end: 2.5, frequency: 4, duty: 0.6, lag: 0.2 },
-    }),
-  );
-  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
-  assert.ok(moved.value.bodies[0]!.cycles.some(({ name }) => name === "stride"));
-  assert.ok(moved.value.bodies[0]!.pose(2).root.position.z > 0.5);
+test("myriapodTravel draws every segment after its head at its own distance, its legs in a wave", (): void => {
+  const crawled = (count: number, length: number, gap: number, rate: number = 2): AutoMovieMotionInvertebrate.IMyriapodTravel => ({
+    path: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 9 }], join: "straight" },
+    run: { from: 4, to: 9, start: 0, rate, acceleration: 1, jerk: 1 },
+    segments: Array.from({ length: count }, (_, i) => ({
+      id: `body-${i + 1}`, length, gap, pairs: [{ left: `left${i + 1}`, right: `right${i + 1}` }],
+    })),
+    stride: { start: 0, end: 2.5, frequency: 4, duty: 0.6, lag: 0.2 },
+  });
+  for (const [count, length, gap] of [[2, 0.4, 0], [4, 0.25, 0.05]] as const) {
+    const movement = AutoMovieMotionInvertebrate.myriapodTravel(crawled(count, length, gap));
+    const moved = playMovement(movement);
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    const { bodies } = moved.value;
+    assert.equal(bodies.length, count);
+    assert.ok(bodies[0]!.pose(2).root.position.z - bodies[0]!.pose(0).root.position.z > 0.5, "the head does not go on");
+    for (const time of [0, 1, 2])
+      bodies.slice(1).forEach((body, i) => {
+        const behind: number = bodies[i]!.pose(time).root.position.z - body.pose(time).root.position.z;
+        assert.ok(Math.abs(behind - length - gap) <= 1e-6, `segment ${i + 2} is ${behind} m behind at ${time} s`);
+      });
+    // The hindmost left foot lands first, and each pair ahead a lag later.
+    const { feet, period } = footfalls(movement);
+    assert.equal(period, 0.25);
+    for (let i: number = 0; i < count; ++i) {
+      const wave: number = (count - 1 - i) * 0.2;
+      assert.ok(Math.abs(feet[`left${i + 1}`]![0] - wave) <= 1e-6 && Math.abs(feet[`right${i + 1}`]![0] - (wave + 0.5) % 1) <= 1e-6, `pair ${i + 1}`);
+    }
+  }
+  assert.equal(playMovement(AutoMovieMotionInvertebrate.myriapodTravel(crawled(2, -0.4, 0))).success, false);
 });
 
 /** A worm undulates laterally in XZ along its authored body-wave chain. */
-test("wormUndulation moves the chain as a travelling lateral wave", (): void => {
-  const moved = playMovement(
-    AutoMovieMotionInvertebrate.wormUndulation({
-      links: [0.2, 0.2, 0.2],
-      wavelength: 0.6,
-      frequency: 1,
-      winding: 30,
-    }),
-  );
-  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
-  assert.ok(moved.value.bodies.length >= 1);
-  assert.ok(
-    moved.value.bodies.some(
-      (part) => JSON.stringify(part.pose(0).root) !== JSON.stringify(part.pose(0.25).root),
-    ),
-    "no link moves with the wave",
-  );
+test("wormUndulation winds the chain to one side and half a period later to the other", (): void => {
+  const worm = (length: number, frequency: number) => AutoMovieMotionInvertebrate.wormUndulation({
+    links: [length, length, length], wavelength: 3 * length, frequency, winding: 30,
+  });
+  const widest = ([0.2, 0.4] as const).map((length) => {
+    const moved = playMovement(worm(length, 1));
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    const { bodies } = moved.value;
+    assert.equal(bodies.length, 3);
+    const x = (time: number): number => bodies[2]!.pose(time).root.position.x;
+    for (const time of [0.1, 0.3, 0.45]) {
+      assert.ok(Math.abs(x(time) + x(time + 0.5)) <= 1e-6, `${time} s is not mirrored`);
+      assert.ok(Math.abs(bodies[2]!.pose(time).root.position.y - bodies[2]!.pose(0).root.position.y) <= 1e-9, "it leaves the ground");
+    }
+    return Math.max(...Array.from({ length: 41 }, (_, i) => Math.abs(x(i / 40))));
+  });
+  // A worm twice as long winds twice as wide.
+  assert.ok(widest[0]! > 0.01 && Math.abs(widest[1]! / widest[0]! - 2) <= 1e-6, `${widest}`);
+  assert.equal(playMovement(worm(0.2, -1)).success, false);
 });

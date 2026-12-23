@@ -22,18 +22,8 @@ import {
  * hinges over time about the upright axis, keeps every link's length, and holds
  * its first and last poses outside its span.
  */
-const SNAKE_INPUT = {
-  length: 0.99,
-  mass: 0.45,
-  headRadius: 0.012,
-  radii: [
-    0.009, 0.01, 0.011, 0.012, 0.013, 0.013, 0.013,
-    0.013, 0.013, 0.013, 0.013, 0.008, 0.002,
-  ],
-} as const;
-
-test("the serpentine pose undulates the stock snake archetype on its own hinges", (): void => {
-  const model: IMovementModel = movementModel(AutoMovieArchetypeSnake.create({ ...SNAKE_INPUT, location: here() }));
+for (const [size, winding] of [[1, 40], [2.5, 25]] as const) test(`the serpentine pose undulates a snake ${size} times the stock one on its own hinges`, (): void => {
+  const model: IMovementModel = movementModel(AutoMovieArchetypeSnake.create({ ...grown(size), location: here() }));
   const length: number | undefined = movementDimensions(model).length;
   assert.ok(length !== undefined);
   const count: number = AutoMovieArchetypeSnake.SEGMENTS;
@@ -52,7 +42,7 @@ test("the serpentine pose undulates the stock snake archetype on its own hinges"
       links: Array.from({ length: count }, (): number => length / count),
       wavelength: length / 1.5,
       frequency: 1,
-      winding: 40,
+      winding,
       model: model.reference,
       hinges,
       placement,
@@ -64,7 +54,7 @@ test("the serpentine pose undulates the stock snake archetype on its own hinges"
   const bound = playMovementRig(
     AutoMovieMotionSnake.serpentinePose({
       model: model.reference, hinges, placement, start: 1, end: 4,
-      length: "length", wavelengthRatio: 1 / 1.5, frequency: 1, winding: 40,
+      length: "length", wavelengthRatio: 1 / 1.5, frequency: 1, winding,
     }),
     model,
   );
@@ -115,6 +105,48 @@ test("the serpentine pose undulates the stock snake archetype on its own hinges"
   // The first and last poses hold outside the span.
   assert.deepEqual(plan.pose(0), plan.pose(1));
   assert.deepEqual(plan.pose(5), plan.pose(4));
+});
+
+/** The stock snake's shape, so many times its size. */
+function grown(size: number) {
+  return {
+    length: 0.99 * size,
+    mass: 0.45 * size ** 3,
+    headRadius: 0.012 * size,
+    radii: [
+      0.009 * size, 0.01 * size, 0.011 * size, 0.012 * size, 0.013 * size, 0.013 * size, 0.013 * size,
+      0.013 * size, 0.013 * size, 0.013 * size, 0.013 * size, 0.008 * size, 0.002 * size,
+    ],
+  } as const;
+}
+
+/** Links that are not the snake's own play a wave no snake of this size has. */
+test("a pose with links of another length than the snake's own is refused", (): void => {
+  const model: IMovementModel = movementModel(AutoMovieArchetypeSnake.create({ ...grown(1), location: here() }));
+  const count: number = AutoMovieArchetypeSnake.SEGMENTS;
+  const wound = (links: number, length: number) => playMovement(AutoMovieMotionSnake.serpentinePose({
+    links: Array.from({ length: links }, (): number => length / links), wavelength: length, frequency: 1, winding: 20,
+    model: model.reference, hinges: Array.from({ length: count - 1 }, (_, i): string => `segment${i + 1}`),
+    placement: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, start: 0, end: 1,
+  }), model);
+  assert.equal(wound(count + 2, grown(1).length).success, false);
+  // Red until the compiler compares the lengths with the model's chain.
+  assert.equal(wound(count, grown(3).length).success, false, "a wave of a body three times as long plays");
+});
+
+/** A winding with a bias curves the whole body to one side. */
+test("a serpentine with a bias turns the way it is biased", (): void => {
+  const aside = (bias: number): number => {
+    const moved = playMovement(AutoMovieMotionSnake.serpentine({
+      links: [0.3, 0.3, 0.3, 0.3], wavelength: 1.2, frequency: 1, winding: 30, bias,
+    }));
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    const tail = moved.value.bodies[3]!;
+    // The mean over a whole period leaves only the bias.
+    return Array.from({ length: 40 }, (_, i) => tail.pose(i / 40).root.position.x).reduce((sum, x) => sum + x, 0) / 40;
+  };
+  const [left, right] = [aside(20), aside(-20)];
+  assert.ok(Math.abs(left) > 0.01 && Math.abs(left + right) <= 1e-6, `${left} and ${right}`);
 });
 
 /** An unrigged serpentine drives a lateral wave along its linked chain. */

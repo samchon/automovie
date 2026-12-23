@@ -68,7 +68,9 @@ test("a clock steps its motor through each tick", (): void => {
 });
 
 /** A crane takes its payload at grip, carries it and lets go at release. */
-test("pickAndPlace takes the load at grip, carries it and releases it", (): void => {
+for (const { width, lift, holder } of [
+  { width: 2, lift: 1, holder: "hoist" }, { width: 0.8, lift: 0.3, holder: "hoist" }, { width: 2, lift: 1, holder: "magnet" },
+]) test(`pickAndPlace carries a load ${width} m by its ${holder}`, (): void => {
   const zero = { x: 0, y: 0, z: 0 };
   const xAxis = { x: 1, y: 0, z: 0 };
   const yAxis = { x: 0, y: 1, z: 0 };
@@ -86,7 +88,7 @@ test("pickAndPlace takes the load at grip, carries it and releases it", (): void
       placement: { position: zero, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       load: load.reference,
       loadPlacement: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      holder: "hoist",
+      holder,
       start: 0,
       approach: {
         end: 1,
@@ -96,16 +98,21 @@ test("pickAndPlace takes the load at grip, carries it and releases it", (): void
         ],
       },
       carry: [
-        { end: 2, moves: [{ link: "hoist", from: 1, to: 2 }] },
-        { end: 3, moves: [{ link: "trolley", from: 0, to: 2 }] },
-        { end: 4, moves: [{ link: "hoist", from: 2, to: 1 }] },
+        { end: 2, moves: [{ link: "hoist", from: 1, to: 1 + lift }] },
+        { end: 3, moves: [{ link: "trolley", from: 0, to: width }] },
+        { end: 4, moves: [{ link: "hoist", from: 1 + lift, to: 1 }] },
       ],
       retreat: { end: 5, moves: [{ link: "hoist", from: 1, to: 2 }] },
     }),
     machine,
     load,
   );
-  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+  // Only a link the machine has can hold anything.
+  if (holder === "magnet") {
+    assert.equal(moved.success, false);
+    return;
+  }
+  if (!moved.success) assert.fail(JSON.stringify(moved.errors));
   assert.equal(moved.value.bodies.length, 2);
   const names = moved.value.bodies[0]!.instants.map(({ name }) => name);
   assert.deepEqual(names, ["grip", "release"]);
@@ -114,11 +121,34 @@ test("pickAndPlace takes the load at grip, carries it and releases it", (): void
     const at = parcel(time);
     assert.ok(Math.hypot(at.x - x, at.y - y, at.z) <= 1e-6, `the load is at (${at.x}, ${at.y}) at ${time} s`);
   };
-  // It waits, is lifted a metre, carried two and set down, and stays there.
+  // It waits, is lifted, carried and set down, and stays there.
   near(0.5, 0, 1);
   near(1, 0, 1);
-  near(2, 0, 2);
-  near(3, 2, 2);
-  near(4, 2, 1);
-  near(5, 2, 1);
+  near(2, 0, 1 + lift);
+  near(3, width, 1 + lift);
+  near(4, width, 1);
+  near(5, width, 1);
+});
+
+/** A slower machine takes longer over the same stroke, and none goes faster than nothing or past its stop. */
+test("a machine moves by its own rate and refuses a stroke or a tick it cannot take", (): void => {
+  const stroke = (to: number, rate: number) => AutoMovieMotionMachine.stroke({
+    model: rig.reference, placement, motor: "fold", stroke: { from: 10, to, start: 0, rate, acceleration: 60, jerk: 240 }, announce: true,
+  });
+  const [slow, fast] = [20, 60].map((rate) => {
+    const plan = playMovementRig(stroke(60, rate), rig);
+    const time = (name: string): number => plan.instants.find((instant) => instant.name === name)!.time;
+    for (let t: number = time("depart"); t < time("arrive"); t += 0.05)
+      assert.ok(plan.pose(t + 0.05).travels.fold! - plan.pose(t).travels.fold! <= rate * 0.05 + 1e-6, `it turns faster than ${rate} degrees a second`);
+    assert.ok(Math.abs(plan.pose(time("arrive")).travels.fold! - 60) <= 1e-6);
+    return time("arrive") - time("depart");
+  });
+  assert.ok(slow! > 50 / 20 && fast! > 50 / 60 && slow! > fast! + 1, `${slow} and ${fast} s`);
+  assert.equal(playMovement(stroke(60, -20), rig).success, false);
+
+  const clock = (to: number) => AutoMovieMotionMachine.clock({
+    model: rig.reference, placement, motor: "fold", ticks: [{ start: 0, end: 0.1, from: 0, to: 6 }, { start: 1, end: 1.1, from: 6, to }],
+  });
+  assert.ok(Math.abs(playMovementRig(clock(12), rig).pose(1.2).travels.fold! - 12) <= 1e-6);
+  assert.equal(playMovement(clock(4000), rig).success, false);
 });

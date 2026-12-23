@@ -4,10 +4,16 @@
 
 Which limb goes through which opening, and between which seconds, is stated here. The way the cloth takes around the limb is the compiler's to find.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The author's passages are returned as they came.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A garment is dressed through the public compiler in `AutoMovieMotionCloth.test.ts`, where the end of the first passage must be the start of the first closing stroke. The drape during the passage is not asserted.
+The passages keep their seconds, and a garment that is not there is refused. No case puts a limb through an opening.
+
+- satisfied: false

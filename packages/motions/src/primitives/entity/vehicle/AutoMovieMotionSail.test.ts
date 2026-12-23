@@ -129,3 +129,69 @@ test("the bow crest and aft trough travel at hull speed", (): void => {
   assert.ok(later(0, bow + 4.8).height > later(0, 20 + 4.8).height);
   assert.ok(later(0, -1 + 4.8).height < 0);
 });
+
+const SAILBOAT = (): IMovementModel => movementModel(movementRig.entity("Sail", [
+  movementRig.bone("root", null, movementRig.ORIGIN.position, { type: "fixed" }),
+]));
+
+/** The wind heels a boat to leeward on either side, and a boat it would roll over is refused. */
+test("steady heels to leeward on either side and refuses a wind past the hull's stability", (): void => {
+  const model: IMovementModel = SAILBOAT();
+  const sail = (wind: number, heading: number, vanishing: number = 90) => AutoMovieMotionSail.steady({
+    model: model.reference, start: 2, end: 6, hull: { ...HULL, vanishing }, sails: [{ area: 6, height: 2 }], wind: { x: wind, y: 0, z: 0 }, heading,
+  });
+  for (const [wind, heading] of [[5, 0], [-5, 0], [5, 180]] as const) {
+    const plan = playMovementRig(sail(wind, heading), model);
+    const mast: IAutoMovieVector3 = readRig.axis(plan, { x: 0, y: 1, z: 0 }, 5);
+    assert.ok(mast.x * wind > 0.01, `the mast leans to windward: ${mast.x} in a wind of ${wind} m/s`);
+    const way: number = plan.pose(6).root.position.z - plan.pose(2).root.position.z;
+    assert.ok(way * (heading === 0 ? 1 : -1) > 1, `it goes ${way} m`);
+  }
+  assert.equal(playMovement(sail(5, 0, 0.1), model).success, false);
+});
+
+/** Another boat turns the other way by its own rate, and none turns in no time. */
+test("turn goes round to either hand and refuses to finish after its end", (): void => {
+  const model: IMovementModel = SAILBOAT();
+  const turn = (rate: number, from: number, to: number) => AutoMovieMotionSail.turn({
+    model: model.reference, start: 0, end: 12, hull: { ...HULL, mass: 400, metacentre: 1 }, sails: [{ area: 9, height: 2.5 }],
+    wind: { x: 0, y: 0, z: 3 }, heading: from, turn: { heading: to, start: 2, rate, acceleration: 20 },
+  });
+  const plan = playMovementRig(turn(12, 230, 130), model);
+  const heading = (time: number): number => (readRig.yaw(plan, time) + 360) % 360;
+  assert.ok(readRig.near(heading(2), 230, 0.1) && readRig.near(heading(12), 130, 0.1), `${heading(2)}, then ${heading(12)}`);
+  for (const time of readRig.times(2, 11.9, 60)) {
+    const turned: number = heading(time) - heading(time + 0.1);
+    assert.ok(turned >= -1e-6 && turned <= 1.2 + 1e-6, `it turns ${turned * 10} degrees a second at ${time} s`);
+  }
+  assert.equal(playMovement(turn(5, 230, 130), model).success, false);
+});
+
+/** The faster hull lies flatter and higher, and one too slow to plane is refused. */
+test("plane lifts a hull by its own speed and refuses one too slow to plane", (): void => {
+  const model: IMovementModel = SAILBOAT();
+  const plane = (speed: number) => AutoMovieMotionSail.plane({
+    model: model.reference, start: 1, end: 4, mass: 700, beam: 1.9, deadrise: 15, draft: 0.35, centre: 2.1, speed,
+  });
+  const [slow, fast] = [8, 14].map((speed) => {
+    const plan = playMovementRig(plane(speed), model);
+    assert.ok(Math.abs(plan.pose(4).root.position.z - plan.pose(1).root.position.z - 3 * speed) <= 0.005);
+    assert.ok(readRig.axis(plan, { x: 0, y: 0, z: 1 }, 3).y > 0.01, "the bow does not rise");
+    return plan.pose(3).root.position.y;
+  });
+  assert.ok(fast! > slow!, `${slow} and ${fast} m`);
+  assert.equal(playMovement(plane(0.5), model).success, false);
+});
+
+/** A higher wake keeps its shape at any speed, and none lies behind a hull of no length. */
+test("a wake is as high as stated, goes at its own speed and refuses a hull of no length", (): void => {
+  const wake = (speed: number, length: number, height: number) => playMovement(AutoMovieMotionSail.prepareWake({ speed, length, height }));
+  const crest = (speed: number, height: number, time: number): number => {
+    const moved = wake(speed, 6, height);
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    return moved.value.surface!.at(time)(0, 3 + speed * time).height;
+  };
+  assert.ok(crest(3, 0.1, 0) > 0 && Math.abs(crest(3, 0.2, 0) / crest(3, 0.1, 0) - 2) <= 1e-6);
+  for (const speed of [3, 7]) assert.ok(Math.abs(crest(speed, 0.1, 2) - crest(speed, 0.1, 0)) <= 1e-6, `the crest changes at ${speed} m/s`);
+  assert.equal(wake(3, -6, 0.1).success, false);
+});

@@ -11,6 +11,7 @@ import { AutoMovieMotionProjectile } from "./AutoMovieMotionProjectile";
 import {
   type IMovementModel,
   movementModel,
+  playMovement,
   playMovementRig,
 } from "../../../internal/test/motions/entity/playMovement";
 
@@ -115,4 +116,39 @@ test("a launched ball bounces and rolls without sinking into the floor", (): voi
     low = Math.min(low, plan.pose(t).root.position.y);
   assert.ok(low >= radius - 1e-3, `the ball sinks to ${low} m`);
   assert.ok(plan.pose(4).root.position.z > 0.5, "the ball does not roll on");
+});
+
+/** Another shaft and another ball go by their own speed and size, and none is shot with no size at all. */
+test("a shaft and a ball fly by their own measures and refuse a depth or an end that cannot be", (): void => {
+  const stick = (length: number, embed: number, speed: number) => AutoMovieMotionProjectile.stick({
+    model: stone.reference,
+    from: { position: { x: 0, y: 1.2, z: 0 }, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } },
+    start: 1, velocity: { x: 0, y: 0, z: speed }, length, embed, floor: 0.2, end: 4,
+  });
+  const [near, far] = [12, 30].map((speed) => {
+    const plan = playMovementRig(stick(0.4, 0.05, speed), stone);
+    const { root } = plan.pose(4);
+    const along = AutoMovieGeometryQuaternion.rotateVector(root.rotation, { x: 0, y: 1, z: 0 });
+    const deep: number = 0.4 - (root.position.y - 0.2) / -along.y;
+    assert.ok(Math.abs(deep - 0.05) <= 0.002, `it is ${deep} m deep at ${speed} m/s`);
+    return root.position.z;
+  });
+  assert.ok(far! > 2 * near!, `${near} and ${far} m`);
+  assert.equal(playMovement(stick(0.4, 0.6, 12), stone).success, false);
+
+  const bound = (radius: number, restitution: number, end: number = 6) => AutoMovieMotionProjectile.bound({
+    model: stone.reference,
+    from: { position: { x: 0, y: radius + 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    start: 0, velocity: { x: 3, y: 0, z: 0 }, shape: { type: "round", radius, gyration: 2 / 5 },
+    planes: [{ point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 }, friction: 0.4, restitution }], end,
+  });
+  for (const [radius, restitution] of [[0.04, 0.8], [0.3, 0.3]] as const) {
+    const plan = playMovementRig(bound(radius, restitution), stone);
+    // It falls a metre, then rises by the square of what it keeps of its speed.
+    const fall: number = Math.sqrt(2 / 9.80665);
+    const highest: number = Math.max(...Array.from({ length: 200 }, (_, i) => plan.pose(fall + (i + 1) * fall * restitution / 100).root.position.y));
+    assert.ok(Math.abs(highest - radius - restitution ** 2) <= 0.005, `it rises ${highest - radius} m`);
+    assert.ok(Math.abs(plan.pose(6).root.position.y - radius) <= 0.002 && plan.pose(6).root.position.x > 1, "it does not end on the floor");
+  }
+  assert.equal(playMovement(bound(0.1, 0.5, -1), stone).success, false);
 });

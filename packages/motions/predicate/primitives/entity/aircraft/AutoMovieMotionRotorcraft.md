@@ -24,10 +24,16 @@ A quadrotor passes three waypoints of a climb and turns each rotor its own way. 
 
 An entity on a `states` course through the entry, the flare, the cushion and the touchdown, with one rotor on a `rate`. The compiler joins the states and turns the rotor.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Each key with its time, place, velocity, pitch and rotor speed, the heading and the spin are parameters. The rotor's speeds are the author's; no energy balance is checked.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The test beside the file lands the stock helicopter on its skids and asks that its main rotor turns.
+Two descents on different headings pass their keys and end on the ground without climbing, the rotor turns the way it is told and stays on its mast, and a descent that climbs is refused.
+
+- satisfied: true
