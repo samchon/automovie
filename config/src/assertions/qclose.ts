@@ -1,6 +1,9 @@
 import { isSameRotation } from "../internal/comparison/isSameRotation.ts";
 
-/** Compare unit quaternion rotations up to sign with their absolute dot product. */
+/**
+ * Compare the rotations of two unit quaternions by the angle between them, in
+ * radians. A quaternion and its negative are the same rotation.
+ */
 export function qclose(
   q: { readonly x: number; readonly y: number; readonly z: number; readonly w: number },
   e: { readonly x: number; readonly y: number; readonly z: number; readonly w: number },

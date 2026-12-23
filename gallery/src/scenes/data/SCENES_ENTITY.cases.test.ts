@@ -345,7 +345,7 @@ function checkOxCart(take: ITake): void {
     // but must neither slide nor rotate on it during this straight walk.
     const yoke: SceneTrack.IPlacement = animal[entry]!;
     assert.ok(vclose(yoke.position, first.position, 1 / SceneTrack.POSITION_SCALE));
-    assert.ok(qclose(yoke.rotation, first.rotation, 8 / SceneTrack.ROTATION_SCALE ** 2));
+    assert.ok(qclose(yoke.rotation, first.rotation, 8 / SceneTrack.ROTATION_SCALE));
     assert.ok(Math.abs(animal[0]!.position.z - 0.71 * time) <= 1 / SceneTrack.POSITION_SCALE);
     const local: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(yoke)(hook);
     const hitch: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(animal[0]!)(local);
@@ -385,7 +385,7 @@ function checkArticulation(take: ITake, subject: string, parts: readonly string[
   // four rounded quaternion components gives at most two units of error per
   // rotation, hence a dot deficit of half the squared four-unit distance.
   const positionError: number = 1 / SceneTrack.POSITION_SCALE;
-  const dotError: number = 8 / SceneTrack.ROTATION_SCALE ** 2;
+  const angleError: number = 8 / SceneTrack.ROTATION_SCALE;
   const rest: SceneTrack.ITransform = {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -404,7 +404,7 @@ function checkArticulation(take: ITake, subject: string, parts: readonly string[
     for (let frame: number = 1; frame < track.frames && !moves; ++frame) {
       reader.seek(Math.min(frame / track.fps, take.duration));
       reader.read(offset, current);
-      moves = !qclose(current.rotation, rest.rotation, dotError) ||
+      moves = !qclose(current.rotation, rest.rotation, angleError) ||
         !vclose(current.position, rest.position, positionError);
     }
     assert.ok(moves, `${subject} keeps ${part} fixed relative to its root`);

@@ -48,7 +48,7 @@ test("baked animal parts follow the same moving links as the live ride", (): voi
   const positionError: number = 0.5 / SceneTrack.POSITION_SCALE + Number.EPSILON * 4;
   // Four rounded components give at most one unit of Euclidean error.
   // Normalization at most doubles it. The dot deficit is half its square.
-  const dotError: number = 2 / SceneTrack.ROTATION_SCALE ** 2;
+  const angleError: number = 4 / SceneTrack.ROTATION_SCALE;
   const track: SceneTrack.IPrepared = SceneTrack.prepare(baked.track);
   const horses = ["near", "off"].map((subject): {
     subject: string;
@@ -79,7 +79,7 @@ test("baked animal parts follow the same moving links as the live ride", (): voi
         const at: string = `${subject} ${part.id} at ${seconds} s`;
         assert(read && part.transform, at);
         assert(vclose(read.position, part.transform.translation, positionError), at);
-        assert(qclose(read.rotation, part.transform.rotation, dotError), at);
+        assert(qclose(read.rotation, part.transform.rotation, angleError), at);
         if (part.id === "leftForeCannon") {
           horse.start ??= read.position;
           if (!vclose(horse.start, read.position, 2 * positionError)) horse.strides = true;
