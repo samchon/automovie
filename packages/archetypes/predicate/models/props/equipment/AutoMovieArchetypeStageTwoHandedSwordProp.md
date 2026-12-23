@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The two-handed prop is the padded longsword outline with its crossguard bar, passed on to the compiler unchanged from the shared blade declaration.
+The two-handed prop is the padded longsword outline: a flat blade, a crossguard bar in the plane of its edges and one hold for both hands, passed to the compiler from the shared blade declaration.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The author states how long and how heavy it is and the outline's shares do the rest. Both hands share one hold along the handle, and no edge site is published, so this prop declares no place for a cut.
+The author states how long and how heavy it is. The outline's shares of the length give the other sizes until the author states them, and its carrier follows the same four shares.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-It ends at its given length and publishes no edge, and a length of zero is refused.
+It ends at its given length, its edge faces along +Z, and a length of zero is refused. The changed test is written and has not run.
 
 - satisfied: false

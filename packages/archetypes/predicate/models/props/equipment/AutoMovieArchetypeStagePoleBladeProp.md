@@ -8,12 +8,12 @@ Four long-handled blades share one declaration: a shaft and a flat blade extrude
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The outlines are authored drawings scaled by the prop's height; they reproduce no surviving weapon. The blade keeps one thickness up to its rim, because a padded prop has nothing sharpened.
+Each outline is an authored drawing in shares of the blade's length and width, and names the pieces it follows. Length, width and depth of the blade and the height of every hold are dimensions the author may state. The blade keeps one thickness up to its rim, because a padded prop has nothing sharpened.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-All four reach their height and offer the hands, shaft, tip, edge and rear, while only the side blade adds a second edge.
+All four reach their height and offer the hands, shaft, tip, edge and rear, while only the side blade adds a second edge. A named case reads a broad blade with holds of its author's choosing. That case is written, and neither it nor the test has run on this declaration.
 
-- satisfied: true
+- satisfied: false

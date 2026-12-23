@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The padded flail is a shaft whose ball hangs on a connector turning at one hinge. Where the ball goes at each angle is read from the compiler's pose of that hinge.
+The padded flail is a shaft whose ball hangs on two links. The lower turns at the shaft in the silhouette's plane and the upper turns on the lower square to it, so the ball reaches any side. Both turns are the scene's to state: nothing here lets the links fall slack by themselves.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-One rigid connector stands for the chain, so the ball swings in a single plane and never goes slack. Height and weight are the author's, and the prop's proportions are the authored ones written for this outline.
+Ball, shaft, hold and links follow the height by authored shares until the author states them. The two links always halve the way from the shaft to the ball, which the declaration states as one place between them.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Turning the hinge moves the ball's end, and an angle past the half turn is refused.
+Turning the hinge moves the ball's end, and an angle past the half turn is refused. A named case turns both hinges and reads where the ball goes. That case is written, and neither it nor the test has run on this declaration.
 
-- satisfied: true
+- satisfied: false

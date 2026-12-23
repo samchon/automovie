@@ -8,12 +8,12 @@ The oversized stage hammer is the padded weapon family held to its offset hammer
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Only height and weight are asked for, and the block and shaft are authored shares of the height. The foam is a material for sound and contact and does not dent.
+Height and weight are asked for. Block, offset, shaft and hold follow the height by authored shares, and each may be stated, as long as the block still stands on the shaft. The foam is a material for sound and contact and does not dent.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-It stands on the ground at its stated height with the block's face looking out along +X.
+A named case stands it on the ground at its stated height with the block's face looking out along +X. It has not run on this declaration.
 
 - satisfied: false

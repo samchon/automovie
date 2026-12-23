@@ -15,6 +15,9 @@ import { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypeP
 import { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
 import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
+import { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
+import { AutoMovieArchetypeStageFittedCarrier } from "../../models/props/equipment/AutoMovieArchetypeStageFittedCarrier";
+import { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
 import { CRICKET_WICKET_SOURCE } from "../../internal/sport-implements/CRICKET_WICKET_SOURCE";
@@ -78,6 +81,53 @@ const boarSpear = (
     neckWidth: 0.024,
     bladeWidest: 0.22,
     pointWidth: 0.003,
+    ...changes,
+  });
+
+/** A padded sabre with a small bell and a deep bow. */
+const paddedSabre = (
+  changes: Partial<AutoMovieArchetypeStageBladeProp.IParams> = {},
+) =>
+  AutoMovieArchetypeStageBladeProp.create({
+    location: { file: FILE, line: 90, column: 3 },
+    kind: "sabre",
+    length: 1,
+    mass: 0.3,
+    gripLength: 0.15,
+    gripDiameter: 0.03,
+    bladeWidth: 0.04,
+    bladeThickness: 0.02,
+    shoulder: 0.8,
+    shoulderWidth: 0.03,
+    tipDiameter: 0.02,
+    guardWidth: 0.12,
+    guardThickness: 0.01,
+    guardDepth: 0.04,
+    edgeStart: 0.3,
+    bowReach: 0.055,
+    ...changes,
+  });
+
+/** A padded long prop of its kind's own shares with changes laid over it. */
+const padded = (
+  changes: Partial<AutoMovieArchetypeStageWeaponProp.IParams> &
+    Pick<AutoMovieArchetypeStageWeaponProp.IParams, "kind">,
+) =>
+  AutoMovieArchetypeStageWeaponProp.create({
+    location: { file: FILE, line: 114, column: 3 },
+    height: 2,
+    mass: 0.6,
+    ...changes,
+  });
+
+/** A carrier for a sword of 1.2 m with changes laid over it. */
+const swordCarrier = (
+  changes: Partial<AutoMovieArchetypeStageFittedCarrier.IParams> = {},
+) =>
+  AutoMovieArchetypeStageFittedCarrier.create({
+    location: { file: FILE, line: 126, column: 3 },
+    display: 1.2,
+    mass: 0.3,
     ...changes,
   });
 
@@ -767,6 +817,160 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "stage-blade-sabre-of-an-author": {
+    create: () => paddedSabre(),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      partReaches("guard", "y", "min", 0.11),
+      partReaches("guard", "x", "max", 0.06),
+      partReaches("guardBow", "z", "max", 0.06),
+      partReaches("shaft", "z", "max", 0.02),
+      partReaches("shaft", "x", "max", 0.01),
+      partReaches("endCap", "y", "max", 1),
+      facingPromise("edge", "z", 0),
+      {
+        name: "the striking part is as long as the author leaves it",
+        read: { type: "size", site: "edge", of: "length" },
+        equals: 0.7,
+        within: 1e-9,
+      },
+    ],
+  },
+  "stage-blade-longsword": {
+    create: () =>
+      AutoMovieArchetypeStageBladeProp.create({
+        location: { file: FILE, line: 150, column: 7 },
+        kind: "longsword",
+        length: AutoMovieArchetypeStageBladeProp.LENGTHS.longsword,
+        mass: 0.7,
+      }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      {
+        name: "the crossguard lies in the plane of the blade's edges",
+        read: { type: "extent", parts: ["guard"], along: "z" },
+        equals: { read: { type: "dimension", id: "guardWidth" } },
+        within: 1e-9,
+      },
+      {
+        name: "the blade is wide between its edges",
+        read: { type: "extent", parts: ["shaft"], along: "z" },
+        equals: { read: { type: "dimension", id: "bladeWidth" } },
+        within: 1e-9,
+      },
+      {
+        name: "the blade is thin across its flats",
+        read: { type: "extent", parts: ["shaft"], along: "x" },
+        equals: { read: { type: "dimension", id: "bladeThickness" } },
+        within: 1e-9,
+      },
+      facingPromise("edge", "z", 0),
+    ],
+  },
+  ...refusalCases(paddedSabre, {
+    "stage-blade-bow-in-its-handle": [
+      { bowReach: 0.015 },
+      "The knuckle bow stands off the handle.",
+    ],
+    "stage-blade-edge-under-its-guard": [
+      { edgeStart: 0.1 },
+      "The striking part begins above the guard.",
+    ],
+    "stage-blade-thicker-than-wide": [
+      { bladeThickness: 0.05 },
+      "A blade is at least as wide as it is thick.",
+    ],
+    "stage-blade-sabre-with-a-binding": [
+      { bindingWidth: 0.03 },
+      OTHER_KIND_REASON,
+    ],
+  }),
+  "stage-weapon-halberd": {
+    create: () => padded({ kind: "halberd", axeReach: 0.3, hookReach: 0.12 }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      partReaches("sideOrnament", "x", "max", 0.3),
+      partReaches("hook", "x", "min", -0.12),
+      ...placedAt("point", { x: 0, y: 2, z: 0 }),
+      ...placedAt("edge", { x: 0.3, z: 0 }),
+      facingPromise("edge", "x", 0),
+      ...placedAt("rear", { x: -0.12 }),
+      facingPromise("rear", "x", 180),
+    ],
+  },
+  "stage-weapon-broad-pole-blade": {
+    create: () =>
+      padded({
+        kind: "longBlade",
+        headLength: 0.5,
+        headWidth: 0.2,
+        shaftDiameter: 0.03,
+        gripLower: 0.4,
+        gripUpper: 1.2,
+      }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      partReaches("shaft", "y", "max", 1.5),
+      partReaches("blade", "y", "max", 2),
+      partReaches("blade", "x", "max", 0.1),
+      ...placedAt("grip-lower", { y: 0.4 }),
+      ...placedAt("grip-upper", { y: 1.2 }),
+    ],
+  },
+  "stage-weapon-linked-swung-out-of-its-plane": {
+    create: () => padded({ kind: "linked", height: 1 }),
+    state: { link: [90], "link-end": [90] },
+    promises: [
+      // The lower link points along -X, and the upper one turns off it.
+      partReaches("connector", "x", "min", -0.14),
+      partReaches("ornament", "x", "center", -0.14),
+      partReaches("ornament", "z", "center", 0.25),
+    ],
+  },
+  ...refusalCases(padded, {
+    "stage-weapon-mace-with-an-axe": [
+      { kind: "mace", axeReach: 0.2 },
+      OTHER_KIND_REASON,
+    ],
+    "stage-weapon-hold-on-its-head": [
+      { kind: "pike", gripHeight: 1.6 },
+      "The whole hand is on the shaft.",
+    ],
+    "stage-weapon-block-beside-its-shaft": [
+      { kind: "offsetHammer", headOffset: 0.23 },
+      "The block covers the shaft's end.",
+    ],
+    "stage-weapon-ball-on-its-shaft": [
+      { kind: "linked", shaftLength: 1.6 },
+      "Two links join the shaft and the ball.",
+    ],
+  }),
+  "stage-carrier-for-a-broad-sword": {
+    create: () =>
+      swordCarrier({ bladeWidth: 0.09, bladeThickness: 0.04, wall: 0.01, gap: 0.005 }),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      partReaches("base", "z", "max", 0.06),
+      partReaches("base", "x", "max", 0.035),
+      facingPromise("seated", "y", 180),
+      facingPromise("belt", "x", 180),
+    ],
+  },
+  ...refusalCases(swordCarrier, {
+    "stage-carrier-deeper-than-its-blade": [
+      { length: 1 },
+      "The seated sword's guard stays above the mouth.",
+    ],
+    "stage-carrier-narrower-than-its-blade": [
+      { opening: 0.05 },
+      "The blade goes into the channel.",
+    ],
+  }),
   "weapon-polearm-lance-held-behind-its-middle": {
     create: () => lance({ gripHeight: 0.9, gripLength: 0.14 }),
     promises: [

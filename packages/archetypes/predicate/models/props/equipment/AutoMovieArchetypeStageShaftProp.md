@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Pike, shuo and halberd props are each a padded shaft under a rounded head, with one hold on the shaft. The compiler measures the hold against the shaft it stands on.
+Pike, shuo and halberd props are each a padded shaft under a rounded head, with one hold on the shaft and a point at the top. The halberd has a separate axe and hook, whose edge and tip are places of their own.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Heads and shafts are the kind's shares of the author's height. A halberd's axe and hook are one side ornament, and no head site is published: a scene that thrusts or cuts with the head needs another family.
+Heads, axe, hook and shaft follow the author's height by the kind's authored shares, and each may be stated. A hold that would leave the shaft and an axe that would leave the head are refused.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Each prop rises from the ground to its height and its hold lies wholly on the bare shaft, facing its holder. A height of zero is refused.
+Each prop rises from the ground to its height and its hold lies wholly on the bare shaft, facing its holder. A height of zero is refused. A named case reads a halberd's axe, hook and point. That case is written, and neither it nor the test has run on this declaration.
 
 - satisfied: false

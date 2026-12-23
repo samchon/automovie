@@ -59,7 +59,7 @@ describe("stage prop blades", (): void => {
       assert.equal(model.model.affordances.find(({ id }) => id === "grip")!.kind, "handle");
       assert.equal(model.model.affordances.find(({ id }) => id === "point")!.kind, "surface");
       const hasEdge = model.model.affordances.some(({ id }) => id === "edge");
-      assert.equal(hasEdge, kind === "sabre" || kind === "shinai", kind);
+      assert.equal(hasEdge, kind !== "foil" && kind !== "epee", kind);
       assert.deepEqual(inspectArchetypeModel(compiler, model.publication), []);
     }
     assert.ok(!compiler.model.compile(AutoMovieArchetypeStageBladeProp.create({ ...inputs,  kind: "foil", length: -1 })).success);
@@ -83,13 +83,13 @@ describe("stage prop blades", (): void => {
     }
   });
 
-  test("the practice sword carries its edge while the two-handed sword carries none", (): void => {
+  test("the practice sword and the two-handed sword carry their edges toward +Z", (): void => {
     const practice = build(AutoMovieArchetypeStagePracticeSwordProp.create({ ...inputs, length: 1.16 }, 1),
     );
     const twoHanded = build(AutoMovieArchetypeStageTwoHandedSwordProp.create({ ...inputs, length: 1.16 }, 1),
     );
-    assert.ok(practice.model.affordances.some(({ id }) => id === "edge"));
-    assert.ok(!twoHanded.model.affordances.some(({ id }) => id === "edge"));
+    near(direction(practice, "edge", "y").z, 1, "practice edge");
+    near(direction(twoHanded, "edge", "y").z, 1, "two-handed edge");
     for (const [name, model] of [
       ["practice", practice],
       ["two-handed", twoHanded],
@@ -261,7 +261,7 @@ describe("stage prop shafts and ornaments", (): void => {
     near(belt.y, 0, "belt hook y");
     near(belt.z, 0, "belt hook z");
     assert.deepEqual(inspectArchetypeModel(compiler, carrier.publication), []);
-    const openingWidth = carrier.model.dimensions.opening!;
+    const { opening: wide, openingDepth: narrow } = carrier.model.dimensions;
     for (const [id, axis] of [
       ["left-wall", "x"],
       ["right-wall", "x"],
@@ -289,7 +289,7 @@ describe("stage prop shafts and ornaments", (): void => {
         Math.abs(
           Math.abs(part.transform.translation[axis]) -
             thickness / 2 -
-            openingWidth / 2,
+            (axis === "x" ? narrow! : wide!) / 2,
         ) <= 1e-15,
         `${id} inner face`,
       );

@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This family narrows the padded blades to the three fencing weapons and hands the compiler the same declaration under its own name. It adds no rule of its own.
+The fencing entry passes foil, épée and sabre to the shared blade declaration and offers no other kind. Bell, bow, blade and cap are parts of that declaration, and the compiler places them.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The outline is the shared table's shares of the author's length. The blade is rigid, so it does not bend on a touch, and no spring tip or wire is modelled.
+It adds no figure of its own. The sabre's striking part begins at a share of the length taken from the rule that its whole blade above the guard may touch, and an author's own start replaces it.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Foil, épée and sabre each reach the author's length and keep a point to touch with, and the sabre alone adds an edge.
+All three reach the length they were given with a point, and only the sabre adds an edge. The test read an earlier outline and has not run on this one.
 
-- satisfied: true
+- satisfied: false

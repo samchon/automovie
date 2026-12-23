@@ -1,28 +1,31 @@
+import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import { quantity } from "../authored-measures/quantity";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 
-/** A block set off toward `+X`, where it strikes. */
+const dim = quantity<AutoMovieArchetypeStageWeaponProp.Dimension>;
+
+/** A block on the shaft's end, set off toward `+X`, where it strikes. */
 export function declareStageHammerHead(): IStageWeaponHead {
-  const height = { dimension: "height" } as const;
-  const scaled = (factor: number) =>
-    ({ operator: "*", left: factor, right: height }) as const;
   return {
-    shaft: 0.8,
     parts: [
       {
         id: "ornament",
         color: "#53575b",
         shape: {
           type: "box",
-          width: scaled(0.24),
-          height: scaled(0.2),
-          depth: scaled(0.095),
+          width: dim("headWidth"),
+          height: dim("headLength"),
+          depth: dim("headDepth"),
         },
       },
     ],
     connections: [
       {
-        parent: { part: null, offset: { x: scaled(0.06), y: scaled(0.9) } },
-        child: { part: "ornament" },
+        parent: {
+          part: null,
+          offset: { x: dim("headOffset"), y: dim("height") },
+        },
+        child: { part: "ornament", align: { y: "max" } },
       },
     ],
     sites: [

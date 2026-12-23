@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The bamboo practice sword is the padded blade family fixed to its shinai outline. Everything past that choice is the shared declaration the compiler resolves.
+The bamboo practice sword is the padded blade family fixed to its shinai outline: a two-hand handle, a disc guard, a tapered round blade, a binding and a cap. It is a padded core, so its four staves neither show nor flex.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-One round bar with a band round it stands for the four bound staves, whose splitting and flexing are not modelled. Length and weight are taken from the author, not from a competition rule.
+Length and weight are taken from the author. The striking part begins at the binding, at the cited share of the length, and that start, like every other size, may be the author's own.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-It reaches the length it was given and carries an edge to cut with.
+It reaches the length it was given, and its edge faces along +Z. The changed test is written and has not run.
 
 - satisfied: false

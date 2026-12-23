@@ -7,8 +7,8 @@ export namespace AutoMovieArchetypeStageLinkedProp {
   /**
    * Padded linked stage ornament.
    *
-   * A shaft and visibly jointed distal ornament with a grip, hinge, and
-   * following end mark.
+   * A shaft and a ball on two hinged links, with a grip and an end mark that
+   * follows the ball.
    *
    * @param params Scene identity, size in metres and complete mass in kilograms.
    * @returns The padded prop declaration.
@@ -23,23 +23,20 @@ export namespace AutoMovieArchetypeStageLinkedProp {
     return createStageWeaponPropArchetype({ ...params, kind: "linked" }, seed);
   }
 
-  /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
-   */
-  export type Dimension = "height" | "mass";
+  /** The sizes of `AutoMovieArchetypeStageWeaponProp.Dimension`. */
+  export type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
 
   /**
    * The stage weapon props' shared affordance ids, documented on
    * `AutoMovieArchetypeStageWeaponProp.Affordance`. This producer builds `grip`
-   * on the shaft, the `link` hinge at the shaft's top and the ornament's
-   * `end`.
+   * on the shaft, the `link` hinge at the shaft's top, `link-end` between the
+   * two links and the ornament's `end`.
    */
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 
   /** The model's scene id and the authored height, metres. */
-  export type IParams = Pick<
+  export type IParams = Omit<
     AutoMovieArchetypeStageWeaponProp.IParams,
-    "id" | "location" | "mass" | "height"
+    "kind"
   >;
 }

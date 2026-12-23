@@ -7,8 +7,8 @@ export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
   /**
    * Padded two-handed sword silhouette.
    *
-   * A long padded silhouette with a visible crossguard and a two-hand grip
-   * extending along +Y from the model origin.
+   * A long flat blade with a visible crossguard and a two-hand grip extending
+   * along +Y from the model origin. Edges and crossguard lie along Z.
    *
    * @param params Scene identity, size in metres and complete mass in kilograms.
    * @returns The padded prop declaration.
@@ -26,22 +26,19 @@ export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
     );
   }
 
-  /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
-   */
-  export type Dimension = "length" | "mass";
+  /** The sizes of `AutoMovieArchetypeStageBladeProp.Dimension`. */
+  export type Dimension = AutoMovieArchetypeStageBladeProp.Dimension;
 
   /**
    * The stage blades' shared affordance ids, documented on
    * `AutoMovieArchetypeStageBladeProp.Affordance`. This producer builds the
-   * `grip`, held in two hands, and the `point`; it declares no `edge`.
+   * `grip`, held in two hands, the `point` and the `edge` toward `+Z`.
    */
   export type Affordance = AutoMovieArchetypeStageBladeProp.Affordance;
 
   /** The model's scene id and the authored length, metres. */
-  export type IParams = Pick<
+  export type IParams = Omit<
     AutoMovieArchetypeStageBladeProp.IParams,
-    "id" | "location" | "mass" | "length"
+    "kind"
   >;
 }

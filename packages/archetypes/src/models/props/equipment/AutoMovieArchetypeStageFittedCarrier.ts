@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import { STAGE_FITTED_CARRIER_REFERENCE } from "../../../internal/stage-prop-geometry/STAGE_FITTED_CARRIER_REFERENCE";
 import { createStageFittedCarrierArchetype } from "../../../internal/stage-prop-geometry/createStageFittedCarrierArchetype";
 
 /** A carrier fitted to the padded two-handed sword. */
@@ -6,7 +7,8 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
   /**
    * A hollow digital carrier for a padded two-handed sword.
    *
-   * The carrier stands on its closed base, with its channel open along +Y. The
+   * The carrier stands on its closed base, with its flat channel open along +Y
+   * and wide along Z, where the sword's edges face. The
    * display faces down at both root frames. At "seated" its cap is above the
    * base and its guard sits above the physical mouth. At "opening" the whole
    * display clears the mouth. The "belt" hook faces the wearer along −X.
@@ -24,8 +26,8 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
   }
 
   /**
-   * The affordance ids. The carrier stands on its closed base with its square
-   * channel open upward along `+Y`:
+   * The affordance ids. The carrier stands on its closed base with its channel
+   * open upward along `+Y`:
    *
    * - `mouth`: the channel's open top at the carrier's `length`, an unrotated
    *   socket the display's tip enters.
@@ -40,13 +42,39 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
   export type Affordance = "belt" | "mouth" | "opening" | "seated";
 
   /**
-   * The length of the sword it is made for, the carrier's outer length along +Y
-   * and its square clear channel width, metres.
+   * The sizes, metres but for `mass`:
+   *
+   * - `mass`: the empty carrier, kilograms.
+   * - `display`: the length of the sword it is made for.
+   * - `gripLength`, `guardThickness`, `bladeWidth`, `bladeThickness`: the sword's
+   *   sizes of the same names, for one whose author changed them; the padded
+   *   two-handed sword's own shares of `display` when absent.
+   * - `length`: the carrier's outer length along +Y; as deep as the blade reaches
+   *   below its guard when absent.
+   * - `opening`, `openingDepth`: the clear channel along Z and along X; the blade
+   *   and a `gap` on each side when absent.
+   * - `wall`: the walls and the floor.
+   * - `gap`: the clearance round the seated sword.
    */
-  export type Dimension = "mass" | "display" | "length" | "opening";
+  export type Dimension =
+    | "mass"
+    | "display"
+    | "gripLength"
+    | "guardThickness"
+    | "bladeWidth"
+    | "bladeThickness"
+    | "length"
+    | "opening"
+    | "openingDepth"
+    | "wall"
+    | "gap";
+
+  /** The walls and the clearance where the author says nothing, metres. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    STAGE_FITTED_CARRIER_REFERENCE;
 
   /** The sword the carrier is made for and its scene identity. */
-  export interface IParams {
+  export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     /** Mass of the complete prop in kilograms. */
     mass: number;

@@ -26,11 +26,8 @@ export namespace AutoMovieArchetypeStagePoleBladeProp {
     return createStageWeaponPropArchetype(params, seed);
   }
 
-  /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
-   */
-  export type Dimension = "height" | "mass";
+  /** The sizes of `AutoMovieArchetypeStageWeaponProp.Dimension`. */
+  export type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
 
   /**
    * The stage weapon props' shared affordance ids, documented on
@@ -51,9 +48,9 @@ export namespace AutoMovieArchetypeStagePoleBladeProp {
     | "serpentBlade";
 
   /** The model identity, dimensions and this form's catalogue choices. */
-  export interface IParams extends Pick<
+  export interface IParams extends Omit<
     AutoMovieArchetypeStageWeaponProp.IParams,
-    "id" | "location" | "mass" | "height"
+    "kind"
   > {
     /** The profile with the required outline. */
     kind: Kind;
