@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePropBox } from "../harness/IAutoMoviePropBox";
-import type { AutoMovieServiceNodeKind } from "./AutoMovieServiceNodeKind";
 import type { IAutoMovieServicePort } from "./IAutoMovieServicePort";
 import type { IAutoMovieServiceState } from "./IAutoMovieServiceState";
 
@@ -18,11 +17,10 @@ export interface IAutoMovieServiceNode {
   id: string;
 
   /**
-   * Semantic equipment role, checked against the closed vocabulary. Current
-   * node/port admission applies the same rules to every role; `kind` supplies
-   * no inferred geometry, load or operating state.
+   * What the author calls the node, such as a basin, a pump or a tee. No program
+   * reads it: its ports, its state and its volume say what it does.
    */
-  kind: AutoMovieServiceNodeKind;
+  kind: string;
 
   /** Id of the logical space of the served environment the node stands in. */
   space: string;

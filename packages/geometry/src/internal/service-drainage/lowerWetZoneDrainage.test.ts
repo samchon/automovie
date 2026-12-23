@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { AutoMovieServiceUnit, IAutoMovieFluidDomain, IAutoMovieLowerWetZoneDrainage, IAutoMovieServiceNetwork } from "@automovie/interface";
+import type { IAutoMovieFluidDomain, IAutoMovieLowerWetZoneDrainage, IAutoMovieServiceNetwork } from "@automovie/interface";
 import { node } from "../test/engine/serviceFixturesInternal/node";
 import { port } from "../test/engine/serviceFixturesInternal/port";
 import { serviceNetwork } from "../test/engine/serviceFixturesInternal/serviceNetwork";
@@ -24,7 +24,7 @@ const DOMAIN: IAutoMovieFluidDomain = {
   sprays: [],
 };
 
-function network(unit: AutoMovieServiceUnit = "cubic-meter-per-second"): IAutoMovieServiceNetwork {
+function network(unit: string = "cubic-meter-per-second"): IAutoMovieServiceNetwork {
   return serviceNetwork({
     id: "n",
     systems: [
@@ -59,7 +59,7 @@ function network(unit: AutoMovieServiceUnit = "cubic-meter-per-second"): IAutoMo
   });
 }
 
-void test("adds the zone's plumbing inlets as sources and its drains' waste outlets at the bed", (): void => {
+void test("adds the zone's liquid inlets as sources and its drains' outlets at the bed", (): void => {
   const result: IAutoMovieLowerWetZoneDrainage.IResult = lowerWetZoneDrainage({
     network: network(), domain: DOMAIN, zone: "z",
   });

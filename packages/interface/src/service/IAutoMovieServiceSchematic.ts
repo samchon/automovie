@@ -1,6 +1,3 @@
-import type { AutoMovieServiceDiscipline } from "./AutoMovieServiceDiscipline";
-import type { AutoMovieServiceMedium } from "./AutoMovieServiceMedium";
-import type { AutoMovieServiceUnit } from "./AutoMovieServiceUnit";
 import type { IAutoMovieServiceSchematicEdge } from "./IAutoMovieServiceSchematicEdge";
 import type { IAutoMovieServiceSchematicNode } from "./IAutoMovieServiceSchematicNode";
 
@@ -16,11 +13,11 @@ export interface IAutoMovieServiceSchematic {
   /** Identity of the system this schematic projects. */
   system: string;
   /** Discipline the system declared. */
-  discipline: AutoMovieServiceDiscipline;
+  discipline: string;
   /** Medium the system declared. */
-  medium: AutoMovieServiceMedium;
+  medium: string;
   /** Unit every demand below is stated in. */
-  unit: AutoMovieServiceUnit;
+  unit: string;
   /** Node the system is rooted at. */
   root: string;
   /** Every node carrying a port on the system, in declaration order. */

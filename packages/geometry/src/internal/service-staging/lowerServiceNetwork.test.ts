@@ -190,6 +190,7 @@ function plantRoomNetwork(): IAutoMovieServiceNetwork {
     version: 1,
     units: "meter",
     environment: "bathhouse",
+    media: [{ id: "cold-water", units: ["cubic-meter-per-second"], liquid: true }],
     systems: [{
       id: "cold",
       discipline: "plumbing",

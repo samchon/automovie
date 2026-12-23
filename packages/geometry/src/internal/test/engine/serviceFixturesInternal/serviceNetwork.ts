@@ -1,6 +1,7 @@
 import type { IAutoMovieServiceNetwork } from "@automovie/interface";
 
 import { segment } from "./segment";
+import { serviceMedia } from "./serviceMedia";
 import { serviceNetworkNodes } from "./serviceNetworkNodes";
 import { sleeve } from "./sleeve";
 import { system } from "./system";
@@ -21,6 +22,7 @@ export function serviceNetwork(
     id: "bathhouse-services",
     units: "meter",
     environment: "bathhouse",
+    media: serviceMedia(),
     systems: [
       system({
         id: "cold",
@@ -308,7 +310,8 @@ export function serviceNetwork(
       wetZone({
         id: "bath-zone",
         space: "bath",
-        grade: "wet",
+        water: 50,
+        tanked: true,
         membrane: ["bath-hall", "bath-shell"],
         upturn: 1.8,
         slope: 0.02,
@@ -318,7 +321,8 @@ export function serviceNetwork(
       wetZone({
         id: "plant-zone",
         space: "plant",
-        grade: "damp",
+        water: 1,
+        tanked: false,
         membrane: ["plant-shell"],
         upturn: 0.1,
         slope: 0.01,

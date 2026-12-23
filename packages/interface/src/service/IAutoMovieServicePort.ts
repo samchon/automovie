@@ -1,7 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieServiceMedium } from "./AutoMovieServiceMedium";
 import type { AutoMovieServicePortDirection } from "./AutoMovieServicePortDirection";
-import type { AutoMovieServiceUnit } from "./AutoMovieServiceUnit";
 
 /**
  * One typed connection point on a node.
@@ -21,13 +19,13 @@ export interface IAutoMovieServicePort {
   system: string;
 
   /** What the port carries. It must equal its system's medium. */
-  medium: AutoMovieServiceMedium;
+  medium: string;
 
   /** Which way the port faces, relative to the node that owns it. */
   direction: AutoMovieServicePortDirection;
 
   /** Unit {@link demand} is stated in. It must equal its system's unit. */
-  unit: AutoMovieServiceUnit;
+  unit: string;
 
   /**
    * Finite nonnegative terminal flow, load or bandwidth in unit. A passing tee,

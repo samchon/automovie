@@ -1,25 +1,28 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieServiceNode, IAutoMovieServiceSystem } from "@automovie/interface";
-
+import type { IAutoMovieServiceMedium, IAutoMovieServiceNode, IAutoMovieServiceSystem } from "@automovie/interface";
 
 import { wastePortsOf } from "./wastePortsOf";
 
 const SYSTEMS: ReadonlyMap<string, IAutoMovieServiceSystem> = new Map([
-  ["waste", { id: "waste", discipline: "drainage", medium: "waste-water" }],
-  ["storm", { id: "storm", discipline: "drainage", medium: "storm-water" }],
-  ["cold", { id: "cold", discipline: "supply", medium: "waste-water" }],
+  ["waste", { id: "waste", medium: "sap", flow: "to-root" }],
+  ["vent", { id: "vent", medium: "air", flow: "to-root" }],
+  ["cold", { id: "cold", medium: "sap", flow: "from-root" }],
 ] as [string, IAutoMovieServiceSystem][]);
+const MEDIA: IAutoMovieServiceMedium[] = [
+  { id: "sap", units: ["cubic-meter-per-second"], liquid: true },
+  { id: "air", units: ["cubic-meter-per-second"], liquid: false },
+];
 
-void test("keeps only outlet ports of a waste-water drainage system", (): void => {
+void test("keeps only outlet ports of a system that takes a liquid to its root", (): void => {
   const node = {
     ports: [
       { id: "a", system: "waste", direction: "out" },
       { id: "b", system: "waste", direction: "in" },
-      { id: "c", system: "storm", direction: "out" },
+      { id: "c", system: "vent", direction: "out" },
       { id: "d", system: "cold", direction: "out" },
       { id: "e", system: "missing", direction: "out" },
     ],
   } as unknown as IAutoMovieServiceNode;
-  assert.deepEqual(wastePortsOf(node, SYSTEMS), [node.ports[0]]);
+  assert.deepEqual(wastePortsOf(node, SYSTEMS, MEDIA), [node.ports[0]]);
 });

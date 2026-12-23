@@ -241,11 +241,11 @@ export namespace AutoMovieGeometryService {
   }
 
   /**
-   * Append a wet zone's plumbing sources and drains to a fluid domain.
+   * Append a wet zone's liquid inlets and drains to a fluid domain.
    *
-   * Plumbing inlets in the zone's room become sources at their node's X/Z cell,
-   * in cubic metres per second. Listed drain nodes add outgoing waste-water
-   * ports, each sill at its cell's bed elevation. Derived flows start at zero
+   * Inlets that bring a liquid to the zone's room become sources at their node's
+   * X/Z cell, in cubic metres per second. Listed drain nodes add the outgoing
+   * ports that take a liquid to its root, each sill at its cell's bed elevation. Derived flows start at zero
    * seconds with no end and follow the authored entries.
    *
    * Returns the placement findings without adding flows when any required node,
@@ -414,9 +414,9 @@ export namespace AutoMovieGeometryService {
   /**
    * Check wet-zone declarations against building boundaries and service nodes.
    *
-   * Wet and immersed zones need full membrane coverage, a positive slope and a
-   * drain. Thresholds cover handovers to a lower grade. Each cited drain must
-   * stand in the zone and declare outgoing waste-water.
+   * A tanked zone needs full membrane coverage, a positive slope and a drain.
+   * Thresholds cover handovers to a space with less water. Each cited drain must
+   * stand in the zone and take a liquid to its root.
    */
   export function validateWetZones(
     props: IAutoMovieValidateWetZones.IProps,

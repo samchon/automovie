@@ -1,10 +1,5 @@
-export type * from "./AutoMovieServiceDiscipline";
 export type * from "./AutoMovieServiceFlow";
-export type * from "./AutoMovieServiceMedium";
-export type * from "./AutoMovieServiceNodeKind";
 export type * from "./AutoMovieServicePortDirection";
-export type * from "./AutoMovieServiceUnit";
-export type * from "./AutoMovieWetGrade";
 export type * from "./IAutoMovieAppendServiceInsideSpace";
 export type * from "./IAutoMovieAppendServiceNetworkNodes";
 export type * from "./IAutoMovieAppendServiceNetworkSegments";
@@ -14,6 +9,7 @@ export type * from "./IAutoMovieServiceAnalysisSupport";
 export type * from "./IAutoMovieServiceCheckReport";
 export type * from "./IAutoMovieServiceClash";
 export type * from "./IAutoMovieServiceEnvelopeObstructions";
+export type * from "./IAutoMovieServiceMedium";
 export type * from "./IAutoMovieServiceNetwork";
 export type * from "./IAutoMovieServiceNetworkSchematic";
 export type * from "./IAutoMovieServiceNode";

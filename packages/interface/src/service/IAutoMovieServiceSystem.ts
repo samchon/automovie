@@ -1,7 +1,4 @@
-import type { AutoMovieServiceDiscipline } from "./AutoMovieServiceDiscipline";
 import type { AutoMovieServiceFlow } from "./AutoMovieServiceFlow";
-import type { AutoMovieServiceMedium } from "./AutoMovieServiceMedium";
-import type { AutoMovieServiceUnit } from "./AutoMovieServiceUnit";
 
 /**
  * One rooted distribution system: a medium, the unit it is measured in, and the
@@ -17,14 +14,17 @@ export interface IAutoMovieServiceSystem {
   /** Stable system identity within the network. */
   id: string;
 
-  /** Which engineering discipline owns the system's rules. */
-  discipline: AutoMovieServiceDiscipline;
+  /**
+   * Who answers for the system, such as plumbing, electrical or rigging. A
+   * report groups systems by it; no rule follows from it.
+   */
+  discipline: string;
 
-  /** What the system carries. The discipline restricts which media are legal. */
-  medium: AutoMovieServiceMedium;
+  /** Id of the medium the system carries, one of the network's `media`. */
+  medium: string;
 
-  /** Unit every capacity and demand on the system is stated in. */
-  unit: AutoMovieServiceUnit;
+  /** Unit of every capacity and demand on the system, one of its medium's. */
+  unit: string;
 
   /**
    * How reachability is traversed from {@link root}.

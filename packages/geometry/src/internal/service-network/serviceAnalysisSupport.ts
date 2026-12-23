@@ -1,5 +1,4 @@
 import type {
-  AutoMovieServiceDiscipline,
   IAutoMovieBuiltBoundary,
   IAutoMovieServiceAnalysisSupport,
   IAutoMovieServiceCheckReport,
@@ -14,7 +13,7 @@ import {
 export function serviceAnalysisSupport(
   props: IAutoMovieServiceAnalysisSupport.IProps,
 ): IAutoMovieServiceCheckReport[] {
-  const disciplines: AutoMovieServiceDiscipline[] = [];
+  const disciplines: string[] = [];
   for (const system of props.network.systems)
     if (!disciplines.includes(system.discipline))
       disciplines.push(system.discipline);
@@ -98,7 +97,7 @@ export function serviceAnalysisSupport(
       check: "waterproof-coverage",
       status: "supported",
       reason:
-        "a wet zone must cover every boundary of its space and declare every handover to a drier one",
+        "a tanked zone must cover every boundary of its space, and every zone must declare each handover to a drier one",
     },
     ...disciplines.map(
       (

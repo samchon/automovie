@@ -42,14 +42,13 @@ void test("admits the bathhouse fittings and records each port's first path", ()
   assert.equal(result.portPaths.get("cold-main-out"), "$input.nodes[0].ports[0]");
 });
 
-void test("refuses an unknown kind and a node outside its space", (): void => {
+void test("reads no kind and refuses a node outside its space", (): void => {
   const network: IAutoMovieServiceNetwork = withNode(serviceNetwork(), "cold-main", (node: IAutoMovieServiceNode): IAutoMovieServiceNode => ({
     ...node,
-    kind: "magic" as IAutoMovieServiceNode["kind"],
+    kind: "condenser",
     position: { x: 1, y: 1, z: 1 },
   }));
   assert.deepEqual(run(network).defects, [
-    ["$input.nodes[0].kind", 'unknown service node kind "magic"'],
     ["$input.nodes[0].position", 'service node "cold-main" stands outside logical space "plant"'],
   ]);
 });
