@@ -19,8 +19,9 @@ import { replaceMeshCrossingPositions } from "../../internal/mesh-crossing/repla
  * Both meshes use the same metre frame. A strict crossing requires a triangle
  * edge passing through the interior of the other triangle or a strict coplanar
  * overlap. Touching at a corner or edge supplies no witness by itself. The
- * determinant and normal cutoff is 1e-15 and the coplanar plane-distance
- * threshold is 1e-9 m. The results describe surface intersections, with no
+ * signs that decide a piercing are exact, and two triangles share a plane when
+ * their distance is what rounding of the placed coordinates leaves, so a
+ * surface gives the same answer at any size. The results describe surface intersections, with no
  * penetration depth, containment or swept-surface guarantee.
  */
 export class AutoMovieGeometryMeshCrossingQuery {

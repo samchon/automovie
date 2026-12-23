@@ -1,55 +1,95 @@
+import { orient3d } from "../binary64/orient3d";
+import { orient3dFilter } from "../binary64/orient3dFilter";
+import { settledSide } from "./settledSide";
+
 /**
- * Bounded Moller-Trumbore: whether the open segment from `origin` to `target`
- * passes strictly through the triangle's interior. Every bound is strict,
- * widened inward by the caller's tolerance, so a segment ending on the surface
- * or sharing a corner passes through nothing. A determinant below 1e-15 is
- * treated as parallel and left to the coplanar test.
+ * Whether the open segment from `origin` to `target` passes strictly through
+ * the triangle's interior.
+ *
+ * It does exactly when its ends lie on opposite sides of the plane and the line
+ * passes all three edges on the same side. Each side is the sign of a volume
+ * that Shewchuk's predicate decides exactly, so the answer does not depend on
+ * the size of the triangle or its distance from the origin. A segment that ends
+ * on the surface, meets an edge, shares a corner or lies in the plane has a
+ * volume of zero and passes through nothing.
+ *
+ * The same volumes are the shares of the meeting point along the segment and of
+ * the three corners. `tolerance` narrows them: every share must exceed it.
+ *
+ * Signs that plain arithmetic settles are read first. Most pairs of a mesh are
+ * refused by them, also where a corner lies exactly on the other plane.
+ *
+ * @param tolerance Share in [0, 0.5) that is still counted as contact.
+ * @param acceptPoint Classifier of the meeting point, which may refuse it.
+ * @param originSide The settled side of `origin`, zero when it is open.
+ * @param targetSide The settled side of `target`, zero when it is open.
  */
 export function segmentPiercesTriangle(
-  origin: number[],
-  target: number[],
-  triangle: number[][],
+  origin: readonly number[],
+  target: readonly number[],
+  triangle: readonly (readonly number[])[],
   tolerance: number,
   acceptPoint?: (point: readonly number[]) => boolean,
+  originSide: number = settledSide(triangle, origin),
+  targetSide: number = settledSide(triangle, target),
 ): boolean {
-  // Scalar arithmetic allocates no witness unless the strict predicate passes
-  // and a caller actually requests point classification.
-  const t0: number[] = triangle[0]!;
-  const t1: number[] = triangle[1]!;
-  const t2: number[] = triangle[2]!;
-  const e1x: number = t1[0]! - t0[0]!;
-  const e1y: number = t1[1]! - t0[1]!;
-  const e1z: number = t1[2]! - t0[2]!;
-  const e2x: number = t2[0]! - t0[0]!;
-  const e2y: number = t2[1]! - t0[1]!;
-  const e2z: number = t2[2]! - t0[2]!;
-  const dx: number = target[0]! - origin[0]!;
-  const dy: number = target[1]! - origin[1]!;
-  const dz: number = target[2]! - origin[2]!;
-  const px: number = dy * e2z - dz * e2y;
-  const py: number = dz * e2x - dx * e2z;
-  const pz: number = dx * e2y - dy * e2x;
-  const determinant: number = e1x * px + e1y * py + e1z * pz;
-  if (Math.abs(determinant) < 1e-15) return false;
-  const inverse: number = 1 / determinant;
-  const ox: number = origin[0]! - t0[0]!;
-  const oy: number = origin[1]! - t0[1]!;
-  const oz: number = origin[2]! - t0[2]!;
-  const u: number = (ox * px + oy * py + oz * pz) * inverse;
-  if (u <= tolerance || u >= 1 - tolerance) return false;
-  const ax: number = oy * e1z - oz * e1y;
-  const ay: number = oz * e1x - ox * e1z;
-  const az: number = ox * e1y - oy * e1x;
-  const v: number = (dx * ax + dy * ay + dz * az) * inverse;
-  if (v <= tolerance || u + v >= 1 - tolerance) return false;
-  const distance: number = (e2x * ax + e2y * ay + e2z * az) * inverse;
-  if (distance <= tolerance || distance >= 1 - tolerance) return false;
+  if (
+    (originSide > 0 && targetSide > 0) ||
+    (originSide < 0 && targetSide < 0)
+  )
+    return false;
+  const a: readonly number[] = triangle[0]!;
+  const b: readonly number[] = triangle[1]!;
+  const c: readonly number[] = triangle[2]!;
+  let first: number = orient3dFilter(origin, target, b, c);
+  let second: number = orient3dFilter(origin, target, c, a);
+  let third: number = orient3dFilter(origin, target, a, b);
+  if (first * second < 0 || second * third < 0 || third * first < 0)
+    return false;
+  const from: number =
+    originSide === 0 ? volumeOf(a, b, c, origin) : originSide;
+  const to: number = targetSide === 0 ? volumeOf(a, b, c, target) : targetSide;
+  if (!((from > 0 && to < 0) || (from < 0 && to > 0))) return false;
+  if (first === 0) first = volumeOf(origin, target, b, c);
+  if (second === 0) second = volumeOf(origin, target, c, a);
+  if (third === 0) third = volumeOf(origin, target, a, b);
+  if (
+    !((first > 0 && second > 0 && third > 0) ||
+    (first < 0 && second < 0 && third < 0))
+  )
+    return false;
+  const share: number = from / (from - to);
+  if (tolerance > 0) {
+    if (share <= tolerance || share >= 1 - tolerance) return false;
+    const least: number = tolerance * Math.abs(first + second + third);
+    if (
+      Math.abs(first) <= least ||
+      Math.abs(second) <= least ||
+      Math.abs(third) <= least
+    )
+      return false;
+  }
   return (
     acceptPoint === undefined ||
     acceptPoint([
-      origin[0]! + distance * dx,
-      origin[1]! + distance * dy,
-      origin[2]! + distance * dz,
+      origin[0]! + share * (target[0]! - origin[0]!),
+      origin[1]! + share * (target[1]! - origin[1]!),
+      origin[2]! + share * (target[2]! - origin[2]!),
     ])
+  );
+}
+
+/** Six times the volume of a tetrahedron, with an exact sign. */
+function volumeOf(
+  a: readonly number[],
+  b: readonly number[],
+  c: readonly number[],
+  d: readonly number[],
+): number {
+  return orient3d(
+    a[0]!, a[1]!, a[2]!,
+    b[0]!, b[1]!, b[2]!,
+    c[0]!, c[1]!, c[2]!,
+    d[0]!, d[1]!, d[2]!,
   );
 }

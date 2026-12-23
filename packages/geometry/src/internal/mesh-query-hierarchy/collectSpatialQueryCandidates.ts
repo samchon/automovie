@@ -14,6 +14,8 @@ export function collectSpatialQueryCandidates<
   population: "overlap" | "shared-cell",
   // Drops the overlapping entries whose boxes stay off this plane.
   plane?: ISpatialQueryPlane,
+  // Gap between two boxes that still counts as overlap, in metres.
+  gap: number = 0,
 ): T[] {
   if (cell <= 0)
     throw new Error("Spatial candidate ordering needs a positive cell width.");
@@ -83,12 +85,12 @@ export function collectSpatialQueryCandidates<
       const nl: number[] = node.low;
       const nh: number[] = node.high;
       if (
-        nh[0]! < sLow0 ||
-        nl[0]! > sHigh0 ||
-        nh[1]! < sLow1 ||
-        nl[1]! > sHigh1 ||
-        nh[2]! < sLow2 ||
-        nl[2]! > sHigh2 ||
+        nh[0]! + gap < sLow0 ||
+        nl[0]! - gap > sHigh0 ||
+        nh[1]! + gap < sLow1 ||
+        nl[1]! - gap > sHigh1 ||
+        nh[2]! + gap < sLow2 ||
+        nl[2]! - gap > sHigh2 ||
         (plane !== undefined && missesPlane(nl, nh, plane))
       )
         continue;
@@ -99,12 +101,12 @@ export function collectSpatialQueryCandidates<
           const el: number[] = entry.low;
           const eh: number[] = entry.high;
           if (
-            eh[0]! >= sLow0 &&
-            el[0]! <= sHigh0 &&
-            eh[1]! >= sLow1 &&
-            el[1]! <= sHigh1 &&
-            eh[2]! >= sLow2 &&
-            el[2]! <= sHigh2 &&
+            eh[0]! + gap >= sLow0 &&
+            el[0]! - gap <= sHigh0 &&
+            eh[1]! + gap >= sLow1 &&
+            el[1]! - gap <= sHigh1 &&
+            eh[2]! + gap >= sLow2 &&
+            el[2]! - gap <= sHigh2 &&
             (plane === undefined || !missesPlane(el, eh, plane))
           )
             candidates.push(entry);

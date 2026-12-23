@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareMeshSelfContact } from "./prepareMeshSelfContact";
+import { trianglesPierce } from "./trianglesPierce";
 
 /** A flat strip of `n` by `m` unit-square cells, two triangles each, in the XZ plane at y = 0, normals +Y. */
 function strip(n: number, m: number, cell: number): IAutoMovieMesh {
@@ -67,6 +68,39 @@ function area(positions: readonly number[], indices: readonly number[], triangle
       u[0]! * w[1]! - u[1]! * w[0]!,
     ) / 2
   );
+}
+
+/** Two tori of `n` by `n` quads that pass through each other. */
+function tori(n: number): IAutoMovieMesh & { positions: number[]; indices: number[] } {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let copy: number = 0; copy < 2; ++copy) {
+    const base: number = positions.length / 3;
+    const shiftX: number = copy === 0 ? 0 : 0.65;
+    const shiftY: number = copy === 0 ? 0 : 0.04;
+    for (let i: number = 0; i < n; ++i) {
+      const u: number = (2 * Math.PI * i) / n;
+      const cu: number = Math.cos(u);
+      const su: number = Math.sin(u);
+      for (let j: number = 0; j < n; ++j) {
+        const v: number = (2 * Math.PI * j) / n;
+        const rad: number = 1 + 0.35 * Math.cos(v);
+        positions.push(rad * cu + shiftX, 0.35 * Math.sin(v) + shiftY, rad * su);
+      }
+    }
+    for (let i: number = 0; i < n; ++i) {
+      const ni: number = (i + 1) % n;
+      for (let j: number = 0; j < n; ++j) {
+        const nj: number = (j + 1) % n;
+        const a: number = base + i * n + j;
+        const b: number = base + ni * n + j;
+        const c: number = base + ni * n + nj;
+        const d: number = base + i * n + nj;
+        indices.push(a, c, b, a, d, c);
+      }
+    }
+  }
+  return { positions, indices, normals: null, uvs: null, skin: null };
 }
 
 describe("prepareMeshSelfContact", () => {
@@ -163,10 +197,16 @@ describe("prepareMeshSelfContact", () => {
         uvs: null,
         skin: null,
       });
-    assert.deepEqual(measure(layers(0.5e-9), { margin: 0.001 }).crossings, [
-      { triangle: 0, other: 1, coplanar: true },
-    ]);
-    assert.deepEqual(measure(layers(2e-9), { margin: 0.001 }).crossings, []);
+    // One unit in the last place at 1 m is rounding, a picometre is a gap. At
+    // any size the answer is that of the same figure at 1 m.
+    for (const size of [2 ** -20, 1, 2 ** 20])
+      for (const margin of [0, 0.001 * size]) {
+        const at = (z: number): number[] => layers(z).map((value) => value * size);
+        assert.deepEqual(measure(at(Number.EPSILON), { margin }).crossings, [
+          { triangle: 0, other: 1, coplanar: true },
+        ]);
+        assert.deepEqual(measure(at(1e-12), { margin }).crossings, []);
+      }
   });
 
   it("finds a known crossing pair, whose triangles hold the known area", () => {
@@ -306,43 +346,48 @@ describe("prepareMeshSelfContact", () => {
     assert.ok(throwsError(() => measure(mesh.positions, { margin: -1e-3 }), "margin"));
   });
 
-  it("measures crossings and facing pairs on dense 32k-triangle overlapping tori", () => {
-    const nu: number = 90;
-    const nv: number = 90;
-    const positions: number[] = [];
-    const indices: number[] = [];
-    for (let copy: number = 0; copy < 2; ++copy) {
-      const base: number = positions.length / 3;
-      const shiftX: number = copy === 0 ? 0 : 0.65;
-      const shiftY: number = copy === 0 ? 0 : 0.04;
-      for (let i: number = 0; i < nu; ++i) {
-        const u: number = (2 * Math.PI * i) / nu;
-        const cu: number = Math.cos(u);
-        const su: number = Math.sin(u);
-        for (let j: number = 0; j < nv; ++j) {
-          const v: number = (2 * Math.PI * j) / nv;
-          const rad: number = 1 + 0.35 * Math.cos(v);
-          positions.push(rad * cu + shiftX, 0.35 * Math.sin(v) + shiftY, rad * su);
-        }
-      }
-      for (let i: number = 0; i < nu; ++i) {
-        const ni: number = (i + 1) % nu;
-        for (let j: number = 0; j < nv; ++j) {
-          const nj: number = (j + 1) % nv;
-          const a: number = base + i * nv + j;
-          const b: number = base + ni * nv + j;
-          const c: number = base + ni * nv + nj;
-          const d: number = base + i * nv + nj;
-          indices.push(a, c, b, a, d, c);
-        }
-      }
+  it("finds exactly the crossings that a test of all pairs finds on two tori", () => {
+    const mesh = tori(24);
+    const { positions, indices } = mesh;
+    const strict = prepareMeshSelfContact(mesh)(positions);
+    // Every pair of the two copies, tested without the hierarchy.
+    const boxes: number[][] = [];
+    const corners: number[][][] = [];
+    for (let t: number = 0; t < indices.length; t += 3) {
+      const face: number[][] = [0, 1, 2].map((k) => {
+        const v: number = 3 * indices[t + k]!;
+        return positions.slice(v, v + 3);
+      });
+      corners.push(face);
+      boxes.push([0, 1, 2].flatMap((a) => {
+        const values: number[] = face.map((p) => p[a]!);
+        return [Math.min(...values), Math.max(...values)];
+      }));
     }
-    const dense: IAutoMovieMesh = { positions, indices, normals: null, uvs: null, skin: null };
+    const half: number = corners.length / 2;
+    const expected: string[] = [];
+    for (let s: number = 0; s < half; ++s)
+      for (let t: number = half; t < 2 * half; ++t) {
+        const p: number[] = boxes[s]!;
+        const q: number[] = boxes[t]!;
+        if (p[0]! > q[1]! || q[0]! > p[1]! || p[2]! > q[3]! || q[2]! > p[3]! || p[4]! > q[5]! || q[4]! > p[5]!)
+          continue;
+        if (trianglesPierce(corners[s]!, corners[t]!, 0)) expected.push(`${s} ${t}`);
+      }
+    assert.ok(expected.length > 0);
+    assert.deepStrictEqual(
+      strict.crossings.map((c) => `${c.triangle} ${c.other}`),
+      expected,
+    );
+  });
+
+  it("keeps the crossings of 32k triangles when it also looks for facing pairs", () => {
+    const dense = tori(90);
     const measure = prepareMeshSelfContact(dense);
     const strict = measure(dense.positions);
     const near = measure(dense.positions, { margin: 0.015 });
-    assert.ok(strict.crossings.length > 500);
     assert.equal(strict.facing.length, 0);
+    assert.ok(strict.crossings.length > 0);
     assert.deepStrictEqual(near.crossings, strict.crossings);
     assert.ok(near.facing.length > 0);
   });
