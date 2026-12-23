@@ -42,7 +42,9 @@ import { admitFilmDialogue } from "../dialogue-audio/admitFilmDialogue";
 import { measureDialogueLipSync } from "../dialogue-audio/measureDialogueLipSync";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { planDialogueMouths } from "../dialogue-audio/planDialogueMouths";
-import { DRAWN_AHEAD } from "../draw-session/DRAWN_AHEAD";
+import { DRAW_AHEAD_BYTES } from "../draw-session/DRAW_AHEAD_BYTES";
+import type { IDrawAhead } from "../draw-session/IDrawAhead";
+import { createDrawAhead } from "../draw-session/createDrawAhead";
 import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
@@ -68,8 +70,8 @@ import { videoBackendFailure } from "./videoBackendFailure";
  * frame zero and pipes each drawn frame directly (raw RGBA for opaque films,
  * straight-alpha PNG over `image2pipe` for transparent layers) without writing
  * scratch frame files to disk. Otherwise writes each frame PNG through `write`
- * before calling `encode`. Frames are asked for up to `DRAWN_AHEAD` ahead of
- * the one written, so drawing, readback and encoding overlap; writes, receipts
+ * before calling `encode`. Frames are asked for ahead of the one
+ * written, as many as `aheadBytes` holds and time gains from, so drawing, readback and encoding overlap; writes, receipts
  * and diagnostics still follow the clock. The host can observe completed
  * writes and a partial scene audit after interrupted drawing. A partial audit
  * counts only observations on the output grid it actually visited. File
@@ -461,10 +463,20 @@ export async function renderDrawnVideo(
   }
   // The frames after the one being written are already asked for: the page
   // places the next while it reads this one back, and the host writes a frame
-  // while the page draws the next two.
-  const drawing: Promise<IDrawnFrame>[] = times
-    .slice(0, DRAWN_AHEAD)
-    .map((_: number, index: number): Promise<IDrawnFrame> => draw(index));
+  // while the page draws the next ones.
+  const texels: number = subject.width * subject.height;
+  const ahead: IDrawAhead = createDrawAhead(
+    texels * (4 * (1 + passes.length) + (flows === undefined ? 0 : 8)),
+    props.aheadBytes ?? DRAW_AHEAD_BYTES,
+    (): number => performance.now(),
+  );
+  const drawing: Promise<IDrawnFrame>[] = [];
+  let asked: number = 0;
+  function fill(): void {
+    while (!refused && asked < times.length && drawing.length < ahead.depth)
+      drawing.push(draw(asked++));
+  }
+  fill();
   let filmTime: number | undefined;
   let path: string = "$input.session.frame";
   let projection: AutoMovieCompiler | undefined;
@@ -479,8 +491,7 @@ export async function renderDrawnVideo(
       };
       const { pictures, flow }: IDrawnFrame = await drawing.shift()!;
       // The refused frame is already queued, so the loop reaches it first.
-      if (!refused && index + DRAWN_AHEAD < times.length)
-        drawing.push(draw(index + DRAWN_AHEAD));
+      fill();
       const { picture, diagnostics }: IAutoMovieDrawnPass = pictures[0]!;
       mouths.push(pictures[0]!.mouths);
       if (channels !== undefined)
@@ -576,6 +587,7 @@ export async function renderDrawnVideo(
       frames.push(receipt);
       path = "$input.frameWritten";
       props.frameWritten?.(receipt);
+      ahead.finished();
     }
   } catch (cause: unknown) {
     // The frames still in flight settle first, so nothing draws after the

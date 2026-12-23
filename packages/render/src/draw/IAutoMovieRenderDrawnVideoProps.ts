@@ -46,6 +46,12 @@ export interface IAutoMovieRenderDrawnVideoProps {
   controls?: IAutoMovieRenderDrawnVideoProps.IControlOutput;
   /** Draw a transparent layer instead of the opaque film. */
   background?: "scene" | "transparent";
+  /**
+   * Memory for frames drawn ahead of the one being written, in bytes; 2^28 when
+   * absent. More are asked for only while they shorten the time of a frame, and
+   * the written files do not depend on it.
+   */
+  aheadBytes?: number;
   /** Observe requests and completions at the native frame and file boundaries. */
   observe?: (activity: IAutoMovieRenderDrawActivity) => void;
   /**

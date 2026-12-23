@@ -19,8 +19,10 @@ import { openCaptureJournal } from "../capture-evidence/openCaptureJournal";
 import { markCaptureCell } from "../capture-layout/markCaptureCell";
 import { scaleCaptureLabels } from "../capture-layout/scaleCaptureLabels";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
-import { DRAWN_AHEAD } from "../draw-session/DRAWN_AHEAD";
+import { DRAW_AHEAD_BYTES } from "../draw-session/DRAW_AHEAD_BYTES";
+import type { IDrawAhead } from "../draw-session/IDrawAhead";
 import type { IInstanceInspection } from "../draw-session/IInstanceInspection";
+import { createDrawAhead } from "../draw-session/createDrawAhead";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import type { IRasterSheet } from "../raster-processing/IRasterSheet";
 import { addRasterSheetFrame } from "../raster-processing/addRasterSheetFrame";
@@ -40,9 +42,10 @@ import { formatCapturePlanRequest } from "./formatCapturePlanRequest";
  * stills, contact sheets and record into its opened folder, so every rule of
  * a capture runs the same in a Node host, a page and a test.
  *
- * Cells are asked for in plan order, at most `DRAWN_AHEAD` beyond the one the
- * run writes, so the host draws the next cells while one is stamped, encoded
- * and written, and the page places one while it reads another back. Every
+ * Cells are asked for in plan order, ahead of the one the run writes, as many
+ * as `aheadBytes` holds and time gains from, so the host draws the next cells
+ * while one is stamped, encoded and written, and the page places one while it
+ * reads another back. Every
  * still, row, sheet and journal entry is still written in plan order, so the
  * folder is the one a run drawing a cell at a time leaves. A drawn still gets
  * its labels stamped at their anchors, at a scale that keeps a label's font
@@ -166,19 +169,24 @@ export async function run(
   const packets: IAutoMovieInspectionDiagnostics[] = [];
   const sheets: string[] = [];
   let sheet: IRasterSheet | null = null;
-  const asking: Promise<ICaptureCellRequest>[] = plan.cells
-    .slice(0, DRAWN_AHEAD)
-    .map((cell: IAutoMovieCaptureCell): Promise<ICaptureCellRequest> =>
-      ask(cell),
-    );
+  const ahead: IDrawAhead = createDrawAhead(
+    subject.width * subject.height * 4,
+    props.aheadBytes ?? DRAW_AHEAD_BYTES,
+    (): number => performance.now(),
+  );
+  const asking: Promise<ICaptureCellRequest>[] = [];
+  let next: number = 0;
+  function fill(): void {
+    while (next < plan.cells.length && asking.length < ahead.depth)
+      asking.push(ask(plan.cells[next++]!));
+  }
+  fill();
   try {
-    for (const [index, cell] of plan.cells.entries()) {
-      // This cell's request, then the one `DRAWN_AHEAD` beyond it, which the
-      // host draws while this one is waited on and written.
+    for (const cell of plan.cells) {
+      // This cell's request, then the ones beyond it, which the host draws
+      // while this one is waited on and written.
       const asked: ICaptureCellRequest = await asking.shift()!;
-      const ahead: IAutoMovieCaptureCell | undefined =
-        plan.cells[index + DRAWN_AHEAD];
-      if (ahead !== undefined) asking.push(ask(ahead));
+      fill();
       const place: Pick<
         IAutoMovieCaptureCellRecord,
         "sheet" | "row" | "column"
@@ -355,6 +363,7 @@ export async function run(
         sheetNames,
         plan,
       );
+      ahead.finished();
     }
   } catch (error) {
     // No further draw is asked for, and the draws already asked for settle

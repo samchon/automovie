@@ -304,6 +304,20 @@ describe("renderDrawnVideo", (): void => {
     );
   });
 
+  test("writes the same files whatever memory the frames ahead may take", async (): Promise<void> => {
+    const subject: IAutoMovieCaptureSubject = { ...SUBJECT, durationSeconds: 25 };
+    const runs: [string, Uint8Array][][] = [];
+    for (const aheadBytes of [1, 32, 1_024]) {
+      const { events, files, props }: IHost = host(subject, { aheadBytes });
+      await renderDrawnVideo(props);
+      assert.equal(events.at(-1), "encode out.mp4");
+      if (aheadBytes === 1) assert.deepEqual(events.slice(0, 3).map((event: string): string => event.split(" ")[0]!), ["frame", "frame", "write"]);
+      runs.push([...files]);
+    }
+    assert.deepEqual(runs[1], runs[0]);
+    assert.deepEqual(runs[2], runs[0]);
+  });
+
   test("settles the frames in flight before it reports a failed write", async (): Promise<void> => {
     const { events, props }: IHost = host({ ...SUBJECT, durationSeconds: 1 }, {});
     const frame: IAutoMovieRenderDrawnVideoProps["session"]["frame"] = props.session.frame;
