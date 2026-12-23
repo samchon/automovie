@@ -55,7 +55,6 @@ export namespace listMotionFeatureFamilies {
     jump?: Parameters<typeof import("./jumpFeatures").jumpFeatures>[0];
     gymnastics?: Parameters<typeof import("./gymnasticsFeatures").gymnasticsFeatures>[0];
     mat?: Parameters<typeof import("./matFeatures").matFeatures>[0];
-    drill?: Parameters<typeof import("./drillFeatures").drillFeatures>[0];
     sportField?: Parameters<typeof import("./sportFieldFeatures").sportFieldFeatures>[0];
     sport?: Parameters<typeof import("./sportFeatures").sportFeatures>[0];
     sportStrike?: Parameters<typeof import("./sportStrikeFeatures").sportStrikeFeatures>[0];
@@ -126,7 +125,7 @@ const FAMILIES: readonly Family[] = [
   ["aerial", async () => (await import("./aerialFeatures")).aerialFeatures()],
   ["bar", async (stage) => (await import("./barFeatures")).barFeatures(stage.bar)],
   ["climb", async (stage) => (await import("./climbFeatures")).climbFeatures(stage.climb)],
-  ["drill", async (stage) => (await import("./drillFeatures")).drillFeatures(stage.drill)],
+  ["drill", async () => (await import("./drillFeatures")).drillFeatures()],
   ["gaze", async (stage) => (await import("./gazeFeatures")).gazeFeatures(stage.gaze)],
   ["juggling", async (stage) => (await import("./jugglingFeatures")).jugglingFeatures(stage.juggling)],
   ["everyday", async () => (await import("./everydayFeatures")).everydayFeatures()],

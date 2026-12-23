@@ -86,29 +86,45 @@ Here `exercise-mountain-pose` asks a film of ten seconds or more and a standing 
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Every kind is one support with its own contacts: planted feet for the squat, a stepping lead and a pivoting trailing foot for the lunges, one foot at a time for the raised legs, and stances with two flights for the jumping jack.
+Every kind is one support with its own contacts: planted feet for the squat, a stepping lead and a pivoting trailing foot for the lunges, one foot at a time for the raised legs, and stances with two flights for the jumping jack. The function brings the movement itself: `SQUATS`, `EXERCISE_MOVES` and `JUMPING_JACK` state the trunk, the knees and the arms, and the step and the landing are places in thigh, shank and shoulder shares.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Postures, tempo, pauses and foot stations are the author's. Halves of an authored length are declared as parts, and a change of the lead uses the declared mirror of the same posture.
+The tables state what the exercise is made of: level thighs, square knees, the lean of the trunk, a share of the trunk's own turn. Hips and ankles over planted feet are never stated, so the compiler solves them for each body. The butt kick folds the knee to the 130 degrees that Novacheck measured in the swing of running; the other degrees are authored form. Halves of an authored length are declared as parts, and a change of the lead uses the declared mirror of the same posture.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The seven `exercise-*` cases ask three bottoms in order, a standing end, and for the lowering kinds hips that rise from each bottom to its top. They take tempo and shapes from a stage that the default list leaves out, and then they refuse for a missing input.
+The eleven `exercise-*` cases give no shape. They ask for hips that sink by a depth of the squat's own and thighs that come level, a front thigh level over a step with both knees square, hands on the side of the leg ahead in the twist, feet that keep their places in the split squat, a raised thigh or a folded knee with the other foot bearing, and both feet in the air twice in every jumping jack with the soles apart and the hands over the head between.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/exercise/AutoMovieMotionHumanWorkout.ts#AutoMovieMotionHumanWorkout.workout
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A standing row repeats an effort and a rest over the feet it stands on, and carries a weight in one hand when a load is given. The wall sit adds the back's contact with a named surface while it is held.
+A row repeats its effort and its start position over the feet it stands on, with the hands reached to their places and, when a load is given, a weight carried in one hand. The kind chooses the movement from `WORKOUT_MOVES`; the arm circles are a circle that each fingertip traces beside its shoulder. The wall sit adds the back's contact with a named surface while it is held.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Shapes, tempo and count are parameters, and so are the part of the foot that bears and the leg that leaves the floor. The kind of a standing row names it and changes nothing.
+A movement states the trunk, the knees and the arms, folds and stretches as shares of each joint's own range, and hands at body regions in shares of the shoulders and the forearm. Hips and ankles over planted feet are left to the compiler, and so is the arm behind a placed hand. The degrees are authored form and no measurement. A shape of the author's own replaces the row's shape together with its hand places.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The `exercise-row-*` cases ask two bottoms and tops in turn, rising hips for the squats and floor lifts, and a standing end, and refuse without a row in their stage. No feature case plays the wall sit or a carried weight.
+Each of the 28 rows has a case that gives no shape, on both sides where one side works. It asks for what the row's name says, such as level thighs with the hands at the yoke, the hands at the shins on straight arms, the elbow past the back, a leg that swings from behind to ahead without a landing, a circle through its four quarters or a wrist over the forehead with the other at the hip. Six more cases keep a dumbbell in the hand, and one slides down a wall and stays on it.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/exercise/AutoMovieMotionHumanWorkout.ts#AutoMovieMotionHumanWorkout.floorHold
 

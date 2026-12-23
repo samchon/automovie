@@ -1,43 +1,83 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
+import { DRILL_MOVES } from "../../../internal/exercise/DRILL_MOVES";
+import { exerciseArms } from "../../../internal/exercise/exerciseArms";
+import type { IExerciseMove } from "../../../internal/exercise/IExerciseMove";
+import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 
-/** Plant the bearing feet through a repeated exercise or a held stretch. */
+/** Standing drills and held stretches of a warm-up, over the feet that bear. */
 export namespace AutoMovieMotionHumanDrill {
-  export type Kind =
-    | "squat"
-    | "kneeRaise"
-    | "quadStretch"
-    | "sideStretch"
-    | "shoulderStretch"
-    | "neckStretch"
-    | "treePose";
+  /**
+   * The drill.
+   *
+   * | Kind | Movement |
+   * | --- | --- |
+   * | `squat` | The hips go down until the thighs are level, the arms ahead |
+   * | `kneeRaise` | One thigh comes level |
+   * | `quadStretch` | One heel is drawn to the buttock by the hand of its side |
+   * | `sideStretch` | One arm goes over the head and the trunk bends away from it |
+   * | `shoulderStretch` | One straight arm lies across the chest, held by the other hand |
+   * | `neckStretch` | The head bends toward one shoulder |
+   * | `treePose` | One sole stands on the other thigh, the arms overhead |
+   */
+  export type Kind = keyof typeof DRILL_MOVES;
 
   export interface IDrill {
     kind: Kind;
+
+    /** The side that works: the leg that rises, the arm that stretches, the shoulder the head bends to. */
     side: AutoMovieHumanSide;
-    /** Desired clinical angles of the effort, expressed on the working side. */
-    effort: IAutoMovieMotionHumanPose.IBodyShape;
-    /** Seconds to enter, reach the effort, hold it, return and relax. */
+
+    /**
+     * Clinical angles of the effort in place of the drill's own, expressed on the working
+     * side. The drill's own on any body when absent.
+     */
+    effort?: IAutoMovieMotionHumanPose.IBodyShape;
+
+    /** Seconds before the first repetition. */
     enter: number;
+
+    /** Seconds to the effort. */
     reach: number;
+
+    /** Seconds in the effort. */
     hold: number;
+
+    /** Seconds back to the stand. */
     return: number;
+
+    /** Seconds after the last repetition. */
     release: number;
+
+    /**
+     * Whole repetitions.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     count: number;
     manner?: IAutoMovieMotionManner;
   }
 
-  /** Keep each held contact until the release of its own repetition. */
+  /**
+   * Repeat a drill or hold a stretch over the feet that bear, and keep each held contact
+   * until the release of its own repetition.
+   *
+   * @param props The drill, its side, its count and its seconds.
+   * @returns The play. The effort stands at `bottom<n>` of a squat, `top<n>` of a knee
+   *   raise and `held<n>` of a stretch.
+   */
   export function drill(props: IDrill): IAutoMovieMotionHumanPlay {
     const { side, kind, count, manner } = props;
+    const move: IExerciseMove = DRILL_MOVES[kind];
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const knee = kind === "kneeRaise";
     const squat = kind === "squat";
@@ -55,25 +95,13 @@ export namespace AutoMovieMotionHumanDrill {
       { name: "release", length: props.release },
       { name: "relax", length: 0 },
     ];
-    const contacts: IAutoMovieMotionHumanBase.ISelfSupportContact<string>[] = [];
-    if (kind === "quadStretch")
-      contacts.push({
-        effector: { type: "hand", side },
-        on: { type: "site", site: side === "left" ? "heelLeft" : "heelRight" },
-        start: effort, end: returning,
-      });
-    if (kind === "treePose")
-      contacts.push({
-        effector: { type: "foot", side, point: "sole" },
-        on: { type: "site", site: other === "left" ? "thighInnerLeft" : "thighInnerRight" },
-        start: effort, end: returning,
-      });
-    if (kind === "shoulderStretch")
-      contacts.push({
-        effector: { type: "hand", side: other },
-        on: { type: "site", site: side === "left" ? "elbowLeft" : "elbowRight" },
-        start: effort, end: returning,
-      });
+    const leave: string = props.hold === 0 ? effort : returning;
+    // The author states an effort on the side that works; the drill's own is for the right.
+    const reached = {
+      posture: props.effort ?? move.effort,
+      ...(props.effort === undefined && side === "left" ? { mirrored: true as const } : {}),
+      stop: true,
+    } as const;
     const cut = [{
       window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["stanceFoot"],
     }] as const;
@@ -82,7 +110,7 @@ export namespace AutoMovieMotionHumanDrill {
       law: {
         type: "human", timing: { type: "input" },
         base: { type: "input", name: "stance", operation: "support" },
-        parts: [],
+        parts: [{ type: "inputs", name: "limbs", over: ["base"], chained: true }],
         policy: {
           decisive: `${effort}${count}`,
           interrupts: { stand: cut, walk: cut, workout: cut },
@@ -101,14 +129,31 @@ export namespace AutoMovieMotionHumanDrill {
                 { effector: { type: "foot" as const, side }, start: "release" },
               ] : [{ effector: { type: "foot" as const, side } }]),
             ],
-            selfContacts: contacts,
             keys: [
-              { time: effort, posture: props.effort, stop: true },
-              ...(props.hold === 0 ? [] : [{ time: returning, posture: props.effort, stop: true }]),
+              { time: effort, ...reached },
+              ...(props.hold === 0 ? [] : [{ time: returning, ...reached }]),
               { time: rest, posture: "entered", stop: true },
             ],
             ends: "standing",
           }),
+        },
+        groups: {
+          limbs: [
+            ...(move.hands === undefined ? [] : exerciseArms(move.hands, side, {
+              opens: `${departure}1`, closes: "release", start: departure, reached: effort, leave, back: rest, next: rest,
+            })),
+            ...(kind !== "treePose" ? [] : [AutoMovieMotionHumanReach.leg<string>({
+              side, start: departure, back: rest,
+              stages: [{
+                type: "goal", start: effort, ...(leave === effort ? {} : { end: leave }), touch: true,
+                goal: {
+                  effector: { type: "foot", side, point: "sole" },
+                  target: { type: "site", site: sided("thighInner", other) },
+                  align: "contact",
+                },
+              }],
+            })]),
+          ],
         },
       },
     };
