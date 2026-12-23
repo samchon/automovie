@@ -4,41 +4,59 @@
 
 One `Flight.fall` over an airborne entry, with its opening at `deploy`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The canopy with its height, drag and inflation time and the body's drag are parameters. The compiler times the fall to the opening and the descent to first contact.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `aerial-canopy-descent` asks for `deploy`, `full` and `touchdown` in this order and for a standing end after `land`. The speeds of the descent are not asked. The test beside the file reads the clock on both sides of the inflation interval.
+The case `aerial-canopy-descent` asks for `deploy`, `full` and `touchdown` in this order, for the opening at its height, for its seconds to fill and for a standing end after `land`. Ten seconds into the free fall and five seconds under the open canopy it asks how far the body falls in a second, by the terminal speeds of 60 to 90 kilograms. The test beside the file reads the clock on both sides of the inflation interval. Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/locomotion/airborne/AutoMovieMotionHumanAerial.ts#AutoMovieMotionHumanAerial.jump
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A `Flight.takeoff` from both feet and a `Flight.arc` on the same launch course.
+It plays the one jump of the package, `jumpPlay`: a `Flight.takeoff` from both feet and a `Flight.arc` on the same launch course.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The apex, the spot, the push, the crouch and the arm swing are parameters. The compiler works out the launch velocity and the time in the air.
+The apex, the spot, the push, the depth of the crouch with its share of the push and the arm swing are parameters. The compiler works out the launch velocity and the time in the air.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `aerial-jump-up` asks that the hips stay over their floor point until `takeoff`, and `aerial-jump-to-spot` for the root over the spot at `touchdown`. Both and `aerial-jump-deep-crouch` ask for the order of the two events and a standing end after `land`. The height of the apex is not asked.
+The four `aerial-jump-*` cases ask for the order of the events, for both feet off the floor and the root at the stated height at `apex` and for a standing end after `land`. `-up` asks that the hips stay over their floor point until `takeoff`, and `-to-spot` for the root over the spot at `touchdown`. `-deep-crouch` asks for the bend of both knees at the lowest and for hands that stay below the chest, and `-arms` for hands above it as the feet leave. Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/locomotion/airborne/AutoMovieMotionHumanAerial.ts#AutoMovieMotionHumanAerial.salto
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A `Flight.takeoff` from both feet and a `Flight.rotate` on the same launch course.
+It plays the one jump of the package, `jumpPlay`: a `Flight.takeoff` from both feet and a `Flight.rotate` on the same launch course.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The somersaults, twists, axis, body shape, apex, spot and push are parameters. The compiler finds when the body closes and opens.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `gymnastics-salto-front` and `gymnastics-salto-back` ask for `takeoff` before `touchdown` and for the hips over the spot at `touchdown`. They refuse until a tuck shape is supplied, and the turns are not counted. The test beside the file asks that the salto shares its launch course and leaves absorption to `land`.
+The cases `gymnastics-salto-front` and `gymnastics-salto-back` ask for one turn head over heels, for the head that sets off forward or back, for the tucked knees at `closed`, for the hips over the spot at `touchdown` and for a standing end. `aerial-salto-twist` asks for one turn to the left about the long axis with the head over the hips. The test beside the file asks that the salto shares its launch course and leaves absorption to `land`. Unproven: they are written, not run, and a somersault about the sagittal axis is asked only of `Jumping.jump`. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/locomotion/airborne/AutoMovieMotionHumanAerial.ts#AutoMovieMotionHumanAerial.dive
 
@@ -46,13 +64,19 @@ The cases `gymnastics-salto-front` and `gymnastics-salto-back` ask for `takeoff`
 
 A `Flight.takeoff`, a `Flight.arc` that lands on the hands and a `Water.immersed` that stops the body under the surface.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The platform, the entry point, the water's level, the shape at entry, the line-up, the push and the stop are parameters. The line-up is taken from the end of the flight the compiler times.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gymnastics-platform-dive` asks for `takeoff`, `lined` and `waterEntry` in this order. That the hands enter first has to be asked by a further promise.
+The case `gymnastics-platform-dive` asks for `takeoff`, `lined` and `waterEntry` in this order and for the stated rise. At `waterEntry` both palms are at the surface with the head, the hips and the feet above them in turn, and at the end the hips are under the water. Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/locomotion/airborne/AutoMovieMotionHumanAerial.ts#AutoMovieMotionHumanAerial.land
 
@@ -60,10 +84,16 @@ The case `gymnastics-platform-dive` asks for `takeoff`, `lined` and `waterEntry`
 
 One `Flight.land` over an airborne entry.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The surface, the feet, the recovery time and the knee bend are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `aerial-land-left-foot` and `aerial-land-right-foot` ask for the bearing foot on its ball at `touchdown`, flat at the end of the film, and a standing end.
+The cases `aerial-land-left-foot` and `aerial-land-right-foot` ask for the bearing foot on its ball at `touchdown`, flat at the end of the film, and a standing end. `aerial-land-on-box` asks for both feet on the box from `touchdown` on and for a root that ends as much higher. Unproven: they are written, not run, and no case asks for the stated bend of the knees, because the landing publishes no instant at its lowest. Repair: publish that instant and ask for the bend there, then run them all when the engine is finished.
+
+- satisfied: false

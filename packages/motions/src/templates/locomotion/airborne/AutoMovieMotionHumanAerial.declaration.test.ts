@@ -10,7 +10,9 @@ test("a two-foot salto shares the launch course and leaves absorption to land", 
     depth: 83, arms: false,
   });
   const push = play.binding?.operands?.push;
-  const flight = play.binding?.operands?.flight;
+  const leap = play.binding?.groups?.leap;
+  assert.equal(leap?.length, 1);
+  const flight = leap?.[0];
   assert.ok(push?.type === "flightTakeoff" && flight?.type === "flight");
   assert.equal(push.props.feet, "both");
   assert.equal(push.props.arms, false);
@@ -23,6 +25,19 @@ test("a two-foot salto shares the launch course and leaves absorption to land", 
   const part = landing?.operands?.landing;
   assert.ok(part?.type === "flightLand");
   assert.equal(part.props.feet, "left");
+});
+
+test("a two-foot jump is the leap from one foot without its landing", () => {
+  const to = { x: 0, y: 0, z: 0.6 };
+  const land = { type: "world", transform: { position: to, rotation: { x: 0, y: 0, z: 0, w: 1 } } } as const;
+  const both = Aerial.jump({ apex: 0.3, push: 0.4, to: land }).binding;
+  const one = Jumping.jump({ foot: "right", apex: 0.3, push: 0.4, recover: 0.5, to }).binding;
+  assert.deepEqual(both?.timing?.names, { end: "touchdown" });
+  assert.deepEqual(both?.timing?.phases.map(({ name }) => name), ["push", "takeoff"]);
+  assert.deepEqual(one?.timing?.phases.map(({ name }) => name), ["push", "takeoff", "touchdown"]);
+  const [flight] = both?.groups?.leap ?? [], [leapt] = one?.groups?.leap ?? [];
+  assert.ok(flight?.type === "flight" && leapt?.type === "flight");
+  assert.deepEqual({ ...flight.props, end: "touchdown" }, leapt.props);
 });
 
 test("the canopy clock reads both sides of one inflation interval", () => {

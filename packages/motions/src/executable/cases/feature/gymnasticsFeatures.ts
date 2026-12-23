@@ -4,6 +4,7 @@ import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanGymnastics } from "../../../templates/activity/sport/AutoMovieMotionHumanGymnastics";
 import { AutoMovieMotionHumanAerial } from "../../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
+import { actPromises as See } from "../internal/actPromises";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
@@ -77,7 +78,16 @@ export function gymnasticsFeatures(stage: {
             });
         },
         promises: [
-          { type: "order", instants: ["takeoff", "touchdown"] },
+          { type: "order", instants: ["takeoff", "closed", "opened", "touchdown"] },
+          // Once over, head first the way it is asked, tucked in between.
+          {
+            type: "circles", point: { type: "region", region: "crown" }, about: See.joint("a", "hips"),
+            along: { x: 1, y: 0, z: 0 }, count: 1, during: { type: "between", from: "takeoff", to: "touchdown" },
+          },
+          See.past(["a", "crown"], See.joint("a", "hips"), { x: 0, y: 0, z: somersaults }, {
+            type: "at", instants: [{ type: "share", from: "takeoff", to: "touchdown", share: 0.25 }],
+          }),
+          ...See.crouches("a", stage.tuck?.both?.knee ?? 0, { type: "at", instants: ["closed"] }),
           {
             type: "meet",
             a: { type: "joint", bone: "hips" },
@@ -86,6 +96,7 @@ export function gymnasticsFeatures(stage: {
             on: "floor",
             within: 0.015,
           },
+          { type: "end", base: "standing" },
         ],
       }),
     ),
@@ -125,6 +136,19 @@ export function gymnasticsFeatures(stage: {
       },
       promises: [
         { type: "order", instants: ["takeoff", "lined", "waterEntry"] },
+        // It rises from the platform first, and enters hands first with the whole body above them.
+        {
+          type: "travel", point: See.root("a"), measure: "height", from: "takeoff", to: "apex", minimum: 0.55, maximum: 0.65,
+        },
+        ...(["palmLeft", "palmRight"] as const).map((palm): IMotionFeatureCase["promises"][number] => ({
+          type: "past", point: { type: "region", region: palm }, of: See.world(0, WATER, 0), along: See.UP,
+          during: { type: "at", instants: ["waterEntry"] }, minimum: -0.1, maximum: 0.1,
+        })),
+        See.past(["a", "crown"], ["a", "palmLeft"], See.UP, { type: "at", instants: ["waterEntry"] }),
+        See.past(See.joint("a", "hips"), ["a", "crown"], See.UP, { type: "at", instants: ["lined", "waterEntry"] }),
+        See.past(See.joint("a", "leftFoot"), See.joint("a", "hips"), See.UP, { type: "at", instants: ["lined", "waterEntry"] }),
+        // The water stops it below its surface.
+        See.past(See.world(0, WATER, 0), See.joint("a", "hips"), See.UP, { type: "at", instants: [{ type: "film", bound: "end" }] }),
       ],
     },
   ];

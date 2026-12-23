@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanSalto,
 } from "@automovie/interface";
 
+import { jumpPlay } from "../../../internal/play/jumpPlay";
 import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanWater as Water } from "../../../primitives/human/perform/AutoMovieMotionHumanWater";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -56,6 +57,13 @@ export namespace AutoMovieMotionHumanAerial {
      * @maximum 130
      */
     depth?: number;
+
+    /**
+     * The share of the push spent going down into the crouch, more than 0 and less than 1.
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    descent?: number;
 
     /** Whether the arms swing up with the push. */
     arms?: boolean;
@@ -119,59 +127,18 @@ export namespace AutoMovieMotionHumanAerial {
 
   /** Leave both feet and travel to the selected spot. Play land at touchdown. */
   export function jump(props: IJump): IAutoMovieMotionHumanPlay {
-    return launchJump(props);
+    return jumpPlay({ ...props, name: "jump", feet: "both" });
   }
 
   /** Close into the authored flight shape and open to land on the feet. */
-  export function salto(props: ISalto): IAutoMovieMotionHumanPlay {
-    return launchJump(props);
-  }
-
-  function launchJump(props: IJump | ISalto): IAutoMovieMotionHumanPlay {
-    const { apex, to, push, depth, arms } = props;
-    const launch: IAutoMovieMotionHumanFlightCourse = {
-      type: "course", start: "support", apex, ...(to === undefined ? {} : { end: to }),
-    };
-    const arc = {
-      start: "takeoff", end: "end", launch, landing: "feet",
-      ...(to === undefined ? {} : { land: to }),
-    } as const;
-    const flight = "somersaults" in props
-      ? Flight.rotate({
-          ...arc, shape: props.shape,
-          turns: {
-            somersaults: props.somersaults,
-            ...(props.twists === undefined ? {} : { twists: props.twists }),
-            ...(props.axis === undefined ? {} : { axis: props.axis }),
-          },
-        })
-      : Flight.arc(arc);
-    return {
-      name: "somersaults" in props ? "salto" : "jump",
-      law: {
-        type: "human", timing: { type: "input" },
-        base: { type: "input", name: "push", operation: "flightTakeoff" },
-        parts: [{ type: "input", name: "flight", operation: "flight", over: ["base"] }],
-        policy: { decisive: "takeoff" },
+  export function salto({ shape, somersaults, twists, axis, ...props }: ISalto): IAutoMovieMotionHumanPlay {
+    return jumpPlay({
+      ...props, name: "salto", feet: "both",
+      turning: {
+        shape,
+        turns: { somersaults, ...(twists === undefined ? {} : { twists }), ...(axis === undefined ? {} : { axis }) },
       },
-      binding: {
-        timing: {
-          phases: [
-            { name: "push", length: push, event: false, fixed: true },
-            { name: "takeoff", length: { type: "operation", operation: { type: "input", name: "flight" } }, fixed: true },
-          ],
-          names: { end: "touchdown" },
-        },
-        operands: {
-          push: Flight.takeoff({
-            start: "start", time: "takeoff", feet: "both", launch,
-            ...(depth === undefined ? {} : { depth }),
-            ...(arms === undefined ? {} : { arms }),
-          }),
-          flight,
-        },
-      },
-    };
+    });
   }
 
   /** Line up for a hands-first entry and decelerate under the surface. */

@@ -27,6 +27,7 @@ import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
 import { emblemDigits } from "../../../internal/hand/emblemDigits";
 import { SIGN_FINGERS } from "../../../internal/hand/SIGN_FINGERS";
 import { contactPlay } from "../../../internal/play/contactPlay";
+import { jumpPlay } from "../../../internal/play/jumpPlay";
 import { modifyPlay } from "../../../internal/play/modifyPlay";
 import { faceShown } from "../../../internal/social-act/faceShown";
 import { handGoal } from "../../../internal/social-act/handGoal";
@@ -37,7 +38,6 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 import { AutoMovieMotionHumanGroup as Group } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
 import { AutoMovieMotionHumanMeeting as Meeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import type { AutoMovieMotionHumanJumping as Jumping } from "../../locomotion/walking/AutoMovieMotionHumanJumping";
 import { AutoMovieMotionHumanGrappling as Grappling } from "../grappling/AutoMovieMotionHumanGrappling";
 import { AutoMovieMotionHumanTouch as Touch } from "../touch/AutoMovieMotionHumanTouch";
@@ -1751,11 +1751,11 @@ export namespace AutoMovieMotionHumanSocial {
   }): Pair {
     const { arms, fist, pump } = props;
     function leap({ partner, to, on, foot, push, recover, manner }: Omit<Jumping.IJump, "apex" | "rotation"> & { partner: string }): IAutoMovieMotionHumanPlay {
-      const land = {
-        type: "world", transform: { position: to, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      } as const;
-      const launch = { type: "course", start: "support", end: land, apex: props.jumpHeight } as const;
-      const flight = Flight.arc({ start: "takeoff", end: "touchdown", launch, land, landing: "feet" });
+      const jump = jumpPlay.parts({
+        feet: foot, apex: props.jumpHeight, landing: { recover, ...(on === undefined ? {} : { on }) },
+        to: { type: "world", transform: { position: to, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      });
+      const { flight } = jump;
       return {
         name: "chestBump",
         law: {
@@ -1779,14 +1779,8 @@ export namespace AutoMovieMotionHumanSocial {
             names: { end: "settled" },
             ...(manner === undefined ? {} : { manner }),
           },
-          operands: { push: Flight.takeoff({ start: "start", time: "takeoff", feet: foot, launch }) },
-          groups: { leap: [
-            flight,
-            Flight.land({
-              time: "touchdown", end: "end", feet: "both",
-              ...(on === undefined ? {} : { on: { kind: "prop", subject: on } }),
-            }),
-          ], greeting: [
+          operands: { push: jump.push },
+          groups: { leap: jump.leap, greeting: [
             AutoMovieMotionHumanPose.add({
               angles: { leftUpperArm: arms, rightUpperArm: arms },
               start: "start", end: "touchdown", rise: { start: "start", end: "takeoff" },
