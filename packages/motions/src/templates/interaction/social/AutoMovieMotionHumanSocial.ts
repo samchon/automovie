@@ -2077,6 +2077,9 @@ export namespace AutoMovieMotionHumanSocial {
   /**
    * Turn to a speaker: a blink, the eyes, the head after them, then the trunk.
    * The feet pivot too when the speaker is behind the reach of the spine.
+   *
+   * @todo The compiler refuses `feet` of a trunk turn, soles that turn on the floor with
+   *   the hips. `body: "pivot"` then plays as it stands.
    */
   export function turnToSpeaker(props: Omit<Timing, "approach"> & {
     speaker: IAutoMovieMotionFrameTarget;

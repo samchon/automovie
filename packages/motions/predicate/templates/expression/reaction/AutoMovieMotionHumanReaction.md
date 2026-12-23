@@ -348,7 +348,7 @@ How far the foot goes, the turns of the arms and every second are the caller's. 
 
 Eight cases slip with either foot into either outcome, from a stance and at the end of a walk. They ask for the way of the foot, for one turn of each hand round its shoulder, for the shocked mouth and for the tilt of the chest at each instant. A catch ends on two feet that stand wide with the knees bent. A fall has the seat, both palms and both feet on the floor from the strike to the end, and the case `hazard-slip-fall-forearms` has both forearms there instead. Two tests beside the file ask for the contacts of a hand and of a forearm.
 
-Unproven: they are written, not run. Repair: run them when the engine is finished.
+Broken: the compiler refuses `travel` of a support contact and `balance` of a support key, which `fallen` declares, so no fall plays. Repair: play both in the compiler's support, then run the cases and the tests.
 
 - satisfied: false
 
@@ -370,7 +370,7 @@ The place of each foot is a stated distance behind its own sole along the line f
 
 The cases `hazard-startled-hop`, `-hop-from`, `-step-left` and `-step-right` ask for both soles the stated way straight back or straight from a point ahead and to the left, for feet off the floor in the middle of the hop and for its seconds, for the bend of the knees before and after it, and for a step that brings the leading foot down while the other stands. They ask for palms before the chest, for wide eyes, for the eyes and the head on what startled and for hips turned to it.
 
-Unproven: they are written, not run. Repair: run them when the engine is finished.
+Broken: the compiler refuses `balance` of a support key, which `hopped` declares, so no hop plays. Repair: play it in the compiler's support, then run the cases.
 
 - satisfied: false
 

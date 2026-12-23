@@ -313,6 +313,13 @@ export namespace AutoMovieMotionHumanReaction {
     };
   }
 
+  /**
+   * The slip that ends on the floor.
+   *
+   * @todo The compiler refuses `travel` of a support contact, a sole that glides over the
+   *   floor, and `balance` of a support key, a body that is let fall. Both then play as
+   *   they stand.
+   */
   function fallen({ slipFoot, slide, arms }: IWetSlip, { seconds, brace, shapes }: IFall) {
     const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(slipFoot);
     const key = (time: string, posture: Shape): IAutoMovieMotionHumanBase.ISupportKey<string> =>
@@ -558,6 +565,12 @@ export namespace AutoMovieMotionHumanReaction {
     });
   }
 
+  /**
+   * Both feet leave the floor and land behind.
+   *
+   * @todo The compiler refuses `balance` of a support key, a weight that already goes back
+   *   over the heels as the feet push off. It then plays as it stands.
+   */
   function hopped(
     { seconds, shapes }: IHopBack, back: (side: AutoMovieHumanSide) => IAutoMovieMotionFrameTarget,
     from: IAutoMovieMotionFrameTarget | undefined,
