@@ -52,6 +52,14 @@ describe("prepareDenseSolver", () => {
     assert.equal(prepareDenseSolver([[1, 2], [2, 4]]), null);
   });
 
+  test("returns null where the entries or the elimination overflow", () => {
+    // 1e200 squared, as a normal matrix has it.
+    assert.equal(prepareDenseSolver([[1e200 * 1e200]]), null);
+    // The second pivot is 1e308 + 1e308.
+    assert.equal(prepareDenseSolver([[1, 1e308], [-1, 1e308]]), null);
+    assert.equal(solveDenseSystem([[1, 1e308], [-1, 1e308]], [1, 1]), null);
+  });
+
   test("solves the empty system to the empty vector", () => {
     assert.deepEqual(prepareDenseSolver([])?.([]), []);
   });

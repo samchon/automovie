@@ -60,9 +60,7 @@ export function prepareDenseCholesky(
       diag -= value * value;
       taken += value * value;
     }
-    // Detect the factorization's own arithmetic overflow or non-SPD pivot.
-    if (diag <= 0 || !stands(diag, taken) || overflowsBinary64(diag))
-      return null;
+    if (diag <= 0 || !stands(diag, taken)) return null;
     lower[offI + i] = Math.sqrt(diag);
   }
 

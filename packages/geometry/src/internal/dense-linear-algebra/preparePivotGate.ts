@@ -5,6 +5,9 @@ import { roundingBound } from "../scalar-arithmetic/roundingBound";
  * Prepare to tell the pivots of one elimination, in order, from what rounding
  * leaves of zero.
  *
+ * A pivot that the elimination overflowed does not stand either: every quotient
+ * by it is zero and would pass for a solution.
+ *
  * Elimination takes products of factors and pivot-row entries from an entry, and
  * its error is at most the order of the system times 2^-53 times the sum of
  * their magnitudes. Every product divided by an earlier pivot also carries the
@@ -32,8 +35,9 @@ export function preparePivotGate(
       size + NESTED_COORDINATE_OPERATIONS,
       taken * carried,
     );
-    if (reach <= rounding) return false;
-    carried = Math.max(carried, taken / reach);
-    return true;
+    // An infinite reach is the elimination's own overflow.
+    const stands: boolean = reach > rounding && reach < Infinity;
+    if (stands) carried = Math.max(carried, taken / reach);
+    return stands;
   };
 }
