@@ -7,12 +7,14 @@ import { triangulateRegion } from "../planar-region/triangulateRegion";
 import type { IModelForm } from "./IModelForm";
 import { FormFailure } from "./FormFailure";
 import { convexForm } from "./convexForm";
+import { extrusionRings } from "./extrusionRings";
 import { outlinePoints } from "./outlinePoints";
 
 export function extrudedForms(shape: IAutoMovieModelShapeExtrusion): IModelForm[] {
   if (shape.depth <= 0) throw new RangeError("Extrusion depth must be positive");
+  const { outer, holes }: ReturnType<typeof extrusionRings> = extrusionRings(shape);
   const region: ReturnType<typeof triangulateRegion> = triangulateRegion(
-    outlinePoints(shape.outer), (shape.holes ?? []).map(outlinePoints), "extrusion",
+    outlinePoints(outer), (holes ?? []).map(outlinePoints), "extrusion",
   );
   if (!region.success) throw new FormFailure("model.extrusion", region.errors);
   const { points, rings, triangles } = region.value;

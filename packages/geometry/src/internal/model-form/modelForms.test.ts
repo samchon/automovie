@@ -76,6 +76,22 @@ test("a board with a through opening uses only occupied prisms", (): void => {
     normal.x * 2 + normal.y * 1.5 > offset));
 });
 
+test("a wall keeps one thickness along a ring, and along a run that stays open", (): void => {
+  const volume = (forms: readonly IModelForm[]): number => forms.reduce((sum: number, form: IModelForm): number => sum + form.volume, 0);
+  const ring = [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }];
+  // 4 by 3 less 3 by 2, whichever way the ring goes round.
+  for (const outer of [ring, [...ring].reverse()])
+    assert.ok(Math.abs(volume(build({ type: "extrusion", depth: 2, outer, wall: { thickness: 0.5 } })) - 12) < 1e-12);
+  // Two arms of 2 by 0.5 and the web of 2 by 0.5 between them.
+  const run = [{ x: 2, y: 3 }, { x: 0, y: 3 }, { x: 0, y: 0 }, { x: 2, y: 0 }];
+  const channel = build({ type: "extrusion", depth: 2, outer: run, wall: { thickness: 0.5, open: true } });
+  assert.ok(Math.abs(volume(channel) - 6) < 1e-12);
+  for (const refused of [
+    { outer: ring, wall: { thickness: 1.5 } }, { outer: ring, wall: { thickness: 0 } },
+    { outer: ring, wall: { thickness: 0.5 }, holes: [[{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 2 }]] },
+  ]) assert.ok(!modelForms({ physical: true, shape: { type: "extrusion", depth: 2, ...refused } }).success);
+});
+
 test("masonry admits centres on the cut boundary and rejects empty or clipped selections", (): void => {
   const wall = { type: "masonry", width: 2, height: 2, depth: 1, block: { width: 1, height: 1 } } as const;
   const valid = build({ ...wall, loose: { width: 1, height: 0.5, bottom: 0, x: 0 } });

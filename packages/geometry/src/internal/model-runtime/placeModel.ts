@@ -6,6 +6,7 @@ import type {
 import { familyFinding } from "../family/familyFinding";
 import { modelClearance } from "../model-clearance/modelClearance";
 import type { IModelForm } from "../model-form/IModelForm";
+import { extrusionRings } from "../model-form/extrusionRings";
 import { torusPlan } from "../model-form/torusPlan";
 import { foliageForm } from "../model-vegetation/foliageForm";
 import { drapeForms } from "../model-wrapping/drapeForms";
@@ -304,7 +305,7 @@ export function placeModel(
           items.map((p) => "part" in p ? point(p) : p);
         const holes = shape.holes ? { holes: shape.holes.map(ring) } : {};
         return shape.type === "sheet" ? { ...shape, outline: ring(shape.outline), ...holes }
-          : { ...shape, outer: ring(shape.outer), ...holes };
+          : extrusionRings({ ...shape, outer: ring(shape.outer), ...holes });
       }
       case "loft": {
         const section = (row: typeof shape.outer[number]) => "radius" in row ? row : row.map(point);
