@@ -27,7 +27,7 @@ describe("delivery decode planning", () => {
     assert.deepEqual(
       planDeliveryInput("scene & credits/frame%06d.png", ["-framerate", "25"]),
       [
-        "-hide_banner", "-nostdin", "-nostats", "-xerror", "-copyts",
+        "-hide_banner", "-loglevel", "level+info", "-nostdin", "-nostats", "-xerror", "-copyts",
         "-framerate", "25", "-i", "scene & credits/frame%06d.png",
       ],
     );
@@ -35,17 +35,17 @@ describe("delivery decode planning", () => {
 
   test("selects picture timestamps and starts detecting a freeze before a final frame can qualify", () => {
     const args: string[] = planDeliveryDecode("take.mp4", [30_000, 1001], THRESHOLDS);
-    assert.deepEqual(args.slice(5, 11), [
+    assert.deepEqual(args.slice(7, 13), [
       "-i", "take.mp4", "-map", "0:v:0", "-an", "-vf",
     ]);
     // A 1001/30000-second frame leaves 966633.33 µs of a one-second freeze.
-    const filter: string = args[11]!;
+    const filter: string = args[13]!;
     assert.equal(
       filter,
       "showinfo=checksum=0,blackdetect=d=0:pic_th=0.98:pix_th=0.12," +
       "freezedetect=n=0.001:d=966632us,metadata=mode=print",
     );
-    assert.deepEqual(args.slice(12), ["-fps_mode", "passthrough", "-f", "null", "-"]);
+    assert.deepEqual(args.slice(14), ["-fps_mode", "passthrough", "-f", "null", "-"]);
   });
 
   test("uses zero detector delay when one frame spans the entire freeze threshold", () => {
@@ -55,7 +55,7 @@ describe("delivery decode planning", () => {
 
   test("selects one audio stream and emits floating PCM with timing diagnostics", () => {
     const args: string[] = planDeliveryAudioDecode("take with sound.mov");
-    assert.deepEqual(args.slice(5), [
+    assert.deepEqual(args.slice(7), [
       "-i", "take with sound.mov", "-map", "0:a:0", "-vn", "-af",
       "aformat=sample_fmts=flt,ashowinfo", "-c:a", "pcm_f32le", "-f", "f32le", "pipe:1",
     ]);

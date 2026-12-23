@@ -1,5 +1,6 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
+import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 
@@ -37,7 +38,7 @@ export async function runDeliverySourceAudioDecode(
   return decodeDeliveryAudio(
     binary,
     [
-      "-hide_banner",
+      ...FFMPEG_LOG_OPTIONS,
       "-nostdin",
       "-nostats",
       "-xerror",

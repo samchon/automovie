@@ -135,6 +135,9 @@ export namespace IRenderReport {
   export interface IFailure {
     phase: string;
     message: string;
+
+    /** The kept log of the FFmpeg run that failed, whole or its last part. */
+    log?: string;
     findings?: readonly (
       | IAutoMovieVideoEncodingError
       | IAutoMovieDeliveryDecodeError

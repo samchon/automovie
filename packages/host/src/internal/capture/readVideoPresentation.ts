@@ -1,5 +1,7 @@
 import type { IAutoMovieCaptureVideoSource } from "@automovie/interface";
 
+import { readFfmpegText } from "../ffmpeg/readFfmpegText";
+
 /**
  * Read source ticks from the showinfo filter after the selection, in PNG order.
  *
@@ -8,11 +10,12 @@ import type { IAutoMovieCaptureVideoSource } from "@automovie/interface";
  *   time base and ticks are read there and this log reader goes.
  */
 export function readVideoPresentation(
-  log: string,
+  text: string,
   streamIndex: number,
   fileSha256: string,
   selected: readonly number[],
 ): IAutoMovieCaptureVideoSource.IPresentation {
+  const log: string = readFfmpegText(text);
   const maps: number[] = [
     ...log.matchAll(/^\s+Stream #0:(\d+) -> #0:0\b/gmu),
   ].map((mapping: RegExpMatchArray): number => Number(mapping[1]));

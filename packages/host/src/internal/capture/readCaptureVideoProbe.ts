@@ -1,12 +1,14 @@
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import { readFfmpegText } from "../ffmpeg/readFfmpegText";
 
 /**
  * Extract the first encoded video stream from an FFmpeg probe, for a container
  * whose headers the host does not read itself.
  */
 export function readCaptureVideoProbe(
-  log: string,
+  text: string,
 ): AutoMovieHostCapture.IVideoProbe {
+  const log: string = readFfmpegText(text);
   const duration: RegExpMatchArray | null = log.match(
     /Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/u,
   );

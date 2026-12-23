@@ -2,6 +2,7 @@ import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { IMp4File } from "../delivery/mp4/IMp4File";
 import { readMp4File } from "../delivery/mp4/readMp4File";
 import { readMp4Movie } from "../delivery/mp4/readMp4Movie";
+import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { readCaptureVideoProbe } from "./readCaptureVideoProbe";
 import { readMp4VideoProbe } from "./readMp4VideoProbe";
@@ -18,7 +19,7 @@ export async function probeCaptureVideo(
     (await readHeaders(file)) ??
     readCaptureVideoProbe(
       await runFfmpeg(ffmpeg, [
-        "-hide_banner",
+        ...FFMPEG_LOG_OPTIONS,
         "-threads",
         "1",
         "-i",

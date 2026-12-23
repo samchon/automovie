@@ -15,6 +15,7 @@ import * as path from "node:path";
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
+import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
 import { parseJsonFile } from "../file/parseJsonFile";
@@ -140,13 +141,16 @@ export async function captureProduction(
       storage,
       root: folder,
       run: async (args: readonly string[]): Promise<void> => {
-        await runFfmpeg(ffmpeg, args);
+        await runFfmpeg(ffmpeg, [...FFMPEG_LOG_OPTIONS, ...args]);
       },
       extract: async (
         args: readonly string[],
         frames: readonly number[],
       ): Promise<IAutoMovieCaptureVideoSource.IPresentation> => {
-        const log: string = await runFfmpeg(ffmpeg, args);
+        const log: string = await runFfmpeg(ffmpeg, [
+          ...FFMPEG_LOG_OPTIONS,
+          ...args,
+        ]);
         if ((await hashFile(file)) !== fileSha256)
           throw new Error(
             `Video ${file} changed during capture. Run the capture again.`,

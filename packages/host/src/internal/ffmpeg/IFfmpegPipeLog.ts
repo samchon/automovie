@@ -5,4 +5,7 @@ export interface IFfmpegPipeLog {
 
   /** Deliver a final unterminated line and return the retained suffix. */
   finish(): string;
+
+  /** Whether the log grew beyond the retained suffix. */
+  truncated(): boolean;
 }

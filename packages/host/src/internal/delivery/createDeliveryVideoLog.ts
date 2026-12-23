@@ -5,6 +5,7 @@ import type {
   IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
 
+import { readFfmpegText } from "../ffmpeg/readFfmpegText";
 import { DELIVERY_VIDEO_DETECTORS } from "./DELIVERY_VIDEO_DETECTORS";
 import type { IDeliveryDecode } from "./IDeliveryDecode";
 import type { IDeliveryVideoDetector } from "./IDeliveryVideoDetector";
@@ -58,7 +59,8 @@ export function createDeliveryVideoLog(
     return Buffer.from(text, "utf8").toString("utf8");
   }
 
-  function push(line: string): void {
+  function push(text: string): void {
+    const line: string = readFfmpegText(text);
     if (line.startsWith("Input #0,")) listingInput = true;
     if (listingInput) {
       if (line === "Stream mapping:") {

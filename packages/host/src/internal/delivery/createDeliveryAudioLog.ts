@@ -1,5 +1,6 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
+import { readFfmpegText } from "../ffmpeg/readFfmpegText";
 import { DELIVERY_AUDIO_DETECTOR } from "./DELIVERY_AUDIO_DETECTOR";
 import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
 import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
@@ -31,7 +32,9 @@ export function createDeliveryAudioLog(): IDeliveryAudioLog {
   return {
     push(line: string): void {
       const output: string | undefined =
-        /^\[Parsed_ashowinfo_\d+ @ [^\]]+\]\s+(n:.*)$/u.exec(line)?.[1];
+        /^\[Parsed_ashowinfo_\d+ @ [^\]]+\]\s+(n:.*)$/u.exec(
+          readFfmpegText(line),
+        )?.[1];
       if (output === undefined) return;
       const row: RegExpExecArray | null =
         /^n:(\d+)\s+pts:(-?\d+)\s+pts_time:\S+\s+fmt:flt\s+channels:(\d+)\s+chlayout:.*?\s+rate:(\d+)\s+nb_samples:(\d+)\s/u.exec(

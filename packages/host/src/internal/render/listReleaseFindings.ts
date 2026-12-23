@@ -8,7 +8,7 @@ import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type { IBlockingGroup } from "./IBlockingGroup";
 
 /**
- * Rank up to five blocking inspection codes by episode count. Each cursor
+ * Rank every blocking inspection code by episode count. Each cursor
  * identifies the earliest recorded blocking observation for that code.
  *
  * A content finding whose detector `checks` leaves out does not block.
@@ -38,8 +38,7 @@ export function listReleaseFindings(
     if (groups.size === 0) details.push("Scene inspection failed");
     for (const { count, earliest, paths: affected } of [...groups.values()]
       .sort((a: IBlockingGroup, b: IBlockingGroup): number =>
-        b.count - a.count || a.earliest.time.filmTime - b.earliest.time.filmTime)
-      .slice(0, 5)) {
+        b.count - a.count || a.earliest.time.filmTime - b.earliest.time.filmTime)) {
       const { finding, time }: IAutoMovieInspectionDiagnostics.IObservation = earliest;
       const paths: string = [...affected].join(", ");
       details.push(

@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { IFfmpegPipeLog } from "./IFfmpegPipeLog";
+import { createFfmpegFailure } from "./createFfmpegFailure";
 import { createFfmpegPipeLog } from "./createFfmpegPipeLog";
 import { writeFfmpegInput } from "./writeFfmpegInput";
 
@@ -11,8 +12,8 @@ import { writeFfmpegInput } from "./writeFfmpegInput";
  *
  * FFmpeg writes its log, including a probe of every input, to its error output,
  * so that text is what callers read. By default only exit status 0 is accepted;
- * a probe that names no output exits 1 by design and accepts it. A rejection
- * names the binary, the exit status and the last lines of the log.
+ * a probe that names no output exits 1 by design and accepts it.
+ * `createFfmpegFailure` describes a rejection and carries the log.
  *
  * Output consumers, when provided, receive chunks as the child writes them, and
  * the run then keeps only the last part of the error output itself. A failure of
@@ -89,8 +90,11 @@ export function runFfmpeg(
         else if (accept(code)) resolve(log);
         else
           reject(
-            new Error(
-              `FFmpeg ${binary} exited with ${code}:\n${log.trimEnd().split(/\r?\n/u).slice(-TAIL).join("\n")}`,
+            createFfmpegFailure(
+              binary,
+              code,
+              log,
+              suffix?.truncated() ?? false,
             ),
           );
       });
@@ -108,8 +112,3 @@ export function runFfmpeg(
     },
   );
 }
-
-/**
- * Lines of FFmpeg's error output kept for a failure message.
- */
-const TAIL: number = 12;

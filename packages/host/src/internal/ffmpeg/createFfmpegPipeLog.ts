@@ -15,6 +15,7 @@ export function createFfmpegPipeLog(
   let previous: string = "";
   let current: string = "";
   let partial: string = "";
+  let received: number = 0;
   function append(text: string): void {
     if (partial.length + text.length > limit)
       throw new Error("FFmpeg reference log line exceeds 65536 code units");
@@ -22,6 +23,7 @@ export function createFfmpegPipeLog(
   }
   return {
     push(chunk: string): void {
+      received += chunk.length;
       if (current.length + chunk.length > limit) {
         previous = current;
         current = chunk.slice(-limit);
@@ -38,6 +40,7 @@ export function createFfmpegPipeLog(
       }
       append(chunk.slice(start));
     },
+    truncated: (): boolean => received > limit,
     finish(): string {
       if (partial.length !== 0) read?.(partial);
       const suffix: string = (previous + current).slice(-limit);

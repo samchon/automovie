@@ -55,11 +55,10 @@ describe("listReleaseFindings", () => {
       ],
     });
     const details: string[] = listReleaseFindings(GATE, diagnostics, []);
-    assert.equal(details.length, 5);
-    assert.equal(
-      details[0],
+    assert.deepEqual(details, [
       "collision at frame 24 (1 s) [2 episodes: actor, table, chair]",
-    );
+      ...["a", "b", "c", "d", "e"].map((code: string): string => `${code} (5 s)`),
+    ]);
   });
 
   test("reports nothing without diagnostics or blocking delivery findings", () => {

@@ -13,6 +13,7 @@ import { describeCliFinding } from "../text/describeCliFinding";
 import { formatCount } from "../text/formatCount";
 import type { IRenderCommandOptions } from "./IRenderCommandOptions";
 import { createRenderProgressObserver } from "./createRenderProgressObserver";
+import { describeRenderFailure } from "./describeRenderFailure";
 import { readRenderOptions } from "./readRenderOptions";
 
 export async function runRenderCommand(
@@ -75,10 +76,9 @@ export async function runRenderCommand(
   for (const warning of written.warnings ?? [])
     process.stderr.write(`${describeCliFinding(warning)}\n`);
   if (!written.success) {
-    for (const error of written.errors)
-      process.stderr.write(`${describeCliFinding(error)}\n`);
-    if (written.value !== null)
-      process.stderr.write(`${written.value.report}\n`);
+    process.stderr.write(
+      describeRenderFailure(written.errors, written.value?.report ?? null),
+    );
     return 1;
   }
   const result: AutoMovieHostRender.IRenderVideoResult = written.value;

@@ -21,6 +21,7 @@ import type { IOpenedCaptureHost } from "../capture/IOpenedCaptureHost";
 import { closeCaptureHost } from "../capture/closeCaptureHost";
 import { openCaptureHost } from "../capture/openCaptureHost";
 import { openCaptureSession } from "../capture/openCaptureSession";
+import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
@@ -179,7 +180,10 @@ export async function runRenderDraft(
         begin: async (
           args: readonly string[],
         ): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
-          const encoder: IFfmpegPipe = openFfmpegPipe(props.ffmpeg, args);
+          const encoder: IFfmpegPipe = openFfmpegPipe(props.ffmpeg, [
+            ...FFMPEG_LOG_OPTIONS,
+            ...args,
+          ]);
           return {
             writeFrame: async ({
               rgba,

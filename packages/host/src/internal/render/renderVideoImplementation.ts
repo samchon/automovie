@@ -30,7 +30,9 @@ import { createDeliveryVideoLog } from "../delivery/createDeliveryVideoLog";
 import { decodeDelivery } from "../delivery/decodeDelivery";
 import { planDeliveryRawPipeDecode } from "../delivery/planDeliveryRawPipeDecode";
 import { runDeliverySourceAudioDecode } from "../delivery/runDeliverySourceAudioDecode";
+import { FFMPEG_LOG_OPTIONS } from "../ffmpeg/FFMPEG_LOG_OPTIONS";
 import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
+import { findFfmpegLog } from "../ffmpeg/findFfmpegLog";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashBytes } from "../file/hashBytes";
@@ -301,8 +303,10 @@ export async function renderVideoImplementation(
       accepting = false;
       attempt.video = null;
       if (attempt.status !== "blocked") attempt.status = "failed";
+      const log: string | undefined = findFfmpegLog(cause);
       attempt.failure = {
         ...failure,
+        ...(log === undefined ? {} : { log }),
         ...(failure.findings === undefined
           ? {}
           : {
@@ -420,7 +424,7 @@ export async function renderVideoImplementation(
         ): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
           const encoder: IFfmpegPipe = openFfmpegPipe(
             props.ffmpeg,
-            args,
+            [...FFMPEG_LOG_OPTIONS, ...args],
             undefined,
             run,
           );

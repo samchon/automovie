@@ -27,7 +27,7 @@ describe("runDeliveryReferenceDecode", () => {
       return deliveryDecodeRecordings.sourcePlain;
     });
     assert.equal(calls.length, 1);
-    assert.deepEqual(calls[0]!.slice(5, 9), ["-framerate", "10/1", "-i", "src-plain/frame_%05d.png"]);
+    assert.deepEqual(calls[0]!.slice(7, 11), ["-framerate", "10/1", "-i", "src-plain/frame_%05d.png"]);
     assert.equal(calls[0]![calls[0]!.indexOf("-vf") + 1], deliveryDecodeRecordingFilter);
     assert.deepEqual(reference, {
       video: {

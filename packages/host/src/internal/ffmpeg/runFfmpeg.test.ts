@@ -29,15 +29,15 @@ describe("runFfmpeg", () => {
     );
   });
 
-  test("rejects another status naming the binary, the status and the last twelve log lines", async () => {
-    const lines: string = Array.from({ length: 15 }, (_: unknown, index: number): string => "line " + index).join("\\n");
+  test("rejects another status naming the binary, the status and the last log lines", async () => {
+    const lines: string = Array.from({ length: 25 }, (_: unknown, index: number): string => "line " + index).join("\\n");
     await assert.rejects(
       runFfmpeg(NODE, script(`process.stderr.write("${lines}\\n"); process.exit(3);`)),
       (error: Error): boolean => {
         assert.equal(
           error.message,
           `FFmpeg ${NODE} exited with 3:\n` +
-            Array.from({ length: 12 }, (_: unknown, index: number): string => "line " + (index + 3)).join("\n"),
+            Array.from({ length: 20 }, (_: unknown, index: number): string => "line " + (index + 5)).join("\n"),
         );
         return true;
       },
