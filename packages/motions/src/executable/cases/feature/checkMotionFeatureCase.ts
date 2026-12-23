@@ -41,7 +41,7 @@ export function checkMotionFeatureCase(
     const report = audit.success ? audit.value : undefined;
     return captureFigures(stage.entry, reader, stage.bodies, {
       name,
-      times: captureTimes(reader.interval, 0.25, listNamed(reader, promises, cast[0]!)),
+      times: captureTimes(reader.interval, feature.drawn ?? 0.25, listNamed(reader, promises, cast[0]!)),
       solids: Object.entries(stage.solids ?? {}).map(([id, shapes]) => ({
         id, shapes, color: PROP_COLOR,
         frame: (filmSecond) => requireValue(reader.prop(id, { filmSecond })),
@@ -116,7 +116,7 @@ function listNamed(
       [promise.from, promise.to].forEach(add);
     else if (promise.type === "turned")
       [promise.from, promise.about.at, promise.to].forEach(add);
-    else if (promise.type === "end" || promise.type === "refuse") continue;
+    else if (promise.type === "end" || promise.type === "refuse" || promise.type === "scatter") continue;
     else if (promise.during.type === "at") promise.during.instants.forEach(add);
     else [promise.during.from, promise.during.to].forEach(add);
   }

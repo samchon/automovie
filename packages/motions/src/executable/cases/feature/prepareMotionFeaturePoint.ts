@@ -62,6 +62,13 @@ export namespace prepareMotionFeaturePoint {
       } else if (promise.type === "stays") {
         add(promise.point);
         add(promise.on);
+      } else if (promise.type === "scatter") {
+        for (const repeats of [promise.of, ...(promise.against === undefined ? [] : [promise.against])])
+          if (repeats.type === "places")
+            for (const { point, on } of repeats.places) {
+              add(point);
+              if (on !== undefined) add(on);
+            }
       } else if (promise.type === "lands") promise.points.forEach(add);
       else if (promise.type === "travel" || promise.type === "extreme" || promise.type === "fastest" ||
         promise.type === "faces" || promise.type === "swings") add(promise.point);

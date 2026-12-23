@@ -93,6 +93,8 @@ export namespace captureFeatureCases {
     household: ["household-*", "housework-*", "task-*", "care-*"],
     "push-pull": ["push-pull-*"],
     "handling-grasp": ["handling-grasp", "handling-put-down-*"],
+    variation: ["variation-*"],
+    diversity: ["variation-*", "gaze-quiet-eye-*", "exercise-squat-*"],
   } as const satisfies Readonly<Record<string, readonly string[]>>;
 
   /**

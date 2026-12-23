@@ -27,7 +27,7 @@ export function playMotionFeatureCase(
 /** The same actor declarations supply playback and capture products. */
 export namespace playMotionFeatureCase {
   export function stage(compiler: AutoMovieCompiler, feature: IMotionFeatureCase) {
-    const { promises: _promises, solids, placement, fitted, ...blocking } = feature;
+    const { promises: _promises, drawn: _drawn, solids, placement, fitted, ...blocking } = feature;
     const rig = placement?.rig;
     const entry = rig ? compiler.open(blocking.name) : compiler;
     if (placement && rig) requireValue(entry.replace([placement.model]));

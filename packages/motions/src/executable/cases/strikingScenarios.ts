@@ -30,6 +30,8 @@ const LOCATION = here();
  * - `striking-jab-cover`: a cover asked to be in time meets the jab on the guard.
  * - `striking-observed-cover`: the same cover without a stated outcome. What the
  *   jab meets follows from how far the cover has come.
+ * - `striking-varied-cover`: the same jab, aimed anew at a place about the chin.
+ *   The cover still stops it wherever it lands.
  * - `striking-crosses`: both throw a rear straight at once.
  * - `striking-kicks`: an orthodox and a southpaw rear round kick at once.
  * - `striking-redirect`: a middle round kick turned into a high one while its
@@ -58,6 +60,16 @@ export function strikingScenarios(
     }),
     "striking-observed-cover": () => ({
       a: guarded("a", "left").play(straight("jab", "left", "left", "b")),
+      b: guarded("b", "left").play(cover({ performer: "a", action: "jab" })),
+      gap: punching,
+      strikes: [{
+        performer: "a", action: "jab", bone: "leftHand",
+        meets: { inTime: ["guard"], late: ["guard", "head"], fail: ["guard", "head"] },
+      }],
+      defences: [{ performer: "b", action: "cover", against: { performer: "a", action: "jab" } }],
+    }),
+    "striking-varied-cover": () => ({
+      a: guarded("a", "left").play(straight("jab", "left", "left", "b", { type: "stop" }, { x: 0, z: 0, variation: 1, skill: 0 })),
       b: guarded("b", "left").play(cover({ performer: "a", action: "jab" })),
       gap: punching,
       strikes: [{
@@ -158,6 +170,7 @@ export namespace strikingScenarios {
   export const FAMILIES = [
     "striking-jab-cover",
     "striking-observed-cover",
+    "striking-varied-cover",
     "striking-crosses",
     "striking-kicks",
     "striking-redirect",
@@ -241,11 +254,11 @@ function guarded(subject: "a" | "b", lead: AutoMovieHumanSide, seconds: number =
 
 /** A straight at the other's chin that stops on whatever it meets first. */
 function straight(
-  id: string, hand: AutoMovieHumanSide, lead: AutoMovieHumanSide, at: "a" | "b", outcome: Outcome = { type: "stop" },
+  id: string, hand: AutoMovieHumanSide, lead: AutoMovieHumanSide, at: "a" | "b", outcome: Outcome = { type: "stop" }, aim?: Strike.IBlow["aim"],
 ): Play {
   return placed(id, Strike.punch({
     ...strikeStage.straight(hand), technique: "straight", hand: hand === lead ? "lead" : "rear", lead,
-    target: site(at, "chin"), outcome,
+    target: site(at, "chin"), outcome, ...(aim === undefined ? {} : { aim }),
   }));
 }
 

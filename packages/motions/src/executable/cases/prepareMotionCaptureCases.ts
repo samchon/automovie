@@ -7,8 +7,6 @@ export namespace prepareMotionCaptureCases {
   /** Keep authored capture inputs distinct from similarly named feature cases. */
   export interface IStaging extends listMotionFeatureFamilies.IStaging {
     climbCapture?: Parameters<typeof import("./climbCases").climbCases>[1];
-    diversityCapture?: Parameters<typeof import("./motionDiversityCases").motionDiversityCases>[1];
-    variation?: Parameters<typeof import("./variationCases").variationCases>[1];
   }
 }
 
@@ -52,6 +50,8 @@ export async function prepareMotionCaptureCases(
       return (await import("./strikingCases")).strikingCases("striking-jab-cover", only);
     case "striking-observed-cover":
       return (await import("./strikingCases")).strikingCases("striking-observed-cover", only);
+    case "striking-varied-cover":
+      return (await import("./strikingCases")).strikingCases("striking-varied-cover", only);
     case "striking-crosses":
       return (await import("./strikingCases")).strikingCases("striking-crosses", only);
     case "striking-kicks":
@@ -66,10 +66,6 @@ export async function prepareMotionCaptureCases(
       return (await import("./strikingCases")).strikingCases("striking-knee", only);
     case "striking-air":
       return (await import("./strikingCases")).strikingCases("striking-air", only);
-    case "variation":
-      return (await import("./variationCases")).variationCases(only, stage?.variation);
-    case "diversity":
-      return (await import("./motionDiversityCases")).motionDiversityCases(only, stage?.diversityCapture);
     case "throw-variation":
       return (await import("./throwVariationCases")).throwVariationCases(undefined, stage?.throw?.overarm);
     case "climb":

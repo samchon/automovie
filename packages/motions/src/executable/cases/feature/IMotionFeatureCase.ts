@@ -42,6 +42,14 @@ export interface IMotionFeatureCase
   /** Local shapes drawn for the corresponding prop ids. */
   solids?: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
 
+  /**
+   * Seconds between the drawn frames; a quarter when absent. A film of many
+   * repeats draws fewer.
+   *
+   * @exclusiveMinimum 0
+   */
+  drawn?: number;
+
   /** Unique, in kebab case, starting with the action's family. */
   name: string;
 

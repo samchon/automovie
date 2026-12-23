@@ -13,6 +13,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { judgeMotionFeatureCount } from "./judgeMotionFeatureCount";
 import { judgeMotionFeatureHold } from "./judgeMotionFeatureHold";
+import { judgeMotionFeatureScatter } from "./judgeMotionFeatureScatter";
 import { listMotionFeatureTimes } from "./listMotionFeatureTimes";
 import { prepareMotionFeaturePoint } from "./prepareMotionFeaturePoint";
 import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
@@ -167,15 +168,20 @@ export function judgeMotionFeaturePromise(
   function readPlace(point: IMotionFeaturePoint, along: IAutoMovieVector3): (filmSecond: number) => number | string {
     return compare(plane(along), prepareMotionFeaturePoint(point, first!), "projection");
   }
-  if (promise.type === "touches" || promise.type === "circles" || promise.type === "lands" || promise.type === "extreme" || promise.type === "fastest" || promise.type === "swings") {
+  if (promise.type === "touches" || promise.type === "circles" || promise.type === "lands" || promise.type === "extreme" || promise.type === "fastest" || promise.type === "swings" || promise.type === "scatter") {
+    const read = {
+      instant: (at: IMotionFeatureCase.Instant): number => required(instant(at)),
+      place: (point: IMotionFeaturePoint, along: IAutoMovieVector3) => {
+        const place = readPlace(point, along);
+        return (filmSecond: number): number => required(place(filmSecond));
+      },
+    };
     try {
+      if (promise.type === "scatter")
+        return judgeMotionFeatureScatter(promise, { ...read, dispersion: (request) => motion.audit.dispersion(request) });
       return judgeMotionFeatureCount(name, promise, {
-        instant: (at) => required(instant(at)),
+        ...read,
         interval: film.interval,
-        place: (point, along) => {
-          const read = readPlace(point, along);
-          return (filmSecond) => required(read(filmSecond));
-        },
         gap: (a, b, on) => {
           const [from, to] = [prepareMotionFeaturePoint(a, first), prepareMotionFeaturePoint(b, first)];
           const read = on === "surface" ? compare(to, from, "projection") : compare(from, to, "distance");

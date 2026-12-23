@@ -41,6 +41,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `stays` | The bottle does not slip in the hand that carries it |
  * | `wraps` | All five digits lie on the bottle once the grip is closed |
  * | `clears` | The arm goes round the bottle on its way to the grip |
+ * | `scatter` | A novice's repeats of one wave differ more than an elite's |
  * | `end` | The body ends standing |
  * | `refuse` | A leap past the body's power is refused on `to` |
  */
@@ -70,6 +71,7 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.IStays
   | IMotionFeaturePromise.IWraps
   | IMotionFeaturePromise.IClears
+  | IMotionFeaturePromise.IScatter
   | IMotionFeaturePromise.IEnd
   | IMotionFeaturePromise.IRefuse;
 
@@ -695,6 +697,46 @@ export namespace IMotionFeaturePromise {
 
     /** The seconds. */
     during: IMotionFeatureCase.IBetween;
+  }
+
+  /**
+   * Repeats of one act differ by a measured amount: the root mean square distance
+   * of their places from the mean place, or of their lengths from the mean length.
+   * With `against` the range counts how many times as wide as these they scatter.
+   */
+  export interface IScatter extends IRange {
+    /** A spread. */
+    type: "scatter";
+
+    /** What the repeats show, in one sentence, which names the verdict. */
+    what: string;
+
+    /** The repeats. */
+    of: IRepeats;
+
+    /** The repeats they are compared with; none when absent. */
+    against?: IRepeats;
+  }
+
+  /** What is read of each repeat, at least two of them: a place in metres or a span in seconds. */
+  export type IRepeats = IPlaces | ISpans;
+
+  /** One place of each repeat. */
+  export interface IPlaces {
+    /** Places. */
+    type: "places";
+
+    /** The readings. A place is read from `on` along the axes of the world, or in the world when that is absent. */
+    places: readonly { point: IMotionFeaturePoint; on?: IMotionFeaturePoint; at: IMotionFeatureCase.Instant }[];
+  }
+
+  /** One span of each repeat. */
+  export interface ISpans {
+    /** Spans. */
+    type: "spans";
+
+    /** The readings. */
+    spans: readonly { from: IMotionFeatureCase.Instant; to: IMotionFeatureCase.Instant }[];
   }
 
   /** What carries the body once its last action ends. */
