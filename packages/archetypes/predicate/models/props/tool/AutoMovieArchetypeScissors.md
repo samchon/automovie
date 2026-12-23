@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Two flat halves cross at one pivot, and only the upper blade with the thumb's ring turns. A ring is a solid square plate without a hole, so a finger is placed at it and cannot pass through. Cutting is a socket at mid-blade.
+Two flat halves cross at one screw, each with its ring on one side and its blade on the other, and only the upper one turns. A ring is open to its bore, so a finger passes through. A cut advances at a socket on the fixed edge.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-One recorded pair gives length, blade, ring, opening and mass. The rings start at the blade length less the whole length, behind the pivot.
+Nine sizes are those of an authored pair unless the author states them. A half's outline runs through its ring's rim, its width at the pivot and its edge, and one row shares the length among ring, shank and blade.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests span the stated length from rings to tips about the origin, cut at mid-blade, and carry the thumb's site on the pivot.
+Tests span the stated length from rings to tips about the origin, cut at mid-blade, open each ring to its bore and part the blades as the rings part. Cases open a tailor's shears wide and refuse five that no smith could build. The bore, the parting and the cases have not run.
 
-- satisfied: true
+- satisfied: false

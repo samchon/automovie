@@ -18,8 +18,29 @@ import { AutoMovieArchetypeStageRoundProp } from "../../models/weapons/AutoMovie
 import { AutoMovieArchetypeStageStoneProp } from "../../models/weapons/AutoMovieArchetypeStageStoneProp";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { refusalCases } from "./internal/refusalCases";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+
+/** Tailor's shears of an author's own sizes. */
+function ownScissors(change: Partial<AutoMovieArchetypeScissors.ISize>) {
+  return AutoMovieArchetypeScissors.create({
+    location: { file: "src/executable/cases/pocketCases.ts", line: 28, column: 10 },
+    fixed: {
+      length: 0.26,
+      blade: 0.14,
+      bladeWidth: 0.022,
+      thickness: 0.003,
+      overlap: 0.006,
+      ring: 0.03,
+      bow: 0.006,
+      opening: 60,
+      mass: 0.21,
+      ...change,
+    },
+  });
+}
 
 /** The model's lowest point is on the surface it is placed on. */
 const RESTING: IArchetypePromise = {
@@ -564,6 +585,58 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
           column: 7,
         },
       }),
-    promises: [spans("z", "length"), placed("tip", "z", "blade")],
+    promises: [
+      spans("z", "length"),
+      placed("tip", "z", "blade"),
+      {
+        name: "the shut edge lies half the overlap beyond the middle",
+        read: { type: "distance", from: { at: {} }, to: { site: "cut" }, along: "x" },
+        equals: { read: { type: "dimension", id: "overlap" }, times: 0.5 },
+        within: 1e-9,
+      },
+      {
+        name: "a ring is open to its bore",
+        read: { type: "size", site: "fingerRing", of: "aperture" },
+        equals: { read: { type: "dimension", id: "ring" } },
+        within: 1e-9,
+      },
+    ],
   },
+  "pocket-scissors-of-a-tailor-wide-open": {
+    create: () => ownScissors({}),
+    state: travelEndState("pivot"),
+    promises: [
+      travelPromise("pivot"),
+      placed("tip", "z", "blade"),
+      {
+        name: "the thumb's ring has turned away from the fingers'",
+        read: {
+          type: "distance",
+          from: { site: "fingerRing" },
+          to: { site: "thumbRing" },
+          along: "x",
+        },
+        most: -0.1,
+      },
+    ],
+  },
+  ...refusalCases(ownScissors, {
+    "pocket-scissors-with-rings-over-the-pivot": [
+      { length: 0.18 },
+      "The rings lie behind the pivot.",
+    ],
+    "pocket-scissors-with-blades-wider-than-long": [
+      { blade: 0.02 },
+      "The blades are longer than wide.",
+    ],
+    "pocket-scissors-passing-by-a-whole-blade": [
+      { overlap: 0.022 },
+      "The shut blades pass each other by less than their width.",
+    ],
+    "pocket-scissors-opening-half-round": [
+      { opening: 180 },
+      "The halves turn less than half round.",
+    ],
+    "pocket-scissors-without-a-bore": [{ ring: 0 }, "A finger goes through a ring."],
+  }),
 };

@@ -11,14 +11,16 @@ export namespace AutoMovieArchetypeScissors {
    * A pair of scissors lying flat, its two blades on one pivot.
    *
    * The pivot is at the origin, the blades running along `+Z` and the rings
-   * along `-Z`, the flat of the blades in `XZ`. The lower blade and the finger
-   * ring are the prop's own frame, held in the hand; the upper blade and the
-   * thumb ring turn about the pivot's `+Y` on the `pivot` hinge, from closed at
-   * 0 to open at `opening` degrees. `fingerRing` is the handle the fingers
-   * hold, `thumbRing` the ring the thumb works; `cut` is the fixed blade's edge
-   * midway along it, where a cut advances, and `tip` its point.
+   * along `-Z`, the flat of the blades in `XZ`. Each half crosses the middle at
+   * the pivot, its ring on one side and its blade on the other. The lower half
+   * with the finger ring is the prop's own frame, held in the hand; the upper
+   * half with the thumb ring turns about the pivot's `+Y` on the `pivot` hinge,
+   * from closed at 0 to open at `opening` degrees. Both rings are open for a
+   * finger. `fingerRing` is the handle the fingers hold, `thumbRing` the ring
+   * the thumb works; `cut` is the fixed blade's edge midway along it, where a
+   * cut advances, and `tip` its point.
    *
-   * @param params Source location and optional scene id.
+   * @param params Source location, optional sizes and optional scene id.
    * @returns The scissors declaration.
    */
   export function create(
@@ -35,28 +37,31 @@ export namespace AutoMovieArchetypeScissors {
    * blades along `+Z` and the rings along `-Z`:
    *
    * - `pivot`: the hinge at the origin, its `+Y` axis vertical. It turns the
-   *   upper blade and the thumb ring from closed at 0 to open at 30 degrees.
+   *   upper half and the thumb ring from closed at 0 to open at `opening`.
    * - `fingerRing`: the fixed lower ring on `+X`, a handle the fingers hold in a
-   *   precision grip, 22 mm across. Its frame sits at the ring's centre with
-   *   `+Y` up and `+X` along `+Z`.
+   *   precision grip, `ring` wide inside. Its frame sits at the ring's centre
+   *   with `+Y` up and `+X` along `+Z`.
    * - `thumbRing`: the moving upper ring on `-X`, the handle the thumb works,
    *   framed like `fingerRing` and riding `pivot`.
-   * - `cut`: the fixed blade's edge midway along its 0.1 m, an unrotated socket
-   *   where a cut advances.
-   * - `tip`: the fixed blade's point, 0.1 m along `+Z`, an unrotated socket.
+   * - `cut`: the fixed blade's edge midway along it, an unrotated socket where a
+   *   cut advances.
+   * - `tip`: the fixed blade's point, `blade` along `+Z`, an unrotated socket.
    */
   export type Affordance = "pivot" | "fingerRing" | "thumbRing" | "cut" | "tip";
 
-  /** The overall length, the blade's and the mass. */
-  export type Dimension = "length" | "blade" | "mass";
+  /** The dimensions, as `ISize` explains them. */
+  export type Dimension = keyof ISize;
 
-  /** Source location and scene id. */
+  /** Source location, the author's own sizes and scene id. */
   export interface IParams {
     /** Authoring source location. */
     location: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `scissors` when absent. */
     id?: string;
+
+    /** Sizes in place of those of the authored household scissors. */
+    fixed?: Readonly<Partial<ISize>>;
   }
 
   /** The scissors' size, metres, degrees and kilograms. */
@@ -67,8 +72,20 @@ export namespace AutoMovieArchetypeScissors {
     /** The blades' length from the pivot to the tip, metres. */
     blade: number;
 
+    /** A half's width at the pivot, metres. */
+    bladeWidth: number;
+
+    /** The thickness of one half's steel, metres. */
+    thickness: number;
+
+    /** How far the two edges have passed each other when shut, metres. */
+    overlap: number;
+
     /** A finger ring's bore, metres. */
     ring: number;
+
+    /** The width of a ring's rim, and its height, metres. */
+    bow: number;
 
     /** The widest opening of the blades, degrees. */
     opening: number;
