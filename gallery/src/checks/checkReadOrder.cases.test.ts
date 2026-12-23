@@ -8,6 +8,7 @@ import { SCENE_FPS } from "../scenes/SCENE_FPS";
 import { SceneBuild } from "../scenes/data/SceneBuild";
 import { TakeCompute } from "../takes/package/TakeCompute";
 import { takeEntityMotion } from "../takes/package/takeEntityMotion";
+import type { ITake } from "../takes/structures/ITake";
 import { checkReadOrder } from "./checkReadOrder";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import type { compareReadOrders } from "./compareReadOrders";
@@ -83,7 +84,7 @@ describe("the read order check", () => {
 });
 
 /** The scene verdict reads a played performance in every order, unasked. */
-test("the scene verdict fails a performance whose pose depends on its last read", () => {
+test("the scene verdict fails a performance whose sample depends on its last read", () => {
   const { act, person } = SceneBuild;
   const composition: IPlaygroundComposition = {
     version: 3,
@@ -97,6 +98,7 @@ test("the scene verdict fails a performance whose pose depends on its last read"
   });
   assert(prepared !== undefined && "track" in baked);
   const performance: IAutoMoviePerformanceReader = prepared;
+  const shown: ITake = baked;
   // No named check reads a job of this id, so the verdict is the order's alone.
   const scene = SCENES[0]!;
   const job: checkSceneTakes.ITakeJob = { id: "read-order", index: 0, label: "read order" };
@@ -107,39 +109,61 @@ test("the scene verdict fails a performance whose pose depends on its last read"
   assert.equal(sceneChecks.judge(job, result), null);
 
   const originalRead = performance.read.bind(performance);
-  let last: number = 0;
-  const drifted: IAutoMoviePerformanceReader = Object.create(performance, {
-    read: {
-      value: (instant: IAutoMoviePerformanceReader.IInstant) => {
-        const shown = originalRead(instant);
-        const previous: number = last;
-        last = instant.filmSecond;
-        if (!shown.success) return shown;
-        return {
-          ...shown,
-          value: {
-            ...shown.value,
-            performers: shown.value.performers.map((actor) =>
-              actor.id !== "actor"
-                ? actor
-                : {
-                  ...actor,
-                  root: {
-                    ...actor.root,
-                    position: { ...actor.root.position, x: actor.root.position.x + previous * 1e-3 },
-                  },
-                },
-            ),
-          },
-        };
+  /** The verdict on a reader whose sample is changed by the second it was read at before. */
+  function remembering(
+    change: (sample: IAutoMoviePerformanceReader.ISample, previous: number) => IAutoMoviePerformanceReader.ISample,
+  ): string {
+    let last: number = 0;
+    const drifted: IAutoMoviePerformanceReader = Object.create(performance, {
+      read: {
+        value: (instant: IAutoMoviePerformanceReader.IInstant) => {
+          const result = originalRead(instant);
+          const previous: number = last;
+          last = instant.filmSecond;
+          return result.success ? { ...result, value: change(result.value, previous) } : result;
+        },
       },
-    },
-  });
-  const driftedResult: checkSceneTakes.IResult = {
-    success: true,
-    value: { scene, take: scene.takes[0]!, composition, performance: drifted, baked },
-  };
-  assert.match(sceneChecks.judge(job, driftedResult) ?? "", /^Read order: \S+: pose:actor differs .* in backward order/);
+    });
+    return sceneChecks.judge(job, {
+      success: true,
+      value: { scene, take: scene.takes[0]!, composition, performance: drifted, baked: shown },
+    }) ?? "";
+  }
+  assert.match(
+    remembering((sample, previous) => ({
+      ...sample,
+      performers: sample.performers.map((actor) => ({
+        ...actor,
+        root: { ...actor.root, position: { ...actor.root.position, x: actor.root.position.x + previous * 1e-3 } },
+      })),
+    })),
+    /^Read order: \S+: performer:actor differs .* in backward order/,
+  );
+  // A row the check reads only because the sample returns it.
+  assert.match(
+    remembering((sample, previous) => ({
+      ...sample,
+      performers: sample.performers.map((actor) => ({
+        ...actor,
+        travel: [{ joint: "lid", channel: "turn", unit: "deg", value: previous, rate: null, driven: true }],
+      })),
+    })),
+    /^Read order: \S+: performer:actor differs .* in backward order/,
+  );
+  // So is everything beside the performers.
+  assert.match(
+    remembering((sample, previous) => ({
+      ...sample,
+      groupContacts: [{
+        group: 0,
+        contact: 0,
+        a: { point: { x: previous, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
+        b: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: -1, z: 0 } },
+        gap: previous,
+      }],
+    })),
+    /^Read order: \S+: sample differs .* in backward order/,
+  );
 });
 
 /** Every played entity study, read from one preparation with its cue edges. */
