@@ -1,7 +1,9 @@
+import type { IAutoMovieModelReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
+import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
@@ -47,11 +49,29 @@ describe("AutoMovieArchetypeSuspensionTrainer", (): void => {
     assert.ok(archetypeExtent(reader, "y", ["handle-left"], { leftSlack: [affordance("leftSlack").travel!] }).high < loop);
   });
 
+  test("hangs flat webbing that turns with its handle", (): void => {
+    for (const thickness of [undefined, 0.004]) {
+      const { reader } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ location, ...trainer, thickness }));
+      // Lifted level toward -Z, and swung round to +X, where the strap runs along the first width.
+      const lifted: IAutoMovieModelReader.IState[] = [{}, { leftAim: [80] }, { leftSwing: [-90], leftAim: [80] }];
+      for (const state of lifted) {
+        const pose = requireArchetypeFixture(reader.read({ type: "pose", state }));
+        for (const id of ["strap-left", "yoke-left-min", "yoke-left-max", "foot-left-min", "foot-left-max"]) {
+          const { geometry } = pose.parts.find((part) => part.id === id)!;
+          assert.ok(geometry.type === "primitive" && geometry.shape.type === "box", id);
+          assertNear(geometry.shape.width, trainer.webbing, `${id} width`);
+          assertNear(geometry.shape.depth, thickness ?? 0.0025, `${id} thickness`);
+        }
+      }
+    }
+  });
+
   test("refuses handles that meet, a strap shorter than its yoke and loops on the floor", (): void => {
     for (const [change, reason] of [
       [{ spread: 0.1 }, /clear of each other/],
       [{ length: 0.15 }, /longer than its yoke/],
       [{ height: 1.5 }, /clear of the floor/],
+      [{ thickness: 0.04 }, /no thicker than it is broad/],
       [{ cradle: 0.02 }, /A foot goes between/],
     ] as const)
       assertArchetypeRefused(AutoMovieArchetypeSuspensionTrainer.create({ location, ...trainer, ...change }), reason);

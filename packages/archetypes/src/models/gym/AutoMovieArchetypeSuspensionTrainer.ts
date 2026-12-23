@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
    * and how far a handle can come up.
    */
   export type Dimension =
-    | "height" | "anchor" | "length" | "spread" | "webbing" | "yoke"
+    | "height" | "anchor" | "length" | "spread" | "webbing" | "thickness" | "yoke"
     | "handleLength" | "handleDiameter" | "cradle" | "mass"
     | "halfSpread" | "drop" | "strap" | "gather";
 
@@ -89,6 +89,9 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
 
     /** Breadth of the webbing. */
     webbing: number;
+
+    /** Thickness of the webbing; an authored 2.5 mm when absent. */
+    thickness?: number;
 
     /** From where a strap parts in two down to the handle's axis. */
     yoke: number;

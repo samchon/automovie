@@ -58,6 +58,26 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
     }
   });
 
+  test("draws either run of a loop as one flat band between its bends", (): void => {
+    for (const params of [loop, mini]) {
+      const { reader } = prepare(AutoMovieArchetypeResistanceBand.create({ location, ...params }));
+      const drawn: IAutoMovieModelReader.IState[] = [
+        {}, { stretch: [0.3] }, { swing: [30], aim: [60], twist: [20], stretch: [0.1] },
+      ];
+      for (const state of drawn) {
+        const { parts } = requireArchetypeFixture(reader.read({ type: "pose", state }));
+        const runs = parts.filter(({ id }) => id.startsWith("run-"));
+        assert.deepEqual(runs.map(({ id }) => id).sort(), ["run-lower", "run-upper"]);
+        for (const { id, geometry } of runs) {
+          assert.ok(geometry.type === "primitive" && geometry.shape.type === "box", id);
+          near(geometry.shape.width, params.width, `${id} width`);
+          near(geometry.shape.depth, params.thickness, `${id} thickness`);
+          near(geometry.shape.height, params.length + (state.stretch?.[0] ?? 0), `${id} length`);
+        }
+      }
+    }
+  });
+
   test("turns a drawn loop about its near end in any direction", (): void => {
     const { site } = prepare(AutoMovieArchetypeResistanceBand.create({ location, ...loop }));
     const centre = site("near");

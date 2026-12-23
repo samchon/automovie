@@ -8,7 +8,6 @@ import type {
 
 import type { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -18,9 +17,6 @@ import { declareSwivel } from "./declareSwivel";
 type Affordance = AutoMovieArchetypeResistanceBand.Affordance;
 type Dimension = AutoMovieArchetypeResistanceBand.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Places across the band where its cords run, from one edge to the other. */
-const CORDS = [-0.5, -0.25, 0, 0.25, 0.5] as const;
 
 /**
  * A closed flat band: two bends with an upper and a lower run between them.
@@ -40,7 +36,6 @@ export function createLoopBand(
   const outside = sum(inside, thickness);
   /** From a bend's axis to the middle of either run. */
   const run = sum(inside, scaled(0.5, thickness));
-  const across = difference(width, thickness);
   const color = params.color ?? "#1f2124";
   const ends = [
     { part: "bend-near", grip: "near", hole: "nearLoop", z: 0, side: -1, arc: { from: 180, to: 360 } },
@@ -130,23 +125,13 @@ export function createLoopBand(
     // @todo Nothing pulls the two ends together, so `pull` has no effect. The
     // engine's elastic line, which answers each elongation with its measured
     // force, takes these lines and reads `pull`.
-    // @todo Each run is drawn as five round cords side by side. One line of a
-    // flat section, which geometry draws, replaces the five.
-    lines: runs.flatMap(({ name, side }) =>
-      CORDS.map((share, index): Node<IAutoMovieModelLine> => ({
-        id: `run-${name}-${index}`,
-        color,
-        radius: scaled(0.5, thickness),
-        from: {
-          part: "bend-near", axes: "model",
-          offset: { x: scaled(share, across), y: scaled(side, run) },
-        },
-        to: {
-          part: "bend-far", axes: "model",
-          offset: { x: scaled(share, across), y: scaled(side, run) },
-        },
-      })),
-    ),
+    lines: runs.map(({ name, side }): Node<IAutoMovieModelLine> => ({
+      id: `run-${name}`,
+      color,
+      section: { width, thickness, across: { x: 1, y: 0, z: 0 } },
+      from: { part: "bend-near", axes: "model", offset: { y: scaled(side, run) } },
+      to: { part: "bend-far", axes: "model", offset: { y: scaled(side, run) } },
+    })),
     sites: ends.flatMap(({ part, grip, hole, side }): Node<IAutoMovieModelSite<Affordance>>[] => [
       {
         id: grip,

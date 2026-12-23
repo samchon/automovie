@@ -11,12 +11,16 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { withReference } from "../authored-measures/withReference";
 import { SUSPENSION_TRAINER_UNITS } from "./SUSPENSION_TRAINER_UNITS";
 import { declareSwivel } from "./declareSwivel";
 
 type Affordance = AutoMovieArchetypeSuspensionTrainer.Affordance;
 type Dimension = AutoMovieArchetypeSuspensionTrainer.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** Authored thickness of the webbing where none is stated, metres. */
+const THICKNESS: number = 0.0025;
 
 /**
  * Two straps from one hung loop, each ending in a handle with a foot cradle under
@@ -53,13 +57,13 @@ export function createSuspensionTrainer(
     location: params.location,
     id: params.id ?? "suspensionTrainer",
     name: "suspension trainer",
-    draw: {
+    draw: withReference<Dimension>({
       family: "suspensionTrainer",
       units: SUSPENSION_TRAINER_UNITS,
       seed,
       fixed: {
         height: params.height, anchor: params.anchor, length: params.length, spread: params.spread,
-        webbing: params.webbing, yoke: params.yoke, handleLength: params.handleLength,
+        webbing: params.webbing, thickness: params.thickness, yoke: params.yoke, handleLength: params.handleLength,
         handleDiameter: params.handleDiameter, cradle: params.cradle, mass: params.mass,
       },
       limits: authoredLimits<Dimension>(SUSPENSION_TRAINER_UNITS, {
@@ -83,13 +87,14 @@ export function createSuspensionTrainer(
       constraints: [
         { terms: { handleLength: 1, spread: -1 }, maximum: 0, reason: "The two handles hang clear of each other." },
         { terms: { yoke: 1, handleDiameter: 1, length: -1 }, maximum: 0, reason: "The strap is longer than its yoke." },
+        { terms: { thickness: 1, webbing: -1 }, maximum: 0, reason: "The webbing is no thicker than it is broad." },
         { terms: { handleDiameter: 0.5, webbing: 0.5, cradle: -1 }, maximum: 0, reason: "A foot goes between the handle and its loop." },
         {
           terms: { anchor: 1, length: 1, cradle: 1, webbing: 0.5, height: -1 },
           maximum: 0, reason: "The foot loops hang clear of the floor.",
         },
       ],
-    },
+    }, { thickness: THICKNESS }),
     parts: [
       {
         id: "loop", color: STRAP,
@@ -134,23 +139,28 @@ export function createSuspensionTrainer(
         rides: turns.twist,
       },
     ]),
-    // @todo The flat webbing is drawn as a round cord. A line of a flat section,
-    // which geometry draws, replaces `strap-*`, `yoke-*` and `foot-*`.
+    // Every strap starts at its handle, so it turns with the handle. The long one
+    // lies broad across the body, the others broad fore and aft over the handle's ends.
     lines: sides.flatMap(({ name }): Node<IAutoMovieModelLine>[] => {
-      const parting = { part: `handle-${name}`, axes: "model", offset: { y: yoke } } as const;
+      const handle = { part: `handle-${name}`, axes: "model" } as const;
+      const parting = { ...handle, offset: { y: yoke } } as const;
+      const flat = (across: { x: number; y: number; z: number }) => ({
+        width: webbing, thickness: quantity<Dimension>("thickness"), across,
+      });
+      const aft = flat({ x: 0, y: 0, z: 1 });
       return [
         {
-          id: `strap-${name}`, color: STRAP, radius: thin, length: quantity<Dimension>("strap"),
-          from: { part: null, offset: { y: pivot } }, to: parting,
+          id: `strap-${name}`, color: STRAP, section: flat({ x: 1, y: 0, z: 0 }), length: quantity<Dimension>("strap"),
+          from: parting, to: { part: null, offset: { y: pivot } },
         },
         ...(["min", "max"] as const).flatMap((end): Node<IAutoMovieModelLine>[] => [
           {
-            id: `yoke-${name}-${end}`, color: STRAP, radius: thin,
-            from: parting, to: { part: `handle-${name}`, align: { y: end } },
+            id: `yoke-${name}-${end}`, color: STRAP, section: aft,
+            from: parting, to: { ...handle, align: { y: end } },
           },
           {
-            id: `foot-${name}-${end}`, color: STRAP, radius: thin,
-            from: { part: `handle-${name}`, align: { y: end } }, to: { part: `cradle-${name}`, align: { y: end } },
+            id: `foot-${name}-${end}`, color: STRAP, section: aft,
+            from: { ...handle, align: { y: end } }, to: { part: `cradle-${name}`, align: { y: end } },
           },
         ]),
       ];
