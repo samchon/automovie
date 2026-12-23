@@ -484,7 +484,7 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
           name: "made",
           root: {
             ...node,
-            ...(clamp ? { clamp: true } : {}),
+            ...(clamp ? { clamp: 0.1 } : {}),
           } as IAutoMovieConstructionNode,
         },
         { chord: 1e-4 },
@@ -2569,7 +2569,7 @@ describe("AutoMovieGeometryConstruction.split", (): void => {
     const flat = C.realize(plain);
     const arched = C.realize({
       ...plain,
-      hostCut: { originPhase: start, riseMetres: 0.002 },
+      hostCut: { originPhase: start, riseMetres: 0.002, power: 4 },
     });
     assert.deepEqual(flat.diagnostics, [], "flat diagnostics");
     assert.deepEqual(arched.diagnostics, [], "arch diagnostics");
@@ -2625,7 +2625,7 @@ describe("AutoMovieGeometryConstruction.split", (): void => {
       }),
       count: 32,
       seam: { startPhaseRad: start, endPhaseRad: Math.PI / 2 },
-      hostCut: { originPhase: start, riseMetres: 0.002 },
+      hostCut: { originPhase: start, riseMetres: 0.002, power: 4 },
     });
     assert.deepEqual(real.diagnostics, [], "profiled arch diagnostics");
     const trunk = real.surfaces.find(({ name }) => name === "trunk")!;

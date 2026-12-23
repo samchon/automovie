@@ -4,7 +4,6 @@ import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult }
 
 import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
 import type { ISolidSurfaceJet1 } from "./ISolidSurfaceJet1";
-import { SOLID_JOIN_CLAMP_LEAST } from "./SOLID_JOIN_CLAMP_LEAST";
 import { SOLID_JOIN_CLAMP_SHRINK } from "./SOLID_JOIN_CLAMP_SHRINK";
 import { solidJoinClampCreate } from "./solidJoinClampCreate";
 import { solidJoinCompose } from "./solidJoinCompose";
@@ -54,7 +53,7 @@ const input = (part: IAutoMovieSolidJoin.IPartWidth): IAutoMovieSolidJoin.IInput
   grazing: 0.01,
   curve,
   width: { part, host: (): number => 3 },
-  clamp: true,
+  clamp: 0.1,
 });
 
 /* A compose that answers each call from `answers` in turn (the last repeats) and records its inputs. */
@@ -119,13 +118,13 @@ describe("solidJoinClampCreate", () => {
     }
   });
 
-  test("stops before a factor falls below the least", () => {
+  test("stops before a factor falls below the declared share", () => {
     const failing: IAutoMovieSolidJoin.IResult = { join: null, faults: [0], diagnostics: [] };
     const { calls, compose } = recorder([failing]);
     assert.equal(solidJoinClampCreate(input({ type: "sampled", width: (): number => 2 }), compose), failing);
-    // The fault's factor is SHRINK^s after s shrinkings; the s-th that crosses LEAST is not composed.
+    // The fault's factor is SHRINK^s after s shrinkings; the s-th that falls below the declared tenth is not composed.
     let s: number = 1;
-    while (SOLID_JOIN_CLAMP_SHRINK ** s >= SOLID_JOIN_CLAMP_LEAST) s++;
+    while (SOLID_JOIN_CLAMP_SHRINK ** s >= 0.1) s++;
     assert.equal(calls.length, s);
   });
 
@@ -265,7 +264,7 @@ describe("solidJoinClampCreate", () => {
         grazing: 0.01,
         curve: ringCurve,
         width: { part: { type: "sampled", width: (): number => 0.4 }, host: (): number => hostWidth },
-        clamp: true,
+        clamp: 0.1,
         toward: (
           p: IAutoMovieSolidIntersection.IPoint,
         ): IAutoMovieResult<
@@ -408,7 +407,6 @@ describe("solidJoinClampCreate", () => {
         grazing: 0.01,
         curve: ringCurve,
         width: { part: { type: "sampled", width: (): number => 0.4 }, host: (): number => 0.4 },
-        clamp: false,
         toward: towardA,
       },
       "outside",
@@ -430,7 +428,6 @@ describe("solidJoinClampCreate", () => {
         grazing: 0.01,
         curve: ringCurve,
         width: { part: { type: "sampled", width: (): number => 0.4 }, host: (): number => 0.4 },
-        clamp: false,
         toward: towardB,
       },
       "outside",

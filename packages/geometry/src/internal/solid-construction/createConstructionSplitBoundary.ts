@@ -91,6 +91,7 @@ export function createConstructionSplitBoundary(
       declared.riseMetres * CONSTRUCTION_VIEWS_SCALE;
     if (peak <= 0 || peak >= hi - lo)
       return refuseGeometry("construction", "the host arch reaches outside the regular host stations");
+    const { power } = declared;
     const origin: number = out === -1 ? lo : hi;
     const height: number = into * peak;
     normal = basis.z;
@@ -100,13 +101,19 @@ export function createConstructionSplitBoundary(
       const offset: number = phase - declared.originPhase;
       const t: number = offset - Math.PI * Math.round(offset / Math.PI);
       const s: number = Math.sin(t);
+      const rise: number = Math.abs(s);
       const c: number = Math.cos(t);
       return {
         success: true,
         value: {
-          station: origin + height * powBinary64(s, 4),
-          first: 4 * height * powBinary64(s, 3) * c,
-          second: 4 * height * s ** 2 * (3 * c ** 2 - s ** 2),
+          station: origin + height * powBinary64(rise, power),
+          first:
+            power * height * powBinary64(rise, power - 1) * Math.sign(s) * c,
+          second:
+            power *
+            height *
+            powBinary64(rise, power - 2) *
+            ((power - 1) * c ** 2 - s ** 2),
         },
       };
     };

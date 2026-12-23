@@ -15,7 +15,7 @@ export function solidJoinCreate(
   op: "merge" | "diff" = keep === "outside" ? "merge" : "diff",
   scope?: ISolidJoinComposeScope,
 ): IAutoMovieSolidJoin.IResult {
-  return input.clamp === true
+  return input.clamp !== undefined
     ? solidJoinClampCreate(
         input,
         (

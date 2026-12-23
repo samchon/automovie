@@ -143,10 +143,13 @@ export namespace IAutoMovieSolidJoin {
     width: IInputWidth;
 
     /**
-     * Whether the chords shrink where they do not fit
-     * (`AutoMovieCoreSolidJoinClamp`); absent, such a width is refused.
+     * Least share of the chords accepted where they do not fit and shrink;
+     * absent, such a width is refused.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
      */
-    clamp?: boolean;
+    clamp?: number;
   }
 
   /** The width object of {@link IInput}. */

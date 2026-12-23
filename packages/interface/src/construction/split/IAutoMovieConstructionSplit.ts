@@ -141,9 +141,9 @@ export namespace IAutoMovieConstructionSplit {
 
   /**
    * A periodic station arch in the host's original phase chart. It moves the
-   * cut toward the retained host by `riseMetres sin^4(phase - originPhase)`.
-   * The two opposite zeroes keep the open-end point and its first two phase
-   * derivatives. The opposite end of the host is outside the cut's range.
+   * cut toward the retained host by `riseMetres |sin(phase - originPhase)|^power`.
+   * The two opposite zeroes keep the open-end point. The opposite end of the
+   * host is outside the cut's range.
    */
   export interface IHostArch {
     /**
@@ -152,6 +152,16 @@ export namespace IAutoMovieConstructionSplit {
      * @exclusiveMinimum 0
      */
     riseMetres: number;
+
+    /**
+     * How flat the arch leaves its zeroes. The point and the derivatives below
+     * this order are kept there: with 2 the slope, with 3 and more the bending
+     * too. A greater one narrows the arch about its peak.
+     *
+     * @minimum 2
+     * @multipleOf 1
+     */
+    power: number;
 
     /** Phase of the first zero, radians. */
     originPhase: number;

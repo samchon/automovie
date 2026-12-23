@@ -76,10 +76,11 @@ export interface IAutoMovieConstructionJoin {
   seed: IAutoMovieConstructionSeed;
 
   /**
-   * The curve's parameter: how one turn of the loop is measured. Not read with
-   * `loop`, whose clock measures the turn.
+   * The curve's parameter: how one turn of a traced contact is measured. A
+   * traced join needs it; with `loop`, whose clock measures the turn, it is
+   * refused.
    */
-  parameter: IAutoMovieConstructionParameter;
+  parameter?: IAutoMovieConstructionParameter;
 
   /**
    * The contact as a declared closed curve on `seed.hostFace`'s chart, in place
@@ -139,13 +140,16 @@ export interface IAutoMovieConstructionJoin {
   grazing: number;
 
   /**
-   * Whether the widths give way where they do not fit, as a bevel's clamped
-   * overlap does: where a rail cannot be placed or crosses itself, or the blend
-   * folds, both chords shrink about that place by one smooth factor round the
-   * loop, until the blend stands or the factor falls under a tenth. Absent or
-   * false, a width that does not fit is refused.
+   * Least share of the declared widths that is accepted where they do not fit,
+   * as a bevel's clamped overlap does: where a rail cannot be placed or crosses
+   * itself, or the blend folds, both chords shrink about that place by one
+   * smooth factor round the loop, until the blend stands or the factor falls
+   * under this share. Absent, a width that does not fit is refused.
+   *
+   * @exclusiveMinimum 0
+   * @exclusiveMaximum 1
    */
-  clamp?: boolean;
+  clamp?: number;
 
   /**
    * Clearance in metres for a port derived from a refused arclength merge.

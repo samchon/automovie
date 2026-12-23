@@ -485,7 +485,7 @@ export function solidJoinCompose(
       return fail(
         "rails",
         `no rail at t ${p.t} (host width ${input.width.host(p.t)} mm): ${missing(p.t)}`,
-        input.clamp === true
+        input.clamp !== undefined
           ? curve.points.flatMap(
               (q: IAutoMovieSolidIntersection.IPoint, k: number): number[] =>
                 column(q.t).value === null ? [k] : [],
@@ -532,7 +532,7 @@ export function solidJoinCompose(
           );
     }
     const crossing: [number, number] | null =
-    !single && input.clamp !== true
+    !single && input.clamp === undefined
       ? null
       : profiler === undefined
         ? solidJoinCrossing(
@@ -576,7 +576,7 @@ export function solidJoinCompose(
       between(crossing),
     );
     const parts: [number, number] | null =
-    input.clamp !== true
+    input.clamp === undefined
       ? null
       : profiler === undefined
         ? solidJoinCrossing(
@@ -650,7 +650,7 @@ export function solidJoinCompose(
     checkNormals(columns);
     if (normalCheck !== null) {
       const faults: number[] = [];
-      if (input.clamp === true) {
+      if (input.clamp !== undefined) {
         const startIndex: number =
         normalCheck.index === undefined ? 0 : normalCheck.index + 1;
         if (normalCheck.index !== undefined) faults.push(normalCheck.index);

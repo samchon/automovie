@@ -104,13 +104,21 @@ export function admitConstruction(
           invalid(
             `realizeAutoMovieConstruction: ${name}'s fair ${node.fair} m is not positive`,
           );
+        if ((node.parameter === undefined) === (node.loop === undefined))
+          invalid(
+            `realizeAutoMovieConstruction: ${name} needs either a parameter for its traced contact or a loop`,
+          );
+        if (node.clamp !== undefined && !(node.clamp > 0 && node.clamp < 1))
+          invalid(
+            `realizeAutoMovieConstruction: ${name}'s clamp ${node.clamp} is not a share between 0 and 1`,
+          );
         if (node.interiorGuide !== undefined) {
           const { direction, chordShare } = node.interiorGuide;
           const length: number = Math.hypot(...direction);
           // Own direction norm can overflow binary64 on huge components.
           if (
             node.kind !== "merge" ||
-            node.parameter.type !== "arc" ||
+            node.parameter?.type !== "arc" ||
             length <= 0 ||
             length === Infinity ||
             !positive(chordShare)
@@ -123,7 +131,7 @@ export function admitConstruction(
         if (
           node.contactPort !== undefined &&
           (node.kind !== "merge" ||
-            node.parameter.type !== "arc" ||
+            node.parameter?.type !== "arc" ||
             node.loop !== undefined ||
             !positive(node.contactPort))
         )
@@ -224,8 +232,13 @@ export function admitConstruction(
         const hostCut: typeof node.hostCut = node.hostCut;
         if (hostCut !== undefined && "plane" in hostCut) {
           flat(hostCut.plane, "host cut");
-        } else if (hostCut !== undefined && !positive(hostCut.riseMetres)) {
-          refuse(`host arch rise ${hostCut.riseMetres} m is not positive`);
+        } else if (hostCut !== undefined) {
+          if (!positive(hostCut.riseMetres))
+            refuse(`host arch rise ${hostCut.riseMetres} m is not positive`);
+          if (!Number.isSafeInteger(hostCut.power) || hostCut.power < 2)
+            refuse(
+              `host arch power ${hostCut.power} is not an integer of at least 2`,
+            );
         }
         if (node.compose !== undefined) {
           flat(node.compose.plane, "compose");

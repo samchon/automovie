@@ -320,7 +320,6 @@ describe("constructionPortRealize", () => {
         from: 0,
         to: 0.5,
       },
-      parameter: { type: "arc" },
       loop: joinLoop,
       partWidth: { type: "chord", value: 0.004 },
       hostWidth: { type: "chord", value: 0.004 },

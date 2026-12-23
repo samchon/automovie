@@ -644,7 +644,7 @@ export function realizeConstruction(
         return fail("seed", readGeometryFailureReason(seedResult), seedResult.errors);
         const seed: IAutoMovieSolidIntersection.IInput["seed"] = seedResult.value;
         const parameter: IAutoMovieSolidIntersection.IParameter =
-        parameterConstructionViews(node.parameter);
+        parameterConstructionViews(node.parameter!);
         let traced: IAutoMovieConstructionWidths.ITraced | null = null;
         if (
         node.contactPort !== undefined ||
@@ -728,7 +728,7 @@ export function realizeConstruction(
         grazing: node.grazing,
         width: width.value,
         ...(traced === null ? {} : { curve: traced.curve }),
-        ...(node.clamp === true ? { clamp: true } : {}),
+        ...(node.clamp === undefined ? {} : { clamp: node.clamp }),
       };
       }
       if (node.kind === "diff") body.faces[partIndex]!.inverted = true;
