@@ -29,6 +29,60 @@ export namespace IAutoMovieProductionAcousticResponse {
     directToDiffuseRatio: number | null;
     /** Different-room linear transmission gain, otherwise null. */
     transmissionGain: number | null;
+    /**
+     * Size of the listener's room, which sets the time between two reflections.
+     * Omitted: the size at which surfaces that absorb a fifth of the sound give
+     * `reverberationTimeSeconds`.
+     */
+    room?: IRoom;
+    /**
+     * Reverberation time of each of several bands, by rising frequency, such as
+     * the octave bands of a room measurement. The diffuse energy of a band
+     * follows its time: a band that sounds twice as long as
+     * `reverberationTimeSeconds` holds twice the energy that
+     * `directToDiffuseRatio` gives. Omitted: one time for all frequencies.
+     *
+     * @minItems 1
+     */
+    bands?: readonly IBand[];
+  }
+
+  /** The size of a room of any shape. */
+  export interface IRoom {
+    /**
+     * Volume of the air in cubic metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    volumeCubicMeters: number;
+    /**
+     * Area of all surfaces around that air in square metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    surfaceSquareMeters: number;
+    /**
+     * Speed of sound in metres per second. Omitted: 343, that of air at 20 °C.
+     *
+     * @exclusiveMinimum 0
+     */
+    speedOfSoundMetersPerSecond?: number;
+  }
+
+  /** How long one band sounds on. */
+  export interface IBand {
+    /**
+     * Centre frequency in hertz, above the centre before it.
+     *
+     * @exclusiveMinimum 0
+     */
+    hz: number;
+    /**
+     * Time in seconds until the level has fallen by 60 dB.
+     *
+     * @exclusiveMinimum 0
+     */
+    reverberationTimeSeconds: number;
   }
 
   /** No response was consumed. */

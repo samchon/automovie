@@ -165,10 +165,11 @@ export function renderProductionSound(
   const roomStage: ISoundStage = full.length === channels
     ? stage
     : prepareSoundStage({ speakers: full.map((channel) => props.plan.layout!.speakers[channel]!) });
-  const tails: Map<number, ReturnType<typeof prepareLateTail>> = new Map();
-  function tail(...[seconds, rate, channels]: Parameters<typeof prepareLateTail>): ReturnType<typeof prepareLateTail> {
-    const prepared: ReturnType<typeof prepareLateTail> = tails.get(seconds) ?? prepareLateTail(seconds, rate, channels);
-    tails.set(seconds, prepared);
+  const tails: Map<string, ReturnType<typeof prepareLateTail>> = new Map();
+  function tail(...room: Parameters<typeof prepareLateTail>): ReturnType<typeof prepareLateTail> {
+    const key: string = room.join();
+    const prepared: ReturnType<typeof prepareLateTail> = tails.get(key) ?? prepareLateTail(...room);
+    tails.set(key, prepared);
     return prepared;
   }
   for (const event of props.plan.events) {

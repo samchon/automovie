@@ -1,4 +1,5 @@
 import { nclose, throwsError } from "@automovie/config";
+import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
@@ -59,6 +60,66 @@ describe("applyInteriorAcousticResponse", (): void => {
       const common: number = left!.reduce((sum, sample, i): number => sum + sample * right![i]!, 0);
       assert.ok(Math.abs(common) / Math.sqrt(energy(left!) * energy(right!)) < 0.1);
     }
+  });
+
+  /** The tail of 40 tones between two frequencies, in a room of 0.8 s. */
+  function chordTail(
+    low: number, high: number, facts: Pick<IAutoMovieProductionAcousticResponse.IAvailable, "room" | "bands">,
+  ): Float32Array {
+    const { response } = createInteriorAcousticTestInputs();
+    const same = response("same-room", 0.8, 1, null);
+    assert.ok(same.success);
+    const samples: Float32Array = Float32Array.from({ length: 0.1 * RATE }, (_, i): number => {
+      let sum: number = 0;
+      for (let n: number = 0; n < 40; ++n) sum += Math.sin(2 * Math.PI * (low + (high - low) * n / 39) * i / RATE + n * n);
+      return Math.sin(Math.PI * i / (0.1 * RATE)) ** 2 * sum / 40;
+    });
+    const wet: Float32Array = applyInteriorAcousticResponse({
+      samples, channels: 1, sampleRate: RATE, response: { ...same, value: { ...same.value, ...facts } },
+    });
+    return wet.map((sample, i): number => sample - (samples[i] ?? 0));
+  }
+
+  test("each band decays in its own time and holds the energy of that time", (): void => {
+    const bands = [{ hz: 500, reverberationTimeSeconds: 1.6 }, { hz: 2000, reverberationTimeSeconds: 0.8 }, { hz: 8000, reverberationTimeSeconds: 0.4 }];
+    for (const [low, high, seconds] of [[200, 480, 1.6], [1900, 2100, 0.8], [8500, 12_000, 0.4]] as const) {
+      const tail: Float32Array = chordTail(low, high, { bands });
+      // The same tones in the same room without bands keep the scatter of its modes out of the ratio.
+      const held: number = energy(tail) / energy(chordTail(low, high, {}));
+      assert.ok(Math.abs(held / (seconds / 0.8) - 1) < 0.06, `${low} Hz holds ${held}`);
+      const left: Float64Array = new Float64Array(tail.length + 1);
+      for (let i: number = tail.length - 1; i >= 0; --i) left[i] = left[i + 1]! + tail[i]! * tail[i]!;
+      const start: number = left.findIndex((value): boolean => value < left[0]! * 10 ** -0.5);
+      const end: number = left.findIndex((value): boolean => value < left[0]! * 10 ** -3.5);
+      assert.ok(Math.abs(2 * (end - start) / RATE / seconds - 1) < 0.05, `${low} Hz: ${2 * (end - start) / RATE} is not ${seconds}`);
+    }
+  });
+
+  test("a larger room of the same time brings its first reflection later", (): void => {
+    // The mean paths are 4 V / S: 2 m in a cube of 3 m, 20 m in one of 30 m.
+    const [small, large] = [3, 30].map((side): number =>
+      chordTail(900, 1100, { room: { volumeCubicMeters: side ** 3, surfaceSquareMeters: 6 * side ** 2 } })
+        .findIndex((sample): boolean => sample !== 0) / RATE);
+    assert.ok(Math.abs(small! / (1 / 343) - 1) < 0.05 && Math.abs(large! / (10 / 343) - 1) < 0.05, `${small} s and ${large} s`);
+    const { response } = createInteriorAcousticTestInputs();
+    const same = response("same-room", 0.8, 1, null);
+    assert.ok(same.success && same.value.type === "available");
+    const refused = (facts: Pick<IAutoMovieProductionAcousticResponse.IAvailable, "room" | "bands">, reason: string): boolean => roomRefused({
+      samples: Float32Array.of(1, 0), channels: 1, sampleRate: 100, response: { ...same, value: { ...same.value, ...facts } },
+    }, reason);
+    assert.ok(refused({ room: { volumeCubicMeters: 0, surfaceSquareMeters: 6 } }, "positive volume"));
+    assert.ok(refused({ bands: [] }, "rising frequencies"));
+    assert.ok(refused({ bands: [{ hz: 500, reverberationTimeSeconds: 1 }, { hz: 500, reverberationTimeSeconds: 1 }] }, "rising frequencies"));
+  });
+
+  test("ten channels stay as loud together and as different from each other as two", (): void => {
+    const all: Float32Array[] = tails(0.5, 1, 10);
+    assert.ok(Math.abs(all.reduce((sum, tail): number => sum + energy(tail), 0) - 1) < 0.01);
+    for (const [i, a] of all.entries())
+      for (const b of all.slice(i + 1)) {
+        const common: number = a.reduce((sum, sample, n): number => sum + sample * b[n]!, 0);
+        assert.ok(Math.abs(common) / Math.sqrt(energy(a) * energy(b)) < 0.2);
+      }
   });
 
   test("the echoes have no common pitch and keep the silence silent", (): void => {
