@@ -72,7 +72,7 @@ describe("pickup custody from the real entry", () => {
 
   const CARRYING: readonly (readonly [string, SceneBuild.Action])[] = [
     ["carryBox", act("carryBox", CARRY)],
-    ["carry", act("carry", { ...CARRY, type: "box" })],
+    ["carry", act("carry", { ...CARRY, orientation: "hand" })],
     ["turn", act("turn", {
       performer: "a",
       prop: "load",
