@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryHumanoidRomOperations as HumanoidRom,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryMotionSampling as Sampling,
@@ -16,6 +17,7 @@ import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerFinding,
   IAutoMovieJointPose as Joint,
+  IAutoMovieJointSumLimit as SumLimit,
   IAutoMovieMotionPhasesSpan,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
@@ -29,6 +31,7 @@ import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import type { poseKeys } from "./poseKeys";
 import { resolveFrame } from "./resolveFrame";
+import { splitAngle } from "./splitAngle";
 
 type Keys = Omit<NonNullable<ReturnType<typeof poseKeys>>, "jointRates">;
 type Result = IAutoMovieResult<Keys & {
@@ -68,7 +71,8 @@ const SACCADE_SECONDS_PER_DEGREE = 0.0022;
 const SACCADE_SATURATION_DEGREES = 30;
 // Panjabi et al. (1994): lumbar-to-thoracic axial rotation split during trunk turning.
 const SPINE_TWIST_SHARE = 0.4;
-const CHEST_TWIST_SHARE = 0.6;
+// The range of a joint that does not turn.
+const STILL = { min: 0, max: 0 };
 // Default tilt ramp fraction when no explicit rise/fall duration is authored.
 const DEFAULT_TILT_RAMP_FRACTION = 0.1;
 const MIN_SUBDIVISION_SPAN = 1e-4;
@@ -389,21 +393,47 @@ export function prepareLook(
   // Derive cervical and trunk recruitment envelopes directly from the rig's ROM.
   const headTwistRom = limits.get("head")?.twist;
   const headFlexRom = limits.get("head")?.flexion;
-  const spineTwistRom = limits.get("spine")?.twist;
-  const chestTwistRom = limits.get("chest")?.twist;
-  const headYawMin = headTwistRom?.min ?? 0;
-  const headYawMax = headTwistRom?.max ?? 0;
+  // The neck takes what the head cannot, so both together bound the yaw above the trunk.
+  const neckTwistRom = chain.has("neck") ? limits.get("neck")?.twist : undefined;
+  const headYawMin = (headTwistRom?.min ?? 0) + (neckTwistRom?.min ?? 0);
+  const headYawMax = (headTwistRom?.max ?? 0) + (neckTwistRom?.max ?? 0);
   const headPitchMin = headFlexRom?.min ?? 0;
   const headPitchMax = headFlexRom?.max ?? 0;
-  const trunkYawMin = (spineTwistRom?.min ?? 0) + (chestTwistRom?.min ?? 0);
-  const trunkYawMax = (spineTwistRom?.max ?? 0) + (chestTwistRom?.max ?? 0);
+  const trunkRanges = [limits.get("spine")?.twist ?? STILL, limits.get("chest")?.twist ?? STILL] as const;
+  // The limits that the turns of both joints share. The audit alone reads one that weighs them unlike.
+  const weightOf = ({ of }: SumLimit, bone: Bone): number | undefined =>
+    of.find((term) => term.bone === bone && term.axis === "twist")?.weight;
+  const sumLimits = (skeleton.sumLimits ?? HumanoidRom.DEFAULT_HUMANOID_SUM_LIMITS).filter((limit) =>
+    weightOf(limit, "spine") !== undefined && weightOf(limit, "spine") === weightOf(limit, "chest"));
+  const sums = Rom.prepareJointSumLimits({ bones: skeleton.bones, sumLimits });
+  /** Turn the trunk on by an angle, as far as its joints and the limits they share leave room. */
+  function turnTrunk(joints: ReadonlyMap<Bone, Joint>, angle: number): readonly [INumericJoint, INumericJoint] {
+    const spine = joints.get("spine"), chest = joints.get("chest");
+    const from = [spine?.twist ?? 0, chest?.twist ?? 0] as const;
+    function turned(delta: number): readonly [INumericJoint, INumericJoint] {
+      const { angles } = splitAngle({ from, delta, share: SPINE_TWIST_SHARE, ranges: trunkRanges });
+      return [
+        { bone: "spine", flexion: spine?.flexion ?? 0, abduction: spine?.abduction ?? 0, twist: angles[0] },
+        { bone: "chest", flexion: chest?.flexion ?? 0, abduction: chest?.abduction ?? 0, twist: angles[1] },
+      ];
+    }
+    const wanted = turned(angle);
+    let over = 0;
+    sums.scan([...new Map<Bone, Joint>([...joints, ["spine", wanted[0]], ["chest", wanted[1]]]).values()],
+      ({ limit, actual, bound }) => {
+        const past = (actual - bound) / weightOf(sumLimits[limit]!, "spine")!;
+        if (Math.abs(past) > Math.abs(over)) over = past;
+      });
+    return over === 0 ? wanted : turned(wanted[0].twist + wanted[1].twist - from[0] - from[1] - over);
+  }
+  const upright: ReadonlyMap<Bone, Joint> = new Map();
   const beyond = (angle: number): number => Math.sign(angle) * Math.max(0, Math.abs(angle) - EYE_EXCURSION_DEGREES);
   function split(yawAngle: number, pitchAngle: number) {
     const headYaw = Math.min(headYawMax, Math.max(headYawMin, beyond(yawAngle)));
     const headPitch = Math.min(headPitchMax, Math.max(headPitchMin, beyond(pitchAngle)));
-    const turn = recruit === "eyes" || recruit === "head"
-      ? 0 : Math.min(trunkYawMax, Math.max(trunkYawMin, beyond(yawAngle) - headYaw));
-    return { yaw: yawAngle, headYaw, headPitch, turn };
+    if (recruit === "eyes" || recruit === "head") return { yaw: yawAngle, headYaw, headPitch, turn: 0 };
+    const [spine, chest] = turnTrunk(upright, beyond(yawAngle) - headYaw);
+    return { yaw: yawAngle, headYaw, headPitch, turn: spine.twist + chest.twist };
   }
   const initialAim = split(yaw, pitch);
   const { headYaw, headPitch, turn } = initialAim;
@@ -564,19 +594,9 @@ export function prepareLook(
     }
     if (recruit !== "eyes") {
       const rotation = aimTurn * trunk(t);
-      if (canTurn) {
-        const oldSpine = joints.get("spine");
-        joints.set("spine", {
-          bone: "spine", flexion: oldSpine?.flexion ?? 0, abduction: oldSpine?.abduction ?? 0,
-          twist: clamp("spine", "twist", (oldSpine?.twist ?? 0) + rotation * SPINE_TWIST_SHARE),
-        });
-        output.push("spine");
-        const oldChest = joints.get("chest");
-        joints.set("chest", {
-          bone: "chest", flexion: oldChest?.flexion ?? 0, abduction: oldChest?.abduction ?? 0,
-          twist: clamp("chest", "twist", (oldChest?.twist ?? 0) + rotation * CHEST_TWIST_SHARE),
-        });
-        output.push("chest");
+      if (canTurn) for (const joint of turnTrunk(joints, rotation)) {
+        joints.set(joint.bone, joint);
+        output.push(joint.bone);
       }
       const rest = pose(joints, true);
       const azimuth = (aimHeadYaw + rotation) * Q.DEG2RAD;

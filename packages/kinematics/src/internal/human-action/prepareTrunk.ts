@@ -27,6 +27,7 @@ import { lumbopelvicRhythm } from "./lumbopelvicRhythm";
 import { poseKeys } from "./poseKeys";
 import { prepareTrunkPivot } from "./prepareTrunkPivot";
 import { resolveFrame } from "./resolveFrame";
+import { splitAngle } from "./splitAngle";
 
 type Result = IAutoMovieResult<NonNullable<ReturnType<typeof poseKeys>>, IAutoMovieCompilerFinding, null>;
 type Angles = IAutoMovieMotionHumanPosture["joints"];
@@ -99,18 +100,14 @@ export function prepareTrunk(
     if (limit?.swingTwist || (axis === "twist" && limit?.twistFlexed)) return null;
     return limit?.[axis];
   }
-  // The first joint's feasible interval is its own travel intersected with
-  // what the second joint can leave it. See 2765abcd37 trunk-pose/
-  // prepareHumanTrunkPoseTwist.ts and prepareHumanTrunkPoseDistribute.ts.
   function split(axis: "twist" | "flexion" | "abduction", delta: number, fraction: number): boolean {
     const one = range("spine", axis), two = range("chest", axis);
     if (!one || !two) return false;
-    const x = entry.get("spine")?.[axis] ?? 0, y = entry.get("chest")?.[axis] ?? 0;
-    const total: number = x + y + delta;
-    if (total < one.min + two.min || total > one.max + two.max) return false;
-    const first: number = Math.max(one.min, total - two.max, Math.min(one.max, total - two.min, x + fraction * delta));
+    const { angles: [first, second], rest } = splitAngle({ delta, share: fraction, ranges: [one, two],
+      from: [entry.get("spine")?.[axis] ?? 0, entry.get("chest")?.[axis] ?? 0] });
+    if (rest !== 0) return false;
     set("spine", axis, first);
-    set("chest", axis, total - first);
+    set("chest", axis, second);
     return true;
   }
   /** The clinical angle of a joint the entered pose leaves at rest. */
