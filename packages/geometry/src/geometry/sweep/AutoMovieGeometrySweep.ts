@@ -111,8 +111,8 @@ export namespace AutoMovieGeometrySweep {
    *
    * @param f The feature, only read
    * @param index Its index for diagnostics
-   * @throws Error for a non-positive width, fewer than two points,
-   *   out-of-domain points or mixed value modes
+   * @throws Error for a non-positive width or radius, fewer than two points or
+   *   out-of-domain points
    */
   export function checkSweepFeature(
     f: IAutoMovieSweep.IFeature,
@@ -339,8 +339,7 @@ export namespace AutoMovieGeometrySweep {
    *
    * Direction correspondence is the default. Guides use Gordon's 1969
    * interpolation and override stations where they disagree. Features apply
-   * before the scale profile. Parameter correspondence preserves loops and
-   * rejects guides and features.
+   * before the scale profile. Parameter correspondence preserves loops.
    *
    * The spine supplies the section frame, with station rotations interpolated
    * and held beyond their knots. The surface retains the authored sweep.
@@ -444,7 +443,7 @@ export namespace AutoMovieGeometrySweep {
    * @param props.positions Receives the rest control positions, `3 * vertices`
    *   numbers.
    * @throws Error when a girth ring's perimeter is not positive and finite, it
-   *   also has positions, it does not run once round one sweep at one `u`, a
+   *   does not run once round one sweep at one `u`, a
    *   vertex on or beside it is not a regular interior vertex, two rings of one
    *   sweep share a `u`, a measured perimeter is non-positive or non-finite, a
    *   computed step is non-finite, no representable progress is possible, or

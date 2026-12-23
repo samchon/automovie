@@ -352,7 +352,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
     const transport: IAutoMovieSweepTransport = transportSweepSpine(n, true);
     const knots: Float64Array = Float64Array.from(
       sweep.stations,
-      (st: IAutoMovieSweep.IStation): number => st.at,
+      (st: Pick<IAutoMovieSweep.IStation, "at">): number => st.at,
     );
     const orientation: IAutoMovieSweepOrientation = orientSweep({
       transport,
@@ -377,8 +377,8 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
     if (start !== undefined) ends.set([start.x, start.y, start.z], 3);
     if (end !== undefined) ends.set([end.x, end.y, end.z], 6);
     const planes: Float64Array = new Float64Array(4 * s);
-    sweep.stations.forEach((st: IAutoMovieSweep.IStation, k: number): void => {
-      const f: IAutoMovieSweepFrame = surface.frame(st.at);
+    knots.forEach((at: number, k: number): void => {
+      const f: IAutoMovieSweepFrame = surface.frame(at);
       const q: IAutoMovieQuaternion = quaternionFromBasis(f.x, f.y, f.normal);
       planes.set([q.x, q.y, q.z, q.w], 4 * k);
     });

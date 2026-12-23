@@ -207,25 +207,10 @@ export namespace IAutoMovieSurfaceNetwork {
     edges: IAutoMovieSurfaceNetwork.IEdge[];
 
     /**
-     * Control positions the loop's vertices take, in loop order, metres; they
-     * are kept as given and not fitted. Omitted, the vertices are fitted like
-     * any other.
+     * What the loop is held to: stated control positions or a stated limit
+     * perimeter. Omitted, its vertices are fitted like any other.
      */
-    positions?: IAutoMovieVector3[];
-
-    /**
-     * Target limit perimeter at rest, metres, such as a measured girth;
-     * omitted, none. The loop must run once round one sweep at one `u`, through
-     * vertices of valence four whose loop neighbours lie opposite, beside rows
-     * of such vertices, so the limit along it is a uniform cubic B-spline; it
-     * cannot also have `positions`. The sweep's points are scaled radially by a
-     * factor along `u`, the sampled-overshoot-policy spline through 1 at the
-     * sweep's other rings at one `u` and, at each such loop, the factor solved
-     * so the fitted cage's limit perimeter there matches, holding its end
-     * values beyond the outermost knots; the factor is solved at rest for each
-     * tier and retained, without re-solving the perimeter in every pose.
-     */
-    perimeter?: number;
+    hold?: IRingPositions | IRingPerimeter;
 
     /**
      * Optional sharpness of the cage edges round this loop, from 0 to 10 or
@@ -241,6 +226,40 @@ export namespace IAutoMovieSurfaceNetwork {
      * subdivision table propagates them to the refined topology.
      */
     semanticTag?: string;
+  }
+
+  /** A loop pinned to control positions, which are kept and not fitted. */
+  export interface IRingPositions {
+    /** Discriminator. */
+    type: "positions";
+
+    /** The positions of the loop's vertices, in loop order, metres. */
+    positions: IAutoMovieVector3[];
+  }
+
+  /**
+   * A loop held to a limit perimeter at rest, such as a measured girth.
+   *
+   * The loop must run once round one sweep at one `u`, through vertices of
+   * valence four whose loop neighbours lie opposite, beside rows of such
+   * vertices, so the limit along it is a uniform cubic B-spline. The sweep's
+   * points are scaled radially by a factor along `u`, the
+   * sampled-overshoot-policy spline through 1 at the sweep's other rings at one
+   * `u` and, at each such loop, the factor solved so the fitted cage's limit
+   * perimeter there matches, holding its end values beyond the outermost knots;
+   * the factor is solved at rest for each tier and retained, without re-solving
+   * the perimeter in every pose.
+   */
+  export interface IRingPerimeter {
+    /** Discriminator. */
+    type: "perimeter";
+
+    /**
+     * The limit perimeter, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    perimeter: number;
   }
 
   /**

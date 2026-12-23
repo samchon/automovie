@@ -87,8 +87,9 @@ export function sweepTransitionTube(
       ? {
           features: [
             {
+              type: "offset" as const,
               points: [0.42, 0.55, 0.68].map(
-                (at: number, k: number): IAutoMovieSweep.IFeaturePoint => ({
+                (at: number, k: number): IAutoMovieSweep.IOffsetPoint => ({
                   at,
                   angle: 0,
                   offset: [0, -0.004, 0][k]!,

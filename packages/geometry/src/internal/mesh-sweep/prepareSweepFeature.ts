@@ -20,7 +20,7 @@ export function prepareSweepFeature(
   fixedGuided?: (u: number, angle: number) => number,
 ): IAutoMovieCompileSweepFeatureOutput {
   // unwrap the angles so consecutive points take the shorter way round, and drop repeats
-  const relative: boolean = feature.points[0]!.offset !== undefined;
+  const relative: boolean = feature.type === "offset";
   const points: Array<ICompileSweepFeaturePoint> = [];
   for (const p of feature.points) {
     const last: ICompileSweepFeaturePoint | undefined =
@@ -36,7 +36,7 @@ export function prepareSweepFeature(
     points.push({
       at: p.at,
       angle: a,
-      value: relative ? p.offset! : p.radius!,
+      value: "offset" in p ? p.offset : p.radius,
     });
   }
   const n: number = points.length;

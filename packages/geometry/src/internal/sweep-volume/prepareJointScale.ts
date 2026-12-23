@@ -8,6 +8,9 @@ export function prepareJointScale(
   sweep: IAutoMovieSweep,
   joints: readonly boolean[],
 ): IPreparedJointScale {
+  const stations: number[] = sweep.stations.map(
+    (s: Pick<IAutoMovieSweep.IStation, "at">): number => s.at,
+  );
   const previous: ((u: number) => number) | null =
     sweep.scale === undefined
       ? null
@@ -22,15 +25,13 @@ export function prepareJointScale(
       ...new Set([
         0,
         1,
-        ...sweep.stations.map((s: IAutoMovieSweep.IStation): number => s.at),
+        ...stations,
         ...(sweep.scale ?? []).map((k: IAutoMovieSweep.IKnot): number => k.at),
       ]),
     ].sort((a: number, b: number): number => a - b),
   );
   const jointAt: Set<number> = new Set(
-    sweep.stations
-      .filter((_: IAutoMovieSweep.IStation, k: number): boolean => joints[k]!)
-      .map((s: IAutoMovieSweep.IStation): number => s.at),
+    stations.filter((_: number, k: number): boolean => joints[k]!),
   );
   const base: Float64Array = Float64Array.from(
     knots,

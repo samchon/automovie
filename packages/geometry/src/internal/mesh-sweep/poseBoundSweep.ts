@@ -61,32 +61,32 @@ export function poseBoundSweep(
     };
   }
   const rest: IAutoMovieSweepSurface = compileSweep(sweep);
-  const stations: IAutoMovieSweep.IStation[] = sweep.stations.map(
-    (
-      station: IAutoMovieSweep.IStation,
-      k: number,
-    ): IAutoMovieSweep.IStation => {
-      const f: IAutoMovieSweepFrame = rest.frame(station.at);
-      const plane: IAutoMovieQuaternion = quaternionFromBasis(
-        f.x,
-        f.y,
-        f.normal,
-      );
-      const turned: IAutoMovieQuaternion[] = binding.stations[k]!.map(
-        (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion =>
-          normalize(multiply(motion(bone).rotation, plane)),
-      );
-      return {
-        ...station,
-        rotation:
-          turned.length === 1
-            ? turned[0]!
-            : prepareSlerp(turned[0]!, turned[1]!)(0.5),
-      };
-    },
-  );
+  function turn<Station extends IAutoMovieSweep.IParameterStation>(
+    station: Station,
+    k: number,
+  ): Station {
+    const f: IAutoMovieSweepFrame = rest.frame(station.at);
+    const plane: IAutoMovieQuaternion = quaternionFromBasis(
+      f.x,
+      f.y,
+      f.normal,
+    );
+    const turned: IAutoMovieQuaternion[] = binding.stations[k]!.map(
+      (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion =>
+        normalize(multiply(motion(bone).rotation, plane)),
+    );
+    return {
+      ...station,
+      rotation:
+        turned.length === 1
+          ? turned[0]!
+          : prepareSlerp(turned[0]!, turned[1]!)(0.5),
+    };
+  }
   const posed: IAutoMovieSweep = {
-    ...sweep,
+    ...(sweep.correspondence === "parameter"
+      ? { ...sweep, stations: sweep.stations.map(turn) }
+      : { ...sweep, stations: sweep.stations.map(turn) }),
     spine: {
       points: sweep.spine.points.map(
         (p: IAutoMovieVector3, k: number): IAutoMovieVector3 =>
@@ -100,7 +100,6 @@ export function poseBoundSweep(
         ? {}
         : { tangents: turnTangents(sweep.spine.tangents) }),
     },
-    stations,
   };
   const joints: boolean[] = binding.stations.map(
     (

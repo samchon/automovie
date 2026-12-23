@@ -324,14 +324,15 @@ export function rigSurfaceNetwork(
       (s: IAutoMovieSurfaceSample): number =>
         existing(s.key, `ring ${ring.name}`),
     );
-    if (ring.positions !== undefined) {
-      if (ring.positions.length !== members.length)
+    if (ring.hold?.type === "positions") {
+      const { positions }: IAutoMovieSurfaceNetwork.IRingPositions = ring.hold;
+      if (positions.length !== members.length)
         throw new Error(
-          `ring ${ring.name} has ${members.length} vertices but ${ring.positions.length} positions`,
+          `ring ${ring.name} has ${members.length} vertices but ${positions.length} positions`,
         );
       const bone: number = boneOf(bindings.rings?.[ring.name]);
       members.forEach((v: number, k: number): void => {
-        const p: IAutoMovieVector3 = ring.positions![k]!;
+        const p: IAutoMovieVector3 = positions[k]!;
         const write: (out: Float64Array, at: number) => void = riding(p, bone);
         pins.push((targets: Float64Array): void => write(targets, 3 * v));
         pinned[v] = true;

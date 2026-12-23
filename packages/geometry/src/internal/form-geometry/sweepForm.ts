@@ -20,7 +20,7 @@ export function sweepForm(
   props: IAutoMovieMeshSweep.IProps,
   budget: IFormBudget,
 ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
-  const first: IAutoMovieSweep.IStation | undefined = props.sweep.stations[0];
+  const first: IAutoMovieSweep.IParameterStation | undefined = props.sweep.stations[0];
   if (!first)
     return refuseGeometry("surface", "A sweep needs a section.", { path: "$input.sweep.stations" });
   const counts: ReturnType<typeof countSweepLoopPoints> = countSweepLoopPoints(props);

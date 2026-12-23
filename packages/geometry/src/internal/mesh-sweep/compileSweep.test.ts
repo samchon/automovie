@@ -62,12 +62,4 @@ describe("compileSweep", (): void => {
       /sweep station 1 does not follow station 0/,
     );
   });
-
-  test("refuses features on a parameter sweep", (): void => {
-    const sweep: IAutoMovieSweep = {
-      ...straight(),
-      features: [{ points: [{ at: 0.5, angle: 0, offset: 0.01 }], width: 0.1 }],
-    };
-    assert.throws(() => compileSweep(sweep), /sweep guides and features need direction correspondence/);
-  });
 });

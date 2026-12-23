@@ -1,4 +1,6 @@
 import type { IAutoMovieQuaternion } from "../primitive/IAutoMovieQuaternion";
+import type { IAutoMovieSweepByDirection } from "./IAutoMovieSweepByDirection";
+import type { IAutoMovieSweepByParameter } from "./IAutoMovieSweepByParameter";
 import type { IAutoMovieSweepSection } from "./IAutoMovieSweepSection";
 import type { IAutoMovieSweepSpine } from "./IAutoMovieSweepSpine";
 
@@ -13,70 +15,44 @@ import type { IAutoMovieSweepSpine } from "./IAutoMovieSweepSpine";
  * those radii, then the scale profile multiplies the result. The spline tension
  * policy samples overshoot and can miss between-probe extrema.
  */
-export interface IAutoMovieSweep {
-  /**
-   * Authored path and starting plane direction in model metres. Its control
-   * polygon sets the normalized chord-length coordinate.
-   */
-  spine: IAutoMovieSweepSpine;
-
-  /**
-   * Key sections in strictly increasing finite station order, with at least one
-   * entry.
-   *
-   * @minItems 1
-   */
-  stations: IAutoMovieSweep.IStation[];
-
-  /**
-   * Direction pairs polar rays and requires star-shaped sections. Parameter
-   * pairs curve parameters and permits simple concave sections and
-   * corresponding holes. Omission selects direction.
-   *
-   * Only direction correspondence uses guides and feature radii. Under
-   * parameter correspondence, a polygon's corner addresses are carried between
-   * compatible section loops.
-   */
-  correspondence?: "direction" | "parameter";
-
-  /**
-   * Transported planes follow the rotation-minimizing frame. Fixed planes carry
-   * the initial axes along the spine. Omission selects transported.
-   *
-   * A station rotation applies relative to the carried basis in either mode.
-   * For a fixed basis, choose a spine that advances out of the carried plane so
-   * successive sections span a volume.
-   */
-  orientation?: "transported" | "fixed";
-
-  /**
-   * Optional silhouette radius profiles at distinct polar directions under
-   * direction correspondence.
-   */
-  guides?: IAutoMovieSweep.IGuide[];
-
-  /**
-   * Optional positive dimensionless scale profile held in chord-length
-   * coordinates and applied after section, guide and feature evaluation.
-   * Omission gives unit scale.
-   *
-   * Provide at least two finite positive samples spanning 0 to 1, with strictly
-   * increasing coordinates. Query the resulting profile only where its positive
-   * scale remains representable.
-   *
-   * @minItems 2
-   */
-  scale?: IAutoMovieSweep.IKnot[];
-
-  /**
-   * Optional compact radius correction bands for direction correspondence.
-   * Bands are applied before scale and add where they overlap.
-   */
-  features?: IAutoMovieSweep.IFeature[];
-}
+export type IAutoMovieSweep =
+  | IAutoMovieSweepByDirection
+  | IAutoMovieSweepByParameter;
 
 /** Authored station, profile and feature records for a sweep's section family. */
 export namespace IAutoMovieSweep {
+  /** What both ways of pairing the sections share. */
+  export interface IBase {
+    /**
+     * Authored path and starting plane direction in model metres. Its control
+     * polygon sets the normalized chord-length coordinate.
+     */
+    spine: IAutoMovieSweepSpine;
+
+    /**
+     * Transported planes follow the rotation-minimizing frame. Fixed planes
+     * carry the initial axes along the spine. Omission selects transported.
+     *
+     * A station rotation applies relative to the carried basis in either mode.
+     * For a fixed basis, choose a spine that advances out of the carried plane
+     * so successive sections span a volume.
+     */
+    orientation?: "transported" | "fixed";
+
+    /**
+     * Optional positive dimensionless scale profile held in chord-length
+     * coordinates and applied after section, guide and feature evaluation.
+     * Omission gives unit scale.
+     *
+     * Provide at least two finite positive samples spanning 0 to 1, with
+     * strictly increasing coordinates. Query the resulting profile only where
+     * its positive scale remains representable.
+     *
+     * @minItems 2
+     */
+    scale?: IAutoMovieSweep.IKnot[];
+  }
+
   /**
    * One authored cross-section, chord-length station label and optional plane
    * rotation.
@@ -97,12 +73,8 @@ export namespace IAutoMovieSweep {
      */
     section: IAutoMovieSweepSection;
 
-    /**
-     * Interior section loops in matching order at every station under parameter
-     * correspondence. Keep holes inside the outer loop and separate from each
-     * other.
-     */
-    holes?: IAutoMovieSweepSection[];
+    /** Only a sweep paired by parameter has holes. */
+    holes?: never;
 
     /**
      * Optional finite nonzero model-frame quaternion taking the three
@@ -114,6 +86,15 @@ export namespace IAutoMovieSweep {
      * interpolation.
      */
     rotation?: IAutoMovieQuaternion;
+  }
+
+  /** A station of a sweep paired by parameter, which may have holes. */
+  export interface IParameterStation extends Omit<IStation, "holes"> {
+    /**
+     * Interior section loops in matching order at every station. Keep holes
+     * inside the outer loop and separate from each other.
+     */
+    holes?: IAutoMovieSweepSection[];
   }
 
   /** An authored polar direction and its radius profile along the sweep. */
@@ -165,15 +146,10 @@ export namespace IAutoMovieSweep {
    * approximate. Nearest-branch changes and overlapping bands can alter exact
    * guide passage or introduce a crease.
    */
-  export interface IFeature {
-    /**
-     * At least two authored path points. Choose absolute radius for every
-     * point or signed offset for every point.
-     *
-     * @minItems 2
-     */
-    points: IAutoMovieSweep.IFeaturePoint[];
+  export type IFeature = IRadiusFeature | IOffsetFeature;
 
+  /** The band that every feature fades across. */
+  export interface IFeatureBase {
     /**
      * Positive finite half-width in metres for the compact radial correction
      * band.
@@ -183,11 +159,37 @@ export namespace IAutoMovieSweep {
     width: number;
   }
 
-  /**
-   * One chord and polar coordinate with an absolute target radius or a signed
-   * radial displacement.
-   */
-  export interface IFeaturePoint {
+  /** A feature that carries the surface to stated radii. */
+  export interface IRadiusFeature extends IFeatureBase {
+    /** Discriminator. */
+    type: "radius";
+
+    /**
+     * At least two authored path points.
+     *
+     * @minItems 2
+     */
+    points: IRadiusPoint[];
+  }
+
+  /** A feature that moves the surface by stated distances. */
+  export interface IOffsetFeature extends IFeatureBase {
+    /** Discriminator. */
+    type: "offset";
+
+    /**
+     * At least two authored path points.
+     *
+     * @minItems 2
+     */
+    points: IOffsetPoint[];
+  }
+
+  /** A point on the path of either feature. */
+  export type IFeaturePoint = IRadiusPoint | IOffsetPoint;
+
+  /** One chord and polar coordinate on a feature's path. */
+  export interface IPathPoint {
     /**
      * Finite normalized chord coordinate in [0, 1]. Feature order follows the
      * authored path.
@@ -202,19 +204,24 @@ export namespace IAutoMovieSweep {
      * Adjacent samples take the shorter wrap.
      */
     angle: number;
+  }
 
+  /** A path point with an absolute target radius. */
+  export interface IRadiusPoint extends IPathPoint {
     /**
-     * Positive finite target radius in metres from the spine point,
-     * consistently chosen across the feature when present.
+     * Positive finite target radius in metres from the spine point.
      *
      * @exclusiveMinimum 0
      */
-    radius?: number;
+    radius: number;
+  }
 
+  /** A path point with a signed radial displacement. */
+  export interface IOffsetPoint extends IPathPoint {
     /**
      * Finite signed radial change in metres before scale. Positive moves
-     * outward. Use the same value mode across all feature points.
+     * outward.
      */
-    offset?: number;
+    offset: number;
   }
 }

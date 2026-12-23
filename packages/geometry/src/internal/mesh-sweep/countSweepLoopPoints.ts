@@ -22,7 +22,7 @@ export function countSweepLoopPoints(
     return refuseGeometry("mesh", "sweep mesh columns must be an integer of at least 3", {
       path: "$input.columns", value: columns,
     });
-  const first: IAutoMovieSweep.IStation = sweep.stations[0]!;
+  const first: IAutoMovieSweep.IParameterStation = sweep.stations[0]!;
   const counts: number[] = [];
   for (const loop of [first.section, ...(first.holes ?? [])]) {
     const count: number | undefined =

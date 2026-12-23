@@ -1003,9 +1003,8 @@ describe("AutoMovieGeometrySweep.compileSweep", (): void => {
    *
    * 1. Without a perimeter, the medium-tier limit's perimeter at u = 0.5 falls more
    *    than 2 mm short of the section's.
-   * 2. A perimeter of -1 ("positive and finite"), one beside positions ("both
-   *    positions and a perimeter"), on a ring of three edges that does not run
-   *    once round ("once round one sweep at one u"), on the open end's ring and
+   * 2. A perimeter of -1 ("positive and finite"), one on a ring of three edges
+   *    that does not run once round ("once round one sweep at one u"), on the open end's ring and
    *    beside a count-changing band's corners ("not a regular interior vertex"),
    *    and two rings at one u ("share one u") are refused at the medium tier.
    */
@@ -1064,20 +1063,8 @@ describe("AutoMovieGeometrySweep.compileSweep", (): void => {
     for (const [label, network, message] of [
       [
         "not positive",
-        girth((ring) => ({ ...ring, perimeter: -1 })),
+        girth((ring) => ({ ...ring, hold: { type: "perimeter", perimeter: -1 } })),
         "perimeter must be positive",
-      ],
-      [
-        "beside positions",
-        girth((ring) => ({
-          ...ring,
-          positions: Array.from({ length: 16 }, (_: unknown, k: number) => ({
-            x: Math.cos(k),
-            y: 0.3,
-            z: Math.sin(k),
-          })),
-        })),
-        "both positions and a perimeter",
       ],
       [
         "not once round",
@@ -1090,7 +1077,7 @@ describe("AutoMovieGeometrySweep.compileSweep", (): void => {
             ),
             {
               name: "girth",
-              perimeter,
+              hold: { type: "perimeter", perimeter },
               edges: [edge(0, 0.5, 4), edge(0.5, 1, 4), edge(1, 0, 8)],
             },
           ],
@@ -1103,7 +1090,7 @@ describe("AutoMovieGeometrySweep.compileSweep", (): void => {
           ...tube,
           rings: tube.rings!.map((ring: IAutoMovieSurfaceNetwork.IRing) =>
             ring.name === "start"
-              ? { ...ring, perimeter }
+              ? { ...ring, hold: { type: "perimeter" as const, perimeter } }
               : ring.name === "girth"
                 ? bare(ring)
                 : ring,
@@ -1119,7 +1106,7 @@ describe("AutoMovieGeometrySweep.compileSweep", (): void => {
             ...banded.rings!,
             {
               name: "band",
-              perimeter,
+              hold: { type: "perimeter", perimeter },
               edges: [
                 {
                   type: "sweep",
@@ -1177,7 +1164,9 @@ describe("AutoMovieGeometrySweep.locateSweepPoint", (): void => {
    * 4. A point above the straight spine's end takes u = 1; one at the end, u = 1.
    */
   test("`locateSweepPoint` inverts a swept surface point to its parameters and offset, and admits only direction-corresponded sweeps", (): void => {
-    const sweep: IAutoMovieSweep = {
+    const sweep: IAutoMovieSweep.IBase & {
+      stations: IAutoMovieSweep.IStation[];
+    } = {
       spine: {
         points: [
           { x: 0, y: 0, z: 0 },

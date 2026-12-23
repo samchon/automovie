@@ -106,14 +106,20 @@ export function sweepGirthTube(shape: {
       {
         ...ring("girth", 0.5),
         ...(shape.perimeter !== undefined
-          ? { perimeter: shape.perimeter }
+          ? { hold: { type: "perimeter" as const, perimeter: shape.perimeter } }
           : {}),
       },
       ring("end", 1),
       ...(shape.beside !== undefined
         ? [
-            { ...ring("below", 0.375), perimeter: shape.beside[0] },
-            { ...ring("above", 0.625), perimeter: shape.beside[1] },
+            {
+              ...ring("below", 0.375),
+              hold: { type: "perimeter" as const, perimeter: shape.beside[0] },
+            },
+            {
+              ...ring("above", 0.625),
+              hold: { type: "perimeter" as const, perimeter: shape.beside[1] },
+            },
           ]
         : []),
     ],

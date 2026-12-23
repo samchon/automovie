@@ -16,11 +16,13 @@ import { solveGirthRingSystem } from "./solveGirthRingSystem";
 export function holdSurfaceGirths(
   props: IAutoMovieHoldSurfaceGirths.IProps,
 ): void {
-  const declared: IAutoMovieSurfaceNetwork.IRing[] = (
+  const declared: [IAutoMovieSurfaceNetwork.IRing, number][] = (
     props.network.rings ?? []
-  ).filter(
-    (ring: IAutoMovieSurfaceNetwork.IRing): boolean =>
-      ring.perimeter !== undefined,
+  ).flatMap(
+    (
+      ring: IAutoMovieSurfaceNetwork.IRing,
+    ): [IAutoMovieSurfaceNetwork.IRing, number][] =>
+      ring.hold?.type === "perimeter" ? [[ring, ring.hold.perimeter]] : [],
   );
   if (declared.length === 0) return;
 
@@ -81,14 +83,9 @@ export function holdSurfaceGirths(
     value: number;
   }
   const girths: IGirth[] = declared.map(
-    (ring: IAutoMovieSurfaceNetwork.IRing): IGirth => {
-      const perimeter: number = ring.perimeter!;
+    ([ring, perimeter]: [IAutoMovieSurfaceNetwork.IRing, number]): IGirth => {
       if (perimeter <= 0)
         throw new Error(`ring ${ring.name} perimeter must be positive`);
-      if (ring.positions !== undefined)
-        throw new Error(
-          `ring ${ring.name} cannot hold both positions and a perimeter`,
-        );
       const at: IHoldSurfaceGirthsLevelResult | null = level(ring);
       if (at === null || Math.abs(Math.abs(at.turn) - 1) > 1e-9)
         throw new Error(
@@ -136,7 +133,7 @@ export function holdSurfaceGirths(
   // anchors: the other rings that run round a girth's sweep at one u
   const anchors: Map<string, number[]> = new Map();
   for (const ring of props.network.rings ?? []) {
-    if (ring.perimeter !== undefined) continue;
+    if (ring.hold?.type === "perimeter") continue;
     const at: IHoldSurfaceGirthsLevelResult | null = level(ring);
     if (
       at !== null &&

@@ -17,6 +17,8 @@ export type * from "./IAutoMovieSurfaceNetworkSweepNode";
 export type * from "./IAutoMovieSurfaceNetworkSweepPatch";
 export type * from "./IAutoMovieSweep";
 export type * from "./IAutoMovieSweepBinding";
+export type * from "./IAutoMovieSweepByDirection";
+export type * from "./IAutoMovieSweepByParameter";
 export type * from "./IAutoMovieSweepFrame";
 export type * from "./IAutoMovieSweepOrientation";
 export type * from "./IAutoMovieSweepPath";
