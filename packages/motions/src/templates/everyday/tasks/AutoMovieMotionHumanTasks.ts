@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { strokeStages } from "../../../internal/play/strokeStages";
+import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanTrace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
@@ -22,6 +23,7 @@ import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/lo
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanBearing } from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 /** Work, craft and care tasks on the performer's action clock. */
 export namespace AutoMovieMotionHumanTasks {
@@ -84,26 +86,29 @@ export namespace AutoMovieMotionHumanTasks {
 
   /**
    * Authored compression choice: 30 compressions of 5.5 cm in 16.4 seconds, 110 a
-   * minute, the upper palm a hand's thickness above the lower one.
+   * minute.
    */
   export const CPR = {
-    compressions: { count: 30, seconds: 16.4 }, depthMetres: 0.055, stackMetres: 0.03,
+    compressions: { count: 30, seconds: 16.4 }, depthMetres: 0.055,
   } as const;
 
-  /** Stacked compressions on the sternum, with the check before and airway after. */
+  /**
+   * Stacked compressions on the sternum, with the check before and airway after.
+   *
+   * One palm presses the sternum and the other one lies on the back of that hand.
+   */
   export function cprCompressionsAndRescue(p: ICprCompressions): IAutoMovieMotionHumanPlay {
-    const { checkResponsiveness: check, airwayTiltAfter: airway } = p;
+    const { checkResponsiveness: check, airwayTiltAfter: airway, under = "left" } = p;
+    const over: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(under);
     const site = (name: string): IAutoMovieMotionFrameTarget => ({
       type: "site", entity: p.casualty, site: name,
     });
     const along = (y: number): IAutoMovieRigidTransform => ({
       position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
     });
-    function arm(
-      side: AutoMovieHumanSide, chest: IAutoMovieMotionFrameTarget, head: string, tapped?: string,
-    ): IAutoMovieMotionHumanOperand {
+    function arm(side: AutoMovieHumanSide, head: string, tapped?: string): IAutoMovieMotionHumanOperand {
       const effector = { type: "hand" as const, side, surface: "palm" as const };
-      const press = { effector, target: chest, align: "contact" as const };
+      const press = { effector, target: site("sternum"), align: "contact" as const };
       return AutoMovieMotionHumanReach.arm<string>({
         side, back: "end",
         stages: [
@@ -111,10 +116,13 @@ export namespace AutoMovieMotionHumanTasks {
             type: "goal" as const, start: "tap", end: "tapped", touch: true as const,
             goal: { effector, target: site(tapped), align: "contact" as const },
           }]),
-          ...strokeStages({
+          ...(side === under ? strokeStages({
             start: "pressing", end: "pressed", count: p.compressions.count, touch: true,
             from: press, to: { ...press, offset: along(-p.depthMetres) },
-          }),
+          }) : [{
+            type: "goal" as const, start: "pressing", end: "pressed", touch: true as const,
+            goal: { effector, target: { type: "site" as const, site: sided("handBack", under) }, align: "contact" as const },
+          }]),
           ...(airway === undefined ? [] : [{
             type: "goal" as const, start: "tilt", end: "tilted", touch: true as const,
             goal: { effector, target: site(head), align: "contact" as const },
@@ -139,10 +147,8 @@ export namespace AutoMovieMotionHumanTasks {
         ]),
       ],
     }, [
-      arm("left", site("sternum"), "forehead", "shoulderLeft"),
-      arm("right", {
-        type: "offset", of: site("sternum"), transform: along(p.stackMetres),
-      }, "chin"),
+      arm(under, "forehead", sided("shoulder", under)),
+      arm(over, "chin"),
       ...(check === undefined ? [] : [AutoMovieMotionHumanLook.at({
         target: site("face"), recruit: "head" as const, start: "tap", end: "tapped",
       })]),
@@ -277,7 +283,15 @@ export namespace AutoMovieMotionHumanTasks {
     }));
   }
 
-  /** Move the roll's material point around the receiving limb. */
+  /**
+   * Move the roll's material point around the receiving limb.
+   *
+   * A strip staged as a soft cloth that is anchored to that point and to the limb, and that
+   * takes the limb as a collider, is led round it by the roll.
+   *
+   * @todo Waits for a soft thing that comes off a roll. Then the strip grows by the length of
+   *   the way and lies on the limb behind the roll.
+   */
   export function wrapBandage(p: IWrapBandage): IAutoMovieMotionHumanPlay {
     return action("wrapBandage", {
       phases: [{ name: "wrap", length: p.seconds, fixed: true }],
@@ -312,7 +326,14 @@ export namespace AutoMovieMotionHumanTasks {
     return work;
   }
 
-  /** Pass a needle below the fabric and draw it back out through the second hole. */
+  /**
+   * Pass a needle below the fabric and draw it back out through the second hole.
+   *
+   * A thread staged as a soft cord that is anchored to the eye of the needle follows it.
+   *
+   * @todo Waits for a soft cord that runs through a named place of another thing. Then the
+   *   thread stays in the two holes and draws the fabric together at `drawn`.
+   */
   export function sewStitch(p: ISewStitch): IAutoMovieMotionHumanPlay {
     return action("sewStitch", {
       phases: [
@@ -328,7 +349,12 @@ export namespace AutoMovieMotionHumanTasks {
     ), { decisive: "pierced" });
   }
 
-  /** Guide a stitch in the frame of the other hand's resting needle. */
+  /**
+   * Guide a stitch in the frame of the other hand's resting needle.
+   *
+   * @todo Waits for a soft cord that runs through a named place of another thing. Then the
+   *   needle takes the yarn along from `wrapped` and leaves it as a loop at `slipped`.
+   */
   export function knitStitch(p: IKnitStitch): IAutoMovieMotionHumanPlay {
     return action("knitStitch", {
       phases: [
@@ -407,8 +433,8 @@ export namespace AutoMovieMotionHumanTasks {
     /** The presses, down and up, and the seconds all of them take. */
     compressions: { count: number; seconds: number };
     depthMetres: number;
-    /** Metres of the right palm above the left one, which lies on the chest. */
-    stackMetres: number;
+    /** The hand whose palm is on the chest under the other one; the left one when absent. */
+    under?: AutoMovieHumanSide;
     /** Seconds to the first contact, and from the last one back to the entered posture. */
     approachSeconds: number;
     withdrawSeconds: number;
