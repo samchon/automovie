@@ -68,7 +68,7 @@ function glove(
 }
 
 /** Open fighting gloves for either lead. */
-const GLOVES: SceneBuildTypes.ActionParams<"rearHook">["gloves"] = {
+const GLOVES: SceneBuildTypes.ActionParams<"strikeGuard">["gloves"] = {
   left: { lead: glove("left", true), rear: glove("right", false) },
   right: { lead: glove("right", true), rear: glove("left", false) },
 };

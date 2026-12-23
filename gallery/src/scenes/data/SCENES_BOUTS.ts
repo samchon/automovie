@@ -20,7 +20,7 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanBend, AutoMovieMotionHumanGuard } from "@automovie/motions";
+import { AutoMovieMotionHumanBend, AutoMovieMotionHumanGuard, AutoMovieMotionHumanStrike } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
@@ -338,7 +338,7 @@ function handBlow(options: {
   leadTelegraph?: true;
   /** The leading side; an orthodox left when absent. */
   lead?: AutoMovieHumanSide;
-}): SceneBuildTypes.ActionParams<"jab"> {
+}): AutoMovieMotionHumanStrike.IHandBlow {
   const { entity, region, kind, style, feint, miss, leadTelegraph, lead = "left" } = options;
   const bend: IAutoMovieMotionHumanReach.IElbow =
     kind === "leadHook" || kind === "rearHook"
@@ -386,7 +386,7 @@ function kickBlow(options: {
   entity: string;
   region: AutoMovieHumanoidRegion;
   kind: "round" | "switch" | "teep";
-}): SceneBuildTypes.ActionParams<"roundKick"> {
+}): AutoMovieMotionHumanStrike.IBlow {
   const { entity, region, kind } = options;
   const round: boolean = kind !== "teep";
   const side: AutoMovieHumanSide = kind === "switch" ? "left" : "right";

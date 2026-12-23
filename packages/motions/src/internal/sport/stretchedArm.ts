@@ -80,8 +80,10 @@ export namespace stretchedArm {
     beside?: string | number;
   }
 
-  /** The palm brought to one of these places. */
-  export function goal(side: AutoMovieHumanSide, place: IPlace): IAutoMovieMotionHumanEffectorGoal {
+  /** One of these places without the palm's attitude: where a hand or its fist is. */
+  export function point(
+    side: AutoMovieHumanSide, place: Omit<IPlace, "palm" | "fingers">,
+  ): IAutoMovieMotionFrameTarget {
     const out: 1 | -1 = side === "left" ? 1 : -1;
     const line: IAutoMovieMotionFrameTargetProportional = {
       type: "proportional",
@@ -97,13 +99,19 @@ export namespace stretchedArm {
       yaw: out * place.out,
       pitch: -place.up,
     };
-    const point: IAutoMovieMotionFrameTarget = { type: "extended", of: line, limb: "arm", side, share: place.stretch };
+    return { type: "extended", of: line, limb: "arm", side, share: place.stretch };
+  }
+
+  /** The palm brought to one of these places. */
+  export function goal(side: AutoMovieHumanSide, place: IPlace): IAutoMovieMotionHumanEffectorGoal {
+    const out: 1 | -1 = side === "left" ? 1 : -1;
+    const at = point(side, place);
     return {
       effector: { type: "hand", side, surface: "palm" },
       target: {
         type: "proportional",
         // The point with the performer's own heading, whichever way that is in the film.
-        of: { type: "between", a: point, b: point, axes: "root" },
+        of: { type: "between", a: at, b: at, axes: "root" },
         facing: {
           y: { ...place.palm, x: out * place.palm.x },
           z: { ...place.fingers, x: out * place.fingers.x },

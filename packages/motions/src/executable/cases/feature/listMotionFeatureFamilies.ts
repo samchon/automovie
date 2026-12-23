@@ -56,7 +56,6 @@ export namespace listMotionFeatureFamilies {
     mat?: Parameters<typeof import("./matFeatures").matFeatures>[0];
     sportField?: Parameters<typeof import("./sportFieldFeatures").sportFieldFeatures>[0];
     sport?: Parameters<typeof import("./sportFeatures").sportFeatures>[0];
-    strike?: Parameters<typeof import("./strikeFeatures").strikeFeatures>[0];
     household?: Parameters<typeof import("./householdFeatures").householdFeatures>[0];
     locomotion?: Parameters<typeof import("./locomotionFeatures").locomotionFeatures>[0];
     weapon?: Parameters<typeof import("./weaponFeatures").weaponFeatures>[0];
@@ -124,6 +123,7 @@ const FAMILIES: readonly Family[] = [
   ["bar", async (stage) => (await import("./barFeatures")).barFeatures(stage.bar)],
   ["barbell", async () => (await import("./barbellFeatures")).barbellFeatures()],
   ["benchSet", async () => (await import("./benchSetFeatures")).benchSetFeatures()],
+  ["machineSet", async () => (await import("./machineSetFeatures")).machineSetFeatures()],
   ["hang", async () => (await import("./hangFeatures")).hangFeatures()],
   ["oneLeg", async () => (await import("./oneLegFeatures")).oneLegFeatures()],
   ["plyometric", async () => (await import("./plyometricFeatures")).plyometricFeatures()],
@@ -176,7 +176,7 @@ const FAMILIES: readonly Family[] = [
   ["handling", async (stage) => (await import("./handlingFeatures")).handlingFeatures(stage.handling)],
   ["pour", async (stage) => (await import("./pourFeatures")).pourFeatures(stage.pour)],
   ["utensil", async (stage) => (await import("./utensilFeatures")).utensilFeatures(stage.utensil)],
-  ["strike", async (stage) => (await import("./strikeFeatures")).strikeFeatures(stage.strike)],
+  ["strike", async () => (await import("./strikeFeatures")).strikeFeatures()],
   ["lead", async () => (await import("./leadFeatures")).leadFeatures()],
   ["grappling", async (stage) => (await import("./grapplingFeatures")).grapplingFeatures(stage.grappling)],
   ["armWrestle", async (stage) => (await import("./armWrestleFeatures")).armWrestleFeatures(stage.armWrestle)],

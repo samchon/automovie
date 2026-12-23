@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanBend } from "@automovie/motions";
+import { AutoMovieMotionHumanBend, AutoMovieMotionHumanStrike } from "@automovie/motions";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -237,7 +237,7 @@ function punchParams(
   entity: string,
   region: AutoMovieHumanoidRegion,
   feint?: number,
-): SceneBuildTypes.ActionParams<"punch"> {
+): AutoMovieMotionHumanStrike.IPunch {
   const bend: IAutoMovieMotionHumanReach.IElbow =
     technique === "hook"
       ? { type: "forearmLevel" }
@@ -279,7 +279,7 @@ function kickParams(
   leg: "lead" | "rear",
   entity: string,
   region: AutoMovieHumanoidRegion,
-): SceneBuildTypes.ActionParams<"kick"> {
+): AutoMovieMotionHumanStrike.IKick {
   const round: boolean = technique === "round";
   const side: AutoMovieHumanSide = leg === "lead" ? "left" : "right";
   const knee: IAutoMovieMotionFrameTarget = placeByHip(side, { thigh: 1 });
