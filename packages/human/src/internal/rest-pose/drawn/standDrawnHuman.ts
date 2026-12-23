@@ -33,8 +33,9 @@ type IObservation = IAutoMovieHumanInput.IObservation;
  * @param parameters The person that places the joints which the drawing leaves
  *   out.
  * @param producer Name of the caller in a refusal.
- * @returns The skeleton and the bind of the skin, and the joints in the T
- *   posture with their calipers.
+ * @returns The skeleton and the bind of the skin, and the joints twice: in the T
+ *   posture with their calipers, and in the posture of the drawing, where a skin
+ *   binds to them.
  */
 export function standDrawnHuman(
   parameters: IAutoMovieHumanParameters,
@@ -53,13 +54,13 @@ export function standDrawnHuman(
   const measured: ReturnType<typeof humanParameterRig> = humanParameterRig(parameters);
   if (!measured.success) return measured;
 
-  const { skeleton, bind, canonical } = drawn.value;
+  const { skeleton, bind, canonical, native } = drawn.value;
   const known: ReadonlyMap<string, IObservation> = new Map(
     measured.value.observations.map((row): [string, IObservation] => [row.joint, row]));
   const ends: ReadonlyMap<string, IAutoMovieVector3> = new Map(
     canonical.map(({ joint, toward }): [string, IAutoMovieVector3] => [joint, toward!]));
   const foot: IDrawnFoot = measureDrawnFoot(HUMAN_LOFT_PRESET);
-  return { success: true, value: { skeleton, bind, observations: canonical.map((row): IObservation => {
+  return { success: true, value: { skeleton, bind, observations: [...canonical.map((row): IObservation => {
     const { radius, section, wristRadius, foot: calipers }: IObservation = known.get(row.joint)!;
     return {
       ...row, source: "Drawn body", radius,
@@ -67,7 +68,7 @@ export function standDrawnHuman(
       ...(wristRadius !== undefined && { wristRadius }),
       ...(calipers && { foot: footOf(row, ends) }),
     };
-  }) } };
+  }), ...native.map((row): IObservation => ({ ...row, source: "Drawn body" }))] } };
 
   /** The measured foot under one ankle. The right foot reflects the left. */
   function footOf({ joint, center }: IObservation, tips: typeof ends): IAutoMovieHumanInput.IFoot {

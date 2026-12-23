@@ -31,6 +31,7 @@ export function humanCalibrationRig(
   skeleton: IAutoMovieHumanSharedSkeleton;
   bind: readonly IAutoMovieHumanSharedSkeleton.ILine[];
   canonical: readonly IObservation[];
+  native: readonly IObservation[];
 }, ReturnType<typeof humanFinding>, null> {
   function metres([x, y, z]: AutoMovieVector3Tuple): IPoint {
     return { x: x / 1000, y: y / 1000, z: z / 1000 };
@@ -82,5 +83,5 @@ export function humanCalibrationRig(
       return { ...entry, anatomicalToRest: { ...entry.anatomicalToRest, rotation } };
     }),
   };
-  return { success: true, value: { skeleton, bind: bind.value, canonical } };
+  return { success: true, value: { skeleton, bind: bind.value, canonical, native } };
 }

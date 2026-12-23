@@ -61,6 +61,19 @@ describe("the drawn body on its own joints", (): void => {
     }
   });
 
+  test("a skin of the person binds to the joints where the drawing has them", (): void => {
+    const bound: ReadonlyMap<string, IAutoMovieHumanInput.IObservation> = new Map(human.observations!
+      .filter(({ posture }): boolean => posture === "bind").map((row) => [row.joint, row]));
+    const turned = human.observations!.filter(({ posture }): boolean => posture === "T");
+    assert.deepEqual(turned.map(({ joint }): string => joint), [...bound.keys()]);
+    for (const name of ["hips", "leftUpperArm", "leftHand", "leftFoot"] as const) {
+      const { frame, center } = bound.get(name)!;
+      assert.equal(frame, "forward-up-left-mm");
+      const [left, up, forward]: AutoMovieVector3Tuple = joints[name]!;
+      assert.ok(Math.hypot(center.x - forward, center.y - up, center.z - left) < 1e-9, name);
+    }
+  });
+
   test("the parts weigh the whole person", (): void => {
     const total: number = human.segmentMasses!.reduce((sum, { massKg }): number => sum + massKg, 0);
     assert.ok(Math.abs(total - person.massKg) < 1e-9);
