@@ -2,16 +2,19 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { claimHumanoidBones } from "./claimHumanoidBones";
+import type { IAutoMovieJointRig } from "../../motion/IAutoMovieJointRig";
+import { HUMANOID_RIG } from "../gltf/rig/HUMANOID_RIG";
+import { claimJoints } from "./claimJoints";
 
 /** A body as [name, parent name, expected bone]. */
 type Rig = readonly (readonly [string, string | null, AutoMovieHumanoidBone])[];
 
 function claim(rig: readonly (readonly [string, string | null, ...unknown[]])[]): Map<AutoMovieHumanoidBone, number[]> {
   const names: string[] = rig.map(([name]): string => name);
-  return claimHumanoidBones(
+  return claimJoints(
     names,
     rig.map(([, parent]): number | undefined => (parent === null ? undefined : names.indexOf(parent))),
+    HUMANOID_RIG,
   );
 }
 
@@ -55,7 +58,7 @@ const RIGS: Record<string, Rig> = {
   ],
 };
 
-describe("claimHumanoidBones", (): void => {
+describe("claimJoints", (): void => {
   for (const [convention, rig] of Object.entries(RIGS))
     test(`reads every bone of a ${convention} rig`, (): void => {
       const claims: Map<AutoMovieHumanoidBone, number[]> = claim(rig);
@@ -82,13 +85,36 @@ describe("claimHumanoidBones", (): void => {
     );
   });
 
-  test("claims nothing for a rig without one required bone", (): void => {
-    assert.equal(claim([["Chest", null], ["Neck", "Chest"], ["LeftShoulder", "Chest"]]).size, 0);
+  test("reads a part of a body that has no main joint", (): void => {
+    assert.deepEqual(
+      [...claim([["Chest", null], ["Neck", "Chest"], ["LeftShoulder", "Chest"]])],
+      [["chest", [0]], ["neck", [1]], ["leftShoulder", [2]]],
+    );
     assert.deepEqual([...claim([["Chest", null], ["Head", "Chest"]])], [["chest", [0]], ["head", [1]]]);
+  });
+
+  test("reads any body by its own conventions, whatever their order", (): void => {
+    const names: string[] = ["withers", "T3", "cannon"];
+    const farm: Record<string, string> = { withers: "withers", cannon: "cannon" };
+    const clinic: Record<string, string> = { withers: "back", T3: "withers", cannon: "cannon" };
+    for (const tables of [[farm, clinic], [clinic, farm]]) {
+      const horse: IAutoMovieJointRig = {
+        parents: { back: null, withers: "back", cannon: "withers" },
+        main: new Set(["cannon"]),
+        namings: tables.map((table: Record<string, string>): IAutoMovieJointRig["namings"][number] => ({
+          name: "table",
+          jointOf: (name: string): string | undefined => table[name],
+        })),
+      };
+      // The clinic places three joints and the farm two.
+      assert.deepEqual([...claimJoints(names, [undefined, 0, 1], horse)], [["back", [0]], ["withers", [1]], ["cannon", [2]]]);
+      // Without T3 both place two, and disagree about the first node.
+      assert.deepEqual([...claimJoints(["withers", "x", "cannon"], [undefined, 0, 1], horse)], [["cannon", [2]]]);
+    }
   });
 
   test("claims nothing for names no convention knows or nodes that cannot be bones", (): void => {
     assert.equal(claim([["lamp", null], ["shade", "lamp"]]).size, 0);
-    assert.equal(claimHumanoidBones([null, null], [undefined, 0]).size, 0);
+    assert.equal(claimJoints([null, null], [undefined, 0], HUMANOID_RIG).size, 0);
   });
 });

@@ -4,45 +4,28 @@ import type {
   IAutoMovieImportedNodeBoneMapping,
 } from "@automovie/interface";
 
-import { claimHumanoidBones } from "../gltf/rig/claimHumanoidBones";
+import type { IAutoMovieJointMapping } from "../../motion/IAutoMovieJointMapping";
+import { HUMANOID_RIG } from "../gltf/rig/HUMANOID_RIG";
+import { proposeJoints } from "../joint-names/proposeJoints";
 
 /**
- * Suggests a slot only if exactly one node claims it under the naming convention
- * that fits the hierarchy best.
+ * Proposes the human bones that the names of the nodes give, for a person to
+ * confirm. Another body's joints come from `proposeJoints` with its own rig.
+ *
+ * @todo `IAutoMovieImportedNodeBoneMapping.bone` in `@automovie/interface` names
+ *   human bones alone. Once it takes any joint name, the readers take the rig from
+ *   their options and this function goes.
  */
 export function motionNameMap(
   nodes: readonly IAutoMovieExternalMotionNodeInspection[],
 ): IAutoMovieImportedNodeBoneMapping[] {
-  const places: Map<string, number> = new Map(
-    nodes.map(
-      (
-        { id }: IAutoMovieExternalMotionNodeInspection,
-        place: number,
-      ): [string, number] => [id, place],
-    ),
+  return proposeJoints(nodes, HUMANOID_RIG).map(
+    ({
+      node,
+      joint,
+    }: IAutoMovieJointMapping.IPair<AutoMovieHumanoidBone>): IAutoMovieImportedNodeBoneMapping => ({
+      node,
+      bone: joint,
+    }),
   );
-  const claims: Map<AutoMovieHumanoidBone, number[]> = claimHumanoidBones(
-    nodes.map(
-      ({ name }: IAutoMovieExternalMotionNodeInspection): string | null => name,
-    ),
-    nodes.map(
-      ({ parent }: IAutoMovieExternalMotionNodeInspection):
-        | number
-        | undefined => (parent === null ? undefined : places.get(parent)),
-    ),
-  );
-  return [...claims]
-    .filter(
-      ([, claimants]: [AutoMovieHumanoidBone, number[]]): boolean =>
-        claimants.length === 1,
-    )
-    .map(
-      ([bone, [place]]: [
-        AutoMovieHumanoidBone,
-        number[],
-      ]): IAutoMovieImportedNodeBoneMapping => ({
-        node: nodes[place!]!.id,
-        bone,
-      }),
-    );
 }

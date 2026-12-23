@@ -1,8 +1,9 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
+import { claimJoints } from "../../joint-names/claimJoints";
 import { object } from "../properties/object";
 import { requiredArray } from "../properties/requiredArray";
-import { claimHumanoidBones } from "./claimHumanoidBones";
+import { HUMANOID_RIG } from "./HUMANOID_RIG";
 
 /**
  * Maps named skin joints to humanoid slots.
@@ -24,12 +25,13 @@ export function gltfHumanoidBones(
       ),
     ),
   );
-  return claimHumanoidBones(
+  return claimJoints(
     nodes.map((value: unknown, index: number): string | null => {
       if (joints.has(index) === false) return null;
       const name: unknown = object(value, `nodes[${index}]`).name;
       return typeof name === "string" ? name : null;
     }),
     parents,
+    HUMANOID_RIG,
   );
 }

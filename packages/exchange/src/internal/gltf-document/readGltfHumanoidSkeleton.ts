@@ -6,8 +6,9 @@ import type {
 } from "@automovie/interface";
 import type { Document, Node, Skin } from "@gltf-transform/core";
 
-import { claimHumanoidBones } from "../gltf/rig/claimHumanoidBones";
+import { HUMANOID_RIG } from "../gltf/rig/HUMANOID_RIG";
 import { composeLocalTransform } from "../gltf/rig/composeLocalTransform";
+import { claimJoints } from "../joint-names/claimJoints";
 import { readGltfNodeTransform } from "./readGltfNodeTransform";
 
 /**
@@ -47,13 +48,14 @@ export function readGltfHumanoidSkeleton(
     nodes.map((node: Node, place: number): [Node, number] => [node, place]),
   );
   refuseCycle(nodes, parentNode);
-  const claims: Map<AutoMovieHumanoidBone, number[]> = claimHumanoidBones(
+  const claims: Map<AutoMovieHumanoidBone, number[]> = claimJoints(
     nodes.map((node: Node): string | null =>
       joints.has(node) ? node.getName() : null,
     ),
     nodes.map((node: Node): number | undefined =>
       places.get(parentNode.get(node)!),
     ),
+    HUMANOID_RIG,
   );
   if (claims.has("hips") === false) return null;
   const slotByNode: Map<Node, AutoMovieHumanoidBone> = new Map<
