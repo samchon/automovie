@@ -257,7 +257,7 @@ export namespace AutoMovieMotionHumanCollaboration {
       }),
       {
         performer: last.performer, action: `stack-${prop}`,
-        play: Handling.putDown({ prop, hand: last.hand, ...target, ...props.putDown }),
+        play: Handling.putDown({ type: "world", prop, hand: last.hand, ...target, ...props.putDown }),
       },
     ]);
   }

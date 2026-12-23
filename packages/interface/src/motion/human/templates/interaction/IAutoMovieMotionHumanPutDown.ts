@@ -3,9 +3,6 @@ import type { IAutoMovieRigidTransform } from "../../../../geometry/primitive/IA
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanPutDownPlacement } from "./IAutoMovieMotionHumanPutDownPlacement";
-import type { IAutoMovieMotionHumanPutDownSavedBone } from "./IAutoMovieMotionHumanPutDownSavedBone";
-import type { IAutoMovieMotionHumanPutDownSavedSocket } from "./IAutoMovieMotionHumanPutDownSavedSocket";
-import type { IAutoMovieMotionHumanPutDownSavedWorld } from "./IAutoMovieMotionHumanPutDownSavedWorld";
 
 /**
  * Set down a held prop and let it go.
@@ -22,11 +19,7 @@ import type { IAutoMovieMotionHumanPutDownSavedWorld } from "./IAutoMovieMotionH
  */
 export namespace IAutoMovieMotionHumanPutDown {
   /** Parameters. */
-  export type IParams =
-    | IAutoMovieMotionHumanPutDownPlacement
-    | IAutoMovieMotionHumanPutDownSavedWorld
-    | IAutoMovieMotionHumanPutDownSavedBone
-    | IAutoMovieMotionHumanPutDownSavedSocket;
+  export type IParams = IAutoMovieMotionHumanPutDownPlacement;
 
   /** The onto object of {@link IParams}. */
   export interface IParamsOnto {

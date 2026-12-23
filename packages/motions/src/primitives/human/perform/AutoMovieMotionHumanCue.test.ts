@@ -80,13 +80,13 @@ describe("AutoMovieMotionHumanCue", () => {
     assert.match(failed.errors[0]!.reason, /more cues than an array can/);
   });
 
-  test("reads an untyped saved section wave by distance or by second", () => {
+  test("reads a section wave by distance or by second", () => {
     assert.equal(
-      listed(placed(AutoMovieMotionHumanCue.sectionWave({ distances: [0, 2], start: 1, speed: 2 }))),
+      listed(placed(AutoMovieMotionHumanCue.sectionWave({ type: "metres", distances: [0, 2], start: 1, speed: 2 }))),
       "section@1 section@2",
     );
     assert.equal(
-      listed(placed(AutoMovieMotionHumanCue.sectionWave({ times: [1, 2] }))),
+      listed(placed(AutoMovieMotionHumanCue.sectionWave({ type: "seconds", times: [1, 2] }))),
       "section@1 section@2",
     );
   });

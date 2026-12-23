@@ -186,6 +186,7 @@ describe("AutoMovieMotionHumanFirearm", () => {
     const reader = prepare(
       "firearm-holster",
       [Firearm.holster({
+        type: "bone",
         prop: "gun",
         hand: "right",
         carry: 0.4,
@@ -229,6 +230,7 @@ describe("AutoMovieMotionHumanFirearm", () => {
     const reader = prepare(
       "firearm-holster-measured",
       [Firearm.holster({
+        type: "bone",
         prop: "gun",
         hand: "right",
         releaseSeconds: 0.16,

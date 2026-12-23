@@ -1,9 +1,5 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanWrite } from "../everyday/IAutoMovieMotionHumanWrite";
-import type { IAutoMovieMotionHumanHeldWorkSavedDriven } from "./IAutoMovieMotionHumanHeldWorkSavedDriven";
-import type { IAutoMovieMotionHumanHeldWorkSavedPlaced } from "./IAutoMovieMotionHumanHeldWorkSavedPlaced";
-import type { IAutoMovieMotionHumanHeldWorkSavedPushed } from "./IAutoMovieMotionHumanHeldWorkSavedPushed";
-import type { IAutoMovieMotionHumanHeldWorkSavedTaken } from "./IAutoMovieMotionHumanHeldWorkSavedTaken";
 import type { IAutoMovieMotionHumanHeldWorkWork } from "./IAutoMovieMotionHumanHeldWorkWork";
 
 /**
@@ -19,13 +15,8 @@ import type { IAutoMovieMotionHumanHeldWorkWork } from "./IAutoMovieMotionHumanH
  *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanHeldWork {
-  /** The parameters of `workHeld`, tagged or saved before the tag. */
-  export type IParams =
-    | IAutoMovieMotionHumanHeldWorkWork
-    | IAutoMovieMotionHumanHeldWorkSavedDriven
-    | IAutoMovieMotionHumanHeldWorkSavedPlaced
-    | IAutoMovieMotionHumanHeldWorkSavedTaken
-    | IAutoMovieMotionHumanHeldWorkSavedPushed;
+  /** The parameters of `workHeld`. */
+  export type IParams = IAutoMovieMotionHumanHeldWorkWork;
 
   /** One articulation driven to a travel. */
   export interface IDrive {

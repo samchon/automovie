@@ -19,8 +19,6 @@ export type * from "./IAutoMovieMotionPropMount";
 export type * from "./IAutoMovieMotionPropWear";
 export type * from "./IAutoMovieMotionPropWearBone";
 export type * from "./IAutoMovieMotionPropWearLink";
-export type * from "./IAutoMovieMotionPropWearSavedBone";
-export type * from "./IAutoMovieMotionPropWearSavedTarget";
 export type * from "./IAutoMovieMotionPropWearTarget";
 export type * from "./IAutoMovieMotionTargetProp";
 export type * from "./IAutoMovieMotionWieldedTool";

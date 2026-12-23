@@ -1,7 +1,4 @@
 import type { AutoMovieMotionHumanTimingPause } from "./AutoMovieMotionHumanTimingPause";
-import type { IAutoMovieMotionHumanTimingSavedExplicitSeconds } from "./IAutoMovieMotionHumanTimingSavedExplicitSeconds";
-import type { IAutoMovieMotionHumanTimingSavedScaledPause } from "./IAutoMovieMotionHumanTimingSavedScaledPause";
-import type { IAutoMovieMotionHumanTimingSavedTravel } from "./IAutoMovieMotionHumanTimingSavedTravel";
 import type { IAutoMovieMotionHumanTimingSpanSource } from "./IAutoMovieMotionHumanTimingSpanSource";
 
 /**
@@ -38,10 +35,7 @@ export namespace IAutoMovieMotionHumanTiming {
    */
   export type Span =
     | AutoMovieMotionHumanTimingPause
-    | IAutoMovieMotionHumanTimingSpanSource
-    | IAutoMovieMotionHumanTimingSavedTravel
-    | IAutoMovieMotionHumanTimingSavedScaledPause
-    | IAutoMovieMotionHumanTimingSavedExplicitSeconds;
+    | IAutoMovieMotionHumanTimingSpanSource;
 
   /** The lengths of a phrase's phases, each by its role. */
   export interface IRoles {

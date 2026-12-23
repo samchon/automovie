@@ -141,7 +141,7 @@ export const SCENES_UPPER: readonly IScene[] = [
           use: {
             tip: "wear",
             line: "worn",
-            at: { region: "crown" },
+            at: { type: "region", region: "crown" },
             round: true,
           },
         }),

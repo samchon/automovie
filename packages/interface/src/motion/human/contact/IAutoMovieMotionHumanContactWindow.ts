@@ -7,7 +7,6 @@ import type { IAutoMovieMotionHumanFoot } from "../foot/IAutoMovieMotionHumanFoo
 import type { IAutoMovieMotionHumanContactWindowGround } from "./IAutoMovieMotionHumanContactWindowGround";
 import type { IAutoMovieMotionHumanContactWindowPersonSupport } from "./IAutoMovieMotionHumanContactWindowPersonSupport";
 import type { IAutoMovieMotionHumanContactWindowPropSupport } from "./IAutoMovieMotionHumanContactWindowPropSupport";
-import type { IAutoMovieMotionHumanContactWindowSavedSocketPoint } from "./IAutoMovieMotionHumanContactWindowSavedSocketPoint";
 import type { IAutoMovieMotionHumanContactWindowSocketSelection } from "./IAutoMovieMotionHumanContactWindowSocketSelection";
 
 /**
@@ -153,8 +152,7 @@ export namespace IAutoMovieMotionHumanContactWindow {
    */
   export type Socket =
     | IAutoMovieMotionHumanContactWindowSocketSelection
-    | IAutoMovieMotionHumanFoot.Socket
-    | IAutoMovieMotionHumanContactWindowSavedSocketPoint;
+    | IAutoMovieMotionHumanFoot.Socket;
 
   /**
    * The frame a contact bears on: the ground, a prop subject, a person's

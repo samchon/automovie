@@ -2,7 +2,6 @@ import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumano
 import type { AutoMovieMotionHumanRangeShareAmount } from "./AutoMovieMotionHumanRangeShareAmount";
 import type { IAutoMovieMotionHumanRangeExplicit } from "./IAutoMovieMotionHumanRangeExplicit";
 import type { IAutoMovieMotionHumanRangeLevelSource } from "./IAutoMovieMotionHumanRangeLevelSource";
-import type { IAutoMovieMotionHumanRangeSavedExplicit } from "./IAutoMovieMotionHumanRangeSavedExplicit";
 
 /**
  * Amounts by level: how far a joint turns as a share of its range of motion,
@@ -54,8 +53,7 @@ export namespace IAutoMovieMotionHumanRange {
   /** An amount on one of three rungs. */
   export type Amount =
     | AutoMovieMotionHumanRangeShareAmount
-    | IAutoMovieMotionHumanRangeExplicit
-    | IAutoMovieMotionHumanRangeSavedExplicit;
+    | IAutoMovieMotionHumanRangeExplicit;
 
   /** A tagged amount on any of the three rungs. */
   export type IAmountSource =

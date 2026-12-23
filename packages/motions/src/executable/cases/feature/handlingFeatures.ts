@@ -46,7 +46,7 @@ export function handlingFeatures(stage: IHandlingStage = {}): readonly IMotionFe
         .play({
           id: "putDown",
           location: here(),
-          ...AutoMovieMotionHumanHandling.putDownPlaying({ prop: "load", hand, to: MARK, ...putDownTiming }),
+          ...AutoMovieMotionHumanHandling.putDownPlaying({ type: "world", prop: "load", hand, to: MARK, ...putDownTiming }),
         }),
       promises: [
         {

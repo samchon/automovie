@@ -24,12 +24,6 @@ import type { IAutoMovieMotionHumanHandFastenButton } from "./IAutoMovieMotionHu
 import type { IAutoMovieMotionHumanHandFastenZip } from "./IAutoMovieMotionHumanHandFastenZip";
 import type { IAutoMovieMotionHumanHandPinchBox } from "./IAutoMovieMotionHumanHandPinchBox";
 import type { IAutoMovieMotionHumanHandPinchWidth } from "./IAutoMovieMotionHumanHandPinchWidth";
-import type {
-  IAutoMovieMotionHumanHandSavedBetweenDirection,
-} from "./IAutoMovieMotionHumanHandSavedBetweenDirection";
-import type {
-  IAutoMovieMotionHumanHandSavedExplicitDirection,
-} from "./IAutoMovieMotionHumanHandSavedExplicitDirection";
 import type { IAutoMovieMotionHumanHandSequenceContact } from "./IAutoMovieMotionHumanHandSequenceContact";
 import type { IAutoMovieMotionHumanHandSequencePose } from "./IAutoMovieMotionHumanHandSequencePose";
 import type { IAutoMovieMotionHumanHandVoiceFretted } from "./IAutoMovieMotionHumanHandVoiceFretted";
@@ -458,9 +452,7 @@ export namespace IAutoMovieMotionHumanHand {
    */
   export type Direction =
     | AutoMovieMotionHumanHandAxis
-    | IAutoMovieMotionHumanHandDirectionSource
-    | IAutoMovieMotionHumanHandSavedBetweenDirection
-    | IAutoMovieMotionHumanHandSavedExplicitDirection;
+    | IAutoMovieMotionHumanHandDirectionSource;
 
   /** Direction components in the acting side's floor frame; any non-zero length. */
   export interface IExplicitComponents {

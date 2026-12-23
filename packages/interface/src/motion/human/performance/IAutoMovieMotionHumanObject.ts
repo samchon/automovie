@@ -9,7 +9,6 @@ import type { IAutoMoviePhysicalShape } from "../../../physics/IAutoMoviePhysica
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanProp } from "../templates/interaction/IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanSoftCord } from "../templates/interaction/IAutoMovieMotionHumanSoftCord";
-import type { IAutoMovieMotionHumanObjectLegacyPlacement } from "./IAutoMovieMotionHumanObjectLegacyPlacement";
 import type { IAutoMovieMotionHumanObjectPlacementSelection } from "./IAutoMovieMotionHumanObjectPlacementSelection";
 
 /**
@@ -125,9 +124,7 @@ export namespace IAutoMovieMotionHumanObject {
    * `fixed` sets it as a fixture, which hands grip and never carry
    * (`IAutoMovieMotionHumanProp.fixed`).
    */
-  export type IPlacement =
-    | IAutoMovieMotionHumanObjectPlacementSelection
-    | IAutoMovieMotionHumanObjectLegacyPlacement;
+  export type IPlacement = IAutoMovieMotionHumanObjectPlacementSelection;
 
   /** A placement given as a rigid transform, without the floor fields. */
   export interface IRigidPlacementFields

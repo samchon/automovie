@@ -3,7 +3,6 @@ export type * from "./IAutoMovieMotionHumanAidWalkHeld";
 export type * from "./IAutoMovieMotionHumanAidWalkWalker";
 export type * from "./IAutoMovieMotionHumanApproach";
 export type * from "./IAutoMovieMotionHumanBearingDownStand";
-export type * from "./IAutoMovieMotionHumanClaspSavedStanding";
 export type * from "./IAutoMovieMotionHumanClaspStanding";
 export type * from "./IAutoMovieMotionHumanClimbLadder";
 export type * from "./IAutoMovieMotionHumanClimbStairs";

@@ -205,7 +205,7 @@ function putOn(spec: IDressCaseSpec, stage: IStage) {
       location: here(),
       ...AutoMovieMotionHumanHandling.pickUp({
         prop: "item", handle: "hold", hand: "right", lift: pickup, gripClosed: 0.15,
-        use: { tip: "wear", line: "worn", at: { region: spec.wornRegion }, round: spec.round },
+        use: { tip: "wear", line: "worn", at: { type: "region", region: spec.wornRegion }, round: spec.round },
       }),
     })
     .play({

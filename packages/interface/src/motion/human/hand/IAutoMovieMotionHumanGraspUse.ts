@@ -1,6 +1,5 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanActionContext } from "../action/IAutoMovieMotionHumanActionContext";
-import type { IAutoMovieMotionHumanGraspUseLegacyRegion } from "./IAutoMovieMotionHumanGraspUseLegacyRegion";
 import type { IAutoMovieMotionHumanGraspUsePlace } from "./IAutoMovieMotionHumanGraspUsePlace";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 
@@ -20,14 +19,12 @@ import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
  */
 export namespace IAutoMovieMotionHumanGraspUse {
   /**
-   * A place as authored: tagged, the bare words `ahead` or `mouth`, or an
-   * untagged region record.
+   * A place as authored: tagged, or the bare words `ahead` or `mouth`.
    */
   export type PlaceInput =
     | IAutoMovieMotionHumanGraspUsePlace
     | "ahead"
-    | "mouth"
-    | IAutoMovieMotionHumanGraspUseLegacyRegion;
+    | "mouth";
 
   /** The use a tool is taken up for. */
   export interface IUse {

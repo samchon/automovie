@@ -1,11 +1,7 @@
 import type { IAutoMovieMotionHumanClaspMounted } from "../carrier/IAutoMovieMotionHumanClaspMounted";
-import type { IAutoMovieMotionHumanClaspSavedMounted } from "../carrier/IAutoMovieMotionHumanClaspSavedMounted";
-import type { IAutoMovieMotionHumanClaspSavedStanding } from "../locomotion/IAutoMovieMotionHumanClaspSavedStanding";
 import type { IAutoMovieMotionHumanClaspStanding } from "../locomotion/IAutoMovieMotionHumanClaspStanding";
 import type { IAutoMovieMotionHumanClaspPartnerBone } from "./IAutoMovieMotionHumanClaspPartnerBone";
 import type { IAutoMovieMotionHumanClaspPropContact } from "./IAutoMovieMotionHumanClaspPropContact";
-import type { IAutoMovieMotionHumanClaspSavedPartnerBone } from "./IAutoMovieMotionHumanClaspSavedPartnerBone";
-import type { IAutoMovieMotionHumanClaspSavedPropContact } from "./IAutoMovieMotionHumanClaspSavedPropContact";
 
 /**
  * Hold on to a partner or another carrier with the hands while keeping one's
@@ -18,18 +14,14 @@ import type { IAutoMovieMotionHumanClaspSavedPropContact } from "./IAutoMovieMot
  */
 export type IAutoMovieMotionHumanClasp =
   | IAutoMovieMotionHumanClaspStanding
-  | IAutoMovieMotionHumanClaspMounted
-  | IAutoMovieMotionHumanClaspSavedStanding
-  | IAutoMovieMotionHumanClaspSavedMounted;
+  | IAutoMovieMotionHumanClaspMounted;
 
 /** The holds a clasp takes. */
 export namespace IAutoMovieMotionHumanClasp {
   /** What a hand holds: a partner's bone, or another prop's contact. */
   export type IHold =
     | IAutoMovieMotionHumanClaspPartnerBone
-    | IAutoMovieMotionHumanClaspPropContact
-    | IAutoMovieMotionHumanClaspSavedPartnerBone
-    | IAutoMovieMotionHumanClaspSavedPropContact;
+    | IAutoMovieMotionHumanClaspPropContact;
 
   /** The hold fields every clasp variant shares. */
   export interface IBase {

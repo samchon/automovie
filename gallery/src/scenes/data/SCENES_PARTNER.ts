@@ -1292,6 +1292,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           stroke: { type: "pivot", angle: 45 },
         }),
         act("putDown", {
+          type: "world",
           prop: "hammerA",
           hand: "right",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
@@ -1313,6 +1314,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           recover: 0.45,
         }),
         act("putDown", {
+          type: "world",
           prop: "sawA",
           hand: "right",
           to: { ...SAW_A, y: SceneBuild.COUNTER_TOP },
@@ -1334,6 +1336,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           stroke: { type: "pivot", angle: 45 },
         }),
         act("putDown", {
+          type: "world",
           prop: "hammerA",
           hand: "right",
           to: { ...HAMMER_A, y: SceneBuild.COUNTER_TOP },
@@ -1357,6 +1360,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           stroke: { type: "pivot", angle: 45 },
         }),
         act("putDown", {
+          type: "world",
           prop: "hammerB",
           hand: "right",
           to: { ...HAMMER_B, y: SceneBuild.COUNTER_TOP },
@@ -1418,6 +1422,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("pickUp", { prop: "basket", handle: "handle", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("walk", { to: to(-2.5, -0.6), face: 180 }),
         act("putDown", {
+          type: "world",
           prop: "basket",
           hand: "right",
           to: { x: -2.32, y: SceneBuild.COUNTER_TOP, z: -0.9 },

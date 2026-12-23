@@ -463,6 +463,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           strokeSeconds: 1.71,
         }),
         act("putDown", {
+          type: "world",
           prop: "mugA",
           hand: "right",
           to: ANA_MUG,
@@ -510,6 +511,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           strokeSeconds: 1.71,
         }),
         act("putDown", {
+          type: "world",
           prop: "mugB",
           hand: "right",
           to: BEN_MUG,
@@ -850,7 +852,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           liftOff: 0.2,
           lifted: 0.35,
           carry: SceneBuild.carryTarget("right"),
-          use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
+          use: { tip: "screen", line: "across", at: { type: "region", region: "noseBridge" } },
         }),
         act("photograph", {
           prop: "camera",

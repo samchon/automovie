@@ -1,5 +1,3 @@
-import type { IAutoMovieMotionHumanCueSavedSectionMetres } from "./IAutoMovieMotionHumanCueSavedSectionMetres";
-import type { IAutoMovieMotionHumanCueSavedSectionSeconds } from "./IAutoMovieMotionHumanCueSavedSectionSeconds";
 import type { IAutoMovieMotionHumanCueSectionMetres } from "./IAutoMovieMotionHumanCueSectionMetres";
 import type { IAutoMovieMotionHumanCueSectionSeconds } from "./IAutoMovieMotionHumanCueSectionSeconds";
 
@@ -23,9 +21,7 @@ export namespace IAutoMovieMotionHumanCue {
    */
   export type ISectionWave =
     | IAutoMovieMotionHumanCueSectionSeconds
-    | IAutoMovieMotionHumanCueSectionMetres
-    | IAutoMovieMotionHumanCueSavedSectionSeconds
-    | IAutoMovieMotionHumanCueSavedSectionMetres;
+    | IAutoMovieMotionHumanCueSectionMetres;
 
   /**
    * Clock and meter used to emit a beat track.

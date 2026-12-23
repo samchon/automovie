@@ -53,7 +53,7 @@ export function handlingGraspPerformance(
     track = track.play({
       id: "putDown", location,
       ...AutoMovieMotionHumanHandling.putDown({
-        prop: "bottle", to: marks.target, yaw: 0, hand: "right", carry: 0.8, releaseSeconds: 0.2, release: 0.5,
+        type: "world", prop: "bottle", to: marks.target, yaw: 0, hand: "right", carry: 0.8, releaseSeconds: 0.2, release: 0.5,
         setback: 0.05, retreat: 0.05,
       }),
     }).play({ id: "rest", location, ...stand });

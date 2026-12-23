@@ -5,7 +5,6 @@ import type { IAutoMovieMotionHumanQuantity } from "../../authoring/IAutoMovieMo
 import type { IAutoMovieMotionHumanFormationFixed } from "./IAutoMovieMotionHumanFormationFixed";
 import type { IAutoMovieMotionHumanFormationGuide } from "./IAutoMovieMotionHumanFormationGuide";
 import type { IAutoMovieMotionHumanFormationHeading } from "./IAutoMovieMotionHumanFormationHeading";
-import type { IAutoMovieMotionHumanFormationLegacySpeedMarks } from "./IAutoMovieMotionHumanFormationLegacySpeedMarks";
 import type { IAutoMovieMotionHumanFormationMember } from "./IAutoMovieMotionHumanFormationMember";
 import type { IAutoMovieMotionHumanFormationPath } from "./IAutoMovieMotionHumanFormationPath";
 import type { IAutoMovieMotionHumanFormationSpeed } from "./IAutoMovieMotionHumanFormationSpeed";
@@ -138,13 +137,11 @@ export namespace IAutoMovieMotionHumanFormation {
     | IAutoMovieMotionHumanFormationTrajectory;
 
   /**
-   * A path frame's speed as authored: tagged, a bare cruising speed, or
-   * untagged speed marks as saved before the tag.
+   * A path frame's speed as authored: tagged, or a bare cruising speed.
    */
   export type SpeedInput =
     | IAutoMovieMotionHumanFormationSpeed
-    | number
-    | IAutoMovieMotionHumanFormationLegacySpeedMarks;
+    | number;
 
   /**
    * A path frame's heading as authored: tagged, `"along"`, or a bare fixed

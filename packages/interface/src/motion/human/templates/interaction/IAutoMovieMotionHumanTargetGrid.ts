@@ -3,9 +3,6 @@ import type { IAutoMovieMotionHumanTargetGridBaseSource } from "./IAutoMovieMoti
 import type { IAutoMovieMotionHumanTargetGridBetween } from "./IAutoMovieMotionHumanTargetGridBetween";
 import type { IAutoMovieMotionHumanTargetGridExplicit } from "./IAutoMovieMotionHumanTargetGridExplicit";
 import type { IAutoMovieMotionHumanTargetGridNudged } from "./IAutoMovieMotionHumanTargetGridNudged";
-import type { IAutoMovieMotionHumanTargetGridSavedBetween } from "./IAutoMovieMotionHumanTargetGridSavedBetween";
-import type { IAutoMovieMotionHumanTargetGridSavedExplicit } from "./IAutoMovieMotionHumanTargetGridSavedExplicit";
-import type { IAutoMovieMotionHumanTargetGridSavedNudged } from "./IAutoMovieMotionHumanTargetGridSavedNudged";
 
 /**
  * The places of the air around a performer by name: the heights, lateral
@@ -48,10 +45,7 @@ export namespace IAutoMovieMotionHumanTargetGrid {
     | AutoMovieMotionHumanTargetGridBase
     | IAutoMovieMotionHumanTargetGridNudged
     | IAutoMovieMotionHumanTargetGridBetween
-    | IAutoMovieMotionHumanTargetGridExplicit
-    | IAutoMovieMotionHumanTargetGridSavedNudged
-    | IAutoMovieMotionHumanTargetGridSavedBetween
-    | IAutoMovieMotionHumanTargetGridSavedExplicit;
+    | IAutoMovieMotionHumanTargetGridExplicit;
 
   /** A tagged place on any of the three rungs. */
   export type IPlaceSource =

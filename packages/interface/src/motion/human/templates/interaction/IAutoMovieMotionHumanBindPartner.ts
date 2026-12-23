@@ -1,8 +1,6 @@
 import type { AutoMovieMotionHumanTimingPause } from "../../timing/AutoMovieMotionHumanTimingPause";
 import type { IAutoMovieMotionHumanDressPartner } from "../everyday/IAutoMovieMotionHumanDressPartner";
 import type { IAutoMovieMotionHumanBindPartnerLink } from "./IAutoMovieMotionHumanBindPartnerLink";
-import type { IAutoMovieMotionHumanBindPartnerSavedRegion } from "./IAutoMovieMotionHumanBindPartnerSavedRegion";
-import type { IAutoMovieMotionHumanBindPartnerSavedTarget } from "./IAutoMovieMotionHumanBindPartnerSavedTarget";
 
 /**
  * Bind another performer with a held restraint: handcuffs closed on a wrist and
@@ -32,10 +30,7 @@ export interface IAutoMovieMotionHumanBindPartner extends Omit<
 /** Companion types of {@link IAutoMovieMotionHumanBindPartner}. */
 export namespace IAutoMovieMotionHumanBindPartner {
   /** The second end of the binding and its slack. */
-  export type ILink =
-    | IAutoMovieMotionHumanBindPartnerLink
-    | IAutoMovieMotionHumanBindPartnerSavedRegion
-    | IAutoMovieMotionHumanBindPartnerSavedTarget;
+  export type ILink = IAutoMovieMotionHumanBindPartnerLink;
 
   /** The free length both binding variants share. */
   export interface ISlack {

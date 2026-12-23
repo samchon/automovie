@@ -70,7 +70,7 @@ export function layerFeatures(): readonly IMotionFeatureCase[] {
       name: "layer-laugh-holding",
       location: here(),
       performers: [{ subject: "a", body: "m-average", layers: [AutoMovieMotionHumanSecondary.affect([{
-        name: "laugh", time: { of: "hold" }, duration: 1.2, amplitude: 1,
+        name: "laugh", time: { type: "reference", of: "hold" }, duration: 1.2, amplitude: 1,
         pulses: [{
           angles: [
             { bone: "chest", x: 8 }, { bone: "leftShoulder", y: 5 }, { bone: "rightShoulder", y: 5 },

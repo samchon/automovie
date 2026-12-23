@@ -270,7 +270,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           liftOff: 0.2,
           lifted: 0.35,
           carry: SceneBuild.carryTarget("right"),
-          use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
+          use: { tip: "screen", line: "across", at: { type: "region", region: "noseBridge" } },
         }),
         act(
           "photograph",

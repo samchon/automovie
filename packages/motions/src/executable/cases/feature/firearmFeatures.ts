@@ -71,6 +71,7 @@ export function firearmFeatures(stage: IFirearmStage = {}): readonly IMotionFeat
         id: "holster",
         location: here(),
         ...AutoMovieMotionHumanFirearm.holster({
+          type: "bone",
           prop: "gun",
           hand: "right",
           ...(stage.holster ?? HOLSTER_TIMING),

@@ -141,8 +141,8 @@ export namespace AutoMovieMotionHumanScene {
       location,
       ...Handling.putDown(
         deposit.type === "receptacle"
-          ? { prop, hand, onto: deposit.onto, ...putDown }
-          : { prop, hand, to: deposit.to, ...putDown },
+          ? { type: "socket", prop, hand, onto: deposit.onto, ...putDown }
+          : { type: "world", prop, hand, to: deposit.to, ...putDown },
       ),
     });
   }

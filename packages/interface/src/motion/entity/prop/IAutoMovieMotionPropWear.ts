@@ -1,7 +1,5 @@
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionPropWearLink } from "./IAutoMovieMotionPropWearLink";
-import type { IAutoMovieMotionPropWearSavedBone } from "./IAutoMovieMotionPropWearSavedBone";
-import type { IAutoMovieMotionPropWearSavedTarget } from "./IAutoMovieMotionPropWearSavedTarget";
 
 /**
  * A planned prop attachment to a humanoid bone beginning at a share of the
@@ -43,10 +41,7 @@ export namespace IAutoMovieMotionPropWear {
    * the places they had when it was put on, never more than `slack` apart,
    * until a later grip takes the prop off and the parts are freed.
    */
-  export type ILink =
-    | IAutoMovieMotionPropWearLink
-    | IAutoMovieMotionPropWearSavedBone
-    | IAutoMovieMotionPropWearSavedTarget;
+  export type ILink = IAutoMovieMotionPropWearLink;
 
   /** The free length both wear links share. */
   export interface ISlack {

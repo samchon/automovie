@@ -141,6 +141,7 @@ export function mugBeat(): IAutoMovieMotionPerformance {
       .play(
         AutoMovieMotionHumanChain.modify(
           AutoMovieMotionHumanHandling.putDown({
+            type: "world",
             prop: mug,
             hand: "right",
             to: PLACE,
