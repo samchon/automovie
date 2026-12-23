@@ -4,6 +4,7 @@ import {
 } from "@automovie/interface";
 
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
+import { SolverRefusal } from "../../refusal/SolverRefusal";
 
 /**
  * Compute a singular value decomposition by cyclic one-sided Jacobi rotations.
@@ -30,15 +31,13 @@ export function decomposeSingularMatrix(
     budget.maxEntries < 1 ||
     budget.maxSweeps < 1 ||
     budget.orthogonalityTolerance < 64 * Number.EPSILON ||
-    budget.orthogonalityTolerance > 0.01 ||
-    height < 1 ||
-    width < 1 ||
-    height * width > budget.maxEntries ||
-    width * width > budget.maxEntries
+    budget.orthogonalityTolerance > 0.01
   )
-    throw new Error(
-      "singular-matrix: nonempty dimensions and work budgets required",
-    );
+    throw new Error("singular-matrix: positive work budgets required");
+  if (height < 1 || width < 1)
+    throw new SolverRefusal("missingEvidence", "singular-matrix: nonempty dimensions required");
+  if (height * width > budget.maxEntries || width * width > budget.maxEntries)
+    throw new SolverRefusal("exhausted", "singular-matrix: entry budget exhausted");
   let scale: number = 0;
   for (let r: number = 0; r < height; r++) {
     const row: readonly number[] = rows[r]!;
@@ -143,7 +142,7 @@ export function decomposeSingularMatrix(
     converged = !rotated;
   }
   if (!converged)
-    throw new Error("singular-matrix: orthogonality sweep budget exhausted");
+    throw new SolverRefusal("exhausted", "singular-matrix: orthogonality sweep budget exhausted");
 
   const lengths: Float64Array = new Float64Array(width);
   const order: number[] = new Array<number>(width);
@@ -173,7 +172,7 @@ export function decomposeSingularMatrix(
     const sv: number = lengths[order[i]!]! * scale;
     // Column lengths of finite entries, rescaled, can overflow binary64.
     if (overflowsBinary64(sv))
-      throw new Error("singular-matrix: singular values are not representable");
+      throw new SolverRefusal("nonfinite", "singular-matrix: singular values are not representable");
     singularValues[i] = sv;
   }
 
@@ -233,7 +232,8 @@ export function decomposeSingularMatrix(
   const relativeResidual: number =
     originalNorm === 0 ? 0 : errorNorm / originalNorm;
   if (relativeResidual > 8 * tol)
-    throw new Error(
+    throw new SolverRefusal(
+      "stalled",
       "singular-matrix: measured reconstruction residual exceeds budget",
     );
 

@@ -29,9 +29,9 @@ describe("reduceQrDesign", () => {
   });
 
   test("refuses fewer rows than columns, ragged rows and work beyond the budget", () => {
-    assert.throws(() => reduceQrDesign([[1, 2]], [1], budget));
+    assert.throws(() => reduceQrDesign([[1, 2]], [1], budget), { termination: "singular" });
     assert.throws(() => reduceQrDesign([[1, 2], [3]], [1, 2], budget));
-    assert.throws(() => reduceQrDesign([[1, 2], [3, 4]], [1, 2], { maxEntries: 100, maxWork: 1 }));
+    assert.throws(() => reduceQrDesign([[1, 2], [3, 4]], [1, 2], { maxEntries: 100, maxWork: 1 }), { termination: "exhausted" });
   });
 
   test("reduces a 2000x24 streaming design preserving the normal matrix", () => {

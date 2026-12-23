@@ -1,4 +1,5 @@
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
+import { SolverRefusal } from "../../refusal/SolverRefusal";
 
 /**
  * Multiply a row-major 3x3 matrix by a column vector.
@@ -23,7 +24,7 @@ export function apply(
         overflowsBinary64(term) ||
         overflowsBinary64(result[row])
       )
-        throw new Error("matrix3: vector product is not representable");
+        throw new SolverRefusal("nonfinite", "matrix3: vector product is not representable");
     }
   return result;
 }

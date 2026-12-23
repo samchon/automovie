@@ -1,4 +1,5 @@
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
+import { SolverRefusal } from "../../refusal/SolverRefusal";
 
 /**
  * Multiply two row-major 3x3 matrices.
@@ -23,7 +24,7 @@ export function multiply(
           overflowsBinary64(term) ||
           overflowsBinary64(result[3 * row + column]!)
         )
-          throw new Error("matrix3: product is not representable");
+          throw new SolverRefusal("nonfinite", "matrix3: product is not representable");
       }
     }
   }
