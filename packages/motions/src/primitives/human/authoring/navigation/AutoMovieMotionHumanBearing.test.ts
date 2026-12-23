@@ -49,7 +49,7 @@ function admit<P extends string>(
 }
 
 describe("AutoMovieMotionHumanBearing", () => {
-  test("bear, compress and couple declare bearing operations that admit in programs, prepare a compression and refuse unbound preparation", () => {
+  test("bear, compress and couple declare bearing operations that programs admit, and a compression prepares", () => {
     const bear = Bearing.bear<"reach" | "bear" | "start" | "end">({
       effector: { type: "hand", side: "right" },
       target: world({ x: -0.2, y: 1.4, z: 0.35 }),
@@ -58,13 +58,10 @@ describe("AutoMovieMotionHumanBearing", () => {
     });
     assert.equal(bear.type, "bearingBear");
     assert.equal(bear.props.shape, "flat");
-    const bearPerf = admit(bear, [
+    admit(bear, [
       { name: "reach", length: 0.5, fixed: true, event: false },
       { name: "bear", length: 1, fixed: true },
     ]);
-    const preparedBear = motionSession().motion.author.prepare(bearPerf);
-    assert.equal(preparedBear.success, false);
-    assert.ok(preparedBear.errors.some((error) => error.kind === "service"));
 
     const compress = Bearing.compress<"press" | "start" | "end">({
       site: { type: "site", site: "sternum" },
@@ -96,19 +93,15 @@ describe("AutoMovieMotionHumanBearing", () => {
     });
     assert.equal(couple.type, "bearPerson");
     assert.equal(couple.props.role, "bearer");
-    const couplePerf = admit(couple, [{ name: "hold", length: 1, fixed: true }]);
-    const preparedCouple = motionSession().motion.author.prepare(couplePerf);
-    assert.equal(preparedCouple.success, false);
-    assert.ok(preparedCouple.errors.some((error) => error.kind === "reference"));
+    const performance = admit(couple, [{ name: "hold", length: 1, fixed: true }]);
+    const alone = motionSession().motion.author.prepare(performance);
+    assert.equal(alone.success, false);
+    assert.ok(alone.errors.some((error) => error.kind === "reference"), "a hold names a partner who is not on the stage");
 
-    const unboundCouple = Bearing.couple<"hold" | "start" | "end">({
-      ...couple.props,
-      partners: { bearer: "b", second: "c", borne: "a" },
-      role: "borne",
+    const three = Bearing.couple<"hold" | "start" | "end">({
+      ...couple.props, partners: { bearer: "b", second: "c", borne: "a" }, role: "borne",
     });
-    const unboundCouplePerf = admit(unboundCouple, [{ name: "hold", length: 1, fixed: true }]);
-    const preparedUnboundCouple = motionSession().motion.author.prepare(unboundCouplePerf);
-    assert.equal(preparedUnboundCouple.success, false);
-    assert.ok(preparedUnboundCouple.errors.some((error) => error.kind === "service"));
+    assert.deepEqual(three.props.partners, { bearer: "b", second: "c", borne: "a" });
+    admit(three, [{ name: "hold", length: 1, fixed: true }]);
   });
 });

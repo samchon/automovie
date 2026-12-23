@@ -4,13 +4,19 @@
 
 A bone or held prop, an axis and a target are named. The joints from the stated root on turn until the axis points there.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 No angle towards the target is computed.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The test aims the head from the neck and has the program admitted. The face template is the only one that declares it.
+The line ahead of the head points at a place to the left and to the right while it is held, and is let go, on two bodies. A place straight behind is refused.
+
+- satisfied: true
 
 # src/primitives/human/authoring/gaze/AutoMovieMotionHumanLook.ts#AutoMovieMotionHumanLook.at
 
@@ -18,13 +24,19 @@ The test aims the head from the neck and has the program admitted. The face temp
 
 A target and the parts that may help are stated. Latency, speed and the shares of eyes, head and trunk are decided by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 For a quiet eye the arrival gets its usual name, and that is the only addition.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Cases and a suite play it: the eyes must yield to an action's look, turn aside when asked and repeat under the same seed.
+Two bodies bring both eyes onto a place to either side, with a still head when the eyes look alone and a turned one when all may join. A place outside of the stated field is refused.
+
+- satisfied: true
 
 # src/primitives/human/authoring/gaze/AutoMovieMotionHumanLook.ts#AutoMovieMotionHumanLook.glances
 
@@ -32,13 +44,19 @@ Cases and a suite play it: the eyes must yield to an action's look, turn aside w
 
 A talk between two is a talk in a group where every turn is addressed to the one partner. The dwell times are drawn by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It adds the addressee to each turn.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
 Its output is compared with that of `groupGlances`, and both are played on an average and a small body, where the eyes have to reach the face as a turn opens.
+
+- satisfied: true
 
 # src/primitives/human/authoring/gaze/AutoMovieMotionHumanLook.ts#AutoMovieMotionHumanLook.groupGlances
 
@@ -46,13 +64,19 @@ Its output is compared with that of `groupGlances`, and both are played on an av
 
 For each turn the habit of a speaker or of a listener is chosen for this person, with a face to look at. The alternation inside a turn is drawn by seed in the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Choosing by who speaks is a lookup of roles. Mean dwells are the author's habit.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
 The first turn must send the speaker's eyes to the addressee and the second the listener's to the speaker, in the declaration as well as on played bodies.
+
+- satisfied: true
 
 # src/primitives/human/authoring/gaze/AutoMovieMotionHumanLook.ts#AutoMovieMotionHumanLook.tilt
 
@@ -60,10 +84,16 @@ The first turn must send the speaker's eyes to the addressee and the second the 
 
 A roll to one shoulder within a window is stated on top of whatever the head does. The neck and head share it in the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The degrees may stay a range, to be read by skill later.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A tilt of 20 degrees to the left is admitted. The chain suite plays tilts to see that overlays start on time, but not how far the head leans.
+Two bodies tilt to either side: the ear on that side comes down by what the degrees ask, the head turns by the yaw beside it, and both are given back. A tilt past the neck is refused.
+
+- satisfied: true

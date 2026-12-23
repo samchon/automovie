@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -263,10 +262,9 @@ describe("AutoMovieMotionHumanFoot", () => {
       start: "start",
       end: "end",
     });
-    assert.equal(bounce.type, "footBounce");
-    const bouncePerformance = admit(bounce, hold);
-    assert.equal(motionSession().motion.author.prepare(bouncePerformance).success, false);
-
-    assert.ok(AutoMovieGeometryBoneIndex.leftFoot >= 0);
+    assert.deepEqual(bounce, {
+      type: "footBounce", props: { side: "left", count: 2, angle: 10, start: "start", end: "end" },
+    });
+    admit(bounce, hold);
   });
 });

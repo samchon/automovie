@@ -4,13 +4,19 @@
 
 A body part and a surface are named with a window, and the weight goes there. How much, and how the body leans to it, is solved.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 No share of the weight is assumed.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted, and preparing it without a bound surface has to be refused. The everyday template leans on walls and tables with it.
+The palms of two bodies reach an upright surface that is placed by the measure of their arms, bear on it over the window without sliding and leave it. A surface out of reach is refused.
+
+- satisfied: true
 
 # src/primitives/human/authoring/navigation/AutoMovieMotionHumanBearing.ts#AutoMovieMotionHumanBearing.compress
 
@@ -18,13 +24,19 @@ It is admitted, and preparing it without a bound surface has to be refused. The 
 
 The chest gives way under another's hands to a depth and comes back. The skin's displacement is computed from the contact.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The depth is the author's and is not derived from a force.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A compression is prepared successfully in the bearing suite. The first-aid play of the task template presses in rounds.
+On two bodies the breastbone gives way as far as it is pressed and never past the stated depth, and not at all when nothing touches it. A depth of nothing and one past the chest's limit are refused.
+
+- satisfied: true
 
 # src/primitives/human/authoring/navigation/AutoMovieMotionHumanBearing.ts#AutoMovieMotionHumanBearing.couple
 
@@ -32,10 +44,16 @@ A compression is prepared successfully in the bearing suite. The first-aid play 
 
 A role, the partners and the keys of a carry are named. All the bodies in it are fitted to each other by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It is the same operation the group primitives declare.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The bearing suite admits it and refuses it without its partners. No one is carried in a film of this suite.
+Two pairs of people play a carry on the back: belly on back, the feet of the borne one off the floor, the hands of the bearer on their thighs, and a stand at the end. A partner who is not on the stage is refused.
+
+- satisfied: true

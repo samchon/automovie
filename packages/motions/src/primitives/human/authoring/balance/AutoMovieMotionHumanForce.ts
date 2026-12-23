@@ -22,6 +22,8 @@ export namespace AutoMovieMotionHumanForce {
    * @param props The partner, the grip sites, the puller's hand, the direction,
    *   the force and the window.
    * @returns The pull, which acts on the partner over its window.
+   * @todo Waits for a pull through a grip that both bodies answer. Then this
+   *   declaration plays as it stands; today the compiler refuses it.
    */
   export function pull<Instant extends string>(
     props: IAutoMovieMotionHumanForce.IExert<Instant> &
@@ -37,6 +39,9 @@ export namespace AutoMovieMotionHumanForce {
    * @param props The partner, the grip sites, the puller's hand, the direction
    *   and the window.
    * @returns The pull, which acts on the partner over its window.
+   * @todo Waits for a pull through a grip whose newtons the compiler finds from
+   *   the partner's base. Then this declaration plays as it stands; today the
+   *   compiler refuses it.
    */
   export function unbalance<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanForce.IExert<Instant>, "force">,

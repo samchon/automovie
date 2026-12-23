@@ -189,7 +189,7 @@ describe("AutoMovieMotionHumanFlight", () => {
     }
   });
 
-  test("bounce, tether, impact and leap declare valid flight operations and refuse unbound services cleanly", () => {
+  test("bounce, tether, impact and leap declare flight operations that programs admit", () => {
     const bounce = Flight.bounce<"bout" | "start" | "end">({
       bed: { type: "root", entity: "bed" },
       keep: 0.5,

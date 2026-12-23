@@ -4,13 +4,19 @@
 
 The postures an act may start from are listed. The compiler compares them with the entered one.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The list is wrapped.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A standing person is let in where standing is allowed and refused where only sitting is.
+Two standing bodies are let in where standing is listed, alone or beside sitting, and refused where only sitting is.
+
+- satisfied: true
 
 # src/primitives/human/authoring/navigation/AutoMovieMotionHumanEntry.ts#AutoMovieMotionHumanEntry.free
 
@@ -18,13 +24,19 @@ A standing person is let in where standing is allowed and refused where only sit
 
 Hands that must be empty are named.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Nothing is inspected.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted in one program with the other requirements. A hand that is not empty is not tried.
+Two bodies with empty hands, or with the other hand full, are let in, and a hand that holds an infant is refused.
+
+- satisfied: true
 
 # src/primitives/human/authoring/navigation/AutoMovieMotionHumanEntry.ts#AutoMovieMotionHumanEntry.held
 
@@ -32,13 +44,19 @@ It is admitted in one program with the other requirements. A hand that is not em
 
 A prop that must be in a hand is named.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Either half may be missing and stays so.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The requirement is compared and compiles. Its refusal is untested.
+Two bodies hold an infant on the left arm. They are let in when that hand or either is asked for, and refused for the other hand or without the infant.
+
+- satisfied: true
 
 # src/primitives/human/authoring/navigation/AutoMovieMotionHumanEntry.ts#AutoMovieMotionHumanEntry.partner
 
@@ -46,13 +64,19 @@ The requirement is compared and compiles. Its refusal is untested.
 
 Another performer has to be there.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The subject's name is all it takes.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Admission in the shared program is tested. What happens without that partner is not.
+Two bodies are let in beside the partner that is named and refused without one.
+
+- satisfied: true
 
 # src/primitives/human/authoring/navigation/AutoMovieMotionHumanEntry.ts#AutoMovieMotionHumanEntry.planted
 
@@ -60,10 +84,16 @@ Admission in the shared program is tested. What happens without that partner is 
 
 Feet that must bear at the start are named.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Both feet are meant when none is named.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The default is compared in the shared test, but a foot in the air is not put to it.
+Both feet or one are asked for on two standing bodies. After an act that left only the right foot bearing, that foot is let in and the left one is refused.
+
+- satisfied: true
