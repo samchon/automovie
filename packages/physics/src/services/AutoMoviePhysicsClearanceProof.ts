@@ -160,7 +160,10 @@ export namespace AutoMoviePhysicsClearanceProof {
     /** Proven least distance over the domain, metres. Negative infinity if unknown. */
     readonly least: number;
 
-    /** Everything that was not proven, in rising order. Empty when clear. */
+    /**
+     * Everything that was not proven, in rising order. Empty when clear, and when no
+     * pose of the domain was admitted.
+     */
     readonly spans: readonly ISpan[];
 
     /** Why it was not tested or not decided, else `null`. */
