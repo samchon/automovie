@@ -47,7 +47,10 @@ export namespace AutoMovieRenderFilm {
     return selectFilmSubjects(films, readVerdicts, readPreparedMotion);
   }
 
-  /** A film with no scene objects and a neutral background and camera. */
+  /**
+   * A film with an empty black scene and a camera at the origin, which the
+   * first seek fits to whatever has been put into the scene by then.
+   */
   export function empty(
     timing: Omit<IAutoMovieRenderFilm, "create">,
   ): IAutoMovieRenderFilm {

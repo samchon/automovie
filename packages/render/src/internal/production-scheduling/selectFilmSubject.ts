@@ -34,6 +34,7 @@ import { projectMotionDiagnostics } from "../production-admission/projectMotionD
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
 import { clampProductionSeconds } from "./clampProductionSeconds";
 import { lowerFilmEventSound } from "./lowerFilmEventSound";
+import { readFilmRaster } from "./readFilmRaster";
 import { refuseFilmMount } from "./refuseFilmMount";
 import { traceFilmPath } from "./traceFilmPath";
 
@@ -231,7 +232,7 @@ export function selectFilmSubject<VerdictSource>(
         camera: production.camera,
         durationSeconds: film.durationSeconds,
         fps: film.fps,
-        width: film.width ?? 1280,
+        ...readFilmRaster(film),
         ...(production.delivery === undefined
           ? {}
           : { delivery: production.delivery }),
@@ -260,7 +261,6 @@ export function selectFilmSubject<VerdictSource>(
         // keeps its exact clocks and projection for retained comparison even
         // without path walks.
         inspectMotionTrail: traceFilmPath(production.pathWalks ?? []),
-        height: film.height ?? 720,
         markKinds: [
           ...(production.markKinds ?? []),
           ...(production.performance === undefined
