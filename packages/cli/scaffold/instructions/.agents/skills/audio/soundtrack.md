@@ -38,6 +38,10 @@ Declare what the events sound as.
 - Set an event's `sound.referenceMeters` by how far the source carries.
 - Place an action sound without an event as an adopted cue at the played moment.
 
+<!-- @reference `AutoMovieFilmSound.applyInteriorAcousticResponse` in `@automovie/film`, and `IAutoMovieProductionAcousticResponse.IAvailable` in `@automovie/interface`. -->
+
+The render adds no reverberation of a room. When a dry recording needs one, pass its samples through `AutoMovieFilmSound.applyInteriorAcousticResponse` and adopt the result as a cue. In the response, set `room` to the volume and surface of the played place, and `bands` when its frequencies die away at different rates.
+
 For deliberate quiet that triggers the silence check, add a `silence` interval to `delivery.allowances` under [assembly](../production/assembly.md#render). It covers only silence that the mixed soundtrack itself has. Confirm its effect in the decoded mix.
 
 ## Loudness record

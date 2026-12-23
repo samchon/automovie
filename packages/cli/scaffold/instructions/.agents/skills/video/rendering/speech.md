@@ -10,7 +10,7 @@ For synthesized `sound.lines` with receipts, `speak` receives mouth samples for 
 
 For live recordings or a finished mix, align mouths to the adopted audio in film time. These sources bypass the automatic line sampler.
 
-Read the mouth channels the selected model declares, whatever its body. Apply `visemes` where it declares them. Otherwise open its mouth from loudness, through `aa` or `jaw`. For a body that speaks by another part, such as a beak, a puppet's flap or a robot's light, name that part's channel in `channels` of its `sound.speakers` entry and apply the sampled `channels`. Leave a model without a mouth channel unsynchronized and stage the line by posture and framing.
+Read the mouth channels the selected model declares, whatever its body. Apply `visemes` where it declares them. Otherwise open its mouth from loudness, through `aa` or `jaw`. For a body that speaks by another part, such as a beak, a puppet's flap or a robot's light, name that part's channel in `channels` of its `sound.speakers` entry and apply the sampled `channels`. Set `activity` in that entry when the speaker opens its mouth later or less widely than in conversation. Leave a model without a mouth channel unsynchronized and stage the line by posture and framing.
 
 Check speaker bindings. The lip-sync report measures recorded mouth signals. A measured failure blocks publication. Compare phoneme times and start frame with the displayed mouth for measured lag.
 
