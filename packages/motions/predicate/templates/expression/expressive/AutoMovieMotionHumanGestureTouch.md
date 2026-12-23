@@ -16,7 +16,7 @@ The three `gesture-shush-*` cases use both hands. They ask the pad to meet the m
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A curved hand is held behind the ear in one beat while the shared body part turns the head and, when a source is named, a look recruits the eyes alone to it.
+A curved hand is held behind the ear in one beat while `besides` turns the head and, when a source is named, a look recruits the eyes alone to it. The turn is an operation of its own beside the author's head angles. The type takes a source or the gaze of `body`, never both.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

@@ -86,7 +86,7 @@ The case `co-speech-air-quotes` measures both hands: the index and the middle fi
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The flick is a repeated stroke of one hand between two places in a hand gesture, and the head's turn is an angle added over the same instants through `besides`. Other angles the author states for the body stay beside the turn.
+The flick is a repeated stroke of one hand between two places in a hand gesture, and the head's turn is an angle added over the same instants through `besides`. The turn is an operation of its own, so every angle the author states for the body, the head's among them, stays beside it.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
@@ -100,7 +100,7 @@ The cases `co-speech-dismiss-once` with the right hand and `-twice` with the lef
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Both open hands arrive in one beat while `Trunk.lean` tips the trunk ahead from the hips and `FaceAct.express` shows the author's face, all on the instants of that beat. They leave together after the hold.
+Both open hands arrive in one beat while `Trunk.lean` tips the trunk ahead from the hips and `FaceAct.express` shows the author's face, all on the instants of that beat. They leave together after the hold. The type takes the lean from `leanDegrees` alone, so a second one in `body` cannot be stated and lost.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

@@ -184,11 +184,11 @@ The gait suite asks for landings 5 cm or more farther from the route than a stro
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One travel states the injured side, the share of its stance and, when asked, a stiff knee and a lurch. A guarding hand is one more hand of the carriage, and the wince is a moment of it.
+One travel states the injured side, the share of its stance and, when asked, a stiff knee and a lurch. The gait takes neither the spared nor the stiff leg a second time. A guarding hand is one more hand of the carriage, and the wince is a moment of it.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The function hands the injured side to each member that needs one and writes zero for the lurch of the other leg. The share and the degrees are the author's.
+The function hands the injured side to each member that needs one. The other leg keeps the author's `list`, or zero when none is stated. The share and the degrees are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -198,7 +198,7 @@ The gait suite asks, for each side, that every stance on the injured foot is sho
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A short, wide travel with turned-out toes and a waddle is walked under a hollow back. Each supporting hand is a palm contact on the kidney of its own side.
+A short, wide travel with turned-out toes and a waddle is walked under a hollow back. Each supporting hand is a palm contact on the kidney of its own side, added to the hands the author gives the carriage.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
