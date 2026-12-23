@@ -32,7 +32,7 @@ export function poseSurface(
     { length: topology.positions.count },
     (_: unknown, i: number): THREE.Vector3 => pose(i, new THREE.Vector3()),
   );
-  let scale: number = 1;
+  let scale: number = 0;
   for (const p of values)
     scale = Math.max(scale, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z));
   const slack: number = error + 32 * 2 ** -23 * scale;

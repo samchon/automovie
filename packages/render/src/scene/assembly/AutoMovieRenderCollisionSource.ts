@@ -90,14 +90,21 @@ export namespace AutoMovieRenderCollisionSource {
   /**
    * Record drawn part placements relative to the root at build time.
    *
+   * Parts that touch as built stay exempt from collision with each other. Two
+   * parts touch when they overlap or when the coordinates cannot tell their
+   * gap from none. State `fit` for parts built with play between them.
+   *
    * @param root The model root.
    * @param parts Every drawn part object of the model.
+   * @param fit The gap at which two parts still count as joined, metres and not
+   *   negative; zero when absent.
    */
   export function bindAssembly(
     root: THREE.Object3D,
     parts: Iterable<THREE.Object3D>,
+    fit?: number,
   ): void {
-    bindCollisionAssembly(root, parts);
+    bindCollisionAssembly(root, parts, fit);
   }
 
   /**
@@ -177,6 +184,9 @@ export namespace AutoMovieRenderCollisionSource {
       readonly part: THREE.Object3D;
       readonly built: THREE.Matrix4;
     }[];
+
+    /** The gap at which two parts count as joined, metres; absent for none. */
+    readonly fit?: number;
   }
 
   /** A jointed body's own drawn parts, as the placed-scene check reads them. */

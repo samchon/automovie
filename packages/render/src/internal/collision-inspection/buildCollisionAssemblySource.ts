@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import { ASSEMBLY } from "./ASSEMBLY";
+import { ASSEMBLY_FIT } from "./ASSEMBLY_FIT";
 import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
@@ -31,5 +32,6 @@ export function buildCollisionAssemblySource(
     if (part === undefined) return undefined;
     parts.push({ part, built: new THREE.Matrix4().fromArray(entry.built) });
   }
-  return { record, parts };
+  const fit: number | undefined = root.userData[ASSEMBLY_FIT];
+  return { record, parts, ...(fit === undefined ? {} : { fit }) };
 }
