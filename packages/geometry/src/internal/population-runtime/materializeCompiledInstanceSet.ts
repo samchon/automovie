@@ -1,6 +1,6 @@
 import { AutoMovieGeometryCanonicalJson } from "../../text/AutoMovieGeometryCanonicalJson";
 import { AutoMovieGeometryInstanceChunkSize } from "../../populationRuntime/AutoMovieGeometryInstanceChunkSize";
-import { AutoMovieGeometryRenderTarget } from "../../render/AutoMovieGeometryRenderTarget";
+import { AutoMovieGeometryTextDigest } from "../../text/AutoMovieGeometryTextDigest";
 import type {
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieCompiledInstanceSet,
@@ -119,7 +119,7 @@ export function materializeCompiledInstanceSet(
   };
   return {
     ...core,
-    digest: AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+    digest: AutoMovieGeometryTextDigest.sha256(
       AutoMovieGeometryCanonicalJson.canonicalize(core),
     ),
   };

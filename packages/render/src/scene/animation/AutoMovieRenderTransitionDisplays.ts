@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieFilmBeautyLayer,
-  IAutoMovieFilmDisplayTextureResidency,
-} from "@automovie/interface";
+import type { IAutoMovieFilmBeautyLayer } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { ITransitionDisplays } from "../../internal/film-compositing/ITransitionDisplays";
@@ -11,7 +8,6 @@ import { disposeTransitionDisplays } from "../../internal/film-compositing/dispo
 import { drawTransitionOverlay } from "../../internal/film-compositing/drawTransitionOverlay";
 import { holdTransitionDisplay } from "../../internal/film-compositing/holdTransitionDisplay";
 import { mixStraightAlpha } from "../../internal/film-compositing/mixStraightAlpha";
-import { readTransitionDisplaysResidency } from "../../internal/film-compositing/readTransitionDisplaysResidency";
 
 /**
  * The canvas pictures of a transition's layers, held one at a time and then
@@ -113,14 +109,6 @@ export class AutoMovieRenderTransitionDisplays {
   /** Release the copies, the replay program and the compositor states. */
   public dispose(): void {
     disposeTransitionDisplays(this.displays_);
-  }
-
-  /**
-   * The compositor storage this owner holds for render-budget hosts: each
-   * compositor's three RGBA8 display copies at their current extent.
-   */
-  public residency(): IAutoMovieFilmDisplayTextureResidency[] {
-    return readTransitionDisplaysResidency(this.displays_);
   }
 }
 export namespace AutoMovieRenderTransitionDisplays {

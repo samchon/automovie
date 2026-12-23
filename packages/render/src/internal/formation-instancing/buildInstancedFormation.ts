@@ -36,7 +36,6 @@ import type { ISlotException } from "./ISlotException";
 import { bindFormationTierCycle } from "./bindFormationTierCycle";
 import { boundsRadius } from "./boundsRadius";
 import { createFormationRepresentations } from "./createFormationRepresentations";
-import { describeFormationTextureSources } from "./describeFormationTextureSources";
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { prepareApplyFormationCycleCadence } from "./prepareApplyFormationCycleCadence";
 import { prepareFormationSpacingOffset } from "./prepareFormationSpacingOffset";
@@ -350,14 +349,6 @@ export function buildInstancedFormation(
       const value: IAutoMovieRenderFormationViewerObject = {
         object: root,
         stats,
-        describeTextureSources: (): ReturnType<
-          typeof describeFormationTextureSources
-        > =>
-          describeFormationTextureSources(
-            input.formation.id,
-            representations,
-            drawableTiers,
-          ),
         dispose(): void {
           if (disposed) {
             if (disposalFailure !== undefined) throw disposalFailure.error;

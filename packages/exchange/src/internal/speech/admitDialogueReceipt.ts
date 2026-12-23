@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryCanonicalJson,
   AutoMovieGeometryPicture,
-  AutoMovieGeometryRenderTarget,
+  AutoMovieGeometryTextDigest,
 } from "@automovie/geometry";
 import type {
   IAutoMovieAdmitProductionTtsReceipt,
@@ -93,7 +93,7 @@ export function admitDialogueReceipt(
     },
   );
 
-  const cacheKey: string = AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+  const cacheKey: string = AutoMovieGeometryTextDigest.sha256(
     AutoMovieGeometryCanonicalJson.canonicalize([
       receipt.text,
       receipt.model,

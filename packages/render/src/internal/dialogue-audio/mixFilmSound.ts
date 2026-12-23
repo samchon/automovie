@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryCanonicalJson,
   AutoMovieGeometryPicture,
   AutoMovieGeometryRandom,
-  AutoMovieGeometryRenderTarget,
+  AutoMovieGeometryTextDigest,
 } from "@automovie/geometry";
 import { AutoMovieFilmSound } from "@automovie/film";
 import { AutoMovieIngestAudio } from "@automovie/exchange";
@@ -120,7 +120,7 @@ export async function mixFilmSound(
     }
   }
 
-  const fingerprint: string = AutoMovieGeometryRenderTarget.autoMovieRenderDigest(
+  const fingerprint: string = AutoMovieGeometryTextDigest.sha256(
     AutoMovieGeometryCanonicalJson.canonicalize({
       sound,
       lines: lines.map(

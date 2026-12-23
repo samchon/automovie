@@ -295,7 +295,6 @@ async function play(options: IOptions) {
       visibleNear: range(near),
       visibleFar: range(far),
       culled: range(culled),
-      gaitTextures: formations.flatMap((formation) => formation.describeTextureSources()),
       phases: phases.map(({ id, start, end }, index, motions) => {
         const inPhase = (time: number) => time >= start && (time < end || index === motions.length - 1);
         const selected: number[] = [];

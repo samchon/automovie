@@ -2,7 +2,6 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
-import { assertMetricRasterBudget } from "../render-budget/assertMetricRasterBudget";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 
 /**
@@ -18,7 +17,14 @@ import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 export function captureMetricFrame(
   input: AutoMovieRenderSceneLayout.ICaptureMetricFrameProps,
 ): string {
-  assertMetricRasterBudget(input.width, input.height, input.maxPixels);
+  if (
+    input.width < 1 ||
+    input.height < 1 ||
+    input.width * input.height > input.maxPixels
+  )
+    throw new Error(
+      "Metric capture requires positive bounded physical pixel dimensions and an explicit pass",
+    );
   const context: ReturnType<THREE.WebGLRenderer["getContext"]> =
     input.renderer.getContext();
   const maximum: number = context.getParameter(context.MAX_RENDERBUFFER_SIZE);

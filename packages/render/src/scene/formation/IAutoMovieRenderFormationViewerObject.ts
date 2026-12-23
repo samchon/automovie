@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieRenderTextureResidency,
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieTransform } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderFormationViewerStats } from "./IAutoMovieRenderFormationViewerStats";
@@ -13,17 +10,6 @@ export interface IAutoMovieRenderFormationViewerObject {
 
   /** Current LOD and culling summary. */
   stats: IAutoMovieRenderFormationViewerStats;
-
-  /**
-   * Actual decoded facts for every retained, reachable gait table. Pass these
-   * rows into the render-budget context's `runtimeTextures`; the conservative
-   * byte bound includes future take uploads. A static or successfully disposed
-   * runtime returns an empty list; failed disposal retains potential table
-   * ownership facts. Shadow projections allocate no additional table.
-   */
-  describeTextureSources(): NonNullable<
-    IAutoMovieRenderTextureResidency["runtimeTextures"]
-  >;
 
   /**
    * Detach this formation and release its instance, tier, shadow and gait
