@@ -137,13 +137,6 @@ function workspacePlugin(): esbuild.Plugin {
   return {
     name: "automovie-workspace",
     setup(build): void {
-      // Rewrite `#three-addon/*` (from `@automovie/render`'s package imports)
-      // to `three/examples/jsm/*.js` so webpack shares one `three` install.
-      build.onResolve({ filter: /^#three-addon\// }, (args) => ({
-        path: `three/examples/jsm/${args.path.slice("#three-addon/".length)}.js`,
-        external: true,
-      }));
-
       // Keep sibling workspace bundles and shared site dependencies external.
       build.onResolve({ filter: /^[^./]/ }, (args) => {
         if (isSharedExternal(args.path))
