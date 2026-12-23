@@ -7,6 +7,7 @@ import type {
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { emitSupportLoft64 } from "../emitSupportLoft64";
+import { placeSectionSpans } from "../placeSectionSpans";
 import { planSupportLoft64 } from "../planSupportLoft64";
 import { isValidControls } from "./isValidControls";
 
@@ -51,7 +52,7 @@ export function realize(
     )
       return refuseGeometry(
         "surface",
-        "invalid-support-plane: unique identities and unit XZ normals required",
+        "invalid-support-plane: unique identities and unit section normals required",
         { path: `$input.loft.planes[${index}]`, value: plane },
       );
     names.add(plane.id);
@@ -97,18 +98,25 @@ export function realize(
         );
     }
   }
+  const placed: ReturnType<typeof placeSectionSpans> = placeSectionSpans(
+    input.loft.spans.map((span) => span.interval),
+    input.frames,
+  );
+  if (!placed.success) return placed;
   const plan: ReturnType<typeof planSupportLoft64> = planSupportLoft64(
     input.loft,
     input.minimumDirectionSine,
     input.tolerance,
     input.maxEvents,
     input.maxCells,
+    placed.value,
   );
   if (!plan.success && plan.value === null) return { ...plan, value: null };
   const emitted: ReturnType<typeof emitSupportLoft64> = emitSupportLoft64(
     plan.value!,
     input.topologyDomain,
     input.maxVertices,
+    placed.value,
   );
   if (plan.success) return emitted;
   return {

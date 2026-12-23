@@ -7,7 +7,7 @@ export type * from "./IAutoMovieBernsteinCurve64";
 export type * from "./IAutoMovieBernsteinCurvePiece64";
 export type * from "./IAutoMovieBernsteinCurvePiece64Polynomial";
 export type * from "./IAutoMovieBernsteinCurvePiece64Rational";
-export type * from "./IAutoMovieBernsteinCurvePiece64RationalXZPolynomialY";
+export type * from "./IAutoMovieBernsteinCurvePiece64RationalPlanePolynomialAxis";
 export type * from "./IAutoMovieCompactCurveApproximation";
 export type * from "./IAutoMovieConicApproximation";
 export type * from "./IAutoMovieCubicBezierCurve64";

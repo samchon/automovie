@@ -92,7 +92,7 @@ export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
             throw new Error("Contradictory derived cache");
         }
     }
-    if (piece.primitive === "rationalXZPolynomialYBezier")
-      assertCurve64Count(piece.polynomialYControls);
+    if (piece.primitive === "rationalPlanePolynomialAxisBezier")
+      assertCurve64Count(piece.axisControls);
   }
 }

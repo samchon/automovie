@@ -3,6 +3,9 @@ export interface IEmittedSupportLoftVertex {
   /** Canonical metre coordinates in the loft's local XYZ frame. */
   point: [number, number, number];
 
+  /** The same position in the coordinates of its section, metres. */
+  section: [number, number];
+
   /** Ordinal in the mesh's physical source table. */
   id: number;
 

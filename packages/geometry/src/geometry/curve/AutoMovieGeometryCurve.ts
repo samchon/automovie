@@ -224,7 +224,7 @@ export namespace AutoMovieGeometryCurve {
    * The normalized parameter is finite and includes both endpoints. Position is
    * in millimetres and the derivative is per unit local t. Polynomial and
    * rational fields retain their declared degrees. A hybrid piece uses its
-   * separate polynomial degree on Y.
+   * separate polynomial degree along its axis.
    *
    * @param piece Complete generating coefficients with finite controls and
    *   positive finite weights for rational pieces.
@@ -318,19 +318,20 @@ export namespace AutoMovieGeometryCurve {
   }
 
   /**
-   * Approximate a convex Fourier support function as a closed X/Z Bézier curve.
+   * Approximate a convex Fourier support function as a closed planar Bézier
+   * curve, in an authored plane frame or the local X/Z plane.
    *
-   * Supply one through seventeen finite harmonic pairs in millimetres. The
-   * zeroth has positive cosine and zero sine. The common angular partition is a
-   * power of two from 4 through 4096, with phase in turns. The curve position
-   * is h times the outward normal plus h' times the tangent. Its sampled radius
-   * estimate must resolve positive h + h''.
+   * Supply finite harmonic pairs in millimetres. The zeroth has positive cosine
+   * and zero sine. State the number of equal angular spans, or the distance the
+   * polynomial may lie from the analytic curve. Phase is in turns. The curve
+   * position is h times the outward normal plus h' times the tangent, and
+   * h + h'' must stay positive.
    *
    * The analytic perimeter integrates the support function in millimetres. The
    * radius and Hermite remainder are finite numerical estimates of analytic
    * bounds. They qualify the chosen polynomial representation.
    *
-   * @throws Error for invalid harmonics or partition size, unresolved positive
+   * @throws Error for invalid harmonics or partition, unresolved positive
    *   curvature radius or qualifications and controls that overflow.
    */
   export function generateSupportCurve64(

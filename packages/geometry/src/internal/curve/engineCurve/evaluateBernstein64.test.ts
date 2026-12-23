@@ -44,15 +44,32 @@ describe("evaluateBernstein64", () => {
     assert.ok(Math.abs(derivative[0] - 8 / 9) < 1e-15);
   });
 
-  test("evaluates a hybrid piece's Y on its own polynomial row", () => {
+  test("evaluates a hybrid piece on its own polynomial row along any axis", () => {
     const hybrid = {
       ...(rational as object),
-      primitive: "rationalXZPolynomialYBezier",
-      polynomialYControls: [0, 3],
+      primitive: "rationalPlanePolynomialAxisBezier",
+      axis: [0, 1, 0],
+      axisControls: [0, 3],
     } as unknown as IAutoMovieBernsteinCurvePiece64;
     const { point, derivative } = evaluateBernstein64(hybrid, 0.5);
     assert.equal(point[1], 1.5);
     assert.equal(derivative[1], 3);
+    // Across the axis the piece stays rational; along it only the row counts.
+    const axis = [Math.SQRT1_2, 0, Math.SQRT1_2] as const;
+    const slanted = evaluateBernstein64({ ...hybrid, axis } as IAutoMovieBernsteinCurvePiece64, 0.5);
+    const base = evaluateBernstein64(rational, 0.5);
+    for (const [value, plain, along] of [
+      [slanted.point, base.point, 1.5],
+      [slanted.derivative, base.derivative, 3],
+    ] as const) {
+      assert.ok(Math.abs((value[0] + value[2]) * Math.SQRT1_2 - along) < 1e-15);
+      assert.ok(Math.abs(value[0] - value[2] - (plain[0] - plain[2])) < 1e-15);
+      assert.equal(value[1], plain[1]);
+    }
+    assert.throws(
+      () => evaluateBernstein64({ ...hybrid, axis: [0, 2, 0] } as IAutoMovieBernsteinCurvePiece64, 0.5),
+      /unit axis/,
+    );
   });
 
   test("refuses an invalid parameter, degree, domain or interval", () => {

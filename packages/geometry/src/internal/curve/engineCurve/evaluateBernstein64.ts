@@ -11,7 +11,7 @@ import type { IBernsteinSample } from "./IBernsteinSample";
  * Evaluate a Bernstein piece and its local derivative at `t` in `[0, 1]`.
  *
  * Position is in millimetres, the derivative per unit `t`. A hybrid piece uses
- * its own polynomial degree on Y. Throws for invalid coefficients or domain, an
+ * its own polynomial degree along its axis. Throws for invalid coefficients or domain, an
  * inconsistent cache or unrepresentable results.
  */
 export function evaluateBernstein64(
@@ -68,9 +68,11 @@ export function evaluateBernstein64(
       }
     }
   }
-  if (piece.primitive === "rationalXZPolynomialYBezier") {
-    if (piece.polynomialYControls.length === 0)
+  if (piece.primitive === "rationalPlanePolynomialAxisBezier") {
+    if (piece.axisControls.length === 0)
       throw new Error("Complete scalar coefficients required");
+    if (Math.abs(Math.hypot(...piece.axis) - 1) > 64 * Number.EPSILON)
+      throw new Error("A unit axis required");
   }
   /**
    * Read the de Casteljau value, or Infinity once a step overflows.
@@ -139,12 +141,9 @@ export function evaluateBernstein64(
   const p: AutoMovieVector3Tuple = [0, 0, 0];
   const d: AutoMovieVector3Tuple = [0, 0, 0];
   for (const k of [0, 1, 2] as const) {
-    const coefficients: readonly number[] =
-      k === 1 && piece.primitive === "rationalXZPolynomialYBezier"
-        ? piece.polynomialYControls
-        : controls.map(
-            (control: Readonly<AutoMovieVector3Tuple>): number => control[k],
-          );
+    const coefficients: readonly number[] = controls.map(
+      (control: Readonly<AutoMovieVector3Tuple>): number => control[k],
+    );
     const evaluated: IBernsteinSample = sample(coefficients);
     p[k] = evaluated.point;
     d[k] = evaluated.derivative;
@@ -159,8 +158,6 @@ export function evaluateBernstein64(
       throw new Error("Unresolved positive denominator");
     const square: number = product(q, q);
     for (const k of [0, 1, 2] as const) {
-      if (k === 1 && piece.primitive === "rationalXZPolynomialYBezier")
-        continue;
       const point: number = quotient(p[k], q);
       // Overflow of this code's own products selects the divided form; these
       // tests never judge an input and run before opposite infinities meet.
@@ -180,6 +177,19 @@ export function evaluateBernstein64(
         ? quotient(d[k], q) - product(point, quotient(dq, q))
         : quotient(numerator, square);
       p[k] = point;
+    }
+  }
+  if (piece.primitive === "rationalPlanePolynomialAxisBezier") {
+    const { axis }: { axis: Readonly<AutoMovieVector3Tuple> } = piece;
+    const along: IBernsteinSample = sample(piece.axisControls);
+    // Replace the component along the axis and leave the others as they are.
+    const point: number =
+      along.point - (p[0] * axis[0] + p[1] * axis[1] + p[2] * axis[2]);
+    const derivative: number =
+      along.derivative - (d[0] * axis[0] + d[1] * axis[1] + d[2] * axis[2]);
+    for (const k of [0, 1, 2] as const) {
+      p[k] += point * axis[k];
+      d[k] += derivative * axis[k];
     }
   }
   // Detects overflow of this code's own evaluation, not an invalid input.

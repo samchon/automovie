@@ -20,7 +20,9 @@ import type {
   IAutoMovieSupportLoftSpanPlan64,
   IAutoMovieSupportLoftStation64,
 } from "./IAutoMovieSupportLoftPlan64";
+import type { ISectionSpan } from "./ISectionSpan";
 import type { ISupportLoftEvent } from "./ISupportLoftEvent";
+import { straightSectionSpan } from "./straightSectionSpan";
 import { supportSlackRounding } from "./supportSlackRounding";
 
 /**
@@ -32,6 +34,11 @@ import { supportSlackRounding } from "./supportSlackRounding";
  * coefficient. An event joins an earlier station when its three planes stay
  * together, within the rounding of their crossing, from one phase to the other.
  * Two events at one phase that do not both hold there are refused.
+ *
+ * The rows of an interval are close enough when neither the bend of a corner's
+ * path nor the turn of an edge between two rows takes a triangle farther than
+ * the tolerance from the face. The turn enters with a quarter of its length,
+ * the distance of a skew quadrilateral's diagonal from its ruled surface.
  */
 export function planSupportLoft64(
   loft: IAutoMovieConvexSupportLoft,
@@ -39,6 +46,9 @@ export function planSupportLoft64(
   tolerance: number,
   maxEvents: number,
   maxCells: number,
+  sections: readonly ISectionSpan[] = loft.spans.map(
+    (span): ISectionSpan => straightSectionSpan(span.interval),
+  ),
 ): IAutoMovieResult<
   IAutoMovieSupportLoftPlan64,
   IAutoMovieGeometryError,
@@ -376,22 +386,63 @@ export function planSupportLoft64(
           return fail("unsupported-support-incidence: polygon neighbours have no shared plane", i);
         faces.push(face);
       }
+      const { bend, stretch }: ISectionSpan = sections[spanIndex]!;
       let acceleration: number = 0;
-      for (const key of pairs) {
+      let skew: number = 0;
+      for (const [ordinal, key] of pairs.entries()) {
         const curve: IAutoMovieSupportLoftCurve64 = span.curves.get(key)!;
+        const beside: IAutoMovieSupportLoftCurve64 = span.curves.get(
+          pairs[(ordinal + 1) % pairs.length]!,
+        )!;
+        let own: number = 0;
         for (let end: number = 0; end < 2; end++)
-          acceleration = Math.max(
-            acceleration,
+          own = Math.max(
+            own,
             6 *
               Math.hypot(
                 curve.x[end + 2] - 2 * curve.x[end + 1] + curve.x[end],
                 curve.z[end + 2] - 2 * curve.z[end + 1] + curve.z[end],
               ),
           );
+        let reach: number = 0;
+        let speed: number = 0;
+        let edge: number = 0;
+        for (let q: number = 0; q < 4; q++) {
+          reach = Math.max(reach, Math.hypot(curve.x[q], curve.z[q]));
+          edge = Math.max(
+            edge,
+            Math.hypot(beside.x[q] - curve.x[q], beside.z[q] - curve.z[q]),
+          );
+          if (q > 0)
+            speed = Math.max(
+              speed,
+              3 *
+                Math.hypot(
+                  curve.x[q] - curve.x[q - 1],
+                  curve.z[q] - curve.z[q - 1],
+                ),
+            );
+        }
+        acceleration = Math.max(
+          acceleration,
+          own * stretch +
+            bend.origin +
+            2 * speed * bend.turn +
+            reach * bend.turning,
+        );
+        skew = Math.max(skew, edge * bend.turn);
       }
+      const across: number = after - before;
+      const twisted: number = (across * skew) / (8 * tolerance);
       const segments: number = Math.max(
         1,
-        Math.ceil((after - before) * Math.sqrt(acceleration / (8 * tolerance))),
+        Math.ceil(
+          twisted +
+            Math.hypot(
+              twisted,
+              across * Math.sqrt(acceleration / (8 * tolerance)),
+            ),
+        ),
       );
       cells += pairs.length * segments;
       if (cells > maxCells)

@@ -3,7 +3,7 @@ import type { IAutoMovieSupportSectionVertex } from "../mesh/IAutoMovieSupportSe
 /** Single-query convex section intersection from fixed oriented half-planes. */
 export namespace IAutoMovieEvaluateSupportSection {
   /**
-   * One admitted set of oriented half-planes in an XZ metre chart.
+   * One admitted set of oriented half-planes in the metre chart of any plane.
    *
    * The input premises include finite dense arrays, matching offsets and a
    * bounded intersection with unit directions. The evaluator delegates
@@ -11,12 +11,12 @@ export namespace IAutoMovieEvaluateSupportSection {
    * data.
    */
   export interface IInput {
-    /** Ordered dense finite unit normal pairs around a bounded XZ chart. */
+    /** Ordered dense finite unit normal pairs around a bounded chart. */
     normals: readonly (readonly [number, number])[];
 
     /**
      * One borrowed finite metre offset per corresponding normal for the
-     * inequality nx X plus nz Z at most h.
+     * inequality of normal times point at most offset.
      */
     offsets: readonly number[];
 
@@ -32,7 +32,7 @@ export namespace IAutoMovieEvaluateSupportSection {
   }
 
   /**
-   * New mutable polygon of feasible corners in counterclockwise XZ order, with
+   * New mutable polygon of feasible corners in counterclockwise order of the plane's coordinates, with
    * implicit closure.
    *
    * A result has at least three distinct vertices and positive representable

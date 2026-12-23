@@ -9,7 +9,16 @@ import type {
 
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { ISectionPlace } from "../loft/ISectionPlace";
+import { placeSectionPoint } from "../loft/placeSectionPoint";
+import { placeSectionSpans } from "../loft/placeSectionSpans";
 
+/**
+ * Ring every control row with the twelve controls of four circular cubics.
+ *
+ * Each row lies in its own place, so a section between two stations is the
+ * ellipse of the Bernstein means of centre, half-axes and axes.
+ */
 export function createEllipticLoftAtlas(
   input: IAutoMovieCreateEllipticLoftAtlas.IInput,
 ): IAutoMovieResult<IAutoMovieCreateEllipticLoftAtlas.IResult, IAutoMovieGeometryError, null> {
@@ -63,6 +72,11 @@ export function createEllipticLoftAtlas(
         );
     }
   }
+  const placed: ReturnType<typeof placeSectionSpans> = placeSectionSpans(
+    input.loft.spans.map((span) => span.interval),
+    input.frames,
+  );
+  if (!placed.success) return placed;
   const k: number = (4 * (Math.SQRT2 - 1)) / 3;
   const circle: readonly [number, number][] = [
     [1, 0],
@@ -83,25 +97,18 @@ export function createEllipticLoftAtlas(
   for (let index: number = 0; index < input.loft.spans.length; index++) {
     const span: IAutoMovieEllipticLoft["spans"][number] =
       input.loft.spans[index];
-    const { lowerY, upperY }: typeof span.interval = span.interval;
     for (let row: number = index === 0 ? 0 : 1; row < 4; row++) {
-      const t: number = row / 3;
+      const place: ISectionPlace = placed.value[index]!.controls[row]!;
       const x0: number = span.centreX[row];
       const z0: number = span.centreZ[row];
       const rx: number = span.radiusX[row];
       const rz: number = span.radiusZ[row];
-      let y: number =
-        row === 0
-          ? lowerY
-          : row === 3
-            ? upperY
-            : lowerY + (upperY - lowerY) * t;
-      // Overflow of this code's own span difference selects the convex form;
-      // this never judges an input.
-      if (y === Infinity) y = lowerY * (1 - t) + upperY * t;
       for (const angular of circle) {
-        const x: number = x0 + rx * angular[0];
-        const z: number = z0 + rz * angular[1];
+        const [x, y, z]: [number, number, number] = placeSectionPoint(
+          place,
+          x0 + rx * angular[0],
+          z0 + rz * angular[1],
+        );
         // Detects overflow of this code's own control placement, not an
         // invalid input.
         if (
@@ -179,7 +186,9 @@ export function createEllipticLoftAtlas(
         maxCells: input.maxCells,
         maxVertices: input.maxVertices,
       },
-      arcDeviationBound: Math.max(Number.MIN_VALUE, 0.000273 * maximumRadius),
+      arcDeviationBound: Math.max(Number.MIN_VALUE, 0.000273 *
+          maximumRadius *
+          Math.max(...placed.value.map((span) => span.stretch))),
     },
   };
 }

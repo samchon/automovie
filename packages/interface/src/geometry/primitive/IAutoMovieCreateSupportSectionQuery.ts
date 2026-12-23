@@ -12,7 +12,8 @@ export namespace IAutoMovieCreateSupportSectionQuery {
    */
   export interface IInput {
     /**
-     * Ordered dense finite unit XZ normals surrounding a bounded chart.
+     * Ordered dense finite unit normals, in the two coordinates of any plane,
+     * surrounding a bounded chart.
      * Preparation copies them. Supply a bounded plane population.
      */
     normals: readonly (readonly [number, number])[];

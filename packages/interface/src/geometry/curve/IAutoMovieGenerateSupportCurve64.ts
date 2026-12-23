@@ -1,3 +1,4 @@
+import type { IAutoMoviePlaneFrame } from "../primitive/IAutoMoviePlaneFrame";
 import type { IAutoMovieCubicBezierCurve64 } from "./IAutoMovieCubicBezierCurve64";
 
 /** Fourier support-function input and qualified polynomial approximation output. */
@@ -27,37 +28,51 @@ export namespace IAutoMovieGenerateSupportCurve64 {
      */
     name: string;
     /**
-     * One through seventeen finite coefficient pairs for
+     * One or more finite coefficient pairs for
      * h(theta)=sum(a_n_cos(n_theta)+b_n_sin(n_theta)), theta in radians. Index
-     * zero requires positive cosine and zero sine; the bounded curvature test
-     * must also resolve a positive h+h''.
+     * zero requires positive cosine and zero sine, and h+h'' must stay positive
+     * all the way round. Write as many pairs as the outline needs.
      */
     harmonics: readonly IHarmonic[];
     /**
-     * Whole power of two in [4,4096] for the shared normal-angle partition.
-     *
-     * @minimum 4
-     * @maximum 4096
-     * @multipleOf 1
+     * Shared normal-angle partition: a whole number of at least three equal
+     * spans, or the distance from which the fewest spans follow.
      */
-    spans: number;
+    spans: number | IDeviation;
+    /**
+     * Plane that carries the curve: X runs along `u` and Z along `v` from its
+     * origin, here in millimetres. Omit it for the local X/Z plane.
+     */
+    frame?: IAutoMoviePlaneFrame;
+  }
+
+  /** Accuracy asked of the polynomial instead of a number of spans. */
+  export interface IDeviation {
+    /**
+     * Largest permitted Hermite remainder between the polynomial and the
+     * analytic curve, millimetres.
+     *
+     * @exclusiveMinimum 0
+     */
+    deviation: number;
   }
 
   /**
-   * Generated closed polynomial in the local X/Z plane and qualifications of
+   * Generated closed polynomial in its plane and qualifications of
    * its underlying analytic support function. Output storage is newly created;
    * adjacent spans share their endpoint tuples, so preserve the curve's
    * readonly storage.
    */
   export interface IResult {
-    /** Polynomial approximation in the local X/Z plane, phase in turns. */
+    /** Polynomial approximation in the authored or local plane, phase in turns. */
     curve: IAutoMovieCubicBezierCurve64;
     /** Integral of the analytic convex support function, millimetres. */
     analyticPerimeter: number;
     /**
-     * Positive minimum sampled h+h'' minus its analytic angular Lipschitz
-     * remainder, in millimetres. The grid doubles from 16 through at most 4096
-     * samples; this finite estimate is not outward rounded.
+     * Positive lower bound of h+h'' over the whole turn, in millimetres. Each
+     * angular cell gives its middle value less what the bounded slope or second
+     * derivative can take from it, and a cell that stays unresolved is halved.
+     * This finite estimate is not outward rounded.
      *
      * @exclusiveMinimum 0
      */

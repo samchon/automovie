@@ -1,4 +1,4 @@
-import type { IAutoMovieCreateEllipticLoftAtlas, IAutoMovieEllipticLoftSpan } from "@automovie/interface";
+import type { IAutoMovieCreateEllipticLoftAtlas, IAutoMovieEllipticLoftSpan, IAutoMoviePlaneFrame } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -35,6 +35,33 @@ describe("createEllipticLoftAtlas", (): void => {
     // Neighbouring quarters share one meridian side each.
     assert.equal(geometry.boundaryAuthorities!.length, 4 * 4 - 4);
     assert.equal(arcDeviationBound, 0.000273 * 2);
+  });
+
+  test("carries the sections round a bend and turns nothing for level frames", (): void => {
+    const level = (y: number): IAutoMoviePlaneFrame => ({ origin: [0, y, 0], n: [0, -1, 0], u: [1, 0, 0], v: [0, 0, 1] });
+    const plain = createEllipticLoftAtlas(input([span(0, 3)]));
+    const framed = createEllipticLoftAtlas({ ...input([span(0, 3)]), frames: [level(0), level(3)] });
+    assert.ok(plain.success && framed.success);
+    plain.value.geometry.controls.forEach((control, i): void => {
+      const other = framed.value.geometry.controls[i]!;
+      assert.ok(Math.hypot(control.x - other.x, control.y - other.y, control.z - other.z) <= 1e-15);
+    });
+    // A quarter bend of radius 5 carries a tube of radius 1: the outer and
+    // inner meridians end 6 and 4 from the axis at x = 5.
+    const bent = createEllipticLoftAtlas({
+      ...input([span(0, 1)]),
+      frames: [level(0), { origin: [5, 5, 0], n: [-1, 0, 0], u: [0, -1, 0], v: [0, 0, 1] }],
+    });
+    assert.ok(bent.success);
+    const { controls } = bent.value.geometry;
+    for (const [column, radius] of [[0, 4], [6, 6]] as const) {
+      const row = [0, 1, 2, 3].map((r) => controls[12 * r + column]!);
+      const middle = [row[0]!, row[1]!, row[1]!, row[1]!, row[2]!, row[2]!, row[2]!, row[3]!];
+      const x: number = middle.reduce((sum, p) => sum + p.x / 8, 0);
+      const y: number = middle.reduce((sum, p) => sum + p.y / 8, 0);
+      assert.ok(Math.abs(Math.hypot(x - 5, y) - radius) <= radius * 3e-4);
+    }
+    refuses(createEllipticLoftAtlas({ ...input([span(0, 1)]), frames: [level(0)] }), /one frame for each station/);
   });
 
   test("shares the seam row between adjacent spans", (): void => {

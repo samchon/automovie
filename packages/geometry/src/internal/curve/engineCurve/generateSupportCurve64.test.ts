@@ -55,11 +55,46 @@ describe("generateSupportCurve64", () => {
       true,
     );
   });
-  test("refuses partitions outside powers of two from 4 to 4096", () => {
-    for (const spans of [2, 6, 8192])
+  test("takes the fewest spans that keep a stated distance", () => {
+    for (const deviation of [1, 1e-2, 1e-6]) {
+      const fit = generateSupportCurve64({ ...ring, spans: { deviation } });
+      assert.ok(fit.approximationErrorEstimate <= deviation);
+      const count: number = fit.curve.spans.length;
+      if (count > 3)
+        assert.ok(generateSupportCurve64({ ...ring, spans: count - 1 }).approximationErrorEstimate > deviation);
+      // The middle of a span lies no farther from the circle than estimated.
+      const [a, b, c, d] = fit.curve.spans[0]!;
+      const middle = [0, 2].map((k) => (a[k]! + 3 * b[k]! + 3 * c[k]! + d[k]!) / 8);
+      assert.ok(Math.abs(Math.hypot(...middle) - 10) <= deviation);
+    }
+  });
+  test("takes any number of harmonics", () => {
+    const harmonics = Array.from({ length: 41 }, (_, n) => ({ cosine: n === 0 ? 10 : 0, sine: 0 }));
+    // Radius 10 - (40^2 - 1) * 0.006 cos(40 theta) stays above 0.406.
+    harmonics[40] = { cosine: 0.006, sine: 0 };
+    const fit = generateSupportCurve64({ ...ring, harmonics, spans: 6 });
+    assert.ok(fit.minimumRadiusLowerEstimate > 0);
+    assert.ok(fit.minimumRadiusLowerEstimate <= 10 - 1599 * 0.006 + 1e-12);
+    harmonics[40] = { cosine: 0.0063, sine: 0 };
+    assert.throws(() => generateSupportCurve64({ ...ring, harmonics }), /radius remains unresolved/);
+  });
+  test("lies in an authored plane", () => {
+    const level = generateSupportCurve64(ring).curve.spans.flat();
+    const upright = generateSupportCurve64({
+      ...ring,
+      frame: { origin: [1, 2, 3], n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] },
+    }).curve.spans.flat();
+    upright.forEach((point, i) => {
+      near(point[0], 1 + level[i]![0]);
+      near(point[1], 2 + level[i]![2]);
+      near(point[2], 3);
+    });
+  });
+  test("refuses fewer than three spans, broken spans and no distance", () => {
+    for (const spans of [2, 4.5, { deviation: 0 }])
       assert.throws(
         () => generateSupportCurve64({ ...ring, spans }),
-        /bounded power-of-two partition/,
+        /at least three whole spans or a positive deviation/,
       );
   });
   test("refuses a nonpositive or rotated zeroth harmonic", () => {
