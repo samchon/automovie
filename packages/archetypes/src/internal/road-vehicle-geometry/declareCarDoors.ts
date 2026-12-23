@@ -17,7 +17,7 @@ import { CAR_SHEETS } from "./CAR_SHEETS";
 import type { ICarDoorFitting } from "./ICarDoorFitting";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
-import { cutCarRearDoor } from "./declareCarArches";
+import { cutCarRearDoor } from "./cutCarRearDoor";
 import { declareCarDoorLatch } from "./declareCarDoorLatch";
 import { declareCarDoorMirror } from "./declareCarDoorMirror";
 import { shiftCarAnchor } from "./shiftCarAnchor";

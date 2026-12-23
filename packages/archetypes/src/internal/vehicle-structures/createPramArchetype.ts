@@ -12,7 +12,7 @@ import { sum } from "../authored-measures/sum";
 import { AXLE } from "./AXLE";
 import { PRAM_BANDS } from "./PRAM_BANDS";
 import { PRAM_UNITS } from "./PRAM_UNITS";
-import { PRAM_WHEEL_WIDTH } from "./PRAM_WHEEL";
+import { PRAM_WHEEL_WIDTH } from "./PRAM_WHEEL_WIDTH";
 import { UPRIGHT } from "./UPRIGHT";
 import { declareTrayWalls } from "./declareTrayWalls";
 

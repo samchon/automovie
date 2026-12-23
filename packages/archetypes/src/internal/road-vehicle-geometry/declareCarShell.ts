@@ -16,8 +16,9 @@ import { CAR_RECIPE_HANDLE } from "./CAR_RECIPE_HANDLE";
 import { CAR_SHEETS } from "./CAR_SHEETS";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
-import { outlineCarArch } from "./declareCarArches";
-import { declareCarDeck, declareCarPanel } from "./declareCarPanel";
+import { outlineCarArch } from "./outlineCarArch";
+import { declareCarDeck } from "./declareCarDeck";
+import { declareCarPanel } from "./declareCarPanel";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

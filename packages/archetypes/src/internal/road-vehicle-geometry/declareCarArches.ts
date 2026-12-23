@@ -1,90 +1,20 @@
 import type {
-  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
-import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { CAR_LOOKS } from "./CAR_LOOKS";
-import { CAR_RECIPE_VAN_WALL } from "./CAR_RECIPE_VAN_WALL";
 import { CAR_SHEETS } from "./CAR_SHEETS";
 import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { declareCarPanel } from "./declareCarPanel";
+import { outlineCarArch } from "./outlineCarArch";
+import { thickenCarFlank } from "./thickenCarFlank";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
-
-/**
- * A wheel arch's edge in the car's side view, from its rear foot over the wheel
- * to its front foot. The feet stand on the cabin floor.
- */
-export function outlineCarArch(
-  l: ICarLayout,
-  end: "front" | "rear",
-  grown: number = 0,
-): readonly Bind<IAutoMovieModelOutlinePoint>[] {
-  const radius = sum(l.arch.radius, grown);
-  const x = l.arch[end];
-  return [
-    { x: difference(x, radius), y: l.floor },
-    {
-      center: { x, y: l.arch.height },
-      radii: { x: radius, y: radius },
-      from: 180,
-      to: 0,
-      segments: CAR_SHEETS.segments,
-    },
-    { x: sum(x, radius), y: l.floor },
-  ];
-}
-
-/**
- * The rear side door's edge over the wheel, a lip outside the arch: a straight
- * line that touches the lip's round, from the floor up to the door's trailing
- * edge. `x` is the place across the car.
- */
-export function cutCarRearDoor(
-  l: ICarLayout,
-  x: Bind<number>,
-): Record<"foot" | "head", Bind<IAutoMovieModelAnchor>> {
-  const from: Bind<IAutoMovieModelAnchor> = {
-    part: null,
-    offset: { x, y: l.arch.height, z: l.arch.rear },
-    turn: { x: scaled(-1, l.d.rearDoorCut) },
-    reach: { z: sum(l.arch.radius, CAR_SHEETS.lip) },
-  };
-  return {
-    foot: {
-      part: null,
-      cast: {
-        from,
-        stop: { plane: { part: null, offset: { y: l.floor } }, behind: true },
-      },
-    },
-    head: {
-      part: null,
-      cast: {
-        from,
-        stop: {
-          plane: { part: null, offset: { z: l.z.doorEnd }, turn: { x: 90 } },
-          behind: true,
-        },
-      },
-    },
-  };
-}
-
-/** The thickness of the side panel the rear arches are cut in. */
-export function thickenCarFlank(l: ICarLayout): Bind<number> {
-  return l.kind === "pickup"
-    ? difference(l.half, scaled(0.5, l.d.bedWidth))
-    : l.kind === "van"
-      ? CAR_RECIPE_VAN_WALL
-      : CAR_SHEETS.skin;
-}
 
 /**
  * The four wheelhouses: a lining bent over each wheel, from the side panel in to

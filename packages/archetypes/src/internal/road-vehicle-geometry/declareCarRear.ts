@@ -20,8 +20,11 @@ import { CAR_RECIPE_VAN_WALL } from "./CAR_RECIPE_VAN_WALL";
 import { CAR_SHEETS } from "./CAR_SHEETS";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
-import { cutCarRearDoor, outlineCarArch, thickenCarFlank } from "./declareCarArches";
-import { declareCarDeck, declareCarPanel } from "./declareCarPanel";
+import { cutCarRearDoor } from "./cutCarRearDoor";
+import { outlineCarArch } from "./outlineCarArch";
+import { thickenCarFlank } from "./thickenCarFlank";
+import { declareCarDeck } from "./declareCarDeck";
+import { declareCarPanel } from "./declareCarPanel";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
