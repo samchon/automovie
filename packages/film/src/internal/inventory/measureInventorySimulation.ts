@@ -28,9 +28,8 @@ const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
 export function measureInventorySimulation(
   props: IAutoMovieMeasureRenderSimulation.IProps,
 ): IAutoMovieMeasureRenderSimulation.IResult {
-  // @todo `IAutoMovieRenderSubject` has one field for each family of things
-  // drawn. Once each drawable states its triangles, draws and bytes, these
-  // blocks become one sum over the list, grouped by owner.
+  // @todo Effects, cloth, plants and water still have a list each. Once their
+  // compilers add a record to `drawables`, only the sum over that list stays.
   const { subject, gaps, add, cite } = props;
   let { triangles, vertices, drawCalls, instanceSlots, simulatedNodes } = props;
   let simulatedBytes: number = 0;
@@ -260,6 +259,34 @@ export function measureInventorySimulation(
     if (waterDraws !== 0)
       cite(body.material, owner, source, `water body "${body.id}"`);
   }
+
+  // --- everything else, whatever it is ---------------------------------------
+  const unstated: string[] = [];
+  for (const { id, kind, nodes, materials, cost } of subject.drawables ?? []) {
+    const source: string = `drawables["${id}"]`;
+    simulatedNodes += nodes.length;
+    add(id, source, "nodes", nodes.length);
+    for (const material of materials) cite(material, id, source, `${kind} "${id}"`);
+    if (cost === null) {
+      unstated.push(id);
+      continue;
+    }
+    triangles += cost.triangles;
+    vertices += cost.vertices;
+    drawCalls += cost.drawCalls;
+    instanceSlots += cost.instanceSlots;
+    simulatedBytes += cost.geometryBytes;
+    for (const metric of ["triangles", "vertices", "drawCalls", "instanceSlots", "geometryBytes"] as const)
+      add(id, source, metric, cost[metric]);
+  }
+  if (unstated.length !== 0)
+    for (const metric of ["triangles", "vertices", "drawCalls", "instanceSlots", "geometryBytes"] as const)
+      gaps.push({
+        metric,
+        status: "not-run",
+        reason: `${unstated.length} drawable(s) state no cost, starting with "${[...unstated].sort(compareCodeUnits)[0]!}"`,
+        remedy: "state what each draws in the `cost` of its record in the subject's drawables list",
+      });
 
   return {
     triangles,

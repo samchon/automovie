@@ -40,5 +40,8 @@ export function validateInventory(
       const value: number | null = body[field];
       if (value !== null) count(`$input.subject.waterBodies[${i}].${field}`, value, 0);
     }
+  for (const [i, { cost }] of (subject.drawables ?? []).entries())
+    if (cost) for (const field of ["triangles", "vertices", "drawCalls", "instanceSlots", "geometryBytes"] as const)
+      count(`$input.subject.drawables[${i}].cost.${field}`, cost[field], 0);
   return errors;
 }

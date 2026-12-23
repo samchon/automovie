@@ -89,6 +89,15 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     assert.equal(new Set(entries.map(({ color }) => JSON.stringify(color))).size, 7);
   });
 
+  test("a drawable of any kind has a colour of its own under its own id", (): void => {
+    const drawables: IAutoMovieRenderSubject["drawables"] = [{ id: "smoke:chimney", kind: "smoke", label: "grey",
+      owner: "node:house", nodes: ["smoke:chimney"], materials: [], cost: null }];
+    const entries = maskOf({ ...subject(), drawables }).entries;
+    const entry = entries.find(({ id }) => id === "smoke:chimney");
+    assert.deepEqual([entry?.kind, entry?.label, entry?.owner, entry?.nodes], ["smoke", "grey", "node:house", ["smoke:chimney"]]);
+    assert.equal(new Set(entries.map(({ color }) => JSON.stringify(color))).size, 6);
+  });
+
   test("admits the palette limit and reports the budget required beyond it", (): void => {
     const limit: number = AutoMovieFilmSemanticMaskColors;
     const required: number = limit + 1;

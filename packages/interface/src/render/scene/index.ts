@@ -52,6 +52,7 @@ export type * from "./IAutoMovieRenderPrototypeCost";
 export type * from "./IAutoMovieRenderReassembly";
 export type * from "./IAutoMovieRenderReport";
 export type * from "./IAutoMovieRenderSoftPanel";
+export type * from "./IAutoMovieRenderDrawable";
 export type * from "./IAutoMovieRenderSubject";
 export type * from "./IAutoMovieRenderSubjectOfCompiledShot";
 export type * from "./IAutoMovieRenderSubjectOfShot";
