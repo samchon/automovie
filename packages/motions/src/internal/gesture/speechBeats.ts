@@ -9,7 +9,12 @@ import type { handDigits } from "../hand/handDigits";
 import type { IHandPhrase } from "./IHandPhrase";
 import type { IHandPlace } from "./IHandPlace";
 
-/** The beats of a hand phrase that marks stresses: a lift before each stroke. */
+/**
+ * The beats of a hand phrase that marks stresses: a lift before each stroke.
+ *
+ * @todo Waits for a declaration repeated n times or on each cue as data. Then one lift
+ *   and one stroke are stated for all stresses.
+ */
 export function speechBeats(props: speechBeats.IProps): IHandPhrase {
   const { hands, count, rise, strike, approach, hold, retract, manner } = props;
   const beats: IHandPhrase.IBeat[] = [];

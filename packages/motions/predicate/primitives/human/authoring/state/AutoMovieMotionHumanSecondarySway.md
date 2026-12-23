@@ -8,9 +8,9 @@ Turns of the body are declared as attitudes, each with an optional rock that die
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The first rock, the number of rocks and the share that the next one keeps pass unchanged into the `repeat` of an added pose. The dying curve itself is evaluated by the compiler. The function only renames the author's fields and leaves out what is absent.
+The first rock, the number of rocks and the share that the next one keeps pass unchanged into the `repeat` of an added pose. The dying curve itself is evaluated by the compiler. The function only renames the author's fields and leaves out what is absent. The turns go through `attitudes`, which finds the hands that stay up between two; the `@todo` there waits for attitudes that the compiler blends.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
@@ -28,9 +28,9 @@ Gusts are the moments of a carriage over a stated length: a lean toward the wind
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The degrees and the azimuth of each lean are the author's and reach the trunk's `lean` as they are. The function passes the gusts on under another name and computes neither a force nor a counterbalance.
+The degrees and the azimuth of each lean are the author's and reach the trunk's `lean` as they are. The function passes the gusts on under another name and computes neither a force nor a counterbalance. The gusts are sorted into one clock by `carriedAttitude`, whose `@todo` waits for consecutive attitudes that the compiler blends.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

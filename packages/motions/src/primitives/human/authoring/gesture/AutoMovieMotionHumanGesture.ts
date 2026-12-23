@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
+import { GESTURE_FACES } from "../../../../internal/gesture/GESTURE_FACES";
 import { skinPlace } from "../../../../internal/gesture/skinPlace";
 import { mirrorFacing } from "../../../../internal/play/mirrorFacing";
 import { reachLength } from "../../../../internal/play/reachLength";
@@ -90,6 +91,9 @@ export namespace AutoMovieMotionHumanGesture {
     bottom: { y: { x: 0, y: 0, z: 1 }, z: { x: -1, y: 0, z: 0 } },
   } as const satisfies IFistAttitude;
 
+  /** Whole faces a gesture is made with, at their fullest. The weights are authored choices. */
+  export const FACES = GESTURE_FACES;
+
   /** A fist pump whose fist may keep another attitude than {@link FIST_PUMP_ATTITUDE}. */
   export type IFistPump = IAutoMovieMotionHumanGesture.IFistPump & { attitude?: IFistAttitude };
 
@@ -132,7 +136,16 @@ export namespace AutoMovieMotionHumanGesture {
     | (IAutoMovieMotionHumanGesture.ITrunk & IJoints)
     | Stroke;
 
-  /** Accept a fully authored stroke or build the stroke of a named gesture. */
+  /**
+   * Accept a fully authored stroke or build the stroke of a named gesture.
+   *
+   * A gesture without a name here is stated as a whole stroke, so it needs no case
+   * of its own.
+   *
+   * @todo Waits for a general play of frame goals, a path and three events in the
+   *   compiler. Then each named gesture is a row of such data, and the choice by
+   *   name goes.
+   */
   export function prepareStroke(props: Props): Stroke {
     if ("operations" in props) return props;
     switch (props.kind) {

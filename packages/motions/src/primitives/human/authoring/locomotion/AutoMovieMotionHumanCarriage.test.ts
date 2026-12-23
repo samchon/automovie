@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import {
-  actingAt, actingBends, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder,
+  actingAt, actingBends, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder, actingRests, actingShows,
 } from "../../../../executable/cases/feature/actingCase";
 import { AutoMovieMotionHumanCarriage as Carriage } from "../../../../index";
 import { here } from "../../../../internal/test/here";
@@ -53,6 +53,24 @@ describe("AutoMovieMotionHumanCarriage", () => {
           { type: "bend", bone: "chest", axis: "flexion", since: actingEvent("start"), during: actingAt("carried", "carriedEnd"), minimum: 5 },
           { type: "meet", a: { type: "joint", bone: "hips" }, b: { type: "world", point: { x: 0, y: 0, z: 3 } }, during: actingAt("end"), on: "floor", within: 0.02 },
           { type: "end", base: "standing" },
+        ],
+      }, session), [], body);
+    }
+  });
+
+  test("hands folded before the body lie one on the other, under a face taken from the public ones", () => {
+    for (const body of BODIES) {
+      const { clock, operations } = Carriage.over({
+        length: 3, settle: 0.7, release: 0.7, hands: Carriage.HANDS.claspedFront, face: Carriage.FACES.content,
+      });
+      assert.deepEqual(playHumanOperand({
+        name: `carriage-clasped-${body}`, location, performers: [{ subject: "a", body }], phases: clock,
+        declare: () => operations,
+        promises: [
+          actingMeets("palmRight", "handBackLeft", actingDuring("carried", "carriedEnd")),
+          actingShows("mouthSmileLeft", "carried", Carriage.FACES.content.channels.mouthSmileLeft),
+          actingRests("mouthSmileLeft", "end"),
+          actingMoves("palmRight", "start", "end", { maximum: SITE }),
         ],
       }, session), [], body);
     }

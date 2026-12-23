@@ -3,10 +3,8 @@ import type {
   IAutoMovieMotionHumanHandShape,
 } from "@automovie/interface";
 
+import { FOLDED_FINGER as CURLED } from "./FOLDED_FINGER";
 import { posedDigit } from "./posedDigit";
-
-/** Clinical flexion of a folded finger from the knuckle to the tip, degrees. */
-const CURLED: readonly [number, number, number] = [85, 95, 90];
 
 /** Clinical flexion of a straight digit, degrees. */
 const OPEN: readonly [number, number, number] = [0, 0, 0];

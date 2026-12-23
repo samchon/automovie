@@ -27,6 +27,8 @@ type Beat = IHandPhrase.IBeat;
  * @param whole The length of that movement.
  * @param carriage The carriage.
  * @returns The phases from `start` to `end` and the operations on them.
+ * @todo Waits for consecutive attitudes that the compiler blends. Then the carriage and
+ *   each moment in it are stated by themselves over the length of the movement.
  */
 export function carriedAttitude(whole: Length, carriage: ICarriage): handPhrase.IPhrase {
   const { hands = [], digits = {}, swings = [], moments = [], settle, release, ...body } = carriage;

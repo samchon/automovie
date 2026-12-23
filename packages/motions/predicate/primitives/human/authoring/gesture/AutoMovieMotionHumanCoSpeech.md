@@ -8,9 +8,9 @@ The function hands its beats to `handPhrase`, which returns a clock and operatio
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The call path orders the author's beats and names their ends. A way without stated seconds becomes a `transport` length between the two places, or the `longest` of two hands' ways, and a run of strokes becomes `paced` with the author's count and cycle. The compiler evaluates all three. The return takes the first beat's authored approach when the author states no other. `handPlace` changes the sign of sideways terms for the right hand and multiplies no measure.
+The call path orders the author's beats and names their ends. A way without stated seconds becomes a `transport` length between the two places, or the `longest` of two hands' ways, and a run of strokes becomes `paced` with the author's count and cycle. The compiler evaluates all three. The return takes the first beat's authored approach when the author states no other. `handPlace` changes the sign of sideways terms for the right hand and multiplies no measure. The digits a hand may take are joint angles of one hand, from `handDigits`; the `@todo` there waits for digits that close until they touch what is named. A beat that recurs is written out each time; the `@todo` in `handPhrase` waits for one that is repeated on each cue.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
@@ -28,9 +28,9 @@ Stresses are stated as lifts and strokes: `speechBeats` lists a `raised` and a `
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The helper `speechBeats` loops over the author's count and copies the authored lift, stroke and hold onto each entry. The first lift takes the authored approach, or a `transport` length when none is stated, and later lifts take the authored rise. No beat height, speed or number is derived. The styles in `BEATS` are places and digit bends a caller can replace.
+The helper `speechBeats` loops over the author's count and copies the authored lift, stroke and hold onto each entry. The first lift takes the authored approach, or a `transport` length when none is stated, and later lifts take the authored rise. No beat height, speed or number is derived. The styles in `BEATS` are places and digit bends a caller can replace. Each stress is written out by a loop; the `@todo` in `speechBeats` waits for one lift and stroke that are repeated. The digits a hand may take are joint angles of one hand, from `handDigits`; the `@todo` there waits for digits that close until they touch what is named.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

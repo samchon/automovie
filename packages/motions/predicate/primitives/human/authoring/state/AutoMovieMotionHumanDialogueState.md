@@ -8,9 +8,9 @@ The turns and the way back go to `attitudes`, which returns one clock and, on it
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The helper gives every operation the names of its instants: an attitude sets in as the one before leaves, and a hand comes down where a turn leaves it out. It groups hands that go down together and lists the face keys in order. No angle, place or second is worked out; `ROLES` holds authored choices that a caller spreads into a turn.
+The helper gives every operation the names of its instants: an attitude sets in as the one before leaves, and a hand comes down where a turn leaves it out. It groups hands that go down together and lists the face keys in order. No angle, place or second is worked out; `ROLES` holds authored choices that a caller spreads into a turn. Which hand stays up between two attitudes is worked out here; the `@todo` in `attitudes` waits for consecutive attitudes that the compiler blends. The digits a hand may take are joint angles of one hand, from `handDigits`; the `@todo` there waits for digits that close until they touch what is named.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

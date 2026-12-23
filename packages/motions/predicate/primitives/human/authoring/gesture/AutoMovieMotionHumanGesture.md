@@ -28,7 +28,7 @@ Each named gesture is put together from reaches, strokes, emblems and added angl
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Repetitions are declared as a count at a pace, and mirrored signs follow the side. No reach time or joint pose is computed. A switch over the names of gestures still picks the pieces, so a new gesture needs a new branch here. `FIST_PUMP_ATTITUDE` holds two attitudes of the hand, which an author can replace.
+Repetitions are declared as a count at a pace, and mirrored signs follow the side. No reach time or joint pose is computed. A switch over the names of gestures still picks the pieces, though an author can hand in a whole stroke of their own under any name. The `@todo` at `prepareStroke` waits for a general play of frame goals, a path and three events. `FIST_PUMP_ATTITUDE` holds two attitudes of the hand, which an author can replace.
 
 - satisfied: false
 

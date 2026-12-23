@@ -5,15 +5,16 @@ import type {
 } from "@automovie/interface";
 
 import { emblemDigits } from "./emblemDigits";
+import { FOLDED_FINGER } from "./FOLDED_FINGER";
 import { posedDigit } from "./posedDigit";
 
 /** The authored digits of a closed fist, the thumb across the fingers. */
 const FIST: readonly IAutoMovieMotionHumanHand.ISequenceDigit[] = [
   posedDigit("thumb", [25, 45, 45]),
-  posedDigit("index", [85, 95, 60]),
-  posedDigit("middle", [85, 95, 60]),
-  posedDigit("ring", [85, 95, 60]),
-  posedDigit("little", [85, 95, 60]),
+  posedDigit("index", FOLDED_FINGER),
+  posedDigit("middle", FOLDED_FINGER),
+  posedDigit("ring", FOLDED_FINGER),
+  posedDigit("little", FOLDED_FINGER),
 ];
 
 /** The authored digits of an open hand at ease. */
@@ -25,7 +26,12 @@ const EASED: readonly IAutoMovieMotionHumanHand.ISequenceDigit[] = [
   posedDigit("little", [15, 18, 8], -6),
 ];
 
-/** The authored digits of one of two clasped hands, spread to lie between the other's and bent over its back. */
+/**
+ * The authored digits of one of two clasped hands, spread to lie between the other's and bent over its back.
+ *
+ * @todo Waits for digits that close until they touch what the declaration names. Then each finger
+ *   names the back of the other hand, and these degrees go.
+ */
 const CLASPED: readonly IAutoMovieMotionHumanHand.ISequenceDigit[] = [
   posedDigit("thumb", [20, 15, 10]),
   posedDigit("index", [60, 45, 20], 8),

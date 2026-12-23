@@ -29,6 +29,9 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  *
  * Every place is a goal the compiler measures and reaches; the phrase states
  * only their order and what each beat is made of.
+ *
+ * @todo Waits for a declaration repeated n times or on each cue as data. Then a beat
+ *   that recurs is stated once, and only the places that differ are listed.
  */
 export function handPhrase(props: IHandPhrase): handPhrase.IPhrase {
   const { beats, retract, stays, arms: attitudes = {}, manner } = props;

@@ -8,9 +8,9 @@ The function hands its length and its carriage to `carriedAttitude`, which retur
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Every stated second is cut out of the whole by a nested `split` length, so the compiler subtracts them and refuses a whole that is too short. The helper sorts the hands of a moment into those the carriage already keeps and those that hang free, and names the instants. It adds no angle, place or duration of its own.
+Every stated second is cut out of the whole by a nested `split` length, so the compiler subtracts them and refuses a whole that is too short. The helper sorts the hands of a moment into those the carriage already keeps and those that hang free, and names the instants. It adds no angle, place or duration of its own. The digits a hand may take are joint angles of one hand, from `handDigits`; the `@todo` there waits for digits that close until they touch what is named. The carriage and its moments are sorted here into one clock; the `@todo` in `carriedAttitude` waits for consecutive attitudes that the compiler blends.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
@@ -28,9 +28,9 @@ One travel operation from `AutoMovieMotionHumanStep.prepareWalk` and one carriag
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The length of the carriage is stated as the `operation` length of the travel, which no authoring code evaluates. The route and the gait pass through with the author's own numbers, and the carriage passes to the same helper that `over` uses.
+The length of the carriage is stated as the `operation` length of the travel, which no authoring code evaluates. The route and the gait pass through with the author's own numbers, and the carriage passes to the same helper that `over` uses. The digits a hand may take are joint angles of one hand, from `handDigits`; the `@todo` there waits for digits that close until they touch what is named. The sorting of moments in `carriedAttitude` waits in the same way.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

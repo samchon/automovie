@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ICarriage as Carriage } from "../../../../internal/carriage/ICarriage";
+import { CARRIAGE_FACES } from "../../../../internal/carriage/CARRIAGE_FACES";
 import { carriedAttitude } from "../../../../internal/carriage/carriedAttitude";
 import type { handPhrase } from "../../../../internal/gesture/handPhrase";
 import { AutoMovieMotionHumanStep } from "../foot/AutoMovieMotionHumanStep";
@@ -84,6 +85,9 @@ export namespace AutoMovieMotionHumanCarriage {
     readonly operation: IAutoMovieMotionHumanPartTravel<"start" | "end">;
   }
 
+  /** Whole faces a carriage may keep, at their fullest. The weights are authored choices. */
+  export const FACES = CARRIAGE_FACES;
+
   /** Where both hands rest through a carriage. The places are authored choices. */
   export const HANDS = {
     /** Each palm on its front pocket. */
@@ -98,7 +102,7 @@ export namespace AutoMovieMotionHumanCarriage {
       { side: "right", surface: "handBack", at: { type: "site", site: "palmLeft" }, touch: true },
     ],
 
-    /** Folded low before the body. */
+    /** Folded low before the body, the right palm on the back of the left hand. */
     claspedFront: [
       {
         side: "left", fingers: "clasped",
@@ -107,13 +111,7 @@ export namespace AutoMovieMotionHumanCarriage {
           fingers: { x: -1, y: -0.3, z: 0.1 }, palm: { x: 0, y: 0, z: -1 },
         },
       },
-      {
-        side: "right", fingers: "clasped",
-        at: {
-          from: { region: "abdomen" }, out: 0.12, up: -0.15, ahead: 0.45,
-          fingers: { x: -1, y: -0.3, z: 0.1 }, palm: { x: 0, y: 0, z: -1 },
-        },
-      },
+      { side: "right", fingers: "clasped", at: { type: "site", site: "handBackLeft" }, touch: true },
     ],
 
     /** Each palm on the opposite upper arm. */

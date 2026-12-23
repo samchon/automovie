@@ -23,6 +23,8 @@ const STILL: IAutoMovieExpressionRecipe = { name: "still", bases: [], channels: 
  * @param turns The attitudes in order, at least one.
  * @param retract Seconds from the last one back to the entered posture.
  * @returns The phases from `start` to `end` and the operations on them.
+ * @todo Waits for consecutive attitudes that the compiler blends. Then each attitude is
+ *   stated by itself, and which hands stay between two of them is found there.
  */
 export function attitudes(turns: readonly IAttitude[], retract: number): handPhrase.IPhrase {
   const beats: readonly IHandPhrase.IBeat[] = turns.map(({ name, approach, hold, hands = [] }) => ({

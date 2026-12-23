@@ -8,9 +8,9 @@ A length, a bearing and a list of habits become the moments of `carriedAttitude`
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Each range of a wait turns into a keyed `variation` quantity with its bounds as the author gave them. Nothing is drawn here. The seconds left between the habits are nested `split` lengths, so a whole that is too short is refused by the compiler and not shortened by this function.
+Each range of a wait turns into a keyed `variation` quantity with its bounds as the author gave them. Nothing is drawn here. The seconds left between the habits are nested `split` lengths, so a whole that is too short is refused by the compiler and not shortened by this function. The moments are sorted into one clock by `carriedAttitude`, whose `@todo` waits for consecutive attitudes that the compiler blends. The digits a hand may take are joint angles of one hand, from `handDigits`; the `@todo` there waits for digits that close until they touch what is named.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
