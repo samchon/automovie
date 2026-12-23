@@ -42,7 +42,7 @@ describe("checkKitchenStir", () => {
   }, 600_000);
 
   test.each([0, 2])("the first two actions of kat stir as the whole kitchen-and-yard cast does on take %i", (index: number) => {
-    // stir.test prepares kat's pickup and stir alone; its verdict stands for
+    // stir.cases.test prepares kat's pickup and stir alone; its verdict stands for
     // the scene only if the whole cast performs the same stir.
     const played: checkSceneTakes.IPlayed = play("kitchen-and-yard", index);
     // The pickups of the same played take, read by the pickup owner's checks

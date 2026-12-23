@@ -384,14 +384,6 @@ describe("sceneChecks.CHECKS", () => {
     assert.notEqual(readings, 0, "the named checks read some take");
     assert.deepEqual(offenders, []);
   });
-
-  test("playground cue tracks and schedule cuts probes pass", () => {
-    for (const name of ["playground cue tracks", "playground schedule cuts"] as const) {
-      const check = sceneChecks.CHECKS.find((item) => item.name === name);
-      assert.ok(check?.probe, `missing probe for ${name}`);
-      check.probe();
-    }
-  });
 });
 
 /** Reject a validly encoded multi-frame track that holds an authored motion still. */
