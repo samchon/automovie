@@ -14,6 +14,9 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
+import { writeMp4Box } from "../test/mp4/writeMp4Box";
+import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
+import { writeMp4Track } from "../test/mp4/writeMp4Track";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type { IDeliveryProfileFinding } from "./IDeliveryProfileFinding";
 import { auditDeliveryProfile } from "./auditDeliveryProfile";
@@ -147,6 +150,64 @@ describe("auditDeliveryProfile", () => {
         },
       ]);
     });
+  });
+
+  test("lists the tracks of a file that holds more than the encoder writes", async () => {
+    // Two languages of sound, and a picture track of another codec.
+    const picture: Buffer = writeMp4Track({
+      handler: "vide",
+      timescale: 24,
+      times: [[48, 1]],
+      entry: writeMp4Box("hvc1", Buffer.alloc(78)),
+    });
+    const [english, korean]: Buffer[] = ["eng", "kor"].map(
+      (language: string): Buffer =>
+        writeMp4Track({
+          handler: "soun",
+          timescale: 48_000,
+          language,
+          times: [[94, 1024]],
+          entry: writeMp4Box("Opus", Buffer.alloc(28)),
+        }),
+    );
+    const file: Buffer = writeMp4Box(
+      "moov",
+      writeMp4Movie(24, picture, english!, korean!),
+    );
+    await withFile(file, async (path) => {
+      const codec: IDeliveryProfileFinding = {
+        media: "video",
+        field: "codec",
+        expected: "h264",
+        observed: "hvc1",
+      };
+      for (const [audio, expected] of [
+        [true, "one audio track"],
+        [false, "no audio track"],
+      ] as const)
+        assert.deepEqual(await audit(createHost(), path, audio), [
+          codec,
+          {
+            media: "audio",
+            field: "track",
+            expected,
+            observed: "Opus (eng), Opus (kor)",
+          },
+        ]);
+    });
+    await withFile(
+      writeMp4Box("moov", writeMp4Movie(24, picture, picture)),
+      async (path) => {
+        assert.deepEqual(await audit(createHost(), path, false), [
+          {
+            media: "video",
+            field: "track",
+            expected: "one video track",
+            observed: "hvc1 (und), hvc1 (und)",
+          },
+        ]);
+      },
+    );
   });
 
   test("refuses each nonconforming header Render's own policy judges at its own field", async () => {

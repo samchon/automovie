@@ -25,6 +25,7 @@ describe("readMp4DeliveryProbe", () => {
       SRGB,
     );
     assert.equal(result.audio, null);
+    assert(result.video !== null);
     assert.deepEqual(result.video.brands, {
       major: "isom",
       compatible: ["isom", "avc1"],
@@ -63,20 +64,27 @@ describe("readMp4DeliveryProbe", () => {
     });
   });
 
-  test("refuses a missing movie, ambiguous video tracks and a foreign sample entry", () => {
-    const named: Buffer = video("avc1");
-    const cases: readonly [Buffer | undefined, RegExp][] = [
-      [undefined, /no moov box/u],
-      [movie(), /0 video tracks/u],
-      [movie(named, named), /2 video tracks/u],
-      [movie(video("hev1")), /video sample entry is hev1/u],
-    ];
-    for (const [metadata, reason] of cases)
-      assert.throws(
-        () =>
-          readMp4DeliveryProbe({ fileType: undefined, movie: metadata }, SRGB),
-        reason,
+  test("refuses a missing movie and lists any number of tracks of any codec", () => {
+    function probe(metadata: Buffer | undefined): IAutoMovieHostDeliveryProbe {
+      return readMp4DeliveryProbe(
+        { fileType: undefined, movie: metadata },
+        SRGB,
       );
+    }
+    assert.throws((): unknown => probe(undefined), /no moov box/u);
+    assert.deepEqual(probe(movie()), { tracks: [], video: null, audio: null });
+    // The facts are the first H.264 track's; each track is 2002 / 24000 s long.
+    const mixed: IAutoMovieHostDeliveryProbe = probe(
+      movie(video("hev1"), video("avc1"), video("avc1")),
+    );
+    assert.deepEqual(
+      mixed.tracks.map(({ codec, language, presentedSeconds }) => [
+        codec, language, presentedSeconds,
+      ]),
+      ["hev1", "avc1", "avc1"].map((codec) => [codec, "und", 2002 / 24_000]),
+    );
+    assert.equal(mixed.video?.codec, "h264");
+    assert.equal(probe(movie(video("hev1"))).video, null);
   });
 });
 
@@ -133,9 +141,13 @@ describe("readMp4DeliveryProbe of a written header", () => {
   });
 
   test("reads an absent colour, a stored matrix, an edit, composition offsets and an explicit pixel aspect", () => {
-    const probe = (bytes: Buffer): IAutoMovieHostDeliveryProbe =>
-      readMp4DeliveryProbe(split(bytes), SRGB);
-    const absent: IAutoMovieHostDeliveryProbe = probe(
+    function probe(bytes: Buffer): IPictureProbe {
+      const { video: picture }: IAutoMovieHostDeliveryProbe =
+        readMp4DeliveryProbe(split(bytes), SRGB);
+      assert(picture !== null);
+      return { video: picture };
+    }
+    const absent: IPictureProbe = probe(
       writeDeliveryMp4Header({
         movieTimescale: 24,
         video: { ...clip, colour: undefined },
@@ -149,14 +161,14 @@ describe("readMp4DeliveryProbe of a written header", () => {
     const rotation: number[] = [
       0, 65_536, 0, -65_536, 0, 0, 0, 0, 1_073_741_824,
     ];
-    const rotated: IAutoMovieHostDeliveryProbe = probe(
+    const rotated: IPictureProbe = probe(
       writeDeliveryMp4Header({
         movieTimescale: 24,
         video: { ...clip, matrix: rotation },
       }),
     );
     assert.deepEqual([...rotated.video.trackMatrix], rotation);
-    const edited: IAutoMovieHostDeliveryProbe = probe(
+    const edited: IPictureProbe = probe(
       writeDeliveryMp4Header({
         movieTimescale: 24,
         video: { ...clip, edit: { segment: 241, mediaTime: 1024 } },
@@ -170,7 +182,7 @@ describe("readMp4DeliveryProbe of a written header", () => {
         mediaRateFraction: 0,
       },
     ]);
-    const delayed: IAutoMovieHostDeliveryProbe = probe(
+    const delayed: IPictureProbe = probe(
       writeDeliveryMp4Header({
         movieTimescale: 24,
         video: {
@@ -237,6 +249,10 @@ describe("readMp4DeliveryProbe of a written header", () => {
   });
 });
 
+interface IPictureProbe {
+  video: NonNullable<IAutoMovieHostDeliveryProbe["video"]>;
+}
+
 /** Split a written `ftyp` + `moov` file into the payloads `readMp4File` returns. */
 function split(bytes: Buffer): IMp4File {
   const fileTypeSize: number = bytes.readUInt32BE(0);
@@ -257,7 +273,8 @@ function movie(...tracks: Buffer[]): Buffer {
 }
 
 function clock(timescale: number, duration: number): Buffer {
-  const data: Buffer = Buffer.alloc(20);
+  // The media header's language and a reserved half-word follow the duration.
+  const data: Buffer = Buffer.alloc(24);
   data.writeUInt32BE(timescale, 12);
   data.writeUInt32BE(duration, 16);
   return data;
@@ -293,12 +310,18 @@ function video(sampleType: string): Buffer {
     "stts",
     Buffer.from("000000000000000100000002000003e9", "hex"),
   );
+  // Two one-byte samples in one chunk.
+  const places: Buffer[] = [
+    boxed("stsz", Buffer.from("000000000000000100000002", "hex")),
+    boxed("stsc", Buffer.from("0000000000000001000000010000000200000001", "hex")),
+    boxed("stco", Buffer.from("000000000000000100000000", "hex")),
+  ];
   const media: Buffer = boxed(
     "mdia",
     Buffer.concat([
       boxed("mdhd", clock(24_000, 2002)),
       boxed("hdlr", Buffer.from("000000000000000076696465", "hex")),
-      boxed("minf", boxed("stbl", Buffer.concat([description, timing]))),
+      boxed("minf", boxed("stbl", Buffer.concat([description, timing, ...places]))),
     ]),
   );
   return boxed("trak", Buffer.concat([boxed("tkhd", track), media]));

@@ -34,6 +34,8 @@ import { describe, test } from "vitest";
 
 import { createRenderDeliveryHost } from "../test/cli/createRenderDeliveryHost";
 import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
+import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
+import { writeMp4Track } from "../test/mp4/writeMp4Track";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { renderVideoImplementation } from "./renderVideoImplementation";
 
@@ -1270,35 +1272,26 @@ describe("transparent layer", () => {
     const movie = (offset: number): Buffer =>
       box(
         "moov",
-        box(
-          "trak",
-          box(
-            "mdia",
-            box(
-              "hdlr",
-              words(0, 0),
-              Buffer.from("vide", "latin1"),
-              words(0, 0, 0),
-              Buffer.from([0]),
-            ),
-            box(
-              "minf",
+        writeMp4Movie(
+          4,
+          writeMp4Track({
+            handler: "vide",
+            timescale: 4,
+            times: [[frames.length, 1]],
+            table: [
               box(
-                "stbl",
-                box(
-                  "stsz",
-                  words(
-                    0,
-                    0,
-                    frames.length,
-                    ...frames.map((frame: Buffer): number => frame.length),
-                  ),
+                "stsz",
+                words(
+                  0,
+                  0,
+                  frames.length,
+                  ...frames.map((frame: Buffer): number => frame.length),
                 ),
-                box("stsc", words(0, 1, 1, frames.length, 1)),
-                box("stco", words(0, 1, offset)),
               ),
-            ),
-          ),
+              box("stsc", words(0, 1, 1, frames.length, 1)),
+              box("stco", words(0, 1, offset)),
+            ],
+          }),
         ),
       );
     return Buffer.concat([movie(movie(0).length + 8), box("mdat", ...frames)]);

@@ -6,6 +6,10 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
+import { writeMp4Box as boxed } from "../test/mp4/writeMp4Box";
+import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
+import { writeMp4Track } from "../test/mp4/writeMp4Track";
+import { writeMp4Words as words } from "../test/mp4/writeMp4Words";
 import { auditAlphaSamples } from "./auditAlphaSamples";
 
 /** Three frames of distinct sizes, so a misplaced sample changes its hash. */
@@ -150,7 +154,7 @@ function writeMovie(layout: IMovieLayout, frames: readonly Buffer[]): Buffer {
     layout.runs.length,
     ...layout.runs.flatMap(([first, perChunk]: readonly [number, number]): number[] => [first, perChunk, 1]),
   );
-  const chunkOffsets: Buffer[] = layout.noOffsets
+  const chunkOffsets: Buffer[] = layout.noOffsets === true
     ? []
     : layout.wide
       ? [
@@ -167,35 +171,17 @@ function writeMovie(layout: IMovieLayout, frames: readonly Buffer[]): Buffer {
           ),
         ]
       : [boxed("stco", words(0, offsets.length, ...offsets))];
-  const table: Buffer = boxed(
-    "stbl",
-    Buffer.concat([boxed("stsz", sizes), boxed("stsc", runs), ...chunkOffsets]),
+  const tracks: Buffer[] = Array.from({ length: layout.videoTracks ?? 1 }, (): Buffer =>
+    writeMp4Track({
+      handler: "vide",
+      timescale: 24,
+      times: [[count, 1]],
+      table: [boxed("stsz", sizes), boxed("stsc", runs), ...chunkOffsets],
+    }),
   );
-  const tracks: Buffer[] = Array.from({ length: layout.videoTracks ?? 1 }, (): Buffer => track("vide", table));
-  if (layout.audio === true) tracks.push(track("soun", boxed("stbl", Buffer.alloc(0))));
-  return Buffer.concat([fileType, media, boxed("moov", Buffer.concat(tracks))]);
-}
-
-function track(handler: string, table: Buffer): Buffer {
-  const hdlr: Buffer = Buffer.alloc(12);
-  hdlr.write(handler, 8, "latin1");
-  return boxed(
-    "trak",
-    boxed("mdia", Buffer.concat([boxed("hdlr", hdlr), boxed("minf", table)])),
-  );
-}
-
-function words(...values: number[]): Buffer {
-  const bytes: Buffer = Buffer.alloc(values.length * 4);
-  for (const [index, value] of values.entries()) bytes.writeUInt32BE(value, index * 4);
-  return bytes;
-}
-
-function boxed(type: string, bytes: Buffer): Buffer {
-  const header: Buffer = Buffer.alloc(8);
-  header.writeUInt32BE(header.length + bytes.length, 0);
-  header.write(type, 4, "ascii");
-  return Buffer.concat([header, bytes]);
+  if (layout.audio === true)
+    tracks.push(writeMp4Track({ handler: "soun", timescale: 48_000, times: [[1, 1024]] }));
+  return Buffer.concat([fileType, media, boxed("moov", writeMp4Movie(24, ...tracks))]);
 }
 
 function sha256(bytes: Buffer): string {

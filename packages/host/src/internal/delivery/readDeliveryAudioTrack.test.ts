@@ -6,6 +6,9 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
+import { writeMp4Box } from "../test/mp4/writeMp4Box";
+import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
+import { writeMp4Track } from "../test/mp4/writeMp4Track";
 import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
 import { readDeliveryAudioTrack } from "./readDeliveryAudioTrack";
 
@@ -47,12 +50,36 @@ describe("readDeliveryAudioTrack", () => {
     });
   });
 
-  test("refuses an edit that is empty, unbounded or starts before the media", async () => {
+  test("counts the sound of every edit and none for a pause", async () => {
+    // Half a second of nothing, then 24 and 6 ticks of a 24 Hz movie clock:
+    // 1.25 s of sound at 48 kHz.
+    const track = { handler: "soun", timescale: 48_000, times: SAMPLES };
+    await withMovie(
+      writeMp4Track({ ...track, edits: [[12, -1], [24, 1024], [6, 96_000]] }),
+      async (file: string): Promise<void> => {
+        assert.deepEqual(await readDeliveryAudioTrack(file, 0), {
+          success: true,
+          value: { timescale: 48_000, duration: 60_000 },
+        });
+      },
+    );
+    await withMovie(
+      writeMp4Track({ ...track, edits: [[24, 0], [24, 0, 32_768]] }),
+      async (file: string): Promise<void> => {
+        assert.deepEqual(
+          await readDeliveryAudioTrack(file, 0),
+          unavailable(0, "An audio edit plays at the rate 0.5, not at 1"),
+        );
+      },
+    );
+  });
+
+  test("refuses an only edit without a length and one that is a pause", async () => {
     for (const edit of [
       { segment: 0, mediaTime: 1024 },
       { segment: 241, mediaTime: -1 },
     ])
-      assert.deepEqual(await read({ edit }), unavailable(1, "The audio edit is empty, unbounded or not at unit rate"));
+      assert.deepEqual(await read({ edit }), unavailable(1, "The audio track presents no sound"));
   });
 
   test("refuses a selected stream that is absent or not audio", async () => {
@@ -62,7 +89,7 @@ describe("readDeliveryAudioTrack", () => {
 
   test("refuses an edit that skips the whole track", async () => {
     assert.deepEqual(await read({ edit: { segment: 1, mediaTime: 483_328 } }),
-      unavailable(1, "The audio track presents no safe positive duration"));
+      unavailable(1, "The audio track presents no sound"));
   });
 
   test("explains a file without a movie box and an unreadable file", async () => {
@@ -112,6 +139,10 @@ async function read(props: {
     result = await readDeliveryAudioTrack(file, props.streamIndex ?? 1);
   });
   return result!;
+}
+
+async function withMovie(track: Buffer, run: (file: string) => Promise<void>): Promise<void> {
+  await withFile(writeMp4Box("moov", writeMp4Movie(24, track)), run);
 }
 
 async function withFile(bytes: Buffer, run: (file: string) => Promise<void>): Promise<void> {
