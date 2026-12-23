@@ -25,10 +25,11 @@ import { undecidedRecoveryFinding } from "../operation-results/undecidedRecovery
  *
  * Each span starts from a least-squares fit at the given parameterization. It is
  * then moved towards the points by tangent distance minimization until it is
- * within tolerance or no step lowers the sum of squares, and is divided in the
- * second case. A two-point span may exceed tolerance. The bound covers
- * correspondence to source chords. The observer receives accepted spans
- * immediately, even before a later failure.
+ * within tolerance, no step lowers the sum of squares, or a step moves the curve
+ * by less than the distance it still lacks. The span is divided in the last two
+ * cases. A two-point span may exceed tolerance. The bound covers correspondence
+ * to source chords. The observer receives accepted spans immediately, even
+ * before a later failure.
  */
 export function fitRecoveryBezierPolyline(
   input: IAutoMoviePolylineFitInput,
@@ -218,7 +219,7 @@ export function fitRecoveryBezierPolyline(
       return retain(refuse(`$input.pointsMm[${job.first}]`, { first: job.first, last: job.last }, "Curve fitting arithmetic is unresolved"));
     let errors: IFitErrors = initial;
     let parameters: readonly number[] = u;
-    let current: IFitState = { u, controls, cost: cost(p, u, weights, controls) };
+    let current: IFitState = { u, controls, cost: cost(p, u, weights, controls), motion: Infinity };
     while (errors.bound > input.toleranceMm) {
       const next: IFitState | null = improve(p, weights, job.left, job.right, current);
       if (next === null) break;
@@ -232,6 +233,10 @@ export function fitRecoveryBezierPolyline(
         controls = next.controls;
         errors = nextErrors;
       }
+      // The steps of a converging fit shrink. Once one step is shorter than the distance
+      // still missing, the span would need as many small steps as it takes to walk that
+      // distance, or can never get there. Dividing it is cheaper and equally exact.
+      if (next.motion < nextErrors.bound - input.toleranceMm) break;
     }
     if (errors.bound <= input.toleranceMm || p.length === 2) {
       observeCorrespondence?.(spans.length, job.first, job.last, parameters.slice());
@@ -441,7 +446,8 @@ function improve(
     const u: number[] | null = feet(p, from.u, controls);
     if (u === null) continue;
     const next: number = cost(p, u, weights, controls);
-    if (next < from.cost) return { u, controls, cost: next };
+    if (next < from.cost)
+      return { u, controls, cost: next, motion: motion(from, u, controls, part * Math.max(Math.abs(da), Math.abs(db))) };
   }
   return null;
 }
@@ -481,6 +487,30 @@ function feet(
     if (candidate > u[i - 1]! && candidate < u[i + 1]!) bounded[i] = candidate;
   }
   return increasing(free) ? free : increasing(bounded) ? bounded : null;
+}
+
+/**
+ * Upper bound of how far any matched curve point moved in one step.
+ *
+ * The two inner Bernstein weights add up to at most 3/4, which bounds the motion
+ * at a fixed parameter. The slide of a foot along the new curve is added.
+ */
+function motion(
+  from: IFitState,
+  u: readonly number[],
+  controls: AutoMovieBernsteinPolynomial64,
+  handle: number,
+): number {
+  let slide: number = 0;
+  for (let i: number = 1; i < u.length - 1; i++)
+    slide = Math.max(
+      slide,
+      distance(
+        AutoMovieGeometryBernsteinAlgebra64.value(controls, from.u[i]!),
+        AutoMovieGeometryBernsteinAlgebra64.value(controls, u[i]!),
+      ),
+    );
+  return 0.75 * handle + slide;
 }
 
 /** Whether every parameter exceeds the one before it. */
@@ -590,6 +620,8 @@ interface IFitState {
   u: readonly number[];
   controls: AutoMovieBernsteinPolynomial64;
   cost: number;
+  /** Upper bound in millimetres of the last step's motion, infinite before the first. */
+  motion: number;
 }
 
 interface ISolveResult {
