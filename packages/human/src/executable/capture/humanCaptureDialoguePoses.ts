@@ -38,8 +38,8 @@ export function humanCaptureDialoguePoses(
       joints: [
         captureJointPose("spine", 20),
         captureJointPose("chest", 10),
-        captureJointPose("leftUpperLeg", 125, 20, 15),
-        captureJointPose("rightUpperLeg", 125, 20, 15),
+        captureJointPose("leftUpperLeg", 118, 20, 15),
+        captureJointPose("rightUpperLeg", 118, 20, 15),
         captureJointPose(
           "leftLowerLeg",
           limit("leftLowerLeg", "flexion", "max"),

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryHumanoidRomOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
@@ -41,6 +42,9 @@ const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
  * The spine, the neck base and the shoulder pivots keep the frames that
  * measure them. Without one, they stand where SOMA-X's template has them once
  * it is registered on the measured joints (`placeHumanTemplateJoints`).
+ *
+ * A bone moves within the humanoid's shared limits, which motion reads too. The
+ * jaw and the eyes keep the ranges measured on the face, and the root is free.
  *
  * @param frames The segment frames, millimetres.
  * @param jaw The jaw's joint and channels.
@@ -190,55 +194,35 @@ export function deriveHumanSkinSkeleton(
       parent: "hips",
       frame: spineFrame,
       axes: axialAxes,
-      constraint: {
-        flexion: range(-30, 50),
-        abduction: range(-30, 30),
-        twist: range(-30, 30),
-      },
+      constraint: limitsOf("spine"),
     },
     {
       bone: "chest",
       parent: "spine",
       frame: chestFrame,
       axes: axialAxes,
-      constraint: {
-        flexion: range(-25, 45),
-        abduction: range(-25, 25),
-        twist: range(-35, 35),
-      },
+      constraint: limitsOf("chest"),
     },
     {
       bone: "upperChest",
       parent: "chest",
       frame: upperChestFrame,
       axes: axialAxes,
-      constraint: {
-        flexion: range(-20, 30),
-        abduction: range(-20, 20),
-        twist: range(-25, 25),
-      },
+      constraint: limitsOf("upperChest"),
     },
     {
       bone: "neck",
       parent: "upperChest",
       frame: neckFrame,
       axes: axialAxes,
-      constraint: {
-        flexion: range(-45, 50),
-        abduction: range(-40, 40),
-        twist: range(-60, 60),
-      },
+      constraint: limitsOf("neck"),
     },
     {
       bone: "head",
       parent: "neck",
       frame: headFrame,
       axes: axialAxes,
-      constraint: {
-        flexion: range(-35, 40),
-        abduction: range(-30, 30),
-        twist: range(-50, 50),
-      },
+      constraint: limitsOf("head"),
     },
     {
       bone: "jaw",
@@ -324,44 +308,28 @@ export function deriveHumanSkinSkeleton(
         parent: "upperChest",
         frame: oriented(clavicle),
         axes: clavicleAxes(latSign),
-        constraint: {
-          flexion: range(-20, 25),
-          abduction: range(-15, 35),
-          twist: range(-20, 20),
-        },
+        constraint: limitsOf(shoulderBone),
       },
       {
         bone: upperArmBone,
         parent: shoulderBone,
         frame: oriented(humerus),
         axes: limbDistalAxes(latSign),
-        constraint: {
-          flexion: range(-65, 180),
-          abduction: range(-45, 180),
-          twist: range(-95, 95),
-        },
+        constraint: limitsOf(upperArmBone),
       },
       {
         bone: lowerArmBone,
         parent: upperArmBone,
         frame: oriented(forearm),
         axes: elbowAxes(latSign, limb.forearmIsNeutralPronated),
-        constraint: {
-          flexion: range(-10, 150),
-          abduction: range(-10, 10),
-          twist: range(-90, 90),
-        },
+        constraint: limitsOf(lowerArmBone),
       },
       {
         bone: handBone,
         parent: lowerArmBone,
         frame: oriented(hand),
         axes: digitAxes(latSign),
-        constraint: {
-          flexion: range(-75, 80),
-          abduction: range(-35, 25),
-          twist: range(-15, 15),
-        },
+        constraint: limitsOf(handBone),
       },
     );
 
@@ -382,14 +350,7 @@ export function deriveHumanSkinSkeleton(
             finger.prefix === "Thumb"
               ? thumbAxes(latSign, limb.thumbIsMedialZ)
               : digitAxes(latSign),
-          constraint: {
-            flexion: range(-25, seg.maxFlex),
-            abduction: s === 0 ? range(-30, 30) : range(-8, 8),
-            twist:
-              finger.prefix === "Thumb" && s === 0
-                ? range(-45, 45)
-                : range(-10, 10),
-          },
+          constraint: limitsOf(bone),
         });
         parentBone = bone;
       }
@@ -413,44 +374,28 @@ export function deriveHumanSkinSkeleton(
           ...limbDistalAxes(latSign),
           rotationOrder: "flexion-abduction-twist",
         },
-        constraint: {
-          flexion: range(-35, 135),
-          abduction: range(-35, 70),
-          twist: range(-55, 55),
-        },
+        constraint: limitsOf(upperLegBone),
       },
       {
         bone: lowerLegBone,
         parent: upperLegBone,
         frame: shin,
         axes: kneeAxes(latSign, shin, limb.knee && oriented(limb.knee)),
-        constraint: {
-          flexion: range(-5, 150),
-          abduction: range(-8, 8),
-          twist: range(-30, 30),
-        },
+        constraint: limitsOf(lowerLegBone),
       },
       {
         bone: footBone,
         parent: lowerLegBone,
         frame: oriented(foot),
         axes: footAxes(latSign),
-        constraint: {
-          flexion: range(-55, 35),
-          abduction: range(-30, 30),
-          twist: range(-25, 25),
-        },
+        constraint: limitsOf(footBone),
       },
       {
         bone: toesBone,
         parent: footBone,
         frame: oriented(toes),
         axes: footAxes(latSign),
-        constraint: {
-          flexion: range(-45, 70),
-          abduction: range(-15, 15),
-          twist: range(-10, 10),
-        },
+        constraint: limitsOf(toesBone),
       },
     );
   }
@@ -516,62 +461,70 @@ const CHANCEY_OC_C2_INFERIOR_M: number = 0.0331;
  */
 const FARKAS_TRAGION_EYE_SPAN_M: number = 0.0777;
 
-/** Each finger's bones, the segment frames they read and their flexion limits. */
+/** Each finger's bones and the segment frames they read. */
 const FINGERS: readonly {
   prefix: "Thumb" | "Index" | "Middle" | "Ring" | "Little";
   sourcePrefix: "thumb" | "index" | "middle" | "ring" | "pinky";
   segments: readonly [
-    { boneSuffix: string; frameSuffix: string; maxFlex: number },
-    { boneSuffix: string; frameSuffix: string; maxFlex: number },
-    { boneSuffix: string; frameSuffix: string; maxFlex: number },
+    { boneSuffix: string; frameSuffix: string },
+    { boneSuffix: string; frameSuffix: string },
+    { boneSuffix: string; frameSuffix: string },
   ];
 }[] = [
   {
     prefix: "Thumb",
     sourcePrefix: "thumb",
     segments: [
-      { boneSuffix: "Metacarpal", frameSuffix: "metacarpal", maxFlex: 60 },
-      { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 70 },
-      { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 85 },
+      { boneSuffix: "Metacarpal", frameSuffix: "metacarpal" },
+      { boneSuffix: "Proximal", frameSuffix: "proximal" },
+      { boneSuffix: "Distal", frameSuffix: "distal" },
     ],
   },
   {
     prefix: "Index",
     sourcePrefix: "index",
     segments: [
-      { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 95 },
-      { boneSuffix: "Intermediate", frameSuffix: "middle", maxFlex: 110 },
-      { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 80 },
+      { boneSuffix: "Proximal", frameSuffix: "proximal" },
+      { boneSuffix: "Intermediate", frameSuffix: "middle" },
+      { boneSuffix: "Distal", frameSuffix: "distal" },
     ],
   },
   {
     prefix: "Middle",
     sourcePrefix: "middle",
     segments: [
-      { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 95 },
-      { boneSuffix: "Intermediate", frameSuffix: "middle", maxFlex: 110 },
-      { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 80 },
+      { boneSuffix: "Proximal", frameSuffix: "proximal" },
+      { boneSuffix: "Intermediate", frameSuffix: "middle" },
+      { boneSuffix: "Distal", frameSuffix: "distal" },
     ],
   },
   {
     prefix: "Ring",
     sourcePrefix: "ring",
     segments: [
-      { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 95 },
-      { boneSuffix: "Intermediate", frameSuffix: "middle", maxFlex: 110 },
-      { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 80 },
+      { boneSuffix: "Proximal", frameSuffix: "proximal" },
+      { boneSuffix: "Intermediate", frameSuffix: "middle" },
+      { boneSuffix: "Distal", frameSuffix: "distal" },
     ],
   },
   {
     prefix: "Little",
     sourcePrefix: "pinky",
     segments: [
-      { boneSuffix: "Proximal", frameSuffix: "proximal", maxFlex: 95 },
-      { boneSuffix: "Intermediate", frameSuffix: "middle", maxFlex: 110 },
-      { boneSuffix: "Distal", frameSuffix: "distal", maxFlex: 80 },
+      { boneSuffix: "Proximal", frameSuffix: "proximal" },
+      { boneSuffix: "Intermediate", frameSuffix: "middle" },
+      { boneSuffix: "Distal", frameSuffix: "distal" },
     ],
   },
 ];
+
+/** A bone's limits in the table that motion reads. */
+function limitsOf(bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint {
+  const found: IAutoMovieJointConstraint | undefined =
+    AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_ROM[bone];
+  if (found === undefined) throw new Error(`The humanoid bounds no ${bone}.`);
+  return found;
+}
 
 interface IWorldBoneFrame {
   bone: AutoMovieHumanoidBone;

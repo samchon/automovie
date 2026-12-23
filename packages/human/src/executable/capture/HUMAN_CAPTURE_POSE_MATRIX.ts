@@ -65,7 +65,7 @@ export const HUMAN_CAPTURE_POSE_MATRIX: readonly IHumanCapturePoseEntry[] = [
     joints: [
       j("leftShoulder", 10, 14, 0),
       j("rightShoulder", 10, 14, 0),
-      j("leftUpperArm", 115, 28, 55),
+      j("leftUpperArm", 115, 28, 48),
       j("rightUpperArm", 115, 28, -55),
       j("leftLowerArm", 55, 0, 0),
       j("rightLowerArm", 55, 0, 0),

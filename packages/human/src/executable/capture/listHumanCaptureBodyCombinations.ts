@@ -49,7 +49,10 @@ export function listHumanCaptureBodyCombinations(
           "rightUpperArm",
           limit("rightUpperArm", "flexion", "max"),
           0,
-          0,
+          // Raised through the front alone, the humerus turns half a
+          // revolution about itself. Its joint admits 135 degrees, so it
+          // gives the rest back.
+          -45,
         ),
       ],
     },
@@ -74,7 +77,7 @@ export function listHumanCaptureBodyCombinations(
       name: "arm-forward-adducted",
       joints: [
         captureJointPose("rightShoulder", 20, 5, 0),
-        captureJointPose("rightUpperArm", 90, -40, 0),
+        captureJointPose("rightUpperArm", 90, limit("rightUpperArm", "abduction", "min"), 0),
         captureJointPose("rightLowerArm", 30),
       ],
     },
@@ -122,21 +125,21 @@ export function listHumanCaptureBodyCombinations(
       name: "forearm-pronated",
       joints: [
         captureJointPose("rightUpperArm", 20, 15, 0),
-        captureJointPose("rightLowerArm", 90, null, -90),
+        captureJointPose("rightLowerArm", 90, null, 90),
       ],
     },
     {
       name: "forearm-supinated",
       joints: [
         captureJointPose("rightUpperArm", 20, 15, 0),
-        captureJointPose("rightLowerArm", 90, null, 90),
+        captureJointPose("rightLowerArm", 90, null, -90),
       ],
     },
     {
       name: "wrist-flexion",
       joints: [
         captureJointPose("rightLowerArm", 90),
-        captureJointPose("rightHand", 75, 0, 0),
+        captureJointPose("rightHand", limit("rightHand", "flexion", "max"), 0, 0),
       ],
     },
     {
@@ -150,14 +153,14 @@ export function listHumanCaptureBodyCombinations(
       name: "wrist-radial",
       joints: [
         captureJointPose("rightLowerArm", 90),
-        captureJointPose("rightHand", 0, 25, 0),
+        captureJointPose("rightHand", 0, limit("rightHand", "abduction", "max"), 0),
       ],
     },
     {
       name: "wrist-ulnar",
       joints: [
         captureJointPose("rightLowerArm", 90),
-        captureJointPose("rightHand", 0, -35, 0),
+        captureJointPose("rightHand", 0, limit("rightHand", "abduction", "min"), 0),
       ],
     },
     {
@@ -331,7 +334,7 @@ export function listHumanCaptureBodyCombinations(
       name: "ankle-dorsiflexion-toes-curled",
       joints: [
         captureJointPose("rightFoot", 30, 0, 0),
-        captureJointPose("rightToes", -45, 0, 0),
+        captureJointPose("rightToes", limit("rightToes", "flexion", "min"), 0, 0),
       ],
     },
     {

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometryRomTolerance,
@@ -38,6 +39,9 @@ import { humanCaptureSkinIntersection } from "./humanCaptureSkinIntersection";
  * that line serves them as the secondary task of the descent (Chiaverini
  * 1997), from the closest fit of all markers. Where the arm's range ends
  * before the turn does, the palm turns less and the fingers still point up.
+ * On the cheek the digits then open against the face and the skin comes to
+ * contact again as the palm really turned, since a palm turned less would press
+ * its thumb side in.
  *
  * The cheek is lateral to the midpoint between the jaw pivot and the eye.
  * The chest target lies anterior to the opposite midclavicle. Its medial
@@ -158,7 +162,7 @@ export function prepareHumanCapturePalmReach(
     const rotation: THREE.Quaternion = new THREE.Quaternion().setFromRotationMatrix(
       basis(direction, normal.negate()).multiply(inverse),
     );
-    const digits: IAutoMovieJointPose[] = face
+    const cheek: ReturnType<typeof fitHumanCaptureCheek> | null = face
       ? fitHumanCaptureCheek(
           prepared,
           topology,
@@ -168,7 +172,7 @@ export function prepareHumanCapturePalmReach(
           rotation,
           target,
         )
-      : [];
+      : null;
     const goal: THREE.Vector3 = target.clone().sub(
       palm.clone().applyQuaternion(rotation),
     );
@@ -229,6 +233,26 @@ export function prepareHumanCapturePalmReach(
         },
         tolerance: (): number => 0,
       });
-    return [...joints(descend(true)(descend(false)(start))), ...digits];
+    const fit = (from: readonly number[]): number[] =>
+      descend(true)(descend(false)(from));
+    let reached: number[] = fit(start);
+    if (cheek === null) return joints(reached);
+    for (let round: number = 0; round < 8; ++round) {
+      const placed: IAutoMovieResolvedBone = resolve({
+        skeleton: prepared.skeleton.id,
+        root: null,
+        joints: joints(reached),
+      })[1]!;
+      const turned: THREE.Quaternion = new THREE.Quaternion().copy(placed.worldRotation);
+      const contact: THREE.Vector3 = palm.clone().applyQuaternion(local)
+        .applyQuaternion(turned).add(placed.worldPosition);
+      const shift: THREE.Vector3 = contact.clone().negate();
+      cheek.settle(turned.multiply(local), contact);
+      shift.add(contact);
+      if (shift.length() < Tolerance.FILM_REFINEMENT / 8) break;
+      for (const point of goals) point.add(shift);
+      reached = fit(reached);
+    }
+    return [...joints(reached), ...cheek.digits()];
   };
 }

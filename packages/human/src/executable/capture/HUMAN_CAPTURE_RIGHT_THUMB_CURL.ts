@@ -4,10 +4,10 @@ import type { IAutoMovieJointPose } from "@automovie/interface";
 export const HUMAN_CAPTURE_RIGHT_THUMB_CURL: readonly IAutoMovieJointPose[] = [
   {
     bone: "rightThumbMetacarpal",
-    flexion: 45,
+    flexion: 42,
     abduction: 15,
     twist: 15,
   },
-  { bone: "rightThumbProximal", flexion: 60, abduction: null, twist: null },
+  { bone: "rightThumbProximal", flexion: 55, abduction: null, twist: null },
   { bone: "rightThumbDistal", flexion: 70, abduction: null, twist: null },
 ];

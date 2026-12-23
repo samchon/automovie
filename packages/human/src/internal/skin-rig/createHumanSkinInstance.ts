@@ -2,6 +2,7 @@ import {
   type AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryArkitChannels,
+  AutoMovieGeometryJointRomOperations as JointRom,
   AutoMovieGeometryMath,
   AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometrySkinning,
@@ -72,6 +73,10 @@ export function createHumanSkinInstance(
       ],
     ),
   );
+  // The gate that motion's poses pass, on the skin's own axes.
+  const scans: Map<AutoMovieHumanoidBone, ReturnType<typeof JointRom.prepareScanJointRom>> = new Map();
+  for (const { bone, constraint } of prepared.skeleton.bones)
+    if (constraint !== null) scans.set(bone, JointRom.prepareScanJointRom(bone, constraint));
   const resolvePose: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     prepared.skeleton,
     prepared.jointAxes,
@@ -367,6 +372,7 @@ export function createHumanSkinInstance(
       nextPose,
       prepared.skeleton.id,
       bonesByName,
+      scans,
     );
     if (poseError !== null)
       return refuseUpdate(poseError, "$input.pose", nextPose, "a pose admitted by the prepared skeleton");
@@ -603,6 +609,7 @@ function validatePoseAdmission(
   pose: IAutoMoviePose,
   skeletonId: string,
   bonesByName: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieBone>,
+  scans: ReadonlyMap<AutoMovieHumanoidBone, ReturnType<typeof JointRom.prepareScanJointRom>>,
 ): string | null {
   if (pose.skeleton !== skeletonId)
     return `pose targets skeleton "${pose.skeleton}", expected "${skeletonId}"`;
@@ -618,30 +625,11 @@ function validatePoseAdmission(
       return `pose references unknown bone "${joint.bone}"`;
     if (seen.has(joint.bone)) return `pose duplicates joint "${joint.bone}"`;
     seen.add(joint.bone);
-    const rom: IAutoMovieBone["constraint"] = bone.constraint;
-    if (rom !== null) {
-      if (
-        joint.flexion !== null &&
-        rom.flexion !== null &&
-        (joint.flexion < rom.flexion.min - 1e-6 ||
-          joint.flexion > rom.flexion.max + 1e-6)
-      )
-        return `joint "${joint.bone}" flexion ${joint.flexion} is outside [${rom.flexion.min}, ${rom.flexion.max}]`;
-      if (
-        joint.abduction !== null &&
-        rom.abduction !== null &&
-        (joint.abduction < rom.abduction.min - 1e-6 ||
-          joint.abduction > rom.abduction.max + 1e-6)
-      )
-        return `joint "${joint.bone}" abduction ${joint.abduction} is outside [${rom.abduction.min}, ${rom.abduction.max}]`;
-      if (
-        joint.twist !== null &&
-        rom.twist !== null &&
-        (joint.twist < rom.twist.min - 1e-6 ||
-          joint.twist > rom.twist.max + 1e-6)
-      )
-        return `joint "${joint.bone}" twist ${joint.twist} is outside [${rom.twist.min}, ${rom.twist.max}]`;
-    }
+    let error: string | null = null;
+    scans.get(joint.bone)?.(joint, (part, actual, overshoot): void => {
+      error ??= `joint "${joint.bone}" ${part} ${actual} is ${overshoot} degrees past its limit`;
+    });
+    if (error !== null) return error;
   }
   return null;
 }
