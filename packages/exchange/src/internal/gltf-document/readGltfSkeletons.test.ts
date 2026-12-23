@@ -1,0 +1,91 @@
+import { AutoMovieGeometryMatrix4 as Matrix4 } from "@automovie/geometry";
+import assert from "node:assert/strict";
+import { Document, type Node, type Skin } from "@gltf-transform/core";
+import { describe, test } from "vitest";
+
+import type { IAutoMovieDocumentSkeleton } from "../../document/IAutoMovieDocumentSkeleton";
+import { readGltfSkeletons } from "./readGltfSkeletons";
+
+describe("readGltfSkeletons", (): void => {
+  test("returns all sixty joints of a horse, equal names included", (): void => {
+    const document: Document = new Document();
+    const skin: Skin = document.createSkin("horse");
+    let above: Node | null = null;
+    for (let place: number = 0; place < 60; ++place) {
+      const joint: Node = document.createNode(place < 58 ? `horse_${place}` : "cannon").setTranslation([0, place / 64, 0]);
+      above?.addChild(joint);
+      skin.addJoint(joint);
+      above = joint;
+    }
+    const [skeleton]: IAutoMovieDocumentSkeleton[] = readGltfSkeletons(document);
+    assert.equal(skeleton!.name, "horse");
+    assert.deepEqual(skeleton!.joints.map(({ node }): number => node), Array.from({ length: 60 }, (_, i): number => i));
+    assert.deepEqual(skeleton!.joints.slice(-3).map(({ name, parent }): unknown[] => [name, parent]), [
+      ["horse_57", 56], ["cannon", 57], ["cannon", 58],
+    ]);
+    assert.deepEqual(skeleton!.joints[59]!.rest.translation, { x: 0, y: 59 / 64, z: 0 });
+    assert.deepEqual(skeleton!.joints[59]!.inverseBind, Matrix4.identity());
+  });
+
+  test("composes the nodes between two joints and above each of two roots", (): void => {
+    const document: Document = new Document();
+    const armature: Node = document.createNode().setTranslation([9, 0, 0]).setScale([2, 2, 2]);
+    const wagon: Node = document.createNode("wagon").setTranslation([1, 0, 0]);
+    const hinge: Node = document.createNode("hinge").setTranslation([0, 0.125, 0]).setRotation([0, 0, 1, 0]);
+    const door: Node = document.createNode("door").setTranslation([0.5, 0, 0]);
+    const trailer: Node = document.createNode("trailer").setTranslation([0, 0, 3]);
+    armature.addChild(wagon);
+    wagon.addChild(hinge);
+    hinge.addChild(door);
+    document.createSkin().addJoint(door).addJoint(wagon).addJoint(trailer);
+    const { joints }: IAutoMovieDocumentSkeleton = readGltfSkeletons(document)[0]!;
+    assert.deepEqual(joints.map(({ parent }): number | null => parent), [1, null, null]);
+    for (const [slot, node] of [door, wagon, trailer].entries()) {
+      let world: number[] = Matrix4.identity();
+      for (let at: number | null = slot; at !== null; at = joints[at]!.parent) {
+        const { translation, rotation, scale }: IAutoMovieDocumentSkeleton.IJoint["rest"] = joints[at]!.rest;
+        world = Matrix4.multiply(Matrix4.compose(translation, rotation, scale), world);
+      }
+      for (const [place, value] of node.getWorldMatrix().entries())
+        assert.ok(Math.abs(world[place]! - value) < 1e-12, `${slot} ${place}`);
+    }
+  });
+
+  test("keeps a sheared rest as a matrix and reads the stored binds", (): void => {
+    const document: Document = new Document();
+    const root: Node = document.createNode("root");
+    const between: Node = document.createNode().setScale([1, 3, 1]);
+    const tip: Node = document.createNode("tip").setRotation([0, 0, Math.sin(Math.PI / 6), Math.cos(Math.PI / 6)]);
+    root.addChild(between);
+    between.addChild(tip);
+    const binds: number[] = [...Matrix4.identity(), ...Matrix4.identity()];
+    binds[28] = -5;
+    document
+      .createSkin()
+      .addJoint(root)
+      .addJoint(tip)
+      .setInverseBindMatrices(document.createAccessor().setType("MAT4").setArray(new Float32Array(binds)));
+    const { joints }: IAutoMovieDocumentSkeleton = readGltfSkeletons(document)[0]!;
+    assert.equal(joints[0]!.matrix, null);
+    assert.ok(joints[1]!.matrix !== null);
+    // The X axis of the joint, 60 degrees up, is stretched along the Y axis of its parent.
+    assert.ok(Math.abs(joints[1]!.matrix[1]! - 3 * Math.sin(Math.PI / 3)) < 1e-9);
+    assert.deepEqual(joints[1]!.inverseBind.slice(12), [-5, 0, 0, 1]);
+  });
+
+  test("refuses a loop of nodes and too few bind matrices", (): void => {
+    const document: Document = new Document();
+    const first: Node = document.createNode("first");
+    const second: Node = document.createNode("second");
+    const skin: Skin = document
+      .createSkin()
+      .addJoint(first)
+      .addJoint(second)
+      .setInverseBindMatrices(document.createAccessor().setType("MAT4").setArray(new Float32Array(Matrix4.identity())));
+    assert.throws((): unknown => readGltfSkeletons(document), /skin 0 needs one inverse bind matrix for each of its 2 joints/u);
+    skin.setInverseBindMatrices(null);
+    first.addChild(second);
+    second.addChild(first);
+    assert.throws((): unknown => readGltfSkeletons(document), /ancestor cycle/u);
+  });
+});

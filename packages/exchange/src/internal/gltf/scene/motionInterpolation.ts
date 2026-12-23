@@ -8,5 +8,7 @@ export function motionInterpolation(
   if (value === undefined || value === "LINEAR") return "linear";
   if (value === "STEP") return "step";
   if (value === "CUBICSPLINE") return "cubicspline";
-  throw new Error(`${path} must be LINEAR, STEP, or CUBICSPLINE.`);
+  throw new Error(
+    `${path} must be LINEAR, STEP, or CUBICSPLINE, but was ${JSON.stringify(value)}`,
+  );
 }

@@ -1,5 +1,6 @@
 import type {
   AutoMovieInterpolation,
+  IAutoMovieNodeChannel,
   IAutoMovieTrack,
 } from "@automovie/interface";
 import type {
@@ -9,12 +10,12 @@ import type {
   Node,
 } from "@gltf-transform/core";
 
+import { ACCESSOR_SHAPES } from "../gltf/accessor/ACCESSOR_SHAPES";
+import { ANIMATION_OUTPUTS } from "../gltf/animation/ANIMATION_OUTPUTS";
 import {
   findUnorderedGltfKeyframe,
 } from "../gltf/animation/findUnorderedGltfKeyframe";
-import type { AutoMovieNodeTrackPath } from "./AutoMovieNodeTrackPath";
-import { COMPONENTS } from "./COMPONENTS";
-import { INTERPOLATIONS } from "./INTERPOLATIONS";
+import { motionInterpolation } from "../gltf/scene/motionInterpolation";
 import { accessorValues } from "./accessorValues";
 
 /** Lower a single glTF animation channel to a flat SDK track. */
@@ -30,11 +31,15 @@ export function toTrack(
   }
 
   const targetPath: string | null = channel.getTargetPath();
-  if (targetPath === null || Object.hasOwn(COMPONENTS, targetPath) === false)
+  if (
+    targetPath === null ||
+    Object.hasOwn(ANIMATION_OUTPUTS, targetPath) === false
+  )
     return fail(
       `target path must be translation, rotation, scale, or weights, but was ${JSON.stringify(targetPath)}`,
     );
-  const path: AutoMovieNodeTrackPath = targetPath as AutoMovieNodeTrackPath;
+  const path: IAutoMovieNodeChannel["path"] =
+    targetPath as IAutoMovieNodeChannel["path"];
 
   const sampler: AnimationSampler | null = channel.getSampler();
   if (sampler === null) return fail("must have a sampler");
@@ -50,20 +55,10 @@ export function toTrack(
   if (values === null) return fail("output values must have data");
   if (values.length === 0) return fail("output values must not be empty");
 
-  // glTF reads an absent interpolation as LINEAR; a sampler built in code
-  // without one reports `undefined` despite the declared string type.
-  const rawInterpolation: string =
-    (sampler.getInterpolation() as string | undefined) ?? "LINEAR";
-  const interpolation: AutoMovieInterpolation | undefined = Object.hasOwn(
-    INTERPOLATIONS,
-    rawInterpolation,
-  )
-    ? INTERPOLATIONS[rawInterpolation]
-    : undefined;
-  if (interpolation === undefined)
-    return fail(
-      `interpolation must be LINEAR, STEP, or CUBICSPLINE, but was ${JSON.stringify(rawInterpolation)}`,
-    );
+  const interpolation: AutoMovieInterpolation = motionInterpolation(
+    sampler.getInterpolation(),
+    `animation channel for node "${targetId}" interpolation`,
+  );
 
   const unordered: number = findUnorderedGltfKeyframe(times);
   if (unordered !== -1)
@@ -73,7 +68,10 @@ export function toTrack(
 
   const perKeyframeGroup: number =
     times.length * (interpolation === "cubicspline" ? 3 : 1);
-  const fixed: number | null = COMPONENTS[path];
+  const fixed: number | null =
+    path === "weights"
+      ? null
+      : ACCESSOR_SHAPES.get(ANIMATION_OUTPUTS[path].type)!.rows;
   if (fixed !== null) {
     const expected: number = perKeyframeGroup * fixed;
     if (values.length !== expected)
