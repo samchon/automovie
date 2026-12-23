@@ -20,6 +20,9 @@ import type { checkSceneTakes } from "./checkSceneTakes";
 /** Samples a second for the counterexample search. */
 const RATE: number = 120;
 
+/** Seconds within which two recorded instants are one. */
+const INSTANT: number = 1e-6;
+
 /**
  * Check every grip in every action of every performer: what a part of the body
  * grips stays where the part took it.
@@ -34,7 +37,8 @@ const RATE: number = 120;
  * breaks it.
  *
  * A grip whose held point the performance cannot give is a finding of its own,
- * never a silent pass.
+ * never a silent pass. So is a hand that takes a prop into its custody with no
+ * grip declared on it.
  *
  * Each window is read at every 120 Hz sample and its ends; the samples search
  * for counterexamples and prove nothing between them.
@@ -124,6 +128,7 @@ export namespace checkPropGrips {
         worst: { time: contact.start, slip: 0 },
       });
     }
+    unread.push(...undeclared(performance));
     const open: Set<IWindow> = new Set(windows);
     for (const time of instants(windows)) {
       const active: IWindow[] = [...open].filter(
@@ -191,6 +196,27 @@ function read({ performance, take }: checkSceneTakes.IPlayed): number {
   ];
   assert.equal(broken.length, 0, `${take.label}: ${broken.join(", ")}`);
   return slips.length;
+}
+
+/** The props a hand takes during the film with no grip declared on them. */
+function undeclared({ actions, contacts, custody, interval }: IAutoMoviePerformanceReader): checkPropGrips.IUnread[] {
+  return custody.flatMap((row: IAutoMoviePerformanceReader.ICustody): checkPropGrips.IUnread[] => {
+    const { bone, carrier, prop, interval: { start } } = row;
+    if ((bone !== "leftHand" && bone !== "rightHand") || start <= interval.start + INSTANT) return [];
+    // A hold is recorded in several rows when the prop moves in the hand.
+    const held: boolean = custody.some((other): boolean =>
+      other !== row && other.prop === prop && other.carrier === carrier && other.bone === bone &&
+      other.interval.start < start && other.interval.end >= start - INSTANT);
+    const declared: boolean = contacts.some((contact): boolean =>
+      contact.kind === "grip" && contact.performer === carrier && contact.part === bone &&
+      contact.support.kind === "prop" && contact.support.subject === prop &&
+      contact.start <= start + INSTANT && contact.end > start);
+    if (held || declared) return [];
+    const action: string = actions.find((candidate): boolean =>
+      candidate.performer === carrier && candidate.interval.start <= start && start <= candidate.interval.end,
+    )?.program ?? "no action";
+    return [{ subject: carrier, action, part: bone, held: prop, reason: `the hand takes it at ${start} s with no grip declared` }];
+  });
 }
 
 /** Compare a window's held point with where its part took it. */

@@ -9,9 +9,11 @@ import { checkBracedAidWalk } from "./checkBracedAidWalk";
 import { checkBreakaway } from "./checkBreakaway";
 import { checkChariotDrive } from "./checkChariotDrive";
 import { checkColumnToSquare } from "./checkColumnToSquare";
+import { checkDigitContacts } from "./checkDigitContacts";
 import { checkDrivingScrew } from "./checkDrivingScrew";
 import { checkEverydayScenes } from "./checkEverydayScenes";
 import { checkFarewellScene } from "./checkFarewellScene";
+import { checkHumanMotion } from "./checkHumanMotion";
 import { checkKickboxingRound } from "./checkKickboxingRound";
 import { checkKitchenStir } from "./checkKitchenStir";
 import { checkLowTableScramble } from "./checkLowTableScramble";
@@ -118,6 +120,8 @@ export namespace sceneChecks {
     { name: "Parkour course clearance", readers: checkParkourCourse.READERS, probe: null },
     { name: "Kitchen stir and spoon custody", readers: checkKitchenStir.READERS, probe: null },
     { name: "Grips held without slip", readers: checkPropGrips.READERS, probe: null },
+    { name: "Digits on what they pick up", readers: checkDigitContacts.READERS, probe: null },
+    { name: "Physical bounds of human motion", readers: checkHumanMotion.READERS, probe: null },
     { name: "Wardrobe footwear worn on the foot", readers: checkWardrobeFootwear.READERS, probe: null },
     { name: "Balance responses and bus braking", readers: [checkBalanceScene], probe: null },
     {

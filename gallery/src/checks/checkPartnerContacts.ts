@@ -206,8 +206,18 @@ export namespace checkPartnerContacts {
         const touches: (ITouch | IUnread)[] = touchesOf(action, subject, people);
         if (touches.length === 0) continue;
         const segment = segments.find((candidate): boolean => candidate.action === action.id);
-        // A take cut before the action starts shows no touch of it.
-        if (segment === undefined) continue;
+        if (segment === undefined) {
+          contacts.push(...touches.map(({ side }): IContact => ({
+            label: `${take.label} ${subject}.${action.id}`,
+            action: action.id,
+            target: null,
+            side,
+            ready: Number.NaN,
+            relax: Number.NaN,
+            failures: [`${take.label} ${subject}.${action.id} declares a ${side} hand's touch and is not placed`],
+          })));
+          continue;
+        }
         for (const [index, touch] of touches.entries())
           contacts.push(
             land({
