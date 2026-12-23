@@ -25,3 +25,17 @@ Places, directions, turns, rises, marks and seconds are given by the author. The
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
 The case `craft-throw-on-wheel` asks for both palms one radius from the axis while the clay is centred, for the elbows on the thighs through both passes, and for a wall and fingers that rise by 7 cm together. `craft-smear-clay-by-thumb` and `craft-carve-clay-with-loop` ask for the thumb or the loop at the ends of its marks, for the off hand on the rim, and for a stand that turns between marks and stands during them. None has been played. The spin of the wheel shows on no place of the model and is asked in the test beside the file alone. Opening and shaping passes have no case.
+
+# src/templates/performance/play/AutoMovieMotionHumanCraft.ts#AutoMovieMotionHumanCraft.woodworkSawSandMeasure
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+Sawing is one course of `Reach.arm` for the teeth, a palm goal for the other arm and, when asked, one step of `Base.footwork`. Sanding is a row of strokes from `handledBeat`, with palm goals of the other arm that hold the wood and then sweep it. For measuring, `Mechanism.drive` moves the blade, a live goal keeps the hook on the end, `Hand.driveHeld` presses the lock with the thumb and a second arm holds the hook.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+Angle, reach of the stroke, depth, counts, places, length and seconds come from the author. The template resolves the author's angle into the two directions of the cut and writes the strokes as one wave along the blade, with the depth added evenly. It does not keep the other hand 12 cm from the teeth; it uses the place that the author gives. A straight line through wrist, forearm and blade is not declared.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `craft-saw-plank` asks for teeth that stay within 2 mm of the plane of the cut, for the stated depth, for a thumb at least 12 cm from the teeth and for the foot 30 cm back. `craft-sand-plank` asks for the grit on the wood through all strokes and for the sweep of the palm. `craft-measure-plank` asks for the hook on the end throughout, for the case 40 cm away and back, and for the thumb on the lock while the tape is read. None has been played. The case of the tape is as low as its hook, so in that case the hook catches 2 mm only. How far each stroke of the saw or the block goes is asked in no case.

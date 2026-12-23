@@ -1,6 +1,6 @@
 import {
-  AutoMovieArchetypeClayWorkpiece, AutoMovieArchetypeCraftTool, AutoMovieArchetypeEasel, AutoMovieArchetypePalette,
-  AutoMovieArchetypePotteryWheel, AutoMovieArchetypeSculptingStand,
+  AutoMovieArchetypeClayWorkpiece, AutoMovieArchetypeCraftTool, AutoMovieArchetypeEasel, AutoMovieArchetypeHandSaw, AutoMovieArchetypePalette,
+  AutoMovieArchetypePotteryWheel, AutoMovieArchetypeWoodStock, AutoMovieArchetypeWoodworkingTool, AutoMovieArchetypeSculptingStand,
 } from "@automovie/archetypes";
 import type { IAutoMovieCompilerLocation, IAutoMovieMotionPerformance, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionHumanCraft as Craft } from "@automovie/motions";
@@ -11,13 +11,13 @@ import { MotionFixture } from "./MotionFixture";
 type Prop = IAutoMovieMotionPerformance.IProp;
 
 const { act }: typeof SceneBuild = SceneBuild;
-const { UP, X, at, chair, facing, fixture, inHand, loose, sit, siteOf, work } = MotionFixture;
+const { AHEAD, TOP, UP, X, at, bench, chair, facing, fixture, inHand, loose, sit, siteOf, work } = MotionFixture;
 
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "gallery/src/motions/package/fixtures/craftFixtures.ts", line: 1, column: 1,
 };
 
-/** Three strokes on a canvas with a look at them from further back, clay on a wheel and clay on a stand. */
+/** Three strokes on a canvas with a look at them from further back, clay on a wheel and on a stand, and a plank sawn, sanded and measured. */
 export function craftFixtures(): readonly MotionFixture[] {
   return [
     work({ props: studio(), play: act("paintAtEasel", PAINTING) }),
@@ -30,6 +30,9 @@ export function craftFixtures(): readonly MotionFixture[] {
       props: [...stand(), inHand("loop", AutoMovieArchetypeCraftTool.create({ location: LOCATION, id: "loop", kind: "loopTool" }), "right", "grip")],
       play: act("sculptClay", CARVING),
     }),
+    work({ props: sawhorses(), play: act("woodworkSawSandMeasure", SAWING) }),
+    work({ props: [...planked(0), blockProp()], play: act("woodworkSawSandMeasure", SANDING) }),
+    work({ props: [...planked(END - PLANK.length / 2), tapeProp()], play: act("woodworkSawSandMeasure", MEASURING) }),
   ];
 }
 
@@ -126,3 +129,62 @@ const CARVING = {
   ...SMEARING, with: { type: "tool", prop: "loop" },
   marks: [mark(0.09, { x: 0.4, y: -1, z: 0.2 }, { x: 0, y: 0.2, z: 1 })],
 } as const satisfies Craft.ITabletopSculpt;
+
+/** The palm holds the plank 25 cm from the line of the cut. */
+const PLANK = { ...AutoMovieArchetypeWoodStock.REFERENCE.board, hold: 0.6 } as const;
+const HORSE = AutoMovieArchetypeWoodStock.REFERENCE.sawhorse;
+const TAPE = AutoMovieArchetypeWoodworkingTool.REFERENCE.measuringTape;
+
+/** Two sawhorses under a plank whose end to be cut off is at the carpenter's right. */
+function sawhorses(): readonly Prop[] {
+  const horse = (id: string, x: number): Prop =>
+    fixture(id, AutoMovieArchetypeWoodStock.create({ location: LOCATION, id, kind: "sawhorse", ...HORSE }), at(x, 0, 0.62, 90));
+  return [
+    horse("near", 0.02), horse("far", 0.52),
+    fixture("plank", AutoMovieArchetypeWoodStock.create({ location: LOCATION, id: "plank", kind: "board", ...PLANK }), at(0.07, HORSE.height, 0.5, 180)),
+    inHand("saw", AutoMovieArchetypeHandSaw.create({ location: LOCATION, id: "saw", length: 0.55, blade: 0.42, bladeWidth: 0.1, gripDiameter: 0.028, mass: 0.45 }), "right", "grip"),
+  ];
+}
+
+/** Six strokes at 45 degrees, the right foot back. */
+const SAWING = {
+  mode: "saw", saw: "saw", hand: "right", angle: 45, stroke: { back: -0.13, out: 0.13 }, depth: 0.012, strokes: 6,
+  // The plank is turned about, and the cut goes away from the carpenter.
+  cut: { type: "offset", of: siteOf("plank", "cutLine"), transform: at(0, 0, 0, 180) }, steady: siteOf("plank", "hold"),
+  stance: { foot: "right", back: 0.3, lift: 0.04 }, body: { lean: 30, gaze: { target: siteOf("plank", "cutLine"), recruit: "head" } },
+  pace: { approach: 1, saw: 5.4, withdraw: 0.9 },
+} as const satisfies Craft.ISaw;
+
+/** The plank on the bench, moved along it by so many metres. */
+function planked(x: number): readonly Prop[] {
+  return [
+    bench(),
+    fixture("plank", AutoMovieArchetypeWoodStock.create({ location: LOCATION, id: "plank", kind: "board", ...PLANK }), at(x, TOP, 0.5)),
+  ];
+}
+
+/** Ten quick strokes along the grain, and the dust swept away with the left palm. */
+const SANDING = {
+  mode: "sand", block: "block", hand: "right", on: siteOf("plank", "hold"), from: { x: 0, z: -0.02 }, to: { x: 0, z: 0.2 }, strokes: 10,
+  steady: facing(0.33, TOP + PLANK.thickness, 0.5, UP, AHEAD),
+  sweep: { from: facing(0.02, TOP + PLANK.thickness, 0.5, UP, AHEAD), to: facing(0.36, TOP + PLANK.thickness, 0.5, UP, AHEAD) },
+  body: { lean: 15, gaze: { target: siteOf("plank", "hold"), recruit: "head" } },
+  pace: { approach: 0.8, sand: 4, turn: 0.7, sweep: 0.8, withdraw: 0.7 },
+} as const satisfies Craft.ISand;
+
+/** The end of the plank stands 30 cm to the left, and the case goes 40 cm to the right of it. */
+const END = 0.3;
+const CATCH = 0.002;
+const MEASURING = {
+  mode: "measure", tape: "tape", hand: "right", length: 0.4,
+  // The hook hangs 2 mm over the edge. Its case stands as low as the hook, so more would sink the case into the wood.
+  end: { type: "proportional", of: siteOf("plank", "measureEnd"), z: { metres: PLANK.thickness / 2 - CATCH } },
+  hook: { at: facing(END + 4 * TAPE.bladeThickness, TOP + PLANK.thickness + 0.006, 0.5, X, AHEAD), surface: "indexPad" },
+  body: { lean: 20, gaze: { target: siteOf("tape", "caseGrip"), recruit: "head" } },
+  pace: { approach: 0.9, draw: 1.2, lock: 0.25, read: 1.1, recoil: 0.9, withdraw: 0.7 },
+} as const satisfies Craft.IMeasure;
+
+const blockProp = (): Prop => inHand("block", AutoMovieArchetypeWoodworkingTool.create({
+  location: LOCATION, id: "block", kind: "sandingBlock", ...AutoMovieArchetypeWoodworkingTool.REFERENCE.sandingBlock,
+}), "right", "grip");
+const tapeProp = (): Prop => inHand("tape", AutoMovieArchetypeWoodworkingTool.create({ location: LOCATION, id: "tape", kind: "measuringTape", ...TAPE }), "right", "caseGrip");
