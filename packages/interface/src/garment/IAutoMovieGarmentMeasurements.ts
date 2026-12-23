@@ -38,6 +38,8 @@ export namespace IAutoMovieGarmentMeasurements {
     readonly waistToHips: number;
     /** Waist to seat. */
     readonly waistToSeat: number;
+    /** Outline of the side from waist to seat seen from the front, the mean of both sides. */
+    readonly waistToSeatSide: number;
     /** Waist to the measured thigh level. */
     readonly waistToUpperLeg: number;
     /** Surface path from front waist through the crotch to back waist. */

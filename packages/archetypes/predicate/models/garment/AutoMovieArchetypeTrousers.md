@@ -6,7 +6,7 @@ Four quarters are declared with inseams, outseams and two centre seams, the wais
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The declaration names the unknowns of a published trouser block and the lengths that must agree: centre seams with the wearer's, front seams with back seams, and waists with their arcs. The compiler solves the fork, the waist and the turns of the legs.
+The declaration names the unknowns of a published trouser block and the lengths that must agree: centre seams with the wearer's, front seams with back seams, and waists with their arcs. Each fork is what the eased thigh leaves beyond the two quarter seats. The compiler solves the tilt and the corner of the waist and the turns of the legs.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

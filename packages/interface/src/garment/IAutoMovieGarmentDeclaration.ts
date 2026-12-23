@@ -8,7 +8,6 @@ import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieGarmentSectionHeight } from "./IAutoMovieGarmentSectionHeight";
 import type { IAutoMovieGarmentSectionMeasure } from "./IAutoMovieGarmentSectionMeasure";
-import type { IAutoMovieGarmentClosure } from "./IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentFinish } from "./IAutoMovieGarmentFinish";
 import type { IAutoMovieGarmentFold } from "./IAutoMovieGarmentFold";
 import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
@@ -60,7 +59,7 @@ export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
   readonly folds?: readonly IAutoMovieGarmentFold[];
 
   /** Buttons and zipper teeth that join after sewing. */
-  readonly closures?: readonly IAutoMovieGarmentClosure[];
+  readonly closures?: readonly IAutoMovieGarmentDeclaration.IClosure[];
 
   /** Turned edges of openings and overlays. An edge that none names is cut. */
   readonly finishes?: readonly IAutoMovieGarmentFinish[];
@@ -308,6 +307,12 @@ export namespace IAutoMovieGarmentDeclaration {
 
   /** Unknowns solved together, so that the stated lengths hold. */
   export interface IFitting {
+    /**
+     * Fit only under this condition. An unknown that no fitting takes up then keeps its
+     * starting value.
+     */
+    readonly when?: IPresence;
+
     /** @minItems 1 */
     readonly unknowns: readonly string[];
 
@@ -358,6 +363,16 @@ export namespace IAutoMovieGarmentDeclaration {
      * @exclusiveMinimum 0
      */
     readonly spacing?: number;
+
+    /**
+     * Cloths that the piece is made of, joined to each other all over: a collar, a cuff
+     * or a button stand of two cloths with an interlining between them has three. It is
+     * as many times as heavy and as hard to stretch, and by the square of it as hard to
+     * bend. Absent: one.
+     *
+     * @minimum 1
+     */
+    readonly plies?: number;
 
     /** Where the flat piece stands before it is sewn. Required to wear the cut. */
     readonly placement?: IPlacement;
@@ -493,6 +508,21 @@ export namespace IAutoMovieGarmentDeclaration {
 
   /** A part of the body that cloth goes round. */
   export type Around = "trunk" | "neck" | "head" | "nape" | "leftArm" | "rightArm" | "leftLeg" | "rightLeg";
+
+  /** Two places that meet at one button or zipper tooth. */
+  export interface IClosure {
+    readonly id: string;
+    readonly left: IClosureSite;
+    readonly right: IClosureSite;
+  }
+
+  /** A place on a piece that keeps a vertex of the cloth. */
+  export interface IClosureSite {
+    readonly panel: string;
+
+    /** Before any mirror. It reads the piece's own points, the figures and the unknowns. */
+    readonly point: Point;
+  }
 
   export interface IRunName {
     readonly piece: string;

@@ -118,7 +118,7 @@ export function draftPanel(
     throw new RangeError("Each piece needs a name and a nonzero grain");
   return {
     panel: { id: piece.id, grain: reflect(piece.grain), edges: piece.mirror ? edges.reverse() : edges,
-      ...(darts.length ? { darts } : {}), ...(piece.spacing === undefined ? {} : { spacing: piece.spacing }) },
+      ...(darts.length ? { darts } : {}), ...(piece.spacing === undefined ? {} : { spacing: piece.spacing }), ...(piece.plies === undefined ? {} : { plies: piece.plies }) },
     landmarks, lengths, ...(placement ? { placement } : {}),
   };
 

@@ -36,11 +36,12 @@ export interface IAutoMovieGarmentFold {
 
   /**
    * The line on the piece, before any mirror. The points read the piece's own
-   * points, the figures and the unknowns.
+   * points, the figures and the unknowns. A line that follows the outline names its
+   * runs instead, each next one starting where the last ends.
    *
    * @minItems 2
    */
-  readonly points: readonly IAutoMovieGarmentDeclaration.Point[];
+  readonly points: readonly IAutoMovieGarmentDeclaration.Point[] | IAutoMovieGarmentFold.IRuns;
 
   /**
    * How far the cloth rests turned out of its plane at the line, from -180 to
@@ -49,4 +50,12 @@ export interface IAutoMovieGarmentFold {
    * together.
    */
   readonly degrees: IAutoMovieGarmentDeclaration.Coordinate;
+}
+
+export namespace IAutoMovieGarmentFold {
+  /** A stretch of the piece's own outline. */
+  export interface IRuns {
+    /** @minItems 1 */
+    readonly runs: readonly string[];
+  }
 }

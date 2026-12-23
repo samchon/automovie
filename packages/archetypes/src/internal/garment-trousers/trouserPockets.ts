@@ -62,32 +62,37 @@ export function trouserPockets(
       },
     ];
   const { centre, below, width } = CHARLIE_POCKETS.back;
+  // `charlie/src/back.mjs` 65-68: the dart ends in the middle of the mouth.
+  const darted: boolean = params.darts.some(({ quarter }) => quarter === (side === "left" ? "backLeft" : "backRight"));
+  const middle: string = darted ? "dartTip" : "pocketCentre";
   return [
-    {
-      type: "toward",
-      id: "pocketWaist",
-      from: inner,
-      to: outer,
-      fraction: centre,
-    },
-    {
-      type: "shift",
-      id: "pocketCentre",
-      from: "pocketWaist",
-      degrees: turned(-90),
-      length: share(below),
-    },
+    ...(darted ? [] : [
+      {
+        type: "toward",
+        id: "pocketWaist",
+        from: inner,
+        to: outer,
+        fraction: centre,
+      },
+      {
+        type: "shift",
+        id: "pocketCentre",
+        from: "pocketWaist",
+        degrees: turned(-90),
+        length: share(below),
+      },
+    ] satisfies readonly Construction[]),
     {
       type: "shift",
       id: "pocketOuter",
-      from: "pocketCentre",
+      from: middle,
       degrees: turned(0),
       length: share(width / 2),
     },
     {
       type: "shift",
       id: "pocketInner",
-      from: "pocketCentre",
+      from: middle,
       degrees: turned(180),
       length: share(width / 2),
     },

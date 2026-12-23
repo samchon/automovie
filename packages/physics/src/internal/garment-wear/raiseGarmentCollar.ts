@@ -2,7 +2,6 @@ import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { GARMENT_LANES } from "./GARMENT_LANES";
 import type { GarmentPoint } from "./GarmentPoint";
-import type { IGarmentFoot } from "./IGarmentFoot";
 import type { IGarmentTube } from "./IGarmentTube";
 import type { IGarmentWrap } from "./IGarmentWrap";
 import { measureGarmentNormals } from "./measureGarmentNormals";
@@ -10,7 +9,6 @@ import { mixGarmentPoint as mix } from "./mixGarmentPoint";
 import { moveGarmentPoint as move } from "./moveGarmentPoint";
 import { prepareGarmentFeet } from "./prepareGarmentFeet";
 import { prepareGarmentTube } from "./prepareGarmentTube";
-import { standGarment } from "./standGarment";
 
 /** Metres between a turned leaf and what it lies over, the 10 mm of the source's `turns`. */
 const TURN: number = 0.01;
@@ -43,16 +41,18 @@ export function raiseGarmentCollar(wrap: IGarmentWrap): void {
   const pairs = seams.flatMap(({ a, b }) => a.flatMap((first, k) => [[first, b[k]!], [b[k]!, first]] as const));
   for (const [below, own] of pairs)
     if (on(below).around === "trunk" && points[below] && on(own).around === "neck")
-      feet.add(own, { foot: points[below]!, normal: normals[below]!, inward: inward[below]! });
+      feet.add(own, {
+        foot: points[below]!, normal: normals[below]!, inward: inward[below]!, lift: lap(panels[below]!, flat[below]!.x, flat[below]!.y),
+      });
   const bands: Set<string> = new Set(feet.panels.keys());
   if (!bands.size) return;
   for (const [below, own] of pairs)
-    if (bands.has(panels[below]!) && on(own).layer) feet.add(own, feet.at(panels[below]!, flat[below]!.x)!);
+    if (bands.has(panels[below]!) && on(own).layer) feet.add(own, feet.at(panels[below]!, flat[below]!.x)!.value);
   /** How far a point's line stands up, to the top of its piece or to the fold in it. */
   const stand = (i: number): number => {
     const { x, y } = flat[i]!;
     const roll = folds.find(({ panel, degrees }) => panel === panels[i] && Math.abs(degrees) > 90);
-    return roll ? Math.max(0, read(roll.points, x)) : y - on(i).pivot.y;
+    return roll ? Math.max(0, read(roll.points, x)) : y - feet.at(panels[i]!, x)!.y;
   };
   const height: number = flat.reduce((most, _, i) => bands.has(panels[i]!) ? Math.max(most, stand(i)) : most, 0);
 
@@ -63,27 +63,31 @@ export function raiseGarmentCollar(wrap: IGarmentWrap): void {
     around: "neck", meshes: meshes.slice(0, 1), joint,
     from: tops.reduce((a, b) => Math.min(a, b)) - height, to: tops.reduce((a, b) => Math.max(a, b)) + height,
   });
-  // The band is as long at its top as at its foot. What runs past the centre front lies on the other side's.
-  const length: number = [...bands].reduce((sum, id) => {
-    const placement = placements[id]!;
-    const line = feet.panels.get(id)!;
-    const ends = [line[0]!, line.at(-1)!].map(({ x }) => standGarment(placement, x, placement.pivot.y)[0]);
-    const [low, high] = [Math.min(...ends), Math.max(...ends)] as [number, number];
-    return sum + (placement.translation.z > 0 ? high + low > 0 ? high - Math.max(0, low) : Math.min(0, high) - low : high - low);
-  }, 0);
+  // The band is as long at its top as at its foot. Its ends lie on each other where both
+  // fronts do, so a whole turn takes its share of the length by the angle that it goes round.
+  let [length, turned]: [number, number] = [0, 0];
+  for (const line of lines) for (const [k, { x, value }] of line.entries()) {
+    if (!k) continue;
+    const before = line[k - 1]!;
+    const [a, b] = [before.value.foot, value.foot].map((p) => [p[0] - neck[0], p[2] - neck[2]]) as [[number, number], [number, number]];
+    length += x - before.x;
+    turned += Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]));
+  }
+  length *= 2 * Math.PI / turned;
 
   for (const [i, { x, y }] of flat.entries()) {
     const placement = on(i);
     if (placement.around !== "neck") continue;
-    const own: IGarmentFoot | null = feet.at(panels[i]!, x);
-    if (!own) continue;
-    const rise: number = y - placement.pivot.y;
+    const sewn = feet.at(panels[i]!, x);
+    if (!sewn) continue;
+    const own = sewn.value;
+    const rise: number = y - sewn.y;
     const rolled: boolean = folds.some(({ panel, degrees }) => panel === panels[i] && Math.abs(degrees) > 90);
     // A band goes up to the neck. A piece with its own roll line goes on from the
     // trunk's cloth, since a lapel's foot lies on the chest.
     const { point: above, outward } = rolled && !placement.layer
       ? { point: move(own.foot, own.inward, -height), outward: own.normal } : topOf(own.foot);
-    const top: GarmentPoint = rolled && !placement.layer ? above : move(above, outward, lap(panels[i]!, x, y));
+    const top: GarmentPoint = rolled && !placement.layer ? above : move(above, outward, own.lift);
     const up: number = placement.layer ? height : Math.min(rise, stand(i));
     const down: number = placement.layer ? rise : rise - up;
     const level: number = up - down;

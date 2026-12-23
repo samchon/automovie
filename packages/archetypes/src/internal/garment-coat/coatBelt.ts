@@ -80,7 +80,7 @@ export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
             { id: "bottom", from: { x: 0, y: 0 }, ...open },
             { id: "side", from: { x: end, y: 0 }, allowance },
             { id: "top", from: { x: end, y: width }, ...open },
-            { id: "end", from: { x: 0, y: width }, through: [{ x: 0, y: width / 2 }], ...open },
+            { id: "end", from: { x: 0, y: width }, ...open },
           ],
         };
       }),
@@ -98,13 +98,12 @@ export function coatBelt(belt: Coat.IBelt, allowance: number): IGarmentPart {
         onto: { piece: `${side}.back`, points: side === "left" ? [outer, inner] : [inner, outer] },
       };
     }),
-    closures: [
-      {
-        id: "belt",
-        left: { panel: "left.belt", point: { x: 0, y: width / 2 } },
-        right: { panel: "right.belt", point: { x: 0, y: width / 2 } },
-      },
-    ],
+    // A buckle holds the ends over their whole width. By one point they would turn about it.
+    closures: ([["belt", width], ["belt.lower", 0]] as const).map(([id, y]) => ({
+      id,
+      left: { panel: "left.belt", point: { x: 0, y } },
+      right: { panel: "right.belt", point: { x: 0, y } },
+    })),
     sites: SIDES.map(
       ([side, word]): IAutoMovieGarmentSite => ({
         type: "ledge",

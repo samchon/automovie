@@ -23,6 +23,12 @@ export interface IAutoMovieGarmentTopology {
   /** Turned edges, named as the rims name them. Absent: every edge is cut. */
   readonly finishes?: readonly IAutoMovieGarmentFinish[];
 
+  /**
+   * Cloths that lie on each other at each draw vertex, joined all over: those of its piece,
+   * or of the turned edge there. A face has the mean of its corners. Absent: one everywhere.
+   */
+  readonly plies?: readonly number[];
+
   /** Where the cloth rests folded. Absent: every piece rests flat. */
   readonly folds?: readonly IAutoMovieGarmentTopology.IFold[];
 

@@ -38,8 +38,8 @@ const FACE = { front: "Front", back: "Back" } as const;
  *
  * Each quarter follows FreeSewing's trouser block, `designs/titan` of
  * freesewing/freesewing `8a8de5a271` (MIT, Joost De Cock), whose lines the steps
- * name. The fork moves and the waist turns until the centre seam is as long as
- * the wearer's, and the front leg then meets the back's.
+ * name. The forks go round the wearer's thigh, the waist turns until the centre seam is as
+ * long as the wearer's, and the front leg then meets the back's.
  *
  * The waist stays the top of the cloth, as the block draws it without a separate
  * waistband (`back.mjs` 237-240), so the band only states how deep the wearer's
@@ -66,12 +66,8 @@ export function declareTrousers(
     figures: trouserFigures(params),
     pieces: SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face))),
     unknowns: SIDES.flatMap((side) => [
-      // The fork stays outside the centre line, within the seat's own width.
-      ...FACES.map((face) => ({
-        id: `${side}.${face}.fork`,
-        above: `${side}.${face}.belowSeat`,
-        below: `${side}.${face}.forkReach`,
-      })),
+      // The waist tilts by less than a right angle.
+      ...FACES.map((face) => ({ id: `${side}.${face}.turn`, above: -90, below: 90 })),
       // `shape.mjs` bounds the waist's iteration by no length; the corner only
       // stays within the quarter's own waist of where the straight one ends.
       ...FACES.map((face) => ({
@@ -79,6 +75,7 @@ export function declareTrousers(
         above: `${side}.${face}.belowReach`,
         below: `${side}.${face}.reach`,
       })),
+      ...(params.side === undefined ? [] : [{ id: `${side}.corner`, from: "corner", above: "belowCorner", below: params.side }]),
       // The knee, or the hem above it, stays below the fork.
       {
         id: `${side}.raise`,
@@ -101,15 +98,16 @@ export function declareTrousers(
       return [
         // `back.mjs` 173-211 and `front.mjs` 237-275. `designs/penelope/src/shape.mjs`
         // `BuildMainShape` iterates `waistFactor` until the curve, less its darts,
-        // is as long as the eased quarter waist, so the waist is solved with the
-        // fork.
-        ...FACES.map((face) => ({
+        // is as long as the eased quarter waist, so the waist is solved with its
+        // turn.
+        ...FACES.flatMap((face) => corners(params, side, face).map(({ when, lengths: corner }) => ({
+          ...(when && { when }),
           // The front's centre seam does not depend on its outer waist corner, and
           // its waist is fitted last.
           unknowns:
             face === "front"
-              ? [`${side}.${face}.fork`]
-              : [`${side}.${face}.fork`, `${side}.${face}.waist`],
+              ? [`${side}.${face}.turn`]
+              : [`${side}.${face}.turn`, `${side}.${face}.waist`, ...(corner.length ? [`${side}.corner`] : [])],
           lengths: [
             {
               runs: centre.map((run) => ({ piece: `${side}${FACE[face]}`, run })),
@@ -126,9 +124,10 @@ export function declareTrousers(
                     // A run counts without the mouths of its darts.
                     equals: `${side}.${face}.waistArc`,
                   },
+                  ...corner,
                 ]),
           ],
-        })),
+        }))),
         // `front.mjs` 285-295.
         { unknowns: [`${side}.raise`], lengths, first: true },
         // The front's turns bend its waist again, so its waist is fitted last.
@@ -179,6 +178,8 @@ export function declareTrousers(
       sewRuns("FrontRise", "leftFront", "rightFront", centre),
       sewRuns("BackRise", "rightBack", "leftBack", centre),
     ],
+    // The top is faced on its inner side, and each hem is turned twice.
+    finishes: [{ opening: "waist", plies: 2 }, ...SIDES.map((side) => ({ opening: `${side}.cuff`, plies: 3 }))],
     holds: [{ opening: "waist", depth: band }],
     passages: SIDES.map((side) => ({
       opening: `${side}.cuff`,
@@ -197,9 +198,9 @@ export function declareTrousers(
         return [
           {
             path: `${side}.thigh`,
-            value: width((face) => (face === "front" ? "fork.fit" : "fork")),
-            minimum: `${side}.thigh`,
-            reason: "the seat and the fork give the thigh its ease",
+            value: { at: 0, plus: { [`${side}.fork`]: 1 } },
+            above: 0,
+            reason: "the thigh is wider than the seat's half, so that a fork is left between the legs",
           },
           ...params.levels.map((_, i) => ({
             path: `levels[${i}]`,
@@ -437,6 +438,22 @@ function wideWaist(
   return { figure: `${side}.${face}.wide`, positive };
 }
 
+/**
+ * How the back's side corner is found, by whether the outseam has a run of its own above the
+ * seat. One curve over the whole hip has no length to state there, and keeps the average corner.
+ */
+function corners(
+  params: Trousers.IParams,
+  side: Side,
+  face: Face,
+): readonly { when?: IAutoMovieGarmentDeclaration.IPresence; lengths: readonly IAutoMovieGarmentDeclaration.ILength[] }[] {
+  if (face === "front" || params.side === undefined) return [{ lengths: [] }];
+  return [
+    { when: wideWaist(side, face, false), lengths: [{ runs: [{ piece: `${side}${FACE[face]}`, run: "outseam.hip" }], equals: params.side }] },
+    { when: wideWaist(side, face, true), lengths: [] },
+  ];
+}
+
 /** A run's condition, when it has one. */
 function drawn({ when }: ISeamRun): Pick<ISeamRun, "when"> {
   return when === undefined ? {} : { when };
@@ -464,6 +481,9 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
   const eases = { reason: "an ease is a finite length" };
   return [
     ...garmentLimits("", params, ["rise", "band"], positive),
+    ...(params.side === undefined ? [] : [{
+      path: "side", value: params.side, minimum: params.depth, reason: "the way down the side is no shorter than its height",
+    }]),
     {
       path: "segments",
       value: params.segments,

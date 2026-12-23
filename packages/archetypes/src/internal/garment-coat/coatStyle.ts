@@ -22,6 +22,8 @@ export function coatStyle(params: Coat.IParams): IShirtStyle {
   const outer: number = pocket.centre + pocket.width / 2;
   return {
     name: "coat",
+    // The facing and its interlining lie behind the front's edge, and sleeve and hem are turned once.
+    plies: { cuff: 2, placket: 3, hem: 2 },
     neck: coatCollar(params),
     ...(zip ? {} : { lapped: params.kind === "casualJacket" ? "stand" : "lapel" } as const),
     ...(params.belt ? { parts: [coatBelt(params.belt, params.allowance.seam)] } : {}),

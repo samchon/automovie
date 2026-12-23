@@ -98,6 +98,9 @@ export namespace IAutoMovieGarmentCut {
     /** The line in the panel's final chart. */
     readonly points: readonly IAutoMovieVector2[];
 
+    /** The panel's edges that the line follows. Absent: it is drawn across the panel. */
+    readonly runs?: readonly string[];
+
     /** Rest angle out of the panel's plane. Positive turns the outer faces together. */
     readonly degrees: number;
   }

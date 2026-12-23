@@ -13,6 +13,7 @@ export interface IGarmentPart
         | "overlays"
         | "folds"
         | "closures"
+        | "finishes"
         | "sites"
         | "limits"
       >

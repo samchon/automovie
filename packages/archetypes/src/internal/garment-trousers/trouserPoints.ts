@@ -2,7 +2,6 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
-import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 import { TITAN_BLOCK } from "./TITAN_BLOCK";
 
 type Construction = IAutoMovieGarmentDeclaration.Construction;
@@ -28,7 +27,6 @@ export function trouserPoints(
   ) as keyof Trousers.IQuarters;
   const block = TITAN_BLOCK.centre[face];
   const id: string = `${side}.${face}`;
-  const fork: string = `${id}.fork`;
   const balance: number = TITAN_BLOCK.leg[face] / 2;
   // The leg's axis, a share of the seat.
   const axis: number = 1 - TITAN_BLOCK.grainline * (1 + TITAN_BLOCK.fork);
@@ -57,15 +55,14 @@ export function trouserPoints(
     of(face === "back" ? plus : { ...plus, [`${side}.raise`]: 1 }, at);
   const knee = (share: number): Coordinate =>
     height({ [`${side}.knee`]: -share });
-  // The waist turns about the side of the seat as the fork moves, back 174-211,
-  // front 237-275.
-  const spread = { at: 0, plus: { [fork]: TITAN_BLOCK.turn } };
   const points: readonly Construction[] = [
     // Back 106-117, front 178-189.
     point("centre", 0, of({ seatLevel: 1 })),
     point("side", seat, of({ seatLevel: 1 })),
     point("middle", 0, 0),
-    point("fork", of({ [`${id}.seat`]: -TITAN_BLOCK.fork, [fork]: 1 }), 0),
+    // The source starts both forks a share of the seat out and moves each as it fits its
+    // centre seam. Ours reach equally far out until both quarters go round the thigh.
+    point("fork", of({ [`${side}.fork`]: -1 }), 0),
     // Back 120-157, front 192-222.
     point("kneeIn", across("kneeRound", -1), knee(1)),
     point("kneeOut", across("kneeRound", 1), knee(1)),
@@ -93,10 +90,12 @@ export function trouserPoints(
       }),
     ),
     // Back 160-165, front 225-229. The caller states what the centre takes up, and
-    // a dart widens the cut waist toward the side.
+    // a dart widens the cut waist toward the side. The waist turns about the side of
+    // the seat until the centre seam is as long as the wearer's, back 174-211 and front
+    // 237-275.
     point("waistInFlat", params.centre[face], rise),
-    // The side's corner stands above the centre's by `waistToSeat * 0.0615 *
-    // sideFactor`, `designs/penelope/src/shape.mjs` `BuildMainShape`, where the
+    // The side's corner stands above the centre's by an unknown that starts at
+    // `waistToSeat * 0.0615 * sideFactor`, `designs/penelope/src/shape.mjs` `BuildMainShape`, where the
     // front takes `sideFactor` 0.97 and the back's is iterated until its side seam
     // equals the front's. Ours meet through the outseam fitting of the front's
     // raise, out and in, so the back keeps 0.97. The unknown moves the corner along
@@ -104,7 +103,7 @@ export function trouserPoints(
     point(
       "waistOutFlat",
       of({ [`${id}.cutWaist`]: 1, [`${id}.waist`]: 1 }),
-      of({ rise: 1, depth: PENELOPE_RAISE }),
+      of({ rise: 1, [`${side}.corner`]: 1 }),
     ),
     ...["waistIn", "waistOut"].map(
       (id): Construction => ({
@@ -112,7 +111,7 @@ export function trouserPoints(
         id,
         point: `${id}Flat`,
         about: "side",
-        degrees: spread,
+        degrees: of({ [`${side}.${face}.turn`]: 1 }),
       }),
     ),
     // Back 85-103, front 86-105.

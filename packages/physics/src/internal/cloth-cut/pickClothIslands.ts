@@ -17,6 +17,7 @@ export function pickClothIslands(topology: IAutoMovieGarmentTopology, kept: (par
     topology: {
       flat: draws.map((draw) => topology.flat[draw]!),
       panels: draws.map((draw) => topology.panels[draw]!),
+      ...(topology.plies && { plies: draws.map((draw) => topology.plies![draw]!) }),
       particles: draws.map((draw) => slots.get(topology.particles[draw]!)!),
       masses: particles.map((particle) => topology.masses[particle]!),
       indices: topology.indices.filter((draw) => rows.has(draw)).map(row),

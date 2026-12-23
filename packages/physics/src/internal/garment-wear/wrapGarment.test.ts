@@ -207,7 +207,8 @@ describe("wrapGarment", () => {
     }
   });
 
-  it("wraps trousers around the hips and each leg, with the fork between the legs", () => {
+  /** Trousers of four quarters. With an intake each has a dart in the waist, open by it. */
+  function trousers(intake?: number) {
     const cloth = new Cloth();
     const [waist, turn, fork]: [number, number, number] = [-0.8, -0.93, -1.03];
     const levels: number[] = [...steps(-1.7, fork, 12), -1.0, -0.96, turn, -0.88, -0.84, waist];
@@ -218,8 +219,23 @@ describe("wrapGarment", () => {
       const inner = (y: number): number => y >= turn ? 0 : y >= fork ? -0.07 * ((turn - y) / (turn - fork)) ** 2 : -0.07 + 0.03 * (fork - y) / 0.67;
       const outer = (y: number): number => y >= turn ? 0.22 : 0.2 - 0.06 * (turn - y) / 0.77;
       const sign: number = (side === "left") === (face === "front") ? 1 : -1;
-      nets[side + face] = cloth.piece(side + face, levels.map((y) => steps(inner(y), outer(y), 6).map((x) => ({ x: sign * x, y: y - fork }))),
+      // A dart runs down the fourth column and closes at the turn, where the cloth goes on.
+      const row = (y: number): number[] => {
+        const xs: number[] = steps(inner(y), outer(y), 6);
+        const open: number = intake ? Math.max(0, (y - turn) / (waist - turn)) * intake : 0;
+        return intake ? [...xs.slice(0, 4), ...xs.slice(3).map((x) => x + open)] : xs;
+      };
+      nets[side + face] = cloth.piece(side + face, levels.map((y) => row(y).map((x) => ({ x: sign * x, y: y - fork }))),
         { translation: { x: 0, y: fork, z: face === "front" ? 0.3 : -0.3 }, turn: face === "front" ? { y: 0, z: 0 } : BACK, around: `${side}Leg` });
+      if (!intake) continue;
+      const [near, far] = [column(nets[side + face]!, 3), column(nets[side + face]!, 4)];
+      const kept: number[] = [];
+      for (let f: number = 0; f < cloth.indices.length; f += 3) {
+        const corners: number[] = cloth.indices.slice(f, f + 3);
+        if (!corners.some((i) => near.includes(i)) || !corners.some((i) => far.includes(i))) kept.push(...corners);
+      }
+      cloth.indices.splice(0, Infinity, ...kept);
+      cloth.sew(`${side}${face}.dart`, near, far);
     }
     for (const side of ["left", "right"]) {
       cloth.sew(`${side}.side`, column(nets[`${side}front`]!, -1), column(nets[`${side}back`]!, -1));
@@ -227,6 +243,22 @@ describe("wrapGarment", () => {
     }
     for (const face of ["front", "back"])
       cloth.sew(face, column(nets[`left${face}`]!, 0).slice(at0), column(nets[`right${face}`]!, 0).slice(at0));
+    return { cloth, nets, at0 };
+  }
+
+  it("closes the darts of trousers and puts their sides where they lie without darts", () => {
+    const [plain, darted] = [trousers(), trousers(0.03)];
+    const [a, b] = [plain.cloth.wrap().at, darted.cloth.wrap().at];
+    check(darted.cloth, b);
+    for (const side of ["left", "right"]) for (const column of [0, -1])
+      for (const [r, row] of darted.nets[`${side}front`]!.entries()) {
+        const far: number = apart(a(plain.nets[`${side}front`]![r]!.at(column)!), b(row.at(column)!));
+        assert.ok(far < 0.001, `${side} ${r} ${column}: ${far}`);
+      }
+  });
+
+  it("wraps trousers around the hips and each leg, with the fork between the legs", () => {
+    const { cloth, nets, at0 } = trousers();
     const { at } = cloth.wrap();
     check(cloth, at);
     for (const side of ["left", "right"] as const) {
@@ -280,6 +312,43 @@ describe("wrapGarment", () => {
       assert.ok(edge[1] < roll[1] - 0.01, `${roll} ${edge}`);
       // Outside the band, away from the neck.
       assert.ok(Math.hypot(edge[0], edge[2]) > Math.hypot(roll[0], roll[2]), `${roll} ${edge}`);
+    }
+  });
+
+  it("closes a band cut in one piece in front, one end on the other, and turns a curved leaf down over it", () => {
+    const cloth = new Cloth();
+    const lap: number = 0.02;
+    const half = (left: boolean) => FACE.map((row) => row.filter(({ x }) => left ? x >= 0 : x <= 0)
+      .flatMap((p) => p.x === 0 ? left ? [{ x: -lap, y: p.y }, p] : [p, { x: lap, y: p.y }] : [p]));
+    const front = [true, false].map((left) => cloth.piece(left ? "front.left" : "front.right", half(left),
+      { translation: { x: left ? 0.005 : -0.005, y: 0, z: 0.3 }, around: "trunk" })) as [number[][], number[][]];
+    const back = cloth.piece("back", FACE, { translation: { x: 0, y: 0, z: -0.3 }, turn: BACK, around: "trunk" });
+    cloth.sew("left.side", column(front[0], -1).slice(0, 10), column(back, 0).slice(0, 10));
+    cloth.sew("right.side", column(front[1], 0).slice(0, 10), column(back, -1).slice(0, 10));
+    const [l, r, b] = [front[0].at(-1)!, front[1].at(-1)!, back.at(-1)!];
+    // Outward from the neck: the left front runs from its lap, the right one from the shoulder.
+    cloth.sew("left.shoulder", l.slice(3), b.slice(0, 5).reverse());
+    cloth.sew("right.shoulder", r.slice(0, 5).reverse(), b.slice(8));
+    // Seen from behind, the band goes from the left end round the back to the right one.
+    const line: number[] = [...l.slice(0, 4), ...b.slice(5, 8), ...r.slice(4, 8)];
+    const foot: number[] = [-0.14 - lap, -0.14, -0.105, -0.07, -0.035, 0, 0.035, 0.07, 0.105, 0.14, 0.14 + lap];
+    const band = cloth.piece("band", grid(foot, [0, 0.015, 0.03]), { translation: { x: 0, y: 0, z: -0.1 }, turn: BACK, around: "neck" });
+    const bow = (x: number): number => -0.4 * x * x;
+    const leaf = cloth.piece("leaf", [0, 0.02, 0.04].map((up) => foot.slice(1, -1).map((x) => ({ x, y: bow(x) + up }))),
+      { translation: { x: 0, y: 0.03, z: -0.1 }, turn: BACK, around: "neck", layer: 1 });
+    cloth.sew("foot", line, band[0]!);
+    cloth.sew("roll", band.at(-1)!.slice(1, -1), leaf[0]!);
+    const { at } = cloth.wrap();
+    check(cloth, at);
+    for (const row of band) {
+      // The left end lies outside the right one, each past the centre front.
+      const [left, right] = [at(row[0]!), at(row.at(-1)!)];
+      assert.ok(left[2] > right[2] && left[0] < 0.002 && right[0] > -0.002, `${left} ${right}`);
+      assert.ok(at(row[5]!)[2] < -0.04, `${at(row[5]!)}`);
+    }
+    for (let c: number = 0; c < leaf[0]!.length; ++c) {
+      const [roll, edge] = [at(leaf[0]![c]!), at(leaf[2]![c]!)];
+      assert.ok(edge[1] < roll[1] - 0.01 && Math.hypot(edge[0], edge[2]) > Math.hypot(roll[0], roll[2]), `${c}: ${roll} ${edge}`);
     }
   });
 

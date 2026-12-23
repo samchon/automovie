@@ -19,6 +19,7 @@ import { cutLay } from "./cutLay";
 import { cutMarks } from "./cutMarks";
 import { cutNearest } from "./cutNearest";
 import { cutOpening } from "./cutOpening";
+import { cutPlies } from "./cutPlies";
 import { cutRims } from "./cutRims";
 import { cutRing } from "./cutRing";
 import { cutRun } from "./cutRun";
@@ -45,7 +46,7 @@ export function sewPanels(
   }[]> = new Map();
   for (const piece of pieces) {
     const edges: Map<string, ICutRun> = new Map();
-    const drawn = folds.filter((fold) => fold.panel === piece.id)
+    const drawn = folds.filter((fold) => fold.panel === piece.id && !fold.runs)
       .map((fold) => ({ fold, ...cutMarks(`Fold ${fold.id}`, fold.points, piece) }));
     lines.set(piece.id, drawn);
     for (const edge of piece.edges)
@@ -103,13 +104,21 @@ export function sewPanels(
     // A fold on the outline bends the seam there. An edge without a seam has no
     // cloth beyond it to turn.
     const loose: Set<string> = new Set([...open, ...edging].flatMap(([a, b]) => [`${a}:${b}`, `${b}:${a}`]));
-    for (const [i, { fold, stations }] of drawn.entries()) {
-      if (stations) for (const [j, station] of stations.entries()) station.index = places[i]![j]!;
-      if (!fold) continue;
-      const crease: [number, number][] = edges[i]!.filter(([a, b]) => !loose.has(`${a}:${b}`));
-      if (!crease.length) throw new RangeError(`Fold ${fold.id} has no cloth on both sides`);
-      creases.set(fold.id, crease);
+    const fold = ({ id: name }: IAutoMovieGarmentCut.IFold, line: readonly [number, number][]): void => {
+      const crease: [number, number][] = line.filter(([a, b]) => !loose.has(`${a}:${b}`));
+      if (!crease.length) throw new RangeError(`Fold ${name} has no cloth on both sides`);
+      creases.set(name, crease);
+    };
+    for (const [i, line] of drawn.entries()) {
+      if (line.stations) for (const [j, station] of line.stations.entries()) station.index = places[i]![j]!;
+      if (line.fold) fold(line.fold, edges[i]!);
     }
+    for (const one of folds) if (one.panel === id && one.runs) fold(one, one.runs.flatMap((name) => {
+      const { stations, darts } = piece.get(name)!;
+      const stops: number[] = [...stations.keys()].sort((a, b) => a - b).filter((t) => !darts.some(({ from, to }) => from < t && t < to));
+      return stops.slice(1).flatMap((t, i): [number, number][] => darts.some(({ to }) => to === t)
+        ? [] : [[stations.get(stops[i]!)!.index, stations.get(t)!.index]]);
+    }));
   }
   const sewn: IAutoMovieGarmentTopology.IOverlay[] = overlays.map(({ id, side }) => {
     const { a, b } = laid.get(id)!;
@@ -151,6 +160,7 @@ export function sewPanels(
   const corners: number[] = bends.filter((v) => starts!.has(v) && stops!.has(v)).map((v) => particles[v]!);
   let count: number = ids.size;
   while (particles.length < flat.length) particles.push(count++);
+  const plies: number[] | null = cutPlies(pieces, finishes, overlays, flat, panels);
   const masses: number[] = new Array<number>(count).fill(0);
   // Newton f895949fd4a4 newton/_src/sim/builder.py:13646-13651
   // and newton/tests/test_cloth.py:331. Distribute each material triangle's
@@ -159,7 +169,8 @@ export function sewPanels(
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
-    const share: number = density * planarCross(flat[a]!, flat[b]!, flat[c]!) / 6;
+    const share: number = density * (plies ? (plies[a]! + plies[b]! + plies[c]!) / 3 : 1) *
+      planarCross(flat[a]!, flat[b]!, flat[c]!) / 6;
     // Own triangle mass product can overflow binary64.
     if (share <= 0 || share === Infinity) throw new RangeError("Invalid material triangle");
     for (const v of [a, b, c]) masses[particles[v]!]! += share;
@@ -168,6 +179,7 @@ export function sewPanels(
     flat, panels, particles, indices, masses, seams: stitches, rims: cutRims(open, edging, particles),
     ...(corners.length && { corners }),
     ...(finishes.length && { finishes }),
+    ...(plies && { plies }),
     ...(folds.length && { folds: folds.map(({ id, degrees }) => ({ id, degrees, edges: creases.get(id)! })) }),
     ...(sewn.length && { overlays: sewn }),
     ...(shut.length && { closures: shut }),

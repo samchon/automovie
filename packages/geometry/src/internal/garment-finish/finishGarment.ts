@@ -19,7 +19,7 @@ import { refineGarmentSurface } from "./refineGarmentSurface";
  *   solved points, three coordinates each, and returns the positions of its vertices.
  */
 export function finishGarment(
-  { flat, particles, indices, masses, rims, corners = [], finishes = [], folds = [] }: IAutoMovieGarmentTopology,
+  { flat, particles, indices, masses, rims, corners = [], plies, folds = [] }: IAutoMovieGarmentTopology,
   thickness: number,
   levels: number,
   tolerance: number,
@@ -34,13 +34,10 @@ export function finishGarment(
       degrees ? edges.map(([a, b]) => garmentLineKey(particles[a]!, particles[b]!)) : [])),
     corners: new Set(corners),
   };
-  const plies: ReadonlyMap<string, number> = new Map(finishes.map((one) => [one.opening, one.plies]));
-  /** Cloths at each point of a rim. Where two finishes meet, the thicker one. */
-  const stacks: Map<number, number> = new Map();
-  for (const rim of rims)
-    for (const [i, name] of rim.names.entries())
-      for (const point of [rim.particles[i]!, rim.particles[(i + 1) % rim.particles.length]!])
-        stacks.set(point, Math.max(stacks.get(point) ?? 1, plies.get(name) ?? 1));
+  /** Cloths at each point of a rim. Where two pieces meet, those of the thicker one. */
+  const stacks: Map<number, number> = new Map(rims.flatMap((rim) => rim.particles.map((point): [number, number] => [point, 1])));
+  if (plies) for (const [i, point] of particles.entries())
+    if (stacks.has(point)) stacks.set(point, Math.max(stacks.get(point)!, plies[i]!));
   const stages: (readonly IGarmentStencil[])[] = [];
   for (let level: number = 0; level < levels; ++level) {
     const { surface: next, added, divided } = refineGarmentSurface(surface);

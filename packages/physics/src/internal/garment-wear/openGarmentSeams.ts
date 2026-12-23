@@ -18,11 +18,11 @@ export function openGarmentSeams(
   topology: IAutoMovieGarmentTopology,
   density: number,
 ): IOpenGarment {
-  const { flat, indices, particles } = topology;
+  const { flat, indices, particles, plies } = topology;
   const masses: number[] = new Array<number>(flat.length).fill(0);
   for (let i: number = 0; i < indices.length; i += 3) {
     const corners: number[] = indices.slice(i, i + 3);
-    const share: number = density *
+    const share: number = density * (plies ? corners.reduce((sum, draw) => sum + plies[draw]!, 0) / 3 : 1) *
       planarCross(flat[corners[0]!]!, flat[corners[1]!]!, flat[corners[2]!]!) / 6;
     for (const draw of corners) masses[draw]! += share;
   }

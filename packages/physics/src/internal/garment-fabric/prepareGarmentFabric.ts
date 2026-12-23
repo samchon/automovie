@@ -25,6 +25,12 @@ import { validateGarmentFabric } from "./validateGarmentFabric";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
+/**
+ * Prepare the law of a sewn cloth.
+ *
+ * @reference Humanoit ab8ca9cfab (MIT), `src/clothing/nedo.js` 57-58: a hem of two plies
+ *   is twice as heavy, `1 + hem`, and bends four times as hard, `1 + 3 * hem`.
+ */
 export function prepareGarmentFabric(
   topology: IAutoMovieGarmentTopology,
   pattern: IAutoMovieGarmentPattern,
@@ -44,7 +50,7 @@ export function prepareGarmentFabric(
       reject(`panels[${id}].grain`, "Invalid panel or grain direction", grain);
     else grains.set(id, { x: grain.x / norm, y: grain.y / norm });
   }
-  const { flat, indices, particles, panels } = topology;
+  const { flat, indices, particles, panels, plies } = topology;
   const count: number = topology.masses.length;
   if (!indices.length || indices.length % 3 || flat.length !== particles.length ||
       flat.length !== panels.length)
@@ -103,10 +109,13 @@ export function prepareGarmentFabric(
       reject(path, "Unrepresentable shape gradients", draw);
       continue;
     }
-    elements.push({ vertices, area, warp, weft });
+    // Plies share a stretch. Loose ones would bend as so many cloths and one solid cloth as
+    // the cube of them. A sewn or interlined stack lies between, at the square.
+    const stack: number = plies ? draw.reduce((sum, j) => sum + plies[j]!, 0) / 3 : 1;
+    elements.push({ vertices, area, stretching: area * stack, folding: area * stack ** 2, warp, weft });
     const stencil: IFabricSide[] = [];
     stencils.push(stencil);
-    mass += area * fabric.density;
+    mass += area * stack * fabric.density;
     for (let k: number = 0; k < 3; ++k) {
       const j: number = (k + 1) % 3;
       const p: number = vertices[k]!;
@@ -188,7 +197,8 @@ export function prepareGarmentFabric(
   // Peirce, "The 'Handle' of Cloth as a Measurable Quantity" (1930): the bending
   // length, over which a cloth's own weight begins to bend it. A narrower strip
   // stays straight across its width, so its hinges bear all of its bending.
-  const stiff: number = Math.cbrt(fabric.bending / (fabric.density * 9.80665));
+  const stiff = ({ stretching, folding }: IFabricElement): number =>
+    Math.cbrt(fabric.bending * folding / (fabric.density * stretching * 9.80665));
   for (const [i, stencil] of stencils.entries()) {
     if (!boundary[i]) continue;
     const neighbors: Set<number> = new Set();
@@ -196,7 +206,7 @@ export function prepareGarmentFabric(
       for (const face of inside.get(indices[3 * i + j]!) ??
         [])
         neighbors.add(face);
-    if (!neighbors.size && stencil.every(({ neighbor, height }) => neighbor || height > stiff)) unresolvedFaces.push(i);
+    if (!neighbors.size && stencil.every(({ neighbor, height }) => neighbor || height > stiff(elements[i]!))) unresolvedFaces.push(i);
     curvature[i] = prepareFabricCurvature(stencil, i, averagedFaces,
       Array.from(neighbors, (face) => curvature[face]!));
   }

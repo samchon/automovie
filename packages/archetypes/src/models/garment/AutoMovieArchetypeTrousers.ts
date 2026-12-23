@@ -121,6 +121,12 @@ export namespace AutoMovieArchetypeTrousers {
     readonly band: number;
     /** Waist to full seat, between band and fork. */
     readonly depth: number;
+    /**
+     * Length of the skin down the side from the waist to the full seat. The outseam is
+     * as long there. Absent: the side's corner of the waist stands above the centre's by
+     * the block's average share of `depth`.
+     */
+    readonly side?: number;
     readonly left: ILeg;
     readonly right: ILeg;
     readonly allowance: IAllowance;
@@ -145,8 +151,8 @@ export namespace AutoMovieArchetypeTrousers {
   /**
    * Declare the trousers, each quarter from its own arcs.
    *
-   * The fork reaches as far as the crotch arcs ask, while the waist tilts with
-   * it. The back takes more of the leg's girth than the front, and both of its
+   * The forks go round the eased thigh, the waist tilts until the centre seams are as
+   * long as the crotch arcs, and the side stands as high as its own skin is long. The back takes more of the leg's girth than the front, and both of its
    * seams are as long as the front's. A dart adds its intake to the cut waist, so
    * the sewn waist keeps the arcs.
    *

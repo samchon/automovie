@@ -20,4 +20,7 @@ export interface IAutoMovieGarmentPanel {
    * declaration states it for its piece. Absent: that of the garment.
    */
   readonly spacing?: number;
+
+  /** Cloths that lie on each other throughout this panel, as declared for its piece. Absent: one. */
+  readonly plies?: number;
 }

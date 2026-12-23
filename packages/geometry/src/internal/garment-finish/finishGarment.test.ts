@@ -34,7 +34,7 @@ function sheet(cells: number, place: (x: number, y: number) => [number, number, 
     masses: flat.map(() => 1), seams: [],
     rims: [{ particles, names: particles.map((_, i) => i < cells ? "hem" : "side") }],
     corners: [0, cells, row * row - 1, row * cells],
-    finishes: [{ opening: "hem", plies }],
+    plies: flat.map(({ y }) => y === 0 ? plies : 1),
   } };
 }
 const vertices = (positions: Float64Array): [number, number, number][] =>

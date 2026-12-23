@@ -69,7 +69,10 @@ export namespace AutoMovieArchetypeCoat {
      * Absent or false: it has buttons.
      */
     readonly zip?: boolean;
-    /** Absent: the coat has no belt. Its dressing fastens it as the closure `belt`. */
+    /**
+     * Absent: the coat has no belt. Its dressing fastens the upper corners of both ends
+     * as the closure `belt` and the lower ones as `belt.lower`.
+     */
     readonly belt?: IBelt;
   }
 

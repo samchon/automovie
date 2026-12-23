@@ -58,6 +58,29 @@ test("cut offsets, mirrored dart mass, material seam and open rim agree", (): vo
   assert.equal(topology.masses.reduce((x: number, y: number): number => x + y, 0), 3 * (2 - 0.125));
 });
 
+test("a piece of three cloths weighs three times as much, and a hem has its plies as far as its allowance turns in", (): void => {
+  const cut = (change: Partial<ICutInput["garment"]>) => {
+    const result = cutGarment({ sections: {}, garment: { ...base, spacing: 0.05, ...change } });
+    assert.ok(result.success, JSON.stringify(result));
+    return result.value.topology!;
+  };
+  const weigh = ({ masses }: { masses: readonly number[] }): number => masses.reduce((sum, mass) => sum + mass, 0);
+  assert.equal(cut({}).plies, undefined);
+  const thick = cut({ pieces: [{ ...rectangle("front"), plies: 3 }] });
+  assert.ok(thick.plies!.every((count) => count === 3));
+  assert.ok(Math.abs(weigh(thick) - 3 * weigh(cut({}))) < 1e-9);
+  for (const [plies, reach] of [[2, 0.1], [3, 0.05]] as const) {
+    const hemmed = cut({ finishes: [{ opening: "hem", plies }] });
+    for (const [i, { y }] of hemmed.flat.entries()) assert.equal(hemmed.plies![i], y <= reach + 1e-9 ? plies : 1, `${y}`);
+    // The next row of vertices has one cloth, so the turned part ends within one spacing.
+    const turned: number = (weigh(hemmed) - weigh(cut({}))) / 3 / 2 / (plies - 1);
+    assert.ok(turned > reach - 0.05 / 2 && turned < reach + 0.05, `${turned}`);
+  }
+  const refused = cutGarment({ sections: {}, garment: { ...base, pieces: [{ ...rectangle("front"), plies: 0.5 }] } });
+  assert.ok(!refused.success);
+  assert.deepEqual(refused.errors[0]!.segments, ["pieces", 0, "plies"]);
+});
+
 test("a closure is published at the draw vertices of its two sites", (): void => {
   const closures = [
     { id: "low", left: { panel: "a", point: { x: 0, y: 0 } }, right: { panel: "b", point: { x: 2, y: 0 } } },
@@ -154,6 +177,25 @@ test("measured section and height drive a coupled length fitting", (): void => {
   assert.equal(result.value.solution.width, 0.25);
   assert.equal(result.value.solution.length, 1);
   assert.equal(result.value.topology, null);
+});
+
+test("a fitting that its condition leaves out keeps the starting value of its unknown", (): void => {
+  const widths = [1, -1].map((wide) => {
+    const x: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { width: 1 } };
+    const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+      ...base, density: null, figures: [{ id: "wide", value: wide }], unknowns: [{ id: "width", from: 0.75, below: 2 }],
+      solve: [{ when: { figure: "wide", positive: true }, unknowns: ["width"], lengths: [{ runs: [{ piece: "p", run: "base" }], equals: 0.25 }] }],
+      pieces: [{ id: "p", grain: { x: 1, y: 0 }, runs: [
+        { id: "base", from: { x: 0, y: 0 }, allowance: 0 },
+        { id: "right", from: { x, y: 0 }, allowance: 0 },
+        { id: "top", from: { x, y: 1 }, allowance: 0 },
+        { id: "left", from: { x: 0, y: 1 }, allowance: 0 },
+      ] }],
+    } });
+    assert.ok(result.success, JSON.stringify(result));
+    return result.value.solution.width;
+  });
+  assert.deepEqual(widths, [0.25, 0.75]);
 });
 
 test("a minimum cannot hide overflow, a pole or an unavailable section", (): void => {
@@ -461,6 +503,56 @@ test("a fold on a sewn run is the whole seam's, and the open edge beside it does
   assert.deepEqual(at(folds![0]!.edges), at(a.slice(1).map((v, i): [number, number] => [a[i]!, v])));
   const open = cut(0);
   assert.ok(!open.success && open.errors[0]!.reason.includes("no cloth on both sides"), JSON.stringify(open));
+});
+
+test("a fold that names curved sewn runs follows their whole seam", (): void => {
+  const curved = (id: string, up: number): IAutoMovieGarmentDeclaration.IPiece => ({
+    id, grain: { x: 0, y: 1 }, runs: [
+      { id: "first", from: { x: -1, y: 0 }, bend: { x: -0.5, y: 0.3 }, segments: 8, allowance: 0 },
+      { id: "second", from: { x: 0, y: 0.2 }, bend: { x: 0.5, y: 0.3 }, segments: 8, allowance: 0 },
+      { id: "end", from: { x: 1, y: 0 }, allowance: 0, opening: "rim" },
+      { id: "far", from: { x: 1, y: up }, allowance: 0, opening: "rim" },
+      { id: "start", from: { x: -1, y: up }, allowance: 0, opening: "rim" },
+    ],
+  });
+  // The other piece lies below the same curve, so its outline runs the other way.
+  const below: IAutoMovieGarmentDeclaration.IPiece = { ...curved("b", 0), runs: [
+    { id: "base", from: { x: -1, y: -1 }, allowance: 0, opening: "rim" },
+    { id: "right", from: { x: 1, y: -1 }, allowance: 0, opening: "rim" },
+    { id: "second", from: { x: 1, y: 0 }, bend: { x: 0.5, y: 0.3 }, segments: 8, allowance: 0 },
+    { id: "first", from: { x: 0, y: 0.2 }, bend: { x: -0.5, y: 0.3 }, segments: 8, allowance: 0 },
+    { id: "left", from: { x: -1, y: 0 }, allowance: 0, opening: "rim" },
+  ] };
+  const cut = (runs: readonly string[]): ReturnType<typeof cutGarment> => cutGarment({ sections: {}, garment: {
+    ...base, pieces: [curved("a", 1), below], spacing: 0.2,
+    folds: [{ id: "roll", piece: "a", points: { runs }, degrees: 180 }],
+    seams: ["first", "second"].map((edge) => ({ id: edge, a: [{ panel: "a", edge, from: 0, to: 1 }], b: [{ panel: "b", edge, from: 1, to: 0 }] })),
+  } });
+  for (const runs of [["first", "second"], ["second", "first"]]) {
+    const result = cut(runs);
+    assert.ok(result.success, JSON.stringify(result));
+    const { folds, particles, seams } = result.value.topology!;
+    const at = (pairs: readonly (readonly [number, number])[]): string[] =>
+      pairs.map((pair) => pair.map((v) => particles[v]!).sort((p, q) => p - q).join(":")).sort();
+    assert.deepEqual(at(folds![0]!.edges),
+      at(seams.flatMap(({ a }) => a.slice(1).map((v, i): [number, number] => [a[i]!, v]))));
+  }
+  for (const [runs, reason] of [[["hem"], /has not/], [["first", "end"], /do not meet/]] as const) {
+    const result = cut(runs);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors[0]!.segments, ["folds", 0]);
+    assert.match(result.errors[0]!.reason, reason);
+  }
+});
+
+test("a button stands at a solved place of a piece that is mirrored", (): void => {
+  const result = cutGarment({ sections: {}, garment: { ...base, pieces: [rectangle("a"), { ...rectangle("b"), mirror: true }],
+    figures: [{ id: "middle", value: { type: "sum", values: [0.25, 0.5] } }],
+    closures: [{ id: "button", left: { panel: "a", point: { x: { at: 0, plus: { middle: 1 } }, y: 0.5 } },
+      right: { panel: "b", point: { x: { at: 0, plus: { middle: 2 } }, y: 0.5 } } }] } });
+  assert.ok(result.success, JSON.stringify(result));
+  const { flat, closures } = result.value.topology!;
+  assert.deepEqual([flat[closures![0]!.left], flat[closures![0]!.right]], [{ x: 0.75, y: 0.5 }, { x: -1.5, y: 0.5 }]);
 });
 
 test("a fold without an angle, a piece on itself and an unsewn pocket side are refused at their field", (): void => {

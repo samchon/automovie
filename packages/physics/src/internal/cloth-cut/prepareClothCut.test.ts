@@ -101,6 +101,19 @@ test("a cut from border to border parts the cloth in two, and both pieces keep t
   assert.ok(lips.length > 0 && lips.every(({ parted }) => parted[0] && parted[1]));
 });
 
+test("cut cloth keeps the plies of the place that it was cut at", () => {
+  const plain = sheet();
+  const plies = (at: IAutoMovieVector2): number => 1 + 10 * at.x + 5 * at.y;
+  const cutter = prepareClothCut({ ...plain, plies: plain.flat.map(plies) }, DENSITY);
+  slit(cutter, "slit", { x: 0.031, y: 0.027 }, { x: 0.063, y: 0.071 });
+  const { topology } = cutter.open();
+  assert.ok(topology.flat.length > plain.flat.length);
+  for (const [i, at] of topology.flat.entries()) assert.ok(nclose(topology.plies![i]!, plies(at), ROUNDOFF));
+  // Of a linear field the mean over the square is the value in its middle.
+  const mass: number = DENSITY * SIDE * SIDE * plies({ x: SIDE / 2, y: SIDE / 2 });
+  assert.ok(nclose(topology.masses.reduce((a, b) => a + b, 0), mass, ROUNDOFF));
+});
+
 test("a cut inside the cloth opens a hole and leaves its ends whole", () => {
   const whole = sheet();
   const cutter = prepareClothCut(whole, DENSITY);

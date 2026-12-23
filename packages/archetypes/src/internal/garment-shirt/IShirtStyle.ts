@@ -7,6 +7,9 @@ export interface IShirtStyle {
   /** The garment's id and readable name. */
   readonly name: string;
 
+  /** Cloths of each cuff, of each facing down the front and of the turned hem. */
+  readonly plies: { readonly cuff: number; readonly placket: number; readonly hem: number };
+
   /** What is sewn to the whole neck. Absent: the neck stays open. */
   readonly neck?: IGarmentPart;
 

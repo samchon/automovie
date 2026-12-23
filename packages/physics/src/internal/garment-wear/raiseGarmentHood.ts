@@ -68,7 +68,7 @@ export function raiseGarmentHood(wrap: IGarmentWrap): void {
   for (const [below, own] of pairs) {
     if (!isHood(own)) continue;
     if (on(below).around === "trunk" && points[below]) {
-      feet.add(own, { foot: points[below]!, normal: normals[below]!, inward: inward[below]! });
+      feet.add(own, { foot: points[below]!, normal: normals[below]!, inward: inward[below]!, lift: 0 });
       sewn.add(own);
     } else if (isHood(below)) other.add(own);
   }
@@ -93,7 +93,7 @@ export function raiseGarmentHood(wrap: IGarmentWrap): void {
     const [bottom, behind, rim] = [outline.bottom, outline.back, outline.rim].map((run) => distance(run, p)) as [number, number, number];
     const v: number = bottom / (bottom + rim || 1);
     if (on(i).around === "head") {
-      const root: GarmentPoint = feet.at(panels[i]!, p.x)!.foot;
+      const root: GarmentPoint = feet.at(panels[i]!, p.x)!.value.foot;
       const side: number = Math.sign(line.reduce((sum, { value }) => sum + value.foot[0], 0));
       const [x, y, z] = beside(p, outline.front, frontIsLow, front.foot, nape.foot, distance(outline.joined, p));
       points[i] = mix(root, [side * x, y, z], smooth(v / ROOT));
@@ -101,7 +101,7 @@ export function raiseGarmentHood(wrap: IGarmentWrap): void {
     }
     const ahead: number = Math.hypot(p.x - outline.front.x, p.y - outline.front.y);
     const u: number = ahead / (ahead + behind);
-    const { foot, normal, inward: down } = feet.at(panels[i]!, frontIsLow ? low + u * (high - low) : high - u * (high - low))!;
+    const { foot, normal, inward: down } = feet.at(panels[i]!, frontIsLow ? low + u * (high - low) : high - u * (high - low))!.value;
     // A line's length grows from the front end to the seam behind.
     const length: number = u * outline.back.reduce((sum, [a, b]) => sum + Math.hypot(b.x - a.x, b.y - a.y), 0);
     const way: number = v * length;

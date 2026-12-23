@@ -60,9 +60,9 @@ export function prepareFabricPotential(
     fabric.bending > 0 &&
     meanArea > 0 &&
     fabric.bending <= 1e-4 * Math.max(fabric.warp, fabric.weft) * meanArea;
-  for (const { vertices, area } of elements)
+  for (const { vertices, stretching } of elements)
     for (const v of vertices)
-      resolution[v] = Math.min(resolution[v]!, area * Math.max(fabric.warp, fabric.weft) * READ * READ / 2);
+      resolution[v] = Math.min(resolution[v]!, stretching * Math.max(fabric.warp, fabric.weft) * READ * READ / 2);
   return {
     resolution,
     loose: limit ? Math.sqrt(limit.start) - 1 : 0,
@@ -129,7 +129,7 @@ export function prepareFabricPotential(
     gradient?.fill(0);
     let membrane: number = 0;
     for (let i: number = 0; i < elements.length; ++i) {
-      const { vertices, area, warp, weft } = elements[i]!;
+      const { vertices, stretching: area, warp, weft } = elements[i]!;
       const a: number = vertices[0] * 3;
       const b: number = vertices[1] * 3;
       const c: number = vertices[2] * 3;
@@ -225,7 +225,7 @@ export function prepareFabricPotential(
     let boundaryBending: number = 0;
     for (let i: number = 0; i < curvature.length; ++i) {
       const weights: readonly IFabricCurvature[] = curvature[i]!;
-      const stiffness: number = fabric.bending * elements[i]!.area;
+      const stiffness: number = fabric.bending * elements[i]!.folding;
       let a: number = 0;
       let b: number = 0;
       let c: number = 0;

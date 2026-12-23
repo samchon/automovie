@@ -35,7 +35,7 @@ export function shirtPatch(params: Shirt.IParams): IGarmentPart {
           { id: "inner", from: "pocketInner", allowance: seam },
           { id: "bottom", from: "pocketInnerLow", allowance: seam },
           { id: "outer", from: "pocketOuterLow", allowance: seam },
-          { id: "mouth", from: "pocketOuter", allowance: hem, opening: "breastPocket" },
+          { id: "mouth", from: "pocketOuter", allowance: hem, opening: "breastPocket.mouth" },
         ],
       },
     ],
@@ -54,6 +54,8 @@ export function shirtPatch(params: Shirt.IParams): IGarmentPart {
         },
       },
     ],
+    // The mouth is turned twice, and the sewn edges once.
+    finishes: [{ opening: "breastPocket", plies: 2 }, { opening: "breastPocket.mouth", plies: 3 }],
     sites: [
       {
         type: "socket",

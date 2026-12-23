@@ -4,19 +4,17 @@ import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 const SIDES = ["left", "right"] as const;
 
 /**
- * Fit a band to the shirt's neckline and sew it on: `<side>.neckFront` is the
+ * Fit a collar with a lapel in each front to the neckline and sew it on: `<side>.neckFront` is the
  * length from the centre front to the shoulder and `<side>.neckBack` the one
  * from there to the centre back.
  *
  * @param front The second word of the front pieces' names.
  * @param back The back piece.
- * @param lapped The band runs on over the lap of the fronts by its run `lap`.
  */
 export function fitCollar(
   params: Pick<Shirt.IParams, "left" | "right" | "torso" | "halfNeck">,
   front: string,
   back: string,
-  lapped: boolean = false,
 ): Required<Pick<IGarmentPart, "figures" | "unknowns" | "solve" | "seams">> {
   return {
     // No neckline is longer than the way down the torso and out to the shoulder.
@@ -64,10 +62,10 @@ export function fitCollar(
     seams: SIDES.flatMap((side) => [
       {
         id: `${side}.neckFront`,
-        a: walk(side, [...(lapped ? ["lap"] : []), "bottom"]).map(
+        a: walk(side, ["bottom"]).map(
           (edge) => ({ panel: `${side}.${front}`, edge, from: 0, to: 1 }),
         ),
-        b: walk(side, [...(lapped ? [["placket", "lap"]] : []), ["placket", "neck"], ["front", "neck"]]).map(
+        b: walk(side, [["placket", "neck"], ["front", "neck"]]).map(
           ([name, edge]) => ({ panel: `${side}.${name}`, edge: edge!, from: 1, to: 0 }),
         ),
       },

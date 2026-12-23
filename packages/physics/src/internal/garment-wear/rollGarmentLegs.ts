@@ -36,6 +36,8 @@ interface IQuarter {
   readonly middle: number;
   readonly inner: Edge[];
   readonly outer: Edge[];
+  /** Both legs of each of its darts. */
+  readonly darts: (readonly [Edge[], Edge[]])[];
 }
 
 /**
@@ -44,6 +46,7 @@ interface IQuarter {
  * Above the fork each quarter goes from the centre seam to the side, and below it
  * from the inseam. Between the two the cloth past the centre turns under the body
  * into the inseam, and the centre seam stays in the middle, where both sides meet.
+ * The cloth outside a dart lies as much farther in as the dart is open at its level.
  *
  * @reference Humanoit 0.2 (MIT), `src/clothing/trousers.js`, `trouserLayout`. The
  *   source draws round sections of measured size. Ours are the body's own outlines,
@@ -55,6 +58,7 @@ export function rollGarmentLegs({ topology, placements, meshes, joint, points }:
     const [x, y] = standGarment(placements[panels[i]!]!, flat[i]!.x, flat[i]!.y);
     return [placements[panels[i]!]!.around === "leftLeg" ? x : -x, y];
   };
+  const rise = (p: Edge, q: Edge): number => p[1] - q[1];
   const own: number[] = [...flat.keys()].filter((i) => {
     const { around } = placements[panels[i]!]!;
     return around === "leftLeg" || around === "rightLeg";
@@ -69,20 +73,36 @@ export function rollGarmentLegs({ topology, placements, meshes, joint, points }:
     const mine: number[] = own.filter((k) => panels[k] === panels[i]);
     quarters.set(panels[i]!, {
       side: around === "leftLeg" ? "left" : "right", front: translation.z > 0, fork: translation.y,
-      middle: mine.reduce((sum, k) => sum + across(k)[0], 0) / mine.length, inner: [], outer: [],
+      middle: mine.reduce((sum, k) => sum + across(k)[0], 0) / mine.length, inner: [], outer: [], darts: [],
     });
   }
+  for (const { a, b } of topology.seams) {
+    const quarter: IQuarter | undefined = quarters.get(panels[a[0]!]!);
+    if (quarter && panels[a[0]!] === panels[b[0]!])
+      quarter.darts.push([a.map(across).sort(rise), b.map(across).sort(rise)]);
+  }
+  /** A place with the darts of its quarter closed. */
+  const closed = (i: number): Edge => {
+    const [aside, level] = across(i);
+    let shut: number = aside;
+    for (const [a, b] of quarters.get(panels[i]!)!.darts) {
+      if (level < a[0]![1]) continue;
+      const [p, q] = [read(a, level), read(b, level)];
+      shut -= Math.max(0, Math.min(aside, Math.max(p, q)) - Math.min(p, q));
+    }
+    return [shut, level];
+  };
   // The seams bound each quarter: the centre seam and the inseam within, the side seam without.
   for (const { a, b } of topology.seams)
-    for (const run of [a, b]) {
+    if (panels[a[0]!] !== panels[b[0]!]) for (const run of [a, b]) {
       const quarter: IQuarter | undefined = quarters.get(panels[run[0]!]!);
       if (!quarter) continue;
-      const line = run.map((i) => across(i));
+      const line = run.map((i) => closed(i));
       const inside: boolean = line.reduce((sum, [aside]) => sum + aside, 0) < quarter.middle * line.length;
       (inside ? quarter.inner : quarter.outer).push(...line);
     }
   const all: readonly IQuarter[] = [...quarters.values()];
-  for (const { inner, outer } of all) for (const line of [inner, outer]) line.sort((p, q) => p[1] - q[1]);
+  for (const { inner, outer } of all) for (const line of [inner, outer]) line.sort(rise);
   const waist: number = high;
   /** Where the turn from the hips to the legs begins. */
   const turning = (fork: number): number => waist + HIP * (fork - waist);
@@ -104,7 +124,7 @@ export function rollGarmentLegs({ topology, placements, meshes, joint, points }:
   for (const i of own) {
     const quarter: IQuarter = quarters.get(panels[i]!)!;
     const { side, front, fork, inner, outer } = quarter;
-    const [aside, level] = across(i);
+    const [aside, level] = closed(i);
     const [from, to] = [read(inner, level), read(outer, level)];
     const start: number = centre(quarter, level);
     // The side seam lies at the lane of the wearer's left or right, the crease before or behind it.

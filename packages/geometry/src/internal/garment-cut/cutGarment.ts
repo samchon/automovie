@@ -1,6 +1,8 @@
 import type {
   IAutoMovieCompilerRegistry,
+  IAutoMovieGarmentClosure,
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentFinish,
   IAutoMovieGarmentLimit,
   IAutoMovieGarmentPanel,
@@ -80,10 +82,14 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         errors.push(familyFinding("garment.cut", "range", [field], value,
           "Invalid material " + field + ".", "Choose a positive " + field + "."));
     }
-    for (const [i, { spacing }] of garment.pieces.entries())
+    for (const [i, { spacing, plies }] of garment.pieces.entries()) {
       if (spacing !== undefined && spacing <= 0)
         errors.push(familyFinding("garment.cut", "range", ["pieces", i, "spacing"], spacing,
           "Invalid spacing of a piece.", "Choose a positive spacing, or leave it to the garment."));
+      if (plies !== undefined && plies < 1)
+        errors.push(familyFinding("garment.cut", "range", ["pieces", i, "plies"], plies,
+          "A piece has at least its own cloth.", "Count the cloths that the piece is made of."));
+    }
     if (errors.length) return { success: false, value: null, errors };
     path = ["pieces"];
     const charts: Map<string, ICutChart> = fitPanels(garment, values);
@@ -176,13 +182,20 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           "An edge has at least its own cloth.", "Count the cloths that lie on each other at the edge."));
     }
     if (errors.length) return { success: false, value: null, errors };
-    path = ["seams"];
     const seams: IAutoMovieGarmentSeam[] = garment.seams.map(
       (seam: IAutoMovieGarmentSeam): IAutoMovieGarmentSeam => ({
         ...seam, a: seam.a.filter(active), b: seam.b.filter(active),
       }),
     );
-    const closures = garment.closures ?? [];
+    path = ["closures"];
+    const site = ({ panel, point }: IAutoMovieGarmentDeclaration.IClosureSite): IAutoMovieGarmentClosure.ISite => {
+      const { x, y } = cutCoordinates(values, charts.get(panel)?.landmarks ?? new Map()).point(point);
+      return { panel, point: { x: reversed(panel) ? -x : x, y } };
+    };
+    const closures: IAutoMovieGarmentClosure[] = (garment.closures ?? []).map(
+      ({ id, left, right }) => ({ id, left: site(left), right: site(right) }),
+    );
+    path = ["seams"];
     const sewn: ReturnType<typeof sewPanels> = sewPanels(
       panels, seams, [...overlays.values()], [...folds.values()], closures, finishes, garment.density, garment.spacing,
     );

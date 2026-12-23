@@ -214,6 +214,7 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
       waistToArmpit: armpit - waist,
       waistToHips: waist - hips,
       waistToSeat: waist - seat,
+      waistToSeatSide: traceSide(trunk, level, waist, seat),
       waistToUpperLeg: waist - upperLeg,
       crossSeam: seam.front + seam.back,
       crossSeamFront: seam.front,
@@ -311,6 +312,10 @@ function acromion(
  * clad-body a2140a7455, `clad_body/measure/_lengths.py` `measure_crotch_length`:
  * the front on the median plane, the back as the mean of both edges of a tape 5
  * cm wide that bridges the cleft, joined at the lowest level above the legs.
+ *
+ * The source joins them midway between the ends of both tapes. The end of the wide
+ * one lies on the buttocks, which would move the fork behind the legs. Both tapes
+ * end here where the skin of the median plane does, in the middle between the legs.
  */
 function traceCrossSeam(
   trunk: (y: number) => IAutoMovieVector3,
@@ -331,13 +336,31 @@ function traceCrossSeam(
         Math.min(...crossings(tape, -CLAD.tape))) / 2,
     };
   });
-  const last = traces[traces.length - 1]!;
-  traces[traces.length - 1] = {
-    y: last.y, front: (last.front + last.back) / 2, back: (last.front + last.back) / 2,
-  };
+  const under: number[] = crossings(level(bridge, trunk)[0]!, 0);
+  const fork: number = trunk(bridge).x + (Math.min(...under) + Math.max(...under)) / 2;
+  traces[traces.length - 1] = { y: bridge, front: fork, back: fork };
   const run = (side: "front" | "back"): number => traces.slice(1).reduce((sum, one, i) =>
     sum + Math.hypot(one[side] - traces[i]![side], one.y - traces[i]!.y), 0);
   return { front: run("front"), back: run("back") };
+}
+
+/** The way down both sides of the trunk as they show from the front, their mean, by the levels of the cross seam. */
+function traceSide(
+  trunk: (y: number) => IAutoMovieVector3,
+  level: (y: number, axis: (y: number) => IAutoMovieVector3) => ITape[],
+  from: number,
+  to: number,
+): number {
+  let length: number = 0;
+  let prior: { y: number; left: number; right: number } | undefined;
+  for (let y: number = from; ; y = Math.max(to, y - CLAD.trace)) {
+    const across: number[] = level(y, trunk)[0]!.flat.map(({ x }) => x - trunk(y).z);
+    const next = { y, left: Math.max(...across), right: Math.min(...across) };
+    if (prior) length += (Math.hypot(next.left - prior.left, next.y - prior.y) +
+      Math.hypot(next.right - prior.right, next.y - prior.y)) / 2;
+    if (y === to) return length;
+    prior = next;
+  }
 }
 
 /** Where a contour crosses the upright plane at a distance to the left, towards the front. */

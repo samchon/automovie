@@ -72,6 +72,7 @@ export function prepareClothCut(topology: IAutoMovieGarmentTopology, density: nu
 } {
   const flat: IAutoMovieVector2[] = [...topology.flat];
   const panels: string[] = [...topology.panels];
+  const plies: number[] | undefined = topology.plies && [...topology.plies];
   const particles: number[] = [...topology.particles];
   const faces: number[] = [...topology.indices];
   const seams = topology.seams.map((seam) => ({ ...seam, a: [...seam.a], b: [...seam.b], notches: [...seam.notches] }));
@@ -100,9 +101,11 @@ export function prepareClothCut(topology: IAutoMovieGarmentTopology, density: nu
     a === b || (panels[a] === panels[b] && flat[a]!.x === flat[b]!.x && flat[a]!.y === flat[b]!.y);
   const mix = (a: IAutoMovieVector2, b: IAutoMovieVector2, t: number): IAutoMovieVector2 =>
     ({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
-  function vertex(point: IAutoMovieVector2, panel: string, particle: number): number {
+  /** @param shares Draw vertices of the panel that the new one lies between, each with its share. */
+  function vertex(point: IAutoMovieVector2, shares: readonly (readonly [number, number])[], particle: number): number {
     flat.push(point);
-    panels.push(panel);
+    panels.push(panels[shares[0]![0]]!);
+    plies?.push(shares.reduce((sum, [draw, share]) => sum + share * plies[draw]!, 0));
     return particles.push(particle) - 1;
   }
   function born(parent: IClothParent): number {
@@ -122,7 +125,7 @@ export function prepareClothCut(topology: IAutoMovieGarmentTopology, density: nu
       const pair: string = i < j ? `${i}:${j}` : `${j}:${i}`;
       let particle: number | undefined = welds.get(pair);
       if (particle === undefined) welds.set(pair, particle = born([[i, 1 - share], [j, share]]));
-      const one: number = vertex(mix(flat[p]!, flat[q]!, share), panels[p]!, particle);
+      const one: number = vertex(mix(flat[p]!, flat[q]!, share), [[p, 1 - share], [q, share]], particle);
       made.set(key, one);
       return one;
     };
@@ -179,7 +182,7 @@ export function prepareClothCut(topology: IAutoMovieGarmentTopology, density: nu
     const one: number = vertex({
       x: shares[0] * a.x + shares[1] * b.x + shares[2] * c.x,
       y: shares[0] * a.y + shares[1] * b.y + shares[2] * c.y,
-    }, panels[corners[0]]!,
+    }, corners.map((corner, k): [number, number] => [corner, shares[k]!]),
       born(corners.map((corner, k): [number, number] => [particles[corner]!, shares[k]!])));
     const [bc, ca] = [sides[face + 1]!, sides[face + 2]!];
     faces[face + 2] = one;
@@ -314,7 +317,7 @@ export function prepareClothCut(topology: IAutoMovieGarmentTopology, density: nu
         for (const i of group) {
           const own: number = faces[i]!;
           if (!copies.has(own)) {
-            if (others.has(own)) copies.set(own, vertex(flat[own]!, panels[own]!, one));
+            if (others.has(own)) copies.set(own, vertex(flat[own]!, [[own, 1]], one));
             else {
               particles[own] = one;
               copies.set(own, own);
@@ -328,7 +331,8 @@ export function prepareClothCut(topology: IAutoMovieGarmentTopology, density: nu
 
     const masses: number[] = new Array<number>(count).fill(0);
     for (let i: number = 0; i < faces.length; i += 3) {
-      const share: number = density * cross(flat[faces[i]!]!, flat[faces[i + 1]!]!, flat[faces[i + 2]!]!) / 6;
+      const stack: number = plies ? (plies[faces[i]!]! + plies[faces[i + 1]!]! + plies[faces[i + 2]!]!) / 3 : 1;
+      const share: number = density * stack * cross(flat[faces[i]!]!, flat[faces[i + 1]!]!, flat[faces[i + 2]!]!) / 6;
       for (let k: number = 0; k < 3; ++k) masses[particles[faces[i + k]!]!]! += share;
     }
     const names: Map<string, string> = new Map();
@@ -354,7 +358,7 @@ export function prepareClothCut(topology: IAutoMovieGarmentTopology, density: nu
     const made: readonly IClothParent[] = parents;
     parents = [];
     const cut: IAutoMovieGarmentTopology = {
-      flat: [...flat], panels: [...panels], particles: [...particles], indices, masses,
+      flat: [...flat], panels: [...panels], particles: [...particles], indices, masses, ...(plies && { plies: [...plies] }),
       seams: seams.map((seam) => ({ ...seam, a: [...seam.a], b: [...seam.b], notches: [...seam.notches] })),
       rims: pieces.flatMap((piece) => piece.boundaryCycles ?? []).map((cycle) => ({
         particles: cycle, names: cycle.map((p, i) => names.get(`${p}:${cycle[(i + 1) % cycle.length]}`) ?? ""),

@@ -61,7 +61,7 @@ export function prepareFabricTangent(
   const bases: Int32Array = new Int32Array(6 * elements.length);
   const products: Float64Array = new Float64Array(24 * elements.length);
   let filled: number = 0;
-  for (const { vertices, area, warp, weft } of elements) {
+  for (const { vertices, stretching: area, warp, weft } of elements) {
     const across: readonly number[] = [-warp[0] - warp[1], warp[0], warp[1]];
     const along: readonly number[] = [-weft[0] - weft[1], weft[0], weft[1]];
     for (let i: number = 0; i < 3; ++i)
@@ -210,7 +210,7 @@ export function prepareFabricTangent(
         });
       }
       for (const [v, [a, b, c]] of modes)
-        bounds[v]! += fabric.bending * elements[face]!.area * (a * a + b * b + c * c);
+        bounds[v]! += fabric.bending * elements[face]!.folding * (a * a + b * b + c * c);
     });
     const places: Int32Array = Int32Array.from(bounds, (_, v) => slotOf(v, v));
     return (): void => {
@@ -232,7 +232,7 @@ export function prepareFabricTangent(
         .sort((a, b) => b - a);
       return {
         size: vertices.length,
-        stiffness: fabric.bending * elements[face]!.area,
+        stiffness: fabric.bending * elements[face]!.folding,
         rows: weights.map(({ bend, xx, xy, yy }) => ({
           bend, parts: [xx, Math.SQRT2 * xy, yy] as const,
           places: bends[bend]!.vertices.map((v) => vertices.indexOf(v)),

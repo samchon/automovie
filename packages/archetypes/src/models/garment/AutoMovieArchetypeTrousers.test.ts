@@ -66,6 +66,18 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     );
   });
 
+  it("cuts the outseam above the seat as long as the wearer's side", (): void => {
+    for (const side of [0.175, 0.185]) {
+      const cut = cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 70, column: 30 }, { ...params, side }));
+      assert.ok(cut.success, JSON.stringify(cut));
+      for (const id of ["leftBack", "rightBack"]) {
+        const { points } = cut.value.pattern.panels.find((panel) => panel.id === id)!.edges.find((edge) => edge.id === "outseam.hip")!;
+        const length = points.slice(1).reduce((sum, b, i) => sum + Math.hypot(b.x - points[i]!.x, b.y - points[i]!.y), 0);
+        assert.ok(Math.abs(length - side) < 1e-9, `${id}: ${length} for ${side}`);
+      }
+    }
+  });
+
   it("refuses a leg whose inseam is shorter than the rise below the fork", (): void => {
     assert.equal(
       cutGarment(AutoMovieArchetypeTrousers.draft({ file: "src/models/garment/AutoMovieArchetypeTrousers.test.ts", line: 69, column: 18 }, {

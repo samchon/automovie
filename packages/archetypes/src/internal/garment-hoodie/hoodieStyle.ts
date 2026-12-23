@@ -21,6 +21,8 @@ export function hoodieStyle(params: Hoodie.IParams): IShirtStyle {
   const top: number = pocket.level + pocket.height;
   return {
     name: "hoodie",
+    // A ribbed cuff is folded double. A pullover's facing is only the middle of its front.
+    plies: { cuff: 2, placket: params.kind === "pullover" ? 1 : 2, hem: 2 },
     neck: hoodieHood(params),
     parts: [hoodiePocket(params)],
     ...(params.kind === "pullover" ? { closed: true } : {}),

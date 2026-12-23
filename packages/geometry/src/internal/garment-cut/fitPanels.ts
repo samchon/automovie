@@ -28,7 +28,11 @@ export function fitPanels(
     pending.add(unknown.id);
   }
   const cache: Map<string, ICutChart> = new Map();
-  for (const step of garment.solve ?? []) {
+  const steps: IAutoMovieGarmentDeclaration.IFitting[] = (garment.solve ?? []).filter(({ when }) => cutPresent(values, when));
+  const fitted: Set<string> = new Set(steps.flatMap(({ unknowns }) => unknowns));
+  for (const { unknowns } of garment.solve ?? [])
+    for (const name of unknowns) if (!fitted.has(name)) pending.delete(name);
+  for (const step of steps) {
     const names: readonly string[] = step.unknowns;
     if (!names.length || !step.lengths.length || (step.first ? names.length !== 1 : names.length !== step.lengths.length))
       throw new RangeError("A fitting needs as many equations as unknowns, or one first-fit variable");
@@ -62,7 +66,7 @@ export function fitPanels(
       || value >= cutAmount(values, unknown.below))
       throw new RangeError(`Unsolved or out-of-range unknown ${unknown.id}`);
   }
-  for (const step of garment.solve ?? [])
+  for (const step of steps)
     for (const length of step.lengths)
       if (Math.abs(residual(length)) > 2e-12)
         throw new RangeError(`A later fitting changed the lengths for ${step.unknowns.join(", ")}`);

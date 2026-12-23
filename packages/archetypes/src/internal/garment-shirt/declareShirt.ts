@@ -50,7 +50,7 @@ export function declareShirt(
   params: Shirt.IParams,
   style: IShirtStyle = shirtStyle(params),
 ): IAutoMovieGarmentDeclaration {
-  const { name, neck, closed, lapped } = style;
+  const { name, neck, closed, lapped, plies } = style;
   const parts: readonly IGarmentPart[] = [...(neck ? [neck] : []), ...(style.parts ?? [])];
   return {
     type: "garment",
@@ -139,6 +139,7 @@ export function declareShirt(
       })),
       ...parts.flatMap((part) => part.closures ?? []),
     ],
+    finishes: [{ opening: "hem", plies: plies.hem }, ...parts.flatMap((part) => part.finishes ?? [])],
     sites: [...style.sites, ...parts.flatMap((part) => part.sites ?? [])],
     passages: SIDES.map((side) => ({
       opening: `${side}.cuff`,
@@ -371,6 +372,7 @@ function pieces(
     {
       id: `${side}.placket`,
       grain: UP,
+      plies: style.plies.placket,
       mirror: side === "right",
       placement: trunk("front", GARMENT_STAND.middle),
       points: front.points,
@@ -529,6 +531,7 @@ function pieces(
         {
           id: `${id}.cuff`,
           grain: UP,
+          plies: style.plies.cuff,
           mirror: !mirror,
           placement: arm(face, { x: 0, y: s.length - slack }),
           runs: [

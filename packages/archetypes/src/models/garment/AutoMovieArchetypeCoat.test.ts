@@ -99,7 +99,7 @@ describe("AutoMovieArchetypeCoat", (): void => {
     const result = cut(params);
     assert.ok(result.success);
     const { closures, overlays, topology, pattern: { panels } } = result.value;
-    assert.equal(closures.filter(({ id }) => id === "belt").length, 1);
+    assert.deepEqual(closures.map(({ id }) => id).filter((id) => id.startsWith("belt")), ["belt", "belt.lower"]);
     assert.deepEqual(overlays.map(({ id, panel, side }) => [id, panel, side]),
       [["left.loop", "left.back", "outer"], ["right.loop", "right.back", "outer"]]);
     for (const { points } of overlays) {

@@ -75,7 +75,7 @@ function shirtCut(cuff: number = 0.28): IAutoMovieGarmentCut {
 
 /** Draft and cut a hoodie that opens in front along a zipper, the edges of its fronts meeting at the centre. */
 function zipHoodieCut(): IAutoMovieGarmentCut {
-  const quarters = (width: number): Hoodie.IBase["chest"] => ({
+  const quarters = (width: number): Shirt.IQuarters => ({
     frontLeft: width, frontRight: width, backLeft: width, backRight: width,
   });
   return garmentCut(Hoodie.draft(profileEntityLocation, {
