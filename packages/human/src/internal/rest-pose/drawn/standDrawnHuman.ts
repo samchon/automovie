@@ -1,0 +1,84 @@
+import type {
+  IAutoMovieHumanInput,
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanSharedSkeleton,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
+import { humanCanonicalBindOf } from "../../canonical-body/canonical-bind/humanCanonicalBindOf";
+import { humanCalibrationRig } from "../../model/humanCalibrationRig";
+import type { humanFinding } from "../../model/humanFinding";
+import { humanParameterRig } from "../../model/humanParameterRig";
+import { HUMAN_LOFT_PRESET } from "../../profile-loft/HUMAN_LOFT_PRESET";
+import { standHumanDrawing } from "../../profile-loft/standHumanDrawing";
+import type { IDrawnFoot } from "./IDrawnFoot";
+import { measureDrawnFoot } from "./measureDrawnFoot";
+
+type IObservation = IAutoMovieHumanInput.IObservation;
+
+/**
+ * Stand the package's drawn body on its own joints, for its skin and for the
+ * motion that it plays.
+ *
+ * A person of the same measurements has bones of other lengths. A motion solved
+ * on that person turns the drawn body rightly, but its feet leave the floor. The
+ * observations let the compiler solve the motion on the drawn joints instead
+ * (`IAutoMovieHumanInput.observations`).
+ *
+ * The feet are measured on the drawing, since the floor is found by them. The
+ * girths and the trunk's sections stay those of the measurements.
+ *
+ * @param parameters The person that places the joints which the drawing leaves
+ *   out.
+ * @param producer Name of the caller in a refusal.
+ * @returns The skeleton and the bind of the skin, and the joints in the T
+ *   posture with their calipers.
+ */
+export function standDrawnHuman(
+  parameters: IAutoMovieHumanParameters,
+  producer: string,
+): IAutoMovieResult<{
+  skeleton: IAutoMovieHumanSharedSkeleton;
+  bind: readonly IAutoMovieHumanSharedSkeleton.ILine[];
+  observations: readonly IObservation[];
+}, ReturnType<typeof humanFinding>, null> {
+  const { bones } = humanCanonicalBindOf({
+    ...parameters, body: { ...parameters.body, anatomy: AutoMovieHumanBodyAnatomy.resolve(parameters) },
+  });
+  const drawn: ReturnType<typeof humanCalibrationRig> =
+    humanCalibrationRig(standHumanDrawing(HUMAN_LOFT_PRESET, bones), producer);
+  if (!drawn.success) return drawn;
+  const measured: ReturnType<typeof humanParameterRig> = humanParameterRig(parameters);
+  if (!measured.success) return measured;
+
+  const { skeleton, bind, canonical } = drawn.value;
+  const known: ReadonlyMap<string, IObservation> = new Map(
+    measured.value.observations.map((row): [string, IObservation] => [row.joint, row]));
+  const ends: ReadonlyMap<string, IAutoMovieVector3> = new Map(
+    canonical.map(({ joint, toward }): [string, IAutoMovieVector3] => [joint, toward!]));
+  const foot: IDrawnFoot = measureDrawnFoot(HUMAN_LOFT_PRESET);
+  return { success: true, value: { skeleton, bind, observations: canonical.map((row): IObservation => {
+    const { radius, section, wristRadius, foot: calipers }: IObservation = known.get(row.joint)!;
+    return {
+      ...row, source: "Drawn body", radius,
+      ...(section && { section }),
+      ...(wristRadius !== undefined && { wristRadius }),
+      ...(calipers && { foot: footOf(row, ends) }),
+    };
+  }) } };
+
+  /** The measured foot under one ankle. The right foot reflects the left. */
+  function footOf({ joint, center }: IObservation, tips: typeof ends): IAutoMovieHumanInput.IFoot {
+    const side: "left" | "right" = joint.startsWith("left") ? "left" : "right";
+    const place = ({ station, middle }: IDrawnFoot.ISpan): IAutoMovieVector3 => ({
+      x: center.x + (side === "left" ? middle : -middle), y: center.y + foot.floor, z: center.z + station,
+    });
+    return {
+      heel: { ...place(foot.heel), x: tips.get(`${side}HalluxDistal`)!.x },
+      heelMiddle: place(foot.heel), heelBreadth: foot.heel.breadth,
+      ballMiddle: place(foot.ball), ballBreadth: foot.ball.breadth,
+    };
+  }
+}
