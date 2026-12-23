@@ -3,7 +3,6 @@ import type {
   AutoMovieGltfMotionInterpretationProfile,
   AutoMovieHumanoidBone,
   IAutoMovieExternalModelInspection,
-  IAutoMovieExternalMotionAdoptionReceipt,
 } from "@automovie/interface";
 
 import { EXTERNAL_MODEL_PROFILES } from "../internal/gltf/EXTERNAL_MODEL_PROFILES";
