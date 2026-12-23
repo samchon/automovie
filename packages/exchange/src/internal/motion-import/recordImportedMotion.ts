@@ -1,29 +1,34 @@
-import { AutoMovieGeometryCanonicalJson, AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
+  IAutoMovieClip,
   IAutoMovieExternalMotionSource,
   IAutoMovieImportedNodeBoneMapping,
   IAutoMovieMotionImport,
 } from "@automovie/interface";
 
-import { IMPORTED_MOTION_VERSION } from "./IMPORTED_MOTION_VERSION";
 import { admitMotionConversion } from "./admitMotionConversion";
+import { digestContent } from "./digestContent";
 
 /**
- * Check a selection's pinned file against the bytes read and record what decides
- * the converted motion.
+ * Check a selection's pinned file against the bytes read and prepare the record of
+ * its conversion.
  *
  * The digest comes from the bytes themselves, so a file changed after it was
- * pinned is refused here.
+ * pinned is refused here. The key digests what the reader returned, the choices
+ * and the converted motion. A change of the reader or the conversion that alters
+ * any of them alters the key by itself, and any other change leaves it.
  *
+ * @returns The record of a skeleton and motion once they are converted.
  * @throws When the pinned file is not the one read or its conversion record is
  *   incomplete.
  */
 export function recordImportedMotion(
   selection: IAutoMovieMotionImport.ISelection,
-): IAutoMovieMotionImport.IReceipt {
-  const { take, file }: IAutoMovieMotionImport.ISelection = selection;
+): (
+  result: Pick<IAutoMovieMotionImport.IPrepared, "source" | "motion">,
+) => IAutoMovieMotionImport.IReceipt {
+  const { take, file, source }: IAutoMovieMotionImport.ISelection = selection;
   const reading: IAutoMovieMotionImport.IReading = structuredClone(
-    selection.source.reading,
+    source.reading,
   );
   const mapping: IAutoMovieImportedNodeBoneMapping[] = selection.mapping.map(
     ({ node, bone }: IAutoMovieImportedNodeBoneMapping) => ({ node, bone }),
@@ -35,28 +40,25 @@ export function recordImportedMotion(
     throw new Error(
       `Imported motion file "${file.path}" is pinned as ${file.digest} with ${file.byteLength} bytes, but ${reading.digest} with ${reading.byteLength} bytes was read.`,
     );
-  return {
-    key: AutoMovieGeometryPicture.digestAutoMovieBytes(
-      new Uint8Array(
-        AutoMovieGeometryPicture.utf8Bytes(
-          AutoMovieGeometryCanonicalJson.canonicalize({
-            version: IMPORTED_MOTION_VERSION,
-            reading,
-            take,
-            mapping,
-            skeleton: selection.skeleton,
-            motionId: selection.motionId,
-            tolerance: selection.tolerance ?? null,
-            sampleRate: selection.sampleRate ?? null,
-          }),
-        ),
-      ),
-    ),
+  const pinned: IAutoMovieExternalMotionSource | null =
+    file === undefined ? null : copyFile(file);
+  return ({ source: skeleton, motion }): IAutoMovieMotionImport.IReceipt => ({
+    key: digestContent({
+      nodes: source.nodes,
+      take: source.takes.find(({ id }: IAutoMovieClip): boolean => id === take),
+      expressions: source.expressions,
+      lookAt: source.lookAt,
+      mapping,
+      skeleton,
+      motion,
+      tolerance: selection.tolerance,
+      sampleRate: selection.sampleRate,
+    }),
     reading,
-    file: file === undefined ? null : copyFile(file),
+    file: pinned,
     take,
     mapping,
-  };
+  });
 }
 
 function copyFile(

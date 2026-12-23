@@ -1,9 +1,12 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type { IAutoMovieMotionImport } from "@automovie/interface";
 
-import { MOTION_READER_VERSIONS } from "./MOTION_READER_VERSIONS";
-
-/** Identify one read by its bytes, reader version and declared options. */
+/**
+ * Identify the bytes of one read and what the caller declared of them.
+ *
+ * @todo Waits for `IAutoMovieMotionImport.IReading` in the interface to drop
+ *   `version`, which no key uses. A receipt digests what was read instead.
+ */
 export function recordMotionReading(
   format: IAutoMovieMotionImport.IReading["format"],
   bytes: Uint8Array,
@@ -12,7 +15,7 @@ export function recordMotionReading(
 ): IAutoMovieMotionImport.IReading {
   return {
     format,
-    version: MOTION_READER_VERSIONS[format],
+    version: 2,
     digest: AutoMovieGeometryPicture.digestAutoMovieBytes(bytes),
     byteLength: bytes.byteLength,
     resources,

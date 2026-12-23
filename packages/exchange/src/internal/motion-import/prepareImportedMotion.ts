@@ -53,7 +53,7 @@ export function prepareImportedMotion(
   selection: IAutoMovieMotionImport.ISelection,
 ): IAutoMovieMotionImport.IPrepared {
   const { source, mapping }: IAutoMovieMotionImport.ISelection = selection;
-  const receipt: IAutoMovieMotionImport.IReceipt =
+  const record: ReturnType<typeof recordImportedMotion> =
     recordImportedMotion(selection);
   const take: IAutoMovieClip | undefined = source.takes.find(
     ({ id }: IAutoMovieClip): boolean => id === selection.take,
@@ -225,7 +225,12 @@ export function prepareImportedMotion(
       throw new Error(adopted.errors.map((finding) => finding.reason).join(" "), {
         cause: adopted.errors,
       });
-    return { source: skeleton, motion: adopted.value, omitted, receipt };
+    return {
+      source: skeleton,
+      motion: adopted.value,
+      omitted,
+      receipt: record({ source: skeleton, motion: adopted.value }),
+    };
   } finally {
     compiler.close();
   }

@@ -50,7 +50,7 @@ function converted(): IAutoMovieExternalMotionSource {
 }
 
 describe("imported motion receipts", (): void => {
-  test("identify the bytes, the reader and the declared options", (): void => {
+  test("identify the bytes and the declared options", (): void => {
     assert.deepEqual(AutoMovieIngestMotion.readGltf(BYTES).reading, {
       format: "gltf", version: 2, digest: sha256(BYTES), byteLength: BYTES.byteLength, resources: [], options: null,
     });
@@ -90,9 +90,15 @@ describe("imported motion receipts", (): void => {
     assert.equal(prepare(AutoMovieIngestMotion.readGltf(new Uint8Array(BYTES))).receipt.key, key);
     // Where the file came from decides nothing about its motion.
     assert.equal(prepare(source, { file: converted() }).receipt.key, key);
+    assert.equal(prepare({ ...source, reading: { ...source.reading, digest: sha256(new Uint8Array([9])) } }).receipt.key, key);
+    // One read value that differs is another motion, whoever changed it.
+    const moved: IAutoMovieMotionImport = structuredClone(source);
+    const path = moved.takes[0]!.tracks.find(
+      ({ channel }): boolean => channel.kind === "node" && channel.path === "translation",
+    )!;
+    path.values = path.values.map((value: number, index: number): number => (index === 0 ? value + 0.01 : value));
     const keys: string[] = [
-      prepare({ ...source, reading: { ...source.reading, version: 3 } }),
-      prepare({ ...source, reading: { ...source.reading, digest: sha256(new Uint8Array([9])) } }),
+      prepare(moved),
       prepare(source, { mapping: source.mapping.filter(({ bone }): boolean => bone !== "head") }),
       prepare(source, { skeleton: "other" }),
       prepare(source, { motionId: "other" }),
