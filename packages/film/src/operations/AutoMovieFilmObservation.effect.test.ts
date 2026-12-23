@@ -176,31 +176,35 @@ describe("AutoMovieFilmObservation effect queries", (): void => {
 
   /**
    * An effect query samples its zone's compiled stream at the asked time and
-   * reports density, subject-root inclusion and camera-ray intersection proxies.
+   * reports density, subject-root inclusion, the length of the central camera ray
+   * inside the zone and the light its particles let through.
    *
    * The stream's own sampler decides its particles; this query composes them.
    * Every composed value is hand arithmetic on the ten-metre cube: its volume is
    * 1,000 cubic metres, a camera ten metres out on +z looking down -Z passes
-   * through ten metres of it and stands ten metres from its centre, and density
-   * times that length times the peak opacity is the visibility risk.
+   * through ten metres of it and stands ten metres from its centre. What one
+   * particle takes from one sight line is tested beside that measure; here the
+   * answers are held to what follows from it.
    *
    * Scenarios:
    *
    * 1. At 2 s, inside the cue, the stream is active with the sampler's particles;
-   *    density, opacity range, camera distance, crossing length, risk and the
+   *    density, opacity range, camera distance, crossing length and the
    *    representative frame follow by hand, and of seven subjects only the one
    *    inside the cube is counted, each of the other six lying past a different
-   *    face.
+   *    face. Each subject in the picture has its mean and its least share
+   *    of light, and the risk is the largest mean share lost.
    * 2. Without subjects none are counted. At half a second, outside the cue, the
-   *    zone's only stream is still the one measured and it is inactive.
+   *    zone's only stream is still the one measured, it is inactive, and all
+   *    light passes.
    * 3. The crossing length stops at the camera's far plane, is zero for a camera
    *    beside the cube looking parallel to one of its faces, and zero for a
    *    camera looking away from it.
    * 4. A zone with no stream, a time between two streams of one zone, an invalid or
    *    late time, an absent shot, an absent camera, a missing production frame
-   *    format, and a subject list too long or repeated each refuse.
+   *    format, an absent subject and a repeated one each refuse.
    */
-  test("an effect query samples its zone's compiled stream at the asked time and reports density, subject-root inclusion and camera-ray intersection proxies", (): void => {
+  test("an effect query samples its zone's compiled stream at the asked time and reports density, subject-root inclusion, the camera ray's crossing and the light that passes", (): void => {
     const reference: IAutoMovieEffectSample = AutoMovieKinematicsSequence.prepareEffectSample(effect("gust", 1, 3))(
       2,
       10,
@@ -248,10 +252,31 @@ describe("AutoMovieFilmObservation effect queries", (): void => {
         ],
         [
           "risk",
+          (): boolean => {
+            const means: number[] = Object.keys(inside)
+              .filter((key) => key.startsWith("transmittance:"))
+              .map((key) => inside[key] as number);
+            return (
+              means.length > 0 &&
+              means.every((mean) => mean > 0 && mean <= 1) &&
+              (inside["leastTransmittance:inside"] as number) <=
+                (inside["transmittance:inside"] as number) &&
+              nclose(
+                inside.visibilityRisk as number,
+                1 - Math.min(...means),
+                1e-12,
+              )
+            );
+          },
+        ],
+        [
+          "picture",
           (): boolean =>
+            (inside.pictureTransmittance as number) < 1 &&
+            (inside.pictureTransmittance as number) > 0.4 &&
             nclose(
-              inside.visibilityRisk as number,
-              Math.min(1, (count / 1_000) * 10 * 0.6),
+              measure({}).visibilityRisk as number,
+              1 - (inside.pictureTransmittance as number),
               1e-12,
             ),
         ],
@@ -272,6 +297,7 @@ describe("AutoMovieFilmObservation effect queries", (): void => {
         cameraDistance: true,
         crossing: true,
         risk: true,
+        picture: true,
         subjects: true,
         digest: true,
       }, "an effect query composes the sampled stream with hand geometry");
@@ -288,6 +314,8 @@ describe("AutoMovieFilmObservation effect queries", (): void => {
           (): boolean =>
             early.active === false &&
             early.particleCount === 0 &&
+            early.pictureTransmittance === 1 &&
+            early.visibilityRisk === 0 &&
             early.representativeFrame === 12,
         ],
         [
@@ -409,17 +437,12 @@ describe("AutoMovieFilmObservation effect queries", (): void => {
             ),
         ],
         [
-          "tooManySubjects",
+          "absentSubject",
           (): boolean =>
             isMeasurementRefusal(
-              query({
-                subjects: Array.from(
-                  { length: 257 },
-                  (_: unknown, index: number): string => `subject-${index}`,
-                ),
-              }),
-              "$input.request.subjects",
-              "at most 256 unique compiled scene-node ids",
+              query({ subjects: ["nobody"] }),
+              "$input.actors[0]",
+              'Actor "nobody" does not exist in shot "storm"',
             ),
         ],
         [
@@ -428,7 +451,7 @@ describe("AutoMovieFilmObservation effect queries", (): void => {
             isMeasurementRefusal(
               query({ subjects: ["inside", "inside"] }),
               "$input.request.subjects",
-              "at most 256 unique compiled scene-node ids",
+              "must be unique compiled scene-node ids",
             ),
         ],
       ]), {
@@ -439,7 +462,7 @@ describe("AutoMovieFilmObservation effect queries", (): void => {
         absentShot: true,
         absentCamera: true,
         noProduction: true,
-        tooManySubjects: true,
+        absentSubject: true,
         repeatedSubjects: true,
       }, "an effect query refuses what it cannot measure");
   });

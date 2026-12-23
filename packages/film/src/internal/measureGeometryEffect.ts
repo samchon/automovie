@@ -15,11 +15,31 @@ import {
 } from "@automovie/interface";
 
 import { createGeometryActorReader } from "./createGeometryActorReader";
+import { projectToNdc } from "./camera-projection/projectToNdc";
+import { resolveDeliveryCrop } from "./camera-projection/resolveDeliveryCrop";
+import { prepareBodyPoints } from "./geometry-actor-reader/prepareBodyPoints";
+import { prepareParticleTransmittance } from "./geometry-sight/prepareParticleTransmittance";
+
+/** Sight lines to one subject, spread evenly over its vertices. */
+const SIGHT_LINES: number = 256;
+
+/** Rows of sight lines over the picture; the columns follow its shape. */
+const PICTURE_ROWS: number = 18;
 
 /**
- * Sample one compiled effect cue at shot-local seconds and report analytic
- * density, camera-ray intersection and subject-root inclusion; visibilityRisk
- * is a capped proxy rather than rendered occlusion.
+ * Sample one compiled effect cue at shot-local seconds and report its
+ * particles and how much light they let through to the camera.
+ *
+ * `pictureTransmittance` is the mean share of light that passes the particles
+ * over the whole picture. For each subject in the picture,
+ * `transmittance:<id>` is the mean share over sight lines to its body, and
+ * `leastTransmittance:<id>` is the smallest. `visibilityRisk` is the largest
+ * mean share lost on the way to a subject, or over the picture when no subject
+ * is asked for or none is in it. Zero means that nothing is veiled, one that
+ * nothing is seen.
+ *
+ * Only the particles count here. Whether another body hides the subject is
+ * measured from drawn pixels by the camera inspection.
  */
 export function measureGeometryEffect(
   props: IAutoMovieGeometryMeasurementInput,
@@ -137,9 +157,9 @@ export function measureGeometryEffect(
 
   const subjects: string[] = request.subjects ?? [];
 
-  if (subjects.length > 256 || new Set(subjects).size !== subjects.length)
+  if (new Set(subjects).size !== subjects.length)
     return AutoMovieGeometryResultOperations.refuseGeometry("measurement",
-      "Effect subjects must contain at most 256 unique compiled scene-node ids.",
+      "Effect subjects must be unique compiled scene-node ids.",
       { path: "$input.request.subjects", value: subjects },
     );
 
@@ -158,10 +178,90 @@ export function measureGeometryEffect(
   const maximumOpacity: number =
     effect.recipe.particle.opacity.max * sample.intensity;
 
-  const visibilityRisk: number = Math.min(
-    1,
-    density * intersectionLength * maximumOpacity,
+  const transmittance = prepareParticleTransmittance(
+    cameraTransform,
+    sample.particles,
   );
+  const { width, height, crop } = props.design.production.frameFormat;
+  const aspect: number = width / height;
+  const halfY: number = Math.tan((camera.fovY * Math.PI) / 360);
+
+  const veils: Record<string, number> = {};
+  const losses: number[] = [];
+  for (const subject of subjects) {
+    const found = reader.find(subject, request.shot);
+    if (!found.success) return found;
+    const spatial = reader.prepareSpatial(found.value)(request.time);
+    if (!spatial.success) return spatial;
+    const seen: IAutoMovieVector3[] = prepareBodyPoints(found.value)(
+      spatial.value,
+    ).filter((point: IAutoMovieVector3): boolean => {
+      const { depth, ndcX, ndcY } = projectToNdc(
+        cameraTransform,
+        point,
+        halfY,
+        aspect,
+        crop,
+      );
+      return (
+        depth >= camera.near &&
+        depth <= camera.far &&
+        Math.abs(ndcX) <= 1 &&
+        Math.abs(ndcY) <= 1
+      );
+    });
+    if (seen.length === 0) continue;
+    const stride: number = Math.max(1, seen.length / SIGHT_LINES);
+    const passed: number[] = Array.from(
+      { length: Math.min(seen.length, SIGHT_LINES) },
+      (_: unknown, index: number): number =>
+        transmittance(seen[Math.floor(index * stride)]!),
+    );
+    const mean: number = meanOf(passed);
+    veils[`transmittance:${subject}`] = mean;
+    veils[`leastTransmittance:${subject}`] = passed.reduce(
+      (least: number, item: number): number => Math.min(least, item),
+      1,
+    );
+    losses.push(1 - mean);
+  }
+
+  const { left, right, top, bottom } = resolveDeliveryCrop(crop);
+  const columns: number = Math.max(
+    1,
+    Math.round((PICTURE_ROWS * aspect * (right - left)) / (bottom - top)),
+  );
+  const pictureTransmittance: number = meanOf(
+    Array.from(
+      { length: PICTURE_ROWS * columns },
+      (_: unknown, index: number): number =>
+        transmittance(
+          AutoMovieGeometryVector3.add(
+            cameraTransform.position,
+            AutoMovieGeometryQuaternion.rotateVector(cameraTransform.rotation, {
+              x:
+                (left + ((right - left) * ((index % columns) + 0.5)) / columns - 0.5) *
+                2 * halfY * aspect * camera.far,
+              y:
+                (0.5 -
+                  top -
+                  ((bottom - top) * (Math.floor(index / columns) + 0.5)) /
+                    PICTURE_ROWS) *
+                2 * halfY * camera.far,
+              z: -camera.far,
+            }),
+          ),
+        ),
+    ),
+  );
+
+  const visibilityRisk: number =
+    losses.length === 0
+      ? 1 - pictureTransmittance
+      : losses.reduce(
+          (most: number, item: number): number => Math.max(most, item),
+          0,
+        );
 
   return {
     success: true,
@@ -180,6 +280,8 @@ export function measureGeometryEffect(
         cameraIntersectionLength: intersectionLength,
         subjectCount: subjects.length,
         subjectsInside: insideSubjects,
+        ...veils,
+        pictureTransmittance,
         visibilityRisk,
         representativeFrame: Math.round(
           sample.time * props.design.production.frameFormat.fps,
@@ -189,6 +291,14 @@ export function measureGeometryEffect(
     },
   };
 }
+
+function meanOf(values: readonly number[]): number {
+  return (
+    values.reduce((sum: number, item: number): number => sum + item, 0) /
+    values.length
+  );
+}
+
 function pointInsideBounds(
   point: IAutoMovieVector3,
   bounds: IAutoMovieCompiledShotSource["effects"][number]["bounds"],
