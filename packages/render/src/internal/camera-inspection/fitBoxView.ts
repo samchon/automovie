@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
-import type { IBoxFit, IBoxFitProps } from "./IBoxFit";
+import type { IBoxFit } from "./IBoxFit";
+import type { IBoxFitProps } from "./IBoxFitProps";
 import { orthographicViewClips } from "./orthographicViewClips";
 
 /**

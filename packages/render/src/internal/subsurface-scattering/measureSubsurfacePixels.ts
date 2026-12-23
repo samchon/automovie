@@ -15,12 +15,15 @@ export function measureSubsurfacePixels(
   const projection: number[] = camera.projectionMatrix.elements;
   const pixels: number = 0.5 * projection[5]! * height * metres;
   if (projection[15] === 1) return pixels;
-  const own: THREE.Sphere | null | undefined = (
-    object as THREE.Mesh & { boundingSphere?: THREE.Sphere | null }
-  ).boundingSphere;
-  if ((own ?? null) === null && object.geometry.boundingSphere === null)
-    object.geometry.computeBoundingSphere();
-  const sphere: THREE.Sphere = (own ?? object.geometry.boundingSphere!)
+  let bounds: THREE.Sphere | null =
+    (object as THREE.Mesh & { boundingSphere?: THREE.Sphere | null })
+      .boundingSphere ?? null;
+  if (bounds === null) {
+    if (object.geometry.boundingSphere === null)
+      object.geometry.computeBoundingSphere();
+    bounds = object.geometry.boundingSphere;
+  }
+  const sphere: THREE.Sphere = bounds!
     .clone()
     .applyMatrix4(object.matrixWorld);
   const depth: number =

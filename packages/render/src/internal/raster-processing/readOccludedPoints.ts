@@ -66,7 +66,12 @@ export function readOccludedPoints(
     if (current === null) return false;
     if (owner.joints === undefined) return true;
     const mesh: THREE.Object3D = hit.object;
-    if (!isAutoMovieSkinnedMesh(mesh) || hit.face == null) return false;
+    if (
+      !isAutoMovieSkinnedMesh(mesh) ||
+      hit.face === null ||
+      hit.face === undefined
+    )
+      return false;
     let joint: ReturnType<typeof dominantJoints> = joints.get(mesh);
     if (joint === undefined) {
       joint = dominantJoints(mesh);

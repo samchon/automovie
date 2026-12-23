@@ -143,8 +143,10 @@ export function readInspectionView(
         const [near, far]: (number | null)[] = depths;
         if (
           depths.length !== 2 ||
-          near == null ||
-          far == null ||
+          near === null ||
+          near === undefined ||
+          far === null ||
+          far === undefined ||
           near <= 0 ||
           far <= near
         )
@@ -170,7 +172,7 @@ export function readInspectionView(
   );
   let name: string;
   try {
-    name = unescapeInspectionText(source?.[2] ?? head!);
+    name = unescapeInspectionText(source === null ? head! : source[2]!);
   } catch (error) {
     return refuse(
       `has a name that cannot be read (${error instanceof Error ? error.message : String(error)})`,
