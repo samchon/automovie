@@ -51,6 +51,7 @@ const tetrapod: AutoMovieMotionInvertebrate.ITetrapod = {
 const HORSE_WALK_TABLE: AutoMovieMotionQuadrupedGait.ITable =
   AutoMovieMotionQuadrupedGait.walk({
     reference: 1.6,
+    scaling: "absolute",
     rows: AutoMovieMotionEquineGait.WALK,
     phases: { leftFore: 0, rightFore: 0.5, leftHind: 0.75, rightHind: 0.25 },
     bob: 0,

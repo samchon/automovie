@@ -185,6 +185,7 @@ test("dog trot carries diagonal contact times into the posed export interval", (
     const bound = fitted(0, false, {
       table: AutoMovieMotionQuadrupedGait.dogTrot({
         reference: 0.55,
+        scaling: "absolute",
         follow: { fore: 0.3, hind: 0.3 },
         bob: 0,
         nod: { range: 0, timing: "bob" },

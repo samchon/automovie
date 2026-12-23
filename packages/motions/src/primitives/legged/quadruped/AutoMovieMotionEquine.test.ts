@@ -34,6 +34,12 @@ function phases() {
   return { ...horseSubject(), start: 0, entry: 0.5, hold: 1, exit: 0.5 };
 }
 
+/** Both fore hooves drawn up under a raised forehand, metres. */
+const TUCK: AutoMovieMotionEquine.ITuck = { up: 0.9, back: 0.1 };
+
+/** Outer hooves first, as in a turn to the left. */
+const TURNING: AutoMovieMotionEquine.IOrder = ["rightFore", "leftFore", "rightHind", "leftHind"];
+
 /** The middle of {@link phases}'s hold. */
 const HOLD: number = 1;
 
@@ -55,15 +61,15 @@ const EQUINE_ACTS: readonly ActCase[] = [
   ["buck", () => AutoMovieMotionEquine.buck({ ...phases(), gather: 0.06, pitch: 12, count: 2 })],
   ["shift", () => AutoMovieMotionEquine.shift({ ...phases(), shift: { x: 0.1, y: 0, z: 0.05 } })],
   ["startle", () => AutoMovieMotionEquine.startle({ ...phases(), drop: 0.05, back: 0.06 })],
-  ["baulk", () => AutoMovieMotionEquine.baulk({ ...phases(), drop: 0.02, back: 0.12 })],
+  ["baulk", () => AutoMovieMotionEquine.baulk({ ...phases(), pitch: 8, drop: 0.02, back: 0.12 })],
   ["setBack", () => AutoMovieMotionEquine.setBack({ ...phases(), pitch: 20 })],
-  ["air", () => AutoMovieMotionEquine.air({ ...phases(), gather: 0.06, air: "pesade" })],
-  ["courbette", () => AutoMovieMotionEquine.courbette({ ...phases(), leaps: 2, length: 0.35, gather: 0.06, tuckHind: [20, 55, 35, 0] })],
+  ["air", () => AutoMovieMotionEquine.air({ ...phases(), gather: 0.06, pitch: 45, tuck: TUCK })],
+  ["courbette", () => AutoMovieMotionEquine.courbette({ ...phases(), leaps: 2, length: 0.35, pitch: 32.5, gather: 0.06, tuckHind: [20, 55, 35, 0] })],
   ["capriole", () => AutoMovieMotionEquine.capriole({ ...phases(), gather: 0.06, tuckFore: [-20, 50, 70, 0], kick: [20, -15, 5, 0] })],
   ["bow", () => AutoMovieMotionEquine.bow({ ...sided(), stretch: 0.3 })],
-  ["stepAside", () => AutoMovieMotionEquine.stepAside({ ...sided(), lift: 0.08, width: 0.4 })],
-  ["hop", () => AutoMovieMotionEquine.hop({ ...phases(), lift: 0.08, pitch: 6, count: 2, length: 0.2 })],
-  ["spin", () => AutoMovieMotionEquine.spin({ ...phases(), round: 15, degrees: 30, about: "haunches" })],
+  ["stepAside", () => AutoMovieMotionEquine.stepAside({ ...sided(), lift: 0.08, width: 0.4, order: ["leftFore", "leftHind", "rightFore", "rightHind"] })],
+  ["hop", () => AutoMovieMotionEquine.hop({ ...phases(), lift: 0.08, pitch: 6, count: 2, length: 0.2, hind: "left" })],
+  ["spin", () => AutoMovieMotionEquine.spin({ ...phases(), round: 15, degrees: 30, about: "haunches", order: TURNING })],
   ["strike", () => AutoMovieMotionEquine.strike({ ...sided(), pitch: 30, point: { x: 0, y: 1, z: 1 } })],
   [
     "kick",
@@ -86,14 +92,15 @@ const EQUINE_ACTS: readonly ActCase[] = [
         drop: 0.5,
         still: 0.5,
         rise: 1,
+        chest: 0.5,
       });
     },
   ],
-  ["rise", () => AutoMovieMotionEquine.rise({ ...horseSubject(), start: 0, rise: 1, side: "left" })],
+  ["rise", () => AutoMovieMotionEquine.rise({ ...horseSubject(), start: 0, rise: 1, side: "left", chest: 0.5 })],
   ["kneel", () => AutoMovieMotionEquine.kneel(phases())],
-  ["lie", () => AutoMovieMotionEquine.lie({ ...phases(), side: "left" })],
-  ["lift", () => AutoMovieMotionEquine.lift({ ...limbed(), fold: [-20, 35, 50, 0] })],
-  ["cowKick", () => AutoMovieMotionEquine.cowKick({ ...sided(), fold: [-20, 45, 25, 0] })],
+  ["lie", () => AutoMovieMotionEquine.lie({ ...phases(), side: "left", rolled: { from: 0.4, to: 0.6 } })],
+  ["lift", () => AutoMovieMotionEquine.lift({ ...limbed(), goal: { point: { x: 0, y: 0.35, z: -0.2 }, frame: "rest" } })],
+  ["cowKick", () => AutoMovieMotionEquine.cowKick({ ...sided(), goal: { point: { x: 0, y: 0.4, z: 0.4 }, frame: "rest" } })],
   ["rest", () => AutoMovieMotionEquine.rest({ ...sided(), forward: 0.05 })],
   ["paw", () => AutoMovieMotionEquine.paw({ ...sided(), strokes: 2, ahead: 0.12, behind: 0.08 })],
   ["stamp", () => AutoMovieMotionEquine.stamp({ ...limbed(), height: 0.12 })],
@@ -110,6 +117,7 @@ const EQUINE_ACTS: readonly ActCase[] = [
         at: TARGET,
         start: 0,
         end: 1,
+        rise: 0.2,
         duration: 1,
         amplitude: 0.01,
       }),
@@ -158,16 +166,16 @@ test("equine acts carry the trunk by the authored pitch, shift, turn and hops, t
     {
       rear: [30, 15].map((pitch) => near(pitched(AutoMovieMotionEquine.rear({ ...phases(), gather: 0.06, pitch })), pitch, ANGLE)),
       // Pesade 45 degrees, levade the middle of its 30 to 35 (IFCE Equipedia).
-      air: ([["pesade", 45], ["levade", 32.5]] as const).map(([air, pitch]) => near(pitched(AutoMovieMotionEquine.air({ ...phases(), gather: 0.06, air })), pitch, ANGLE)),
+      air: [45, 32.5].map((pitch) => near(pitched(AutoMovieMotionEquine.air({ ...phases(), gather: 0.06, pitch, tuck: TUCK })), pitch, ANGLE)),
       shift: [{ x: 0.1, y: 0, z: 0.05 }, { x: -0.05, y: -0.03, z: 0 }].map((shift) => nearVector(shifted(AutoMovieMotionEquine.shift({ ...phases(), shift })), shift)),
       // The startle's cited drop and draw back (doi:10.5187/jast.2021.e51).
       startle: nearVector(shifted(AutoMovieMotionEquine.startle({ ...phases(), drop: 0.05, back: 0.06 })), { x: 0, y: -0.05, z: -0.06 }),
       // The baulk braces back and down against going forward, never sideways.
       baulk: ((brace: IAutoMovieVector3) => brace.z < -SITE && brace.y < 0 && Math.abs(brace.x) <= SITE)(
-        shifted(AutoMovieMotionEquine.baulk({ ...phases(), drop: 0.02, back: 0.12 })),
+        shifted(AutoMovieMotionEquine.baulk({ ...phases(), pitch: 8, drop: 0.02, back: 0.12 })),
       ),
-      spin: [30, -15].map((degrees) => near(ended(AutoMovieMotionEquine.spin({ ...phases(), round: 15, degrees, about: "haunches" })).turn, degrees, ANGLE)),
-      hop: [[2, 0.2], [1, 0.3]].map(([count, length]) => near(ended(AutoMovieMotionEquine.hop({ ...phases(), lift: 0.08, pitch: 6, count: count!, length: length! })).ahead, count! * length!, SITE)),
+      spin: [30, -15].map((degrees) => near(ended(AutoMovieMotionEquine.spin({ ...phases(), round: 15, degrees, about: "haunches", order: TURNING })).turn, degrees, ANGLE)),
+      hop: [[2, 0.2], [1, 0.3]].map(([count, length]) => near(ended(AutoMovieMotionEquine.hop({ ...phases(), lift: 0.08, pitch: 6, count: count!, length: length!, hind: "left" })).ahead, count! * length!, SITE)),
     },
     {
       rear: [true, true],
@@ -208,7 +216,7 @@ test("equine act tie declares a locked halter hitch with the authored passes", (
     to: TARGET,
     between: 0.7,
     start: 0,
-    locked: true,
+    crossings: AutoMovieMotionEquine.HALTER_HITCH.locked,
     pass: 1,
   });
   assert.equal(movement.type, "hitch");
@@ -228,7 +236,7 @@ const FACE_ACTS: readonly ActCase[] = [
   ["muzzle", () => AutoMovieMotionEquineFace.muzzle({ ...phases(), point: { x: 0.12, y: 1.5, z: 1.42 } })],
   [
     "threaten",
-    () => AutoMovieMotionEquineFace.threaten({ ...phases(), pinned, turns: { neck: [0, 10, 0], head: [-5, 0, 0] } }),
+    () => AutoMovieMotionEquineFace.threaten({ ...phases(), pinned, watch: { target: TARGET, start: 0, end: 2, ease: 0.5 } }),
   ],
 ];
 
@@ -257,10 +265,9 @@ const QUADRUPED_ACTS: readonly QuadCase[] = [
     AutoMovieMotionQuadruped.attend({
       ...horseSubject(),
       start: 0,
-      cue: 0.5,
-      focused: 1,
-      turns: { neck: [0, 20, 0] },
-      seated: 2,
+      end: 3,
+      attention: { links: ["neck", "head"], target: TARGET, start: 0.5, end: 3, ease: 0.5 },
+      seated: { start: 1, end: 2 },
     })],
   ["shake", () =>
     AutoMovieMotionQuadruped.shake({

@@ -51,7 +51,7 @@ export function createExportCoat(): ICoat {
       value: {
         type: "model", model: reference, tempo: 0,
         table: AutoMovieMotionQuadrupedGait.dogTrot({
-          reference: 0.55, follow: { fore: 0.3, hind: 0.3 },
+          reference: 0.55, scaling: "absolute", follow: { fore: 0.3, hind: 0.3 },
           bob: 0, nod: { range: 0, timing: "bob" },
           lift: { fore: 0.04, hind: 0.04 }, fold: { fore: 45, hind: 30 },
         }),

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionEquine,
+  IAutoMovieMotionLeggedAttention,
   IAutoMovieMotionMovementLeggedAct,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -55,9 +56,12 @@ export namespace AutoMovieMotionEquineFace {
     });
   }
 
-  /** Reach a world point with the muzzle. */
+  /**
+   * Bring the muzzle to a place in the world or to a site of another entity,
+   * such as a handler's palm, which it follows while it moves.
+   */
   export function muzzle(
-    props: AutoMovieMotionLegged.IAct & { point: IAutoMovieVector3 },
+    props: AutoMovieMotionLegged.IAct & Pick<IAutoMovieMotionEquine.IMuzzle, "point">,
   ): IAutoMovieMotionMovementLeggedAct {
     return hold(props, {
       posture: "stand",
@@ -66,18 +70,32 @@ export namespace AutoMovieMotionEquineFace {
     });
   }
 
-  /** Pin the ears and turn the neck and head toward the other horse. */
+  /**
+   * Pin the ears and turn the neck and head on the other animal, following it
+   * while it moves.
+   */
   export function threaten(
     props: IThreat,
   ): IAutoMovieMotionMovementLeggedAct {
-    return hold(props, {
-      posture: "stand", directions: props.pinned, turns: props.turns, stop: true,
+    const { watch, pinned, turns, ...act } = props;
+    return hold({ ...act, attention: [{ ...watch, links: ["neck", "head"] }] }, {
+      posture: "stand", directions: pinned, ...(turns === undefined ? {} : { turns }), stop: true,
     });
   }
 
-  export interface IThreat extends AutoMovieMotionLegged.IAct {
-    turns: IAutoMovieMotionEquine.IThreat["turns"];
+  /** A threat to one other animal. */
+  export interface IThreat extends Omit<AutoMovieMotionLegged.IAct, "attention"> {
+    /** The animal threatened, as a target, and the window and pace of the turn on it. */
+    watch: Omit<IAutoMovieMotionLeggedAttention, "links">;
+
+    /** Where each ear points in the head's frame, flat back along the neck. */
     pinned: Required<IEars>;
+
+    /**
+     * A carriage of the neck and head the aim starts from, such as a neck
+     * lowered in the threat; their rest when absent.
+     */
+    turns?: IAutoMovieMotionEquine.IThreat["turns"];
   }
 
   function hold(

@@ -110,6 +110,7 @@ export namespace playgroundLeggedMove {
         hysteresis: 0,
         follow,
         pose: { walk: pose, trot: pose, canter: pose, gallop: pose },
+        gallopHind: 0.42,
         changes: {
           trot: { type: "speed", speed: 2.5 },
           canter: { type: "speed", speed: 5 },
@@ -119,6 +120,7 @@ export namespace playgroundLeggedMove {
     const lag = gait.lag;
     return AutoMovieMotionQuadrupedGait.walk({
       reference: gait.reference,
+      scaling: "absolute",
       rows: AutoMovieMotionQuadrupedGait.WALK[gait.rows],
       phases: {
         leftFore: 0,

@@ -13,6 +13,7 @@ export function walkingTable(
   const lag = { horse: 0.25, dog: 0.15, cat: 0.206, camel: 0.14293928555816957, ox: 0.22450064886615764 };
   return AutoMovieMotionQuadrupedGait.walk({
     reference: reference[kind],
+    scaling: "absolute",
     rows: kind === "horse" ? AutoMovieMotionEquineGait.WALK : AutoMovieMotionQuadrupedGait.WALK[kind],
     phases: {
       leftFore: 0, rightFore: 0.5,

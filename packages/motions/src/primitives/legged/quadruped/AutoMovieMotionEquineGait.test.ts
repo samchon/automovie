@@ -18,6 +18,7 @@ function multiGaitTable() {
     scaling: "absolute",
     follow: { fore: 0.3, hind: 0.3 },
     hysteresis: 0.2,
+    gallopHind: 0.42,
     pose: {
       walk: flat,
       trot: { ...flat, fold: AutoMovieMotionEquineGait.MEASURED.trotFold, lift: AutoMovieMotionEquineGait.MEASURED.trotLift },

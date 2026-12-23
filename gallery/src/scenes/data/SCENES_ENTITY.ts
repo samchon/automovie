@@ -613,8 +613,11 @@ export const SCENES_ENTITY: readonly IScene[] = [
     name: "AutoMovieMotionQuadruped.stand", params: { ground: { type: "plane", height: 0 }, start: 0.25, end: 3.25 },
   }, 3.5, { params: DOG, gait: GALLERY_GAITS.dog }),
   study("quadruped-attend", "Dog turns toward a cue", "The dog holds its stance and turns its head when the cue arrives.", "createDog", {
-    name: "AutoMovieMotionQuadruped.attend", params: { ground: { type: "plane", height: 0 }, start: 0, cue: 0.5, focused: 1.5, turns: { neck: [0, 12, 0] } },
-  }, 2, { params: DOG, gait: GALLERY_GAITS.dog }),
+    name: "AutoMovieMotionQuadruped.attend", params: { ground: { type: "plane", height: 0 }, start: 0, end: 3, attention: {
+      links: ["neck", "head"], start: 0.5, end: 3, ease: 1,
+      target: { type: "world", transform: { position: { x: 1, y: 0.6, z: 1.5 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    } },
+  }, 3, { params: DOG, gait: GALLERY_GAITS.dog }),
   study("quadruped-shake", "Dog shakes in place", "The dog shakes its head and returns to rest with its feet planted.", "createDog", {
     name: "AutoMovieMotionQuadruped.shake", params: {
       ground: { type: "plane", height: 0 },

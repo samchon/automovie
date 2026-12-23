@@ -53,16 +53,16 @@ test("a four-in-hand stands each horse its spacings beside the pole and its rank
   // its root a further 0.2 m before its rank's line.
   const horses = [walkingHorse("wheelLeft", "harness"), walkingHorse("wheelRight", "harness"),
     walkingHorse("leadLeft", "harness"), walkingHorse("leadRight", "harness")] as const;
+  const places = AutoMovieMotionEquineRide.PLACES.fourInHand;
   const team = AutoMovieMotionEquineRide.team({
     pole,
-    hitch: "fourInHand",
     spacing,
     length,
     horses: [
-      { ...horses[0].walk, ahead: 0 },
-      { ...horses[1].walk, ahead: 0 },
-      { ...horses[2].walk, ahead: 0 },
-      { ...horses[3].walk, ahead: 0.2 },
+      { ...horses[0].walk, place: places[0], ahead: 0 },
+      { ...horses[1].walk, place: places[1], ahead: 0 },
+      { ...horses[2].walk, place: places[2], ahead: 0 },
+      { ...horses[3].walk, place: places[3], ahead: 0.2 },
     ],
   });
   assert.equal(team.length, 4);
@@ -165,6 +165,7 @@ test("equine ride swim compiles the diagonal stroke figure", (): void => {
       immersion: 0.4,
       neck: 20,
       cycle: 1.2,
+      phases: { leftFore: 0, rightHind: 0, rightFore: 0.5, leftHind: 0.5 },
       // The first slopes and diagonal timing are test inputs. Included
       // angles follow Santosuosso et al., Front Vet Sci 8:752375 and 8:761500.
       fore: [

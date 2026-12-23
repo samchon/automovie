@@ -92,6 +92,7 @@ function walkingTable(
   };
   return AutoMovieMotionQuadrupedGait.walk({
     reference: reference[kind],
+    scaling: "absolute",
     rows: kind === "horse" ? AutoMovieMotionEquineGait.WALK : AutoMovieMotionQuadrupedGait.WALK[kind],
     phases: {
       leftFore: 0,
@@ -201,10 +202,12 @@ function suppliedPlough(): IAutoMovieSuppliedModel {
 export const equineFixtures: Record<string, ProfileEntityFactory> = {
   // Equine acts
   "AutoMovieMotionEquine.air": horseAct((s) =>
-    AutoMovieMotionEquine.air({ ...horsePhases(s), gather: 0.06, air: "pesade" }),
+    AutoMovieMotionEquine.air({
+      ...horsePhases(s), gather: 0.06, pitch: AutoMovieMotionEquine.AIR_PITCH.pesade.min, tuck: { up: 0.9, back: 0.1 },
+    }),
   ),
   "AutoMovieMotionEquine.baulk": horseAct((s) =>
-    AutoMovieMotionEquine.baulk({ ...horsePhases(s), drop: 0.02, back: 0.12 }),
+    AutoMovieMotionEquine.baulk({ ...horsePhases(s), pitch: 8, drop: 0.02, back: 0.12 }),
   ),
   "AutoMovieMotionEquine.bow": horseAct((s) =>
     AutoMovieMotionEquine.bow({ ...horsePhases(s), side: "left", stretch: 0.3 }),
@@ -231,12 +234,15 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
       ...horsePhases(s),
       leaps: 2,
       length: 0.35,
+      pitch: AutoMovieMotionEquine.AIR_PITCH.levade.min,
       gather: 0.06,
       tuckHind: [20, 55, 35, 0],
     }),
   ),
   "AutoMovieMotionEquine.cowKick": horseAct((s) =>
-    AutoMovieMotionEquine.cowKick({ ...horsePhases(s), side: "left", fold: [-20, 45, 25, 0] }),
+    AutoMovieMotionEquine.cowKick({
+      ...horsePhases(s), side: "left", goal: { point: { x: 0, y: 0.4, z: 0.4 }, frame: "rest" },
+    }),
   ),
   "AutoMovieMotionEquine.fall": () => {
     const horse = horseWalk("horse", "horse", 6);
@@ -249,12 +255,13 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
         drop: 0.5,
         still: 0.5,
         rise: 1,
+        chest: 0.5,
       }),
       [horse.model],
     );
   },
   "AutoMovieMotionEquine.hop": horseAct((s) =>
-    AutoMovieMotionEquine.hop({ ...horsePhases(s), lift: 0.08, pitch: 6, count: 2, length: 0.2 }),
+    AutoMovieMotionEquine.hop({ ...horsePhases(s), lift: 0.08, pitch: 6, count: 2, length: 0.2, hind: "left" }),
   ),
   "AutoMovieMotionEquine.idle": horseAct((s) =>
     AutoMovieMotionEquine.idle({
@@ -278,10 +285,12 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
   ),
   "AutoMovieMotionEquine.kneel": horseAct((s) => AutoMovieMotionEquine.kneel(horsePhases(s))),
   "AutoMovieMotionEquine.lie": horseAct((s) =>
-    AutoMovieMotionEquine.lie({ ...horsePhases(s), side: "left" }),
+    AutoMovieMotionEquine.lie({ ...horsePhases(s), side: "left", rolled: { from: 0.4, to: 0.6 } }),
   ),
   "AutoMovieMotionEquine.lift": horseAct((s) =>
-    AutoMovieMotionEquine.lift({ ...horsePhases(s), limb: "leftFore", fold: [-20, 35, 50, 0] }),
+    AutoMovieMotionEquine.lift({
+      ...horsePhases(s), limb: "leftFore", goal: { point: { x: 0, y: 0.35, z: -0.2 }, frame: "rest" },
+    }),
   ),
   "AutoMovieMotionEquine.paw": horseAct((s) =>
     AutoMovieMotionEquine.paw({ ...horsePhases(s), side: "left", strokes: 2, ahead: 0.12, behind: 0.08 }),
@@ -293,7 +302,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
     AutoMovieMotionEquine.rest({ ...horsePhases(s), side: "left", forward: 0.05 }),
   ),
   "AutoMovieMotionEquine.rise": horseAct((s) =>
-    AutoMovieMotionEquine.rise({ ...s, start: 0, rise: 1, side: "left" }),
+    AutoMovieMotionEquine.rise({ ...s, start: 0, rise: 1, side: "left", chest: 0.5 }),
   ),
   "AutoMovieMotionEquine.setBack": horseAct((s) =>
     AutoMovieMotionEquine.setBack({ ...horsePhases(s), pitch: 20 }),
@@ -305,7 +314,10 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
     AutoMovieMotionEquine.shift({ ...horsePhases(s), shift: { x: 0.1, y: 0, z: 0.05 } }),
   ),
   "AutoMovieMotionEquine.spin": horseAct((s) =>
-    AutoMovieMotionEquine.spin({ ...horsePhases(s), round: 15, degrees: 30, about: "haunches" }),
+    AutoMovieMotionEquine.spin({
+      ...horsePhases(s), round: 15, degrees: 30, about: "haunches",
+      order: ["rightFore", "leftFore", "rightHind", "leftHind"],
+    }),
   ),
   "AutoMovieMotionEquine.stamp": horseAct((s) =>
     AutoMovieMotionEquine.stamp({ ...horsePhases(s), limb: "leftFore", height: 0.12 }),
@@ -314,7 +326,10 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
     AutoMovieMotionEquine.startle({ ...horsePhases(s), drop: 0.05, back: 0.06 }),
   ),
   "AutoMovieMotionEquine.stepAside": horseAct((s) =>
-    AutoMovieMotionEquine.stepAside({ ...horsePhases(s), side: "left", lift: 0.08, width: 0.4 }),
+    AutoMovieMotionEquine.stepAside({
+      ...horsePhases(s), side: "left", lift: 0.08, width: 0.4,
+      order: ["leftFore", "leftHind", "rightFore", "rightHind"],
+    }),
   ),
   "AutoMovieMotionEquine.strike": horseAct((s) =>
     AutoMovieMotionEquine.strike({ ...horsePhases(s), side: "left", pitch: 30, point: { x: 0, y: 1, z: 1 } }),
@@ -332,7 +347,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
         to: { type: "world", transform: { position: { x: 0.4, y: 0.6, z: 1.5 }, rotation: origin.rotation } },
         between: 0.7,
         start: 0,
-        locked: true,
+        crossings: AutoMovieMotionEquine.HALTER_HITCH.locked,
         pass: 1,
       }),
     );
@@ -344,7 +359,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
     const horse = horseWalk("horse");
     const moved = compileMovement(
       AutoMovieMotionEquine.twitch({
-        ...horse.subject, ...AutoMovieMotionEquine.TWITCH, at: TARGET, start: 0, end: 1, duration: 1, amplitude: 0.01,
+        ...horse.subject, ...AutoMovieMotionEquine.TWITCH, at: TARGET, start: 0, end: 1, rise: 0.2, duration: 1, amplitude: 0.01,
       }),
       [horse.model],
     );
@@ -378,7 +393,10 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
     AutoMovieMotionEquineFace.threaten({
       ...horsePhases(s),
       pinned: PINNED,
-      turns: { neck: [0, 10, 0], head: [-5, 0, 0] },
+      watch: {
+        target: { type: "world", transform: { position: { x: 1, y: 1.6, z: 3 }, rotation: origin.rotation } },
+        start: 0, end: 2, ease: 0.5,
+      },
     }),
   ),
 
@@ -397,6 +415,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
       follow: { fore: 0.3, hind: 0.3 },
       hysteresis: 0.1,
       pose: { walk: pose, trot: pose, canter: pose, gallop: pose },
+      gallopHind: 0.42,
       changes: {
         trot: { type: "speed", speed: 2.5 },
         canter: { type: "speed", speed: 5 },
@@ -568,6 +587,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
       immersion: 0.4,
       neck: 20,
       cycle: 1.2,
+      phases: { leftFore: 0, rightHind: 0, rightFore: 0.5, leftHind: 0.5 },
       fore: [
         { flexion: -55, extension: -25, flexed: 0.135, extended: 0.73 },
         { flexion: 52.8, extension: 125.9, flexed: 0.4325, extended: 0.135 },
@@ -589,16 +609,16 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
     const wheelRight = horseWalk("wheelRight", "harness");
     const leadLeft = horseWalk("leadLeft", "harness");
     const leadRight = horseWalk("leadRight", "harness");
+    const places = AutoMovieMotionEquineRide.PLACES.fourInHand;
     const team = AutoMovieMotionEquineRide.team({
       pole,
-      hitch: "fourInHand",
       spacing: 1,
       length: 3,
       horses: [
-        { ...wheelLeft.subject, ahead: 0 },
-        { ...wheelRight.subject, ahead: 0 },
-        { ...leadLeft.subject, ahead: 0 },
-        { ...leadRight.subject, ahead: 0.2 },
+        { ...wheelLeft.subject, place: places[0], ahead: 0 },
+        { ...wheelRight.subject, place: places[1], ahead: 0 },
+        { ...leadLeft.subject, place: places[2], ahead: 0 },
+        { ...leadRight.subject, place: places[3], ahead: 0.2 },
       ],
     });
     return posed(team[0]!, [lead.model, wheelLeft.model]);
@@ -648,6 +668,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
     );
     const table = AutoMovieMotionQuadrupedGait.dogTrot({
       reference: 0.55,
+      scaling: "absolute",
       bob: 0,
       nod: { range: 0, timing: "support" },
       lift: { fore: 0.04, hind: 0.04 },

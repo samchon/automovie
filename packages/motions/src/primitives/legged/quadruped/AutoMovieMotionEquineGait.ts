@@ -61,21 +61,26 @@ export namespace AutoMovieMotionEquineGait {
   ];
 
   /**
+   * Shares of a gallop stride between the two feet of each pair, trailing foot to
+   * leading foot (Robilliard, Pfau and Wilson 2007, Table 4).
+   *
+   * The table gives no share between the pairs, so {@link gaits} takes it.
+   */
+  export const GALLOP_PAIRS: Readonly<Record<"fore" | "hind", number>> = { fore: 0.78, hind: 0.29 };
+
+  /**
    * Left-lead Hildebrand touchdown phases (share of stride from leftFore),
    * using Robilliard, Pfau and Wilson (2007), J Exp Biol 210:187, Table 4:
    * - `walk`: 0.50 fore/hind pair ratios with an even quarter-stride lag.
    * - `trot`: diagonal pairs landing together.
    * - `canter`: fore ratio 0.73, hind ratio 0.32, with leftHind landing beside rightFore.
-   * - `gallop`: fore ratio 0.78, hind ratio 0.29, with rightHind placed 0.05
-   *   stride after leftFore liftoff at the longest measured duty factor (0.37).
    */
   export const PHASES: Readonly<
-    Record<Gait, Readonly<Record<AutoMovieQuadrupedLimb, number>>>
+    Record<Exclude<Gait, "gallop">, Readonly<Record<AutoMovieQuadrupedLimb, number>>>
   > = {
     walk: { leftFore: 0, rightFore: 0.5, leftHind: 0.75, rightHind: 0.25 },
     trot: { leftFore: 0, rightFore: 0.5, leftHind: 0.5, rightHind: 0 },
     canter: { leftFore: 0, rightFore: 0.73, leftHind: 0.73, rightHind: 0.73 - 0.32 },
-    gallop: { leftFore: 0, rightFore: 0.78, leftHind: 0.37 + 0.05 + 0.29, rightHind: 0.37 + 0.05 },
   };
 
   /**
@@ -110,12 +115,22 @@ export namespace AutoMovieMotionEquineGait {
     hysteresis: number;
     scaling?: AutoMovieMotionQuadrupedGait.ITable["scaling"];
     pose: Readonly<Record<Gait, IGaitPose>>;
+
+    /**
+     * Share of a gallop stride from the leading fore's touchdown to the trailing
+     * hind's: that fore's duty factor and the gathered suspension after it.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    gallopHind: number;
+
     changes: Readonly<Record<Exclude<Gait, "walk">, IAutoMovieGaitTable.IChange>>;
   }
 
   /** Build a multi-gait walk/trot/canter/gallop table from the measured rows and authored poses. */
   export function gaits(props: IGaits): AutoMovieMotionQuadrupedGait.ITable {
-    const { reference, follow, hysteresis, scaling, pose, changes } = props;
+    const { reference, follow, hysteresis, scaling, pose, gallopHind, changes } = props;
     const order: readonly AutoMovieQuadrupedGait[] = ["walk", "trot", "canter", "gallop"];
     return {
       limbs: AutoMovieMotionQuadrupedGait.LIMBS,
@@ -124,7 +139,17 @@ export namespace AutoMovieMotionEquineGait {
         walk: { rows: WALK, phases: PHASES.walk, ...pose.walk },
         trot: { rows: TROT, phases: PHASES.trot, ...pose.trot, change: changes.trot },
         canter: { rows: CANTER, phases: PHASES.canter, ...pose.canter, change: changes.canter },
-        gallop: { rows: GALLOP, phases: PHASES.gallop, ...pose.gallop, change: changes.gallop },
+        gallop: {
+          rows: GALLOP,
+          phases: {
+            leftFore: 0,
+            rightFore: GALLOP_PAIRS.fore,
+            rightHind: gallopHind,
+            leftHind: gallopHind + GALLOP_PAIRS.hind,
+          },
+          ...pose.gallop,
+          change: changes.gallop,
+        },
       },
       reference,
       ...(scaling === undefined ? {} : { scaling }),

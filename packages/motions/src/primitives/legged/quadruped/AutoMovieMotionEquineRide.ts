@@ -72,7 +72,12 @@ export namespace AutoMovieMotionEquineRide {
 
   /** The posture of a horse in the flight of its leap. */
   export interface IJumpForm extends Pick<IAutoMovieMotionLeggedFigure.ILeap, "shortening" | "pitchRate"> {
-    /** Degrees each carpus folds at the height of the flight. */
+    /**
+     * Degrees each carpus folds at the height of the flight.
+     *
+     * @todo Waits for a clearance of the hooves over the obstacle in the leap.
+     *   Then the forelegs fold as far as the rail asks and this angle goes.
+     */
     carpus: number;
   }
 
@@ -174,19 +179,30 @@ export namespace AutoMovieMotionEquineRide {
   export type IAngles = Omit<IAutoMovieMotionLeggedFigure.IStrokeJoint, "link" | "angle">;
   export type IStroke = readonly [IAngles, IAngles, IAngles, IAngles];
 
-  /** Diagonal pairs share a stroke phase. The author supplies both joint cycles. */
+  /** The phase of each leg's stroke, a share of the cycle from 0 up to 1. */
+  export type IStrokePhases = Readonly<Record<AutoMovieQuadrupedLimb, number>>;
+
+  /**
+   * Swim by strokes of the four legs, each at its own phase of the cycle.
+   *
+   * A horse that swims as it trots gives the two legs of a diagonal one phase and
+   * the diagonals half a cycle apart. The author supplies both joint cycles.
+   *
+   * @todo Waits for a hoof's path in the trunk's frame, repeated with a phase.
+   *   Then a stroke is the way of the hoof and the joint cycles go.
+   */
   export function swim(
-    props: IAutoMovieMotionEquine.ISwim & { fore: IStroke; hind: IStroke },
+    props: IAutoMovieMotionEquine.ISwim & { fore: IStroke; hind: IStroke; phases: IStrokePhases },
   ): IAutoMovieMotionLeggedFigure.ISwim {
-    const { neck, fore, hind, ...window } = props;
+    const { neck, fore, hind, phases, ...window } = props;
     return {
       type: "swim",
       ...window,
       strokes: [
-        stroke("leftFore", 0, fore),
-        stroke("rightHind", 0, hind),
-        stroke("rightFore", 0.5, fore),
-        stroke("leftHind", 0.5, hind),
+        stroke("leftFore", phases.leftFore, fore),
+        stroke("rightHind", phases.rightHind, hind),
+        stroke("rightFore", phases.rightFore, fore),
+        stroke("leftHind", phases.leftHind, hind),
       ],
       turns: { neck: [-neck, 0, 0] },
     };
@@ -357,6 +373,9 @@ export namespace AutoMovieMotionEquineRide {
   /**
    * Put a team to the pole, each horse in its own gait at its own place.
    *
+   * {@link PLACES} holds the places of the common hitches; any other team states
+   * its own.
+   *
    * The vehicle follows the pole (`AutoMovieMotionVehicle`). Wheelers stand next
    * to it and brake it through the pole and the breeching. Leaders draw by their
    * traces only.
@@ -366,9 +385,9 @@ export namespace AutoMovieMotionEquineRide {
   export function team(
     props: ITeam,
   ): IAutoMovieMotionMovementGait[] {
-    return PLACES[props.hitch].map(
-      ([spacings, ranks], index: number): IAutoMovieMotionMovementGait => {
-        const { ahead, ...horse } = props.horses[index]!;
+    return props.horses.map(
+      (hitched: IHorse): IAutoMovieMotionMovementGait => {
+        const { ahead, place: { spacings, ranks }, ...horse } = hitched;
         return {
           ...horse,
           type: "legged",
@@ -385,23 +404,46 @@ export namespace AutoMovieMotionEquineRide {
       },
     );
   }
-  /** One movement per place, in rank order with the left wheeler first. */
+
+  /** A horse's place in the team. */
+  export interface IPlace {
+    /** Spacings to the left of the pole, negative to its right. */
+    spacings: number;
+
+    /** Ranks ahead of the wheelers, 0 for a wheeler. */
+    ranks: number;
+  }
+
+  /** One horse of a team: its gait, its place and its root's lead on its rank. */
   export type IHorse = Omit<IAutoMovieMotionMovementGait, "type" | "trajectory"> & {
+    place: IPlace;
+
+    /** Metres its root stands before its rank's line. */
     ahead: number;
   };
-  export type ITeam = Omit<IAutoMovieMotionEquine.ITeam, "horses" | "hitch"> & (
-    | { hitch: "pair" | "tandem"; horses: readonly [IHorse, IHorse] }
-    | { hitch: "quadriga" | "fourInHand"; horses: readonly [IHorse, IHorse, IHorse, IHorse] }
-    | { hitch: "sixUp"; horses: readonly [IHorse, IHorse, IHorse, IHorse, IHorse, IHorse] }
-  );
 
-  /** Lateral spacing units and ranks forward from the pole. */
-  const PLACES: Record<ITeam["hitch"], readonly (readonly [number, number])[]> = {
-    pair: [[0.5, 0], [-0.5, 0]],
-    tandem: [[0, 0], [0, 1]],
-    fourInHand: [[0.5, 0], [-0.5, 0], [0.5, 1], [-0.5, 1]],
-    quadriga: [[0.5, 0], [-0.5, 0], [1.5, 0], [-1.5, 0]],
-    sixUp: [[0.5, 0], [-0.5, 0], [0.5, 1], [-0.5, 1], [0.5, 2], [-0.5, 2]],
+  /** A pole and the horses put to it. */
+  export type ITeam = Omit<IAutoMovieMotionEquine.ITeam, "horses" | "hitch"> & {
+    horses: readonly IHorse[];
   };
+
+  /** Places of the common hitches, the left wheeler first and then rank by rank. */
+  export const PLACES = {
+    pair: [{ spacings: 0.5, ranks: 0 }, { spacings: -0.5, ranks: 0 }],
+    tandem: [{ spacings: 0, ranks: 0 }, { spacings: 0, ranks: 1 }],
+    fourInHand: [
+      { spacings: 0.5, ranks: 0 }, { spacings: -0.5, ranks: 0 },
+      { spacings: 0.5, ranks: 1 }, { spacings: -0.5, ranks: 1 },
+    ],
+    quadriga: [
+      { spacings: 0.5, ranks: 0 }, { spacings: -0.5, ranks: 0 },
+      { spacings: 1.5, ranks: 0 }, { spacings: -1.5, ranks: 0 },
+    ],
+    sixUp: [
+      { spacings: 0.5, ranks: 0 }, { spacings: -0.5, ranks: 0 },
+      { spacings: 0.5, ranks: 1 }, { spacings: -0.5, ranks: 1 },
+      { spacings: 0.5, ranks: 2 }, { spacings: -0.5, ranks: 2 },
+    ],
+  } as const satisfies Record<IAutoMovieMotionEquine.ITeam["hitch"], readonly IPlace[]>;
 
 }
