@@ -46,13 +46,16 @@
     "@automovie/kinematics": "workspace:^",
     "@automovie/physics": "workspace:^",
     "@automovie/exchange": "workspace:^",
-    "@automovie/interface": "workspace:^",
+    "@automovie/interface": "workspace:^"
+  },
+  "peerDependencies": {
     "three": "catalog:three"
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
     "@types/node": "catalog:utils",
     "@types/three": "catalog:three",
+    "three": "catalog:three",
     "rimraf": "catalog:utils",
     "rolldown": "catalog:rolldown",
     "ttsc": "catalog:samchon",

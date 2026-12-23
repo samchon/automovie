@@ -24,7 +24,6 @@
   },
   "include": [
     "lint.config.ts",
-    "vite.config.ts",
     "src",
     "test"
   ]

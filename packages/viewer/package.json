@@ -42,18 +42,19 @@
   "dependencies": {
     "@automovie/compiler": "workspace:^",
     "@automovie/interface": "workspace:^",
-    "@automovie/render": "workspace:^",
-    "three": "catalog:three"
+    "@automovie/render": "workspace:^"
   },
   "peerDependencies": {
     "react": "catalog:react",
-    "react-dom": "catalog:react"
+    "react-dom": "catalog:react",
+    "three": "catalog:three"
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
     "@types/three": "catalog:three",
+    "three": "catalog:three",
     "react": "catalog:react",
     "react-dom": "catalog:react",
     "rimraf": "catalog:utils",
