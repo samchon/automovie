@@ -36,18 +36,17 @@ export function createSkinWorkerPlugin(root: string, port: number): Plugin {
           building ??= build().finally((): void => {
             building = undefined;
           });
-          building.then(
-            (program: string): void => {
+          building
+            .then((program: string): void => {
               res.setHeader("Content-Type", "text/javascript");
               res.end(program);
-            },
-            (error: unknown): void => {
+            })
+            .catch((error: unknown): void => {
               // A thread that does not start tells its page no reason.
               console.error("skin worker:", error);
               res.statusCode = 500;
               res.end();
-            },
-          );
+            });
         },
       );
     },

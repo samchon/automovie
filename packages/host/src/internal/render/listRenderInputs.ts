@@ -59,8 +59,8 @@ export async function listRenderInputs(
 
 /** A link without a target is neither a file nor a folder. */
 async function isFolder(file: string): Promise<boolean> {
-  return fs.stat(file).then(
-    (state): boolean => state.isDirectory(),
-    (): boolean => false,
-  );
+  return fs
+    .stat(file)
+    .then((state): boolean => state.isDirectory())
+    .catch((): boolean => false);
 }
