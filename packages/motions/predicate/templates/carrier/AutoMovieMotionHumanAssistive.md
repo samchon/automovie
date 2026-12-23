@@ -25,3 +25,17 @@ The places of hands and feet, the postures, the depth on the edge, the lift of a
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
 The cases `assistive-transfer-out` and `assistive-transfer-in` ask for both palms and both soles from the brace until the weight is down, for hips off every seat halfway, for at least 35 cm across, for a seat that bears after the landing and, on the way in, for soles on the footplates. They use a dining chair of nearly the same height. None has been played. The swing of the footplates is read by a unit test alone, and a clearance of the hips over the wheel is not promised.
+
+# src/templates/carrier/AutoMovieMotionHumanAssistive.ts#AutoMovieMotionHumanAssistive.whiteCaneSweepWalk
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+One `Base.footwork` places the feet, `Reach.arm` brings the tip of the held cane to its places on the same instants, and `Hand.sequence` lays the index finger along the shaft while the hand keeps the cane.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The steps, the first foot, the distance of the tip ahead, the probe and the seconds are parameters, and the margin, the arc, the stance and the shares of a step are the exported `CANE_WALK`, which an author's own replaces. The function takes shares of a step for the leave, the crossing and the landing and puts the tip a half shoulder width and half the margin to the side across from the foot. The slant of the shaft and the place of the hand are left to the compiler.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The cases `assistive-cane-constantContact` and `assistive-cane-twoPointTouch` ask for the side of the tip at four landings, for its height as it crosses, for the cane in the hand, for a standing end and, in the second one, for two taps on a riser. The test beside the file asks for the instants shared by foot and tip, for the width and for the arc. That the tip stays on the floor between those instants and that the hand stays before the middle of the body are not asked, and neither case has been played.

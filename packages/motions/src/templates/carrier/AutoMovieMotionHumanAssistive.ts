@@ -11,6 +11,8 @@ import type {
   IAutoMovieMotionHumanTemplateParams,
 } from "@automovie/interface";
 
+import { CANE_WALK_STYLE } from "../../internal/assistive/CANE_WALK_STYLE";
+import { caneWalk } from "../../internal/assistive/caneWalk";
 import { workPlay } from "../../internal/work/workPlay";
 import { drivenBeat } from "../../internal/work/drivenBeat";
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
@@ -29,8 +31,88 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 const { other } = AutoMovieMotionHumanSide;
 
-/** Getting about with a wheelchair by oneself. */
+/** Getting about by oneself with a wheelchair or a long white cane. */
 export namespace AutoMovieMotionHumanAssistive {
+  /** A walk behind a long cane that sweeps the floor ahead. */
+  export interface ISweepWalk extends IAutoMovieMotionHumanTemplateParams {
+    /** The long cane, held by its `grip` as the play begins. */
+    readonly cane: string;
+
+    /** The hand that holds it. */
+    readonly hand: AutoMovieHumanSide;
+
+    /**
+     * How the tip goes from side to side: over the floor all the way, or in a low arc that
+     * touches it at both ends.
+     */
+    readonly technique: "constantContact" | "twoPointTouch";
+
+    /** The foot of the first step. */
+    readonly lead: AutoMovieHumanSide;
+
+    /**
+     * Where the walker is as each step lands: the floor midway between the feet, +Y up and
+     * +Z the way walked. The feet land to either side in turn. Give the last place twice to
+     * end with the feet together.
+     *
+     * @minItems 1
+     */
+    readonly steps: readonly IAutoMovieMotionFrameTarget[];
+
+    /**
+     * Metres the tip is ahead of the walker's middle. It follows from the length of the
+     * cane, so it is the author's.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly aheadMetres: number;
+
+    /** The margin of the sweep past the shoulders, the arc and the steps; `CANE_WALK` when absent. */
+    readonly style?: caneWalk.IStyle;
+
+    /** A riser or an edge that the tip taps twice after the last step; none when absent. */
+    readonly probe?: {
+      /** Where the tip taps, with +Y out of the surface. */
+      readonly target: IAutoMovieMotionFrameTarget;
+
+      /** Metres the tip leaves it between the taps. */
+      readonly liftMetres: number;
+
+      /** Seconds to the first tap, and again from there to the second. @exclusiveMinimum 0 */
+      readonly seconds: number;
+    };
+
+    readonly seconds: {
+      /** Seconds to bring the tip down to its first side. @exclusiveMinimum 0 */
+      readonly ready: number;
+
+      /** Seconds from one landing to the next. @exclusiveMinimum 0 */
+      readonly step: number;
+
+      /** Seconds after the last landing or tap. @exclusiveMinimum 0 */
+      readonly settle: number;
+    };
+  }
+
+  /** How `whiteCaneSweepWalk` goes. */
+  export const CANE_WALK = CANE_WALK_STYLE;
+
+  /**
+   * Walk with a long white cane, whose tip is on the left as the right foot lands and on
+   * the right as the left foot lands.
+   *
+   * Foot `k` leaves at `leave<k>`, the tip crosses the middle at `cross<k>` and both arrive
+   * at `strike<k>`. A probe publishes `tap1`, `lift` and `tap2`. The cane bears no weight;
+   * for a cane to lean on, use `AutoMovieMotionHumanLocomotion.aidWalk`.
+   *
+   * @param props The cane, the hand, the technique, the steps and the seconds.
+   * @returns The play. The cane stays in the hand at its end.
+   */
+  export function whiteCaneSweepWalk(props: ISweepWalk): IAutoMovieMotionHumanPlay {
+    const { technique, style = CANE_WALK_STYLE, ...walk } = props;
+    return caneWalk({ ...walk, style, touching: technique === "twoPointTouch" });
+  }
+
   /** What the rider of a self-propelled wheelchair does with the hands. */
   export type IWheelchair = IPropel | ITurn | IWheelLocks;
 

@@ -117,3 +117,49 @@ test("a move to the right reflects the postures stated for the left", () => {
     assert.deepEqual([...new Set(keys.filter(({ posture }) => posture !== "entered").map((key) => key.mirrored))], [mirrored]);
   }
 });
+
+const WALK = {
+  cane: "cane", hand: "right", lead: "left", aheadMetres: 0.9, seconds: { ready: 1, step: 0.5, settle: 0.3 },
+  steps: ["one", "two", "three"].map((entity) => ({ type: "root" as const, entity })),
+} as const satisfies Omit<Assistive.ISweepWalk, "technique">;
+
+/** Where the tip is sent and when: its side of the middle and its height. */
+const swept = (play: IAutoMovieMotionHumanPlay) => {
+  const arm = operations(play).find((part) => part.type === "reachArm");
+  assert.ok(arm?.type === "reachArm");
+  return arm.props.stages.map((stage) => {
+    assert.ok(stage.type === "goal" && "type" in stage.goal.target && stage.goal.target.type === "proportional");
+    assert.deepEqual(stage.goal.effector, { type: "held", prop: "cane", site: "tip" });
+    const { x, y } = stage.goal.target;
+    return { time: stage.start, out: x?.shares?.shoulderHalfWidth, margin: x?.metres, up: y?.metres ?? 0, touch: stage.touch ?? false };
+  });
+};
+
+test("the tip of a long cane touches across from every landing foot at the same instant", () => {
+  const play = Assistive.whiteCaneSweepWalk({ ...WALK, technique: "twoPointTouch", style: { ...Assistive.CANE_WALK, arcMetres: 0.05 } });
+  const base = play.binding?.operands?.support;
+  assert.ok(base?.type === "footwork");
+  assert.deepEqual(base.props.steps.map(({ side, leave, time }) => [side, leave, time]), [
+    ["left", "leave1", "strike1"], ["right", "leave2", "strike2"], ["left", "leave3", "strike3"],
+  ]);
+  const landings = swept(play).filter(({ time }) => time.startsWith("strike"));
+  assert.deepEqual(landings, [
+    { time: "strike1", out: -1, margin: -0.05, up: 0, touch: true },
+    { time: "strike2", out: 1, margin: 0.05, up: 0, touch: true },
+    { time: "strike3", out: -1, margin: -0.05, up: 0, touch: true },
+  ]);
+  assert.deepEqual(swept(play).filter(({ time }) => time.startsWith("cross")).map(({ up, touch }) => [up, touch]), [
+    [0.05, false], [0.05, false], [0.05, false],
+  ]);
+});
+
+test("a gliding tip crosses on the floor and a probe taps twice after the last step", () => {
+  const play = Assistive.whiteCaneSweepWalk({
+    ...WALK, technique: "constantContact", style: { ...Assistive.CANE_WALK, marginMetres: 0.2 },
+    probe: { target: { type: "proportional", of: { type: "root", entity: "kerb" } }, liftMetres: 0.04, seconds: 0.6 },
+  });
+  assert.ok(swept(play).slice(0, 7).every(({ up, touch }) => up === 0 && touch));
+  assert.equal(swept(play)[2]?.margin, -0.1);
+  assert.deepEqual(swept(play).slice(-3).map(({ time, up, touch }) => [time, up, touch]), [["tap1", 0, true], ["lift", 0.04, false], ["tap2", 0, true]]);
+  assert.deepEqual(phases(play).slice(-4).map(({ name, length }) => [name, length]), [["strike3", 0.6], ["tap1", 0.3], ["lift", 0.3], ["tap2", 0.3]]);
+});

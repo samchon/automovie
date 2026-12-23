@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSeat, AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
+import { AutoMovieArchetypeLongCane, AutoMovieArchetypeSeat, AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
 import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerLocation,
@@ -15,7 +15,7 @@ import { socialActCase } from "../internal/socialActCase";
 import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
-import { AHEAD, goesTo, gripsOn, region, still, touches, workCase, X } from "./workCase";
+import { AHEAD, goesTo, gripsOn, region, siteAt, still, touches, UP, workCase, X } from "./workCase";
 
 const { at, fixture, siteOf, world } = socialActCase;
 
@@ -25,9 +25,9 @@ const LOCATION: IAutoMovieCompilerLocation = {
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-/** A chair is pushed along, turned, locked, left and gained. None has been played yet. */
+/** A chair is pushed along, turned, locked, left and gained, and a cane sweeps. None has been played yet. */
 export function assistiveFeatures(): readonly IMotionFeatureCase[] {
-  return [propel(), turn(), locks(), leave(), gain()];
+  return [propel(), turn(), locks(), leave(), gain(), sweep("constantContact"), sweep("twoPointTouch")];
 }
 
 const wheelchair = () => AutoMovieArchetypeWheelchair.create({
@@ -210,4 +210,33 @@ function gain(): IMotionFeatureCase {
     }),
     performers: [{ subject: "a", body: "m-average", at: FRONT }],
   };
+}
+
+/** Four steps ahead with a cane in the right hand, and two taps on the riser of a kerb after an arc walk. */
+function sweep(technique: Assistive.ISweepWalk["technique"]): IMotionFeatureCase {
+  const taps: boolean = technique === "twoPointTouch";
+  return workCase({
+    name: `assistive-cane-${technique}`,
+    props: [socialActCase.inHand("cane", AutoMovieArchetypeLongCane.create({
+      location: LOCATION, id: "cane", length: 1.32, diameter: 0.012, mass: 0.25, gripLength: 0.2, gripDiameter: 0.026,
+    }, 1), "right", "grip")],
+    play: Assistive.whiteCaneSweepWalk({
+      cane: "cane", hand: "right", technique, lead: "left", aheadMetres: 0.9,
+      steps: [0.45, 1, 1.55, 1.55].map((z) => world(0, 0, z)), seconds: { ready: 0.8, step: 0.6, settle: 0.4 },
+      ...(taps ? { probe: { target: world(0, 0.08, 2.5, -90, X), liftMetres: 0.04, seconds: 0.5 } } : {}),
+    }),
+    promises: [
+      actingOrder("leave1", "cross1", "strike1", "leave2", "strike2", "strike3", "strike4", ...(taps ? ["tap1", "lift", "tap2"] : [])),
+      { type: "custody", subject: "a", prop: "cane", during: actingDuring("start", "end") },
+      // The tip is out to the right as the left foot lands and to the left as the right one does.
+      { type: "past", point: siteAt("cane", "tip"), of: region("sternum"), along: { x: -1, y: 0, z: 0 }, during: actingAt("strike1", "strike3"), minimum: 0.15 },
+      { type: "past", point: siteAt("cane", "tip"), of: region("sternum"), along: X, during: actingAt("strike2", "strike4"), minimum: 0.15 },
+      {
+        type: "past", point: siteAt("cane", "tip"), of: { type: "world", point: { x: 0, y: 0, z: 0 } }, along: UP,
+        during: actingAt("cross2", "cross3"), ...(taps ? { minimum: 0.02 } : { minimum: -0.005, maximum: 0.005 }),
+      },
+      ...(taps ? [{ type: "meet" as const, a: siteAt("cane", "tip"), b: { type: "world" as const, point: { x: 0, y: 0.08, z: 2.5 } }, during: actingAt("tap1", "tap2") }] : []),
+      { type: "end", base: "standing" },
+    ],
+  });
 }
