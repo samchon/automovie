@@ -27,7 +27,7 @@ const plans = {
       "--density",
       "sparse",
       "--representation",
-      "both",
+      "all",
     ],
     [
       "--actors",
@@ -35,7 +35,7 @@ const plans = {
       "--density",
       "dense",
       "--representation",
-      "instanced",
+      "formation",
     ],
   ],
   formations: [["--actors", "12,100,300"]],
@@ -288,9 +288,10 @@ function stagedCoverage(
   results: readonly IObservation[],
   observed: readonly IObservation[],
 ): boolean {
-  const representations = args[args.indexOf("--representation") + 1] === "both"
-    ? ["individual", "instanced"]
-    : ["instanced"];
+  // The instanced drawing has no performance of its own to compile.
+  const representations = args[args.indexOf("--representation") + 1] === "all"
+    ? ["individual", "formation"]
+    : ["formation"];
   const materialOption = args.indexOf("--group-material");
   const material = materialOption < 0 ? "canonical" : args[materialOption + 1];
   const formations = observed.filter(
@@ -301,9 +302,9 @@ function stagedCoverage(
     formations.length === counts.length && refusals.length === counts.length && counts.every((
       count,
     ) => {
-      const instanced = results.find((row) => row.count === count && row.representation === "instanced");
-      return instanced !== undefined && formations.some((row) => row.count === count &&
-        row.groupMaterial === material && row.inputHash === instanced.inputHash && digest(row.outputHash) &&
+      const grouped = results.find((row) => row.count === count && row.representation === "formation");
+      return grouped !== undefined && formations.some((row) => row.count === count &&
+        row.groupMaterial === material && row.inputHash === grouped.inputHash && digest(row.outputHash) &&
         positiveCount(row.instanceBuffers) && positiveCount(row.animatedTextureSources) &&
         hasTiming(row.build) && hasTiming(row.verify)) && refusals.some((
           row,

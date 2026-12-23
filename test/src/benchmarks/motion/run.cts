@@ -78,6 +78,9 @@ type GroupMaterial = Parameters<typeof StagedCrowdScenario.specifyStagedCrowd>[3
 type Representation = Parameters<typeof StagedCrowdScenario.buildStagedCrowdPerformance>[1];
 type View = "wide" | "moving";
 
+/** The two drawings of one performance, then the group that performs nobody. */
+const DRAWN: readonly Representation[] = ["individual", "instanced", "formation"];
+
 interface ICompilableModule extends NodeJS.Module {
   _compile(code: string, filename: string): void;
 }
@@ -279,7 +282,7 @@ interface IBrowserOptions {
 interface IWorkloadOptions {
   density: Density;
   groupMaterial: GroupMaterial;
-  representation: Representation | "both";
+  representation: Representation | "all";
   browser: boolean;
   trace: boolean;
   profile: boolean;
@@ -2323,7 +2326,7 @@ function measureStagedCrowd(
     sample,
     verify: verify.timing,
   });
-  if (representation === "instanced") {
+  if (representation === "formation") {
     verifyStagedFormations(specification, source, inputHash);
     const refusal = measure(() =>
       stagedCrowd.verifyStagedCrowdRefusal(specification, staged),
@@ -2527,7 +2530,7 @@ async function main(): Promise<void> {
       seed: { type: "string", default: "307" },
       density: { type: "string", default: "sparse" },
       "group-material": { type: "string", default: "canonical" },
-      representation: { type: "string", default: "both" },
+      representation: { type: "string", default: "all" },
       browser: { type: "boolean", default: false },
       "browser-only": { type: "string" },
       "presentation-trace": { type: "boolean", default: false },
@@ -2551,7 +2554,7 @@ async function main(): Promise<void> {
     "Expected canonical or marker contact material",
   );
   assert(
-    representation === "individual" || representation === "instanced" || representation === "both",
+    representation === "individual" || representation === "instanced" || representation === "formation" || representation === "all",
     "Unknown crowd representation",
   );
   const onlyView = values["browser-only"];
@@ -2571,6 +2574,10 @@ async function main(): Promise<void> {
   assert(
     !browser || root === benchmarkRoot,
     "The browser benchmark requires the fixture and browser bundle in the same checkout",
+  );
+  assert(
+    workload !== "staged-crowd" || representation !== "instanced" || browser,
+    "The instanced crowd plays the individual crowd's performance, so only a browser can measure it",
   );
   const seed = Number(values.seed);
   assert(
@@ -2613,9 +2620,7 @@ async function main(): Promise<void> {
         groupMaterial,
       }),
     );
-    const representations: Representation[] = representation === "both"
-      ? ["individual", "instanced"]
-      : [representation];
+    const representations: readonly Representation[] = representation === "all" ? DRAWN : [representation];
     await playStagedCrowds(inputs, representations, {
       density,
       trace,
@@ -2760,9 +2765,11 @@ async function runWorkload(
   await withCpuProfile(workload, values.profile, async () => {
     if (source.kind === "stage") {
       const specifications = counts.map((count) => source.stagedCrowd.specifyStagedCrowd(count, seed, values.density, values.groupMaterial));
-      const representations: Representation[] = values.representation === "both" ? ["individual", "instanced"] : [values.representation];
+      const representations: readonly Representation[] = values.representation === "all" ? DRAWN : [values.representation];
       for (const spec of specifications)
         for (const representation of representations) {
+          // Its performance is the individual one, already measured.
+          if (representation === "instanced") continue;
           try {
             measureStagedCrowd(spec, representation, source);
           } catch (error) {

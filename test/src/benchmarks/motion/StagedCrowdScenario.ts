@@ -33,7 +33,13 @@ import {
 import { AutoMovieRenderFormation } from "@automovie/render";
 import assert from "node:assert/strict";
 
-type Representation = "individual" | "instanced";
+/**
+ * How the background walkers are shown. `individual` and `instanced` draw one compiled
+ * performance, a mesh for each part of each figure or one instanced batch, so their costs
+ * differ by the drawing alone. `formation` moves a group on its own declaration without
+ * performing its members, so its costs are read alone and never against the other two.
+ */
+type Representation = "individual" | "instanced" | "formation";
 type Density = "sparse" | "dense";
 type GroupMaterial = "markers" | "canonical";
 const ORIGIN = { x: 0, y: 0, z: 0 };
@@ -116,23 +122,23 @@ export namespace StagedCrowdScenario {
     };
   }
 
-  /** Retain a declaration for every distinct body used by the two representations. */
+  /** Retain a declaration for every distinct body used by the representations. */
   export function prepareStagedCrowdBodies(input: IStagedCrowdSpecification) {
     const actors = [...input.motion.performers, ...input.groupPeople.flat(), ...input.formations];
     const ids = new Set(actors.map(({ body }) => body));
     return new Map([...ids].map((id) => [id, PlaygroundBodies.source(id, id)]));
   }
 
-  /** Compile foreground choreography, material contacts and individual walkers together. */
+  /** Compile foreground choreography, material contacts and every walker that performs together. */
   export function buildStagedCrowdPerformance(
     input: IStagedCrowdSpecification,
     representation: Representation,
     bodies: ReturnType<typeof prepareStagedCrowdBodies>,
     polygon = false,
   ) {
-    const exact = representation === "individual"
-      ? input.formations.flatMap(({ people }) => people)
-      : [];
+    const exact = representation === "formation"
+      ? []
+      : input.formations.flatMap(({ people }) => people);
     const groupPeople = input.groupPeople.flat();
     const people = [...input.motion.performers, ...groupPeople, ...exact];
     const tracks = PlaygroundChain.build({

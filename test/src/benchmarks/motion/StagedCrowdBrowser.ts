@@ -27,6 +27,12 @@ interface IGpuTimer {
   GPU_DISJOINT_EXT: number;
 }
 
+/** Numbers in one row of an instanced track. */
+const ROW = 8;
+
+/** What single precision loses of a place within the 150 m of the stage, in metres. */
+const SINGLE = 150 * 2 ** -23;
+
 async function play(options: IOptions) {
   const canvas = document.querySelector("canvas");
   if (canvas === null) throw new Error("The benchmark canvas is missing");
@@ -85,21 +91,25 @@ async function play(options: IOptions) {
           new THREE.Matrix4().fromArray([...AutoMovieHumanCanonicalBody.REFLECTION]),
         );
         reflected.add(drawing.object);
-        scene.add(reflected);
-        return { subject, drawing };
+        // An instanced walker's own drawing only states what its instance must show.
+        const instanced = options.representation === "instanced" && index >= featured;
+        if (!instanced) scene.add(reflected);
+        return { subject, body, drawing, opening: { bones: [...bones.value], posed: [...actor.polygon] } };
       });
     } finally {
       compiler.close();
     }
   }
-  const readers = bind();
-  const formations = options.representation === "instanced"
+  const featured = spec.motion.performers.length + groupPeople.length;
+  const bound = bind();
+  const crowd = options.representation === "instanced" ? instance(bound.slice(featured)) : undefined;
+  const readers = crowd === undefined ? bound : bound.slice(0, featured);
+  const formations = options.representation === "formation"
     ? StagedCrowdScenario.buildStagedFormations(spec)
     : [];
   for (const formation of formations) scene.add(formation.object);
   const built = performance.now();
 
-  const featured = spec.motion.performers.length + groupPeople.length;
   const punches = spec.motion.performers.map(({ subject }) => {
     for (let index = staged.actions.length - 1; index >= 0; --index) {
       const action = staged.actions[index]!;
@@ -108,7 +118,7 @@ async function play(options: IOptions) {
     throw new Error(`Missing staged action for ${subject}`);
   });
   const projection = new THREE.Vector3();
-  const overlappingVisible = { choreographyAndContact: 0, withFormation: 0 };
+  const overlappingVisible = { choreographyAndContact: 0, withBackground: 0 };
   let minimumFramed = people.length;
   const phases = spec.formations[0]!.motions;
   let phase = -1;
@@ -192,6 +202,7 @@ async function play(options: IOptions) {
             });
           }
           const materialized = performance.now();
+          crowd?.handle.update(shown);
           for (const formation of formations)
             formation.update(camera, 1080, shown);
           const placed = performance.now();
@@ -233,11 +244,13 @@ async function play(options: IOptions) {
               if (index < featured) ++framedFeatured;
             }
             minimumFramed = Math.min(minimumFramed, framed);
+            if (options.view === "wide" && framedFeatured !== featured)
+              throw new Error(`The wide view shows ${framedFeatured} of ${featured} featured people at ${shown}`);
             if (shown >= 2 && shown < 7 && framedFeatured === featured &&
                 punches.some(({ entry, interval }) => shown >= entry && shown < interval.end)) {
               ++overlappingVisible.choreographyAndContact;
               if (nearby + distant + framed - framedFeatured > 0)
-                ++overlappingVisible.withFormation;
+                ++overlappingVisible.withBackground;
             }
             let dirtyBytes = 0;
             for (const buffer of matrixBuffers) {
@@ -261,6 +274,8 @@ async function play(options: IOptions) {
       context = handle.renderer.getContext() as WebGL2RenderingContext;
       timer = context.getExtension("EXT_disjoint_timer_query_webgl2") as IGpuTimer | null;
     });
+    if (overlappingVisible.withBackground === 0)
+      throw new Error("No measured frame shows the choreography, the contacts and the background together");
     collectQueries(context!);
     const debug = context!.getExtension("WEBGL_debug_renderer_info");
     const renderer = String(
@@ -273,6 +288,12 @@ async function play(options: IOptions) {
       fixtureMs: fixtureReady - started,
       preparationMs: prepared - fixtureReady,
       displayBindingMs: built - prepared,
+      ...(crowd === undefined ? {} : {
+        instancedActors: crowd.handle.stats.actors,
+        instancedTextureBytes: crowd.handle.stats.totalTextureBytes,
+        comparedFigures: crowd.compared,
+        maxPlacementDifference: crowd.difference,
+      }),
       viewport: [canvas.width, canvas.height],
       playbackMs: measureStarted === undefined ? null : previous! - measureStarted,
       authoredInputs: frames,
@@ -316,10 +337,71 @@ async function play(options: IOptions) {
   } finally {
     for (const { query } of queries) context!.deleteQuery(query);
     handle!?.stop();
-    for (const { drawing } of readers) drawing.dispose();
+    for (const { drawing } of bound) drawing.dispose();
+    crowd?.handle.dispose();
     for (const formation of formations) formation.dispose();
     floor.geometry.dispose();
     floor.material.dispose();
+  }
+
+  /**
+   * Draw walkers of the compiled performance as one batch, and require every frame it is
+   * compared at to show each part where the walker's own drawing shows it.
+   */
+  function instance(walkers: ReturnType<typeof bind>) {
+    const orders = walkers.map(({ drawing }) => [...drawing.parts.keys()]);
+    const rows = orders.map((order) => new Float32Array(frames * (order.length + 1) * ROW));
+    const placed = (seconds: number) => read(seconds).slice(featured).map(({ id, polygon }, index) => {
+      if (id !== walkers[index]!.subject || !polygon)
+        throw new Error(`Missing polygon for ${walkers[index]!.subject} at ${seconds}`);
+      return polygon;
+    });
+    for (let frame = 0; frame < frames; ++frame)
+      for (const [index, polygon] of placed(frame / 60).entries()) {
+        const places = new Map(polygon.map((place) => [place.bone as string, place]));
+        const order = orders[index]!;
+        const values = rows[index]!;
+        const base = frame * (order.length + 1) * ROW;
+        for (const [row, bone] of order.entries()) {
+          const { position: p, rotation: q } = places.get(bone)!;
+          values.set([p.x, p.y, p.z, 0, q.x, q.y, q.z, q.w], base + row * ROW);
+        }
+        // The reader has already placed the walker, so its root stays.
+        values.set([0, 0, 0, 0, 0, 0, 0, 1], base + order.length * ROW);
+      }
+    const actors = walkers.map(({ subject, body, opening }, index) => ({
+      id: subject, geometryKey: body, opening,
+      track: { rate: 60, start: 0, frames, duration: spec.duration, offsets: [0], order: orders[index]!, values: rows[index]! },
+    }));
+    const handle = AutoMovieRenderHumanPolygon.buildInstancedTracks(actors);
+    const reflection = new THREE.Matrix4().fromArray([...AutoMovieHumanCanonicalBody.REFLECTION]);
+    const reflected = new THREE.Group();
+    reflected.applyMatrix4(reflection);
+    reflected.add(handle.object);
+    scene.add(reflected);
+
+    let difference = 0;
+    let compared = 0;
+    const shown = new THREE.Matrix4();
+    for (const seconds of new Set([0, ...spec.formations[0]!.motions.flatMap(({ start, end }) => [(start + end) / 2, end])]))
+      for (const [index, posed] of placed(seconds).entries()) {
+        const { drawing, subject } = walkers[index]!;
+        drawing.setPose({ posed: [...posed] });
+        drawing.object.parent!.updateMatrixWorld(true);
+        for (const { bone, position, rotation } of
+          AutoMovieRenderHumanPolygon.evaluateTrackPose(actors[index]!.track, seconds).parts) {
+          shown.compose(
+            new THREE.Vector3(...position), new THREE.Quaternion(...rotation), new THREE.Vector3(1, 1, 1),
+          ).premultiply(reflection);
+          const own = drawing.parts.get(bone)!.matrixWorld.elements;
+          const apart = Math.max(...shown.elements.map((value, at) => Math.abs(value - own[at]!)));
+          if (apart > SINGLE)
+            throw new Error(`${subject} ${bone} is drawn ${apart} apart by the two representations at ${seconds}`);
+          difference = Math.max(difference, apart);
+        }
+        ++compared;
+      }
+    return { handle, compared, difference };
   }
 
   function collectQueries(gl: WebGL2RenderingContext): void {
