@@ -71,7 +71,7 @@ describe("Parts that move by their own mechanics", (): void => {
       changes: [{ type: "cut", statement: 0, part: { body: 0, link: null, loose: 0 }, path: Float64Array.of(-0.1, -0.5, 0, 1.1, -0.5, 0), seconds: Float64Array.of(0.5, 0.6) }],
     }).loose[0] ?? [];
     // A block states origins and triangles only where they are new.
-    const made = cut.findLast((one) => one.from && one.cells), block = cut.at(-1);
+    const made = cut.filter((one) => one.from && one.cells).at(-1), block = cut.at(-1);
     assert.ok(made?.from && made.cells && block);
     assert.ok(made.points > 4 && made.cells.length > 6);
     assert.ok(made.cells.every((point) => point < made.points));
