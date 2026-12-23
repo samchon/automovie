@@ -1,6 +1,7 @@
 
 import {
   AutoMovieRenderInspectionPath,
+  AutoMovieRenderPass,
   AutoMovieRenderSubjectViewpoint,
   type IAutoMovieRenderApplyInspectionProps,
   type IAutoMovieRenderDrawScene,
@@ -15,7 +16,8 @@ import { listInspectorEvents } from "./listInspectorEvents";
  * What the inspector learns from a subject placed at its first second: the
  * paths of its scene and of the marks it supplies there with their own colours,
  * those marks, the kinds
- * it declares, its own views and the viewer's named viewpoints, its raster and
+ * it declares, the passes it can be drawn in, its own views and the viewer's
+ * named viewpoints, its raster and
  * clock, and its events on that clock in order.
  *
  * Paths are listed before any inspection adds its own objects to the scene, so
@@ -42,6 +44,7 @@ export function readInspectorFacts(
     colorsOf: createInspectorPathColors({ objects, marks }),
     marks,
     markKinds: instance.markKinds ?? [],
+    passes: AutoMovieRenderPass.describe(instance.passes),
     views: [...own, ...viewpoints],
     viewOptions: [
       { kind: "film" },
@@ -74,6 +77,7 @@ interface IReadInspectorFactsProps {
     | "scene"
     | "marks"
     | "markKinds"
+    | "passes"
     | "views"
     | "events"
     | "width"

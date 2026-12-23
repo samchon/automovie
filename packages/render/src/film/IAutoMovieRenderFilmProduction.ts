@@ -36,6 +36,7 @@ import type { IAutoMovieRenderObservePlacedSceneCheck } from "../scene/inspectio
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksContinuity";
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderMaterialLibrary } from "../scene/material/IAutoMovieRenderMaterialLibrary";
+import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 
 /**
  * A mounted film's scene, camera and exact-time performance.
@@ -106,6 +107,9 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
    * order, after the film's own diagnostics and before `beforeDraw`.
    */
   placedSteps?: IAutoMovieRenderDrawScene["placedSteps"];
+
+  /** Passes of the film's own beside the built-in ones. */
+  passes?: readonly IAutoMovieRenderPass[];
 
   /**
    * Supply source layers, allowances and motion cells for the placed shot.

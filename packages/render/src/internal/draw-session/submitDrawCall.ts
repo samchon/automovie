@@ -30,6 +30,8 @@ import { renderWithoutBackdrop } from "../film-compositing/renderWithoutBackdrop
 import { withFrozenSceneMatrices } from "../film-compositing/withFrozenSceneMatrices";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
+import { POSE_PASS } from "../render-passes/POSE_PASS";
+import { settleRequestPass } from "../render-passes/settleRequestPass";
 import type { IDrawFilm } from "./IDrawFilm";
 import type { IFramePicks } from "./IFramePicks";
 import type { ILoaded } from "./ILoaded";
@@ -66,11 +68,13 @@ export async function submitDrawCall(
   const inspection = loaded.inspection.begin();
   const steps: readonly IAutoMovieRenderDrawScene.IPlacedStep[] =
     readPlacedSteps(scene);
-  const shade: IAutoMovieDrawCall["request"]["shade"] = call.request.shade;
+  const shade: string = call.request.shade;
+  const { pass, values }: ReturnType<typeof settleRequestPass> =
+    settleRequestPass(call.request, scene.passes);
   // Only the whole-body pose draws a landmark binding; refuse one it cannot.
   const bound: readonly IAutoMovieWholeBodyLandmark[] | undefined =
-    shade === "pose" &&
-    call.request.pose === "coco-wholebody" &&
+    pass === POSE_PASS &&
+    values.keypoints === "coco-wholebody" &&
     call.landmarks !== undefined &&
     call.landmarks.length !== 0
       ? call.landmarks
@@ -285,8 +289,8 @@ export async function submitDrawCall(
                 scene: scene.scene,
                 camera: resolved.camera,
                 shade,
-                depth: call.request.depth,
-                pose: call.request.pose,
+                settings: call.request.settings[shade],
+                passes: scene.passes,
                 width,
                 height,
                 ...(landmarks === undefined

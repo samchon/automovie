@@ -1,4 +1,3 @@
-import type { AutoMovieInspectionPosePreset } from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
@@ -15,9 +14,8 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 
 /**
- * Hide meshes over black; with `bone-segments` draw actual bone-to-child-bone
- * segments, with `coco18` or `coco-wholebody` leave the keypoints to the
- * inspection hosts' draw.
+ * Hide meshes over black; with `segments` draw actual bone-to-child-bone
+ * segments, without them leave the skeleton to what draws the applied scene.
  *
  * Segments are written in world metres from the real scene Bone hierarchy at
  * application, and again by the handle's `update()`, so an override kept across
@@ -31,7 +29,7 @@ import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
  */
 export function applyPoseMode(
   scene: THREE.Scene,
-  preset: AutoMovieInspectionPosePreset = "bone-segments",
+  segments: boolean,
 ): IAutoMovieRenderModeHandle {
   guardRenderModeRetirement(scene);
   const background:
@@ -47,7 +45,7 @@ export function applyPoseMode(
     },
   );
 
-  if (preset === "coco18" || preset === "coco-wholebody")
+  if (!segments)
     return {
       mode: "pose",
       effects:

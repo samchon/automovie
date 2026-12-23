@@ -1,6 +1,5 @@
 import type {
-  AutoMovieInspectionDepth,
-  AutoMovieInspectionPosePreset,
+  IAutoMovieDepthRange,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionFrameRate,
@@ -86,12 +85,13 @@ export namespace IAutoMovieRenderDrawnVideoProps {
      * whole film. `relative` stretches every frame alone. Written to the
      * channel's convention record with the ranges in metres.
      */
-    depth?: AutoMovieInspectionDepth | "inverse";
+    depth?: IAutoMovieDepthRange | IAutoMovieDepthRange["law"] | "relative";
     /**
-     * What the pose pass draws; `coco18` when absent. Written to the
-     * channel's convention record.
+     * The settings of the pose pass in the text of a request, which name what
+     * it draws; `coco18` when absent. Written to the channel's convention
+     * record.
      */
-    pose?: AutoMovieInspectionPosePreset;
+    pose?: string;
     /**
      * Points to follow through the film, recorded beside the channels. They
      * need at least one pass.

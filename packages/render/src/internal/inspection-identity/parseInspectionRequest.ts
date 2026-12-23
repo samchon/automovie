@@ -1,6 +1,7 @@
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
 import { INSPECTION_TEXTS } from "./INSPECTION_TEXTS";
+import { readRequestSettings } from "./readRequestSettings";
 
 /**
  * Read an inspection request from named text values, the form both a page
@@ -14,9 +15,8 @@ import { INSPECTION_TEXTS } from "./INSPECTION_TEXTS";
  * | Key             | Text                                                                                                                                                                                                                                                                                    | Absent             |
  * | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
  * | `parts`, `hide` | Path patterns separated by commas                                                                                                                                                                                                                                                       | No pattern         |
- * | `shade`         | `beauty`, `depth`, `mask`, `normal`, `outline`, `pose`, `albedo`, `graphics`, `clay` or `faces`                                                                                                                                                                                                     | `beauty`           |
- * | `depth`         | `linear`, `relative`, or a range in metres as `linear:near,far` or `inverse:near,far`, the normalization of the `depth` shade                                                                                                                                                                                                                          | `linear`           |
- * | `pose`          | `coco18`, `coco-wholebody` or `bone-segments`, what the `pose` shade draws                                                                                                                                                                                                              | `coco18`           |
+ * | `shade`         | The id of a pass the subject has, as `AutoMovieRenderPass.describe` lists them                                                                                                                                                                                                          | `beauty`           |
+ * | A pass's id     | The settings of that pass: the first, then after a colon the others separated by commas, in the order of its description, such as `depth=inverse:0.5,20`                                                                                                                                | The defaults       |
  * | `surface`       | A switch                                                                                                                                                                                                                                                                                | On                 |
  * | `marks`         | Kind patterns separated by commas, such as `curve/section,defect`                                                                                                                                                                                                                       | No mark            |
  * | `sliver`        | A positive aspect limit                                                                                                                                                                                                                                                                 | No sliver measured |
@@ -33,8 +33,12 @@ import { INSPECTION_TEXTS } from "./INSPECTION_TEXTS";
  * | `pick`          | `u:v` points separated by commas, fractions of the picture from its top-left corner in [0, 1]                                                                                                                                                                                           | No point           |
  *
  * A switch is on for the empty string, `1` or `true` and off for `0` or
- * `false`. Any other text, an unknown shade or a number out of range throws
- * an `Error` that names the key, the text and what is accepted. In a pattern a
+ * `false`. Any other text or a number out of range throws an `Error` that
+ * names the key, the text and what is accepted. The settings of a built-in pass
+ * are checked here and written in their shortest form. Whether the subject has
+ * the asked pass, and whether a pass of its own takes its settings, is checked
+ * where the subject is known; the key of such a pass is read only when `shade`
+ * or `passes` names it. In a pattern a
  * comma of a name is written `%2C`, and every percent code is one character
  * that neither separates nor matches more than itself. Mark kinds are not
  * checked here, because their producers own them; `applyInspection` refuses a
@@ -45,17 +49,24 @@ import { INSPECTION_TEXTS } from "./INSPECTION_TEXTS";
  *   url.searchParams.get(key),
  * );
  * ```
+ *
+ * @param read The text of a key.
+ * @param passes Passes drawn besides the `shade`, whose settings are read too.
  */
 export function parseInspectionRequest(
   read: (key: string) => string | null | undefined,
+  passes: readonly string[] = [],
 ): IAutoMovieInspectionRequest {
-  const request: Partial<IAutoMovieInspectionRequest> = {};
-  function assign<Key extends keyof IAutoMovieInspectionRequest>(
-    key: Key,
-  ): void {
+  const request: Partial<Omit<IAutoMovieInspectionRequest, "settings">> = {};
+  function assign<Key extends keyof typeof INSPECTION_TEXTS>(key: Key): void {
     request[key] = INSPECTION_TEXTS[key].read(read(key));
   }
   for (const key of Object.keys(INSPECTION_TEXTS))
-    assign(key as keyof IAutoMovieInspectionRequest);
-  return request as IAutoMovieInspectionRequest;
+    assign(key as keyof typeof INSPECTION_TEXTS);
+  const plain: Omit<IAutoMovieInspectionRequest, "settings"> =
+    request as Omit<IAutoMovieInspectionRequest, "settings">;
+  return {
+    ...plain,
+    settings: readRequestSettings(read, [plain.shade, ...passes]),
+  };
 }

@@ -1,6 +1,4 @@
 import type {
-  AutoMovieInspectionPosePreset,
-  AutoMovieInspectionShade,
   IAutoMovieAssertProductionVideoProfileProps,
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureSubject,
@@ -81,7 +79,8 @@ export namespace AutoMovieHostRender {
     tracks?: readonly IAutoMovieTrackSeed[];
 
     /**
-     * What the pose pass draws; `coco18` when absent.
+     * The settings of the pose pass, which name what it draws; `coco18` when
+     * absent.
      *
      * @todo Waits for a keypoint declaration in `interface` that names points,
      *   lines, colours and the joint or surface point each is bound to, for
@@ -89,7 +88,7 @@ export namespace AutoMovieHostRender {
      *   data. Then a render takes one set for each subject, and this field and
      *   `landmarks` become that. `bone-segments` draws any rig today.
      */
-    pose?: AutoMovieInspectionPosePreset;
+    pose?: string;
 
     /**
      * Figure surface points the `coco-wholebody` pose pass draws as feet and
@@ -223,10 +222,10 @@ export namespace AutoMovieHostRender {
      */
     tracks?: readonly IAutoMovieTrackSeed[];
     /**
-     * What the `pose` pass draws, written to its channel's convention record;
-     * `coco18` when absent.
+     * The settings of the `pose` pass, which name what it draws, written to its
+     * channel's convention record; `coco18` when absent.
      */
-    pose?: AutoMovieInspectionPosePreset;
+    pose?: string;
     /**
      * Figure surface points the `coco-wholebody` pose pass draws as feet and
      * inner-face keypoints. Each landmark's drawn, hidden, unavailable and
@@ -310,15 +309,16 @@ export namespace AutoMovieHostRender {
      *   returns straight alpha.
      * @param diagnosticPass Collect diagnostics in this pass. Omit to collect
      *   them in every pass.
-     * @param options Guide presets, and the points the first pass answers.
+     * @param options The passes' settings, and the points the first pass
+     *   answers.
      * @returns The drawn passes, in the order given.
      */
     frame(
       seconds: number,
-      passes: readonly AutoMovieInspectionShade[],
+      passes: readonly string[],
       inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
       background?: IAutoMovieDrawCall["background"],
-      diagnosticPass?: AutoMovieInspectionShade,
+      diagnosticPass?: string,
       options?: IAutoMovieRenderDrawFrameOptions,
     ): Promise<IAutoMovieDrawnPass[]>;
 

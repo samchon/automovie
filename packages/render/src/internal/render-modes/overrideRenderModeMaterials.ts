@@ -1,4 +1,3 @@
-import type { AutoMovieGuidePass } from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
@@ -19,7 +18,10 @@ import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
  *
  * Each slot owns a replacement before coverage or deformation is installed.
  * Preserve the original material grouping so Three keeps its draw ranges.
- * Inspection shades own their sidedness and albedo has its own colour policy.
+ *
+ * `coverage` false leaves the original's cut-outs and sidedness off the
+ * replacement, for a pass whose material decides them itself. Otherwise the
+ * replacement covers what the original covers.
  *
  * Every override installs the mesh's bound vertex deformations: a guide pass
  * that kept the rest pose while the beauty pass moved would describe a film
@@ -31,9 +33,9 @@ import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
  */
 export function overrideRenderModeMaterials(
   scene: THREE.Scene,
-  mode: AutoMovieGuidePass,
+  mode: string,
   make: (original: THREE.Material) => THREE.Material,
-  keep?: (mesh: THREE.Mesh) => boolean,
+  { keep, coverage = true }: IOverrideOptions = {},
 ): IAutoMovieRenderModeHandle {
   guardRenderModeRetirement(scene);
   const swaps: IMaterialSwap[] = [];
@@ -64,8 +66,7 @@ export function overrideRenderModeMaterials(
       function slot(source: THREE.Material): THREE.Material {
         const material: THREE.Material = make(source);
         overrides.add(material);
-        if (mode !== "beauty" && mode !== "albedo")
-          applyGuideCoverage(source, material);
+        if (coverage) applyGuideCoverage(source, material);
         installVertexDeformations(material, deformations);
         return material;
       }
@@ -87,4 +88,12 @@ export function overrideRenderModeMaterials(
       guardRenderModeRetirement(scene, { run: restore }),
     ),
   };
+}
+
+interface IOverrideOptions {
+  /** The meshes that keep their own materials; none when absent. */
+  readonly keep?: (mesh: THREE.Mesh) => boolean;
+
+  /** Whether a replacement covers what the original covers; true when absent. */
+  readonly coverage?: boolean;
 }

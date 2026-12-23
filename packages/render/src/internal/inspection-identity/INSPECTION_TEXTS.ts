@@ -1,55 +1,37 @@
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
-import { DEPTH_TEXT } from "./DEPTH_TEXT";
 import type { IInspectionText } from "./IInspectionText";
 import { INSPECTION_REACH } from "./INSPECTION_REACH";
 import { PATTERNS_TEXT } from "./PATTERNS_TEXT";
-import { POSE_PRESETS } from "./POSE_PRESETS";
-import { SHADES } from "./SHADES";
 import { STROKE } from "./STROKE";
 import { TICKS } from "./TICKS";
 import { colors } from "./colors";
 import { flag } from "./flag";
-import { isPosePreset } from "./isPosePreset";
-import { isShade } from "./isShade";
 import { parseInspectionRequestGrid } from "./parseInspectionRequestGrid";
 import { parseInspectionRequestSection } from "./parseInspectionRequestSection";
 import { parseInspectionRequestUnderlay } from "./parseInspectionRequestUnderlay";
 import { picks } from "./picks";
-import { readInspectionName } from "./readInspectionName";
 import { readPositiveInspectionNumber } from "./readPositiveInspectionNumber";
+import { readShade } from "./readShade";
 import { writeInspectionColors } from "./writeInspectionColors";
 import { writeInspectionFlag } from "./writeInspectionFlag";
 import { writeInspectionUnderlay } from "./writeInspectionUnderlay";
 
 /**
  * The text form of every member of an inspection request, by its key and in
- * the order a written request holds them. The reader, the writer and the list
- * of keys all come from this table.
+ * the order a written request holds them, without the settings of the passes,
+ * whose keys are the passes' ids. The reader, the writer and the list of keys
+ * all come from this table and the table of passes.
  */
 export const INSPECTION_TEXTS: {
-  readonly [Key in keyof IAutoMovieInspectionRequest]: IInspectionText<
-    IAutoMovieInspectionRequest[Key]
-  >;
+  readonly [Key in Exclude<
+    keyof IAutoMovieInspectionRequest,
+    "settings"
+  >]: IInspectionText<IAutoMovieInspectionRequest[Key]>;
 } = {
   parts: PATTERNS_TEXT,
   hide: PATTERNS_TEXT,
-  shade: {
-    read: (text) =>
-      readInspectionName("shade", text ?? "beauty", SHADES, isShade),
-    write: (shade) => shade,
-  },
-  depth: DEPTH_TEXT,
-  pose: {
-    read: (text) =>
-      readInspectionName(
-        "pose preset",
-        text ?? "coco18",
-        POSE_PRESETS,
-        isPosePreset,
-      ),
-    write: (preset) => preset,
-  },
+  shade: { read: readShade, write: (shade) => shade },
   surface: {
     read: (text) => flag("surface", text, true),
     write: writeInspectionFlag,

@@ -276,6 +276,9 @@ export function selectFilmSubject<VerdictSource>(
               ]),
         ],
         ...(production.views === undefined ? {} : { views: production.views }),
+        ...(production.passes === undefined
+          ? {}
+          : { passes: production.passes }),
         ...(optics === undefined
           ? {}
           : {

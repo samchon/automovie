@@ -1,4 +1,3 @@
-import type { AutoMovieInspectionShade } from "../inspection/AutoMovieInspectionShade";
 import type { IAutoMovieInspectionRequest } from "../inspection/IAutoMovieInspectionRequest";
 import type { AutoMovieCaptureStages } from "./AutoMovieCaptureStages";
 import type { IAutoMovieCaptureBudget } from "./IAutoMovieCaptureBudget";
@@ -58,10 +57,10 @@ export interface IAutoMovieCapturePlanRequest {
   views: string[];
 
   /**
-   * Shades the stills are drawn in, in drawing order, sharing each view's
-   * camera. Never empty; the first equals `inspection.shade`.
+   * Ids of the passes the stills are drawn in, in drawing order, sharing each
+   * view's camera. Never empty; the first equals `inspection.shade`.
    */
-  passes: AutoMovieInspectionShade[];
+  passes: string[];
 
   /**
    * Path pattern of the units whose selections are swept, each drawn alone and

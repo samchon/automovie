@@ -1,6 +1,5 @@
 import type {
   AutoMovieGuidePass,
-  AutoMovieInspectionPosePreset,
   IAutoMovieControlRecord,
   IAutoMovieSemanticMask,
   IAutoMovieWholeBodyLandmark,
@@ -37,7 +36,7 @@ export function controlConvention(
   semanticMask: IAutoMovieSemanticMask | null,
   presets?: {
     depth?: "relative" | IControlDepth;
-    pose?: AutoMovieInspectionPosePreset;
+    pose?: string;
     landmarks?: readonly IAutoMovieWholeBodyLandmark[];
   },
 ): IAutoMovieControlRecord.IConvention {

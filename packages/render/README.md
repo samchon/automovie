@@ -30,13 +30,15 @@ Each pass a production hands to a control adapter is drawn with the convention b
 
 | Pass | Convention |
 | --- | --- |
-| `depth` | Linear camera-space depth, `clamp(1 - viewZ / 20 m, 0, 1)`: white at the camera, black at 20 m or beyond. With `depth=relative` it is per-frame normalized inverse depth, near bright, the quantity MiDaS and Depth Anything annotators produce |
+| `depth` | Linear camera-space depth, `clamp(1 - viewZ / 20 m, 0, 1)`: white at the camera, black at 20 m or beyond. With `depth=linear:near,far` or `depth=inverse:near,far` it covers the named metres. With `depth=relative` it is per-frame normalized inverse depth, near bright, the quantity MiDaS and Depth Anything annotators produce |
 | `normal` | Camera-space normals from three's `MeshNormalMaterial` |
-| `outline` | Inverted-hull edges 0.02 m wide |
+| `outline` | Inverted-hull edges 0.02 m wide in a delivery; `outline=0.005` sets another width in metres for a single picture |
 | `mask` | Semantic palette, whose digest and entries the record lists, or a colour from the name of each object when the scene carries no palette |
 | `pose` | OpenPose COCO-18 joints with 21-keypoint hands, drawn as DWPose draws them on black: shoulders at the upper-arm heads, the neck at their midpoint, eyes at the eye bones, nose and ears at MakeHuman's facial proportions of the eye spacing, ellipse sticks 4 px wide in the BODY_18 palette. Skinned rigs, polygon figures and instanced polygon crowds all draw. `pose=coco-wholebody` adds the toe and face keypoints a draw call's landmark binding places on the posed skin. `pose=bone-segments` selects the older white bone-connection lines |
 | `albedo` | Base colour without lighting |
 | `graphics` | Straight-alpha overlay graphics |
+
+A draw scene adds passes of its own through `passes`, such as each part's speed as a colour. Requests, stills and the inspector draw such a pass like a built-in one. A video's control channels are the passes above, because each of their records states a convention that an adapter knows. [Capture requests](docs/capture-requests.md#passes) lists every pass with its settings.
 
 ## Prepare a portable scene or film
 

@@ -635,7 +635,7 @@ describe("renderDrawnVideo", (): void => {
                 }
               : {}),
             frame: async (seconds, passes, _diagnostics, _background, _pass, options): Promise<IAutoMovieDrawnPass[]> => {
-              asked.push(options?.depth);
+              asked.push(options?.settings?.depth);
               return passes.map((pass): IAutoMovieDrawnPass => ({
                 pass: pass as IAutoMovieDrawnPass["pass"],
                 picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(16) },
@@ -651,12 +651,12 @@ describe("renderDrawnVideo", (): void => {
       assert.deepEqual(await render(law === "linear" ? undefined : law, true), {
         pass: "depth", kind: law, ranges: [{ frame: 0, nearMetres: 2, farMetres: 3 }],
       });
-      assert.deepEqual(asked, [0, 0.25, { law, near: 2, far: 3 }, { law, near: 2, far: 3 }]);
+      assert.deepEqual(asked, [0, 0.25, `${law}:2,3`, `${law}:2,3`]);
     }
     assert.deepEqual(await render({ law: "linear", near: 1, far: 9 }, true), {
       pass: "depth", kind: "linear", ranges: [{ frame: 0, nearMetres: 1, farMetres: 9 }],
     });
-    assert.deepEqual(asked, [{ law: "linear", near: 1, far: 9 }, { law: "linear", near: 1, far: 9 }]);
+    assert.deepEqual(asked, ["linear:1,9", "linear:1,9"]);
     assert.deepEqual(await render("relative", true), { pass: "depth", kind: "relative-inverse", near: "bright" });
     assert.deepEqual(asked, ["relative", "relative"]);
     assert.deepEqual(await render(undefined, false), {

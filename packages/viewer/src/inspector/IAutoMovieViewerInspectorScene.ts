@@ -5,6 +5,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionDroppedLabel,
   IAutoMovieInspectionLegendEntry,
+  IAutoMovieInspectionPass,
   IAutoMovieInspectionPick,
   IAutoMovieInspectionTrail,
 } from "@automovie/interface";
@@ -163,6 +164,9 @@ export namespace IAutoMovieViewerInspectorScene {
 
     /** Declared kinds, including those absent from the first draw. */
     markKinds?: IAutoMovieRenderApplyInspectionProps["markKinds"];
+
+    /** Every pass the subject can be drawn in, the built-in ones first. */
+    passes: readonly IAutoMovieInspectionPass[];
 
     /** Subject view names followed by named viewpoints for fitted views. */
     views: string[];

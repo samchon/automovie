@@ -109,7 +109,7 @@ describe("openRenderCheckpoint", () => {
       const drawing = drawSession();
       const opened = await open(root, "1", drawing.open);
       const pick = { pick: [{ u: 0.5, v: 0.5 }] };
-      const frame = { depth: "relative" as const, track: [] };
+      const frame = { settings: { depth: "relative" }, track: [] };
       for (const options of [pick, frame])
         await opened.session.frame(
           0,

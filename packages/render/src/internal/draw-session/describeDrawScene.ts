@@ -16,6 +16,7 @@ import type { IInspectionIdentities } from "../inspection-identity/IInspectionId
 import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
 import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
+import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 
 /**
  * Describe a created subject as a capture plans against it, from the scene as
@@ -112,6 +113,9 @@ export function describeDrawScene(
         ...Object.keys(INSPECTION_KINDS),
       ]),
     ],
+    ...(scene.passes === undefined
+      ? {}
+      : { passes: describeRenderPasses(scene.passes) }),
     ...(scene.instants === undefined
       ? {}
       : {

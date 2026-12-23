@@ -1,18 +1,16 @@
 import type {
-  AutoMovieInspectionDepth,
-  AutoMovieInspectionPosePreset,
   IAutoMovieInspectionPickPoint,
   IAutoMovieDrawnSurfacePoint,
   IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
-/** How one delivered frame's guide passes are drawn and what it is asked. */
+/** How one delivered frame's passes are drawn and what it is asked. */
 export interface IAutoMovieRenderDrawFrameOptions {
-  /** The depth pass's normalization; `linear` when absent. */
-  depth?: AutoMovieInspectionDepth;
-
-  /** What the pose pass draws; `coco18` when absent. */
-  pose?: AutoMovieInspectionPosePreset;
+  /**
+   * Settings of the passes by pass id, in the text of a request, such as
+   * `linear:2,30` for `depth`; the defaults of a pass left out.
+   */
+  settings?: Readonly<Record<string, string>>;
 
   /** Points whose surfaces the frame's first pass returns as `picks`. */
   pick?: readonly IAutoMovieInspectionPickPoint[];
@@ -22,7 +20,7 @@ export interface IAutoMovieRenderDrawFrameOptions {
 
   /**
    * Whole-body keypoints bound to the figures' skins, which the frame's `pose`
-   * pass draws when `pose` is `coco-wholebody`.
+   * pass draws when its settings ask for `coco-wholebody`.
    */
   landmarks?: readonly IAutoMovieWholeBodyLandmark[];
 }

@@ -7,6 +7,7 @@ import type {
   IAutoMovieCaptureSelection,
   IAutoMovieCaptureTime,
   IAutoMovieConstraintError,
+  IAutoMovieInspectionPass,
   IAutoMovieInspectionViewError,
   IAutoMoviePlaybackEvent,
   IAutoMovieResult,
@@ -17,14 +18,15 @@ import { planCaptureLayout } from "../capture-layout/planCaptureLayout";
 import { portableFileNames } from "../capture-layout/portableFileNames";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import { readInspectionView } from "../inspection-identity/readInspectionView";
+import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import type { ICaptureStage } from "./ICaptureStage";
 import { captureTimeDigits } from "./captureTimeDigits";
 import { nameCaptureTime } from "./nameCaptureTime";
-import { passDrawsColors } from "./passDrawsColors";
 import { planCaptureCaption } from "./planCaptureCaption";
 import { planCaptureStage } from "./planCaptureStage";
 import { planCaptureSweep } from "./planCaptureSweep";
 import { refuseCaptureAdmission } from "./refuseCaptureAdmission";
+import { refuseCapturePass } from "./refuseCapturePass";
 import { resolveCaptureCue } from "./resolveCaptureCue";
 import { stageCaptureInspection } from "./stageCaptureInspection";
 
@@ -59,8 +61,8 @@ import { stageCaptureInspection } from "./stageCaptureInspection";
  * measured. Under `color` each present part that entered at a stage also
  * takes that stage's `AutoMovieRenderInspectionPalette.stage` colour, before
  * the request's own `color` entries so those still win; a part standing
- * before the first stage keeps its shade. Stage colours apply in the beauty
- * and clay passes only, where the caption then ends with the legend of every
+ * before the first stage keeps its shade. Stage colours apply only in the
+ * passes that draw assigned colours, where the caption then ends with the legend of every
  * stage so far, as number, label and colour: `stage frame - 1 foundation red
  * ff0000 / 2 frame spring green ...`. A part's pattern matches a drawable by its path or by one of
  * its `identities`, so a model or part with a display name still matches the
@@ -68,7 +70,8 @@ import { stageCaptureInspection } from "./stageCaptureInspection";
  *
  * It reports, before anything is drawn and naming what it refuses: a subject
  * without a name or with a raster that is not a positive whole number of
- * pixels; a view the subject does not offer, listing those it does; a `marks`
+ * pixels; a view or a pass the subject does not offer, listing those it does;
+ * settings a pass does not take; a `marks`
  * pattern that matches none of the subject's mark kinds; a sweep that matches
  * no drawn object; times outside the subject; and two cells that would take
  * one name. Every view text is read by `readInspectionView`, which refuses
@@ -117,6 +120,22 @@ export function planRenderCapture(
       );
   }
 
+  // Passes: offered by the subject, with settings they take.
+  const offered: readonly IAutoMovieInspectionPass[] =
+    subject.passes ?? describeRenderPasses();
+  const refused: ReturnType<typeof refuseCapturePass> = refuseCapturePass(
+    request,
+    subject,
+    offered,
+  );
+  if (refused !== null) return refused;
+  const passes: IAutoMovieInspectionPass[] = request.passes.map(
+    (id: string): IAutoMovieInspectionPass =>
+      offered.find(
+        (pass: IAutoMovieInspectionPass): boolean => pass.id === id,
+      )!,
+  );
+
   // Marks: every kind pattern matches a kind the subject supplies.
   for (const [index, pattern] of request.inspection.marks.entries())
     if (
@@ -147,7 +166,9 @@ export function planRenderCapture(
           request.stages,
           subject,
           request.inspection,
-          request.passes.some(passDrawsColors),
+          passes.some(
+            ({ colors }: IAutoMovieInspectionPass): boolean => colors,
+          ),
         );
   if (stagedPlan !== undefined && !stagedPlan.success) return stagedPlan;
   warnings.push(...(stagedPlan?.warnings ?? []));
@@ -205,14 +226,14 @@ export function planRenderCapture(
     for (const selection of selections)
       for (const time of times)
         for (const view of request.views)
-          for (const pass of request.passes) {
+          for (const pass of passes) {
             const atCue: boolean =
               playedCue !== undefined && playedCue.globalTime === time.seconds;
             const name: string = [
               nameCaptureTime(time),
               ...(atCue && time.frame === null ? ["pose"] : []),
               view,
-              pass,
+              pass.id,
               ...(selection.kind === "whole"
                 ? []
                 : [selection.kind, selection.unit]),
@@ -239,7 +260,7 @@ export function planRenderCapture(
               selection,
               time,
               view,
-              pass,
+              pass: pass.id,
               ...(staged === null ? {} : { stage: staged.state.stage }),
               request: stageCaptureInspection(
                 request.inspection,

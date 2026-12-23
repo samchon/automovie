@@ -1,6 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  AutoMovieInspectionShade,
   IAutoMovieCaptureSubject,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawnPass,
@@ -401,7 +400,7 @@ function decodeFrame(
   target: string,
   subject: IAutoMovieCaptureSubject,
   index: number,
-  passes: readonly AutoMovieInspectionShade[],
+  passes: readonly string[],
   identity: string,
 ): IAutoMovieDrawnPass[] {
   const { metadata, pixels }: IUnpackResult<IFrame> = unpack<IFrame>(

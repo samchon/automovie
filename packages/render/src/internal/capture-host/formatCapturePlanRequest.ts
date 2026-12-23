@@ -91,7 +91,7 @@ export function formatCapturePlanRequest(
     shade: several ? absent.inspection.shade : request.passes[0]!,
   };
   values.push(
-    ...formatInspectionRequest(inspection).filter(
+    ...formatInspectionRequest(inspection, request.passes).filter(
       ([key]: [key: string, value: string]): boolean =>
         !(several && key === "shade"),
     ),

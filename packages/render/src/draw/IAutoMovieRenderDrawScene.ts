@@ -18,6 +18,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderPass } from "../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderDrawView } from "./IAutoMovieRenderDrawView";
 import type { IAutoMovieRenderMotionTrailSource } from "./IAutoMovieRenderMotionTrailSource";
 
@@ -127,6 +128,15 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    * An underlay request can place one on the stage floor.
    */
   references?: Readonly<Record<string, THREE.Texture>>;
+
+  /**
+   * Passes of the subject's own beside the built-in ones, such as a picture of
+   * each part's speed.
+   *
+   * A request, the inspector and a capture name one as they name `depth`, with
+   * the settings it declares.
+   */
+  passes?: readonly IAutoMovieRenderPass[];
 
   /** Supply marks for the last placed second. */
   marks?: (seconds: number) => readonly IAutoMovieMark[];

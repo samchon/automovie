@@ -33,8 +33,9 @@ describe("planControlDepth", (): void => {
       { frame: 4, nearMetres: 3, farMetres: 3 },
     ]);
     for (const frame of [0, 1, 2])
-      assert.deepEqual(readControlDepth(depth, frame), { law: "linear", near: 1, far: 5 });
-    assert.deepEqual(readControlDepth(depth, 3), { law: "linear", near: 100, far: 5000 });
+      assert.equal(readControlDepth(depth, frame), "linear:1,5");
+    assert.equal(readControlDepth(depth, 3), "linear:100,5000");
+    assert.equal(readControlDepth("relative", 0), "relative");
   });
 
   test("starts at frame 0 when the film opens on nothing, and has no range when it shows nothing", (): void => {
@@ -44,6 +45,6 @@ describe("planControlDepth", (): void => {
     );
     const empty: IControlDepth = planControlDepth("inverse", [at(null)]);
     assert.deepEqual(empty.ranges, []);
-    assert.equal(readControlDepth(empty, 0), "linear");
+    assert.equal(readControlDepth(empty, 0), null);
   });
 });

@@ -7,13 +7,14 @@ import { readInspectorAddress } from "../../inspection/readInspectorAddress";
 export function createPanelContext(
   reports: IAutoMovieViewerInspectorReports,
   request: string = "",
+  facts: IAutoMovieViewerInspectorPanel.IContext["facts"] = null,
 ): IAutoMovieViewerInspectorPanel.IContext {
   return {
     playhead: new AutoMovieViewerInspectorPlayhead(),
     fps: null,
     dispatch: (): void => {},
     request: readInspectorAddress(request),
-    facts: null,
+    facts,
     reports,
     commands: [],
     captureOffers: [],

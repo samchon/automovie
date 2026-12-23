@@ -1,5 +1,4 @@
 import type {
-  AutoMovieInspectionShade,
   IAutoMovieFilmOptics,
   IAutoMoviePlanFilmSamples,
   IAutoMoviePlaybackLayer,
@@ -166,10 +165,10 @@ export namespace AutoMovieRenderDrawFilm {
     beauty: IBeauty;
 
     /**
-     * The call's shade; `beauty` and `graphics` are drawn by `draw`, every
+     * Id of the call's pass; `beauty` and `graphics` are drawn by `draw`, every
      * other pass by the host.
      */
-    shade: AutoMovieInspectionShade;
+    shade: string;
 
     /** The drawn second. */
     seconds: number;

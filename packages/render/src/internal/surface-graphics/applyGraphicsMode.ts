@@ -42,7 +42,7 @@ export function applyGraphicsMode(
     scene,
     "graphics",
     holdOutGraphicsMaterial,
-    (mesh: THREE.Mesh): boolean => graphics.has(mesh),
+    { keep: (mesh: THREE.Mesh): boolean => graphics.has(mesh) },
   );
   const background: THREE.Scene["background"] = scene.background;
   scene.background = null;

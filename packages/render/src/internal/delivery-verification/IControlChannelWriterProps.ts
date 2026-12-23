@@ -1,6 +1,5 @@
 import type {
   AutoMovieGuidePass,
-  AutoMovieInspectionPosePreset,
   IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
@@ -36,9 +35,9 @@ export interface IControlChannelWriterProps {
   depth?: "relative" | IControlDepth;
 
   /**
-   * What the pose pass drew.
+   * The settings the pose pass was drawn with, which name what it drew.
    */
-  pose?: AutoMovieInspectionPosePreset;
+  pose?: string;
 
   /**
    * The whole-body landmarks the pose pass was given, whose indices tell its

@@ -1,5 +1,3 @@
-export type * from "./AutoMovieInspectionPosePreset";
-export type * from "./AutoMovieInspectionShade";
 export type * from "./AutoMovieRenderFindingStatus";
 export type * from "./AutoMovieRenderMetric";
 export type * from "./AutoMovieRenderMetricOrder";
@@ -29,6 +27,7 @@ export type * from "./IAutoMovieInspectionKindStyle";
 export type * from "./IAutoMovieInspectionLabel";
 export type * from "./IAutoMovieInspectionLabelPlacement";
 export type * from "./IAutoMovieInspectionLegendEntry";
+export type * from "./IAutoMovieInspectionPass";
 export type * from "./IAutoMovieInspectionPick";
 export type * from "./IAutoMovieInspectionPickHit";
 export type * from "./IAutoMovieInspectionPickPoint";

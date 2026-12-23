@@ -12,7 +12,7 @@ The inspector URL and the CLI accept the same capture request keys. In a command
 | `events`, `window` | Consecutive source frames around each event, three on either side by default |
 | `threshold` | Video cut score for FFmpeg scene detection, 10 by default |
 | `views` | A semicolon-separated list of delivery, fixed or named cameras |
-| `passes` | Multiple shades drawn with the same camera |
+| `passes` | Several passes drawn with the same camera |
 
 The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and target, with optional `@ortho=<metres per pixel>`, `@up=x,y,z` or `@clip=<near>,<far>` in metres. A named view such as `front` fits the drawn geometry. `az30-el-15` fits it from any angle, in degrees from `+Z` toward `+X` and above the horizon, and `-roll90` after it turns the camera. Add `@ortho` for an orthographic view, `@focus=<pattern>` for a part or `@flagged` for marked findings. Add `@follow` to fit independently at each second. `scene/<name>` takes only the subject's own view of a name and `viewpoint/<name>` only the built-in one, for a name that both have; a subject's view named `film` is `scene/film`. A subject may also offer views of its own, such as a built set's `station/<space>/<station>` observation stations. Reuse a recorded cell's fixed camera text to repeat its framing.
 
@@ -23,9 +23,8 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | Key | What it selects |
 | --- | --- |
 | `parts`, `hide` | Objects and marks by path pattern |
-| `shade`, `surface` | Shade such as `clay` or `faces`, and whether to draw surfaces |
-| `depth` | The `depth` shade's normalization: `linear` over a fixed metric range (the default) or `relative`, inverse depth stretched to each frame's own minimum and maximum, near bright, as control adapters' depth annotators normalize |
-| `pose` | What the `pose` shade draws: `coco18`, the OpenPose COCO-18 keypoints with 21-keypoint hands drawn as DWPose draws them (the default); `coco-wholebody`, the same plus the toe keypoints Wan2.2-Animate draws and the 68-point face dots DWPose draws, placed on the skin by a draw call's `landmarks` binding; or `bone-segments`, a white line per bone connection |
+| `shade`, `surface` | The [pass](#passes) to draw in, such as `clay` or `faces`, and whether to draw surfaces |
+| A pass's name | The settings of that [pass](#passes), such as `depth=inverse:0.5,20` |
 | `marks`, `sliver` | Marks by kind and optional `edge` overlay for triangle edges |
 | `section` | A world-space section for inspection |
 | `xray`, `stroke` | Whether marks draw through surfaces, and their width in pixels |
@@ -43,6 +42,29 @@ In a pattern, `*` matches within one name and `**` across names. `!<path>` selec
 `--grid=-4,-3,6,5 --marks=grid,grid/** --label=grid` draws every metre from x = -4 to 6 and z = -3 to 5 on the floor, each line labelled by its coordinate. Neither the grid nor the underlay is ever part of a delivered frame.
 
 `--underlay=plan@pin=120,880,0,0@pin=520,880,5,0` lays the image `plan` with its scale bar's ends, 400 pixels apart, on a 5 m span of the x axis, so the plan's scale is 0.0125 m per pixel. The legend names the resolved scale and turn. A corner rectangle that would stretch the image is refused.
+
+## Passes
+
+`shade` names the pass a picture is drawn in, and `passes` several of them.
+
+| Pass | Picture | Settings in order |
+| --- | --- | --- |
+| `beauty` | The film's own picture | None |
+| `depth` | Distance from the camera as grey, near bright | The range `linear` (the default), `inverse` or `relative`; for the first two the metres drawn white and black, 0 and 20 by default |
+| `mask` | One flat colour for each object | None |
+| `normal` | The direction each surface faces | None |
+| `outline` | White contours on black | The width in metres of the model, 0.02 by default |
+| `pose` | The skeletons of the scene | The keypoints `coco18` (the default), `coco-wholebody` or `bone-segments` |
+| `albedo` | Each surface in its material's base colour | None |
+| `graphics` | Only the graphics on surfaces, over transparency | None |
+| `clay` | Every surface in one grey under the scene's lights | None |
+| `faces` | The front of every surface in one colour and its back in another | None |
+
+A pass takes its settings under its own name: the first, then after a colon the others separated by commas. `depth=inverse:0.5,20` draws inverse distance from 0.5 m to 20 m, and `outline=0.005` a thinner line. Settings left out at the end keep their defaults.
+
+`linear` and `inverse` keep the grey of a distance from picture to picture. `relative` stretches inverse distance to each frame's own nearest and farthest surface, as the depth annotators of control adapters normalize. `coco18` draws the OpenPose COCO-18 keypoints with 21-keypoint hands as DWPose draws them. `coco-wholebody` adds the toe keypoints Wan2.2-Animate draws and the 68-point face dots DWPose draws, placed on the skin by a draw call's `landmarks` binding. `bone-segments` draws a white line per bone connection of any rig.
+
+A subject may add passes of its own through `passes` of its draw scene. A request names one by its id and gives its settings the same way, as `shade=speed` with `speed=12`. That key is known only in a request that draws the pass. The inspector lists every pass of the subject with a control for each setting, and a capture refuses a pass the subject lacks and lists those it has.
 
 ## Still sheets and comparison
 

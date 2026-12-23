@@ -1,4 +1,3 @@
-import type { AutoMovieGuidePass } from "@automovie/interface";
 import type * as THREE from "three";
 
 /**
@@ -20,8 +19,8 @@ import type * as THREE from "three";
  * applied again.
  */
 export interface IAutoMovieRenderModeHandle {
-  /** The pass this override draws. */
-  mode: AutoMovieGuidePass;
+  /** Id of the pass this override draws. */
+  mode: string;
 
   /**
    * What the override changed in the scene, as bits of

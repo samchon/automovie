@@ -47,6 +47,8 @@ import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
+import { POSE_PASS } from "../render-passes/POSE_PASS";
+import { readPassSettings } from "../render-passes/readPassSettings";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
 import type { ISpeech } from "./ISpeech";
@@ -317,6 +319,16 @@ export async function renderDrawnVideo(
       "Request the pose pass with pose coco-wholebody.",
     );
   try {
+    readPassSettings(POSE_PASS, props.controls?.pose);
+  } catch (cause: unknown) {
+    return refuseVideoEncoding(
+      "controls", "$input.controls.pose", props.controls?.pose,
+      "Settings the pose pass takes.",
+      cause instanceof Error ? cause.message : String(cause),
+      "Name a keypoint set of the pose pass, or leave it out.",
+    );
+  }
+  try {
     checkPoseLandmarks(landmarks);
   } catch (cause: unknown) {
     return refuseVideoEncoding(
@@ -394,6 +406,8 @@ export async function renderDrawnVideo(
    */
   function draw(index: number): Promise<IDrawnFrame> {
     const seconds: number = times[index]!;
+    const range: string | null =
+      depth === undefined ? null : readControlDepth(depth, index);
     const drawn: Promise<IAutoMovieDrawnPass[]> = observeDrawActivity(
       props.observe,
       { frame: index, seconds, frameCount: times.length, stage: "draw-frame" },
@@ -407,12 +421,12 @@ export async function renderDrawnVideo(
           props.controls === undefined
             ? undefined
             : {
-                ...(depth === undefined
-                  ? {}
-                  : { depth: readControlDepth(depth, index) }),
-                ...(props.controls.pose === undefined
-                  ? {}
-                  : { pose: props.controls.pose }),
+                settings: {
+                  ...(range === null ? {} : { depth: range }),
+                  ...(props.controls.pose === undefined
+                    ? {}
+                    : { pose: props.controls.pose }),
+                },
                 ...(surfaces.length === 0 ? {} : { track: surfaces }),
                 ...(landmarks.length === 0 ? {} : { landmarks }),
               },

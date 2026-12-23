@@ -26,6 +26,7 @@ export async function replaceDrawInspection(
     marks,
     markKinds: props.markKinds ?? [],
     ...(props.references === undefined ? {} : { references: props.references }),
+    ...(props.passes === undefined ? {} : { passes: props.passes }),
     ...(props.renderer === undefined ? {} : { renderer: props.renderer }),
   });
 }

@@ -598,8 +598,9 @@ export function mountInspectorScene(
                 scene: instance.scene,
                 camera,
                 shade: now.applied.inspection.shade,
-                depth: now.applied.inspection.depth,
-                pose: now.applied.inspection.pose,
+                settings:
+                  now.applied.inspection.settings[now.applied.inspection.shade],
+                passes: instance.passes,
                 ...now.drawing!.device,
               });
             } else now.renderer.render(instance.scene, camera);

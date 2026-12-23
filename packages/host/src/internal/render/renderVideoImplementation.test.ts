@@ -8,7 +8,6 @@ import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovie
 import type {
   IAutoMovieDeliveryDecodeError,
   IAutoMovieResult,
-  AutoMovieInspectionShade,
   IAutoMovieControlRecord,
   IAutoMovieCompilerFilm,
   IAutoMovieDialogueLipSync,
@@ -1072,7 +1071,7 @@ describe("control channels", () => {
         encoded: Buffer;
         requests: [
           IAutoMovieDrawCall["inspectionDiagnostics"],
-          AutoMovieInspectionShade | undefined,
+          string | undefined,
         ][];
       };
       render: (
@@ -1093,7 +1092,7 @@ describe("control channels", () => {
       encoded: header(true),
       requests: [] as [
         IAutoMovieDrawCall["inspectionDiagnostics"],
-        AutoMovieInspectionShade | undefined,
+        string | undefined,
       ][],
     };
     // A symmetric lens at the world origin.
@@ -1130,15 +1129,15 @@ describe("control channels", () => {
         },
         frame: async (
           _seconds: number,
-          passes: readonly AutoMovieInspectionShade[],
+          passes: readonly string[],
           inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
           _background?: IAutoMovieDrawCall["background"],
-          diagnosticPass?: AutoMovieInspectionShade,
+          diagnosticPass?: string,
         ): Promise<IAutoMovieDrawnPass[]> => {
           state.requests.push([inspectionDiagnostics, diagnosticPass]);
           return passes.map(
             (
-              pass: AutoMovieInspectionShade,
+              pass: string,
               slot: number,
             ): IAutoMovieDrawnPass => ({
               pass,
@@ -1442,7 +1441,7 @@ describe("transparent layer", () => {
           },
           frame: async (
             seconds: number,
-            passes: readonly AutoMovieInspectionShade[],
+            passes: readonly string[],
             _diagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
             background?: IAutoMovieDrawCall["background"],
           ): Promise<IAutoMovieDrawnPass[]> => {
@@ -1467,7 +1466,7 @@ describe("transparent layer", () => {
               255,
             ]);
             return passes.map(
-              (pass: AutoMovieInspectionShade): IAutoMovieDrawnPass => ({
+              (pass: string): IAutoMovieDrawnPass => ({
                 pass,
                 picture: { width: 2, height: 2, pixels },
               }),

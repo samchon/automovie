@@ -26,6 +26,9 @@ export function inspectInspectorRequest(
     ...(props.instance.references === undefined
       ? {}
       : { references: props.instance.references }),
+    ...(props.instance.passes === undefined
+      ? {}
+      : { passes: props.instance.passes }),
   });
 }
 
@@ -33,7 +36,10 @@ interface IInspectInspectorRequestProps {
   /**
    * The created subject.
    */
-  instance: Pick<IAutoMovieRenderDrawScene, "scene" | "markKinds" | "references">;
+  instance: Pick<
+    IAutoMovieRenderDrawScene,
+    "scene" | "markKinds" | "references" | "passes"
+  >;
 
   /**
    * The inspector's renderer.

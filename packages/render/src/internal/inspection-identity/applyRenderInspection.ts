@@ -19,6 +19,8 @@ import type { IAutoMovieRenderInspectionMeasured } from "../../scene/inspection/
 import type { IAutoMovieRenderInspectionOverlay } from "../../scene/inspection/IAutoMovieRenderInspectionOverlay";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/inspection/IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderSectionRenderer } from "../../scene/inspection/IAutoMovieRenderSectionRenderer";
+import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
+import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import type { IBuildInspectionMarksOptions } from "../diagnostic-overlays/IBuildInspectionMarksOptions";
 import type { IInspectionUnderlay } from "../diagnostic-overlays/IInspectionUnderlay";
@@ -41,11 +43,12 @@ import { measureInspectionPaths } from "../displayed-geometry/measureInspectionP
 import { applySectionPlanes } from "../render-modes/applySectionPlanes";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
+import { applyRenderPass } from "../render-passes/applyRenderPass";
+import { settleRequestPass } from "../render-passes/settleRequestPass";
 import { isMesh } from "../three-kinds/isMesh";
 import { DEFECT_KINDS } from "./DEFECT_KINDS";
 import type { IApplyInspectionPaintKindsEntry } from "./IApplyInspectionPaintKindsEntry";
 import type { IApplyInspectionReservedItem } from "./IApplyInspectionReservedItem";
-import type { IApplyInspectionShade } from "./IApplyInspectionShade";
 import type { IInspectionChosen } from "./IInspectionChosen";
 import type { IInspectionIdentities } from "./IInspectionIdentities";
 import type { IInspectionLedger } from "./IInspectionLedger";
@@ -53,7 +56,6 @@ import type { IInspectionPlaced } from "./IInspectionPlaced";
 import { INSPECTION_PALETTE } from "./INSPECTION_PALETTE";
 import { admitInspectionPatterns } from "./admitInspectionPatterns";
 import { applyInspectionSection } from "./applyInspectionSection";
-import { applyInspectionShade } from "./applyInspectionShade";
 import { createInspectionLedger } from "./createInspectionLedger";
 import { focusRenderInspection } from "./focusRenderInspection";
 import { identifyInspectionPath } from "./identifyInspectionPath";
@@ -99,7 +101,10 @@ import { underlayLegend } from "./underlayLegend";
  *    are taken off all layers. A layer is tested per object, so the objects
  *    beneath an isolated one stay as they were selected, which hiding it
  *    would not allow.
- * 5. **Shade.** Surfaces are coloured by `shade`. The `outline` pass draws its
+ * 5. **Shade.** Surfaces are drawn in the pass `shade` names, a built-in one or
+ *    one of `passes`, with its settings of the request; a name neither has and
+ *    a setting the pass does not take throw before anything changes. The
+ *    `outline` pass draws its
  *    shells around the selected meshes only. The `pose` pass draws the
  *    skeleton of the whole scene, since a bone is not a drawn object and has
  *    no path to select.
@@ -108,7 +113,7 @@ import { underlayLegend } from "./underlayLegend";
  *    marks are drawn in their kind's colour, or the `color` a pattern gives
  *    the kind, or the flag colour when flagged, as lines `stroke` pixels wide
  *    and points three strokes across. Two kinds in one picture never share a
- *    colour, and no kind takes the flag colour or the active shade's surface
+ *    colour, and no kind takes the flag colour or the active pass's surface
  *    colours; a clash throws naming both. With `xray` marks ignore depth.
  *    With `underlay`, the named image of `references` is laid on the floor as
  *    an unlit plane drawn over coplanar floor geometry. Two pins fix its
@@ -125,8 +130,8 @@ import { underlayLegend } from "./underlayLegend";
  *    chunks.
  *
  * The legend lists each drawn kind once with its number of marks, a flag
- * entry per kind with flagged marks, and under the faces shade the two
- * surface colours with the number of surfaces shaded. `effects` states what
+ * entry per kind with flagged marks, and the surface colours the pass names
+ * with the number of surfaces shaded. `effects` states what
  * the operations above changed, each by its own declaration. `selected` lists the
  * paths the request selected, and `labels` places the names the `label`
  * patterns ask for on a picture.
@@ -158,6 +163,8 @@ export function applyRenderInspection(
     throw new Error(
       `Inspection stroke ${request.stroke} is not a positive width`,
     );
+  const { pass, values }: ReturnType<typeof settleRequestPass> =
+    settleRequestPass(request, props.passes);
 
   // Kind admission includes names declared for frames outside the current one.
   const supplied: readonly IAutoMovieMark[] = props.marks ?? [];
@@ -297,25 +304,15 @@ export function applyRenderInspection(
     selects("grid");
   const reserved: IApplyInspectionReservedItem[] = [
     { use: "the flag", color: INSPECTION_PALETTE.flagged },
-    ...(request.shade === "clay"
-      ? [
-          {
-            use: "the clay shade",
-            color: INSPECTION_PALETTE.clay,
-          },
-        ]
-      : request.shade === "faces"
-        ? [
-            {
-              use: "the front of a surface",
-              color: INSPECTION_PALETTE.front,
-            },
-            {
-              use: "the back of a surface",
-              color: INSPECTION_PALETTE.back,
-            },
-          ]
-        : []),
+    ...(pass.surfaces ?? []).map(
+      ({
+        use,
+        color,
+      }: IAutoMovieRenderPass.ISurfaceColor): IApplyInspectionReservedItem => ({
+        use,
+        color,
+      }),
+    ),
   ];
   const style: IBuildInspectionMarksOptions = {
     stroke: request.stroke,
@@ -362,8 +359,8 @@ export function applyRenderInspection(
     ),
   ];
   const surfaces: IAutoMovieInspectionLegendEntry[] = surfaceLegend(
-    request,
-    shownMeshes.length,
+    pass,
+    request.surface ? shownMeshes.length : 0,
   );
 
   const ledger: IInspectionLedger = createInspectionLedger();
@@ -391,12 +388,11 @@ export function applyRenderInspection(
       }
 
     // Shade: the override owns its own failure, so the undo is recorded once it stands.
-    const shade: IApplyInspectionShade = applyInspectionShade({
+    const shade: IAutoMovieRenderModeHandle = applyRenderPass(
       scene,
-      shade: request.shade,
-      depth: request.depth,
-      pose: request.pose,
-    });
+      pass,
+      values,
+    );
     if (shade.effects === 0) ledger.own(shade.restore);
     else
       ledger.change({
@@ -433,6 +429,7 @@ export function applyRenderInspection(
           ),
           shade: request.shade,
           color: request.color,
+          ...(props.passes === undefined ? {} : { passes: props.passes }),
         }),
       });
 
@@ -602,7 +599,7 @@ export function applyRenderInspection(
         kinds = nextKinds;
         describe();
       }
-      shade.update();
+      shade.update?.();
       scene.updateMatrixWorld();
       for (const set of measured) set.refresh();
       own.update();

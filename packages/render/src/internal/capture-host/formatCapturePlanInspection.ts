@@ -19,5 +19,8 @@ export function formatCapturePlanInspection(
   const absent: IAutoMovieInspectionRequest = parseInspectionRequest(
     (): undefined => undefined,
   );
-  return formatInspectionRequest({ ...request.inspection, shade: absent.shade });
+  return formatInspectionRequest(
+    { ...request.inspection, shade: absent.shade },
+    request.passes,
+  );
 }

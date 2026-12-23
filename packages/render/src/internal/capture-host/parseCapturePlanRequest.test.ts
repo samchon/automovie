@@ -170,8 +170,17 @@ describe("parseCapturePlanRequest", (): void => {
       assert.throws((): unknown => parse(query), { message });
   });
 
-  test("names a pass or a view the inspection readers refuse, keeping their reason", (): void => {
-    assert.throws((): unknown => parse("passes=sepia"), /^Error: Capture passes "sepia" is not a shade: Inspection shade "sepia" is not one of /);
+  test("reads the settings of every pass it draws, a subject's own among them", (): void => {
+    const request: IAutoMovieCapturePlanRequest = parse("passes=speed,depth&speed=12&depth=relative");
+    assert.deepEqual(request.passes, ["speed", "depth"]);
+    assert.deepEqual(request.inspection.settings, { speed: "12", depth: "relative" });
+    // Without the pass its key is no key at all.
+    assert.throws((): unknown => parse("passes=depth&speed=12"), /^Error: Capture key "speed" is not one of /);
+  });
+
+  test("refuses a pass that no subject can have and a view the inspection reader refuses, keeping its reason", (): void => {
+    assert.throws((): unknown => parse("passes=a b"), /^Error: Inspection shade "a b" is not the name of a pass$/);
+    assert.throws((): unknown => parse("passes=round"), /"round" has the name of a request key/);
     assert.throws((): unknown => parse("views=film@ortho"), /^Error: Capture views "film@ortho" is not a view: /);
   });
 });

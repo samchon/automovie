@@ -1,5 +1,4 @@
 import type { IAutoMovieBuildup } from "../../buildup/IAutoMovieBuildup";
-import type { AutoMovieInspectionShade } from "../inspection/AutoMovieInspectionShade";
 import type { IAutoMovieInspectionRequest } from "../inspection/IAutoMovieInspectionRequest";
 import type { IAutoMovieCaptureSelection } from "./IAutoMovieCaptureSelection";
 import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
@@ -35,8 +34,8 @@ export interface IAutoMovieCaptureCell {
   /** The view text the still is drawn through. */
   view: string;
 
-  /** The shade the still is drawn in. */
-  pass: AutoMovieInspectionShade;
+  /** Id of the pass the still is drawn in. */
+  pass: string;
 
   /**
    * The build-up stage whose completed state the still draws, present only when

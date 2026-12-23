@@ -22,7 +22,7 @@ function install(scene: THREE.Scene, mode: AutoMovieGuidePass | "inverse" | "sem
       },
     }).restore;
   return mode === "inverse"
-    ? applyRenderMode(scene, "depth", { depth: "relative" }).restore
+    ? applyRenderMode(scene, "depth", { values: { range: "relative" } }).restore
     : applyRenderMode(scene, mode).restore;
 }
 

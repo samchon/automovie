@@ -62,9 +62,9 @@ export async function runRenderCommand(
         ...options,
         request,
         passes: requestedPasses,
-        ...(options.request.has("pose")
-          ? { pose: request.inspection.pose }
-          : {}),
+        ...(request.inspection.settings.pose === undefined
+          ? {}
+          : { pose: request.inspection.settings.pose }),
         ...(landmarks === undefined
           ? {}
           : { landmarks: await readLandmarks(props.root, landmarks) }),

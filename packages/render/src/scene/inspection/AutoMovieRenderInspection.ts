@@ -1,7 +1,4 @@
 import type {
-  AutoMovieInspectionDepth,
-  AutoMovieInspectionPosePreset,
-  AutoMovieInspectionShade,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionDroppedLabel,
   IAutoMovieInspectionFocus,
@@ -47,6 +44,7 @@ import { selectPlacedChecks as selectPlacedChecksImplementation } from "../../in
 import { prepareShadeDrawImplementation } from "../../internal/render-modes/prepareShadeDrawImplementation";
 import type { IAutoMovieRenderObservePlacedSceneProps } from "../assembly/IAutoMovieRenderObservePlacedSceneProps";
 import type { IAutoMovieRenderObservePlacedSceneResult } from "../assembly/IAutoMovieRenderObservePlacedSceneResult";
+import type { IAutoMovieRenderPass } from "../viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../viewer/IAutoMovieRenderViewerSubjectBounds";
 import type { IAutoMovieRendererFrameCounters } from "../viewer/IAutoMovieRendererFrameCounters";
 import type { AutoMovieRenderInspectionGeometry } from "./AutoMovieRenderInspectionGeometry";
@@ -93,12 +91,12 @@ export namespace AutoMovieRenderInspection {
   export interface IApplyShadeProps {
     /** Scene whose materials are shaded. */
     scene: THREE.Scene;
-    /** Inspection shade to apply. */
-    shade: AutoMovieInspectionShade;
-    /** The depth pass's normalization when `shade` is `depth`. */
-    depth?: AutoMovieInspectionDepth;
-    /** What the pose pass draws when `shade` is `pose`. */
-    pose?: AutoMovieInspectionPosePreset;
+    /** Id of the pass to apply. */
+    shade: string;
+    /** Settings of the pass in the text of a request; its defaults when absent. */
+    settings?: string;
+    /** The passes the subject adds; none when absent. */
+    passes?: readonly IAutoMovieRenderPass[];
   }
   /** Controls for updating the shade and restoring the scene. */
   export interface IApplyShadeResult {
@@ -130,12 +128,12 @@ export namespace AutoMovieRenderInspection {
     scene: THREE.Scene;
     /** The camera drawing the frame. */
     camera: THREE.Camera;
-    /** The shade in force. */
-    shade: AutoMovieInspectionShade;
-    /** The depth pass's normalization when `shade` is `depth`. */
-    depth: AutoMovieInspectionDepth;
-    /** What the pose pass draws when `shade` is `pose`. */
-    pose: AutoMovieInspectionPosePreset;
+    /** Id of the pass in force. */
+    shade: string;
+    /** Settings of the pass in the text of a request; its defaults when absent. */
+    settings?: string;
+    /** The passes the subject adds; none when absent. */
+    passes?: readonly IAutoMovieRenderPass[];
     /** The output raster width in pixels. */
     width: number;
     /** The output raster height in pixels. */
@@ -168,9 +166,9 @@ export namespace AutoMovieRenderInspection {
     dispose(): void;
   }
   /**
-   * Open the pipeline a host draws shaded frames through: `relative` depth
-   * and `coco18` pose need per-frame GPU work beyond the materials, and the
-   * pipeline owns it; every other shade is a plain render of the scene.
+   * Open the pipeline a host draws shaded frames through. It holds the drawer
+   * of every pass that has one, such as a depth normalized to each frame; every
+   * other pass is a plain render of the scene.
    */
   export function prepareShadeDraw(): IPreparedShadeDraw {
     return prepareShadeDrawImplementation();

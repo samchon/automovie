@@ -1,5 +1,4 @@
 import type {
-  AutoMovieInspectionShade,
   IAutoMovieDrawCall,
   IAutoMovieDrawnPass,
   IAutoMovieInspectionRequest,
@@ -24,10 +23,10 @@ import { drawSessionCall } from "./drawSessionCall";
 export async function drawSessionFrame(
   session: IDrawSession,
   seconds: number,
-  passes: readonly AutoMovieInspectionShade[],
+  passes: readonly string[],
   inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
   background?: IAutoMovieDrawCall["background"],
-  diagnosticPass?: AutoMovieInspectionShade,
+  diagnosticPass?: string,
   options: IAutoMovieRenderDrawFrameOptions = {},
 ): Promise<IAutoMovieDrawnPass[]> {
   const plain: IAutoMovieInspectionRequest = parseInspectionRequest(
@@ -36,7 +35,7 @@ export async function drawSessionFrame(
   return Promise.all(
     passes.map(
       async (
-        pass: AutoMovieInspectionShade,
+        pass: string,
         slot: number,
       ): Promise<IAutoMovieDrawnPass> => {
         const { picture, result } = await drawSessionCall(
@@ -47,8 +46,7 @@ export async function drawSessionFrame(
             request: {
               ...plain,
               shade: pass,
-              ...(options.depth === undefined ? {} : { depth: options.depth }),
-              ...(options.pose === undefined ? {} : { pose: options.pose }),
+              settings: { ...plain.settings, ...options.settings },
               ...(options.pick === undefined || slot !== 0
                 ? {}
                 : { pick: [...options.pick] }),

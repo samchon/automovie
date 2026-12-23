@@ -1,6 +1,6 @@
 import type {
-  AutoMovieGuidePass,
   IAutoMovieDepthRange,
+  IAutoMovieInspectionPass,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -8,10 +8,12 @@ import type { IGuardRenderModeRetirementAttempt } from "../../internal/render-mo
 import { applyRenderMode } from "../../internal/render-modes/applyRenderMode";
 import { guardRenderModeRetirement } from "../../internal/render-modes/guardRenderModeRetirement";
 import { markSceneHelper } from "../../internal/render-modes/markSceneHelper";
+import { overrideRenderModeMaterials } from "../../internal/render-modes/overrideRenderModeMaterials";
 import { restoreRenderModeState } from "../../internal/render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../../internal/render-modes/restoreSceneRenderModeOnce";
 import type { AutoMovieRenderSceneResource } from "../assembly/AutoMovieRenderSceneResource";
 import type { IAutoMovieRenderModeHandle } from "./IAutoMovieRenderModeHandle";
+import type { IAutoMovieRenderPass } from "./IAutoMovieRenderPass";
 
 /** Public operations for Auto Movie Scene Render Mode. */
 export namespace AutoMovieRenderSceneRenderMode {
@@ -28,18 +30,56 @@ export namespace AutoMovieRenderSceneRenderMode {
      * `AutoMovieRenderEdgeWidth`.
      */
     edgeWidth?: number;
+    /**
+     * Values of the pass's settings by their ids, which win over the options
+     * above; the pass's defaults for those left out.
+     */
+    values?: IAutoMovieInspectionPass.IValues;
+    /** Passes the subject adds, which `mode` can name; none when absent. */
+    passes?: readonly IAutoMovieRenderPass[];
+  }
+
+  /** What a pass of swapped materials draws each mesh with. */
+  export interface IReplaceMaterialsProps {
+    /** The scene whose meshes take the materials. */
+    scene: THREE.Scene;
+    /** Id of the pass, which the returned handle carries. */
+    mode: string;
+    /** Make the material that replaces one of a mesh. */
+    make: (original: THREE.Material) => THREE.Material;
+    /** The meshes that keep their own materials; none when absent. */
+    keep?: (mesh: THREE.Mesh) => boolean;
   }
 
   /** One scene mode restoration that `guardRetirement` runs and records. */
   export type IRetirementAttempt = IGuardRenderModeRetirementAttempt;
 
-  /** Apply one reversible guide-pass render mode to a scene. */
+  /** Apply one pass to a scene reversibly, by its id. */
   export function apply(
     scene: THREE.Scene,
-    mode: AutoMovieGuidePass,
+    mode: string,
     options?: IApplyOptions,
   ): IAutoMovieRenderModeHandle {
     return applyRenderMode(scene, mode, options);
+  }
+
+  /**
+   * Draw every mesh with a material of a pass's own and return what puts the
+   * originals back, for the `apply` of a pass a subject adds.
+   *
+   * A replacement keeps the original's cut-outs and sidedness and the mesh's
+   * bound vertex deformations, so the pass shows the surfaces beauty shows. The
+   * handle disposes the replacements.
+   */
+  export function replaceMaterials(
+    props: IReplaceMaterialsProps,
+  ): IAutoMovieRenderModeHandle {
+    return overrideRenderModeMaterials(
+      props.scene,
+      props.mode,
+      props.make,
+      props.keep === undefined ? {} : { keep: props.keep },
+    );
   }
 
   /**

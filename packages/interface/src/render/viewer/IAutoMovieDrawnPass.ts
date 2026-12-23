@@ -1,4 +1,3 @@
-import type { AutoMovieInspectionShade } from "../inspection/AutoMovieInspectionShade";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectionPick";
 import type { IAutoMovieTrackedPoint } from "../inspection/IAutoMovieTrackedPoint";
@@ -17,8 +16,8 @@ import type { IAutoMovieDrawnMouth } from "./IAutoMovieDrawnMouth";
  *   channel replaces the mouth here.
  */
 export interface IAutoMovieDrawnPass {
-  /** Inspection shade or guide pass requested for this picture. */
-  pass: AutoMovieInspectionShade;
+  /** Id of the pass requested for this picture. */
+  pass: string;
   /** Owned decoded raster of this pass at the sampled second. */
   picture: IAutoMovieRasterImage;
 

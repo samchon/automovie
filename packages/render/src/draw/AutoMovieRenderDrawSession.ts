@@ -1,5 +1,4 @@
 import type {
-  AutoMovieInspectionShade,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureDrawing,
   IAutoMovieCapturePlan,
@@ -156,15 +155,15 @@ export class AutoMovieRenderDrawSession {
    * camera, at its raster, one draw call per pass in the order given. With
    * `background` `transparent` the page draws over a transparent background and
    * returns straight alpha. When `diagnosticPass` is given, only that pass
-   * collects diagnostics. `options` set the guide passes' presets and ask the
+   * collects diagnostics. `options` give the passes' settings and ask the
    * first pass for picks and tracked points.
    */
   public frame(
     seconds: number,
-    passes: readonly AutoMovieInspectionShade[],
+    passes: readonly string[],
     inspectionDiagnostics?: IAutoMovieDrawCall["inspectionDiagnostics"],
     background?: IAutoMovieDrawCall["background"],
-    diagnosticPass?: AutoMovieInspectionShade,
+    diagnosticPass?: string,
     options?: IAutoMovieRenderDrawFrameOptions,
   ): Promise<IAutoMovieDrawnPass[]> {
     return drawSessionFrame(

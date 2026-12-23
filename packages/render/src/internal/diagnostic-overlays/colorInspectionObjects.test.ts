@@ -69,7 +69,7 @@ describe("colorInspectionObjects", (): void => {
     const meshes = [{ path: "hero", mesh: hero }];
     assert.throws(
       (): unknown => colorInspectionObjects({ meshes, shade: "depth", color: [{ pattern: "hero", color: 0xff0000 }] }),
-      /Inspection colour for "hero" applies under the beauty and clay shades, not depth/u,
+      /Inspection colour for "hero" applies under beauty, clay, not depth/u,
     );
     assert.equal(hero.material, own);
     // With no match there is nothing to hide, so the shade is accepted.
