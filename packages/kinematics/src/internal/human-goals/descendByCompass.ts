@@ -8,10 +8,13 @@ const GAIN: number = 1e-4;
  * Lower a cost over angles by steps along each of them until it vanishes.
  *
  * Each pass steps both ways along every angle and keeps a step that gains
- * enough. A pass without a gain halves the step. The gain that a step owes
- * bounds the number of passes. This is the compass search of Kolda, Lewis and
- * Torczon 2003, "Optimization by direct search", SIAM Review 45(3), section 3.
+ * enough. A pass without a gain halves the step. This is compass search. The
+ * gain that a step owes, a share of its square, is the paper's sufficient
+ * decrease and bounds the number of passes.
  *
+ * @reference Kolda, Lewis and Torczon, "Optimization by Direct Search: New
+ *   Perspectives on Some Classical and Modern Methods", SIAM Review 45(3), 2003,
+ *   385-482, sections 3.1 (compass search) and 3.7.1 (sufficient decrease).
  * @param seed The angles to start from, degrees.
  * @param spans The least and the greatest value of each angle. An angle with equal ends stays.
  * @param cost Zero where the angles are admitted, else positive.
