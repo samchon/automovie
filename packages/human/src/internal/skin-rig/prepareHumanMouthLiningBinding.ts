@@ -26,7 +26,7 @@ import { smoothstep5 } from "./smoothstep5";
  * lining before the incisors' lingual faces are all the jaw's. The rest is the
  * floor of the mouth and the soft tissue beside it, of which the jaw's share
  * falls towards the throat (`HUMAN_MOUTH_FLOOR`), as in the skin beneath it.
- * The share runs from the one to the other within `FADE`. The lining of
+ * The share runs from the one to the other within `FADE` lengths of the arch. The lining of
  * the vestibule, between the lips and cheeks and the arches' outer faces, and
  * the cheeks' behind the last molars, is free: the skin's preparation fills it
  * harmonically from its bounds and the lips' rims (`fillHumanMouthLining`).
@@ -70,7 +70,10 @@ export function prepareHumanMouthLiningBinding(
   const clearance: number = cover + HUMAN_MOUTH_PRIOR_MUCOSA;
   const upperTeeth: Float64Array = packTeeth(teethInput, "upper", clearance);
   const lowerTeeth: Float64Array = packTeeth(teethInput, "lower", clearance);
-  const floor: (x: number) => number = prepareFloor(teethInput);
+  const arch: IArch | null = measureLowerArch(teethInput);
+  const floor: (x: number) => number = prepareFloor(arch);
+  // Without a lower arch there is no bed.
+  const fade: number = FADE * (arch?.length ?? 1);
   const lingual: number = lower.length > 0 ? lower[0]! : -Infinity;
 
   return (point: readonly [number, number, number]): {
@@ -91,7 +94,7 @@ export function prepareHumanMouthLiningBinding(
       };
     const soft: number = px >= lingual ? 1 : floor(px);
     const bed: number =
-      soft === 1 ? 1 : 1 - smoothstep5(bedDistance(lowerTeeth, px, py, z) / FADE);
+      soft === 1 ? 1 : 1 - smoothstep5(bedDistance(lowerTeeth, px, py, z) / fade);
     return {
       share: soft + bed * (1 - soft),
       bound:
@@ -133,10 +136,16 @@ function bedDistance(
   return least;
 }
 
-/** The jaw's share of the mouth's floor at a depth `x`, millimetres. */
-function prepareFloor(
-  teeth: readonly IAutoMovieHumanToothPlacement[],
-): (x: number) => number {
+/** The lower dental arch along the mouth's depth, millimetres. */
+interface IArch {
+  /** The incisors' edge. */
+  front: number;
+
+  /** From that edge to the back of the last molar. */
+  length: number;
+}
+
+function measureLowerArch(teeth: readonly IAutoMovieHumanToothPlacement[]): IArch | null {
   const lower: readonly IAutoMovieHumanToothPlacement[] = teeth.filter(
     (t: IAutoMovieHumanToothPlacement): boolean =>
       t.jaw === "lower" && t.neck[2] > 0,
@@ -144,11 +153,17 @@ function prepareFloor(
   const first: IAutoMovieHumanToothPlacement | undefined = lower[0];
   const last: IAutoMovieHumanToothPlacement | undefined =
     lower[lower.length - 1];
-  if (first === undefined || last === undefined) return (): number => 1;
+  if (first === undefined || last === undefined) return null;
   const front: number = first.neck[0] + first.axis[0] * first.crown.height;
   const back: number =
     last.neck[0] - (Math.abs(last.along[0]) * last.crown.width) / 2;
-  const length: number = front - back;
+  return { front, length: front - back };
+}
+
+/** The jaw's share of the mouth's floor at a depth `x`, millimetres. */
+function prepareFloor(arch: IArch | null): (x: number) => number {
+  if (arch === null) return (): number => 1;
+  const { front, length }: IArch = arch;
   return (x: number): number => {
     const depth: number = (front - x) / length;
     let [from, share]: readonly [number, number] = HUMAN_MOUTH_FLOOR[0]!;
@@ -251,10 +266,15 @@ function inside(line: Float64Array, x: number, z: number): boolean {
 }
 
 /**
- * Way from the lower gum's bed to the free floor, mm.
+ * Way from the lower gum's bed to the free floor, in lengths of the lower arch.
  *
- * ESTIMATE: twice the gum's reach. The molars sink and retreat by some
- * centimetres against the soft floor when the jaw opens. A shorter way folds
- * the lining over behind the last one.
+ * Derived: the arch travels a way `m` against the soft floor as the jaw opens.
+ * Lining at a distance `d` from it stays ahead of it where its share of the jaw
+ * is at least `1 - d / m`. The smoothstep keeps that where the way is at least
+ * `m` times its greatest slope from the start, 1.2. A last molar 54 mm from the
+ * jaw's joint travels 34 mm over the joint's 37 degrees, 0.8 of an arch of 43 mm,
+ * which asks for 0.96.
+ *
+ * ESTIMATE: the rest, for the gum behind that molar, which travels farther.
  */
-const FADE: number = 2 * HUMAN_MOUTH_PRIOR_GINGIVA;
+const FADE: number = 1.1;

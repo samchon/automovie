@@ -49,11 +49,13 @@ import { deriveHumanTongueSlides } from "./deriveHumanTongueSlides";
 import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { humanVisemeJoints } from "./humanVisemeJoints";
+import { prepareHumanExpression } from "./prepareHumanExpression";
 import { prepareHumanJawPose } from "./prepareHumanJawPose";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
 import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
+import { prepareHumanMixTargets } from "./prepareHumanMixTargets";
 import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
 import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
@@ -567,18 +569,19 @@ export function prepareHumanFaceSkin(
     });
   // The lips meet at their edges in the final skin, whatever draws them.
   const tMouth: number = emitSubStage === undefined ? 0 : performance.now();
-  const bound: Uint8Array = new Uint8Array(vertexCount);
-  for (const v of region.lining) bound[v] = 1;
-  for (const v of liningField?.vertices ?? followers?.vertices ?? []) bound[v] = 0;
-  for (const v of liningField?.crease.keys() ?? []) bound[v] = 0;
+  const inside: Uint8Array = new Uint8Array(vertexCount);
+  for (const v of region.lining) inside[v] = 2;
+  for (const v of liningField?.vertices ?? followers?.vertices ?? []) inside[v] = 1;
+  for (const v of liningField?.crease.keys() ?? []) inside[v] = 1;
   const seal: IHumanLipSeal | null = prepareHumanLipSeal({
     positions,
     indices,
     coincident: nano,
     rimSides,
-    bound,
-    // The orbicularis oris spans the upper lip from its edge to the nose's base.
-    reach: (mouth.subnasale - mouth.stomion) / 1000,
+    lining: inside,
+    // The upper lip gives way up to the nose's base and the lower one down to the chin's edge.
+    upper: { red: mouth.upper / 1000, reach: (mouth.subnasale - mouth.stomion) / 1000 },
+    lower: { red: mouth.lower / 1000, reach: (mouth.stomion - mouth.menton[1]) / 1000 },
   });
   const opening: IAutoMovieMeshMorphTarget | undefined = articulation.find(
     (t: IAutoMovieMeshMorphTarget): boolean => t.name === "jaw_open_corrective",
@@ -645,6 +648,33 @@ export function prepareHumanFaceSkin(
     ...tongue.expressionJoints,
     ...(lids?.expressionJoints ?? []),
   );
+  // A pair of expressions can fold skin that neither folds alone.
+  const tMix: number = emitSubStage === undefined ? 0 : performance.now();
+  const hidden: boolean[] = mesh.owners.map((name: string): boolean => name.startsWith("eye.pocket"));
+  const mixed: IAutoMovieMeshMorphTarget[] = targets.length === 0 ? [] : prepareHumanMixTargets({
+    mesh: { ...boundMesh, targets },
+    skeleton,
+    restBones,
+    resolve: resolveRest,
+    follow,
+    express: prepareHumanExpression(skeleton, { expressionJoints, visemeJoints }),
+    channels: jaw.channels.map(({ channel }: IHumanJawRig.IChannel): string => channel),
+    coincident: nano,
+    vertices: [...targetReach, ...(seal?.vertices ?? [])],
+    seen: Uint8Array.from({ length: vertexCount }, (_: unknown, v: number): number =>
+      hidden[mesh.coordinates[3 * v]!] ? 0 : 1),
+    held: Uint8Array.from(rimSides, (side: number): number => side === 0 ? 0 : 1),
+    shape,
+  });
+  targets.push(...mixed);
+  if (emitSubStage !== undefined) {
+    emitSubStage({
+      stage: "faceUnits",
+      subStage: "mixTargets",
+      milliseconds: performance.now() - tMix,
+      counts: { correctives: mixed.length },
+    });
+  }
   return {
     palette, boneIndices, weights, skeleton, physicalVertices,
     targets, expressionJoints, visemeJoints, visemeJaws,

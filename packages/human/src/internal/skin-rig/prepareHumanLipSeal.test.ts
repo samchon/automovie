@@ -8,10 +8,11 @@ import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
 
 type Sheets = ReturnType<typeof createHumanLipSheets>;
 
-const REACH: number = 0.015;
+/** How far each lip's motion runs, metres. Its first three rows are the red. */
+const LIP: { red: number; reach: number } = { red: 0.005, reach: 0.015 };
 
-function sealOf(sheets: Sheets, bound: Uint8Array = new Uint8Array(sheets.coincident.length)): IHumanLipSeal {
-  const seal: IHumanLipSeal | null = prepareHumanLipSeal({ ...sheets, bound, reach: REACH });
+function sealOf(sheets: Sheets, lining: Uint8Array = new Uint8Array(sheets.coincident.length)): IHumanLipSeal {
+  const seal: IHumanLipSeal | null = prepareHumanLipSeal({ ...sheets, lining, upper: LIP, lower: LIP });
   assert.ok(seal);
   return seal;
 }
@@ -64,7 +65,7 @@ describe("prepareHumanLipSeal", (): void => {
       for (const column of [3, 6, 10]) assert.equal(up(sheets.at(side, 0, column)), 0);
   });
 
-  test("fades with the distance and holds the lining that is bound", (): void => {
+  test("moves the red whole, fades below it and holds the lining that is bound", (): void => {
     const sheets: Sheets = createHumanLipSheets();
     const { up } = moved(sealOf(sheets), sheets.positions, "close");
     let last: number = Infinity;
@@ -74,11 +75,14 @@ describe("prepareHumanLipSeal", (): void => {
       last = shift;
     }
     assert.equal(last, 0);
-    const bound: Uint8Array = new Uint8Array(sheets.coincident.length);
-    for (let column: number = 0; column < sheets.columns; ++column) bound[sheets.at(-1, 3, column)] = 1;
-    const held: ReturnType<typeof moved> = moved(sealOf(sheets, bound), sheets.positions, "close");
+    for (const row of [1, 2]) assert.ok(up(sheets.at(-1, row, 10)) > 0.98 * up(sheets.at(-1, 0, 10)), `row ${row}`);
+    // The lower sheet lines the mouth, and its fourth row lies on the bone.
+    const lining: Uint8Array = new Uint8Array(sheets.coincident.length);
+    lining.fill(1, sheets.at(-1, 0, 0));
+    for (let column: number = 0; column < sheets.columns; ++column) lining[sheets.at(-1, 3, column)] = 2;
+    const held: ReturnType<typeof moved> = moved(sealOf(sheets, lining), sheets.positions, "close");
     assert.equal(held.up(sheets.at(-1, 3, 10)), 0);
-    assert.ok(held.up(sheets.at(-1, 1, 10)) > 0);
+    assert.ok(held.up(sheets.at(-1, 1, 10)) > 0 && held.up(sheets.at(-1, 1, 10)) < 0.9 * held.up(sheets.at(-1, 0, 10)));
   });
 
   test("keeps an edge's small waves out of the skin away from it", (): void => {
@@ -97,14 +101,31 @@ describe("prepareHumanLipSeal", (): void => {
     assert.ok(roughness(4) < roughness(0) / 5, `${roughness(4)} of ${roughness(0)}`);
   });
 
+  test("brings a lip that is set back forward again, and less so into the corners", (): void => {
+    const sheets: Sheets = createHumanLipSheets();
+    const first: number = 3 * sheets.at(-1, 0, 0);
+    const posed: number[] = sheets.positions.map((value: number, i: number): number =>
+      i >= first && i % 3 === 0 ? value - 0.003 : value);
+    const { skin } = moved(sealOf(sheets), posed, "close");
+    const forward = (side: 1 | -1, column: number): number => {
+      const x: number = 3 * sheets.at(side, 0, column);
+      return skin[x]! - posed[x]!;
+    };
+    assert.ok(Math.abs(forward(-1, 10) - 0.003 * (1 - HUMAN_LIP_CLOSURE.upper)) < 1e-12, `${forward(-1, 10)}`);
+    assert.ok(Math.abs(forward(1, 10) + 0.003 * HUMAN_LIP_CLOSURE.upper) < 1e-12, `${forward(1, 10)}`);
+    for (const corner of [0, sheets.columns - 1])
+      assert.ok(Math.abs(forward(-1, corner)) < forward(-1, 10) / 4, `${forward(-1, corner)} in a corner`);
+  });
+
   test("is absent from a skin without two edges", (): void => {
     const sheets: Sheets = createHumanLipSheets();
     assert.equal(
       prepareHumanLipSeal({
         ...sheets,
         rimSides: sheets.rimSides.map((side: number): number => Math.max(0, side)),
-        bound: new Uint8Array(sheets.coincident.length),
-        reach: REACH,
+        lining: new Uint8Array(sheets.coincident.length),
+        upper: LIP,
+        lower: LIP,
       }),
       null,
     );

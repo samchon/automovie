@@ -48,8 +48,8 @@ describe("prepareHumanMouthLiningBinding", (): void => {
       lowerCentral!.neck[0] + lowerCentral!.axis[0] * lowerCentral!.crown.height;
     const back: number =
       last.neck[0] - (Math.abs(last.along[0]) * last.crown.width) / 2;
-    // Far enough below the teeth to stand clear of every gum.
-    const low: number = Math.min(...teeth.map((t): number => t.neck[1])) - 20;
+    // Far enough below the teeth to stand clear of every gum's reach.
+    const low: number = Math.min(...teeth.map((t): number => t.neck[1])) - 2 * (front - back);
     const at = (depth: number): number =>
       bind([front - depth * (front - back), low, 0]).share;
     // HM08's jaw weights at its cavity's median vertices below the teeth.
@@ -66,12 +66,26 @@ describe("prepareHumanMouthLiningBinding", (): void => {
     const [x, y, z] = teeth[teeth.length - 1]!.neck;
     let before: number = bind([x, y - 5, z]).share;
     assert.equal(before, 1);
-    for (let k: number = 1; k <= 200; ++k) {
+    for (let k: number = 1; k <= 600; ++k) {
       const share: number = bind([x, y - 5 - k / 10, z]).share;
       assert.ok(share <= before && before - share < 0.04, `${k}: ${share}`);
       before = share;
     }
     assert.ok(before < 0.6);
+  });
+
+  test("keeps the soft floor ahead of the arch as the jaw opens", (): void => {
+    const teeth: IAutoMovieHumanToothPlacement[] = right("lower");
+    const last: IAutoMovieHumanToothPlacement = teeth[teeth.length - 1]!;
+    // The way of the last molar about the jaw's joint, 37 degrees at 54 mm.
+    const way: number = 2 * 54 * Math.sin((37 / 2) * Math.PI / 180);
+    const [x, y, z] = last.neck;
+    const bed: number = y - 6;
+    for (let k: number = 1; k <= 340; ++k) {
+      const distance: number = k / 10;
+      const { share } = bind([x, bed - distance, z]);
+      assert.ok(distance + share * way >= way, `${distance} mm under the gum: ${share}`);
+    }
   });
 
   test("leaves the vestibule before the arches and the cheek behind the last molar free", (): void => {

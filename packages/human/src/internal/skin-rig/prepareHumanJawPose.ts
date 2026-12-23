@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanMouthTargetInput } from "./IHumanMouthTargetInput";
+import { prepareHumanSkinTurnBack } from "./prepareHumanSkinTurnBack";
 
 /**
  * Prepare the skin of a head whose jaw alone turns, for shapes that are read in
@@ -27,11 +28,8 @@ export function prepareHumanJawPose(input: {
 }): NonNullable<IHumanMouthTargetInput["jaw"]>["pose"] {
   const { mesh, skeleton, restBones, resolve, follow }: typeof input = input;
   const vertices: number[] = [...new Set(input.vertices)];
-  const rows: Map<number, number> = new Map(
-    vertices.map((v: number, row: number): [number, number] => [v, row]),
-  );
-  const read: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinJacobians> =
-    AutoMovieGeometrySkinning.prepareSkinJacobians(mesh, restBones, skeleton.helpers);
+  const turnBack: ReturnType<typeof prepareHumanSkinTurnBack> =
+    prepareHumanSkinTurnBack(mesh, restBones, skeleton.helpers);
   // The pose alone decides these offsets, whatever targets the skin carries.
   const offsets: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinOffsets> | undefined =
     mesh.skin?.correctives === undefined
@@ -48,8 +46,6 @@ export function prepareHumanJawPose(input: {
     });
     const bones: readonly IAutoMovieResolvedBone[] = resolve(pose);
     const helpers: readonly IAutoMovieHelperPose[] | undefined = pose.helpers;
-    // Most poses are only looked at, so the turns wait for the first shift.
-    let turns: Float64Array | undefined;
     return {
       skin: AutoMovieGeometrySkinning.prepareSkinMeshInto(
         { ...mesh, targets: targets.map(([target]): IAutoMovieMeshMorphTarget => target) },
@@ -63,20 +59,7 @@ export function prepareHumanJawPose(input: {
         undefined,
         offsets?.(bones, helpers),
       ),
-      // Cramer's rule on the turn's columns.
-      turnBack: (v: number, shift: readonly number[], out: number[]): void => {
-        turns ??= read(bones, vertices, new Float64Array(9 * vertices.length), helpers);
-        const o: number = 9 * rows.get(v)!;
-        const [a, b, c, d, e, f, g, h, i]: number[] = Array.from(turns.subarray(o, o + 9)) as number[];
-        const x: number = e! * i! - f! * h!;
-        const y: number = f! * g! - d! * i!;
-        const z: number = d! * h! - e! * g!;
-        const size: number = a! * x + b! * y + c! * z;
-        const [p, q, r]: readonly number[] = shift;
-        out[0] = (x * p! + (c! * h! - b! * i!) * q! + (b! * f! - c! * e!) * r!) / size;
-        out[1] = (y * p! + (a! * i! - c! * g!) * q! + (c! * d! - a! * f!) * r!) / size;
-        out[2] = (z * p! + (b! * g! - a! * h!) * q! + (a! * e! - b! * d!) * r!) / size;
-      },
+      turnBack: turnBack(bones, helpers, vertices),
     };
   };
 }

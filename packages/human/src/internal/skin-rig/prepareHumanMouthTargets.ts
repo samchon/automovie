@@ -1,12 +1,11 @@
 import type {
-  AutoMovieMorphTargetDriverFactor,
-  IAutoMovieDrivenCurve,
   IAutoMovieDrivenCurvePoint,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
 import { HUMAN_LIP_CLOSURE } from "./HUMAN_LIP_CLOSURE";
 import type { IHumanMouthTargetInput } from "./IHumanMouthTargetInput";
+import { weighHumanExpression } from "./weighHumanExpression";
 
 /**
  * Keep the lips of every expression and of every pair of them on their own
@@ -22,10 +21,11 @@ import type { IHumanMouthTargetInput } from "./IHumanMouthTargetInput";
  * `mouthClose` seals the lips whatever the jaw does. HM08 draws it as the return
  * from the open jaw, which pushes the lips of a closed jaw through each other
  * by the whole opening. So the channel's own target closes the resting gap
- * alone. HM08's return follows the product of the channel and the jaw's flexion,
- * in keys that each close what the return leaves open. A viseme opens the jaw too,
- * and its target may draw the lips together already. Where `mouthClose` then
- * crosses them, a corrective of the two takes it.
+ * alone, and keys that follow the product of the channel and the jaw's flexion
+ * close what each jaw leaves open. HM08's return is not used, since it lifts the
+ * skin under the lower lip as one block. A viseme opens the jaw too, and its
+ * target may draw the lips together already. Where `mouthClose` then crosses
+ * them, a corrective of the two takes it.
  *
  * Each corrective stores its shift before the skin turns and the normal that
  * it adds to the targets it corrects, as `prepareHumanJawTargets` stores them.
@@ -165,7 +165,7 @@ export function prepareHumanMouthTargets(input: IHumanMouthTargetInput): IAutoMo
         correctives.push({
           name: `${pair[0].name}_${pair[1].name}`,
           ...stored,
-          driver: { factors: [weighed(pair[0].name), weighed(pair[1].name)] },
+          driver: { factors: [weighHumanExpression(pair[0].name), weighHumanExpression(pair[1].name)] },
         });
         reset(pair[0]);
         reset(pair[1]);
@@ -185,13 +185,9 @@ export function prepareHumanMouthTargets(input: IHumanMouthTargetInput): IAutoMo
     }
     levels.forEach((level: number, n: number): void => {
       const active: (readonly [IAutoMovieMeshMorphTarget, number])[] = [[corrective, level]];
-      const { skin, turnBack }: ReturnType<typeof jaw.pose> = jaw.pose(
-        level * full,
-        [...active, [drawn, level]],
-      );
+      const { skin, turnBack }: ReturnType<typeof jaw.pose> = jaw.pose(level * full, active);
       const moved: Set<number> = new Set();
       seal.close(skin, parting);
-      carry(drawn, level, moved);
       gather(moved, turnBack);
       seal.vertices.forEach((v: number, i: number): void => {
         for (let axis: number = 0; axis < 3; ++axis) skin[3 * v + axis]! += parting[3 * i + axis]!;
@@ -215,7 +211,7 @@ export function prepareHumanMouthTargets(input: IHumanMouthTargetInput): IAutoMo
         ...stored,
         driver: {
           factors: [
-            weighed(CLOSE),
+            weighHumanExpression(CLOSE),
             { type: "joint", bone: "jaw", axis: "flexion", curve: { points } },
           ],
         },
@@ -241,7 +237,7 @@ export function prepareHumanMouthTargets(input: IHumanMouthTargetInput): IAutoMo
       correctives.push({
         name: `${CLOSE}_${spoken.name}`,
         ...store(moved, { at: (v, out): void => copy(skin, v, out), back: turnBack }, active),
-        driver: { factors: [weighed(CLOSE), weighed(spoken.name)] },
+        driver: { factors: [weighHumanExpression(CLOSE), weighHumanExpression(spoken.name)] },
       });
     }
   }
@@ -256,14 +252,6 @@ const CLOSE: string = "mouthClose";
  * 1e-5 m (mpfb2 d9648f3, `src/mpfb/services/faceservice.py`).
  */
 const SIGNIFICANT_SHIFT: number = 1e-5;
-
-/** The weight written on an expression. */
-function weighed(target: string): AutoMovieMorphTargetDriverFactor {
-  const curve: IAutoMovieDrivenCurve = {
-    points: [{ source: 0, output: 0 }, { source: 1, output: 1 }],
-  };
-  return { type: "expression", target, curve };
-}
 
 function moves(target: IAutoMovieMeshMorphTarget, vertices: ReadonlySet<number>): boolean {
   return target.indices!.some((v: number, row: number): boolean =>

@@ -10,7 +10,8 @@ import { prepareHumanMouthTargets } from "./prepareHumanMouthTargets";
 
 const SHEETS: ReturnType<typeof createHumanLipSheets> = createHumanLipSheets();
 const SEAL: IHumanLipSeal = prepareHumanLipSeal({
-  ...SHEETS, bound: new Uint8Array(SHEETS.coincident.length), reach: 0.015,
+  ...SHEETS, lining: new Uint8Array(SHEETS.coincident.length),
+  upper: { red: 0, reach: 0.015 }, lower: { red: 0, reach: 0.015 },
 })!;
 const LOWER: number = SHEETS.at(-1, 0, 0);
 
@@ -103,7 +104,7 @@ describe("prepareHumanMouthTargets", (): void => {
       name: "jaw_open_corrective", indices: [], positions: [], normals: [],
     };
     const targets: ReturnType<typeof run> = run(
-      // The donor's return from an open jaw.
+      // The donor's return from an open jaw gives the channel its name alone.
       [lift("mouthClose", -1, 0.012)],
       {
         corrective,

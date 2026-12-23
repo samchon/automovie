@@ -11,19 +11,22 @@ import type { IHumanLipSeal } from "./IHumanLipSeal";
  * puts them. At each lateral position the lips then share the way to contact
  * (`HUMAN_LIP_CLOSURE`).
  *
- * The motion fades along the surface from a lip's edge with the smoothstep
- * `3 t^2 - 2 t^3`. It ends at `reach` on the skin and at the lining bound to
- * the bone, whichever comes first. Its steepest slope is 1.5 times the motion
- * over the reach, so a closure under two thirds of the reach turns no triangle
- * over. A place as far from one edge as from the other takes half of each
- * lip's motion, and one twice as far from the other takes its own lip's alone.
+ * The red of a lip moves whole. From its border the motion fades along the skin
+ * with the smoothstep `3 t^2 - 2 t^3` and ends at the lip's `reach`, so the skin of
+ * the chin gives the way, as over a real jaw. Inside the mouth it fades from the
+ * edge to the lining bound to the bone. A place as far from one edge as from the
+ * other takes half of each lip's motion, and one twice as far from the other takes
+ * its own lip's alone.
  * A place at some distance from its lip's edge follows the mean way of the part
  * of the edge within that distance to either side, so the edge's own small waves
- * do not run down the chin.
+ * do not run down the chin. The lips join at the corners, where the edges fold
+ * back on themselves and one lateral position has two places. The way forward is
+ * therefore the mean over at least `FOLD` to either side, with none in the corners
+ * and beyond them.
  *
  * @param input The skin at rest in metres, its triangles, each vertex's first
- *   coincident copy, the lips' edges (`readHumanMouthRimSides`), the lining bound
- *   to the bone by vertex, and the reach on the skin in metres.
+ *   coincident copy, the lips' edges (`readHumanMouthRimSides`), the lining by
+ *   vertex, and the height of each lip's red and its reach on the skin in metres.
  * @returns The closure, or null for a skin without two edges.
  */
 export function prepareHumanLipSeal(input: {
@@ -31,20 +34,23 @@ export function prepareHumanLipSeal(input: {
   indices: ArrayLike<number>;
   coincident: Int32Array;
   rimSides: Int8Array;
-  bound: Uint8Array;
-  reach: number;
+  /** 0 for skin, 1 for lining that is free and 2 for lining bound to the bone. */
+  lining: Uint8Array;
+  upper: IHumanLipReach;
+  lower: IHumanLipReach;
 }): IHumanLipSeal | null {
-  const { positions, indices, coincident, rimSides, bound, reach }: typeof input = input;
+  const { positions, indices, coincident, rimSides, lining }: typeof input = input;
   const upper: number[] = across(1);
   const lower: number[] = across(-1);
   if (upper.length < 2 || lower.length < 2) return null;
 
   // Distances run over welded edges near the mouth.
+  const farthest: number = Math.max(input.upper.reach, input.lower.reach);
   const links: Map<number, number[]> = new Map();
   const [low, high]: [number[], number[]] = [[0, 1, 2], [0, 1, 2]].map((axes: number[], end: number): number[] =>
     axes.map((axis: number): number => {
       const row: number[] = [...upper, ...lower].map((v: number): number => positions[3 * v + axis]!);
-      return end === 0 ? Math.min(...row) - 2 * reach : Math.max(...row) + 2 * reach;
+      return end === 0 ? Math.min(...row) - 2 * farthest : Math.max(...row) + 2 * farthest;
     }),
   ) as [number[], number[]];
   function near(v: number): boolean {
@@ -81,25 +87,28 @@ export function prepareHumanLipSeal(input: {
     });
   }
   // A share reads the other edge up to twice the way to its own.
-  const above: Float64Array = measure(upper, 2 * reach);
-  const below: Float64Array = measure(lower, 2 * reach);
+  const above: Float64Array = measure(upper, 2 * farthest);
+  const below: Float64Array = measure(lower, 2 * farthest);
   const wall: Float64Array = measure(
-    [...links.keys()].filter((v: number): boolean => bound[v] === 1),
-    reach,
+    [...links.keys()].filter((v: number): boolean => lining[v] === 2),
+    farthest,
   );
 
   /** Share of a lip's motion at a distance from its edge. */
-  function fade(own: number, other: number, fixed: number): number {
+  function fade(own: number, other: number, fixed: number | undefined, { red, reach }: IHumanLipReach): number {
     if (!(own < reach)) return 0;
-    const t: number = Math.min(1 - own / reach, fixed === Infinity ? 1 : fixed / (own + fixed));
+    const t: number = fixed === undefined
+      ? Math.min(1, (reach - own) / (reach - red))
+      : Math.min(1 - own / reach, fixed === Infinity ? 1 : fixed / (own + fixed));
     const lip: number = own === 0 ? (other === 0 ? 0.5 : 1) : Math.min(1, other / (2 * own));
     return t * t * (3 - 2 * t) * lip;
   }
   const shares: [vertex: number, share: number, away: number][] = [];
   for (const [v, list] of copies) {
+    const fixed: number | undefined = lining[v] === 0 ? undefined : wall[v]!;
     const share: number =
-      HUMAN_LIP_CLOSURE.upper * fade(above[v]!, below[v]!, wall[v]!) -
-      (1 - HUMAN_LIP_CLOSURE.upper) * fade(below[v]!, above[v]!, wall[v]!);
+      HUMAN_LIP_CLOSURE.upper * fade(above[v]!, below[v]!, fixed, input.upper) -
+      (1 - HUMAN_LIP_CLOSURE.upper) * fade(below[v]!, above[v]!, fixed, input.lower);
     if (share !== 0) for (const copy of new Set(list)) shares.push([copy, share, Math.min(above[v]!, below[v]!)]);
   }
   shares.sort(([a], [b]): number => a - b);
@@ -125,17 +134,19 @@ export function prepareHumanLipSeal(input: {
       .filter((z: number): boolean => z > from && z < to)
       .sort((a: number, b: number): number => a - b), to];
     const ways: [number[], number[]] = [
-      stations.map((z: number): number => way(z, 0)),
+      stations.map((z: number, k: number): number => k === 0 || k === stations.length - 1 ? 0 : way(z, 0)),
       stations.map((z: number): number => way(z, 1)),
     ];
     const sums: [number[], number[]] = [accumulate(stations, ways[0]), accumulate(stations, ways[1])];
     shares.forEach(([v, share, away]: [number, number, number], i: number): void => {
       const z: number = Math.max(from, Math.min(to, posed[3 * v + 2]!));
-      for (const axis of [0, 1] as const)
-        out[3 * i + axis] = share * (away === 0
+      for (const axis of [0, 1] as const) {
+        const reach: number = axis === 0 ? Math.max(FOLD, away) : away;
+        out[3 * i + axis] = share * (reach === 0
           ? way(z, axis)
-          : (integrate(stations, ways[axis], sums[axis], z + away) -
-              integrate(stations, ways[axis], sums[axis], z - away)) / (2 * away));
+          : (integrate(stations, ways[axis], sums[axis], z + reach) -
+              integrate(stations, ways[axis], sums[axis], z - reach)) / (2 * reach));
+      }
       out[3 * i + 2] = 0;
     });
   }
@@ -195,6 +206,18 @@ export function prepareHumanLipSeal(input: {
     part: (posed: ArrayLike<number>, out: Float64Array): void => write(posed, out, false),
     close: (posed: ArrayLike<number>, out: Float64Array): void => write(posed, out, true),
   };
+}
+
+/** Length over which the edges fold at a corner of the mouth, metres. ESTIMATE. */
+const FOLD: number = 0.002;
+
+/** How far a lip's motion runs on the skin, metres from its edge. */
+interface IHumanLipReach {
+  /** Height of the red, which moves whole. */
+  red: number;
+
+  /** Where the motion ends. */
+  reach: number;
 }
 
 function push(map: Map<number, number[]>, key: number, value: number): void {
