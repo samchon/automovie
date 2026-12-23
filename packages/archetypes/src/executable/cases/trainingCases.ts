@@ -3,6 +3,11 @@ import { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchety
 import { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
 import { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
+import { refusalCases } from "./internal/refusalCases";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 /** One inch, metres. */
 const INCH: number = 0.0254;
@@ -25,6 +30,45 @@ function boxingGloveOf(
       },
     ],
   };
+}
+
+/** A child's glove by its author's own measures, worn on the right hand. */
+const CHILD = {
+  rules: "free",
+  hand: "right",
+  webStraps: 3,
+  mass: 0.3,
+  thickness: 0.056,
+  length: 0.24,
+  width: 0.15,
+  middleLength: 0.235,
+  ringLength: 0.22,
+  littleLength: 0.18,
+  thumbLength: 0.16,
+  thumbWidth: 0.036,
+  heelLength: 0.05,
+  fingerRoot: 0.12,
+  webTop: 0.08,
+  webBottom: 0.05,
+  webDepth: 0.08,
+  leather: 0.003,
+  corner: 0.008,
+  pocketWidth: 0.08,
+  pocketLength: 0.07,
+  foldAngle: 130,
+} as const satisfies Partial<AutoMovieArchetypeGlove.IParams>;
+
+/** A fielder's glove with changes laid over its author's two measures. */
+function gloveOf(
+  change: Partial<AutoMovieArchetypeGlove.IParams>,
+): ReturnType<typeof AutoMovieArchetypeGlove.create> {
+  return AutoMovieArchetypeGlove.create({
+    location: { file: "src/executable/cases/trainingCases.ts", line: 70, column: 10 },
+    mass: 0.6,
+    thickness: 0.07,
+    kind: "fielder",
+    ...change,
+  }, 1);
 }
 
 /** The boxes, boxing gloves and ball gloves a session trains with. */
@@ -170,8 +214,12 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the fielder's glove is the 7 3/4 in wide the rules allow",
-        read: { type: "extent", along: "x" },
+        name: "the fielder's glove is the 7 3/4 in wide across its fingers the rules allow",
+        read: {
+          type: "extent",
+          parts: ["index", "middle", "ring", "little"],
+          along: "x",
+        },
         equals: 7.75 * INCH,
         within: 1e-9,
       },
@@ -180,7 +228,7 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["glove"], align: { y: "min" } },
+          to: { parts: ["back"], align: { y: "min" } },
           along: "y",
         },
         equals: 0,
@@ -208,8 +256,132 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-9,
       },
+      {
+        name: "the pocket reaches the palm's edge beside the web",
+        read: {
+          type: "distance",
+          from: { parts: ["glove"], align: { x: "max" } },
+          to: { site: "pocket" },
+          along: "x",
+        },
+        equals: (-7.75 * INCH) / 4,
+        within: 1e-9,
+      },
+      {
+        name: "the open glove lies half as high as it is thick when closed",
+        read: { type: "extent", along: "y" },
+        equals: 0.035,
+        within: 1e-9,
+      },
+      {
+        name: "the web leaves 3 1/2 in between the palm and the thumb at the crotch",
+        read: { type: "extent", parts: ["crotch"], along: "x" },
+        equals: 3.5 * INCH,
+        within: 1e-9,
+      },
+      travelPromise("fold"),
+      MASS_PROMISE,
     ],
   },
+  "fielder-glove-shut": {
+    create: () => gloveOf({}),
+    state: travelEndState("fold"),
+    promises: [
+      {
+        name: "the shut glove is as thick as its author measured it",
+        read: { type: "extent", along: "y" },
+        equals: 0.07,
+        within: 1e-9,
+      },
+      {
+        name: "the thumb lies over the fingers",
+        read: {
+          type: "distance",
+          from: { parts: ["glove"], align: { x: "max" } },
+          to: { parts: ["thumbPalm"], align: { x: "max" } },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "child-glove-on-the-right-hand": {
+    create: () => gloveOf(CHILD),
+    promises: [
+      {
+        name: "a child's glove is as long as its author measured it",
+        read: { type: "extent", along: "z" },
+        equals: CHILD.length,
+        within: 1e-9,
+      },
+      {
+        name: "a right glove's thumb lies on the other side",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["thumbPalm"], align: { x: "max" } },
+          along: "x",
+        },
+        equals: -CHILD.width / 2,
+        within: 1e-9,
+      },
+      {
+        name: "the pocket is as wide as its author measured it",
+        read: {
+          type: "distance",
+          from: { parts: ["glove"], align: { x: "min" } },
+          to: { site: "pocket" },
+          along: "x",
+        },
+        equals: CHILD.pocketWidth / 2,
+        within: 1e-9,
+      },
+      MASS_PROMISE,
+    ],
+  },
+  "child-glove-shut": {
+    create: () => gloveOf(CHILD),
+    state: travelEndState("fold"),
+    promises: [
+      {
+        name: "the shut glove keeps its author's opening",
+        read: { type: "travel", joint: "fold" },
+        equals: CHILD.foldAngle,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(gloveOf, {
+    "glove-longer-than-the-rules": [
+      { length: 0.34 },
+      "a finger's tip to the heel not more than 13 in",
+    ],
+    "glove-web-past-the-thumb": [
+      { webDepth: 0.13 },
+      "The web is sewn to the thumb below its tip.",
+    ],
+    "glove-without-room-for-a-hand": [
+      { leather: 0.012 },
+      "A layer holds two leathers and the room between them.",
+    ],
+    "glove-pocket-past-the-palm": [
+      { pocketLength: 0.2 },
+      "over the edge of a face of",
+    ],
+    "glove-folded-past-shut": [
+      { foldAngle: 190 },
+      "A glove folded by 180 degrees is shut.",
+    ],
+    "mitt-with-a-ring-finger": [
+      { kind: "catcher", thickness: 0.09, width: 0.18, ringLength: 0.25 },
+      OTHER_KIND_REASON,
+    ],
+    "mitt-without-a-width": [
+      { kind: "catcher", thickness: 0.09 },
+      "Measure across the mitt.",
+    ],
+  }),
   "catcher-mitt": {
     create: () => AutoMovieArchetypeGlove.create({ location: { file: "src/executable/cases/trainingCases.ts", line: 219, column: 19 },  mass: 0.8, thickness: 0.09, width: 0.18, kind: "catcher" }, 21),
     promises: [
@@ -217,6 +389,12 @@ export const trainingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the mitt is the 15 1/2 in the rules allow from top to bottom",
         read: { type: "extent", along: "z" },
         equals: 15.5 * INCH,
+        within: 1e-9,
+      },
+      {
+        name: "the mitt's one finger section is as wide as its palm",
+        read: { type: "extent", parts: ["fingers"], along: "x" },
+        equals: 0.18,
         within: 1e-9,
       },
     ],
