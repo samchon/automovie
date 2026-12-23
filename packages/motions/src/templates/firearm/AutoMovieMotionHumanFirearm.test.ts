@@ -32,7 +32,10 @@ type Prop = IAutoMovieMotionPerformance.IProp;
 /** Pistol grip orientation: gripRight +X (fingers) along barrel +Z, +Y (palm) inward +X, +Z (thumb) up +Y. */
 const GRIP_FORWARD = { x: -0.5, y: -0.5, z: -0.5, w: 0.5 } as const;
 
-/** A stage pistol with grip, rear sight, front sight and muzzle sites. */
+/** Metres the trigger of the stage pistol is drawn. */
+const TRIGGER = 0.012;
+
+/** A stage pistol with grip, trigger, rear sight, front sight and muzzle sites. */
 function pistolProp(held: boolean): Prop {
   const forward = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
   const sites: readonly { id: string; link: string; affordance: IAutoMovieAffordance }[] = [
@@ -80,9 +83,21 @@ function pistolProp(held: boolean): Prop {
         frame: { translation: { x: 0, y: 0.11, z: 0.2 }, rotation: forward, scale: ONE },
       },
     },
+    {
+      id: "trigger",
+      link: "trigger",
+      affordance: {
+        id: "trigger",
+        kind: "trigger",
+        travel: TRIGGER,
+        extent: null,
+        frame: { translation: ZERO, rotation: forward, scale: ONE },
+      },
+    },
   ];
   const model = movementModel(movementRig.entity("pistol-model", [
     movementRig.bone("frame", null, ZERO, { type: "fixed" }),
+    movementRig.bone("trigger", "frame", { x: 0, y: 0.06, z: 0.06 }, movementRig.prismatic({ x: 0, y: 0, z: -1 }, 0, TRIGGER)),
   ], { sites: [...sites] }));
   return AutoMovieMotionHumanObject.prop({
     id: "gun",
@@ -288,6 +303,14 @@ describe("AutoMovieMotionHumanFirearm", () => {
     const risen = cue(reader, "fire", "risen");
     assert.equal(reader.actions[0]!.decisive, brk);
     assert.ok(brk < launch && launch < risen && risen < reader.interval.end);
+    const drawn = (filmSecond: number): number => {
+      const pose = reader.propPose("gun", { filmSecond });
+      if (!pose.success) assert.fail(JSON.stringify(pose.errors));
+      return pose.value.travels.trigger ?? 0;
+    };
+    // The finger draws the trigger all the way until it breaks and lets it out by the end.
+    for (const [filmSecond, travel] of [[reader.interval.start, 0], [brk, TRIGGER], [risen, TRIGGER], [reader.interval.end, 0]] as const)
+      assert.ok(Math.abs(drawn(filmSecond) - travel) <= AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT, `${filmSecond}`);
     assert.ok(
       reader.contacts.some((contact) =>
         contact.part === "rightHand" && contact.kind === "grip" &&
@@ -295,6 +318,53 @@ describe("AutoMovieMotionHumanFirearm", () => {
         contact.start <= risen && contact.end >= reader.interval.end,
       ),
     );
+  });
+
+  test("fire leaves a gun without a trigger alone when none is named", () => {
+    const shot = { gun: "gun", hand: "right", goal: sightTarget(1.48), recoil: sightTarget(1.52, -10), press: 0.1, rise: 0.07, recover: 0.25 } as const;
+    const pulls = (play: IAutoMovieMotionHumanPlay): number =>
+      (play.binding?.groups?.action ?? []).filter((part) => part.type === "handDriveHeld").length;
+    assert.equal(pulls(Firearm.fire(shot)), 1);
+    assert.equal(pulls(Firearm.fire({ ...shot, trigger: null })), 0);
+  });
+
+  test("carried puts the front sight on the line from the eye of the shooting hand, the muzzle raised by the carriage", () => {
+    const mark = { type: "world", transform: { position: { x: -0.03, y: 1.6, z: 20 }, rotation: IDENTITY } } as const;
+    for (const side of ["left", "right"] as const) {
+      const goal = Firearm.carried(side, mark, Firearm.CARRIAGES.highReady);
+      assert.ok(goal.of.type === "aimed");
+      assert.deepEqual(goal.of.at, { type: "link", link: `${side}Eye` });
+      assert.deepEqual(goal.of.toward, mark);
+      assert.equal(goal.pitch, Firearm.CARRIAGES.highReady.rise);
+    }
+    const reader = prepare(
+      "firearm-carried",
+      [Firearm.present({ gun: "gun", goal: Firearm.carried("right", mark, Firearm.CARRIAGES.aim), raise: 0.6, hold: 0.6 })],
+      [pistolProp(true)],
+    );
+    const muzzle = reader.prop("gun", { filmSecond: cue(reader, "present", "presented") }, "muzzle");
+    if (!muzzle.success) assert.fail(JSON.stringify(muzzle.errors));
+    const along = AutoMovieGeometryQuaternion.rotateVector(muzzle.value.rotation, { x: 0, y: 1, z: 0 });
+    assert.ok(along.z >= Math.cos((2 * Math.PI) / 180), JSON.stringify(along));
+  });
+
+  test("surrender holds both hands up where the author says and spreads the palms on the head", () => {
+    const goals = (props: Partial<Firearm.ISurrender>) =>
+      (Firearm.surrender({ raise: 0.6, hold: 1.2, ...props }).binding?.groups?.hands ?? []).map((part) => {
+        assert.ok(part.type === "reachArm");
+        const stage = part.props.stages[0]!;
+        assert.ok(stage.type === "goal");
+        return stage;
+      });
+    for (const stage of goals({ at: Firearm.HANDS_UP })) {
+      assert.equal(stage.goal.align, "frame");
+      assert.equal(stage.touch, undefined);
+    }
+    for (const stage of goals({ apart: 0.8 })) {
+      assert.ok(stage.goal.target.type === "place" && stage.goal.target.name === "palmSection");
+      assert.equal(stage.goal.target.lateral, 0.8);
+      assert.equal(stage.touch, true);
+    }
   });
 
   test("surrender keeps both palms behind the head through the hold", () => {
