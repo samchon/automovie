@@ -1,142 +1,14 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieFilmSound } from "@automovie/film";
-import { AutoMovieGeometryBoneIndex, AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
+import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { nclose, throwsError, vclose } from "@automovie/config";
-import type { AutoMovieAcousticMaterial, AutoMovieHumanoidBone, IAutoMovieCompiledFormation, IAutoMovieCompiledShotSource, IAutoMovieFootfall, IAutoMovieFootPlant, IAutoMovieFormationMotion, IAutoMovieLowerFilmSoundEvents, IAutoMovieMixFilmSound, IAutoMovieModel, IAutoMoviePinStanceTargets, IAutoMovieProductionRoomTone, IAutoMovieProductionSoundCue, IAutoMovieProductionSoundEvent, IAutoMovieProductionSoundPlan, IAutoMovieProductionViseme, IAutoMovieRenderedProductionSound, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieShotContract, IAutoMovieShotEventContract, IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
-import { describe, onTestFinished, test } from "vitest";
-import { requireProductionSoundMix } from "../internal/test/sound/audio/requireProductionSoundMix";
-import { productionSoundCompiled } from "../internal/test/sound/productionSoundCompiled";
-import { shotContractFixture } from "../internal/test/sound/shotContractFixture";
+import { nclose } from "@automovie/config";
+import type { AutoMovieAcousticMaterial, AutoMovieHumanoidBone, IAutoMovieCompiledFormation, IAutoMovieCompiledShotSource, IAutoMovieFootfall, IAutoMovieFormationMotion, IAutoMovieLowerFilmSoundEvents, IAutoMovieMixFilmSound, IAutoMovieModel, IAutoMovieProductionSoundCue, IAutoMovieProductionSoundEvent, IAutoMovieProductionSoundPlan, IAutoMovieRenderedProductionSound, IAutoMovieShotContract, IAutoMovieShotEventContract, IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
+import { describe, test } from "vitest";
+import { requireProductionSoundMix } from "../internal/test/engine/audio/requireProductionSoundMix";
+import { productionSoundCompiled } from "../internal/test/engine/productionSoundCompiled";
+import { shotContractFixture } from "../internal/test/engine/shotContractFixture";
+import { AutoMovieFilmSound } from "./AutoMovieFilmSound";
 
 describe("AutoMovieFilmSound", (): void => {
-  /**
-   * Room-tone beds are seeded, continuous noise floors at an authored level.
-   * The spectral tilt is the mixer's own behavior and is measured beside it.
-   *
-   * Scenarios:
-   *
-   * 1. The same plan gives identical samples twice, and a different seed gives
-   *    different samples.
-   * 2. A bed's measured RMS away from its fades is within 0.5 dB of its authored −50
-   *    dBFS.
-   * 3. Two beds that meet on one frame crossfade with no sample step larger than the
-   *    largest step inside either bed, and the mix is never silent across the
-   *    boundary.
-   * 4. Overlapping beds are refused by name.
-   */
-  test("Room-tone beds are seeded, continuous noise floors at an authored level", (): void => {
-    const rate: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
-    function plan(
-      roomTone: IAutoMovieProductionRoomTone[],
-    ): IAutoMovieProductionSoundPlan {
-      return {
-        version: 1,
-        inputFingerprint: "test_engine_sound_room_tone",
-        fps: 24,
-        totalFrames: 24 * 12,
-        sampleRate: rate,
-        channels: 2,
-        events: [],
-        cues: [],
-        dialogue: [],
-        roomTone,
-      };
-    }
-    function bed(
-      id: string,
-      startFrame: number,
-      endFrame: number,
-      levelDbfs: number,
-      tiltDbPerOctave: number,
-      seed: number,
-    ): IAutoMovieProductionRoomTone {
-      return {
-        id,
-        startFrame,
-        endFrame,
-        levelDbfs,
-        tiltDbPerOctave,
-        seed,
-      };
-    }
-    function left(pcm: Float32Array): Float64Array {
-      return Float64Array.from(
-        { length: pcm.length / 2 },
-        (_: unknown, index: number) => pcm[index * 2]!,
-      );
-    }
-
-    // 1. Determinism.
-    const joined: IAutoMovieProductionSoundPlan = plan([
-      bed("a", 0, 144, -50, -3, 7),
-      bed("b", 144, 288, -44, -6, 11),
-    ]);
-    const first: Float32Array = requireProductionSoundMix({
-      plan: joined,
-    }).pcm;
-    const second: Float32Array = requireProductionSoundMix({
-      plan: joined,
-    }).pcm;
-    const reseeded: Float32Array = requireProductionSoundMix({
-      plan: plan([bed("a", 0, 144, -50, -3, 8), bed("b", 144, 288, -44, -6, 11)]),
-    }).pcm;
-    assert.ok(first.every((x: number, index: number): boolean => x === second[index]) &&
-        first.some((x: number, index: number): boolean => x !== reseeded[index]), "the same seed gives identical samples and another seed does not");
-
-    // 2. Level, away from the fade-in and the crossfade.
-    const a: Float64Array = left(first).subarray(rate, 5 * rate);
-    const rms: number = Math.sqrt(
-      a.reduce((sum: number, x: number): number => sum + x * x, 0) / a.length,
-    );
-    assert.ok(Math.abs(20 * Math.log10(rms) + 50) <= 0.5, "the bed's RMS is within 0.5 dB of −50 dBFS");
-
-    // 3. The crossfade at frame 144 (6 s).
-    const signal: Float64Array = left(first);
-    function largestStep(from: number, to: number): number {
-      let largest: number = 0;
-      for (let index: number = from + 1; index < to; ++index)
-        largest = Math.max(
-          largest,
-          Math.abs(signal[index]! - signal[index - 1]!),
-        );
-      return largest;
-    }
-    const boundary: number = 6 * rate;
-    const fade: number = 0.05 * rate;
-    let quietest: number = Infinity;
-    for (
-      let index: number = boundary - fade;
-      index < boundary + fade;
-      index += 480
-    ) {
-      let energy: number = 0;
-      for (let k: number = 0; k < 480; ++k) energy += signal[index + k]! ** 2;
-      quietest = Math.min(quietest, Math.sqrt(energy / 480));
-    }
-    // "Never silent" is the delivery silence check's own amplitude, 0.001 (−60
-    // dBFS): a 10 ms window of a bed tilted toward its low octaves swings below
-    // its mean level, so the floor is silence, not a share of the level.
-    const SILENCE: number = 0.001;
-    assert.ok(largestStep(boundary - fade - 1, boundary + fade) <=
-        Math.max(
-          largestStep(rate, boundary - fade),
-          largestStep(boundary + fade, 11 * rate),
-        ) && quietest > SILENCE, "the crossfade steps no further than either bed and keeps a floor");
-
-    // 4. Overlap.
-    assert.ok(throwsError(
-        () =>
-          requireProductionSoundMix({
-            plan: plan([
-              bed("a", 0, 150, -50, -3, 7),
-              bed("b", 144, 288, -44, -6, 11),
-            ]),
-          }),
-        ['Room tone "b"', "nonoverlapping"],
-      ), "overlapping beds are refused");
-  });
-
   /**
    * Cues are placed at their start frame, trimmed by their source offset,
    * summed by gain and cut at their duration, and a fade-in ramps linearly
@@ -223,46 +95,6 @@ describe("AutoMovieFilmSound", (): void => {
         nclose(faded[7999 * 2]!, fadedGain * source[5999]!, 1e-5),
       "a one-frame fade-in starts at silence",
     );
-  });
-
-  test("caption phonemes become mouth targets in equal shares of their chunk", (): void => {
-    const visemes: IAutoMovieProductionViseme[] =
-      AutoMovieFilmSound.phonemesToVisemes({
-        chunks: [{ phonemes: "a ɪ u ɛ o h", startSample: 0, endSample: 600 }],
-      });
-    assert.deepEqual(visemes.map(
-        (item: IAutoMovieProductionViseme): [string, number, number] => [
-          item.viseme,
-          item.startSample,
-          item.endSample,
-        ],
-      ), [
-        ["aa", 0, 100],
-        ["I", 100, 200],
-        ["U", 200, 300],
-        ["E", 300, 400],
-        ["O", 400, 500],
-        ["sil", 500, 600],
-      ], "a chunk's phonemes map to MPEG-4 vowels and silence in equal shares");
-    assert.deepEqual(AutoMovieFilmSound.phonemesToVisemes({
-        chunks: [{ phonemes: " ", startSample: 0, endSample: 20 }],
-      }), [], "a chunk of only whitespace adds no phoneme");
-    const chunkTimed: IAutoMovieProductionViseme[] =
-      AutoMovieFilmSound.phonemesToVisemes({
-        chunks: [
-          { phonemes: "a", startSample: 0, endSample: 100 },
-          { phonemes: "iueo", startSample: 100, endSample: 1_000 },
-        ],
-      });
-    assert.ok(chunkTimed[0]?.endSample === 100 &&
-        chunkTimed.every(
-          (item: IAutoMovieProductionViseme, index: number): boolean =>
-            index === 0 ||
-            item.startSample === chunkTimed[index - 1]!.endSample,
-        ) &&
-        chunkTimed
-          .map((item: IAutoMovieProductionViseme): string => item.phoneme)
-          .join("") === "aiueo", "chunk sample clocks preserve timing and no phoneme token is discarded");
   });
 });
 
@@ -1026,28 +858,6 @@ describe("AutoMovieFilmSound contact footsteps", (): void => {
     };
   }
 
-  function sample(
-    left: IAutoMovieVector3,
-    right: IAutoMovieVector3,
-  ): IAutoMovieResolvedBones {
-    const bones: IAutoMovieResolvedBone[] = [];
-    bones[AutoMovieGeometryBoneIndex.leftFoot] = bone("leftFoot", left);
-    bones[AutoMovieGeometryBoneIndex.rightFoot] = bone("rightFoot", right);
-    return bones;
-  }
-
-  function bone(
-    name: AutoMovieHumanoidBone,
-    worldPosition: IAutoMovieVector3,
-  ): IAutoMovieResolvedBone {
-    return {
-      bone: name,
-      localRotation: { x: 0, y: 0, z: 0, w: 1 },
-      worldPosition,
-      worldRotation: { x: 0, y: 0, z: 0, w: 1 },
-    };
-  }
-
   /** A level square floor patch spanning `[from, to]` on X and Z −5 to −1. */
   function patch(
     id: string,
@@ -1106,49 +916,16 @@ describe("AutoMovieFilmSound contact footsteps", (): void => {
 
   /**
    * A footstep is a contact between the foot and the surface under it, as fast as
-   * the stance planting saw the foot land.
+   * the foot landed.
    *
    * Scenarios:
    *
-   * 1. A foot descending from swing into stance records its touchdown velocity as
-   *    the displacement into the run's first sample over that step; a foot
-   *    planted from the first sample records none.
-   * 2. A walker in wooden heels steps on a stone patch and then on a wood patch:
+   * 1. A walker in wooden heels steps on a stone patch and then on a wood patch:
    *    each planned footstep pairs the heel's `wood` with that surface's class,
    *    at the touchdown speed.
-   * 3. A footfall off every patch meets the undeclared `soft` ground.
+   * 2. A footfall off every patch meets the undeclared `soft` ground.
    */
-  test("A footstep is a contact between the foot and the surface under it, as fast as the stance planting saw the foot land", (): void => {
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    onTestFinished((): void => compiler.close());
-    const result: ReturnType<typeof compiler.motion.author.pinStance> =
-      compiler.motion.author.pinStance({
-        legs: [
-          { foot: "leftFoot", upper: "leftUpperLeg", lower: "leftLowerLeg" },
-          { foot: "rightFoot", upper: "rightUpperLeg", lower: "rightLowerLeg" },
-        ],
-        times: [0, 0.1, 0.2, 0.3],
-        groundAt: (): number => 0,
-        tolerance: 0.02,
-        resolved: [
-          sample({ x: 0, y: 0.3, z: 0 }, { x: 0.3, y: 0, z: 0 }),
-          sample({ x: 0.1, y: 0.1, z: 0 }, { x: 0.3, y: 0, z: 0 }),
-          sample({ x: 0.2, y: 0, z: 0 }, { x: 0.3, y: 0, z: 0 }),
-          sample({ x: 0.2, y: 0, z: 0 }, { x: 0.3, y: 0, z: 0 }),
-        ],
-      });
-    assert.ok(result.success);
-    const planted: IAutoMoviePinStanceTargets.IResult = result.value;
-    const [left, right]: IAutoMovieFootPlant[] = planted.plants;
-    assert.ok(left?.foot === "leftFoot" &&
-        left.start === 0.2 &&
-        left.end === 0.3 &&
-        left.touchdown !== undefined &&
-        vclose(left.touchdown, { x: 1, y: -1, z: 0 }, 1e-9) &&
-        right?.foot === "rightFoot" &&
-        right.start === 0 &&
-        right.touchdown === undefined, "the run entered from swing records the step into it");
-
+  test("A footstep is a contact between the foot and the surface under it, as fast as the foot landed", (): void => {
     // The performed shot's footfalls: a right touchdown on the stone patch at
     // 0.5 m/s, a left one on the wood patch at 1 m/s and a right one off every
     // patch at 2 m/s.

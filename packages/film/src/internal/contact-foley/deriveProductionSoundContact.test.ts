@@ -1,7 +1,3 @@
-import {
-  AutoMovieFilmContactFoleyOperations,
-  AutoMovieFilmSpatialSoundOperations,
-} from "@automovie/film";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -14,12 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { contactFoleyFixture } from "../test/sound/contactFoleyFixture";
-import { productionSoundCompiled } from "../test/sound/productionSoundCompiled";
-
-type ISoundSubjectSample = AutoMovieFilmSpatialSoundOperations.ISoundSubjectSample;
-const prepareSampleSoundSubject = AutoMovieFilmSpatialSoundOperations.prepareSampleSoundSubject;
-const deriveProductionSoundContact = AutoMovieFilmContactFoleyOperations.deriveProductionSoundContact;
+import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
+import type { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";
+import { contactFoleyFixture } from "../test/engine/contactFoleyFixture";
+import { productionSoundCompiled } from "../test/engine/productionSoundCompiled";
+import { deriveProductionSoundContact } from "./deriveProductionSoundContact";
 
 type Reader = ReturnType<typeof prepareSampleSoundSubject>;
 

@@ -1,4 +1,3 @@
-import { AutoMovieFilmSoundPlanningOperations } from "@automovie/film";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -16,16 +15,15 @@ import type {
   IAutoMovieShotEventContract,
 } from "@automovie/interface";
 
-import { requireProductionSoundMix as renderProductionSound } from "../test/sound/audio/requireProductionSoundMix";
+import { requireProductionSoundMix as renderProductionSound } from "../test/engine/audio/requireProductionSoundMix";
 import { namedFacts } from "../test/archetypes/namedFacts";
-import { createSoundPropagationTestInputs } from "../test/sound/audio/createSoundPropagationTestInputs";
-import { contactFoleyFixture } from "../test/sound/contactFoleyFixture";
-import { productionSoundCompiled } from "../test/sound/productionSoundCompiled";
-import { productionSoundContract } from "../test/sound/productionSoundContract";
-import { shotContractFixture } from "../test/sound/shotContractFixture";
-import { test12ValuesClose } from "../test/sound/test12ValuesClose";
-
-const prepareFilmSoundEvents = AutoMovieFilmSoundPlanningOperations.lowerFilmSoundEvents;
+import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
+import { contactFoleyFixture } from "../test/engine/contactFoleyFixture";
+import { productionSoundCompiled } from "../test/engine/productionSoundCompiled";
+import { productionSoundContract } from "../test/engine/productionSoundContract";
+import { shotContractFixture } from "../test/engine/shotContractFixture";
+import { test12ValuesClose } from "../test/engine/test12ValuesClose";
+import { lowerFilmSoundEvents as prepareFilmSoundEvents } from "./lowerFilmSoundEvents";
 
 function lowerFilmSoundEvents(
   input: IAutoMovieLowerFilmSoundEvents.IProps,

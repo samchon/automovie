@@ -1,4 +1,3 @@
-import { AutoMovieFilmContactFoleyOperations } from "@automovie/film";
 import { AutoMovieGeometrySpace } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -10,9 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { productionSoundCompiled } from "../test/sound/productionSoundCompiled";
-
-const prepareDeriveProductionSoundFootfall = AutoMovieFilmContactFoleyOperations.prepareDeriveProductionSoundFootfall;
+import { productionSoundCompiled } from "../test/engine/productionSoundCompiled";
+import { prepareDeriveProductionSoundFootfall } from "./prepareDeriveProductionSoundFootfall";
 
 function v(x: number, z: number): IAutoMovieVector3 {
   return { x, y: 0, z };

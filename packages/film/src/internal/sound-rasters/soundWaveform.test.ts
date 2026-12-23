@@ -1,4 +1,3 @@
-import { AutoMovieFilmSound, AutoMovieFilmSoundPlanningOperations } from "@automovie/film";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -9,16 +8,14 @@ import type {
 } from "@automovie/interface";
 
 import { namedFacts } from "../test/archetypes/namedFacts";
-import { createSoundPropagationTestInputs } from "../test/sound/audio/createSoundPropagationTestInputs";
-import { productionSoundCompiled } from "../test/sound/productionSoundCompiled";
-import { productionSoundContract } from "../test/sound/productionSoundContract";
-import { productionSoundRefused } from "../test/sound/productionSoundRefused";
-
-import { requireProductionSoundMix as renderProductionSound } from "../test/sound/audio/requireProductionSoundMix";
-
-const lowerFilmSoundEvents = AutoMovieFilmSoundPlanningOperations.lowerFilmSoundEvents;
-const soundSpectrogram = AutoMovieFilmSound.soundSpectrogram;
-const soundWaveform = AutoMovieFilmSound.soundWaveform;
+import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
+import { productionSoundCompiled } from "../test/engine/productionSoundCompiled";
+import { productionSoundContract } from "../test/engine/productionSoundContract";
+import { productionSoundRefused } from "../test/engine/productionSoundRefused";
+import { requireProductionSoundMix as renderProductionSound } from "../test/engine/audio/requireProductionSoundMix";
+import { lowerFilmSoundEvents } from "../sound-planning/lowerFilmSoundEvents";
+import { soundSpectrogram } from "./soundSpectrogram";
+import { soundWaveform } from "./soundWaveform";
 
 describe("soundWaveform", (): void => {
   test("actual mixed PCM becomes opaque evidence rasters with bounded drawable rows", (): void => {
