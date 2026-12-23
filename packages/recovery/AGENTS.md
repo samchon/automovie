@@ -19,7 +19,7 @@ Bundle browser workers through [the asset build](scripts/preparePhotoAssets.ts).
 
 ## Face coefficient reproduction
 
-When changing the face sampler, training law or packaged coefficients, reproduce the model locally with `pnpm --filter @automovie/recovery check:face <absolute-mpfb2-checkout>`. Use a clean MPFB2 checkout at the revision that [the MPFB2 loader](src/internal/photo-training/mpfb/loadMpfb.ts) pins. The check compares decoded weights, validation scores and source revisions without replacing the shipped file.
+When changing the face sampler, training law or packaged coefficients, reproduce the model locally with `pnpm --filter @automovie/recovery check:face <absolute-mpfb2-checkout>`. Use a clean MPFB2 checkout at the revision that [the HM08 design](src/internal/photo-training/mpfb/HM08_BODY_DESIGN.ts) names. The check compares decoded weights, validation scores and source revisions without replacing the shipped file.
 
 ## Verify
 

@@ -85,7 +85,9 @@ With an independently known camera orientation, `AutoMovieRecoveryPhotoCalibrati
 
 ### Export an MPFB preview
 
-For a separate synthetic mesh preview, call `estimatePhotoControls` from `@automovie/recovery/photo` with the silhouette profile. Pass the returned controls and errors to `mpfbControls`, edit the slider values and save `mpfbDocument(rows)` as a local `.mhm` file. Skip the export if either estimate or conversion returns `null`. The errors describe held-out synthetic meshes. Keep these sliders separate from the person's measurements. Human regeneration uses the editable parameter record.
+For a separate synthetic mesh preview, call `estimatePhotoControls` from `@automovie/recovery/photo` with the silhouette profile. Pass the returned controls and errors to `mpfbControls`, edit the slider values and save `mpfbDocument(rows)` as a local `.mhm` file. Skip the export if either estimate or conversion returns `null`. The errors describe held-out synthetic meshes. Keep these sliders separate from the person's measurements. The profile must use the views and levels of the model, `PHOTO_FIT_VIEWS` and `PHOTO_FIT_LEVELS` for the packaged one.
+
+A model of another body needs no other program. Its coefficient document names its controls with their ranges, its views, levels and penalty, and the errors measured for each set of views. Pass the file's name, length and SHA-256 as the third argument of `estimatePhotoControls`, read its views and levels with `loadPhotoControlLayout`, and give the returned `names` to `mpfbControls`. `loadFaceFit` takes another face document the same way as its second argument. Human regeneration uses the editable parameter record.
 
 ## Example
 

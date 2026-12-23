@@ -6,7 +6,7 @@ import { test } from "vitest";
 import { createPhotoFace } from "../../internal/test/createPhotoFace";
 import { createPhotoHead as baseline } from "../../internal/test/createPhotoHead";
 import type { IFaceModel } from "../../internal/photo-runtime/face-fit/faceModel";
-import { FACE_AXES, FACE_INPUTS } from "../../internal/photo-runtime/face-fit/faceProjection";
+import { HM08_FACE_DESIGN } from "../../internal/photo-training/HM08_FACE_DESIGN";
 import type { IPhotoFace } from "../runtime/structures/IPhotoFace";
 import type { IPhotoFaceFit } from "./IPhotoFaceFit";
 import type { PhotoFaceOmissionReason } from "./PhotoFaceOmissionReason";
@@ -104,10 +104,12 @@ test("the frontal tolerance and lip contact are inclusive bounds and refused fie
 
 test("learned corrections run once and only for a frontal portrait with closed lips", async () => {
   let reads: number = 0;
-  const weights: number[][] = FACE_AXES.map(() => FACE_INPUTS.map(() => 0));
+  const { inputs, axes } = HM08_FACE_DESIGN;
+  const weights: number[][] = axes.map(() => inputs.map(() => 0));
   const model: IFaceModel = {
-    mean: FACE_INPUTS.map(() => 0.5), scale: FACE_INPUTS.map(() => 1),
-    intercept: FACE_AXES.map(() => 0.25), maximum: FACE_AXES.map(() => 0.5),
+    inputs, axes,
+    mean: inputs.map(() => 0.5), scale: inputs.map(() => 1),
+    intercept: axes.map(() => 0.25), maximum: axes.map(() => 0.5),
     get weights(): number[][] {
       ++reads;
       return weights;

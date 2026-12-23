@@ -8,7 +8,6 @@ import type { PhotoFaceOmissionReason } from "../../photo/fit/PhotoFaceOmissionR
 import type { IPhotoFace } from "../../photo/runtime/structures/IPhotoFace";
 import type { IPhotoFacePoint } from "../../photo/runtime/structures/IPhotoFacePoint";
 import type { IFaceModel } from "../photo-runtime/face-fit/faceModel";
-import { FACE_AXES } from "../photo-runtime/face-fit/faceProjection";
 import { predictFaceFit } from "../photo-runtime/face-fit/predictFaceFit";
 import type { IPhotoFacePoseFit } from "./IPhotoFacePoseFit";
 import { PHOTO_ALAR_OUTLINES } from "./PHOTO_ALAR_OUTLINES";
@@ -91,31 +90,30 @@ export function fitPhotoPortrait(
   }
 
   // Every model input conditions on the closed mouth, so the model runs only after all its checks pass.
-  const corrections: (number | null)[] | null = model && blocked(true) === null
+  const corrections: Record<string, number | null> | null = model && blocked(true) === null
     ? predictFaceFit(model, face)
     : null;
   function correction(
-    index: number,
+    field: string,
     min: number,
     max: number,
+    foreshortening: number = 1,
   ): number | undefined {
-    const pixels: number | null | undefined = corrections?.[index];
+    const pixels: number | null | undefined = corrections?.[field];
     if (pixels === undefined || pixels === null) return undefined;
-    const value: number = pixels * scale!.mmPerPixel /
-      (index < 2 ? transverse : 1);
+    const value: number = pixels * scale!.mmPerPixel / foreshortening;
     return value >= min && value <= max ? value : undefined;
   }
   function learned(
-    index: number,
+    field: string,
     min: number,
     max: number,
   ): number | undefined {
-    if (!model?.enabled[index]) return undefined;
-    const field: string = FACE_AXES[index]!;
+    if (!model?.enabled[model.axes.indexOf(field)]) return undefined;
     const reason: PhotoFaceOmissionReason | null = blocked(true);
     if (reason !== null) return omit(field, reason);
     if (corrections === null) return omit(field, "landmarks");
-    const value: number | undefined = correction(index, min, max);
+    const value: number | undefined = correction(field, min, max);
     if (value === undefined) return omit(field, "domain");
     estimates.push({ field, value, learned: true });
     return value;
@@ -185,8 +183,8 @@ export function fitPhotoPortrait(
       : span("faceWidth", false, () => (cheeks > 0 ? cheeks : null), 50, 200);
   const mandibularWidth: number | undefined =
     span("mandibularWidth", false, () => transverseChord(172, 397), 40, 180);
-  const upperLipHeight: number | undefined = learned(4, 8, 40);
-  const upperFacialHeight: number | undefined = learned(5, 40, 120);
+  const upperLipHeight: number | undefined = learned("upperLipHeight", 8, 40);
+  const upperFacialHeight: number | undefined = learned("upperFacialHeight", 40, 120);
   const intercanthalWidth: number | undefined =
     span(
       "face.intercanthalWidth",
@@ -201,7 +199,7 @@ export function fitPhotoPortrait(
     () => transverseChord(362, 263),
     10,
     50,
-    correction(0, 10, 50),
+    correction("face.eyePair.left.palpebralFissureLength", 10, 50, transverse),
   );
   const leftHeight: number | undefined =
     span(
@@ -217,7 +215,7 @@ export function fitPhotoPortrait(
     () => transverseChord(133, 33),
     10,
     50,
-    correction(1, 10, 50),
+    correction("face.eyePair.right.palpebralFissureLength", 10, 50, transverse),
   );
   const rightHeight: number | undefined =
     span(
@@ -234,7 +232,7 @@ export function fitPhotoPortrait(
     10,
     70,
   );
-  const noseHeight: number | undefined = learned(3, 15, 90);
+  const noseHeight: number | undefined = learned("face.nose.height", 15, 90);
   const mouthWidth: number | undefined = span(
     "face.mouth.width",
     true,
@@ -249,7 +247,7 @@ export function fitPhotoPortrait(
     () => chord(14, 17),
     1,
     25,
-    correction(2, 1, 25),
+    correction("face.mouth.lowerVermilionHeight", 1, 25),
   );
 
   const { eyePair, mouth, nose } = head.face;

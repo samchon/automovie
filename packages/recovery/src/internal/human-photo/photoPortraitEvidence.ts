@@ -1,6 +1,6 @@
 import type { AutoMovieRecoveryHumanPhoto as Photo } from "../../photo/AutoMovieRecoveryHumanPhoto";
 import type { IPhotoFaceFit } from "../../photo/fit";
-import { FACE_AXES } from "../photo-runtime/face-fit/FACE_AXES";
+import { FACE_SPANS } from "../photo-runtime/face-fit/FACE_SPANS";
 
 /** Keep field provenance without recording coordinates, pose or image scale. */
 export async function photoPortraitEvidence(
@@ -22,14 +22,12 @@ export async function photoPortraitEvidence(
     return current;
   }
   const allowed = new Set<string>([
-    ...FACE_AXES,
+    ...Object.keys(FACE_SPANS.spans),
     "faceWidth",
     "mandibularWidth",
-    "face.intercanthalWidth",
     "face.eyePair.left.palpebralFissureHeight",
     "face.eyePair.right.palpebralFissureHeight",
     "face.nose.width",
-    "face.mouth.width",
     "face.mouth.upperVermilionHeight",
   ]);
   const sources = new Set([

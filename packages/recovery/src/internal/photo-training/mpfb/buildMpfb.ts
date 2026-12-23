@@ -1,5 +1,6 @@
 import type { IMpfb } from "./IMpfb";
 import type { IMpfbDelta } from "./IMpfbDelta";
+import type { IMpfbDesign } from "./IMpfbDesign";
 import type { IMpfbGeometry } from "./IMpfbGeometry";
 import type { IMpfbTarget } from "./IMpfbTarget";
 import { readMpfbDelta } from "./readMpfbDelta";
@@ -21,21 +22,20 @@ interface IBlend extends IMpfbDelta {
  *
  * MPFB2's CC0 macro.json supplies the knots. The tensor product is also
  * described by Anny's phenotype_blendshape_weights (naver/anny, 8f35dc2d).
- * Only the six varying axes and the three fixed ancestry channels contribute
- * to these four target families. No Blender objects are constructed.
+ * Only the varying axes and the fixed factors of the design contribute. No Blender objects are constructed.
  */
 export async function buildMpfb(
   obj: string,
   macro: string,
   targets: AsyncIterable<IMpfbTarget> | Iterable<IMpfbTarget>,
+  design: Pick<IMpfbDesign, "group" | "axes" | "fixed">,
 ): Promise<IMpfb> {
-  const geometry: IMpfbGeometry = readMpfbGeometry(obj);
-  const axes: IPart[][] = readAxes(macro);
-  const slots: Map<string, number> = new Map([
-    ["asian", 0],
-    ["african", 1],
-    ["caucasian", 2],
-  ]);
+  const geometry: IMpfbGeometry = readMpfbGeometry(obj, design.group);
+  const axes: IPart[][] = readAxes(macro, design.axes);
+  const fixed: [string, number][] = Object.entries(design.fixed);
+  const slots: Map<string, number> = new Map(
+    fixed.map(([name]: [string, number], i: number): [string, number] => [name, i]),
+  );
   for (const parts of axes)
     for (const part of parts)
       for (const key of [part.low, part.high])
@@ -59,9 +59,9 @@ export async function buildMpfb(
     displacement: (text: string): IMpfbDelta => readMpfbDelta(text, geometry),
     mesh(parameters: readonly number[]): Float64Array {
       if (parameters.length !== axes.length)
-        throw new Error("Expected six MPFB2 body parameters.");
+        throw new Error(`Expected ${axes.length} MPFB2 body parameters.`);
       const weights: Float64Array = new Float64Array(slots.size);
-      weights.fill(0.33, 0, 3);
+      for (const [name, weight] of fixed) weights[slots.get(name)!] = weight;
       for (let i: number = 0; i < axes.length; ++i) {
         const value: number = parameters[i];
         if (!(value >= 0 && value <= 1))
@@ -97,14 +97,13 @@ export async function buildMpfb(
 }
 
 /** Reject incomplete knot tables before generating any samples. */
-function readAxes(macro: string): IPart[][] {
+function readAxes(macro: string, names: readonly string[]): IPart[][] {
   const data: unknown = JSON.parse(macro);
   if (!data || typeof data !== "object" || !("macrotargets" in data))
     throw new Error("Missing MPFB2 macrotargets.");
   const table: unknown = data.macrotargets;
   if (!table || typeof table !== "object")
     throw new Error("Invalid MPFB2 macrotargets.");
-  const names: string[] = ["gender", "age", "muscle", "weight", "proportions", "height"];
   return names.map((name: string): IPart[] => {
     const axis: unknown = Object.getOwnPropertyDescriptor(table, name)?.value;
     if (!axis || typeof axis !== "object" || !("parts" in axis) || !Array.isArray(axis.parts))

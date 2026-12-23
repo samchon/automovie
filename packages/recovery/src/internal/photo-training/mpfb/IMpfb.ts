@@ -9,9 +9,9 @@ export interface IMpfb {
   /**
    * Return fresh XYZ triples in metres with Z up and the lowest point at zero.
    *
-   * Pass gender, age, muscle, weight, proportions and height in [0, 1].
-   * These are dimensionless MPFB2 controls. Cup size and firmness stay at
-   * their neutral setting, and each ancestry channel retains its 0.33 default.
+   * Pass one dimensionless control in [0, 1] per axis of the design, in its
+   * order. The fixed factors keep their weight. Cup size and firmness stay at
+   * their neutral setting.
    * Helpers, local sculpting targets, posing and subdivision are excluded.
    */
   mesh(parameters: readonly number[]): Float64Array;

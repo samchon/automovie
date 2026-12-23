@@ -1,12 +1,12 @@
 import { FACE_FIT_VERSION } from "../photo-runtime/face-fit/FACE_FIT_VERSION";
-import type { IFaceModel } from "../photo-runtime/face-fit/faceModel";
-import {
-  FACE_AXES,
-  FACE_INPUTS,
-} from "../photo-runtime/face-fit/faceProjection";
+import type { IFaceCoefficients } from "../photo-runtime/face-fit/IFaceCoefficients";
 import { fitProjectionStatistics } from "../photo-runtime/photo-fit/tensor/fitProjectionStatistics";
+import type { IPhotoModel } from "../photo-runtime/photo-fit/tensor/IPhotoModel";
 import { solveWeights } from "../photo-runtime/photo-fit/tensor/solveWeights";
 import type { IFaceSample } from "./IFaceSample";
+import type { IFaceScore } from "./IFaceScore";
+import type { IFaceTrained } from "./IFaceTrained";
+import type { IFaceTraining } from "./IFaceTraining";
 import { evaluateFaceFit } from "./evaluateFaceFit";
 
 /**
@@ -18,46 +18,47 @@ export async function trainFaceFit(
   training: IFaceSample[],
   validation: IFaceSample[],
   boundary: IFaceSample[],
-) {
+  { inputs, axes, penalty }: IFaceTraining,
+): Promise<IFaceTrained> {
   if (validation.length < 2 || boundary.length === 0)
     throw new Error("Reserve separate calibration, evaluation and boundary faces.");
-  const labels = training.map(({ projection, lengths }) =>
-    lengths.map((length, i) => 1 - projection.spans[i] / length),
+  const labels: number[][] = training.map(({ projection, lengths }: IFaceSample): number[] =>
+    axes.map((axis: string): number => 1 - projection.spans[axis]! / lengths[axis]!),
   );
-  const stats = await fitProjectionStatistics(
-    training.map((s) => s.projection.inputs),
+  const stats: IPhotoModel = await fitProjectionStatistics(
+    training.map(({ projection }: IFaceSample): number[] =>
+      inputs.map((name: string): number => projection.spans[name]! / projection.unit)),
     labels,
-    FACE_INPUTS.length,
-    FACE_AXES.length,
   );
-  const weights = solveWeights(
+  const weights: number[][] | null = solveWeights(
     stats,
-    FACE_INPUTS.map((_, i) => i),
+    inputs.map((_: string, i: number): number => i),
+    penalty,
   );
   if (!weights) throw new Error("Singular facial regression.");
-  const trial: IFaceModel = {
+  const trial: IFaceCoefficients = {
     mean: stats.mean,
     scale: stats.scale,
     intercept: stats.intercept,
     weights,
-    maximum: FACE_AXES.map((_, i) =>
-      labels.reduce((x, row) => Math.max(x, row[i]), 0),
+    maximum: axes.map((_: string, i: number): number =>
+      labels.reduce((x: number, row: number[]): number => Math.max(x, row[i]!), 0),
     ),
-    enabled: FACE_AXES.map(() => true),
+    enabled: axes.map((): boolean => true),
   };
-  const split = Math.floor(validation.length / 2);
-  const calibration = evaluateFaceFit(trial, validation.slice(0, split));
-  const model: IFaceModel = {
+  const split: number = Math.floor(validation.length / 2);
+  const calibration: IFaceScore = evaluateFaceFit({ inputs, axes, ...trial }, validation.slice(0, split));
+  const model: IFaceCoefficients = {
     ...trial,
-    enabled: calibration.fitted.map((error, i) =>
-      error < calibration.projected[i] && error < calibration.average[i]),
+    enabled: calibration.fitted.map((error: number, i: number): boolean =>
+      error < calibration.projected[i]! && error < calibration.average[i]!),
   };
-  const heldOut = evaluateFaceFit(model, validation.slice(split));
-  const stress = evaluateFaceFit(model, boundary);
+  const heldOut: IFaceScore = evaluateFaceFit({ inputs, axes, ...model }, validation.slice(split));
+  const stress: IFaceScore = evaluateFaceFit({ inputs, axes, ...model }, boundary);
   return {
     version: FACE_FIT_VERSION,
-    inputs: FACE_INPUTS,
-    axes: FACE_AXES,
+    inputs,
+    axes,
     model,
     report: { training: training.length, calibration, heldOut, stress },
   };

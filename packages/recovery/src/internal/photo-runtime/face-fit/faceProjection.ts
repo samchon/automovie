@@ -1,35 +1,31 @@
-export { FACE_AXES } from "./FACE_AXES";
-export { FACE_INPUTS } from "./FACE_INPUTS";
+import type { IFaceSpanTable } from "./IFaceSpanTable";
 import type { IPoint } from "./IPoint";
-export type { IPoint } from "./IPoint";
-import type { IFaceSites } from "./IFaceSites";
-export type { IFaceSites } from "./IFaceSites";
 import type { IProjection } from "./IProjection";
-export type { IProjection } from "./IProjection";
 
-/** Divide by the outer eye span to remove translation, roll and uniform scale. */
+/**
+ * Measure every chord of a table between placed sites.
+ *
+ * @param spatial Include the depth of the sites, which only a mesh knows.
+ * @returns `null` when a site is missing or a chord has no usable length.
+ */
 export function faceProjection(
-  s: IFaceSites,
-  spatial = false,
+  table: IFaceSpanTable,
+  sites: Readonly<Record<string, IPoint>>,
+  spatial: boolean = false,
 ): IProjection | null {
-  function distance(a: IPoint, b: IPoint): number {
+  function distance([from, to]: readonly [string, string]): number {
+    const a: IPoint | undefined = sites[from];
+    const b: IPoint | undefined = sites[to];
+    if (!a || !b) return NaN;
     return Math.hypot(a.x - b.x, a.y - b.y, spatial ? a.depth - b.depth : 0);
   }
-  const width = distance(s.outerLeft, s.outerRight);
-  const spans = [
-    distance(s.innerLeft, s.outerLeft),
-    distance(s.innerRight, s.outerRight),
-    distance(s.contact, s.lip),
-    distance(s.root, s.base),
-    distance(s.base, s.contact),
-    distance(s.root, s.contact),
-    distance(s.innerLeft, s.innerRight),
-    distance(s.mouthLeft, s.mouthRight),
-  ];
-  if (width <= 0) return null;
-  const inputs = spans.map((value) => value / width);
-  // Detects arithmetic overflow when normalizing spans by the outer eye width.
-  return inputs.every((x) => x > 0 && x < Infinity)
-    ? { inputs, spans }
-    : null;
+  const unit: number = distance(table.unit);
+  const spans: Record<string, number> = {};
+  for (const [name, ends] of Object.entries(table.spans)) {
+    const span: number = distance(ends);
+    // Plain positive acceptance rejects a missing site and an overflowed ratio.
+    if (!(span > 0 && span / unit < Infinity)) return null;
+    spans[name] = span;
+  }
+  return unit > 0 ? { unit, spans } : null;
 }

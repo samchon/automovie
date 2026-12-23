@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { BODY_FIT_PIN } from "../photo-runtime/photo-fit/BODY_FIT_PIN";
+import { BODY_FIT_DESCRIPTION } from "../photo-runtime/photo-fit/BODY_FIT_DESCRIPTION";
 import { decodePhotoFit } from "../photo-runtime/photo-fit/decodePhotoFit";
 import { FACE_FIT_FILE } from "../photo-runtime/face-fit/FACE_FIT_FILE";
 import { faceModelSource } from "./faceModelSource";
@@ -53,7 +54,7 @@ const sources: IPhotoModelSource[] = [
     file: {
       ...BODY_FIT_PIN,
       async validate(bytes: ArrayBuffer): Promise<void> {
-        await decodePhotoFit(bytes, "preview");
+        await decodePhotoFit(bytes, "preview", BODY_FIT_DESCRIPTION);
       },
     },
     url: `https://raw.githubusercontent.com/samchon/automovie/76dee2632687111869a976e65abd4b6faa506df5/preview/${BODY_FIT_PIN.name}`,

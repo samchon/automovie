@@ -1,8 +1,11 @@
 import type { IMpfbGeometry } from "./IMpfbGeometry";
 import { appendMetres } from "./appendMetres";
 
-/** The pinned OBJ stores the body first, followed by rig and clothing helpers. */
-export function readMpfbGeometry(obj: string): IMpfbGeometry {
+/**
+ * Read the named group of an OBJ that stores the body first, followed by rig and
+ * clothing helpers.
+ */
+export function readMpfbGeometry(obj: string, group: string): IMpfbGeometry {
   const vertices: number[] = [];
   const faces: number[][] = [];
   const body: Set<number> = new Set();
@@ -13,7 +16,7 @@ export function readMpfbGeometry(obj: string): IMpfbGeometry {
       const row: string[] = line.trim().split(/\s+/);
       if (row.length !== 4) throw new Error("Invalid HM08 vertex.");
       appendMetres(vertices, row);
-    } else if (line.startsWith("g ")) active = line.trim() === "g body";
+    } else if (line.startsWith("g ")) active = line.trim() === "g " + group;
     else if (active && line.startsWith("f ")) {
       const face: number[] = line
         .trim()

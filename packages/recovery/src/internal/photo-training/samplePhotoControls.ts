@@ -1,38 +1,35 @@
+import type { IPhotoControlDesign } from "./IPhotoControlDesign";
+import { SOBOL_DIRECTIONS } from "./SOBOL_DIRECTIONS";
+
 /**
- * Make synthetic six-axis MPFB2 controls in the order accepted by mesh().
+ * Make synthetic body controls in [0, 1], one column per control.
  *
  * Training and validation use aligned, disjoint Sobol blocks in Gray order.
  * One digital shift below the last direction bit keeps every coordinate
- * interior without changing any of the first 14 binary digits. Reserve all
- * corners and matched opposite-face pairs for boundary stress.
+ * interior without changing any earlier binary digit. The digits are as many as
+ * the design's points need. Reserve all corners and matched opposite-face pairs
+ * for boundary stress.
  *
  * @returns Fresh normalized rows, with no labels shared between partitions.
  */
-export function samplePhotoControls(): {
+export function samplePhotoControls({ axes, training, validation, pairs }: IPhotoControlDesign): {
   training: number[][];
   boundary: number[][];
   validation: number[][];
 } {
-  // Joe and Kuo, SIAM J. Sci. Comput. 30 (2008), 2635–2654.
-  // Full binary primitive polynomials and initial odd numerators from
-  // https://web.maths.unsw.edu.au/~fkuo/sobol/new-joe-kuo-6.21201
-  // Dimensions 2–6. Dimension 1 uses successive inverse powers of two.
-  const seeds: [number, number[]][] = [
-    [3, [1]],
-    [7, [1, 3]],
-    [11, [1, 3, 1]],
-    [13, [1, 1, 1]],
-    [19, [1, 1, 3, 3]],
-  ];
-  const bits: number = 14;
-  const scale: number = 1 << bits;
+  if (!Number.isInteger(axes) || axes < 1 || axes > SOBOL_DIRECTIONS.length + 1)
+    throw new Error(`Expected 1 to ${SOBOL_DIRECTIONS.length + 1} controls.`);
+  if (!power(training) || !power(validation) || validation > training || !Number.isInteger(pairs) || pairs < 0)
+    throw new Error("Expected aligned training and validation blocks and a whole number of pairs.");
+  const bits: number = Math.ceil(Math.log2(training + validation + axes * pairs));
+  const scale: number = 2 ** bits;
   const directions: number[][] = [
-    Array.from({ length: bits }, (_, j: number): number => scale >>> (j + 1)),
+    Array.from({ length: bits }, (_: unknown, j: number): number => scale >>> (j + 1)),
   ];
-  for (const [polynomial, initial] of seeds) {
+  for (const [polynomial, initial] of SOBOL_DIRECTIONS.slice(0, axes - 1)) {
     const degree: number = initial.length;
-    const row: number[] = initial.map(
-      (m: number, j: number): number => m << (bits - j - 1),
+    const row: number[] = initial.slice(0, bits).map(
+      (m: number, j: number): number => scale * m / 2 ** (j + 1),
     );
     for (let j: number = degree; j < bits; ++j) {
       const first: number = row[j - degree]!;
@@ -45,32 +42,36 @@ export function samplePhotoControls(): {
   }
 
   // Consecutive Gray codes toggle the bit of the new index's lowest one.
-  const state: number[] = new Array<number>(6).fill(0);
+  const state: number[] = new Array<number>(axes).fill(0);
   let index: number = 0;
   function next(): number[] {
     if (index !== 0) {
       const bit: number = 31 - Math.clz32(index & -index);
-      for (let axis: number = 0; axis < 6; ++axis)
+      for (let axis: number = 0; axis < axes; ++axis)
         state[axis] = state[axis]! ^ directions[axis]![bit]!;
     }
     ++index;
     return state.map((x: number): number => (x + 0.5) / scale);
   }
 
-  const training: number[][] = Array.from({ length: 8192 }, next);
-  const validation: number[][] = Array.from({ length: 1024 }, next);
+  const first: number[][] = Array.from({ length: training }, next);
+  const second: number[][] = Array.from({ length: validation }, next);
   const boundary: number[][] = [];
-  for (let mask: number = 0; mask < 64; ++mask)
-    boundary.push(Array.from({ length: 6 }, (_, j: number): number => (mask >>> j) & 1));
-  // Five aligned blocks of 16 per axis. Only the clamped coordinate changes
-  // within a pair, isolating its effect even when other factors interact.
-  for (let axis: number = 0; axis < 6; ++axis)
-    for (let i: number = 0; i < 80; ++i) {
+  for (let mask: number = 0; mask < 2 ** axes; ++mask)
+    boundary.push(Array.from({ length: axes }, (_: unknown, j: number): number => (mask >>> j) & 1));
+  // Only the clamped coordinate changes within a pair, isolating its effect
+  // even when other factors interact.
+  for (let axis: number = 0; axis < axes; ++axis)
+    for (let i: number = 0; i < pairs; ++i) {
       const low: number[] = next();
       const high: number[] = low.slice();
       low[axis] = 0;
       high[axis] = 1;
       boundary.push(low, high);
     }
-  return { training, boundary, validation };
+  return { training: first, boundary, validation: second };
+}
+
+function power(count: number): boolean {
+  return Number.isInteger(count) && count > 0 && Number.isInteger(Math.log2(count));
 }

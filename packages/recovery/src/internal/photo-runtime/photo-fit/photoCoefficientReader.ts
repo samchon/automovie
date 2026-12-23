@@ -1,40 +1,48 @@
 import type { PhotoModelLoader } from "../../../photo/runtime/structures/PhotoModelLoader";
+import type { IPhotoModelFile } from "../photo-model/IPhotoModelFile";
 import { downloadPhotoModel } from "../photo-model/downloadPhotoModel";
 import { verifyPhotoModelFile } from "../photo-model/verifyPhotoModelFile";
-import type { IPhotoCoefficientFile } from "./IPhotoCoefficientFile";
 
 /**
- * Keep the most recent source's reader. Different model directories or custom
- * loaders never share coefficients. Readers retain no photo or subject inputs.
+ * Keep the most recent source's reader. Different model directories, custom
+ * loaders or files never share coefficients. Readers retain no photo or subject
+ * inputs.
+ *
+ * @param pin The packaged file, read unless the caller names another one.
  */
 export function photoCoefficientReader<T>(
-  pin: IPhotoCoefficientFile,
-  prepare: (read: () => Promise<ArrayBuffer>) => () => Promise<T>,
-): (models?: string | PhotoModelLoader) => Promise<T> {
+  pin: IPhotoModelFile,
+  prepare: (read: () => Promise<ArrayBuffer>, file: IPhotoModelFile) => () => Promise<T>,
+): (models?: string | PhotoModelLoader, file?: IPhotoModelFile) => Promise<T> {
   let source: string | PhotoModelLoader | undefined;
+  let digest: string | undefined;
   let reader: (() => Promise<T>) | undefined;
-  return (models: string | PhotoModelLoader = "/models/photo"): Promise<T> => {
-    if (!reader || source !== models) {
+  return (
+    models: string | PhotoModelLoader = "/models/photo",
+    file: IPhotoModelFile = pin,
+  ): Promise<T> => {
+    if (!reader || source !== models || digest !== file.sha256) {
       reader = prepare(async (): Promise<ArrayBuffer> => {
         let bytes: ArrayBuffer;
         // Keep the verified bytes through decoding even when the host
         // reuses its buffer during the asynchronous digest.
         if (typeof models === "function") {
-          const supplied: ArrayBuffer = await models(pin.name);
-          if (supplied.byteLength !== pin.bytes)
+          const supplied: ArrayBuffer = await models(file.name);
+          if (supplied.byteLength !== file.bytes)
             throw new Error("The photo coefficients do not match the installed model.");
           bytes = supplied.slice(0);
         } else {
-          const key: string = pin.name + "?sha256=" + pin.sha256;
+          const key: string = file.name + "?sha256=" + file.sha256;
           bytes = await downloadPhotoModel(models.replace(/\/+$/u, "") + "/" + key, {
             mode: "same-origin", redirect: "error", cache: "no-cache",
           });
         }
-        if (!(await verifyPhotoModelFile(pin, bytes)))
+        if (!(await verifyPhotoModelFile(file, bytes)))
           throw new Error("The photo coefficients do not match the installed model.");
         return bytes;
-      });
+      }, file);
       source = models;
+      digest = file.sha256;
     }
     return reader();
   };

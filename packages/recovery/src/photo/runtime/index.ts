@@ -1,10 +1,14 @@
 export type { IFaceModel } from "../../internal/photo-runtime/face-fit/faceModel";
 export { loadFaceFit } from "../../internal/photo-runtime/face-fit/loadFaceFit";
+export type { IPhotoControl } from "../../internal/photo-runtime/photo-fit/IPhotoControl";
+export type { IPhotoFitLayout } from "../../internal/photo-runtime/photo-fit/IPhotoFitLayout";
 export { PHOTO_FIT_LEVELS } from "../../internal/photo-runtime/photo-fit/PHOTO_FIT_LEVELS";
+export { PHOTO_FIT_VIEWS } from "../../internal/photo-runtime/photo-fit/PHOTO_FIT_VIEWS";
 export type { IPhotoHairReading } from "../../internal/photo-runtime/photo-hair/IPhotoHairReading";
 export { projectedHairSpan } from "../../internal/photo-runtime/photo-hair/projectedHairSpan";
 export type { IPhotoMaskExtent } from "../../internal/photo-runtime/photo-mask/IPhotoMaskExtent";
 export type { IPhotoMaskReading } from "../../internal/photo-runtime/photo-mask/IPhotoMaskReading";
+export type { IPhotoModelFile } from "../../internal/photo-runtime/photo-model/IPhotoModelFile";
 export { measurePhotoMask } from "../../internal/photo-runtime/photo-mask/measurePhotoMask";
 export { readPhotoMask } from "../../internal/photo-runtime/photo-mask/readPhotoMask";
 export { PhotoDetector } from "./PhotoDetector";
@@ -13,6 +17,7 @@ export {
   estimatePhotoControls,
   type IPhotoControlEstimate,
 } from "./estimatePhotoControls";
+export { loadPhotoControlLayout } from "./loadPhotoControlLayout";
 export type { IPhotoDetection } from "./structures/IPhotoDetection";
 export type { IPhotoDetectorBudget } from "./structures/IPhotoDetectorBudget";
 export type { IPhotoDetectorFailure } from "./structures/IPhotoDetectorFailure";
