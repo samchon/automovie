@@ -15,6 +15,7 @@ export namespace prepareMotionCaptureCases {
     toolCapture?: Parameters<typeof import("./toolCases").toolCases>[2];
     pushPullCapture?: Parameters<typeof import("./pushPullCases").pushPullCases>[2];
     climbCapture?: Parameters<typeof import("./climbCases").climbCases>[1];
+    danceCapture?: Parameters<typeof import("./danceCases").danceCases>[1];
     grappleCapture?: Parameters<typeof import("./grappleCases").grappleCases>[1];
     stageFightCapture?: Parameters<typeof import("./stageFightCases").stageFightCases>[1];
     affectionCapture?: Parameters<typeof import("./affectionCases").affectionCases>[1];
@@ -203,6 +204,10 @@ export async function prepareMotionCaptureCases(
       return (await import("./selfCases")).selfCases(undefined, stage?.selfCapture);
     case "self-sweep":
       return (await import("./selfCases")).selfCases(CAPTURE_BODIES, stage?.selfCapture);
+    case "dance":
+      return (await import("./danceCases")).danceCases(undefined, stage?.danceCapture);
+    case "dance-sweep":
+      return (await import("./danceCases")).danceCases(CAPTURE_BODIES, stage?.danceCapture);
     case "athletics":
       return (await import("./athleticsCases")).athleticsCases(undefined, stage?.athletics);
     case "athletics-sweep":
