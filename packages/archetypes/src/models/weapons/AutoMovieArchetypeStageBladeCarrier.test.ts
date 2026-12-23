@@ -160,6 +160,7 @@ describe("AutoMovieArchetypeStageBladeCarrier", (): void => {
           kind: "sheath",
           blade: "dagger",
           thickness: 0.016,
+          wall: 0.004,
           throat: 0.04,
           throatLip: 0.006,
           mass: 0.1,

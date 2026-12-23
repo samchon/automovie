@@ -33,11 +33,11 @@ export namespace AutoMovieArchetypeHolster {
    *
    * - A holster hangs with the middle of its belt loop at the origin. Its
    *   `socket` is the mouth the pistol is drawn from and returned to, facing
-   *   up, lowered or raised from the belt line by the `ride` dimension. It
-   *   marks where the pistol's butt leaves the mouth; a holstered pistol lies
-   *   muzzle down in the pouch, which the holstering act places, and no frame
-   *   of `AutoMovieArchetypeHandgun` seats coincident on the socket to give
-   *   that.
+   *   up. The pistol's butt stands at the `ride` above or below the belt line,
+   *   and the mouth lies `exposed` lower. The pouch is open at both ends: a
+   *   holstered pistol lies muzzle down in it, which the holstering act places,
+   *   and no frame of `AutoMovieArchetypeHandgun` seats coincident on the
+   *   socket to give that.
    * - A scabbard and a sheath stand on their tip (the chape) at the origin, the
    *   mouth straight up along `+Y` at the drawn length, the blade's flats
    *   toward `X`. `mouth` is the opening, facing up: a sheathed blade stands
@@ -46,13 +46,13 @@ export namespace AutoMovieArchetypeHolster {
    *   It hangs straight.
    * - A quiver stands on its bottom at the origin, a tube open upward. `socket`
    *   is the mouth, facing up, and `slot1` to `slot<slots>` the places the
-   *   arrows stand in it, each facing up on the mouth's plane; `belt` hangs it
+   *   arrows stand in it, each facing up on its bottom; `belt` hangs it
    *   at a hip from its rim, and `strap` slings it across the back at its
    *   middle.
    * - A cartridge box stands on its bottom at the origin, its back against the
    *   wearer at `x = 0`, its length along `Z`. Its two tins' upper parts hold
    *   the loose cartridges standing: `slot1` to `slot<slots>` are their places,
-   *   facing up at the box's top, the 2 x 1.35 in part's 6 in three rows of two
+   *   facing up on the parts' floor 2.7 in below the box's top, the 2 x 1.35 in part's 6 in three rows of two
    *   and the 1.35 in square part's 4 in two of two. The `lid`, its flap, turns
    *   up and outward on a hinge along the box's back top edge; `strap` is the
    *   shoulder belt's loops at its back, and `belt` the same loops on a waist
@@ -184,7 +184,9 @@ export namespace AutoMovieArchetypeHolster {
   /**
    * The carrier dimensions, metres unless stated:
    *
-   * - `ride`: a holster's mouth above the belt line; negative below it.
+   * - `ride`: a holstered pistol's butt above the belt line; negative below it.
+   * - `exposed`: how far that butt stands above the holster's mouth.
+   * - `wall`: how thick the leather, wood or tube of the carrier is.
    * - `depth`: a holster's pouch from its mouth down, or a cartridge box's height.
    * - `length`: a scabbard's or a sheath's from tip to mouth; a quiver's height;
    *   a cartridge box's length along `Z`.
@@ -209,6 +211,8 @@ export namespace AutoMovieArchetypeHolster {
     | "diameter"
     | "slots"
     | "mass"
+    | "wall"
+    | "exposed"
     | "loopThickness"
     | "loopHeight"
     | "loopWidth"

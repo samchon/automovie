@@ -50,6 +50,7 @@ export namespace AutoMovieArchetypeStagePouch {
     | "thickness"
     | "depth"
     | "width"
+    | "wall"
     | "flapThickness"
     | "flapOpen"
     | "mass"

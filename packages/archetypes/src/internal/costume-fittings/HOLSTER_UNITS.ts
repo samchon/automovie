@@ -14,6 +14,8 @@ export const HOLSTER_UNITS: Readonly<
   diameter: "m",
   slots: "",
   mass: "kg",
+  wall: "m",
+  exposed: "m",
   loopThickness: "m",
   loopHeight: "m",
   loopWidth: "m",

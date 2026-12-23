@@ -8,8 +8,8 @@ import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieAr
 import { FACING_WEARER } from "./FACING_WEARER";
 
 /**
- * A quiver standing on its bottom at the origin, its arrows' places spread
- * evenly over the mouth.
+ * A quiver standing on its bottom at the origin, a tube open upward. The arrows
+ * stand on the bottom, their places spread evenly between the walls.
  */
 export function declareQuiver(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeHolster.Dimension>,
@@ -22,7 +22,9 @@ export function declareQuiver(
   const diameter = { dimension: "diameter" } as const;
   const slots = { dimension: "slots" } as const;
   const mass = { dimension: "mass" } as const;
+  const wall = { dimension: "wall" } as const;
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  const inner = { operator: "-", left: radius, right: wall } as const;
   return {
     type: "model",
     location: params.location,
@@ -33,7 +35,19 @@ export function declareQuiver(
       {
         id: "tube",
         color: "#6b4a2b",
-        shape: { type: "cylinder", radius, height: length },
+        shape: {
+          type: "tube",
+          segments: 32,
+          stations: [
+            { y: 0, outer: radius, inner },
+            { y: length, outer: radius, inner },
+          ],
+        },
+      },
+      {
+        id: "bottom",
+        color: "#6b4a2b",
+        shape: { type: "cylinder", radius: inner, height: wall },
       },
     ],
     repeats: [
@@ -46,9 +60,9 @@ export function declareQuiver(
             id: "slot",
             kind: "socket",
             at: {
-              part: "tube",
+              part: "bottom",
               align: { y: "max" },
-              spread: { index: "copy", radius },
+              spread: { index: "copy", radius: inner },
             },
           },
         ],
@@ -56,6 +70,10 @@ export function declareQuiver(
     ],
     connections: [
       { parent: { part: null }, child: { part: "tube", align: { y: "min" } } },
+      {
+        parent: { part: "tube", align: { y: "min" } },
+        child: { part: "bottom", align: { y: "min" } },
+      },
     ],
     sites: [
       { id: "socket", kind: "socket", at: { part: "tube", align: { y: "max" } } },
@@ -71,7 +89,11 @@ export function declareQuiver(
       {
         id: "strap",
         kind: "hook",
-        at: { part: "tube", align: { x: "min" }, facing: FACING_WEARER },
+        at: {
+          part: "tube",
+          align: { x: "min", y: "center" },
+          facing: FACING_WEARER,
+        },
       },
     ],
     physics: { mass, material: "composite", acoustic: "soft" },

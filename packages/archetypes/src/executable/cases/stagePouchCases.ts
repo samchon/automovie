@@ -9,17 +9,17 @@ const LOCATION = {
   column: 19,
 } as const;
 
-/** The named place lies on the box's top. */
-function onTop(site: string): IArchetypePromise {
+/** The named place lies on the floor of the tins' upper parts, 2.7 in deep. */
+function inTin(site: string): IArchetypePromise {
   return {
-    name: `${site} lies on the box's top`,
+    name: `${site} lies 2.7 inches below the box's top`,
     read: {
       type: "distance",
-      from: { parts: ["box"], align: { y: "max" } },
-      to: { site },
+      from: { site },
+      to: { parts: ["box"], align: { y: "max" } },
       along: "y",
     },
-    equals: 0,
+    equals: 2.7 * 0.0254,
     within: 1e-9,
   };
 }
@@ -43,8 +43,8 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
         3,
       ),
     promises: [
-      onTop("slot1"),
-      onTop("slot20"),
+      inTin("slot1"),
+      inTin("slot20"),
       facingWearer("strap"),
       facingWearer("belt"),
       {
@@ -66,7 +66,7 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
         { location: LOCATION, ...COSTUME_INPUTS.pouch, slots: 7 },
         3,
       ),
-    promises: [onTop("slot7")],
+    promises: [inTin("slot7")],
   },
   "stage-pouch-no-places": {
     create: () =>
@@ -85,6 +85,15 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
         slots: 21,
       }),
     refused: "Value outside the 1841 Ordnance Manual, the infantry cartridge box",
+  },
+  "stage-pouch-walls-over-its-tins": {
+    create: () =>
+      AutoMovieArchetypeStagePouch.create({
+        location: LOCATION,
+        ...COSTUME_INPUTS.pouch,
+        wall: 0.004,
+      }),
+    refused: "The cartridge box, wide enough for its tins, is open between its walls.",
   },
   "stage-pouch-part-of-a-place": {
     create: () =>

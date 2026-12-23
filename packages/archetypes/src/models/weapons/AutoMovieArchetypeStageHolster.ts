@@ -46,6 +46,8 @@ export namespace AutoMovieArchetypeStageHolster {
     | "depth"
     | "width"
     | "thickness"
+    | "wall"
+    | "exposed"
     | "loopThickness"
     | "loopHeight"
     | "loopWidth"

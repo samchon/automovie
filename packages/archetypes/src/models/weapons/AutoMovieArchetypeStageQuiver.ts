@@ -41,6 +41,6 @@ export namespace AutoMovieArchetypeStageQuiver {
   /** Source location, model identity and authored quiver dimensions. */
   export type IParams = Pick<
     AutoMovieArchetypeHolster.IQuiverParams,
-    "location" | "id" | "length" | "diameter" | "slots" | "mass"
+    "location" | "id" | "length" | "diameter" | "wall" | "slots" | "mass"
   >;
 }

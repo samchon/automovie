@@ -248,14 +248,17 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the socket stands its ride above the belt line",
+        name: "the pistol's butt stands its ride above the belt line",
         read: {
           type: "distance",
           from: { at: {} },
           to: { site: "socket" },
           along: "y",
         },
-        equals: { read: { type: "dimension", id: "ride" } },
+        equals: {
+          read: { type: "dimension", id: "ride" },
+          plus: -COSTUME_INPUTS.holster.exposed,
+        },
         within: 1e-9,
       },
       {
@@ -455,6 +458,21 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
+        name: "the slot is closed by a tip as thick as the wall",
+        read: { type: "extent", parts: ["tip"], along: "y" },
+        equals: { read: { type: "dimension", id: "wall" } },
+        within: 1e-9,
+      },
+      {
+        name: "the slot is the body's width less two walls",
+        read: { type: "extent", parts: ["tip"], along: "z" },
+        equals: {
+          read: { type: "dimension", id: "width" },
+          plus: -2 * COSTUME_INPUTS.scabbard.wall,
+        },
+        within: 1e-9,
+      },
+      {
         name: "the mouth opens at the scabbard's length",
         read: {
           type: "distance",
@@ -495,14 +513,28 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the socket stands its ride above the belt",
+        name: "the pistol's butt stands its ride above the belt",
         read: {
           type: "distance",
           from: { at: {} },
           to: { site: "socket" },
           along: "y",
         },
-        equals: { read: { type: "dimension", id: "ride" } },
+        equals: {
+          read: { type: "dimension", id: "ride" },
+          plus: -COSTUME_INPUTS.holster.exposed,
+        },
+        within: 1e-9,
+      },
+      {
+        name: "the hanger reaches from the loop to the pouch's lower end",
+        read: {
+          type: "distance",
+          from: { parts: ["hanger"], align: { y: "min" } },
+          to: { parts: ["pouch"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
         within: 1e-9,
       },
       {
@@ -512,6 +544,23 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
     ],
+  },
+  "carried-stage-holster-closed-refused": {
+    create: () =>
+      AutoMovieArchetypeStageHolster.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 422,
+            column: 7,
+          },
+          model: "midRide",
+          ...COSTUME_INPUTS.holster,
+          wall: 0.021,
+        },
+        1,
+      ),
+    refused: "The pouch is open between its walls.",
   },
   "carried-stage-quiver": {
     create: () =>
@@ -542,6 +591,17 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the quiver spans its length",
         read: { type: "extent", along: "y" },
         equals: { read: { type: "dimension", id: "length" } },
+        within: 1e-9,
+      },
+      {
+        name: "an arrow stands on the quiver's bottom, a wall above the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "slot1" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "wall" } },
         within: 1e-9,
       },
       {
