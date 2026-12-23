@@ -2,7 +2,7 @@ import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 
 import type { ExportFieldRules } from "./ExportFieldRules";
 
-/** Losses of a scene's environment. Intensity and turn belong to its image. */
+/** Losses of a scene's environment. Intensity, turn and colour space belong to its image. */
 export const ENVIRONMENT_FIELDS: ExportFieldRules<IAutoMovieSceneEnvironment> = {
   image: {
     feature: "environment",
@@ -16,8 +16,10 @@ export const ENVIRONMENT_FIELDS: ExportFieldRules<IAutoMovieSceneEnvironment> = 
     path: [],
     neutral: (): boolean => false,
   },
+  imageColorSpace: null,
   intensity: null,
   rotationDeg: null,
+  rotation: null,
   shadows: {
     feature: "shadow",
     reason: "Shadow maps belong to the source renderer.",

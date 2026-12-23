@@ -115,14 +115,14 @@ export function validateTextureAssets(
         input: props,
         records,
       });
-      // An environment image declares no intent of its own, so the media its own
-      // bytes prove decides one, and that intent joins the same contradiction
+      // The scene may state how its image is read. Otherwise the media its own
+      // bytes prove decides one. The intent joins the same contradiction
       // rule the material slots answer to. Bytes that read as no image at all are
       // already reported above; inventing a decoding for them would only add a
       // second complaint about the same file.
       const facts: IAutoMovieTextureImageFacts | undefined = props.facts(image);
       if (facts !== undefined)
-        intend(`texture asset "${image}"`, path, environmentIntent(facts));
+        intend(`texture asset "${image}"`, path, scene.environment?.imageColorSpace ?? environmentIntent(facts));
     },
   );
 

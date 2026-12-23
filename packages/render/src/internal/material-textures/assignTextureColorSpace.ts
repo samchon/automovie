@@ -25,7 +25,7 @@ export function assignTextureColorSpace(
       width: number;
       height: number;
     };
-    bytes = new THREE.Source({
+    bytes = new THREE.TextureSource({
       data: Uint8Array.from(data, (half: number): number =>
         Math.round(255 * THREE.DataUtils.fromHalfFloat(half)),
       ),

@@ -9,7 +9,12 @@ import { applySceneFog as applySceneFogInternal } from "../../internal/environme
 
 /** Film lighting, background and atmosphere on a Three scene. */
 export namespace AutoMovieRenderSceneEnvironment {
-  /** Use resolved image lighting or the declared background fallback. */
+  /**
+   * Use the declared image for light and background, read and turned as the
+   * environment states, or the solid background of an environment without one.
+   *
+   * @throws When the environment names an image and no texture is given.
+   */
   export function applySceneEnvironment(
     scene: THREE.Scene,
     environment: IAutoMovieSceneEnvironment | null | undefined,

@@ -18,8 +18,8 @@ export interface IAutoMovieRenderTextureSource {
   colorSpace?: "srgb" | "linear" | "linear-environment";
 
   /**
-   * Scene image-lighting decoding selected from the actual component type.
-   * Explicit internal storage width does not override that decoding decision.
+   * Scene image-lighting decoding of the texture: its own colour space, or
+   * without one sRGB for bytes and linear for any other component type.
    */
   environmentColorSpace?: "srgb" | "linear-environment";
 

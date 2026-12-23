@@ -314,7 +314,7 @@ export namespace AutoMovieRenderSceneLayout {
     getModelObject: (
       modelId: string,
     ) => IAutoMovieRenderModelObject | undefined;
-    /** Optional image environment assigned to the built scene. */
+    /** The loaded environment image; required when the scene names one. */
     environmentTexture?: THREE.Texture;
     /** Optional initial soft-prop frame, including an empty opt-in frame. */
     softFrame?: readonly IAutoMovieRenderSoftPropFrame[];
