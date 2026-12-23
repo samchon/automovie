@@ -18,6 +18,11 @@ import type { IHelperSegmentTwist } from "./IHelperSegmentTwist";
  * splits into a swing and a twist (`readProjectedTwist`), and the swing is the
  * start.
  *
+ * The twist a segment gives back to its parent is the same projected twist,
+ * also our adaptation. SOMA-X reads half the twist of the turn's square root
+ * twice, which falls short of the roll as the swing grows. A raised limb then
+ * keeps the rest at its root, and the skin there turns against its parent's.
+ *
  * @param bones The posed bones by humanoid order.
  * @param segment The segment.
  */
@@ -36,7 +41,7 @@ export function readSegmentTwists(
     if (segment.carriesEnd) {
       carried = readProjectedTwist(turn);
       start = multiply(start, aboutX(-carried));
-    } else inherited = readTwist(turn);
+    } else inherited = readProjectedTwist(turn);
   }
   return {
     inherited,
