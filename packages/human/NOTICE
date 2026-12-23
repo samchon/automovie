@@ -239,7 +239,8 @@ SOFTWARE.
 textures, measured data or learned weights.
 
   Files: internal/scalp-hair/hangHumanHair, prepareHumanHairShell,
-  HUMAN_HAIR_SOURCE_HEAD, shadeHumanHair and emitHumanHairRibbons,
+  HUMAN_HAIR_SOURCE_HEAD, shadeHumanHair, coarsenHumanHairGrid and
+  emitHumanHairRibbons,
   internal/hair-material/humanHairMaterial, humanBrowMaterial and humanBrowTint,
   and internal/brow-appearance/HUMAN_BROW_HAIRS, layoutHumanBrowHairs,
   bindHumanBrowHairs and shadeHumanBrowHairs

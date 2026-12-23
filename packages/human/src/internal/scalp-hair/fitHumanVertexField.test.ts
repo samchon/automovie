@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { fitHumanVertexField } from "./fitHumanVertexField";
+import { shadeHumanScalp } from "./shadeHumanScalp";
+
+const CELL: number = 0.016;
+const SIDE: number = 8;
+
+/** A flat square of `SIDE` by `SIDE` cells, two triangles each. */
+function sheet(): { positions: number[]; indices: number[] } {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let j: number = 0; j <= SIDE; ++j)
+    for (let i: number = 0; i <= SIDE; ++i) {
+      positions.push(CELL * i, 0, CELL * j);
+      if (i === SIDE || j === SIDE) continue;
+      const v: number = (SIDE + 1) * j + i;
+      indices.push(v, v + SIDE + 1, v + 1, v + 1, v + SIDE + 1, v + SIDE + 2);
+    }
+  return { positions, indices };
+}
+
+/** Read a field of the plane at barycentric weights. */
+function over(
+  { positions, indices }: ReturnType<typeof sheet>,
+  field: (x: number, z: number) => number,
+): (t: number, a: number, b: number, c: number) => number {
+  return (t: number, a: number, b: number, c: number): number => {
+    const at = (axis: number): number => a * positions[3 * indices[3 * t]! + axis]! +
+      b * positions[3 * indices[3 * t + 1]! + axis]! + c * positions[3 * indices[3 * t + 2]! + axis]!;
+    return field(at(0), at(2));
+  };
+}
+
+test("a field that triangles can hold returns as it is", (): void => {
+  const mesh: ReturnType<typeof sheet> = sheet();
+  const plane = (x: number, z: number): number => 0.2 + 3 * x + 2 * z;
+  const fit: Float64Array = fitHumanVertexField(mesh.positions, mesh.indices, 0.001, over(mesh, plane));
+  // Samples at the centres of 23 x 23 parts miss a second moment by 1 / 1058.
+  for (let v: number = 0; v < fit.length; ++v)
+    assert.ok(Math.abs(fit[v]! - plane(mesh.positions[3 * v]!, mesh.positions[3 * v + 2]!)) < 1e-3);
+});
+
+test("a stripe narrower than a triangle keeps its light, wherever it runs", (): void => {
+  const mesh: ReturnType<typeof sheet> = sheet();
+  const point: number[] = [];
+  const fitted: number[] = [];
+  for (const shift of [0, 0.25, 0.5, 0.75]) {
+    // Over a ground of 0.3 no value leaves the range, so nothing is clamped.
+    const stripe = (x: number): number => 0.3 + 0.4 * Math.max(0, 1 - Math.abs(x - CELL * (3 + shift)) / 0.005);
+    const values: Float64Array = fitHumanVertexField(mesh.positions, mesh.indices, 0.0005, over(mesh, stripe));
+    const total = (read: (v: number) => number): number => {
+      let sum: number = 0;
+      for (const v of mesh.indices) sum += read(v) * CELL * CELL / 6;
+      return sum / (SIDE * CELL);
+    };
+    fitted.push(total((v: number): number => values[v]!));
+    point.push(total((v: number): number => stripe(mesh.positions[3 * v]!)));
+  }
+  // The stripe holds 0.4 of 5 mm. One value read at each vertex gives all of a cell or nothing.
+  assert.ok(Math.max(...point) - Math.min(...point) > 0.4 * 0.015);
+  // Samples 0.5 mm apart miss the stripe's three corners by less than 0.02 mm.
+  for (const light of fitted) assert.ok(Math.abs(light - 0.3 * SIDE * CELL - 0.4 * 0.005) < 2e-5, `${light}`);
+});
+
+test("both sides of a seam darken alike and skin away from the hair keeps its colour", (): void => {
+  const { positions, indices }: ReturnType<typeof sheet> = sheet();
+  // Cut the sheet in two along its middle.
+  const middle: number = CELL * SIDE / 2;
+  const copies: Map<number, number> = new Map();
+  for (let i: number = 0; i < indices.length; i += 3) {
+    const right: boolean = [0, 1, 2].some((k: number): boolean => positions[3 * indices[i + k]!]! > middle + 1e-9);
+    if (!right) continue;
+    for (let k: number = i; k < i + 3; ++k) {
+      const v: number = indices[k]!;
+      if (Math.abs(positions[3 * v]! - middle) > 1e-9) continue;
+      if (!copies.has(v)) copies.set(v, positions.push(positions[3 * v]!, 0, positions[3 * v + 2]!) / 3 - 1);
+      indices[k] = copies.get(v)!;
+    }
+  }
+  const colors: number[] = positions.map((): number => 0.5);
+  const out: number[] = shadeHumanScalp(
+    { positions, indices, normals: null, colors },
+    ([x]: readonly [number, number, number]): number => Math.abs(x - middle) < CELL ? 0.4 : 1,
+  );
+  assert.equal(copies.size, SIDE + 1);
+  for (const [a, b] of copies) {
+    assert.equal(out[3 * a], out[3 * b]);
+    assert.ok(out[3 * a]! < 0.45);
+  }
+  assert.equal(out[0], 0.5);
+});

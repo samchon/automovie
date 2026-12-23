@@ -120,7 +120,8 @@ export function prepareHumanHairMount(
         mesh.name = "scalp.strands";
         mesh.matrixAutoUpdate = false;
         mesh.matrix.copy(local);
-        mesh.castShadow = true;
+        // The cut's own shade already darkens the skin and the hair under it.
+        mesh.castShadow = false;
         mesh.receiveShadow = true;
       } else {
         mesh.geometry = draw.geometry;
