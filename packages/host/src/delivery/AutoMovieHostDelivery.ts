@@ -11,6 +11,7 @@ import { readMp4File } from "../internal/delivery/mp4/readMp4File";
 import { runDeliveryReferenceDecode } from "../internal/delivery/runDeliveryReferenceDecode";
 import type { IAutoMovieHostDeliveryProbe } from "./IAutoMovieHostDeliveryProbe";
 import type { IAutoMovieHostDeliveryReferenceDecode } from "./IAutoMovieHostDeliveryReferenceDecode";
+import type { IAutoMovieHostDeliveryReferencePlan } from "./IAutoMovieHostDeliveryReferencePlan";
 
 /** Read delivery files and decode media with FFmpeg. */
 export namespace AutoMovieHostDelivery {
@@ -45,7 +46,7 @@ export namespace AutoMovieHostDelivery {
   /** Decodes the picture and soundtrack inputs used to encode a delivery. */
   export function referenceDecode(
     binary: string,
-    encoder: readonly string[],
+    plan: IAutoMovieHostDeliveryReferencePlan,
     expected: Pick<
       IAutoMovieDeliveryContentAudit.IPropsExpected,
       "frameCount" | "frameRate"
@@ -55,7 +56,7 @@ export namespace AutoMovieHostDelivery {
   ): Promise<IAutoMovieHostDeliveryReferenceDecode> {
     return runDeliveryReferenceDecode(
       binary,
-      encoder,
+      plan,
       expected,
       thresholds,
       run,

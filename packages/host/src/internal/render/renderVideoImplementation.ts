@@ -348,9 +348,11 @@ export async function renderVideoImplementation(
     }
     phase = "mount";
     let recordingRefusal: boolean = false;
-    const soundtrack: string | null = transparent
+    const declaredSound: string | null = transparent
       ? null
       : (intent?.audio?.path ?? null);
+    const suppliedSound: string | null =
+      declaredSound === null ? null : path.resolve(props.root, declaredSound);
     try {
       if (session === undefined) throw mountFailure;
       phase = "draw";
@@ -543,8 +545,7 @@ export async function renderVideoImplementation(
                 ...(props.flow === true ? { flow: true } : {}),
               },
             }),
-        audio:
-          soundtrack === null ? null : path.resolve(props.root, soundtrack),
+        audio: suppliedSound,
         write: (filePath: string, data: Uint8Array): Promise<void> =>
           fs.writeFile(filePath, data),
         read: async (filePath: string): Promise<Uint8Array> =>
@@ -600,6 +601,11 @@ export async function renderVideoImplementation(
         result.frameRate.numerator,
         result.frameRate.denominator,
       ];
+      // The encoder read the soundtrack mixed from the subject's sound list, or
+      // the one the subject supplies.
+      const encodedSound: string | null = transparent
+        ? null
+        : (result.sound?.file ?? suppliedSound);
       phase = "audit";
       request("audit");
       const hash: Hash = createHash("sha256");
@@ -642,30 +648,17 @@ export async function renderVideoImplementation(
                   .map(({ reason }) => reason)
                   .join("\n"),
               };
-        const firstInput: number = attempt.args.indexOf("-i");
-        const secondInput: number =
-          firstInput < 0 ? -1 : attempt.args.indexOf("-i", firstInput + 2);
-        const audioInput: string | null =
-          secondInput < 0 ? null : (attempt.args[secondInput + 1] ?? null);
-        const cutIndex: number = attempt.args.lastIndexOf("-t");
-        const cutSeconds: string | null =
-          cutIndex < 0 ? null : (attempt.args[cutIndex + 1] ?? null);
         const audioStream: IAutoMovieDeliveryContentAudit.IStream =
-          audioInput === null
+          encodedSound === null
             ? { success: false, type: "missing" }
-            : cutSeconds === null
-              ? {
-                  success: false,
-                  type: "uncovered",
-                  reason: "The delivery encoder arguments name no duration",
-                }
-              : await runDeliverySourceAudioDecode(
-                  props.ffmpeg,
-                  audioInput,
-                  cutSeconds,
-                  thresholds.silence,
-                  run,
-                );
+            : await runDeliverySourceAudioDecode(
+                props.ffmpeg,
+                encodedSound,
+                (result.frames.length * result.frameRate.denominator) /
+                  result.frameRate.numerator,
+                thresholds.silence,
+                run,
+              );
         return { video: videoStream, audio: audioStream };
       }
 
@@ -699,8 +692,7 @@ export async function renderVideoImplementation(
         },
       );
 
-      // The file must carry the picture and sound profiles its types declare;
-      // the encoder muxed a soundtrack exactly when it had a second input.
+      // The file must carry the picture and sound profiles its types declare.
       // A transparent layer instead holds each drawn PNG frame as one sample.
       attempt.profile = transparent
         ? await auditAlphaSamples({ path: candidate, digests: alphaDigests })
@@ -710,8 +702,7 @@ export async function renderVideoImplementation(
             width: session.subject.width,
             height: session.subject.height,
             frameRate: auditRate,
-            audio:
-              attempt.args.indexOf("-i", attempt.args.indexOf("-i") + 2) >= 0,
+            audio: encodedSound !== null,
           });
 
       const failures: string[] = [

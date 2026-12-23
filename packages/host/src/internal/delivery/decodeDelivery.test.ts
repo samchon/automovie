@@ -242,10 +242,6 @@ describe("decodeDelivery of recorded FFmpeg logs, audited by Render", () => {
     if (log === undefined) throw new Error(`No recording for ${args.join(" ")}`);
     return log;
   };
-  const encoder = (source: string): string[] => [
-    "-v", "warning", "-y", "-framerate", "10", "-i", `src-${source}/frame_%05d.png`,
-    "-c:v", "libx264", "-frames:v", "12", "-map", "0:v:0", "-an", "-t", "1.2", "film.mp4",
-  ];
   async function deliver(
     file: string,
     source: string,
@@ -257,7 +253,7 @@ describe("decodeDelivery of recorded FFmpeg logs, audited by Render", () => {
       expected: { ...expected, audioRequired: false, contentRequired: false, ...policy },
       thresholds,
       streams: await decodeDelivery("ffmpeg", file, expected, thresholds, replay),
-      reference: await runDeliveryReferenceDecode("ffmpeg", encoder(source), expected, thresholds, reference),
+      reference: await runDeliveryReferenceDecode("ffmpeg", { picture: `src-${source}/frame_%05d.png`, soundtrack: null }, expected, thresholds, reference),
     });
   }
   const mp4 = (frame: number): IAutoMovieDeliveryContentAudit.ITimestamp => ({ ticks: frame * 1024, timeBase: [1, 10_240] });

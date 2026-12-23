@@ -5,8 +5,7 @@ import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 
 /**
  * Audits a soundtrack exactly as the delivery encoder feeds it: resampled to 48
- * kHz stereo, padded with silence and cut at the encoder's own duration,
- * rounded to the nearest sample. The cut is made inside the filter graph, ahead
+ * kHz stereo, padded with silence and cut at the film's length, rounded to the nearest sample. The cut is made inside the filter graph, ahead
  * of the frame log, so the log and the PCM see the same samples; an output `-t`
  * would shorten only the PCM. This is the source the encoded audio is compared
  * with. Uncompressed PCM has no codec padding, so every decoded sample is
@@ -14,7 +13,7 @@ import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
  *
  * @param binary The FFmpeg executable already resolved by the delivery host.
  * @param soundtrack The soundtrack file the encoder read.
- * @param seconds The encoder's own `-t` argument, unchanged.
+ * @param seconds The film's length, at which the encoder cuts the sound.
  * @param thresholds The audio silence threshold and minimum duration.
  * @param run The established FFmpeg process owner with separate output
  *   consumers.
@@ -23,19 +22,12 @@ import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 export async function runDeliverySourceAudioDecode(
   binary: string,
   soundtrack: string,
-  seconds: string,
+  seconds: number,
   thresholds: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
   run: typeof runFfmpeg,
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {
-  // Render writes the cut as JavaScript's own decimal spelling of a number.
-  if (!/^\d+(?:\.\d+)?(?:e[+-]\d+)?$/u.test(seconds))
-    return {
-      success: false,
-      type: "uncovered",
-      reason: `The encoder's soundtrack duration "${seconds}" is not a decimal number of seconds`,
-    };
-  const samples: number = Math.round(Number(seconds) * SOURCE_SAMPLE_RATE);
-  if (samples < 1)
+  const samples: number = Math.round(seconds * SOURCE_SAMPLE_RATE);
+  if (!Number.isSafeInteger(samples) || samples < 1)
     return {
       success: false,
       type: "uncovered",
