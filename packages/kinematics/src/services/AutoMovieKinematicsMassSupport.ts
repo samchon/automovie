@@ -1,9 +1,10 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedContact,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { measureMassSupport } from "../internal/mass-movement/measureMassSupport";
 
 /** Tell whether contacts can bear a motion, and how they share it. */
 export namespace AutoMovieKinematicsMassSupport {
@@ -108,14 +109,15 @@ export namespace AutoMovieKinematicsMassSupport {
    * could be said about a push across it. Without any contact it is refused too.
    * Contacts that cannot bear the motion are an answer with a negative reserve.
    *
+   * A stated share, force or limit is counted where all contacts lie on one plane and
+   * the whole force leans on it within their friction. Elsewhere it is refused as
+   * `unsupported`, and so is a limited pull of a contact with several corners. Loads that
+   * the search could not find for contacts that bear the motion are `undecided`.
+   *
    * It reads one moment and nothing before it. The cost grows with the corners
    * of the contacts.
    */
   export function measure(props: IProps): IAutoMovieStagingResult<ISupport> {
-    // @todo State the forces that every corner can give under its friction, find
-    // the least favourable direction of the centre and the least squared shares.
-    // The measure of support, the load that a relation reports and the strength
-    // that joints need are all read from it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMassSupport.measure", props);
+    return measureMassSupport(props);
   }
 }

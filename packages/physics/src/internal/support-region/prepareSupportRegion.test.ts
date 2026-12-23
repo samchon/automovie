@@ -329,6 +329,35 @@ describe("prepareSupportRegion", () => {
     assert.ok(kept > 0);
   });
 
+  test("a turn about the line of the force is borne up to the friction of two points", () => {
+    const [arm, friction]: readonly [number, number] = [0.1, 0.7];
+    const contacts: Contact[] = [arm, -arm].map((x) => bare(V.create(x, 0, 0), UP, friction));
+    const reader = Balance.prepareSupportRegion({ contacts, mass: MASS, tolerance: TOLERANCE });
+    for (const side of [1, -1]) {
+      assert.ok(reader(REST, side * 0.999 * friction * WEIGHT * arm).success);
+      assert.ok(!reader(REST, side * 1.001 * friction * WEIGHT * arm).success);
+    }
+  });
+
+  test("the forces at each corner give the turn about their common line and no other moment", () => {
+    const contacts: Contact[] = [
+      ...patch([-0.05, 0.2], 0, [0.1, 0.18], 0.9), ...patch([-0.35, -0.1], 0.2, [-0.18, -0.1], 0.9),
+    ];
+    for (const acceleration of [REST, V.create(1.5, 0.5, -1), V.create(-2, -1, 0.5)])
+      for (const twist of [-20, 5, 20]) {
+        const region = Balance.prepareSupportRegion({ contacts, mass: MASS, tolerance: TOLERANCE })(acceleration, twist);
+        assert.ok(region.success && region.corners.length > 2);
+        const whole: Vector = demanded(acceleration);
+        for (const { point, forces } of region.corners) {
+          const all: readonly Vector[] = forces();
+          const moment: Vector = all.reduce((sum, force, i) =>
+            V.add(sum, V.cross(V.subtract(contacts[i]!.point, point), force)), REST);
+          assert.ok(vclose(all.reduce((sum, force) => V.add(sum, force), REST), whole, CLOSE * WEIGHT));
+          assert.ok(vclose(moment, V.scale(whole, twist / V.length(whole)), CLOSE * WEIGHT));
+        }
+      }
+  });
+
   test("order, heading and weight leave the region as it is", () => {
     const pulling: Contact[] = [
       ...LEANING,

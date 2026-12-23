@@ -1,0 +1,102 @@
+import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieQuadraticRow, IAutoMovieResolvedContact, IAutoMovieVector3 as Vector } from "@automovie/interface";
+
+import type { IContactWrench } from "./IContactWrench";
+import { prepareLevelFrame } from "./prepareLevelFrame";
+
+/** Planes around each friction cone at the begin. More are laid where they are passed. */
+const PLANES: number = 32;
+
+/**
+ * Share of the whole force by which a side force may pass its friction. The region has
+ * decided with the round cones before whether the bodies stand.
+ */
+const SLIDE: number = 1e-3;
+
+/** Programs after which the search ends. Two were the most that 150 sets of contacts took. */
+const ROUNDS: number = 40;
+
+/**
+ * Find the least squared forces of the corners that give a force and a moment, where
+ * contacts push against each other.
+ *
+ * The goal is the sum over the contacts of `n sum(|f|^2)`, `n` the number of corners.
+ * Each round friction cone begins with planes that touch it. Where an answer lies
+ * outside a cone, the plane that touches it there joins the program.
+ *
+ * @param centre The point that the moment is about.
+ * @param scale A length that measures the contacts, metres.
+ * @returns The force of each corner, contact by contact, newtons, or nothing where they
+ *   cannot give it.
+ * @reference Kelley, The Cutting-Plane Method for Solving Convex Programs, Journal of
+ *   the Society for Industrial and Applied Mathematics 8(4), 1960: planes are added
+ *   where an answer passes a convex set.
+ */
+export function braceMassLoad(
+  contacts: readonly IAutoMovieResolvedContact[],
+  { force, moment }: Pick<IContactWrench, "force" | "moment">,
+  centre: Vector,
+  scale: number,
+): readonly Vector[][] | undefined {
+  const size: number = Math.max(V.length(force), V.length(moment) / scale);
+  const corners = contacts.flatMap((contact, index) => contact.corners.map((point) => ({ contact, index, arm: V.scale(V.subtract(point, centre), 1 / scale) })));
+  const diagonal: number[] = corners.flatMap(({ contact }) => new Array<number>(3).fill(2 * contact.corners.length));
+  const rows: IAutoMovieQuadraticRow[] = [];
+
+  /** Bound the sum of products of corner forces with directions. */
+  function bind(terms: readonly (readonly [corner: number, way: Vector])[], lower: number | null, upper: number | null): void {
+    rows.push({
+      indices: terms.flatMap(([corner]) => [3 * corner, 3 * corner + 1, 3 * corner + 2]),
+      weights: terms.flatMap(([, way]) => [way.x, way.y, way.z]), lower, upper,
+    });
+  }
+
+  for (const way of [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }]) {
+    const pushed: number = V.dot(force, way) / size;
+    const turned: number = V.dot(moment, way) / (size * scale);
+    bind(corners.map((_, corner) => [corner, way]), pushed, pushed);
+    bind(corners.map(({ arm }, corner) => [corner, V.cross(way, arm)]), turned, turned);
+  }
+  for (const [index, { normal, share, force: stated, most }] of contacts.entries()) {
+    const own: readonly number[] = corners.flatMap((one, corner) => (one.index === index ? [corner] : []));
+    const length: number = V.length(force);
+    if (share !== null && length > 0) {
+      const part: number = share * length / size;
+      bind(own.map((corner) => [corner, V.scale(force, 1 / length)]), part, part);
+    }
+    if (normal && (stated !== null || most !== null))
+      bind(own.map((corner) => [corner, normal]), stated === null ? null : stated / size, (stated ?? most)! / size);
+  }
+  for (const [corner, { contact: { normal, friction, pull } }] of corners.entries()) {
+    if (!normal) continue;
+    bind([[corner, normal]], -(pull ?? 0) / size, null);
+    if (friction === Infinity) continue;
+    const { leave } = prepareLevelFrame(normal);
+    if (!friction) {
+      bind([[corner, leave({ x: 1, y: 0, z: 0 })]], 0, 0);
+      bind([[corner, leave({ x: 0, y: 0, z: 1 })]], 0, 0);
+    } else
+      for (let plane: number = 0; plane < PLANES; ++plane) {
+        const angle: number = (2 * Math.PI * plane) / PLANES;
+        bind([[corner, leave({ x: Math3.cos(angle), y: -friction, z: Math3.sin(angle) })]], null, friction * (pull ?? 0) / size);
+      }
+  }
+
+  for (let round: number = 0; round < ROUNDS; ++round) {
+    const { status, primal } = Math3.solveQuadraticProgram({ diagonal, linear: diagonal.map(() => 0), rows });
+    if (status !== 1) return undefined;
+    const forces: readonly Vector[] = corners.map((_, corner) => ({ x: primal[3 * corner]!, y: primal[3 * corner + 1]!, z: primal[3 * corner + 2]! }));
+    const known: number = rows.length;
+    for (const [corner, { contact: { normal, friction, pull } }] of corners.entries()) {
+      if (!normal || !friction || friction === Infinity) continue;
+      const along: number = V.dot(forces[corner]!, normal);
+      const aside: Vector = V.addScaled(forces[corner]!, normal, -along);
+      const slide: number = V.length(aside);
+      if (slide > friction * (along + (pull ?? 0) / size) + SLIDE)
+        bind([[corner, V.addScaled(V.scale(aside, 1 / slide), normal, -friction)]], null, friction * (pull ?? 0) / size);
+    }
+    if (rows.length === known)
+      return contacts.map((_, index) => forces.flatMap((one, corner) => (corners[corner]!.index === index ? [V.scale(one, size)] : [])));
+  }
+  return undefined;
+}
