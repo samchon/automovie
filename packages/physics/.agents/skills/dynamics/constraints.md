@@ -4,7 +4,7 @@ Start, stop and accept a solve under [Solve and search](../../../../../.agents/s
 
 ## Iterate
 
-Express every solver setting in the units of its variables and rows. Derive each setting other than a tolerance from the masses, lengths and time step of the problem. Bound a step's largest displacement by the contact window the rows can see, or a step can jump past the contact the rows guard.
+Express every solver setting in the units of its variables and rows. Derive each setting that has a unit, other than a tolerance, from the masses, lengths and time step of the problem. Bound a step's largest displacement by the distance at which the rows detect contact, or a step can jump past the contact.
 
 Check each trial step before committing it. When an accelerated step fails, return to the last accepted state and drop the momentum. Shorten the step only when the step without momentum fails too.
 

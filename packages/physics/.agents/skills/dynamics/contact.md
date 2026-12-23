@@ -1,6 +1,6 @@
 # Contact and clearance
 
-Separate proximity, contact and support. A prescribed grip can keep surfaces together without establishing that friction could sustain the load.
+Separate proximity, contact and support. A prescribed attachment can keep surfaces together without establishing that friction could sustain the load.
 
 ## What the observation establishes
 
@@ -26,8 +26,7 @@ Resolve an impact response relative to the surface velocity at the contact point
 | --- | --- | --- | --- |
 | Accepted penetration of rigid bodies | 0.02 m | Depth below which no correction is made | Jolt Physics `PhysicsSettings::mPenetrationSlop` |
 | Accepted penetration of a whole body on its support | 0.001 m | A planned contact at rest | Drake `MultibodyPlantConfig::penetration_allowance` |
-| Contact site on its surface | 0.01 m | The distance at which the site counts as resting | O3DE EMotionFX `BlendTreeFootIKNode::s_surfaceThreshold` |
-| Distance at which contact is detected | 0.02 m | Generating contacts before they touch | Jolt Physics `mSpeculativeContactDistance`; PhysX `PxShape::setContactOffset` |
-| Cloth against another surface | 0.01 m | Collision clearance, apart from the fabric's measured thickness | Adopted value |
+| Contact site on its surface | 0.01 m times the scale of the placed body | The distance at which the site counts as resting | O3DE EMotionFX `BlendTreeFootIKNode::s_surfaceThreshold` |
+| Distance at which contact is detected | 0.02 times the typical length of the bodies, added for both shapes | Generating contacts before they touch | PhysX `PxShape::setContactOffset` |
 
-A slop states where a correction starts, not how exact a drawn contact looks. Judge a drawn contact by the film tolerance and never by a smaller value than the solver accepts.
+The accepted penetration of rigid bodies states where a correction starts, not how exact a drawn contact looks. Judge a drawn contact by the film tolerance and never by a smaller value than the solver accepts.

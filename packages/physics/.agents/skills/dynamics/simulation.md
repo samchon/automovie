@@ -2,7 +2,7 @@
 
 ## Integrate
 
-Step position-based dynamics in substeps of length $h$. A positional correction $\Delta x$ and a multiplier $\lambda$ along a constraint normal $n$ stand for an acceleration and a force (Müller, Macklin, Chentanez, Jeschke and Kim 2020, §3.3):
+In a position-based solve with substeps of length $h$, a positional correction $\Delta x$ and a multiplier $\lambda$ along a constraint normal $n$ stand for an acceleration and a force (Müller, Macklin, Chentanez, Jeschke and Kim 2020, §3.3):
 
 ```math
 a=\frac{\Delta x}{h^{2}},\qquad f=\frac{\lambda n}{h^{2}}.
@@ -10,9 +10,9 @@ a=\frac{\Delta x}{h^{2}},\qquad f=\frac{\lambda n}{h^{2}}.
 
 Convert every physical limit through these relations. A torque cap $\tau$ becomes an impulse cap $\tau h$ over the substep. Fix each substep's mass blocks before projecting its constraints.
 
-Keep cloth, cloth barrier, soft-body and fluid coupling inside the same deterministic step schedule. Start each cloth time step from the last accepted pose and its velocities. Advance moving colliders and cloth together across each substep. Preserve material rest coordinates. Report any unresolved swept contact or inverted element instead of clipping or damping it.
+Keep coupled bodies, cloth, fluids and their contacts inside the same deterministic step schedule. Start each step from the last accepted positions and velocities. Advance moving colliders together with what they touch across each substep. Preserve material rest coordinates. Report any unresolved swept contact or inverted element instead of clipping or damping it.
 
-For cloth passed to a new support, match the incoming anchor to the outgoing position and velocity. Preserve particle state through release.
+When an attachment passes to a new support, match the incoming anchor to the outgoing position and velocity. Preserve the state of the attached body or cloth through release.
 
 ## Checkpoints
 
