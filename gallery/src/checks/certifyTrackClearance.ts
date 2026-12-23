@@ -5,7 +5,6 @@ import type {
   IAutoMovieCompilerTrackClearance,
   IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -30,9 +29,6 @@ export namespace certifyTrackClearance {
 
     /** The figure's collider segments at rest. */
     segments: readonly IAutoMovieMotionHumanColliders.ISegment[];
-
-    /** Unused legacy placement hook retained for caller compatibility. */
-    place?: (bones: IAutoMovieResolvedBones) => readonly IAutoMovieMotionHumanColliders.IPlaced[];
 
     /** The fixed solids. */
     obstacles: readonly IObstacle[];

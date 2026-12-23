@@ -264,7 +264,6 @@ function measureRunner(
     track: baked.track,
     group,
     segments: colliderSegments,
-    place,
     obstacles,
     allowance: AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
   });
