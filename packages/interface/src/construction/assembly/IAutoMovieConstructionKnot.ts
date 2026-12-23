@@ -6,8 +6,8 @@ import type { IAutoMovieConstructionOutlineJet } from "./IAutoMovieConstructionO
  */
 export interface IAutoMovieConstructionKnot {
   /**
-   * The measurement site, such as `stylion` or `waist`, named in diagnostics
-   * and identity checks.
+   * The measurement site, such as `rim` or `waist`, named in diagnostics and
+   * identity checks.
    */
   site: string;
 

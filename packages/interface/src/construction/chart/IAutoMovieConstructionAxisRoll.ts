@@ -18,10 +18,10 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
  * full length, the existing jointed-up conditioning policy. It rejects some
  * nonparallel directions: limiting the projection condition number below 1e9
  * limits amplification of input/frame/dot-product error, without guaranteeing
- * one absolute angle error. It is not an anatomical tolerance or an
+ * one absolute angle error. It is not a tolerance of the shape or an
  * exact-parallel predicate. Stations use the jointed path's physical
  * arclength; they are not an outline's normalized pole parameter. The caller
- * owns the signed anatomical target.
+ * owns the signed target.
  */
 export interface IAutoMovieConstructionAxisRoll {
   /**

@@ -19,8 +19,8 @@ import type { IAutoMoviePreparedConstructionProfile } from "./IAutoMoviePrepared
 export namespace IAutoMovieConstructionRealization {
   /**
    * Localized station-interval refinement inside a face's display grid,
-   * preserving finer axial spacing over high-detail anatomical bands while the
-   * rest of the face stays relaxed.
+   * preserving finer axial spacing over bands of high detail while the rest of
+   * the face stays relaxed.
    */
   export interface IFaceGridWindow {
     /** Window start along the face's station axis, metres. */

@@ -48,9 +48,9 @@ export interface IAutoMovieConstructionPortLoop {
    * spline through them, continued past both ends as its straight end
    * tangents, moves every point of the loop along station by its value at the
    * point's phase: the loop is the ellipse of `semi` and `shape` in the chart
-   * sheared along station, and follows a bent centre line, as the lips'
-   * contact line falls to the commissures. At least two values. Only a port
-   * admits a bent loop; omission keeps the centre line straight.
+   * sheared along station, and follows a bent centre line. At least two
+   * values. Only a port admits a bent loop; omission keeps the centre line
+   * straight.
    *
    * @minItems 2
    */

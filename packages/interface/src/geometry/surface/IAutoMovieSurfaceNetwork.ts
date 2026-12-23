@@ -155,7 +155,7 @@ export namespace IAutoMovieSurfaceNetwork {
   /** Semantic name shared by the patch variants for region masks. */
   export interface IPatchTag {
     /**
-     * Optional semantic region name, such as `palm` or `sole`, reported with
+     * Optional semantic region name, such as `rim` or `base`, reported with
      * the patch's cage face indices.
      */
     semanticTag?: string;
@@ -236,10 +236,9 @@ export namespace IAutoMovieSurfaceNetwork {
     sharpness?: number;
 
     /**
-     * Optional semantic name published with this loop, such as
-     * `eyelid.upper.anterior` or `lip.vermilion`. The compiled cage reports the
-     * loop's vertex indices under this name and the subdivision table
-     * propagates them to the refined topology.
+     * Optional semantic name published with this loop, such as `rim.outer`. The
+     * compiled cage reports the loop's vertex indices under this name and the
+     * subdivision table propagates them to the refined topology.
      */
     semanticTag?: string;
   }

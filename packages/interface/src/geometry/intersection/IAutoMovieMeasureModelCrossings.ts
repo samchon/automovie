@@ -17,10 +17,10 @@ export namespace IAutoMovieMeasureModelCrossings {
    * meeting along a seam do not report.
    *
    * An empty result does not mean a healthy model, nor a full one a broken one.
-   * A layered character rests with shells inside each other on purpose: the
-   * eyeball inside the lid, lashes rooted in skin, the tongue against the
-   * teeth. What carries information is the change from a rest pose, so a caller
-   * measures its own rest pose once and compares. The report is geometry, not
+   * A layered model rests with shells inside each other on purpose, as a bolt
+   * sits in its plate. What carries information is the change from a rest pose,
+   * so a caller measures its own rest pose once and compares. The report is
+   * geometry, not
    * acceptance: crossed triangles hidden inside a closed shell and visible once
    * it opens look the same here, and that judgement stays with rendered
    * review.

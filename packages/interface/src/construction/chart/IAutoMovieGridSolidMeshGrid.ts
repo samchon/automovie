@@ -54,14 +54,12 @@ export interface IAutoMovieGridSolidMeshGrid {
    * J_v`, `G = |J_v|^2`, `shear = F / E` and `scale = sqrt(G / E - shear^2)`.
    * Residual legalization reads it, so a face whose metric changes across it is
    * made Delaunay in the metric each quadrilateral actually spans, not the
-   * face's mean: beside the armscye's loop the trunk spans 231 mm a radian
-   * where its mean is about half that, and triangles fair in the mean metric
-   * stood 4 to 7 degrees thin on the skin and folded 135 degrees. Read instead
-   * from the grid jets of the cell holding the centroid, a band's corner column
-   * at a reference crotch fork, where the band's columns converge within one
-   * cell, took the wrong diagonal and folded 63 degrees. Missing skin points, a
-   * singular chart fit, or a nonfinite/nonpositive fitted metric use the
-   * face mean with zero shear.
+   * face's mean: beside a loop where the face spans far more length a radian
+   * than its mean, triangles fair in the mean metric are thin on the skin and
+   * can fold. The grid jets of the cell holding the centroid do not serve
+   * either, since columns that converge within one cell take the wrong diagonal
+   * there. Missing skin points, a singular chart fit, or a
+   * nonfinite/nonpositive fitted metric use the face mean with zero shear.
    */
   local: IAutoMovieSolidMeshPlan.LocalMetric;
 }

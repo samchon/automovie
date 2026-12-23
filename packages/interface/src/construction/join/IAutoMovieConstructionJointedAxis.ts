@@ -11,8 +11,7 @@ import type { IAutoMovieConstructionAxisRoll } from "../chart/IAutoMovieConstruc
  * The station is the arclength of that path from the first centre. A turn
  * cuts its corner: the path passes inside the interior centre by the turn's
  * sagitta, while every section outside the turns lies square to its own
- * segment, as a limb's sections lie square to its bone. The chart axis `u`
- * starts as `up` with its part along the first segment removed and turns with
+ * segment. The chart axis `u` starts as `up` with its part along the first segment removed and turns with
  * each joint's rotation; `v = u x t` for the tangent `t`.
  *
  * A nonzero turn is symmetric about the bisector of its corner, so its straight

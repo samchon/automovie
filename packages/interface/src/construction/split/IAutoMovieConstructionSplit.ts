@@ -59,8 +59,7 @@ export interface IAutoMovieConstructionSplit {
    * Further seams for an end split into more than two children, each enclosing
    * the one before: seam `j` runs from host phase `a_j` to `b_j` with `a_j <
    * a_(j-1)` and `b_j > b_(j-1)` (`seam` is seam 0), and `b_j < a_j + 2 pi`, so
-   * the seams cross the end side by side, as the webs between the fingers cross
-   * a hand's end from its back to its palm. Child 0 takes the arc `[a_0, b_0]`
+   * the seams cross the end side by side. Child 0 takes the arc `[a_0, b_0]`
    * and seam 0; child `j` between seams `j - 1` and `j` takes the arc `[a_j,
    * a_(j-1)]`, seam `j - 1`, the arc `[b_(j-1), b_j]` and seam `j`; the last
    * child takes the arc `[b_last, a_last + 2 pi]` and the last seam. Every seam
@@ -321,17 +320,16 @@ export namespace IAutoMovieConstructionSplit {
 
   /**
    * A curved seam: the shared contour both bands start from in place of the
-   * straight chord, such as a crotch's midsagittal line from the front fork
-   * under the perineum to the back fork.
+   * straight chord, from one fork under the end to the other.
    *
    * The seam plane holds the chord and the host end section's outward normal.
    * In it the seam is the clamped cubic spline, on chord-length parameters
    * between its knots, through the chord's first end (host phase `a`), the
    * authored knots and its second end (phase `b`). It is parameterized by its
    * own path, not by the chord, so its knots need not advance along the
-   * chord: a seam whose web stands well out of the end beside a fork, as
-   * between the toes on top of the foot, runs out along the host first and then
-   * turns across. At each end its tangent is the line where the host's tangent
+   * chord: a seam that stands well out of the end beside a fork runs out along
+   * the host first and then turns across. At each end its tangent is the line
+   * where the host's tangent
    * plane meets the seam plane, oriented out of the host, with a derivative as
    * long as the adjacent knot distance. So the seam leaves each fork along the
    * host's own surface. Each band's chord columns stand on the curve at equal
@@ -398,11 +396,9 @@ export namespace IAutoMovieConstructionSplit {
      * host's tangent plane, with the host's own 2-jet along that line, so the
      * band stays G2 to the host. Absent or false, along the host's station
      * line, whose image leans along the ring wherever the host's points slide
-     * round it with the station (a section changing shape under a polar phase):
-     * on a reference foot the station lines at the end ring swung by 40
-     * degrees within 0.07 rad of phase round the top of the big toe's root,
-     * and the big toe's band pleated there. The first seam with a profile
-     * gives the split's, as it gives `corner`.
+     * round it with the station (a section changing shape under a polar phase).
+     * Where that image swings fast with the phase, the band pleats. The first
+     * seam with a profile gives the split's, as it gives `corner`.
      */
     square?: boolean;
 
@@ -420,8 +416,8 @@ export namespace IAutoMovieConstructionSplit {
      * seam. The fill belongs to no surface: its vertices keep the chart
      * coordinates they were drawn at. In `(0, 1]`, one share for both forks or
      * one for each, `[a, b]` in the seam's order; absent, the forks are left as
-     * drawn. The two sides of an end may want their own: between toes the web
-     * stands deep on the sole and shallow on top.
+     * drawn. The two sides of an end may want their own, where the seam stands
+     * deep on one side and shallow on the other.
      *
      * @exclusiveMinimum 0
      * @maximum 1
@@ -432,8 +428,8 @@ export namespace IAutoMovieConstructionSplit {
      * A world direction the seam plane holds in place of the host end's outward
      * normal, unit or not, not along the chord; `depth` is then measured along
      * its part square to the chord, oriented out of the host. A seam between
-     * two digits that leave a limb's end aslant to its path lies in the plane
-     * between the digits, which holds their direction and not the path's.
+     * two children that leave the end aslant to the host's path lies in the
+     * plane between them, which holds their direction and not the path's.
      * Absent, the end normal.
      */
     heading?: [number, number, number];
@@ -490,10 +486,10 @@ export namespace IAutoMovieConstructionSplit {
     /**
      * The rail as a curve on the child, its skin cut by a declared surface
      * (`ICut`), in place of the one station `rail`: for a child whose root does
-     * not lie in one of its own section planes, as a digit's does where it
-     * leaves an end aslant and is parted from its neighbours by the planes
-     * between them. Absent, the rail is the one station, or under the split's
-     * `compose` the derived cut.
+     * not lie in one of its own section planes, as where it leaves the end
+     * aslant and is parted from its neighbours by the planes between them.
+     * Absent, the rail is the one station, or under the split's `compose` the
+     * derived cut.
      */
     cut?: ICut;
 
@@ -509,9 +505,9 @@ export namespace IAutoMovieConstructionSplit {
      * rail ring's centroid, which both curves must turn round once
      * monotonically. `length`: the first column by that angle, every other at
      * the same share of the rail's length round it as the column's of the
-     * loop's, so neither need be star-shaped about the centroid, as a finger's
-     * loop, its back on the hand's end and its sides on the webs, is not about
-     * its rail far down the finger.
+     * loop's, so neither need be star-shaped about the centroid, as a loop is
+     * not that lies partly on the end and partly on two seams, far from the
+     * rail.
      */
     correspondence?: "angle" | "length";
   }

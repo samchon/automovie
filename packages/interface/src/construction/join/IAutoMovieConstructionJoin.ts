@@ -27,9 +27,8 @@ import type { AutoMovieConstructionJoinKind } from "./AutoMovieConstructionJoinK
  * A mixed join declares `loop`: the contact is then that closed curve on
  * `seed.hostFace`'s chart, the boundary both surfaces share by one owner, and
  * nothing is traced. Round it the part may run on from the host where the two
- * are tangent (a mound's upper pole, a shoulder cap, an ear's root) and cross
- * it elsewhere (the fold under a mound, the cleft under an arm, the groove
- * round a nostril's wing). No arc is declared: at each point of the loop the
+ * are tangent (the upper pole of a hanging mound) and cross it elsewhere (the
+ * fold under that mound). No arc is declared: at each point of the loop the
  * turn `beta` between the two surfaces' outward normals is read from the
  * surfaces, a `fold` width with a `reach` gives each rail its chord
  * `hypot(reach, radius tan(beta / 2))`, and the kept sides come from the
@@ -168,8 +167,8 @@ export interface IAutoMovieConstructionJoin {
    * blend's own vertices is shorter than it, the blend's included, moves to the
    * thin-plate fill its two outer rings hold, G1 to the skin round it (Botsch
    * and Kobbelt 2004). A blend only as wide as the narrow seam it spans leaves
-   * a notch wherever the trace turns tightly, as at a thumb's root beside the
-   * web. Positive and finite; absent, the blend stays as drawn.
+   * a notch wherever the trace turns tightly. Positive and finite; absent, the
+   * blend stays as drawn.
    *
    * @exclusiveMinimum 0
    */

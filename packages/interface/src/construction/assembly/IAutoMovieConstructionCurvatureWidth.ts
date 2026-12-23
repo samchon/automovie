@@ -16,7 +16,7 @@
  * A rail placed farther round a surface than its radius of curvature in that
  * direction turns past the surface's side and folds the blend, at any scale. A
  * share below one keeps every rail inside that radius wherever the curve runs:
- * a small part's own tight curvature (a lip's or a lid's long-axis end) narrows
+ * a small part's own tight curvature, as at the ends of a long thin part, narrows
  * its rail there and lets it widen where the part is flat. The cap bounds the
  * chord where the surface is flat across the curve (`k` near zero). The engine
  * evaluates the law at every traced point and reads it between them by the
@@ -27,11 +27,11 @@
  * bounds the chord by a share of the station distance to the nearer end, so the
  * rail stays on the surface as it approaches a pole.
  *
- * `caps` states a cap that varies round the loop, as a blend is wide over a
- * knuckle and narrow in a web: the caps at the curve parameters `2 pi j / m`,
- * joined by the periodic cubic spline, in place of `cap`. The share of the
- * radius still bounds every chord, so one table serves surfaces whose crossing
- * moves with the person or the pose.
+ * `caps` states a cap that varies round the loop, as a blend is wide where its
+ * host is broad and narrow between two neighbours: the caps at the curve
+ * parameters `2 pi j / m`, joined by the periodic cubic spline, in place of
+ * `cap`. The share of the radius still bounds every chord, so one table serves
+ * surfaces whose crossing moves with their size or placement.
  *
  * Engine admission: `share` inside `(0, 1)`; `cap` positive; `caps`, when given,
  * at least 4 positive values; `end`, when given, inside `(0, 1)`.

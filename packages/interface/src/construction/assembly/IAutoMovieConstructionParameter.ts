@@ -8,13 +8,13 @@ import type { IAutoMovieConstructionPhaseParameter } from "./IAutoMovieConstruct
  * its uniform values.
  *
  * - `phase`: the part's own phase, for a part whose every phase line crosses the
- *   host once near the curve (a limb, a digit, a neck). The part's rail stays
- *   on its own station lines.
+ *   host once near the curve, such as a tube standing on its host. The part's
+ *   rail stays on its own station lines.
  * - `angle`: the angle about an axis through the contact's footprint, for a part
  *   lying along its host whose footprint is round enough that every half plane
- *   about its centre meets the curve once (a muscle head, a nail fold).
+ *   about its centre meets the curve once, such as a flat dome.
  * - `arc`: the curve's own arclength over its length, for a long thin part along
- *   its host (a lid, a lip, a helix rim, a groove).
+ *   its host, such as a ridge or a groove.
  *
  * Under `angle` and `arc` the part's rail leaves the curve square to it in the
  * part's chart, and both rails settle in the normal section through the curve

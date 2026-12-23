@@ -6,8 +6,8 @@ import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
  * the queries read.
  *
  * The planar copy is kept rather than derived per call: `spaceGround` is asked
- * per foot per frame, and mapping `(x, z)` to `(x, y)` inside that loop would
- * build one array per containment test.
+ * per contact per frame, and mapping `(x, z)` to `(x, y)` inside that loop
+ * would build one array per containment test.
  */
 export interface IAutoMovieFootprintRing {
   /**

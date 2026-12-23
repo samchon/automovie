@@ -164,12 +164,10 @@ export namespace IAutoMovieSolidBody {
   }
 
   /**
-   * A body as data, for a calibration
-   * (`IAutoMovieHumanBodyCalibration.bodies`): the shared boundary points, each
-   * named by the face that evaluates it and its chart point there, and each
-   * face by its chain's name with its trim cycles as indices into those points.
-   * The skin (`AutoMovieHumanBodySurfaceSolids`) makes one vertex per point, so
-   * the faces share their boundaries as the body does.
+   * A body as data that can be stored: the shared boundary points, each named by
+   * the face that evaluates it and its chart point there, and each face by its
+   * chain's name with its trim cycles as indices into those points. A skin made
+   * with one vertex per point shares its boundaries as the body does.
    */
   export interface IPublished {
     /** Name in diagnostics. */
@@ -181,7 +179,7 @@ export namespace IAutoMovieSolidBody {
      */
     points: IPublishedPoint[];
 
-    /** The faces, each a chain of the calibration. */
+    /** The faces, each a chain of the stored body. */
     faces: IPublishedFace[];
   }
 

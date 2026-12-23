@@ -18,9 +18,9 @@ import type { IAutoMovieConstructionTrim } from "./IAutoMovieConstructionTrim";
  * A join's, a continuation's and a port's host and part, a split's host and
  * both children's parts, and a trim's host, are nodes themselves, so groups
  * nest to any depth: a join's host is everything built before it, which lets a
- * later part meet an earlier blend (the second breast against the first, a
- * malleolus on the shank-to-foot blend) and a part merge at both ends (a leg
- * onto the trunk, then a foot onto the leg).
+ * later part meet an earlier blend (a second part that touches the blend of
+ * the first) and a part merge at both ends (a tube onto a body, then a plate
+ * onto the tube).
  */
 export type IAutoMovieConstructionNode =
   | IAutoMovieConstructionNodeProfile

@@ -16,7 +16,7 @@ import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVe
  * them; a difference across a step of the map would throw both.
  */
 export interface IAutoMovieSolidSurface {
-  /** Name in diagnostics, such as `arm.left` or `trunk`. */
+  /** Name in diagnostics, such as `spout` or `body`. */
   name: string;
 
   /**

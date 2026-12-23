@@ -12,8 +12,7 @@ import type { IAutoMovieSubdivisionSurface } from "../mesh/IAutoMovieSubdivision
 export namespace IAutoMovieDisplaceSurface {
   /**
    * A subdivided surface and one normal-displacement height per vertex, the
-   * relief that is finer than a cage can carry, such as an engraved groove or a
-   * tendon's ridge.
+   * relief that is finer than a cage can carry, such as an engraved groove.
    *
    * Each vertex moves by its height, metres, outward when positive, along its
    * limit normal, or the normalized mean of its distinct normals where a crease

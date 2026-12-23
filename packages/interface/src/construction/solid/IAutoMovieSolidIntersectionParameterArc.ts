@@ -2,8 +2,8 @@
 export interface IAutoMovieSolidIntersectionParameterArc {
   /**
    * Requested arclength over the whole loop times a turn, for a long thin
-   * part lying along its host (a lid, a lip, a helix rim, a groove), whose
-   * half planes about one centre cross its curve twice. The loop is walked
+   * part lying along its host, such as a ridge or a groove, whose half planes
+   * about one centre cross its curve twice. The loop is walked
    * first by pseudo-arclength continuation (each step on the plane square to
    * the curve's tangent at the predicted point). The accepted walk is sampled
    * at uniform accumulated chord distances, and the current parameter uses
