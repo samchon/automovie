@@ -16,11 +16,12 @@ import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
 import type { IRenderScenePassImplementationPriorShadows } from "./IRenderScenePassImplementationPriorShadows";
 import { drawBeautyScene } from "./drawBeautyScene";
+import { drawSceneMedium } from "./drawSceneMedium";
 
 /**
  * Draw a scene sample under reversible environment and material-pass owners. A
- * beauty pass of a scene carrying a medium is refused before anything changes,
- * because the medium is drawn only in a film's linear target. Both owners are
+ * beauty pass of a scene carrying a medium draws it through a film's response
+ * stage, kept for the renderer, with this pass's own curve. Both owners are
  * restored independently, even after drawing or one restore fails. The primary
  * failure remains first rather than being replaced by a secondary restoration
  * error. Caller-owned scene and renderer are retained.
@@ -33,12 +34,6 @@ export function renderScenePass(
   pass: AutoMovieGuidePass,
   delivery?: IAutoMovieSceneEnvironment["toneMapping"],
 ): void {
-  // A medium is marched only in a film's linear target, which this pass lacks;
-  // structural passes ignore it, as they ignore fog.
-  if (pass === "beauty" && readSceneMedium(scene) !== null)
-    throw new Error(
-      "renderAutoMovieScenePass draws no participating medium; draw a scene with a medium through the film response stage with optics",
-    );
   guardShadowRetirement(scene, renderer);
   guardRenderModeRetirement(scene);
   const priorShadows: IRenderScenePassImplementationPriorShadows = {
@@ -79,9 +74,10 @@ export function renderScenePass(
     if (shadowProgramsChanged) invalidateShadowPrograms(scene);
     if (shadowTargetsChanged) retireShadowTargets();
     mode = applyRenderMode(scene, pass);
-    if (pass === "beauty")
-      drawBeautyScene(renderer, scene, camera);
-    else renderer.render(scene, camera);
+    // Structural passes ignore a medium, as they ignore fog.
+    if (pass !== "beauty") renderer.render(scene, camera);
+    else if (readSceneMedium(scene) !== null) drawSceneMedium(renderer, scene, camera);
+    else drawBeautyScene(renderer, scene, camera);
   } catch (error) {
     failures.push(error);
   }

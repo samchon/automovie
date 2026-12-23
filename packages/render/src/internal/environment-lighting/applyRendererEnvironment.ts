@@ -7,7 +7,7 @@ import * as THREE from "three";
 import type { IAutoMovieRendererEnvironmentHandle } from "../../scene/assembly/IAutoMovieRendererEnvironmentHandle";
 import type { IRendererEnvironmentPrior } from "./IRendererEnvironmentPrior";
 import { rendererShadowType } from "./rendererShadowType";
-import { rendererToneMapping } from "./rendererToneMapping";
+import { TONE_CURVES } from "./TONE_CURVES";
 
 /**
  * Configure exposure, tone mapping and shadow policy for one pass. Structural
@@ -49,7 +49,7 @@ export function applyRendererEnvironment(
   // Resolve every potentially refusing policy before mutating renderer state.
   const curve: THREE.ToneMapping =
     pass === "beauty"
-      ? rendererToneMapping(lit?.toneMapping ?? delivery ?? "none")
+      ? TONE_CURVES[lit?.toneMapping ?? delivery ?? "none"].renderer
       : THREE.NoToneMapping;
   const filter: THREE.ShadowMapType | null =
     lit === null ? null : rendererShadowType(lit.shadows.type);

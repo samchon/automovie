@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseShaders } from "../../scene/lighting/AutoMovieRenderFilmResponseShaders";
+import { TONE_CURVES } from "../environment-lighting/TONE_CURVES";
 
 /**
  * The GLSL ES 3.00 sources of the film response stage, documented on
@@ -76,6 +77,7 @@ uniform vec3 uPower;
 uniform float uSaturation;
 uniform int uAlpha;
 uniform int uBlock;
+uniform int uLinear;
 in vec2 vUv;
 out vec4 outColor;
 ${THREE.ShaderChunk.tonemapping_pars_fragment}
@@ -101,21 +103,24 @@ void main() {
     c = (1.0 - uGlareStrength) * c + uGlareStrength * spread.rgb;
     alpha = (1.0 - uGlareStrength) * alpha + uGlareStrength * spread.a;
   }
+  gl_FragDepth = texture(tDepth, vUv).r;
+  if (uLinear == 1) {
+    outColor = vec4(c, alpha);
+    return;
+  }
   // Straight colour for the response's colour steps; alpha passes unchanged.
   alpha = clamp(alpha, 0.0, 1.0);
   if (uAlpha == 1) c = alpha > 0.0 ? c / alpha : vec3(0.0);
   c = uResponse * c;
-  if (uCurve == 1) c = ACESFilmicToneMapping(c);
-  else if (uCurve == 2) c = AgXToneMapping(c);
-  else if (uCurve == 3) c = NeutralToneMapping(c);
-  c = encodeSrgb(clamp(c, 0.0, 1.0));
+${Object.values(TONE_CURVES)
+  .map(({ shader }, index: number): string => shader === null ? "" : `  if (uCurve == ${index}) c = ${shader}(c);\n`)
+  .join("")}  c = encodeSrgb(clamp(c, 0.0, 1.0));
   if (uGrade == 1) {
     vec3 graded = pow(clamp(c * uSlope + uOffset, 0.0, 1.0), uPower);
     float luma = dot(graded, vec3(0.2126, 0.7152, 0.0722));
     c = vec3(luma) + uSaturation * (graded - vec3(luma));
   }
   outColor = uAlpha == 1 ? vec4(c * alpha, alpha) : vec4(c, 1.0);
-  gl_FragDepth = texture(tDepth, vUv).r;
 }
 `,
     accumulate: /* glsl */ `

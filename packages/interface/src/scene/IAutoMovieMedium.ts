@@ -7,8 +7,8 @@
  * a view ray, light from a surface at distance `s` keeps `exp(−σt × s)` with
  * `σt = scattering + absorption`, and each metre of air adds the scene's light
  * scattered toward the camera, weighted by the Henyey-Greenstein phase function
- * of `anisotropy`. A directly rendered film draws it in its linear beauty
- * target, so a scene with a medium needs the film's `optics`.
+ * of `anisotropy`. A film draws it in its linear beauty target; a scene
+ * pass or a draw without `optics` does the same with the renderer's own curve.
  *
  * A scene declares either a medium or the depth `fog`, never both: the fog is a
  * renderer convention that fades toward one colour and reads no light. Staging

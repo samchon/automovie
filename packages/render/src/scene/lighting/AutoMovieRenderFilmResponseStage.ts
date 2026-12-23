@@ -46,8 +46,7 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
  * A sampled film's second replaces step 1 with `accumulate`, once per sub-frame
  * sample, and then `draw` with `accumulated: true`. A scene carrying a medium
  * (`applySceneMedium`) is marched by `applyFilmMediumPass` right after each
- * linear render; without optics such a scene is refused, since only the linear
- * target can carry it.
+ * linear render, without optics too.
  *
  * With `alpha`, for a picture over a transparent clear, the linear target's
  * alpha is the scene's coverage and its colour is associated with it. Every
@@ -59,7 +58,9 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
  * the picture is opaque and drawn exactly as before.
  *
  * Without optics `draw` is one `renderer.render` into the current target,
- * exactly what the host drew before the stage existed. The renderer's target,
+ * exactly what the host drew before the stage existed, unless the scene carries
+ * a medium: that is drawn as above with the renderer's own curve and exposure,
+ * and as light where the target takes light. The renderer's target,
  * curve, exposure, clear policy and shadow-map updates, the scene's background,
  * and every object and camera layer mask it changes are restored before it
  * returns or throws.

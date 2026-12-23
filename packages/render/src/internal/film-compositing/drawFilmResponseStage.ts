@@ -1,4 +1,5 @@
 import { AutoMovieFilmPass } from "@automovie/film";
+import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderFilmResponseStage } from "../../scene/lighting/AutoMovieRenderFilmResponseStage";
@@ -12,6 +13,7 @@ import { drawBeautyScene } from "./drawBeautyScene";
 import { drawFilmGlare } from "./drawFilmGlare";
 import { freeFilmOverlayLayer } from "./freeFilmOverlayLayer";
 import { prepareFilmResponseTargets } from "./prepareFilmResponseTargets";
+import { readRendererOptics } from "./readRendererOptics";
 import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
 
 /**
@@ -24,28 +26,29 @@ import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
  * host's target and the overlays over it; the renderer's target, curve,
  * exposure, clear policy and shadow-map updates, the scene's background and
  * every layer mask it changes are restored before it returns or throws.
- * Without optics a scene carrying a medium is refused.
+ * Without optics a scene carrying a medium goes the same way, with the curve and
+ * exposure the renderer is set to.
  */
 export function drawFilmResponseStage(
   stage: IFilmResponseStage,
   props: AutoMovieRenderFilmResponseStage.IDrawProps,
 ): void {
-  const { renderer, scene, camera, optics }: typeof props = props;
-  if (optics === undefined) {
-    if (readSceneMedium(scene) !== null)
-      throw new Error(
-        `At ${props.seconds} s the scene carries a medium, which needs the film's optics to draw`,
-      );
+  const { renderer, scene, camera }: typeof props = props;
+  const plain: boolean = props.optics === undefined;
+  if (plain && readSceneMedium(scene) === null) {
     drawBeautyScene(renderer, scene, camera);
     return;
   }
+  const optics: IAutoMovieFilmOptics = props.optics ?? readRendererOptics(renderer);
   const targets: IFilmTargets = prepareFilmResponseTargets(
     stage,
     props.width,
     props.height,
     optics,
   );
-  stage.final.uniforms.uAlpha!.value = props.alpha === undefined ? 0 : 1;
+  // Like the renderer's own draw, a plain one keeps the clear's alpha, and
+  // writes light instead of a picture into a target that is not displayed.
+  stage.final.uniforms.uAlpha!.value = props.alpha === undefined && !plain ? 0 : 1;
   stage.final.uniforms.uBlock!.value = props.supersample ?? 1;
   const prior: IFilmResponseStagePrior = {
     target: renderer.getRenderTarget(),
@@ -56,6 +59,9 @@ export function drawFilmResponseStage(
     background: scene.background,
     cameraMask: camera.layers.mask,
   };
+  const target: (THREE.WebGLRenderTarget & { isXRRenderTarget?: boolean }) | null = prior.target;
+  stage.final.uniforms.uLinear!.value =
+    plain && target !== null && target.isXRRenderTarget !== true ? 1 : 0;
   const overlays: Map<THREE.Object3D, number> = collectFilmOverlays(scene);
   try {
     withFrozenSceneMatrices(scene, (): void => {

@@ -69,6 +69,9 @@ export namespace AutoMovieRenderFilmResponseShaders {
      * colour, the response's colour steps run on it, and the result is
      * associated with the alpha again, which passes the response unchanged;
      * colour is 0 where alpha is 0.
+     *
+     * With `uLinear` one the light is written as it is held, for a target that
+     * takes light instead of a picture.
      */
     readonly final: string;
     /**

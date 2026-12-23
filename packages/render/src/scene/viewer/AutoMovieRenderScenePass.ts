@@ -4,6 +4,9 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IFilmResponseStage } from "../../internal/film-compositing/IFilmResponseStage";
+import { SCENE_PASS_STAGES } from "../../internal/film-compositing/SCENE_PASS_STAGES";
+import { disposeFilmResponseStage } from "../../internal/film-compositing/disposeFilmResponseStage";
 import { renderScenePass } from "../../internal/film-compositing/renderScenePass";
 import type { IAutoMovieRenderScenePassRenderer } from "./IAutoMovieRenderScenePassRenderer";
 
@@ -11,8 +14,8 @@ import type { IAutoMovieRenderScenePassRenderer } from "./IAutoMovieRenderSceneP
 export namespace AutoMovieRenderScenePass {
   /**
    * Draw a scene sample under reversible environment and material-pass owners. A
-   * beauty pass of a scene carrying a medium is refused before anything changes,
-   * because the medium is drawn only in a film's linear target. Both owners are
+   * beauty pass of a scene carrying a medium draws it through a film's response
+   * stage, kept for the renderer until `release`. Both owners are
    * restored independently, even after drawing or one restore fails. The primary
    * failure remains first rather than being replaced by a secondary restoration
    * error. Caller-owned scene and renderer are retained.
@@ -26,5 +29,13 @@ export namespace AutoMovieRenderScenePass {
     delivery?: IAutoMovieSceneEnvironment["toneMapping"],
   ): void {
     renderScenePass(renderer, scene, camera, environment, pass, delivery);
+  }
+
+  /** Free the targets and programs that scenes with haze left with a renderer. */
+  export function release(renderer: IAutoMovieRenderScenePassRenderer): void {
+    const stage: IFilmResponseStage | undefined = SCENE_PASS_STAGES.get(renderer);
+    if (stage === undefined) return;
+    SCENE_PASS_STAGES.delete(renderer);
+    disposeFilmResponseStage(stage);
   }
 }

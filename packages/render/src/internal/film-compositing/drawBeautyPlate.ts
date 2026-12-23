@@ -1,13 +1,14 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 
+import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import type { IDrawBeautyPlateProps } from "./IDrawBeautyPlateProps";
 import { drawFilmResponseStage } from "./drawFilmResponseStage";
 
 /**
- * Draw the `graphics` plate of the placed scene onto the canvas: with optics
- * through the response stage, alpha kept as the graphics' coverage; without
- * optics straight to the canvas.
+ * Draw the `graphics` plate of the placed scene onto the canvas: with optics or
+ * haze through the response stage, alpha kept as the graphics' coverage; without
+ * either straight to the canvas.
  *
  * The plate is one sample without the film's indirect shading: a probe bake in
  * the plate would read the pass's colourless holdout materials into probes the
@@ -20,7 +21,7 @@ export function drawBeautyPlate(
   const optics: IAutoMovieFilmOptics | undefined = props.scene.optics?.(
     props.seconds,
   );
-  if (optics === undefined) {
+  if (optics === undefined && readSceneMedium(props.scene.scene) === null) {
     beauty.renderer.render(props.scene.scene, props.camera);
     return;
   }
