@@ -86,7 +86,7 @@ class Cloth {
     this.pairs.push([id, [...a], [...b]]);
   }
   /** Wrap it. Returns the place of each draw vertex and the seams' vertices. */
-  wrap(under: { positions: Float64Array; indices: number[]; clearance: number }[] = []): { at: (draw: number) => Point; topology: IAutoMovieGarmentTopology } {
+  wrap(under: { positions: Float64Array; indices: number[]; clearance: number }[] = [], folds: IAutoMovieGarmentCut.IFold[] = []): { at: (draw: number) => Point; topology: IAutoMovieGarmentTopology } {
     const roots: number[] = this.flat.map((_, i) => i);
     const find = (i: number): number => roots[i] === i ? i : find(roots[i]!);
     for (const [, a, b] of this.pairs) for (const [k, i] of a.entries()) roots[find(i)] = find(b[k]!);
@@ -98,7 +98,7 @@ class Cloth {
     };
     const [origin, left] = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }];
     const placed: Float64Array = placeGarment(topology, this.placements, origin, left);
-    wrapGarment({ topology, cut: { placements: this.placements, folds: [] }, wearer: body, under, at: origin, left, placed, thickness: 0.0005, clearance: 0.001 });
+    wrapGarment({ topology, cut: { placements: this.placements, folds }, wearer: body, under, at: origin, left, placed, thickness: 0.0005, clearance: 0.001 });
     return { topology, at: (draw) => [placed[3 * draw]!, placed[3 * draw + 1]!, placed[3 * draw + 2]!] };
   }
 }
@@ -349,6 +349,23 @@ describe("wrapGarment", () => {
     for (let c: number = 0; c < leaf[0]!.length; ++c) {
       const [roll, edge] = [at(leaf[0]![c]!), at(leaf[2]![c]!)];
       assert.ok(edge[1] < roll[1] - 0.01 && Math.hypot(edge[0], edge[2]) > Math.hypot(roll[0], roll[2]), `${c}: ${roll} ${edge}`);
+    }
+  });
+
+  it("lays the end of a collar that leans over its seam along the rest of the neckline", () => {
+    const cloth = new Cloth();
+    const { back } = top(cloth);
+    const LEAN: number = 0.02;
+    const xs: number[] = [-0.07, -0.035, 0, 0.035, 0.07];
+    const collar = cloth.piece("collar", steps(0, 0.06, 4).map((y) => xs.map((x) => ({ x: x * (1 + LEAN / 0.07 * y / 0.06), y }))),
+      { translation: { x: 0, y: 0, z: -0.1 }, turn: BACK, around: "neck" });
+    cloth.sew("foot", back.at(-1)!.slice(4, 9), collar[0]!);
+    const { at } = cloth.wrap([], [{ id: "roll", panel: "collar", points: [{ x: -0.07, y: 0.03 }, { x: 0.07, y: 0.03 }], degrees: 180 }]);
+    check(cloth, at);
+    for (const end of [0, -1]) {
+      const [foot, edge] = [at(collar[0]!.at(end)!), at(collar.at(-1)!.at(end)!)];
+      const out: number = Math.sign(foot[0]) * (edge[0] - foot[0]);
+      assert.ok(out > LEAN / 2 && out < 2 * LEAN, `${foot} ${edge}`);
     }
   });
 

@@ -10,7 +10,7 @@ function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
 }
 
 /** A hip-length coat over a 1.0 m chest, without the collar its kind has. */
-const TORSO: AutoMovieArchetypeCoat.IBase = {
+const TORSO: AutoMovieArchetypeCoat.IBase & Pick<AutoMovieArchetypeCoat.ITailored, "frontDrop"> = {
   left: { shoulder: 0.21, arm: 0.3, ease: 0.08, length: 0.62, cuff: 0.28, passage: 0.22, lowered: 0, forward: 0 },
   chest: quarters(0.25),
   chestEase: quarters(0.03),
@@ -23,7 +23,7 @@ const TORSO: AutoMovieArchetypeCoat.IBase = {
   depth: 0.22,
   slope: 13,
   halfNeck: 0.08,
-  frontDrop: 0.08,
+  frontDrop: 0.2,
   backDrop: 0.02,
   placket: 0.02,
   band: 0.04,
@@ -33,7 +33,7 @@ const TORSO: AutoMovieArchetypeCoat.IBase = {
 };
 
 const COLLARS = {
-  tailored: { width: 0.08, standHeight: 0.03, lapel: 0.09, notch: 0.03 },
+  tailored: { width: 0.08, standHeight: 0.03, gorge: 0.07, lapel: 0.09, notch: 0.03 },
   shawl: { width: 0.07, standHeight: 0.03 },
   shirt: { standHeight: 0.03, leafWidth: 0.05 },
 } as const;
@@ -46,7 +46,7 @@ const KINDS: readonly AutoMovieArchetypeCoat.IParams[] = [
   { ...TORSO, kind: "overcoat", collar: COLLARS.tailored, torso: 0.95 },
   { ...TORSO, kind: "trench", collar: COLLARS.tailored, torso: 1.1 },
   { ...TORSO, kind: "cardigan", collar: COLLARS.shawl },
-  { ...TORSO, kind: "casualJacket", collar: COLLARS.shirt },
+  { ...TORSO, kind: "casualJacket", collar: COLLARS.shirt, frontDrop: 0.08 },
 ];
 
 /** The places every coat gives a hand, besides its lapels. */
@@ -93,6 +93,27 @@ describe("AutoMovieArchetypeCoat", (): void => {
     }
   });
 
+  it("opens the collar and the lapel by one length and half a right angle at the notch", (): void => {
+    const result = cut(KINDS[0]!);
+    assert.ok(result.success, JSON.stringify(result));
+    const { panels } = result.value.pattern;
+    const run = (panel: string, id: string) => panels.find((one) => one.id === panel)!.edges.find((edge) => edge.id === id)!.points;
+    // Both charts have the seam on the way from the neckline to the notch.
+    const turned = (from: { x: number; y: number }, to: { x: number; y: number }): number => Math.atan2(to.y - from.y, to.x - from.x);
+    for (const [seam, end, degrees] of [
+      [run("left.lapel", "gorge"), run("left.lapel", "notch"), 0],
+      [[...run("collar", "left")].reverse(), [...run("collar", "left.notch")].reverse(), 45],
+    ] as const) {
+      const [a, b, c] = [seam[0]!, seam.at(-1)!, end.at(-1)!];
+      assert.ok(Math.abs(Math.hypot(c.x - b.x, c.y - b.y) - COLLARS.tailored.notch) < 1e-12);
+      assert.ok(Math.abs((turned(a, b) - turned(b, c)) * 180 / Math.PI - degrees) < 1e-9);
+    }
+    // The lapel's point lies its whole width from where the roll line crosses the seam.
+    const roll = result.value.folds.find(({ id }) => id === "left.roll")!.points.at(-1)!;
+    const point = run("left.lapel", "outer")[0]!;
+    assert.ok(Math.abs(Math.hypot(point.x - roll.x, point.y - roll.y) - COLLARS.tailored.lapel) < 1e-9);
+  });
+
   it("holds a belt at a loop on each back and closes it in front", (): void => {
     const params: AutoMovieArchetypeCoat.IParams = { ...KINDS[2]!, belt: BELT };
     assert.deepEqual(sites(params), [...SITES, "lapelLeft", "lapelRight", "beltLeft", "beltRight"].sort());
@@ -118,11 +139,12 @@ describe("AutoMovieArchetypeCoat", (): void => {
 
   it("refuses a measure its own collar, pocket, belt or zipper cannot have", (): void => {
     const refused: readonly (readonly [string, AutoMovieArchetypeCoat.IParams])[] = [
-      ["$.collar.notch", { ...TORSO, kind: "blazer", collar: { ...COLLARS.tailored, notch: 0.08 } }],
-      ["$.collar.lapel", { ...TORSO, kind: "blazer", collar: { ...COLLARS.tailored, lapel: 0.04 } }],
+      ["$.collar.notch", { ...TORSO, kind: "blazer", collar: { ...COLLARS.tailored, notch: 0.09 } }],
+      // Halfway down the facing begins: 0.2 (0.08 - 0.02) / (0.08 + 0.02).
+      ["$.collar.gorge", { ...TORSO, kind: "blazer", collar: { ...COLLARS.tailored, gorge: 0.12 } }],
       ["$.collar.width", { ...TORSO, kind: "cardigan", collar: { ...COLLARS.shawl, width: 0 } }],
       ["$.collar.standHeight", { ...TORSO, kind: "cardigan", collar: { ...COLLARS.shawl, standHeight: 0 } }],
-      ["$.collar.standHeight", { ...TORSO, kind: "blazer", collar: { ...COLLARS.tailored, standHeight: 0.05 } }],
+      ["$.collar.standHeight", { ...TORSO, kind: "blazer", collar: { ...COLLARS.tailored, standHeight: 0.08 } }],
       ["$.belt.level", { ...KINDS[0]!, belt: { ...BELT, level: 0.6 } }],
       ["$.belt.width", { ...KINDS[0]!, belt: { ...BELT, width: 0 } }],
       ["$.belt.girth", { ...KINDS[0]!, belt: { ...BELT, girth: 0.3 } }],

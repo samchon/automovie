@@ -65,6 +65,9 @@ export function declareShirt(
       ...parts.flatMap((part) => part.pieces),
     ],
     unknowns: [
+      ...(typeof params.frontDrop === "number" ? []
+        // `brian/src/base.mjs` 186 starts as deep as half the neckline is wide.
+        : [{ id: "front.neck", from: "front.neckStart", above: "underarm", below: "neckSide" }]),
       // The height of each cap, which starts at the block's share of the girth
       // and keeps the underarm above the cuff.
       ...SIDES.map((side) => ({
@@ -75,6 +78,18 @@ export function declareShirt(
       ...parts.flatMap((part) => part.unknowns ?? []),
     ],
     solve: [
+      // `brian/src/base.mjs` 186-209: the front is cut as deep as makes the neckline fit.
+      ...(typeof params.frontDrop === "number" ? [] : [{
+        unknowns: ["front.neck"],
+        lengths: [{
+          runs: SIDES.flatMap((side) => [
+            { piece: `${side}.placket`, run: "neck" },
+            ...(style.lapel?.gorge === undefined ? [] : [{ piece: `${side}.front`, run: "neck.lapel" }]),
+            ...FACES.map((face) => ({ piece: `${side}.${face}`, run: "neck" })),
+          ]),
+          equals: params.frontDrop.neckline,
+        }],
+      }]),
       // The cap grows until it is as long as its armhole, `brian/src/sleevecap.mjs`
       // 10-23 and 135-141.
       ...SIDES.map((side) => ({
@@ -185,7 +200,7 @@ function figures(
   lapped: IShirtStyle["lapped"],
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { torso, depth, frontDrop, backDrop, band } = params;
-  const below = (length: number, share: number, part: number): IAutoMovieGarmentDeclaration.Formula => ({
+  const below = (length: IAutoMovieGarmentDeclaration.Amount, share: number, part: number): IAutoMovieGarmentDeclaration.Formula => ({
     type: "sum", values: [length, { type: "product", values: [-share, part] }],
   });
   return [
@@ -203,7 +218,10 @@ function figures(
       ],
     } },
     // `base.mjs` 76 and 190, both down from the height of the neck's sides.
-    { id: "front.neck", value: { type: "sum", values: [torso, "shoulderRise", { type: "product", values: [-1, frontDrop] }] } },
+    { id: "neckSide", value: { type: "sum", values: [torso, "shoulderRise"] } },
+    typeof frontDrop === "number"
+      ? { id: "front.neck", value: below("neckSide", 1, frontDrop) }
+      : { id: "front.neckStart", value: below("neckSide", 1, params.halfNeck) },
     { id: "back.neck", value: { type: "sum", values: [torso, "shoulderRise", { type: "product", values: [-1, backDrop] }] } },
     {
       id: "slopeTurn",
@@ -345,7 +363,8 @@ function pieces(
   // What a bent arm does not take of the sleeve's length starts above the shoulder.
   const slack: number = s.reach === undefined ? 0 : s.length - s.reach;
   const curve = { segments, allowance: seam };
-  const front = shirtNeck(params, s.shoulder, "front", style.lapped === "lapel" ? lap : 0);
+  const front = shirtNeck(params, s.shoulder, "front", style.lapped === "lapel" ? lap : 0, !!style.lapel);
+  const gorge: number | undefined = style.lapel?.gorge;
   const half: IAutoMovieGarmentDeclaration.Coordinate = figure(
     `${side}.cuffHalf`,
   );
@@ -418,6 +437,9 @@ function pieces(
           placement: trunk(face, isFront ? GARMENT_STAND.middle : 0),
           points: [
             ...collar.points,
+            ...(isFront && gorge !== undefined ? [{
+              type: "cross" as const, id: "gorge", curve: collar.curve, y: { at: params.torso - gorge, plus: { shoulderRise: 1 } },
+            }] : []),
             ...shirtArmhole({ side, face, depth }),
             ...(params.breastPocket && id === "left.front"
               ? shirtPocket(depth)
@@ -489,6 +511,9 @@ function pieces(
               allowance: neck,
               ...neckline,
             },
+            ...(isFront && gorge !== undefined ? [{
+              id: "neck.lapel", from: "gorge", along: collar.curve, segments, allowance: neck, ...neckline,
+            }] : []),
             {
               id: "centre",
               from: isFront ? "facing" : "neckline",
@@ -558,7 +583,11 @@ function pieces(
 }
 
 function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
-  const { torso, depth, halfNeck, placket, stations } = params;
+  const { torso, depth, halfNeck, placket, stations, frontDrop, backDrop } = params;
+  const necklines = (drops: Readonly<Record<string, number>>): IAutoMovieGarmentLimit[] => Object.entries(drops).flatMap(([path, drop]) => [
+    { path, value: drop, above: 0, reason: "a neckline lies below the sides of the neck" },
+    { path, value: { at: drop, plus: { shoulderRise: -1 } }, below: depth, reason: "the neck ends above the armhole" },
+  ]);
   const eases = { reason: "an ease is a finite length" };
   const cuts = { minimum: 0, reason: "a cut line lies outside its stitch line" };
   return [
@@ -597,16 +626,12 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
       below: torso,
       reason: "the armhole ends above the hem",
     },
-    ...garmentLimits("", params, ["frontDrop", "backDrop"], {
-      above: 0,
-      reason: "a neckline lies below the sides of the neck",
-    }),
-    ...(["front", "back"] as const).map((face) => ({
-      path: `${face}Drop`,
-      value: { at: params[`${face}Drop`], plus: { shoulderRise: -1 } },
-      below: depth,
-      reason: "the neck ends above the armhole",
-    })),
+    ...(typeof frontDrop === "number"
+      ? necklines({ frontDrop, backDrop })
+      : [
+          ...necklines({ backDrop }),
+          ...garmentLimits("frontDrop", frontDrop, ["neckline"], { above: 0, reason: "a measure is positive" }),
+        ]),
     {
       path: "placket",
       value: placket,

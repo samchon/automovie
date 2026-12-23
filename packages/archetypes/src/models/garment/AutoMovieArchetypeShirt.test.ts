@@ -75,6 +75,17 @@ describe("AutoMovieArchetypeShirt", (): void => {
     }
   });
 
+  it("cuts the front as deep as the stated length of the neckline takes", (): void => {
+    for (const neckline of [0.36, 0.4]) {
+      const { pattern: { panels } } = cutShirt({ frontDrop: { neckline } });
+      const runs = panels.flatMap(({ edges }) => edges.filter(({ id }) => id === "neck"));
+      const length: number = runs.flatMap(({ points }) => points.slice(1).map((b, i) => Math.hypot(b.x - points[i]!.x, b.y - points[i]!.y)))
+        .reduce((sum, part) => sum + part, 0);
+      assert.equal(runs.length, 6);
+      assert.ok(Math.abs(length - neckline) < 1e-6, `${length}`);
+    }
+  });
+
   it("repeats the same cut for the same measures", (): void => {
     const first = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 66, column: 30 }, params()));
     const again = cutGarment(AutoMovieArchetypeShirt.draft({ file: "src/models/garment/AutoMovieArchetypeShirt.test.ts", line: 67, column: 30 }, params()));

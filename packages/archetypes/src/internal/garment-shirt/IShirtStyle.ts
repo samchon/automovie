@@ -27,6 +27,13 @@ export interface IShirtStyle {
    */
   readonly lapped?: "stand" | "lapel";
 
+  /**
+   * The fronts have lapels, so their necklines run straight. `gorge` is how far below the
+   * sides of the neck a collar meets them that comes down the fronts, and the run
+   * `neck.lapel` begins there. Absent: the necklines are round.
+   */
+  readonly lapel?: { readonly gorge?: number };
+
   /** Places that hands touch besides those of `neck` and `parts`. */
   readonly sites: readonly IAutoMovieGarmentSite[];
 

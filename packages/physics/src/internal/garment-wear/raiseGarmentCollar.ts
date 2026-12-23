@@ -80,9 +80,11 @@ export function raiseGarmentCollar(wrap: IGarmentWrap): void {
     if (placement.around !== "neck") continue;
     const sewn = feet.at(panels[i]!, x);
     if (!sewn) continue;
-    const own = sewn.value;
     const rise: number = y - sewn.y;
     const rolled: boolean = folds.some(({ panel, degrees }) => panel === panels[i] && Math.abs(degrees) > 90);
+    // A collar whose end leans over its lapel goes on along the lapel's part of the neckline.
+    // The ends of a leaf have no such place, since they meet each other.
+    const own = rolled && !placement.layer ? { ...sewn.value, foot: move(sewn.value.foot, sewn.past, 1) } : sewn.value;
     // A band goes up to the neck. A piece with its own roll line goes on from the
     // trunk's cloth, since a lapel's foot lies on the chest.
     const { point: above, outward } = rolled && !placement.layer

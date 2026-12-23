@@ -130,8 +130,12 @@ export namespace AutoMovieArchetypeShirt {
     /** Measured degrees the shoulder falls from the neck to its tip, below 90. */
     readonly slope: number;
     readonly halfNeck: number;
-    /** Neck depth at centre front, below the sides of the neck. */
-    readonly frontDrop: number;
+    /**
+     * Neck depth at centre front, below the sides of the neck. Or the length of the whole
+     * neckline between both centre fronts, such as the neck's girth with a collar's ease,
+     * and the front is cut as deep as that takes.
+     */
+    readonly frontDrop: number | { readonly neckline: number };
     /** Neck depth at centre back, below the sides of the neck. */
     readonly backDrop: number;
     /** Width of each facing from centre to the front panel. */

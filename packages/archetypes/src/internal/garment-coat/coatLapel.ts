@@ -1,35 +1,56 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
+import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
+import { coatGorge } from "./coatGorge";
+
+type Outline = Pick<IAutoMovieGarmentDeclaration.IPiece, "points" | "runs">;
 
 /**
- * One side's lapel, from the front's edge at the chart's origin out to the
- * shoulder: runs `bottom` along the neck, `gorge` along the collar, `notch`
- * where the lapel stands out past the seam, and the free edge `outer`.
+ * One side's lapel, with the front's edge at the chart's origin: the run `bottom` along
+ * the neckline, `gorge` along the collar, on a notched lapel the free end `notch` up to
+ * its point, and the free edge `outer`.
  *
- * It follows `SimpleLapelPanel` in `assets/garment_programs/collars.py` 179-266
- * of maria-korosteleva/GarmentCode `d449629979` (MIT, Maria Korosteleva). The
- * length is the unknown `<side>.neckFront` of `fitCollar`.
+ * A notched lapel ends at the seam that `coatGorge` draws and its edge is straight, as
+ * the edge of the front that it goes on from. One that runs on into a shawl collar meets
+ * it at the shoulder, and its edge bulges. The length is the unknown `<side>.neckFront`
+ * of `fitCollar`.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/jaeger/src/front.mjs`
+ *   143-150 and 340-352: the notched lapel.
+ * @reference GarmentCode d449629979 (MIT), `assets/garment_programs/collars.py`
+ *   179-266, `SimpleLapelPanel`: the lapel of a shawl.
  */
-export function coatLapel(props: {
-  side: "left" | "right";
-  /** Depth of the collar, and height of the lapel's seam over the shoulder. */
-  width: number;
-  /** Length sewn to the collar. */
-  gorge: number;
-  /** Depth at the point beyond the seam. Absent: the lapel ends with it. */
-  tip?: number;
+export function coatLapel(
+  params: Coat.ITailored | Coat.ICardigan,
+  side: "left" | "right",
   /** How far the front's edge lies past the centre. */
-  lap: number;
-  allowance: number;
-  segments: number;
-}): IAutoMovieGarmentDeclaration.IPiece {
-  const { side, width, gorge, tip, lap, allowance, segments } = props;
-  const shoulder: IAutoMovieGarmentDeclaration.Coordinate = {
-    at: 0,
-    plus: { [`${side}.neckFront`]: 1 },
+  lap: number,
+): IAutoMovieGarmentDeclaration.IPiece {
+  const { width } = params.collar;
+  const allowance: number = params.allowance.neck;
+  const edge: IAutoMovieGarmentDeclaration.IPoint = { x: 0, y: 0 };
+  const end: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { [`${side}.neckFront`]: 1 } };
+  const free = { allowance, opening: "neck" };
+  const shawl: Outline = {
+    points: [
+      { type: "point", id: "point", x: end, y: width },
+      // The edge bulges by a fifth of its chord, three tenths down from the point.
+      { type: "toward", id: "third", from: "point", to: edge, fraction: 0.3 },
+      {
+        type: "shift",
+        id: "bulge",
+        from: "third",
+        degrees: { at: -90, of: [{ measure: "angle", from: "point", to: edge, times: 1 }] },
+        length: { at: 0, of: [{ measure: "distance", from: "point", to: edge, times: 0.2 }] },
+      },
+    ],
+    runs: [
+      { id: "bottom", from: edge, allowance },
+      { id: "gorge", from: { x: end, y: 0 }, allowance },
+      { id: "outer", from: "point", bend: "bulge", segments: params.segments, ...free },
+    ],
   };
-  const edge: IAutoMovieGarmentDeclaration.Point = { x: 0, y: 0 };
   return {
     id: `${side}.lapel`,
     grain: { x: 0, y: 1 },
@@ -42,45 +63,23 @@ export function coatLapel(props: {
       },
       around: "neck",
     },
-    points: [
-      { type: "point", id: "point", x: shoulder, y: tip ?? gorge },
-      // The edge bulges by a fifth of its chord, three tenths down from the point.
-      { type: "toward", id: "third", from: "point", to: edge, fraction: 0.3 },
-      {
-        type: "shift",
-        id: "bulge",
-        from: "third",
-        degrees: {
-          at: -90,
-          of: [{ measure: "angle", from: "point", to: edge, times: 1 }],
-        },
-        length: {
-          at: 0,
-          of: [{ measure: "distance", from: "point", to: edge, times: 0.2 }],
-        },
-      },
-    ],
-    runs: [
-      { id: "bottom", from: edge, allowance },
-      { id: "gorge", from: { x: shoulder, y: 0 }, allowance },
-      ...(tip === undefined
-        ? []
-        : [
-            {
-              id: "notch",
-              from: { x: shoulder, y: gorge },
-              allowance,
-              opening: "neck",
-            },
-          ]),
-      {
-        id: "outer",
-        from: "point",
-        bend: "bulge",
-        segments,
-        allowance,
-        opening: "neck",
-      },
-    ],
+    ...(params.kind === "cardigan"
+      ? shawl
+      : {
+          points: coatGorge({
+            edge: 0,
+            start: end,
+            shoulder: { at: 0, plus: { [`${side}.neckFront`]: 1, [`${side}.neckSide`]: 1 } },
+            way: 1,
+            lap, halfNeck: params.halfNeck, torso: params.torso,
+            standHeight: params.collar.standHeight, lapel: params.collar.lapel, notch: params.collar.notch,
+          }),
+          runs: [
+            { id: "bottom", from: edge, allowance },
+            { id: "gorge", from: "gorge", allowance },
+            { id: "notch", from: "notch", ...free },
+            { id: "outer", from: "point", ...free },
+          ],
+        }),
   };
 }

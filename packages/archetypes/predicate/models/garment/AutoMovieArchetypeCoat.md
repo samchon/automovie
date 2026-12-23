@@ -6,8 +6,8 @@ Two fronts, two backs and set-in sleeves are declared with buttons or a zipper i
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The coat extends the shirt's cut and states its own unknowns, each side's part of the neckline, as seams that must be equally long. Constants are the shares of a published lapel block. The compiler solves the lengths, the outlines and the line along which collar and lapels roll.
+The coat extends the shirt's cut and states its own unknowns, each side's part of the neckline, as seams that must be equally long. Where collar and lapel meet is a declared drop below the neck, and the angle of their notch and the bulge of a shawl's edge are those of published blocks. The compiler solves the lengths, the outlines and the line along which collar and lapels roll.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-All five kinds are cut and their hand sites compared by name. One test follows the roll line unbroken from front to front, another adds up the belt's strips to its stated girth and finds its loops, and a third refuses twelve collar, pocket, belt and zipper measures at their fields. A closed worn body with mass belongs to dressing, not to this flat cut.
+All five kinds are cut and their hand sites compared by name. One test follows the roll line unbroken from front to front, one measures the angle and both free ends of the notch, another adds up the belt's strips to its stated girth and finds its loops, and a last one refuses twelve collar, pocket, belt and zipper measures at their fields. A closed worn body with mass belongs to dressing, not to this flat cut.

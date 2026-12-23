@@ -7,8 +7,9 @@ import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 /**
  * Open-front coat with long set-in sleeves, a collar and two front pockets.
  * Its torso and sleeves are the cut of {@link AutoMovieArchetypeShirt}. The
- * lapel follows GarmentCode (MIT),
- * https://github.com/maria-korosteleva/GarmentCode. All lengths are in metres.
+ * notched lapel follows FreeSewing's jacket (MIT), https://freesewing.org, and the shawl
+ * GarmentCode (MIT), https://github.com/maria-korosteleva/GarmentCode. All lengths are in
+ * metres.
  */
 export namespace AutoMovieArchetypeCoat {
   /** Kinds whose collar meets the lapels at a notch. */
@@ -19,7 +20,7 @@ export namespace AutoMovieArchetypeCoat {
 
   /** A collar that runs on into the lapels without a notch. */
   export interface IShawl {
-    /** Depth of the collar, and of each lapel at the shoulder. */
+    /** Depth of the collar behind the neck. Without a notch the lapels are as deep at the shoulder. */
     readonly width: number;
     /**
      * Height behind the neck and at the shoulders up to which the collar stands
@@ -28,11 +29,16 @@ export namespace AutoMovieArchetypeCoat {
     readonly standHeight: number;
   }
 
-  /** A collar sewn to the lapels up to the notch between them. */
+  /** A collar that comes down the fronts and is sewn to the lapels up to the notch between them. */
   export interface ILapel extends IShawl {
-    /** Depth of each lapel at its point. */
+    /**
+     * How far below the sides of the neck the collar meets the lapels, such as the depth
+     * of a neckline without lapels.
+     */
+    readonly gorge: number;
+    /** Width of each lapel along its upper edge, from the roll line to its point. */
     readonly lapel: number;
-    /** Length of the collar's end that stays open beside the lapel. */
+    /** Length of the ends of the collar and of the lapel that stay open beside each other. */
     readonly notch: number;
   }
 
@@ -79,6 +85,8 @@ export namespace AutoMovieArchetypeCoat {
   /** A coat with notched lapels. */
   export interface ITailored extends IBase {
     readonly kind: Tailored;
+    /** Depth below the sides of the neck at which the lapels break. */
+    readonly frontDrop: number;
     readonly collar: ILapel;
   }
 
