@@ -139,8 +139,8 @@ export function createSuspensionTrainer(
         rides: aim,
       },
     ]),
-    // @todo The flat webbing is drawn as a round cord. A line of flat section
-    // replaces `strap-*`, `yoke-*` and `foot-*`.
+    // @todo The flat webbing is drawn as a round cord. A line of a flat section,
+    // which geometry draws, replaces `strap-*`, `yoke-*` and `foot-*`.
     lines: sides.flatMap(({ name }): Node<IAutoMovieModelLine>[] => {
       const parting = { part: `handle-${name}`, axes: "model", offset: { y: yoke } } as const;
       return [

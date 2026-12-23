@@ -18,6 +18,7 @@ import { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJ
 import { AutoMovieArchetypeJumpRopeHandle } from "../../models/gym/AutoMovieArchetypeJumpRopeHandle";
 import { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
 import { AutoMovieArchetypeLandmine } from "../../models/gym/AutoMovieArchetypeLandmine";
+import { AutoMovieArchetypeLegPress } from "../../models/gym/AutoMovieArchetypeLegPress";
 import { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
 import { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
 import { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
@@ -354,6 +355,14 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
   "gym-landmine": {
     create: () => AutoMovieArchetypeLandmine.create({ location: { file: "src/executable/cases/gymCases.ts", line: 355, column: 53 }, ...GYM_INPUTS.landmine }),
     promises: [FLOOR, atHeight("sleeve", dimension("pivot")), faces("sleeve", "z")],
+  },
+  "gym-leg-press": {
+    create: () => AutoMovieArchetypeLegPress.create({ location: { file: "src/executable/cases/gymCases.ts", line: 360, column: 53 }, ...GYM_INPUTS.legPress }),
+    promises: [
+      FLOOR,
+      atHeight("seat", dimension("seatHeight")),
+      { name: "the bare machine weighs what it states", read: { type: "mass" }, equals: dimension("mass"), within: 1e-9 },
+    ],
   },
   "gym-dumbbell-light": {
     create: () =>

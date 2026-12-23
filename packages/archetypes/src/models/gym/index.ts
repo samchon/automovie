@@ -18,6 +18,7 @@ export * from "./AutoMovieArchetypeJumpRope";
 export * from "./AutoMovieArchetypeJumpRopeHandle";
 export * from "./AutoMovieArchetypeKettlebell";
 export * from "./AutoMovieArchetypeLandmine";
+export * from "./AutoMovieArchetypeLegPress";
 export * from "./AutoMovieArchetypeParallelBars";
 export * from "./AutoMovieArchetypePlyoBox";
 export * from "./AutoMovieArchetypePullUpBar";

@@ -1,0 +1,192 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
+import { LEG_PRESS_UNITS } from "../../internal/strength-equipment/LEG_PRESS_UNITS";
+import { createLegPress } from "../../internal/strength-equipment/createLegPress";
+
+/** A machine whose loaded sled the legs press up two sloped rails. */
+export namespace AutoMovieArchetypeLegPress {
+  /**
+   * Declares one leg press standing on the floor, the seat's front edge over the
+   * origin line.
+   *
+   * The sitter faces `+Z`, the back against the leaned pad and both soles on the
+   * plate. `press` runs the sled up the rails from where it rests on its stops.
+   * Its own weight and its discs come back down the slope.
+   *
+   * @param params The machine's own measures and its load.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeLegPress.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeLegPress.Affordance,
+    AutoMovieArchetypeLegPress.Dimension
+  > {
+    return createLegPress(params, seed);
+  }
+
+  /**
+   * The affordance ids, the left ones at `+X`:
+   *
+   * - `press`: how far the sled is up its rails, metres from its stops.
+   * - `seat`, `backRest`: the seat and the pad behind the back.
+   * - `leftFoot`, `rightFoot`: the halves of the plate, which move with the sled.
+   * - `leftHold`, `rightHold`: the handles beside the seat.
+   * - `pegLeft`, `pegRight`: where the `bore` of the next loose plate is set.
+   */
+  export type Affordance =
+    | "press" | "seat" | "backRest"
+    | "leftFoot" | "rightFoot" | "leftHold" | "rightHold" | "pegLeft" | "pegRight";
+
+  /**
+   * Every dimension, described at the parameters. `backRise` follows from the
+   * back's length and its lean.
+   */
+  export type Dimension =
+    | "incline" | "rail" | "gauge" | "low" | "ahead" | "start" | "travel" | "tube" | "mass" | "sledMass"
+    | "seatHeight" | "seatWidth" | "seatDepth" | "seatThickness"
+    | "backLength" | "backThickness" | "lean" | "backRise"
+    | "plateWidth" | "plateHeight" | "plateThickness" | "carriage"
+    | "pegLength" | "peg" | "pegRise" | "load" | "stack" | "disc"
+    | "holdSpacing" | "holdHeight" | "holdLength" | "hold";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieModelUnit>
+  > = LEG_PRESS_UNITS;
+
+  /** Every size is the author's, so no dimension has a band. */
+  export const BANDS = {} as const;
+
+  /** One leg press. Lengths are in metres and angles in degrees. */
+  export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `legPress` when absent. */
+    id?: string;
+
+    /** Angle of the rails above level. */
+    incline: number;
+
+    /** Length of a rail. */
+    rail: number;
+
+    /** Between the middles of the two rails. */
+    gauge: number;
+
+    /** From the floor to the low end of the rails. */
+    low: number;
+
+    /** From the seat's front edge forward to the low end of the rails. */
+    ahead: number;
+
+    /** From the low end of the rails to the plate as the sled rests on its stops. */
+    start: number;
+
+    /** Greatest way of the sled up the rails. */
+    travel: number;
+
+    /** Side of the square tube of the frame. */
+    tube: number;
+
+    /** The whole machine without discs, kilograms. */
+    mass: number;
+
+    /** The empty sled, a part of `mass`, kilograms. */
+    sledMass: number;
+
+    /** Length of the sled along the rails, from the plate's face. */
+    carriage: number;
+
+    /** The seat. */
+    seat: ISeat;
+
+    /** The pad behind the back. */
+    back: IBack;
+
+    /** The plate for the feet, square to the rails. */
+    plate: IPlate;
+
+    /** The two pegs for discs. */
+    pegs: IPegs;
+
+    /** The two handles beside the seat. */
+    holds: IHolds;
+
+    /** The discs on each peg; loose plates of their own when absent. */
+    discs?: IBarSleeveParams.IDiscs;
+  }
+
+  /** The seat of the machine. */
+  export interface ISeat {
+    /** From the floor to the top of the seat. */
+    height: number;
+
+    /** Across the seat and the back. */
+    width: number;
+
+    /** Front to back. */
+    depth: number;
+
+    /** Thickness of the pad. */
+    thickness: number;
+  }
+
+  /** The back pad, which starts at the seat's rear edge. */
+  export interface IBack {
+    /** Along the back. */
+    length: number;
+
+    /** Thickness of the pad. */
+    thickness: number;
+
+    /** Angle it leans back from upright. */
+    lean: number;
+  }
+
+  /** The plate the feet press on. */
+  export interface IPlate {
+    /** Across both feet. */
+    width: number;
+
+    /** Along the soles, from the rails up. */
+    height: number;
+
+    /** Thickness of the plate. */
+    thickness: number;
+  }
+
+  /** The pegs at the plate's two edges. */
+  export interface IPegs {
+    /** From the plate's edge outward. */
+    length: number;
+
+    /** Diameter of a peg. */
+    diameter: number;
+
+    /** From the plate's lower edge up to the pegs' axis. */
+    rise: number;
+  }
+
+  /** The handles beside the seat. */
+  export interface IHolds {
+    /** Between the two handles. */
+    spacing: number;
+
+    /** From the floor to a handle's axis. */
+    height: number;
+
+    /** Length of a handle, front to back. */
+    length: number;
+
+    /** Diameter of a handle. */
+    diameter: number;
+  }
+}

@@ -129,10 +129,11 @@ export function createLoopBand(
         rides: "aim",
       },
     ],
-    // @todo Each run is five round cords side by side, which draw the band
-    // longer but leave it as thick as at rest, and nothing pulls the two ends
-    // together. An elastic line of a flat section, with the force measured at
-    // each elongation, replaces the five cords of a run and reads `pull`.
+    // @todo Nothing pulls the two ends together, so `pull` has no effect. The
+    // engine's elastic line, which answers each elongation with its measured
+    // force, takes these lines and reads `pull`.
+    // @todo Each run is drawn as five round cords side by side. One line of a
+    // flat section, which geometry draws, replaces the five.
     lines: runs.flatMap(({ name, side }) =>
       CORDS.map((share, index): Node<IAutoMovieModelLine> => ({
         id: `run-${name}-${index}`,

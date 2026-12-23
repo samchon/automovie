@@ -196,6 +196,22 @@ export const GYM_INPUTS = {
     plate: 0.3, plateThickness: 0.01, pivot: 0.09, stem: 0.03, arm: 0.06, bore: 0.0508, outer: 0.06,
     depth: 0.254, swing: 80, raise: 90, lower: 5, mass: 4.08,
   },
+  /**
+   * A slope of 45 degrees, a foot plate of 750 by 600 by 5 mm and an empty sled of
+   * 45 kg. The other figures are authored.
+   *
+   * @reference https://www.blkboxfitness.com/en-us/products/blk-box-45-degree-plate-loaded-leg-press-machine,
+   *   specifications, read 2026-12-23.
+   */
+  legPress: {
+    incline: 45, rail: 1.35, gauge: 0.5, low: 0.25, ahead: 0.05, start: 0.5, travel: 0.5, tube: 0.06,
+    mass: 150, sledMass: 45, carriage: 0.3,
+    seat: { height: 0.35, width: 0.45, depth: 0.35, thickness: 0.07 },
+    back: { length: 0.75, thickness: 0.07, lean: 45 },
+    plate: { width: 0.75, height: 0.6, thickness: 0.005 },
+    pegs: { length: 0.3, diameter: 0.05, rise: 0.3 },
+    holds: { spacing: 0.56, height: 0.45, length: 0.12, diameter: 0.032 },
+  },
   dumbbell: { kind: "fixed", handle: 0.13, diameter: 0.03, squat: 0.8, mass: 8 },
   barbell: { grip: 0.6, hand: 0.1, load: 0 },
   /**
