@@ -21,6 +21,7 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
   const edit: IEdit = production.bound.edit;
   const events: IAutoMovieProductionSoundEvent[] = [];
   const errors: IAutoMovieConstraintError[] = [];
+  const warnings: IAutoMovieConstraintError[] = [];
   const source = production.bound.sequence.propagationProfile;
   const profile: IAutoMovieSoundPropagationProfile | undefined = source && clonePropagationProfile(source);
   const failures: readonly IAutoMovieConstraintError[] = profile ? soundPropagationProfileFindings(profile) : [];
@@ -46,6 +47,8 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
     if (subtractTime(t, span.activeStart).n < 0n || subtractTime(t, span.activeEnd).n >= 0n) continue;
     const path: string = `$input.entries[${entry}].events[${JSON.stringify(id)}]`;
     const result: ReturnType<typeof occurrenceSound> = occurrenceSound(production.plays.get(event.entryId)!, event, path);
+    for (const finding of result.warnings ?? [])
+      warnings.push({ ...finding, location: { ...finding.location, filmTime: event.filmSecond } });
     if (!result.success) {
       for (const error of result.errors) errors.push({ ...error, location: { ...error.location, filmTime: event.filmSecond } });
       continue;
@@ -99,5 +102,6 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
   events.sort((a, b): number => a.frame - b.frame || AutoMovieGeometryText.compareCodeUnits(a.id, b.id));
   const value: IAutoMovieMixFilmSound.IEvents = { events,
     ...(profile && !failures.length ? { propagationProfile: profile } : {}) };
-  return errors.length ? { success: false, value: events.length ? value : null, errors } : { success: true, value };
+  const advice = warnings.length ? { warnings } : {};
+  return errors.length ? { success: false, value: events.length ? value : null, errors, ...advice } : { success: true, value, ...advice };
 }

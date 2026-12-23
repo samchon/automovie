@@ -6,6 +6,8 @@ import type {
 
 import type { IBinding } from "../binding/IBinding";
 import { CONTACT_MODES } from "../contact-foley/CONTACT_MODES";
+import type { IContactGap } from "../contact-foley/IContactGap";
+import { bodyGap } from "../contact-foley/bodyGap";
 import { closingSpeed } from "../contact-foley/closingSpeed";
 import { displayTime } from "../edit-clock/displayTime";
 import type { ISoundMass } from "../sound-planning/ISoundMass";
@@ -30,6 +32,7 @@ export function occurrenceSound(
   if (!sample.success) return fail(sample.errors[0]!.reason);
   const view: IAutoMovieFilmView = sample.value;
   const participants: IAutoMovieProductionSoundEvent.IContactParticipant[] = [];
+  const gaps: IContactGap[] = [];
   const sources: ISoundMass[] = [];
   const velocities: IAutoMovieVector3[] = [];
   let moving: boolean = false;
@@ -64,8 +67,12 @@ export function occurrenceSound(
       const performer = resolved.performer;
       const fixed = resolved.placement === null ? undefined :
         view.draws.find((item): boolean => item.placement === resolved.placement)?.model;
-      participants.push(reader.contacts.get(subject) ?? { subject, material: fixed?.acoustic ?? "soft",
-        sizeMeters: CONTACT_MODES.referenceSizeMeters });
+      const held = reader.contacts.get(subject);
+      const participant: IAutoMovieProductionSoundEvent.IContactParticipant = held?.participant ??
+        { subject, material: fixed?.acoustic ?? "soft", sizeMeters: CONTACT_MODES.referenceSizeMeters };
+      participants.push(participant);
+      const gap: IContactGap | null = bodyGap(subject, !!(held ?? fixed), held?.measured ?? false, participant.material);
+      if (gap) gaps.push(gap);
       const speed: IAutoMovieVector3 | null | undefined = subject === striker ? velocity : performer?.velocity;
       moving ||= subject === striker || (!!speed && AutoMovieGeometryVector3.length(speed) > 0);
       velocities.push(speed ?? AutoMovieGeometryVector3.create());
@@ -81,10 +88,12 @@ export function occurrenceSound(
   if (!mass.success) return mass;
   const measured: ReturnType<typeof sampleSoundOccurrence> = sampleSoundOccurrence({
     id: event.id, path, kind, sound: step ? undefined : declaration?.sound, time: event.shotSecond, read: () => ({ success: true, value: { mass: mass.value,
-      ...(kind === "contact" ? { contact: (): IAutoMovieProductionSoundEvent.IContact => ({
-        participants, impactSpeed: moving ? closingSpeed(velocities) : CONTACT_MODES.referenceSpeed,
-      }) } : {}),
+      ...(kind === "contact" ? { contact: (missing): IAutoMovieProductionSoundEvent.IContact => {
+        missing.push(...gaps);
+        if (!moving) missing.push({ missing: "speed", subject: null });
+        return { participants, impactSpeed: moving ? closingSpeed(velocities) : CONTACT_MODES.referenceSpeed };
+      } } : {}),
     } }),
   }, () => view.camera);
-  return measured.success ? { success: true, value: { ...measured.value, kind } } : measured;
+  return measured.success ? { ...measured, value: { ...measured.value, kind } } : measured;
 }

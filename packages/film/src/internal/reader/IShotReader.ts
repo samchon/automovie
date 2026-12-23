@@ -12,7 +12,11 @@ export interface IShotReader {
   readonly stage: IAutoMovieFilmView["environment"];
   readonly reader: IAutoMoviePerformanceReader;
   readonly obstacles: readonly IAutoMovieEnvironmentCollisionShape[];
-  readonly contacts: ReadonlyMap<string, IAutoMovieProductionSoundEvent.IContactParticipant>;
+  /** What each subject of a contact sounds as, and whether its size could be measured. */
+  readonly contacts: ReadonlyMap<string, {
+    readonly participant: IAutoMovieProductionSoundEvent.IContactParticipant;
+    readonly measured: boolean;
+  }>;
   readonly footfalls: ReadonlyMap<string, IAutoMovieProductionSoundEvent.IContact>;
   readonly pushes: readonly {
     readonly second: number;

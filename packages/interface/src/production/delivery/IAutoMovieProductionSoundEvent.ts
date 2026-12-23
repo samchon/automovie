@@ -204,7 +204,7 @@ export namespace IAutoMovieProductionSoundEvent {
      * landing, a grab or a release). Otherwise it is the backward difference
      * over the millisecond before the event of the subject's sampled
      * translation or formation motion. When no participant has a recorded or
-     * sampled velocity, 1 m/s. A footstep's speed is the foot's touchdown speed
+     * sampled velocity, 1 m/s, with a warning. A footstep's speed is the foot's touchdown speed
      * against the still surface.
      *
      * Mixed amplitude is proportional to it, with 1 m/s as unit level, unless
@@ -240,7 +240,7 @@ export namespace IAutoMovieProductionSoundEvent {
     /**
      * Largest edge in metres of the model's rest-pose box, times the largest
      * absolute scale component a scene node has at the event; 0.3 m when the
-     * model is absent or has no vertex. Rigid materials ring at a pitch
+     * model is absent or has no vertex, with a warning. Rigid materials ring at a pitch
      * inversely proportional to it. Both footstep participants are 0.3 m: a
      * shoe is about that long, and a floor rings only over the patch a foot
      * excites, never as one body of its whole footprint.

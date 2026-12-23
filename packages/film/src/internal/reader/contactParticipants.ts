@@ -5,12 +5,13 @@ import type {
 
 import type { IBinding } from "../binding/IBinding";
 import { CONTACT_MODES } from "../contact-foley/CONTACT_MODES";
+import type { IShotReader } from "./IShotReader";
 
 export function contactParticipants(
   model: IAutoMovieCompilerModel, binding: IBinding, stage: IAutoMovieFilmView["environment"],
   placed: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>,
-): ReadonlyMap<string, IAutoMovieProductionSoundEvent.IContactParticipant> {
-  const participants: Map<string, IAutoMovieProductionSoundEvent.IContactParticipant> = new Map();
+): IShotReader["contacts"] {
+  const participants: Map<string, { participant: IAutoMovieProductionSoundEvent.IContactParticipant; measured: boolean }> = new Map();
   for (const event of binding.shot.events ?? []) {
     if (event.kind !== "contact") continue;
     for (const subject of event.subjects) {
@@ -24,7 +25,7 @@ export function contactParticipants(
       const extent: IAutoMovieModelProducts.IExtent | null = model.product(selected, { type: "restExtent" }).value;
       const sizeMeters: number = extent ? Math.max(extent.max.x - extent.min.x,
         extent.max.y - extent.min.y, extent.max.z - extent.min.z) : CONTACT_MODES.referenceSizeMeters;
-      participants.set(subject, { subject, material: material ?? "soft", sizeMeters });
+      participants.set(subject, { participant: { subject, material: material ?? "soft", sizeMeters }, measured: extent !== null });
     }
   }
   return participants;

@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedCamera } from "@automovie/interface";
+import type { IAutoMovieEventSound, IAutoMovieResolvedCamera } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -43,4 +43,27 @@ test("a source is heard at its reference distance over the distance, and at one 
   const refused: ReturnType<typeof sample> = sample({ referenceMeters: 0 });
   assert.equal(refused.success, false);
   assert.equal(refused.errors[0]!.path, "$input.events[0].sound.referenceMeters");
+});
+
+test("warns of each quantity a contact lacks, and of none that the event declares itself", (): void => {
+  function warned(sound?: IAutoMovieEventSound): string[] {
+    const heard: ReturnType<typeof sampleSoundOccurrence> = sampleSoundOccurrence({
+      id: "drop", kind: "contact", time: 0, path: "$input.events[0]", sound,
+      read: () => ({ success: true, value: {
+        mass: { centroid: { x: 0, y: 0, z: -1 }, count: 1, variance: 0 },
+        contact: (gaps) => {
+          gaps.push({ missing: "size", subject: "bell" }, { missing: "speed", subject: null });
+          return { participants: [{ subject: "bell", material: "metal", sizeMeters: 0.3 }], impactSpeed: 1 };
+        },
+      } }),
+    }, (): IAutoMovieResolvedCamera => camera);
+    assert.ok(heard.success);
+    assert.equal(heard.value.contact?.impactSpeed, 1);
+    for (const { severity, path } of heard.warnings ?? [])
+      assert.deepEqual([severity, path], ["warning", "$input.events[0]"]);
+    return (heard.warnings ?? []).map(({ value }): string => value as string);
+  }
+  assert.deepEqual(warned(), ["bell", "drop"]);
+  assert.deepEqual(warned({ strike: { impulse: 1, seconds: 0.01 } }), ["bell"]);
+  assert.deepEqual(warned({ source: { type: "recording", asset: "drop.wav" } }), []);
 });

@@ -14,6 +14,8 @@ import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import type { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";
 import { contactFoleyFixture } from "../test/engine/contactFoleyFixture";
 import { productionSoundCompiled } from "../test/engine/productionSoundCompiled";
+import type { IContactGap } from "./IContactGap";
+import { bodyGap } from "./bodyGap";
 import { deriveProductionSoundContact } from "./deriveProductionSoundContact";
 
 type Reader = ReturnType<typeof prepareSampleSoundSubject>;
@@ -100,6 +102,7 @@ describe("deriveProductionSoundContact", (): void => {
     };
     const compiled: IAutoMovieCompiledShotSource = { ...compiledWith([]), models: [bell] };
     const still: Reader = (): ISoundSubjectSample => at({ x: 0, y: 0, z: 0 }, false);
+    const gaps: IContactGap[] = [];
     const struck: IAutoMovieProductionSoundEvent.IContact = deriveProductionSoundContact(
       compiled,
       contact(["bell", "table"]),
@@ -109,10 +112,20 @@ describe("deriveProductionSoundContact", (): void => {
       counting().objects,
       [still, still],
       [{ ...at({ x: 0, y: 0, z: 0 }, false), model: "bell-model", scale: 2 }, at({ x: 0, y: 0, z: 0 }, false)],
+      gaps,
     );
+    assert.deepEqual(gaps, [{ missing: "model", subject: "table" }, { missing: "speed", subject: null }]);
     assert.deepEqual(struck.participants, [
       { subject: "bell", material: "metal", sizeMeters: 0.5 },
       { subject: "table", material: "soft", sizeMeters: 0.3 },
     ]);
+  });
+
+  test("misses the size only of a body that rings by its size", (): void => {
+    assert.deepEqual(bodyGap("bell", true, false, "metal"), { missing: "size", subject: "bell" });
+    assert.equal(bodyGap("bell", true, true, "metal"), null);
+    assert.equal(bodyGap("glove", true, false, "soft"), null);
+    assert.equal(bodyGap("bell", true, false,
+      { type: "modes", modes: [{ hz: 440, decaySeconds: 1, gain: 1 }], contactSeconds: 0.001 }), null);
   });
 });

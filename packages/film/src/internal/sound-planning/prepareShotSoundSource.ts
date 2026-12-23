@@ -119,7 +119,7 @@ export function prepareShotSoundSource(
             mass: mass.value,
             ...(event.kind === "contact"
               ? {
-                  contact: (): IAutoMovieProductionSoundEvent.IContact =>
+                  contact: (gaps): IAutoMovieProductionSoundEvent.IContact =>
                     deriveProductionSoundContact(
                       compiled,
                       event,
@@ -128,6 +128,7 @@ export function prepareShotSoundSource(
                       objects,
                       subjects,
                       current,
+                      gaps,
                     ),
                 }
               : {}),
