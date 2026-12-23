@@ -27,8 +27,6 @@ When no combination expresses the outcome, follow the [missing capability rule](
 
 Leave open every choice the outcome does not fix. A value you fix can exclude the only feasible motion.
 
-Take each instant of a human operation as a name its template gives it.
-
 ## Place the files
 
 In this package:

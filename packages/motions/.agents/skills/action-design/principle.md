@@ -20,7 +20,7 @@ Compare each primitive with the outcomes already expressible by the SDK. Compare
 
 ## Evidence
 
-Keep artistic choices explicit. Trace measured action data, such as physical ranges, to its source. Report a missing physical law. Expose a missing design choice as an authored parameter. Never supply a provisional value.
+Keep artistic choices explicit. Give each parameter a meaning, a unit and a range. Trace measured action data, such as physical ranges, to its source. Report a missing physical law. Expose a missing design choice as an authored parameter. Never supply a provisional value or try one value after another.
 
 ## What a template or primitive never holds
 
@@ -32,6 +32,7 @@ Keep artistic choices explicit. Trace measured action data, such as physical ran
 - A store
 - A playback reader
 - A live reader, compiled value, function-valued field or callback that hides any of these from the compiler
+- A number, table or pose that fits only one body
 - A local draw, heuristic, fallback, default policy or decision about execution order
 
 ## Recognize a hidden calculation
@@ -42,6 +43,25 @@ When changing the body, support, target or neighbouring action can change the re
 
 A builder may call a function while assembling data. Its result must contain only declaration nodes and references. No helper may acquire a database, inspect a solved pose or hide a domain algorithm under a new name.
 
+Delete a hidden calculation whole and declare the relationship it computed. Never move one action's formula or data into the compiler.
+
+## When a declaration is refused
+
+Read the finding, then take the first case that applies:
+
+1. The declaration misstates the intended outcome. Correct the value, reference or relationship that the finding names.
+2. The body, support or target makes the outcome impossible. Keep the refusal and choose another outcome.
+3. The declaration is correct and its outcome is possible. The compiler lacks a general [capability](#when-a-capability-is-missing).
+
+Never widen a tolerance or shorten a contact beyond the intended outcome to make a refused declaration pass.
+
 ## When a capability is missing
 
-Add one general primitive that serves every action with the same need. When no combination of primitives can express the need, state the missing compiler capability as one general outcome that takes the action's data as input, independent of the requesting action. The compiler owner adds it as one service. Never add a version, branch or option for one action.
+When SDK operations can express the outcome and no primitive states it, add one general primitive that serves every action with the same need. Otherwise state the missing capability to the compiler owner:
+
+1. Describe the outcome by frames, constraints, contacts, paths, time and dependencies. Name no action and no body part.
+2. Give the action's data as input to that outcome.
+3. Attach the declaration that needs it, and a second one for another action on another kind of body. If no second one exists, the description still fits one action, so widen it.
+4. Accept the capability when a third declaration, written after it, plays without a change of the compiler.
+
+Never ask for a rule, branch or option for one action or one body part. Until the capability exists, report the action as unsupported.
