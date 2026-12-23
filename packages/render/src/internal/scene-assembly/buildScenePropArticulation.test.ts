@@ -12,8 +12,9 @@ import {
   type IAutoMovieRenderBuiltPropArticulation,
   type IAutoMovieRenderModelObject,
 } from "../../index";
-import { Group, Object3D, Vector3 } from "three";
+import { Group, Object3D, Quaternion, Vector3 } from "three";
 
+import { buildImportedModel } from "../skeletal-pose/buildImportedModel";
 import { boxModel } from "../test/engine/boxModel";
 import { throwsError } from "@automovie/config";
 import { vclose } from "@automovie/config";
@@ -157,6 +158,68 @@ test("builds a prop's articulation", (): void => {
       [`drives part "${partId}"`, "does not carry"],
     ),
   );
+});
+
+test("a joint carries a node of an imported model by its path, with what the node holds", (): void => {
+  const file: Group = new Group();
+  file.name = "box";
+  const lid: Object3D = new Object3D();
+  lid.name = "lid";
+  lid.position.set(0, 1, 0);
+  const knob: Object3D = new Object3D();
+  knob.name = "knob";
+  knob.position.set(1, 0, 0);
+  lid.add(knob);
+  file.add(lid);
+  const built: IAutoMovieRenderModelObject = buildImportedModel({ object: file });
+  const staged: Group = new Group();
+  staged.add(built.object);
+  const model: IAutoMovieModel = boxModel({ id: "chest" });
+  const identity: IAutoMovieTransform = {
+    translation: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+  const open = (mesh: string): IAutoMovieRenderBuiltPropArticulation =>
+    AutoMovieRenderSceneLayout.buildPropArticulation({
+      scene: {
+        id: "set",
+        name: null,
+        lights: [],
+        cameras: [],
+        nodes: [{ id: "chest", model: model.id, transform: identity, motion: null, pose: null }],
+      },
+      props: [
+        {
+          node: model.id,
+          model,
+          articulation: {
+            nodes: [
+              {
+                id: "hinge",
+                name: null,
+                parent: null,
+                kind: "group",
+                transform: { ...identity, translation: { x: -1, y: 1, z: 0 } },
+                mesh,
+                camera: null,
+                light: null,
+                skin: null,
+              },
+            ],
+            profile: { id: "pivot", name: "Pivot", drivers: [], limits: [] },
+            binding: { profile: "pivot", boneMap: {} },
+          },
+        },
+      ],
+      nodeObjects: new Map([["chest", staged]]),
+      modelObjects: new Map([["chest", built]]),
+    });
+  assert.throws((): void => void open("box/ldi"), /nearest it carries: "box\/lid"/);
+  const hinge: Object3D = open("box/lid").joints.get("chest/hinge")!;
+  assert.ok(vclose(knob.getWorldPosition(new Vector3()), { x: 1, y: 1, z: 0 }, 1e-15));
+  hinge.quaternion.copy(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2));
+  assert.ok(vclose(knob.getWorldPosition(new Vector3()), { x: -1, y: 3, z: 0 }, 1e-15));
 });
 
 /** The test's half-turn matrix is diagonal and its offsets are exact integers. */

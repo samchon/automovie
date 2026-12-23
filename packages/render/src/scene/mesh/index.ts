@@ -7,6 +7,7 @@ export * from "./AutoMovieRenderStrands";
 export type * from "./IAutoMovieRenderCartoonForm";
 export type * from "./IAutoMovieRenderGroundImprintObject";
 export type * from "./IAutoMovieRenderImportedModelOptions";
+export type * from "./IAutoMovieRenderImportedNode";
 export type * from "./IAutoMovieRenderLeavesObject";
 export type * from "./IAutoMovieRenderModelInstance";
 export type * from "./IAutoMovieRenderModelMotion";

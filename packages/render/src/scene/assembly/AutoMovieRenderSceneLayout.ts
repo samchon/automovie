@@ -264,9 +264,9 @@ export namespace AutoMovieRenderSceneLayout {
    * leaf renders frozen at its model's origin while every other part of the
    * frame looks right, and nothing downstream would report it.
    *
-   * A prop drawing an imported appearance has no addressable parts (see
-   * {@link AutoMovieRenderImportedModel.create}), so a joint of one may name no
-   * `mesh`; its frame is still built and still turns whatever it holds.
+   * A prop drawing an imported appearance names a node of its file by path (see
+   * {@link IAutoMovieRenderModelObject.importedNodes}), and a joint that names no
+   * `mesh` still turns whatever its frame holds.
    *
    * What this does NOT do is run a prop profile's drivers. A profile's limits
    * and drivers are resolved by `resolveFrame`, which is the engine's frame
