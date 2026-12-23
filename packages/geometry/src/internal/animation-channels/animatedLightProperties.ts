@@ -53,6 +53,22 @@ export const animatedLightProperties: Readonly<
       override.coneAngle = value[0]!;
     },
   },
+  width: {
+    valueType: "scalar",
+    bounds: { min: 0, max: Infinity, inclusiveMin: false },
+    carries: (kind) => kind === "area",
+    write: (override, value) => {
+      override.width = value[0]!;
+    },
+  },
+  height: {
+    valueType: "scalar",
+    bounds: { min: 0, max: Infinity, inclusiveMin: false },
+    carries: (kind) => kind === "area",
+    write: (override, value) => {
+      override.height = value[0]!;
+    },
+  },
   position: {
     valueType: "vec3",
     // A place in the world has no documented range: the scene gate holds no

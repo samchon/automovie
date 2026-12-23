@@ -190,6 +190,8 @@ export function prepareExportOptics(
     if (
       !light ||
       light.type === "area" ||
+      target.property === "width" ||
+      target.property === "height" ||
       !law.carries(light.type) ||
       channel.valueType !== law.valueType
     )

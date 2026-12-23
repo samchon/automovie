@@ -20,7 +20,9 @@ export function environmentLights(source: IEnvironmentInput["source"], state: IE
     const frame = pathValue(anchors, [entry.id])!;
     const light: IAutoMovieLight = { ...content.light, id: entry.id, transform: of(frame.position, frame.rotation) };
     const channels: IAutoMovieEnvironmentLightSet.IChannel[] = [];
-    const properties: readonly AutoMovieLightProperty[] = ["intensity", "color", "range", "coneAngle", "position", "rotation"];
+    const properties: readonly AutoMovieLightProperty[] = [
+      "intensity", "color", "range", "coneAngle", "width", "height", "position", "rotation",
+    ];
     for (const property of properties) {
       const channel = animatedLightProperties[property];
       if (channel.carries(light.type)) channels.push({ property, valueType: channel.valueType, bounds: channel.bounds });
