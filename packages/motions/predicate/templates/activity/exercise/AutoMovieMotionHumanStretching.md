@@ -52,4 +52,60 @@ The bend is a share of the joints' own range that the author gives, with its sig
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Here `stretch-neckSide` and `stretch-overheadSide` check the order, the three seconds of the hold, what the pose shows for its kind and a standing end. The other `stretch-*` cases play operations of their own and do not call this function.
+Here `stretch-neckSide` and `stretch-overheadSide` check the order, the three seconds of the hold, what the pose shows for its kind and a standing end.
+
+# src/templates/activity/exercise/AutoMovieMotionHumanStretching.ts#AutoMovieMotionHumanStretching.calfStretch
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+A long stance built on one `Base.support` puts the stretched leg behind, bends the front knee, holds and steps back.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The step is the author's number of thigh lengths, negated because it goes behind. The front knee's degrees are authored, and the straight rear knee is what makes it a calf stretch.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `stretch-calf` asks for a foot that leaves the floor, lands at least 40 cm behind and returns to its place, for both feet down in the pose, a straight rear knee and a front one at its authored angle, and three seconds of holding. How far the ankle is stretched is not judged. It has never been played.
+
+# src/templates/activity/exercise/AutoMovieMotionHumanStretching.ts#AutoMovieMotionHumanStretching.trianglePose
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+One long stance on `Base.support` opens the pelvis over two straight legs, `Trunk.lean` takes the trunk toward the front foot and `Look.at` follows the upper hand.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+Stride, turned foot and lean are the author's. The template fixes level arms, straight elbows and knees and a pelvis turned by a right angle, since those are the pose, and gives the lean the direction of the facing.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `stretch-triangle` asks for the step ahead and back, two planted feet and straight knees in the pose, shoulders that lie one ahead of the other and a left palm at least half a metre above the right one. It has never been played, and nothing asks how near the lower hand comes to the shin.
+
+# src/templates/activity/exercise/AutoMovieMotionHumanStretching.ts#AutoMovieMotionHumanStretching.quadricepsStretch
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+A `Base.support` that stands on one foot bends the free leg, and `Reach.arm` with `Hand.shape` takes that foot from behind until it goes down again.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+Knee and hip angles come from the author and the hand's place is a named region of the performer's own foot, so where that foot ends up is left to the compiler.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `stretch-quadriceps` asks for a knee at 130 degrees or more, one foot on the floor throughout and the other off it in the pose, and the palm on the top of the raised foot. It has never been played.
+
+# src/templates/activity/exercise/AutoMovieMotionHumanStretching.ts#AutoMovieMotionHumanStretching.crossBodyStretch
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+Two `Reach.arm` goals over the entered stand take one palm across the chest and lay the other on its elbow, both with a hand shape.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+How far across and ahead the palm goes is stated in shoulder half-widths and forearm lengths from the arm's own shoulder. The elbow is a named region that the pressing palm follows.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `stretch-crossBody` asks for a palm beyond the far shoulder, the other palm on the elbow for the three seconds of the hold and a standing end. The pressure is not judged, and the case has never been played.

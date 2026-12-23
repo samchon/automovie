@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanMeeting,
   AutoMovieMotionHumanPace,
   AutoMovieMotionHumanReach,
@@ -19,11 +20,11 @@ import {
   type AutoMovieMotionHumanWorkout,
 } from "@automovie/motions";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const {
   act,
@@ -215,6 +216,16 @@ const WRESTLE_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
       { name: "responder", subject: "blue", side: "right" },
     ],
   });
+
+/** The leader's raised left hand, low enough above the crown for the follower to reach. */
+const ARCH: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "crown" },
+  axes: "heading",
+  x: { shares: { shoulderHalfWidth: 1 } },
+  y: { metres: 0.18 },
+  z: { metres: 0.12 },
+};
 
 /**
  * Follower's right palm connects live to the leader's raised left palm during
@@ -441,7 +452,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           { anchor: "greet-seen" },
         ),
-        act("gestureWave", {}, { anchor: "greet-wave" }),
+        act("wave", SCENE_GESTURES.wave, { anchor: "greet-wave" }),
         act("walk", { to: to(0, -0.45), face: 0 }),
         // Arrived, a waits for b to start the handshake after beckoning.
         act(
@@ -463,8 +474,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           { anchor: "greet-shake-a", sync: { of: "greet-shake", event: "start" } },
         ),
-        act("gesturePalmsUp"),
-        act("gestureNod"),
+        act("palmsUp", SCENE_GESTURES.palmsUp),
+        act("nod", SCENE_GESTURES.nod),
         // Leave the handshake at arm's length, then close for the clasp.
         act("walk", { to: to(0, -0.3), face: 0 }),
       ]),
@@ -477,12 +488,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           hold: 0.2,
           fall: 0.2,
         }),
-        act(
-          "gestureWave",
-          { hand: "left" },
-          { sync: { of: "greet-wave", event: "strokeStart", offset: 0.1 } },
-        ),
-        act("gestureBeckon"),
+        act("wave", { ...SCENE_GESTURES.wave, sides: ["left"] }, { sync: { of: "greet-wave", event: "stroke", offset: 0.1 } }),
+        act("beckon", SCENE_GESTURES.beckon),
         act(
           "handshake",
           {
@@ -502,8 +509,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           { anchor: "greet-shake" },
         ),
-        act("gesture", galleryGestureStroke({ kind: "shrug" })),
-        act("gestureNod"),
+        act("shrug", SCENE_GESTURES.shrug),
+        act("nod", SCENE_GESTURES.nod),
       ]),
     ],
     [],
@@ -546,11 +553,10 @@ export const SCENES_PARTNER: readonly IScene[] = [
         // The arch stays up while she turns under it, one beat a pivot step.
         act(
           "gesture",
-          galleryGestureStroke({
-            kind: "raiseHand",
-            hand: "left",
-            hold: (TURN_BEATS * 60) / DANCE_BPM,
-          }),
+          {
+            kind: "raiseHand", side: "left", at: ARCH,
+            approach: 0.35, hold: (TURN_BEATS * 60) / DANCE_BPM, retract: 0.35,
+          },
           { anchor: "dance-arch" },
         ),
         act("stand", { hold: 2.3 }),
@@ -560,7 +566,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           { anchor: "dance-walk" },
         ),
         act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
-        act("gestureNod", {}, { anchor: "dance-nod" }),
+        act("nod", SCENE_GESTURES.nod, { anchor: "dance-nod" }),
       ]),
       person("fol", "f1", 0, 0.45, 180, [
         act("workout", {
@@ -701,7 +707,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           hold: 0.4,
           fall: 0.3,
         }),
-        act("gestureWave", {}, { anchor: "goodnight-wave" }),
+        act("wave", SCENE_GESTURES.wave, { anchor: "goodnight-wave" }),
       ]),
       person("kid", "f2", 0, 0.9, 180, [
         act("look", {
@@ -711,7 +717,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           hold: 0.4,
           fall: 0.3,
         }),
-        act("gestureWave"),
+        act("wave", SCENE_GESTURES.wave),
         act("stand", { hold: 2.5, sway: 0 }),
         act(
           "flickOff",
@@ -733,17 +739,13 @@ export const SCENES_PARTNER: readonly IScene[] = [
             sync: { of: "goodnight-watch", event: "end" },
           },
         ),
-        act(
-          "gestureWave",
-          { hand: "left" },
-          {
+        act("wave", { ...SCENE_GESTURES.wave, sides: ["left"] }, {
             sync: {
               of: "goodnight-wave",
-              event: "strokeStart",
+              event: "stroke",
               offset: 0.3,
             },
-          },
-        ),
+          }),
       ]),
     ],
     [object("entryStep", "createKerb", "step", 0, 0.31, 0, 0, GOODNIGHT_STEP)],
@@ -809,10 +811,10 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ]),
       person("gst", "f1", 0, 0.35, 180, [
-        act("gestureWave", { count: 4 }),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 4 } }),
         act(
           "gesture",
-          galleryGestureStroke({ kind: "touchFace", region: "forehead" }),
+          { ...SCENE_GESTURES.touchFace, region: "forehead" },
         ),
         act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
         act(
@@ -843,7 +845,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "judo",
     [
       person("tor", "m2", 0, -0.27, 8, [
-        act("gestureBow", { depth: 30 }),
+        act("bow", { ...SCENE_GESTURES.bow, degrees: 30 }),
         act("selfAction", {
           kind: "shoulderRoll",
           approach: 0.4,
@@ -858,11 +860,11 @@ export const SCENES_PARTNER: readonly IScene[] = [
           recover: 0.4,
           orbits: [NECK_ORBIT],
         }),
-        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
+        act("squareShoulders", SCENE_GESTURES.squareShoulders),
         act("stand", { hold: 1.5, sway: 0 }),
       ]),
       person("uke", "m1", 0.09, 0.27, 188, [
-        act("gestureBow", { depth: 30 }),
+        act("bow", { ...SCENE_GESTURES.bow, degrees: 30 }),
         act("selfAction", {
           kind: "neckRoll",
           approach: 0.4,
@@ -877,7 +879,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           recover: 0.4,
           orbits: [SHOULDER_ORBIT],
         }),
-        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
+        act("squareShoulders", SCENE_GESTURES.squareShoulders),
         act("stand", { hold: 1.5, sway: 0 }),
       ]),
     ],
@@ -1104,7 +1106,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         // Three waves leave the hurt time to let go of her hip before the
         // fastest rescuer the takes cast reaches her: `borne` starts on the
         // rescuer's clock, and a hold cannot be cut into it.
-        act("gestureWave", { count: 3 }),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 3 } }),
         act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
         act("touch", {
           approach: 0.35,
@@ -1166,20 +1168,17 @@ export const SCENES_PARTNER: readonly IScene[] = [
                 hold: 0.8,
                 fall: 0.35,
               }),
-              act("gestureWave", { count: 3 }),
+              act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 3 } }),
               act(
                 "gesture",
-                galleryGestureStroke({
-                  kind: "point",
-                  target: {
+                { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: {
                     kind: "point",
                     frame: "world",
                     at: { x: 6, y: 1.5, z: -1 },
-                  },
-                  hold: 0.8,
-                }),
+                  } }), hold: 0.8 },
               ),
-              act("gestureCheer"),
+              // A cheer bounces on planted feet, so a rider throws both arms up instead.
+              act("wave", { ...SCENE_GESTURES.wave, form: "overhead", sides: ["left", "right"] }),
             ],
           },
         ),
@@ -1342,7 +1341,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           swing: 1,
           hold: 0.5,
         }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
       ]),
       person("pas", "f1", -1.6, -3.4, 0, [
         act("checkPhone", {
@@ -1372,7 +1371,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           swing: 1,
           hold: 0.5,
         }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
       ]),
     ],
     [SceneBuild.car("car", "sedan", 0, 0)],
@@ -1490,7 +1489,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
         act(
           "gesture",
-          galleryGestureStroke({ kind: "touchFace", region: "forehead" }),
+          { ...SCENE_GESTURES.touchFace, region: "forehead" },
         ),
         taken("hammerB", "square"),
         act("useTool", {
@@ -1523,7 +1522,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
           steps: { lead: "left", length: 0.45, period: 0.6, swing: 0.7, lift: 0.06 },
         }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
       ]),
       // The carrying porter takes a basket by its handle from the counter
       // ahead, turns and carries it to the counter behind, setting it down in
@@ -1543,7 +1542,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
         act(
           "gesture",
-          galleryGestureStroke({ kind: "touchFace", region: "forehead" }),
+          { ...SCENE_GESTURES.touchFace, region: "forehead" },
         ),
       ]),
     ],

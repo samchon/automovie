@@ -8,11 +8,21 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanReachTiming,
+  IAutoMovieMotionHumanTemplateParams,
 } from "@automovie/interface";
 
+import { besides } from "../../../internal/gesture/besides";
+import { gesturePlay } from "../../../internal/gesture/gesturePlay";
+import { handPhrase } from "../../../internal/gesture/handPhrase";
+import { longStance } from "../../../internal/play/longStance";
+import { supportedPlay } from "../../../internal/play/supportedPlay";
+import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
-/** Stretch from an entered long sit or a supine rest. */
+/** Stretches of a standing body, from an entered long sit and from a supine rest. */
 export namespace AutoMovieMotionHumanStretching {
   /** Retain both heel contacts while folding out of a long sit. */
   export function seatedFold(props: IAutoMovieMotionHumanFloorStretch.IFold): IAutoMovieMotionHumanPlay {
@@ -179,4 +189,240 @@ export namespace AutoMovieMotionHumanStretching {
       ],
     }, props.manner);
   }
+
+  /** What every standing stretch below states. */
+  export interface IHeld extends IAutoMovieMotionHumanTemplateParams {
+    /** The head, the trunk, the face and the gaze in the pose; still when absent. */
+    readonly body?: besides.IBody;
+  }
+
+  /**
+   * Stretch the calf of the leg that steps behind: its knee stays straight and
+   * its heel down while the front knee bends.
+   *
+   * @param props The leg, the stance, the front knee and the times.
+   * @returns The play. The foot is down behind at `stepped`, the stretch stands from
+   *   `posed` to `posedLeave`, and the foot is back at `closed`.
+   */
+  export function calfStretch(props: ICalf): IAutoMovieMotionHumanPlay {
+    const { side, backThighs, kneeDegrees, body, manner } = props;
+    return supportedPlay({
+      name: "calfStretch", ...(manner === undefined ? {} : { manner }),
+      ...longStance({
+        ...props, strideThighs: -backThighs,
+        posture: {
+          pitch: 0, yaw: 0,
+          joints: {
+            [`${AutoMovieMotionHumanSide.other(side)}LowerLeg`]: { flexion: kneeDegrees },
+            [`${side}LowerLeg`]: { flexion: 0 },
+          },
+        },
+      }),
+      work: besides({ ...body, ...POSED }),
+    });
+  }
+
+  /** The parameters of {@link calfStretch}. */
+  export interface ICalf extends IHeld, longStance.IStance {
+    /** The leg that steps behind and is stretched. */
+    readonly side: AutoMovieHumanSide;
+
+    /** Thigh lengths the foot steps behind. */
+    readonly backThighs: number;
+
+    /** Degrees the front knee bends. */
+    readonly kneeDegrees: number;
+  }
+
+  /**
+   * Lean sideways over the front one of two straight legs, with the arms in one
+   * line and the eyes on the upper hand: the triangle.
+   *
+   * @param props The front leg, the stance, the lean and the times.
+   * @returns The play. The foot is down ahead at `stepped`, the pose stands from
+   *   `posed` to `posedLeave`, and the foot is back at `closed`.
+   */
+  export function trianglePose(props: ITriangle): IAutoMovieMotionHumanPlay {
+    const { side, leanDegrees, body, manner } = props;
+    const level: IAutoMovieMotionHumanPose.IJointShape = { abduction: 90 };
+    const straight: IAutoMovieMotionHumanPose.IJointShape = { flexion: 0 };
+    return supportedPlay({
+      name: "trianglePose", ...(manner === undefined ? {} : { manner }),
+      ...longStance({
+        ...props,
+        posture: {
+          // The pelvis opens to the side of the back foot.
+          pitch: 0, yaw: side === "left" ? -90 : 90,
+          joints: {
+            leftUpperArm: level, rightUpperArm: level, leftLowerArm: straight, rightLowerArm: straight,
+            leftLowerLeg: straight, rightLowerLeg: straight,
+          },
+        },
+      }),
+      work: [
+        // Ahead is sideways for the opened trunk.
+        AutoMovieMotionHumanTrunk.lean<string>({
+          toward: { type: "heading", azimuth: 0 }, angle: leanDegrees, share: "rhythm",
+          start: "stepped", end: "stepBack",
+          rise: { start: "stepped", end: "posed" }, fall: { start: "posedLeave", end: "stepBack" },
+        }),
+        ...besides({
+          gaze: {
+            target: { type: "site", site: sided("middleTip", AutoMovieMotionHumanSide.other(side)) }, recruit: "head",
+          },
+          ...body, ...POSED,
+        }),
+      ],
+    });
+  }
+
+  /** The parameters of {@link trianglePose}. */
+  export interface ITriangle extends IHeld, longStance.IStance {
+    /** The foot that steps ahead, over which the trunk leans. */
+    readonly side: AutoMovieHumanSide;
+
+    /** Thigh lengths the foot steps ahead. */
+    readonly strideThighs: number;
+
+    /** Degrees the toes of the back foot turn out. */
+    readonly turnOutDegrees: number;
+
+    /** Degrees the trunk leans over the front leg, shared by the hips and the spine. */
+    readonly leanDegrees: number;
+  }
+
+  /**
+   * Stretch the front of a thigh: standing on the other leg, the heel is drawn up
+   * behind and the hand of the same side holds the foot there.
+   *
+   * @param props The leg, how far it bends and the times.
+   * @returns The play. The foot leaves at `lifted`, the stretch stands from `posed` to
+   *   `posedLeave`, and the foot lands at `landed`.
+   */
+  export function quadricepsStretch(props: IQuadriceps): IAutoMovieMotionHumanPlay {
+    const { side, kneeDegrees, hipDegrees, holdSeconds, pace, body, manner } = props;
+    const stands: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
+    const posture: IAutoMovieMotionHumanPose.IBodyShape = {
+      pitch: 0,
+      joints: {
+        [`${side}UpperLeg`]: { flexion: -hipDegrees, abduction: 0 }, [`${side}LowerLeg`]: { flexion: kneeDegrees },
+        [`${stands}LowerLeg`]: { flexion: 0 },
+      },
+    };
+    const { operations } = handPhrase({
+      beats: [{
+        name: "posed", hold: holdSeconds,
+        hands: [{ side, fingers: "fist", touch: true, at: { type: "site", site: sided("footTop", side) } }],
+      }],
+      back: "landed",
+    });
+    return supportedPlay({
+      name: "quadricepsStretch", ...(manner === undefined ? {} : { manner }), decisive: "posed",
+      phases: [
+        { name: "shift", length: pace.shift }, { name: "lifted", length: pace.raise },
+        { name: "posed", length: holdSeconds, still: true }, { name: "posedLeave", length: pace.lower },
+        { name: "landed", length: pace.settle },
+      ],
+      base: AutoMovieMotionHumanBase.support<string>({
+        contacts: [
+          { effector: { type: "foot", side: stands } },
+          { effector: { type: "foot", side }, end: "lifted" }, { effector: { type: "foot", side }, start: "landed" },
+        ],
+        keys: [
+          { time: "posed", posture, stop: true }, { time: "posedLeave", posture, stop: true },
+          { time: "end", posture: "entered", stop: true },
+        ],
+        ends: "standing",
+      }),
+      work: [...operations, ...besides({ ...body, ...POSED })],
+    });
+  }
+
+  /** The parameters of {@link quadricepsStretch}. */
+  export interface IQuadriceps extends IHeld {
+    /** The leg that is bent and the hand that holds its foot. */
+    readonly side: AutoMovieHumanSide;
+
+    /** Degrees the knee bends, drawing the heel toward the seat. */
+    readonly kneeDegrees: number;
+
+    /** Degrees the thigh goes behind the hip. */
+    readonly hipDegrees: number;
+
+    /**
+     * Seconds the stretch stands.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly holdSeconds: number;
+
+    /** Seconds onto the standing leg, of the foot up or down, and back onto both. Each is longer than 0. */
+    readonly pace: Readonly<Record<"shift" | "raise" | "lower" | "settle", number>>;
+  }
+
+  /**
+   * Stretch the back of a shoulder: the arm goes across the chest and the other
+   * palm presses it in at the elbow.
+   *
+   * @param props The arm, how far across it goes and the times.
+   * @returns The play. The stretch stands from `posed` to `posedLeave`.
+   */
+  export function crossBodyStretch(props: ICrossBody): IAutoMovieMotionHumanPlay {
+    const { side, across, ahead, enter, holdSeconds, release, body, manner } = props;
+    return gesturePlay("crossBodyStretch", handPhrase({
+      beats: [{
+        name: "posed", approach: enter, hold: holdSeconds,
+        hands: [
+          {
+            side, fingers: "eased",
+            at: {
+              from: { side: "shoulder" }, out: -across, up: 0, ahead,
+              fingers: { x: -1, y: 0, z: 0 }, palm: { x: 0, y: 0, z: -1 },
+            },
+          },
+          {
+            side: AutoMovieMotionHumanSide.other(side), fingers: "eased", touch: true,
+            at: { type: "site", site: sided("elbow", side) },
+          },
+        ],
+      }],
+      retract: release,
+      ...(manner === undefined ? {} : { manner }),
+    }), "posed", besides({ ...body, ...POSED }));
+  }
+
+  /** The parameters of {@link crossBodyStretch}. */
+  export interface ICrossBody extends IHeld {
+    /** The arm that is stretched. */
+    readonly side: AutoMovieHumanSide;
+
+    /** Shoulder half-widths its palm goes across from its own shoulder; the other shoulder is 2 away. */
+    readonly across: number;
+
+    /** Forearm lengths the palm stays ahead of the shoulder. */
+    readonly ahead: number;
+
+    /** Seconds or steady pace into the stretch. */
+    readonly enter: IAutoMovieMotionHumanReachTiming;
+
+    /**
+     * Seconds the stretch stands.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly holdSeconds: number;
+
+    /** Seconds or steady pace out of it. */
+    readonly release: IAutoMovieMotionHumanReachTiming;
+  }
+
+  /** The sizes of the standing stretches. The numbers are authored choices. */
+  export const STANDING = {
+    calf: { backThighs: 1.5, liftMetres: 0.05, kneeDegrees: 45 },
+    triangle: { strideThighs: 2, liftMetres: 0.05, turnOutDegrees: 80, leanDegrees: 55 },
+    quadriceps: { kneeDegrees: 132, hipDegrees: 5 },
+    crossBody: { across: 2.8, ahead: 0.7 },
+  } as const;
+
+  const POSED = { reached: "posed", leave: "posedLeave" } as const;
 }

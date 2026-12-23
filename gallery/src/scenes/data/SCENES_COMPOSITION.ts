@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
-import { AutoMovieMotionHumanPace as Pace } from "@automovie/motions";
+import { AutoMovieMotionHumanFrame, AutoMovieMotionHumanPace as Pace } from "@automovie/motions";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, at, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -69,7 +69,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act(
           "walk",
           { to: to(-3, 1.5), pace: Pace.SLOW },
-          { over: [act("gesture", galleryGestureStroke({ kind: "wave" }))] },
+          { over: [act("wave", SCENE_GESTURES.wave)] },
         ),
       ]),
     ],
@@ -129,7 +129,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
     [
       person("ola", "f1", 0.4, -0.3, 0, [
         act("stand", { hold: 0.8 }),
-        act("fingerSnap", {}, { anchor: "snap" }),
+        act("snapFingers", SCENE_GESTURES.snapFingers, { anchor: "snap" }),
       ]),
       person("pip", "m1", 0, 0.3, 0, [
         act("stand", { hold: 0.4 }),
@@ -154,7 +154,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
               align: "frame",
             },
           },
-          { sync: { of: "snap", event: "strokeEnd" } },
+          { sync: { of: "snap", event: "snap1" } },
         ),
       ]),
     ],
@@ -186,7 +186,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           width: 0.25,
           unevenness: 3,
         }),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act("cheer", SCENE_GESTURES.cheer),
         act("balanceRecovery", {
           impulse: { x: 12, y: 0, z: 0 },
           wait: 0.2,
@@ -199,7 +199,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           width: 0.25,
           unevenness: 3,
         }),
-        act("gesture", galleryGestureStroke({ kind: "wave" })),
+        act("wave", SCENE_GESTURES.wave),
       ]),
       person("sam", "f1", -3.5, 0.8, 90, [
         // A limp spares the right leg, stood on briefly at each step.
@@ -209,29 +209,29 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           limp: { side: "right", share: 0.15 },
         }),
         act("look", { target: faceOf("rae"), rise: 0.3, hold: 0.6, fall: 0.3 }),
-        act("gesture", galleryGestureStroke({ kind: "beckon" })),
-        act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
+        act("beckon", SCENE_GESTURES.beckon),
+        act("shakeHead", SCENE_GESTURES.shakeHead),
         act("walk", {
           to: to(1.5, 0.6),
           pace: Pace.SLOW,
           limp: { side: "right", share: 0.15 },
         }),
         act("look", { target: faceOf("rae"), rise: 0.3, hold: 0.6, fall: 0.3 }),
-        act("gesture", galleryGestureStroke({ kind: "shrug" })),
+        act("shrug", SCENE_GESTURES.shrug),
       ]),
       person("tom", "m2", 1, 3, 180, [
         act("confront", { target: at("uma", "sternum") }, { anchor: "no-up" }),
         act("rest", { left: "crossed", right: "crossed", hold: 1, approach: 0.35, close: 0.14 }),
         act(
           "gesture",
-          galleryGestureStroke({ kind: "point", target: at("uma", "face") }),
+          { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: at("uma", "face") }) },
           { anchor: "no-point" },
         ),
-        act("gesture", galleryGestureStroke({ kind: "shrug" })),
-        act("dontKnow"),
+        act("shrug", SCENE_GESTURES.shrug),
+        act("shrug", SCENE_GESTURES.shrug),
         act("walk", { to: to(1, 3.7) }),
         act("look", { target: faceOf("uma"), rise: 0.3, hold: 0.6, fall: 0.3 }),
-        act("shakeFist"),
+        act("fistPump", SCENE_GESTURES.shakenFist),
       ]),
       person("uma", "f2", 1, 1.6, 0, [
         act("stand", { hold: 3 }),
@@ -242,11 +242,11 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         ),
         act("stand", { hold: 3 }),
         act(
-          "gesture",
-          galleryGestureStroke({ kind: "shakeHead" }),
+          "shakeHead",
+          SCENE_GESTURES.shakeHead,
           { sync: { of: "no-point", event: "strokeEnd" } },
         ),
-        act("gestureStopPalm"),
+        act("stopPalm", SCENE_GESTURES.stopPalm),
         // A slow, wide sway over the planted feet: a staging choice.
         act("sway", {
           bpm: 60,
@@ -259,7 +259,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
             { leave: "l4", time: "b4", side: "right" },
           ],
         }),
-        act("gesture", galleryGestureStroke({ kind: "wave" })),
+        act("wave", SCENE_GESTURES.wave),
       ]),
     ],
   ),

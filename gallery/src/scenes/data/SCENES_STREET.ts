@@ -7,16 +7,17 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPace as Pace,
   AutoMovieMotionHumanReach,
   type AutoMovieMotionHumanExpression,
   type AutoMovieMotionHumanReaction,
 } from "@automovie/motions";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, at, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -241,7 +242,7 @@ export const SCENES_STREET: readonly IScene[] = [
           target: WATCH_FRAME,
         }),
         act("hurry", { to: to(-3, -1), ...HURRY }),
-        act("gesture", galleryGestureStroke({ kind: "raiseHand", hold: 1.5 })),
+        act("raiseHand", { ...SCENE_GESTURES.raiseHand, hold: 1.5 }),
         act("hurry", { to: to(-5, -1), ...HURRY }),
       ]),
       person("c", "m2", -4, 0, 90, [
@@ -271,7 +272,7 @@ export const SCENES_STREET: readonly IScene[] = [
       ]),
       person("e", "m1", -4, 2, 90, [
         act("swagger", { to: to(-0.5, 2), ...SWAGGER }),
-        act("gestureChinLift"),
+        act("chinLift", SCENE_GESTURES.chinLift),
         act("rest", { left: "pocket", right: "pocket", hold: 1.5, approach: 0.35 }),
         act("swagger", { to: to(4, 2), ...SWAGGER }),
         act("look", {
@@ -282,12 +283,12 @@ export const SCENES_STREET: readonly IScene[] = [
           hold: 0.6,
           fall: 0.35,
         }),
-        act("gestureWave", { count: 3 }),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 3 } }),
       ]),
       person("f", "f1", 3, 3, 270, [
         act("walk", { to: to(0.5, 3), manner: PROUD }),
-        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
-        act("gestureNod"),
+        act("squareShoulders", SCENE_GESTURES.squareShoulders),
+        act("nod", SCENE_GESTURES.nod),
         act("walk", { to: to(-3.5, 3), manner: PROUD }),
         act("look", {
           recruit: "trunk",
@@ -297,7 +298,7 @@ export const SCENES_STREET: readonly IScene[] = [
           hold: 0.6,
           fall: 0.35,
         }),
-        act("gestureWave", { count: 2 }),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
         act("rest", { left: "hip", right: "hip", hold: 1.5, approach: 0.35 }),
       ]),
       person("g", "m2", -3, 4, 90, [
@@ -330,7 +331,7 @@ export const SCENES_STREET: readonly IScene[] = [
             },
           ],
         }),
-        act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
+        act("shakeHead", SCENE_GESTURES.shakeHead),
       ]),
       person("h", "f2", 2, -3, 300, [
         act(
@@ -440,7 +441,7 @@ export const SCENES_STREET: readonly IScene[] = [
         // Seven metres straight away from the officer, who stands behind him.
         act("run", { to: to(0, 7.5), pace: Pace.RUN }, { anchor: "bolt" }),
         act("flinch", { ...FLINCH_POSE, intensity: 1 }),
-        act("gestureCheer", { hold: 1 }),
+        act("cheer", { ...SCENE_GESTURES.cheer, hold: 1 }),
         act("kneel", {
           kind: "both",
           knee: "right",
@@ -456,9 +457,9 @@ export const SCENES_STREET: readonly IScene[] = [
         act("walk", { to: to(0, -2) }),
         act(
           "gesture",
-          galleryGestureStroke({ kind: "point", target: at("run", "upperBack") }),
+          { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: at("run", "upperBack") }) },
         ),
-        act("gestureStopPalm", { hold: 0.5 }, { sync: { of: "spotted", event: "end" } }),
+        act("stopPalm", { ...SCENE_GESTURES.stopPalm, hold: 0.5 }, { sync: { of: "spotted", event: "end" } }),
         act("sprint", { to: to(-0.3, 6.95) }),
         act("touch", {
           approach: 0.35,
@@ -474,13 +475,9 @@ export const SCENES_STREET: readonly IScene[] = [
         }),
         act(
           "gesture",
-          galleryGestureStroke({
-            kind: "point",
-            hand: "left",
-            target: at("run", "upperBack"),
-          }),
+          { ...SCENE_GESTURES.point, side: "left", target: AutoMovieMotionHumanFrame.of({ target: at("run", "upperBack") }) },
         ),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
       ]),
       person("cut", "f1", 3.5, 3, 270, [
         act("checkWatch", {
@@ -500,10 +497,10 @@ export const SCENES_STREET: readonly IScene[] = [
         act("flinch", { ...FLINCH_POSE, intensity: 1 }, { sync: { of: "bolt" } }),
         // Heads him off just beyond where his flight ends, facing him.
         act("run", { to: to(0.2, 8.7), pace: Pace.RUN, face: 180 }),
-        act("gestureStopPalm", { hold: 2 }),
+        act("stopPalm", { ...SCENE_GESTURES.stopPalm, hold: 2 }),
         act(
           "gesture",
-          galleryGestureStroke({ kind: "point", target: at("run", "face") }),
+          { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: at("run", "face") }) },
         ),
         act("rest", { left: "hip", right: "hip", hold: 1.5, approach: 0.35 }),
       ]),
@@ -643,7 +640,7 @@ export const SCENES_STREET: readonly IScene[] = [
           HUSH,
           { sync: { of: "ike-in", offset: 0.5 } },
         ),
-        act("gestureBeckon", { hand: "left" }),
+        act("beckon", { ...SCENE_GESTURES.beckon, side: "left" }),
       ]),
     ],
   ),

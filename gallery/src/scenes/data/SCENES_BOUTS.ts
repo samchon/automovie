@@ -25,6 +25,7 @@ import { AutoMovieMotionHumanBend, AutoMovieMotionHumanGuard } from "@automovie/
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, at, mutual, person, scene, sheathed }: typeof SceneBuild =
   SceneBuild;
@@ -1048,7 +1049,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
             kickBlow({ entity: "blu", region: "templeLeft", kind: "round" }),
             { anchor: "kr-ko" },
           ),
-          act("gestureCheer"),
+          act("cheer", SCENE_GESTURES.cheer),
         ],
         "elite",
       ),

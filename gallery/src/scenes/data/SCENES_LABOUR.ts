@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -121,7 +121,7 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
             manner: { pace: 0.4 },
           }),
           act("look", { target: { type: "site", entity: "lev", site: "face" }, rise: 0.3, hold: 0.5, fall: 0.3 }),
-          act("gesture", galleryGestureStroke({ kind: "nod" })),
+          act("nod", SCENE_GESTURES.nod),
           act("useTool", {
             prop: "spoon",
             side: "right",
@@ -156,7 +156,7 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
           approachSeconds: 0.45,
           recoverSeconds: 0.45,
         }),
-        act("gesture", galleryGestureStroke({ kind: "touchFace" })),
+        act("gesture", SCENE_GESTURES.touchFace),
         act("wipe", {
           hand: "right",
           on: world(-0.1, SceneBuild.COUNTER_TOP, 0.42),
@@ -166,7 +166,7 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
           approachSeconds: 0.45,
           recoverSeconds: 0.45,
         }),
-        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
+        act("squareShoulders", SCENE_GESTURES.squareShoulders),
         act("wipe", {
           hand: "right",
           on: world(-0.2, SceneBuild.COUNTER_TOP, 0.4),
@@ -209,8 +209,8 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
         ),
         act("putDown", { type: "world", prop: "caseR", hand: "right", to: { x: 1.74, y: 0, z: 2.75 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 }),
         act("putDown", { type: "world", prop: "caseL", hand: "left", to: { x: 2.26, y: 0, z: 2.75 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 }),
-        act("gesture", galleryGestureStroke({ kind: "touchFace" })),
-        act("gesture", galleryGestureStroke({ kind: "raiseHand" }), { anchor: "ky-ready" }),
+        act("gesture", SCENE_GESTURES.touchFace),
+        act("raiseHand", SCENE_GESTURES.raiseHand, { anchor: "ky-ready" }),
         // The right hand takes the apple 0.5 s after its release, a little
         // short of his chest: the scene's choice, which the bake checks.
         act(
@@ -218,13 +218,13 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
           { partner: { performer: "nel", action: "ky-throw" }, give: 1.15, ball: "apple", hand: "right", intercept: 0.5 },
 
         ),
-        act("thumbsUp", { hand: "left" }),
-        act("gesture", galleryGestureStroke({ kind: "nod" })),
+        act("gestureThumbsUp", { ...SCENE_GESTURES.sign, sides: ["left"] }),
+        act("nod", SCENE_GESTURES.nod),
       ]),
       person("nel", "f2", 2, 6, 180, [
         act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
-        act("gesture", galleryGestureStroke({ kind: "rubHands" })),
-        act("gesture", galleryGestureStroke({ kind: "raiseHand" })),
+        act("rubHands", SCENE_GESTURES.rubHands),
+        act("raiseHand", SCENE_GESTURES.raiseHand),
         act("pickUp", { prop: "apple", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("stand", { hold: 1.5 }),
         // She answers the porter's raised hand once it is down, so his hand
@@ -248,8 +248,8 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
             sync: { of: "ky-ready", event: "end", latency: "reaction" },
           },
         ),
-        act("gesture", galleryGestureStroke({ kind: "wave" })),
-        act("gesture", galleryGestureStroke({ kind: "nod" })),
+        act("wave", SCENE_GESTURES.wave),
+        act("nod", SCENE_GESTURES.nod),
       ]),
     ],
     [

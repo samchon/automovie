@@ -1,12 +1,13 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMoviePerformanceReader } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
 
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 import { AutoMovieMotionHumanStretching } from "./AutoMovieMotionHumanStretching";
 
@@ -49,10 +50,19 @@ function cue(action: IAutoMoviePerformanceReader.IAction, name: string): number 
   return instant.filmSecond;
 }
 
-function height(reader: IAutoMoviePerformanceReader, filmSecond: number): number {
+function place(reader: IAutoMoviePerformanceReader, filmSecond: number): IAutoMovieVector3 {
   const sample = reader.read({ filmSecond });
   if (!sample.success) assert.fail(JSON.stringify(sample.errors));
-  return sample.value.performers[0]!.frames[0]!.world.translation.y;
+  return sample.value.performers[0]!.frames[0]!.world.translation;
+}
+
+function height(reader: IAutoMoviePerformanceReader, filmSecond: number): number {
+  return place(reader, filmSecond).y;
+}
+
+/** How far ahead the joint is. */
+function ankle(reader: IAutoMoviePerformanceReader, filmSecond: number): number {
+  return place(reader, filmSecond).z;
 }
 
 test("the seated fold lowers the head and keeps the seat and both heels supported", () => {
@@ -99,3 +109,54 @@ for (const side of ["left", "right"] as const)
       item.start <= first && item.end >= cue(action, "release"),
     ));
   });
+
+const STAND = AutoMovieMotionHumanEveryday.stand({ hold: 0.3 });
+const { STANDING } = AutoMovieMotionHumanStretching;
+const LUNGE = { holdSeconds: 2, pace: { step: 0.8, sink: 1, rise: 1 } } as const;
+
+for (const side of ["left", "right"] as const) {
+  const other = side === "left" ? "right" : "left";
+
+  test(`the ${side} calf is stretched behind and the ${side} triangle ahead, and both feet come back`, () => {
+    for (const [stretch, ahead] of [
+      [AutoMovieMotionHumanStretching.calfStretch({ ...STANDING.calf, ...LUNGE, side }), -1],
+      [AutoMovieMotionHumanStretching.trianglePose({ ...STANDING.triangle, ...LUNGE, side }), 1],
+    ] as const) {
+      const reader = perform(STAND, stretch, `${side}Foot`);
+      const action = reader.actions[1]!;
+      const from = ankle(reader, action.entry);
+      const posed = cue(action, "posed");
+      assert.ok((ankle(reader, posed) - from) * ahead > 0.4);
+      assert.ok(nclose(ankle(reader, action.interval.end), from, 0.01));
+      assert.ok(nclose(cue(action, "posedLeave") - posed, 2));
+      assert.equal(action.exitBase, "standing");
+      for (const part of ["leftFoot", "rightFoot"])
+        assert.ok(reader.contacts.some((item) =>
+          item.action === "stretch" && item.part === part && item.start <= posed && item.end >= posed,
+        ), part);
+    }
+  });
+
+  test(`the ${side} foot is drawn up behind while the ${other} one stands`, () => {
+    const reader = perform(STAND, AutoMovieMotionHumanStretching.quadricepsStretch({
+      ...STANDING.quadriceps, side, holdSeconds: 2, pace: { shift: 0.6, raise: 1, lower: 1, settle: 0.5 },
+    }), `${side}Foot`);
+    const action = reader.actions[1]!;
+    const posed = cue(action, "posed");
+    assert.ok(height(reader, posed) > height(reader, action.entry) + 0.3);
+    assert.ok(reader.contacts.some((item) =>
+      item.action === "stretch" && item.part === `${other}Foot` && item.start <= posed && item.end >= posed,
+    ));
+    assert.equal(action.exitBase, "standing");
+  });
+
+  test(`the ${side} hand goes across the chest`, () => {
+    const reader = perform(STAND, AutoMovieMotionHumanStretching.crossBodyStretch({
+      ...STANDING.crossBody, side, enter: 0.9, holdSeconds: 2, release: 0.8,
+    }), `${side}Hand`);
+    const action = reader.actions[1]!;
+    const across = place(reader, cue(action, "posed")).x;
+    assert.ok(side === "left" ? across < 0 : across > 0);
+    assert.ok(nclose(cue(action, "posedLeave") - cue(action, "posed"), 2));
+  });
+}

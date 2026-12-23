@@ -22,10 +22,8 @@ import type {
 } from "@automovie/motions";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { CATCHER_GLOVE } from "./CATCHER_GLOVE";
-import { FIST_PUMP } from "./FIST_PUMP";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
@@ -48,6 +46,7 @@ import {
   prepareGolfImpact,
 } from "./sportImpact";
 import { cartwheel, frontHandspring, roundOff } from "./tumblingCourse";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -1152,7 +1151,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("ballSport", { kind: "ready", hold: 1.3, ...COURT_READY_BASE }),
         act("volleyDig", VOLLEY_DIG_STROKE, { anchor: "vb-dig3" }),
         act("ballSport", { kind: "ready", hold: 1.4, ...COURT_READY_BASE }),
-        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 2, pump: FIST_PUMP })),
+        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 2 } }),
       ]),
       person("v2", "f2", 0, 0, 0, [
         act("ballSport", { kind: "ready", hold: 0.8, ...COURT_READY_BASE }),
@@ -1187,7 +1186,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         ),
         act("stand", { hold: 0.3 }),
         act("ballSport", { kind: "ready", hold: 0.7, ...COURT_READY_BASE }),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act("cheer", SCENE_GESTURES.cheer),
       ]),
       person("v3", "m1", 1, 0.2, 0, [
         bounceBeats(5),
@@ -1223,7 +1222,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("step", stepParams("back", 1)),
-        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
+        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } }),
       ]),
       person("v4", "m2", 1.5, 2.6, 180, [
         bounceBeats(5),
@@ -1261,7 +1260,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         }),
         act("rest", { left: "hip", right: "hip", hold: 1, approach: 0.35 }),
-        act("dontKnow"),
+        act("shrug", SCENE_GESTURES.shrug),
       ]),
     ],
   ),
@@ -1306,7 +1305,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
           { anchor: "pen-kick" },
         ),
-        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 1, pump: FIST_PUMP })),
+        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 1 } }),
       ]),
       person("kee", "m2", 0, 11, 180, [
         bounceBeats(3),
@@ -1492,11 +1491,11 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("tumble", { ...cartwheel("left", -3, -2, 90), blend: 0.15 }),
         act("tumble", { ...roundOff("left", -3, -3.61, 90), blend: 0.15 }),
         act("tumble", { ...frontHandspring("left", -0.8, -3.61, 270), blend: 0.15 }),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act("cheer", SCENE_GESTURES.cheer),
         act("tumble", { ...cartwheel("right", -3, -3.61, 270), blend: 0.15 }),
         act("tumble", { ...roundOff("right", -3, -5.22, 270), blend: 0.15 }),
         act("tumble", { ...frontHandspring("right", -5.2, -5.22, 90), blend: 0.15 }),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act("cheer", SCENE_GESTURES.cheer),
       ]),
       person("g2", "f2", -3, 1, 90, [
         act("forwardRoll", FLOOR_ROLL),
@@ -1512,7 +1511,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("forwardRoll", FLOOR_ROLL),
         act("walk", { to: to(-2, 1), face: 90 }),
         act("tumble", { ...cartwheel("right", -2, 1, 90), blend: 0.15 }),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act("cheer", SCENE_GESTURES.cheer),
       ]),
       // Each standing salto travels about a metre ahead or 0.7 m back, the
       // scene's choice: a stand carries the body little, unlike a run-up.
@@ -1525,7 +1524,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         ...salto("backSalto", 0.6, 4, 90),
         act("tumble", { ...cartwheel("right", 0.6, 4, 90), blend: 0.15 }),
         act("tumble", { ...roundOff("right", 0.6, 5.61, 90), blend: 0.15 }),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act("cheer", SCENE_GESTURES.cheer),
       ]),
     ],
   ),
@@ -1553,7 +1552,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
         }),
         act("stand", { hold: 1 }),
-        act("gestureClap", {}, { anchor: "hj-clap" }),
+        act("clap", SCENE_GESTURES.clap, { anchor: "hj-clap" }),
         // The approach meets the bar on a curve, then passes the right
         // footfall as the jump's planted entry.
         act(
@@ -1592,7 +1591,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("athletics", { ...SPRINT_START, hold: 1 }),
         act("run", { to: to(1, 4), pace: Pace.SPRINT }),
         act("stand", { hold: 2 }),
-        act("gestureClap", {}, { sync: { of: "hj-clap" } }),
+        act("clap", SCENE_GESTURES.clap, { sync: { of: "hj-clap" } }),
         act("look", {
           target: { type: "site", entity: "hj", site: "face" },
           cue: "seen",
@@ -1601,8 +1600,8 @@ export const SCENES_GAMES: readonly IScene[] = [
           fall: 0.35,
         }),
         act(
-          "gesture",
-          galleryGestureStroke({ kind: "fistPump", count: 2, pump: FIST_PUMP }),
+          "fistPump",
+          { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 2 } },
           { sync: { of: "hj-flop", event: "touchdown" } },
         ),
       ]),
@@ -1662,7 +1661,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("jog", { to: to(4.5, -1.4), face: 90 }),
         act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
         act("walk", { to: to(8, -1.4), face: 90 }),
-        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 2, pump: FIST_PUMP })),
+        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 2 } }),
       ]),
       person("r2", "f1", -6.96, 0.42, 90, [
         // The receiver is on their feet before the first runner starts.
@@ -1781,8 +1780,8 @@ export const SCENES_GAMES: readonly IScene[] = [
             ],
           },
         ),
-        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 2, pump: FIST_PUMP })),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 2 } }),
+        act("cheer", SCENE_GESTURES.cheer),
       ]),
     ],
   ),
@@ -1800,8 +1799,8 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       person("w1", "m1", 0, -5, 0, [
         act("jog", { to: to(0, 0), face: 0 }),
-        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } }),
+        act("cheer", SCENE_GESTURES.cheer),
         act(
           "fistBump",
           {
@@ -1814,16 +1813,16 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
           { anchor: "vl-bump-w1" },
         ),
-        act("gestureWave", { count: 3 }),
-        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 2, pump: FIST_PUMP })),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 3 } }),
+        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 2 } }),
       ]),
       // The third keeps his distance until he comes in for the hand on the
       // shoulder.
       person("w2", "f1", 0.8, 0.3, 300, [
         act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
-        act("gestureClap"),
+        act("clap", SCENE_GESTURES.clap),
         act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
-        act("gestureClap"),
+        act("clap", SCENE_GESTURES.clap),
         act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         act(
           "fistBump",
@@ -1837,9 +1836,9 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
           { anchor: "vl-bump-w2" },
         ),
-        act("thumbsUp"),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
         act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
-        act("gestureClap"),
+        act("clap", SCENE_GESTURES.clap),
       ]),
       person("w3", "m2", -1.6, 0.05, 90, [
         act("rest", { left: "behindHead", right: "behindHead", hold: 0.8, approach: 0.35 }),
@@ -1852,10 +1851,10 @@ export const SCENES_GAMES: readonly IScene[] = [
           target: { type: "site", entity: "w1", site: "shoulderRight" },
         }),
         act("step", stepParams("back", 2)),
-        act("gestureClap"),
+        act("clap", SCENE_GESTURES.clap),
         act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
-        act("thumbsUp"),
-        act("gestureClap"),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
+        act("clap", SCENE_GESTURES.clap),
       ]),
     ],
   ),
@@ -1886,10 +1885,10 @@ export const SCENES_GAMES: readonly IScene[] = [
           { anchor: "th" },
         ),
         act("run", { to: to(0, 1.6), pace: Pace.JOG }),
-        act("gestureBeckon"),
+        act("beckon", SCENE_GESTURES.beckon),
         ...leap(0, 1.8, 0),
         act("jog", { to: to(-1.5, 2.6), face: 45 }),
-        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
+        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } }),
         act("walk", { to: to(-0.4, 1.8), face: 0 }),
       ]),
       person("ca", "f1", 0, 5, 180, [
@@ -1908,10 +1907,10 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
           { anchor: "by-pass" },
         ),
-        act("gestureClap"),
+        act("clap", SCENE_GESTURES.clap),
         ...leap(0, 4.6, 180),
         act("jog", { to: to(-0.8, 5.4), face: 180 }),
-        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
+        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } }),
         act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
       ]),
       person("ki", "m2", 2, 2, 270, [
@@ -1923,7 +1922,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           follow: 0.3,
           ...INSTEP_KICK,
         }),
-        act("gestureBeckon"),
+        act("beckon", SCENE_GESTURES.beckon),
         act(
           "catchObject",
           { partner: { performer: "ca", action: "by-pass" }, give: 1.15, ball: "handball", intercept: YARD_PASS_SECONDS },
@@ -1945,7 +1944,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           follow: 0.3,
           ...INSTEP_KICK,
         }),
-        act("gestureCheer"),
+        act("cheer", SCENE_GESTURES.cheer),
         act("jog", { to: to(0.8, 1.6), face: 270 }),
       ]),
     ],
@@ -1990,7 +1989,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         }),
         // The group bows after the last student finishes resetting to stand.
         act("stand", { hold: 0.5 }, { anchor: "mf-ready" }),
-        act("gesture", galleryGestureStroke({ kind: "bow" })),
+        act("bow", SCENE_GESTURES.bow),
       ]),
       person("k1", "m1", -1.2, 0, 0, [
         act("martialArt", { ...HORSE_STANCE_STEP, kind: "horseStance", hands: "fist", hold: 1 }),
@@ -2011,7 +2010,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           rest: BLOCK_CHAMBER_REST,
           tempo: { eccentricDuration: 0.2, bottomPauseDuration: 0.3, concentricDuration: 0.3 },
         }),
-        act("gesture", galleryGestureStroke({ kind: "bow" }), { sync: { of: "mf-ready", event: "end" } }),
+        act("bow", SCENE_GESTURES.bow, { sync: { of: "mf-ready", event: "end" } }),
       ]),
       person("k3", "m2", 1.2, 0, 0, [
         act(
@@ -2031,7 +2030,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { sync: { of: "mf-tai", event: "relax" } },
         ),
         act("stand", { hold: 3 }),
-        act("gesture", galleryGestureStroke({ kind: "bow" }), { sync: { of: "mf-ready", event: "end" } }),
+        act("bow", SCENE_GESTURES.bow, { sync: { of: "mf-ready", event: "end" } }),
       ]),
     ],
   ),
@@ -2064,7 +2063,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           hold: 0.5,
           fall: 0.35,
         }),
-        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
+        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } }),
       ]),
     ],
     [object("hammer", "createHammerThrow", "men", -0.35, 0.32, 0, 0, {

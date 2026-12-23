@@ -11,6 +11,7 @@ import type {
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, at, person, scene }: typeof SceneBuild = SceneBuild;
 
@@ -270,7 +271,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
           { ...SLAP_TIMING, hand: "right", target: site("wyn", "cheekRight") },
           { anchor: "ss-back" },
         ),
-        act("dontKnow"),
+        act("shrug", SCENE_GESTURES.shrug),
         act(
           "slapped",
           slappedReaction(at("wyn", "palmRight")),
@@ -302,7 +303,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
           { ...SLAP_TIMING, hand: "right", target: site("wyn", "cheekRight") },
           { anchor: "ss-back2" },
         ),
-        act("thumbsUp"),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
       ]),
       person("wyn", "f1", 0, 0.6, 180, [
         act(
@@ -340,7 +341,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
           slappedReaction(at("vic", "handBackRight")),
           { sync: { of: "ss-back2" } },
         ),
-        act("thumbsUp"),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
       ]),
     ],
   ),
@@ -385,7 +386,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
           trunkReaction(at("yan", "palmRight")),
           { anchor: "ch-off" },
         ),
-        act("shakeFist"),
+        act("fistPump", SCENE_GESTURES.shakenFist),
         act(
           "leanBack",
           trunkReaction(at("yan", "palmRight")),
@@ -403,7 +404,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
           trunkReaction(at("xia", "palmRight")),
           { sync: { of: "ch-grab" } },
         ),
-        act("gestureStopPalm"),
+        act("stopPalm", SCENE_GESTURES.stopPalm),
         act(
           "clinch",
           twoHandGrip("xia", "forearmLeft", "forearmRight", 0.8),
@@ -474,13 +475,13 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
           trunkReaction(at("abe", "palmRight")),
           { anchor: "sc-off" },
         ),
-        act("shakeFist"),
+        act("fistPump", SCENE_GESTURES.shakenFist),
         act(
           "leanBack",
           trunkReaction(at("abe", "palmRight")),
           { anchor: "sc-lean" },
         ),
-        act("dontKnow"),
+        act("shrug", SCENE_GESTURES.shrug),
       ]),
       person("abe", "m1", 0, 0.6, 180, [
         act(

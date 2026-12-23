@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -144,7 +144,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           hold: 0.8,
           fall: 0.35,
         }),
-        act("gesture", galleryGestureStroke({ kind: "nod" })),
+        act("nod", SCENE_GESTURES.nod),
         // The tote crosses the counter as left luggage is returned: the
         // attendant sets it down on the traveller's side of the top, and the
         // traveller takes it up by its strap once it is let go.
@@ -164,7 +164,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           },
           { anchor: "ll-set" },
         ),
-        act("gesture", galleryGestureStroke({ kind: "wave", count: 2 })),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
         act("wipe", {
           hand: "right",
           on: work(-0.15),
@@ -178,7 +178,7 @@ export const SCENES_PLACES: readonly IScene[] = [
       // Near enough to take up the tote from the counter's corner by him and inside the attendant's opening gaze field.
       person("trv", "m2", -0.42, 0.3, 65, [
         act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
-        act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
+        act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
         // His grip closes a beat (the scene's 0.6 s) after the attendant's
         // fingers have opened.
         act(
@@ -203,8 +203,8 @@ export const SCENES_PLACES: readonly IScene[] = [
             },
           },
         ),
-        act("gesture", galleryGestureStroke({ kind: "nod" })),
-        act("gesture", galleryGestureStroke({ kind: "wave", hand: "left", count: 2 })),
+        act("nod", SCENE_GESTURES.nod),
+        act("wave", { ...SCENE_GESTURES.wave, sides: ["left"], repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
         act("hurry", { to: to(-2.2, -0.5), stride: 0.78, armSwing: 1.1 }),
       ]),
     ],
@@ -249,14 +249,14 @@ export const SCENES_PLACES: readonly IScene[] = [
           fall: 0.3,
         }),
         act("openDoor", { door: "door", handle: "push", hand: "right", duration: 1.5, reach: 0.4 }),
-        act("dontKnow"),
+        act("shrug", SCENE_GESTURES.shrug),
         act("look", {
           target: faceOf("bea"),
           rise: 0.3,
           hold: 0.35,
           fall: 0.3,
         }),
-        act("gestureBeckon", {}, { anchor: "door-beckon" }),
+        act("beckon", SCENE_GESTURES.beckon, { anchor: "door-beckon" }),
         act("openDoor", { door: "door", handle: "push", hand: "right", duration: 1.5, reach: 0.4 }),
         act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
       ]),
@@ -284,7 +284,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           {
             sync: {
               of: "door-beckon",
-              event: "strokeStart",
+              event: "stroke",
               latency: "reaction",
             },
           },
@@ -387,7 +387,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           orbits: [SHOULDER_ORBIT],
         }),
         act("rest", { left: "hip", right: "hip", hold: 1, approach: 0.35 }),
-        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
+        act("squareShoulders", SCENE_GESTURES.squareShoulders),
       ]),
     ],
     [
@@ -436,10 +436,10 @@ export const SCENES_PLACES: readonly IScene[] = [
           hold: 0.8,
           fall: 0.35,
         }),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
-        act("gesture", galleryGestureStroke({ kind: "clap", count: 4 })),
+        act("cheer", SCENE_GESTURES.cheer),
+        act("clap", { ...SCENE_GESTURES.clap, repeat: { ...SCENE_GESTURES.clap.repeat, count: 4 } }),
         act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
-        act("gesture", galleryGestureStroke({ kind: "wave", count: 2 })),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
       ]),
       person("eve", "m1", 0.5, 0, 0, [
         act("climbLadder", {
@@ -487,7 +487,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           hold: 0.8,
           fall: 0.35,
         }),
-        act("thumbsUp"),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
       ]),
     ],
     [

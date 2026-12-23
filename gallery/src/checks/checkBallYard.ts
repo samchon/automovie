@@ -75,7 +75,7 @@ export function checkBallYard({ composition, performance, baked }: checkSceneTak
       if (name === "decoded") decoded.seek(time);
       return atGrip(prop(time)).position;
     });
-  const cheers = readPerformance.actions(performance, "ki", false).filter(({ program }) => program === "gestureCheer");
+  const cheers = readPerformance.actions(performance, "ki", false).filter(({ program }) => program === "cheer");
   assert.equal(cheers.length, 1, "the kicker cheers once");
   const { start: cheer, end: cheered } = cheers[0]!.interval;
   for (const { name, prop } of sources)

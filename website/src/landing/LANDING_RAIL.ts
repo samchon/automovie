@@ -20,5 +20,5 @@ export const LANDING_RAIL: readonly string[] = [
   "presentBow",
   "swagger",
   "burpee",
-  "shakeFist",
+  "fistPump",
 ];

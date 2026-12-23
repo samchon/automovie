@@ -35,7 +35,6 @@ export namespace listMotionFeatureFamilies {
     terrain?: Parameters<typeof import("./terrainFeatures").terrainFeatures>[0];
     tool?: Parameters<typeof import("./toolFeatures").toolFeatures>[0];
     medal?: Parameters<typeof import("./medalFeatures").medalFeatures>[0];
-    gesture?: Parameters<typeof import("./gestureFeatures").gestureFeatures>[0];
     bench?: Parameters<typeof import("./benchFeatures").benchFeatures>[0];
     apparatus?: Parameters<typeof import("./apparatusFeatures").apparatusFeatures>[0];
     bar?: Parameters<typeof import("./barFeatures").barFeatures>[0];
@@ -87,7 +86,6 @@ export namespace listMotionFeatureFamilies {
     relay?: Parameters<typeof import("./relayFeatures").relayFeatures>[0];
     release?: Parameters<typeof import("./releaseFeatures").releaseFeatures>[0];
     social?: Parameters<typeof import("./socialFeatures").socialFeatures>[0];
-    stretch?: Parameters<typeof import("./stretchFeatures").stretchFeatures>[0];
     surface?: Parameters<typeof import("./surfaceFeatures").surfaceFeatures>[0];
     touch?: Parameters<typeof import("./touchFeatures").touchFeatures>[0];
   }
@@ -156,11 +154,11 @@ const FAMILIES: readonly Family[] = [
   ["floor", async (stage) => (await import("./floorFeatures")).floorFeatures(stage.floor)],
   ["gymnastics", async (stage) => (await import("./gymnasticsFeatures")).gymnasticsFeatures(stage.gymnastics)],
   ["mat", async (stage) => (await import("./matFeatures")).matFeatures(stage.mat)],
-  ["stretch", async (stage) => (await import("./stretchFeatures")).stretchFeatures(stage.stretch)],
+  ["stretch", async () => (await import("./stretchFeatures")).stretchFeatures()],
   ["swim", async () => (await import("./swimFeatures")).swimFeatures()],
   ["crouch", async (stage) => (await import("./crouchFeatures")).crouchFeatures(stage.crouch)],
   ["dress", async (stage) => (await import("./dressFeatures")).dressFeatures(stage.dress)],
-  ["gesture", async (stage) => (await import("./gestureFeatures")).gestureFeatures(stage.gesture)],
+  ["gesture", async () => (await import("./gestureFeatures")).gestureFeatures()],
   ["reaction", async (stage) => (await import("./reactionFeatures")).reactionFeatures(stage.reaction)],
   ["group", async (stage) => (await import("./groupFeatures")).groupFeatures(stage.group)],
   ["gait", async (stage) => (await import("./gaitFeatures")).gaitFeatures(stage.gait)],

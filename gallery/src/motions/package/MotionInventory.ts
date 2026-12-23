@@ -22,7 +22,6 @@ import {
 } from "@automovie/motions";
 
 import { bindMotionTemplate } from "./bindMotionTemplate";
-import { galleryGesturePreset } from "./galleryGestureStroke";
 import { MISSING_COMMANDS } from "./MISSING_COMMANDS";
 import { buildingTopicInventory } from "./topics/buildingTopicInventory";
 import { devicesTopicInventory } from "./topics/devicesTopicInventory";
@@ -702,6 +701,10 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanStretching: {
       stretch: "stretch",
+      calfStretch: "calfStretch",
+      trianglePose: "trianglePose",
+      quadricepsStretch: "quadricepsStretch",
+      crossBodyStretch: "crossBodyStretch",
       seatedFold: "seatedFold",
       hurdlerStretch: "hurdlerStretch",
       pnfHamstring: "pnfHamstring",
@@ -1081,16 +1084,6 @@ export namespace MotionInventory {
     bindMotionTemplate("stance", "thinking", AutoMovieMotionHumanRest.rest, "AutoMovieMotionHumanRest.rest", { left: "elbowSupport", right: "chinRest" }),
     bindMotionTemplate("martialArt", "karatePunches", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "chokuZuki" }),
     bindMotionTemplate("martialArt", "frontStance", AutoMovieMotionHumanMartialArt.martialArt, "AutoMovieMotionHumanMartialArt.martialArt", { kind: "frontStance" }),
-    bindMotionTemplate("upperGesture", "gestureWave", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
-    bindMotionTemplate("upperGesture", "gestureBeckon", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "beckon" }),
-    bindMotionTemplate("upperGesture", "gestureBow", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "bow" }),
-    bindMotionTemplate("upperGesture", "gestureCheer", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer" }),
-    bindMotionTemplate("upperGesture", "gestureClap", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "clap" }),
-    bindMotionTemplate("upperGesture", "gestureNod", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "nod" }),
-    bindMotionTemplate("upperGesture", "gesturePalmsUp", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsUp" }),
-    bindMotionTemplate("upperGesture", "gestureChinLift", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "chinLift" }),
-    bindMotionTemplate("upperGesture", "gestureRubHands", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "rubHands" }),
-    bindMotionTemplate("upperGesture", "gestureStopPalm", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm" }),
     bindMotionTemplate("swim", "frontCrawl", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "frontCrawl" }),
     bindMotionTemplate("swim", "backstroke", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "backstroke" }),
     bindMotionTemplate("swim", "breaststroke", AutoMovieMotionHumanAquatic.swim, "AutoMovieMotionHumanAquatic.swim", { kind: "breaststroke" }),
@@ -1114,22 +1107,6 @@ export namespace MotionInventory {
     bindMotionTemplate("sport", "kickRight", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "right" }),
     bindMotionTemplate("sport", "kickLeft", AutoMovieMotionHumanSport.kickBall, "AutoMovieMotionHumanSport.kickBall", { foot: "left" }),
     bindMotionTemplate("dance", "sway", AutoMovieMotionHumanWorkout.dance, "AutoMovieMotionHumanWorkout.dance", { kind: "sway" }),
-    bindMotionTemplate("emblem", "airQuotes", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "cheer", shape: "quotes" }),
-    bindMotionTemplate("emblem", "countFive", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count5" }),
-    bindMotionTemplate("emblem", "countFour", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count4" }),
-    bindMotionTemplate("emblem", "countOne", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count1" }),
-    bindMotionTemplate("emblem", "countThree", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count3" }),
-    bindMotionTemplate("emblem", "countTwo", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "count2" }),
-    bindMotionTemplate("emblem", "crossedFingers", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "crossed" }),
-    bindMotionTemplate("emblem", "dontKnow", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "shrug" }),
-    bindMotionTemplate("emblem", "fingerSnap", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "snap" }),
-    bindMotionTemplate("emblem", "okSign", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "ok" }),
-    bindMotionTemplate("emblem", "palmsTogether", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "palmsTogether" }),
-    bindMotionTemplate("emblem", "shakeFist", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave", shape: "thumbUp" }),
-    // A wrist turn alone leaves the thumb oblique.
-    bindMotionTemplate("emblem", "thumbsDown", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "thumbsDown", shape: "thumbUp" }),
-    bindMotionTemplate("emblem", "thumbsUp", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "thumbUp", turn: 90 }),
-    bindMotionTemplate("emblem", "victorySign", galleryGesturePreset, "AutoMovieMotionHumanEveryday.gesture", { kind: "stopPalm", shape: "victory" }),
   ] as const;
 
   /** Each authored variant's name with its inputs. */

@@ -88,13 +88,13 @@ function read(played: checkSceneTakes.IPlayed): void {
   );
 
   const thumbs = readPerformance.actions(performance, "w2", false).find(
-    (segment) => segment.program === "thumbsUp",
+    (segment) => segment.program === "gestureThumbsUp",
   )!;
   assert(thumbs.entry > runnerUp.time, label);
   const w2Bones = readPerformance.bones(performance, "w2");
   const pose: IAutoMovieResolvedBones = w2Bones(
-    (readPerformance.eventTime(thumbs, "strokeStart") +
-      readPerformance.eventTime(thumbs, "strokeEnd")) / 2,
+    (readPerformance.eventTime(thumbs, "stroke") +
+      readPerformance.eventTime(thumbs, "strokeLeave")) / 2,
   );
   const home: IAutoMovieResolvedBones = w2Bones(performance.interval.end);
   assert(

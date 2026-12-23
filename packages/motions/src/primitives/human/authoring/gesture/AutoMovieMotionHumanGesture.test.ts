@@ -262,4 +262,32 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
     });
     assert.equal(prepared.success, false);
   });
+
+  test("a gesture with an emblem shapes every digit of its own and no coarse hand shape", (): void => {
+    const emblems = [
+      "thumbUp", "ok", "victory", "crossed", "count1", "count2", "count3", "count4", "count5", "snap", "quotes",
+    ] as const;
+    const signatures = new Set<string>();
+    for (const shape of emblems) {
+      const { operations } = AutoMovieMotionHumanGesture.prepareStroke({
+        kind: "stopPalm", side: "right", at: SITE, shape, approach: 0.35, hold: 0.35,
+      });
+      const sequences = operations.filter((op) => op.type === "handSequence");
+      assert.equal(sequences.length, 1, `${shape} produces one handSequence`);
+      assert.ok(operations.every((op) => op.type !== "handShape"), `${shape} falls back to a coarse handShape`);
+      signatures.add(JSON.stringify(sequences[0]!.props.keys));
+    }
+    assert.equal(signatures.size, emblems.length, "the emblems have distinct digits");
+  });
+
+  test("an emblem shapes both hands of a gesture of two", (): void => {
+    const pair = { left: SITE, right: SITE };
+    const { operations } = AutoMovieMotionHumanGesture.prepareStroke({
+      kind: "cheer", from: pair, to: pair, count: 1, cycle: 0.35, shape: "quotes", approach: 0.35, hold: 0.35,
+    });
+    assert.deepEqual(
+      operations.filter((op) => op.type === "handSequence").map((op) => op.props.side),
+      ["left", "right"],
+    );
+  });
 });

@@ -1,0 +1,97 @@
+import type { IAutoMovieMotionHumanGesture } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanCoSpeechTemplates as CoSpeech,
+  AutoMovieMotionHumanGestureTemplates as Head,
+  type AutoMovieMotionHumanGestureApplause as Applause,
+  type AutoMovieMotionHumanGestureEmblem as Emblem,
+  type AutoMovieMotionHumanGestureFeeling as Feeling,
+  type AutoMovieMotionHumanGestureGreeting as Greeting,
+  type AutoMovieMotionHumanGestureRestless as Restless,
+} from "@automovie/motions";
+
+/** The seconds most of these gestures take to come up, stay and go. */
+const EASY = { approach: 0.35, hold: 0.35, retract: 0.35 } as const;
+
+/** The seconds of a gesture that comes up quicker. */
+const QUICK = { approach: 0.3, hold: 0.35, retract: 0.3 } as const;
+
+/**
+ * The inputs scenes give the gesture templates. A scene spreads one and changes
+ * the hand, the count or the hold. The template states where the hands go.
+ *
+ * The seconds are staging choices, short enough to stand between two actions.
+ * No entry moves the face, which a scene may do itself.
+ */
+export const SCENE_GESTURES = {
+  wave: { ...EASY, form: "shoulder", sides: ["right"], repeat: { count: 3, cycle: 0.32 } },
+  beckon: {
+    ...QUICK, form: "palmUpAllFingers", side: "right", repeat: { count: 2, cycle: 0.32 },
+    curl: [55, 60, 30], wristDegrees: 15,
+  },
+  bow: { degrees: 30, arms: "sides", approach: 0.4, hold: 0.35, retract: 0.45 },
+  raiseHand: { ...EASY, side: "right", form: "classroom" },
+  stopPalm: { ...EASY, side: "right" },
+  nod: { ...Head.NODS.affirmative, hold: 0.35 },
+  shakeHead: { ...Head.HEAD_SHAKES.plain, side: "right", hold: 0.35 },
+  chinLift: { ...Head.CHIN_LIFTS.greeting, hold: 0.35 },
+  clap: { ...QUICK, form: "low", striking: "right", repeat: { count: 4, cycle: 0.3 } },
+  rubHands: { ...QUICK, form: "chest", over: "right", slide: 0.03, repeat: { count: 1, cycle: 0.3 } },
+  cheer: { ...EASY, count: 1, drop: 0.18, drive: 0.17, dip: 0.05 },
+  fistPump: { ...QUICK, side: "right", repeat: { count: 1, cycle: 0.35 } },
+
+  /** A raised fist shaken at somebody. */
+  shakenFist: { ...EASY, side: "right", repeat: { count: 3, cycle: 0.32 } },
+  shrug: { approach: 0.3, hold: 0.35, retract: 0.35, form: "full", raiseDegrees: 12 },
+  palmsUp: { ...EASY, sides: ["left", "right"] },
+  squareShoulders: {
+    ...QUICK, openDegrees: 8, drawDegrees: 8, liftDegrees: 3, chinDegrees: 4, fists: false,
+  },
+  prayer: { ...EASY, form: "sternum" },
+
+  /** With `gestureThumbsUp`, `gestureThumbsDown` or `gestureOkSign`. */
+  sign: { ...EASY, sides: ["right"] },
+  victorySign: { ...EASY, sides: ["right"], place: "chest", palmFacing: "out" },
+  crossFingers: { ...EASY, sides: ["right"], staging: "hopeful" },
+  snapFingers: {
+    ...EASY, side: "right", count: 1, press: 0.18, snap: 0.05, reload: 0.2, flickDegrees: 18,
+  },
+  airQuotes: { ...CoSpeech.AIR_QUOTES, approach: 0.35 },
+
+  /** One finger more at a time, up to three. */
+  enumerate: {
+    approach: 0.35, retract: 0.35, side: "right", form: "extend", order: "indexFirst",
+    count: 3, move: 0.25, rest: 0.65,
+  },
+
+  /** With `gesture`; the scene states the target. */
+  point: { ...EASY, kind: "point", side: "right" },
+
+  /** With `gesture`. */
+  touchFace: { ...EASY, kind: "touchFace", side: "right", region: "forehead" },
+} as const satisfies {
+  wave: Greeting.IWave;
+  beckon: Greeting.IBeckon;
+  bow: Greeting.IBow;
+  raiseHand: Greeting.IRaiseHand;
+  stopPalm: Greeting.IStopPalm;
+  nod: Head.INod;
+  shakeHead: Head.IShakeHead;
+  chinLift: Head.IChinLift;
+  clap: Applause.IClap;
+  rubHands: Applause.IRubHands;
+  cheer: Applause.ICheer;
+  fistPump: Applause.IFistPump;
+  shakenFist: Applause.IFistPump;
+  shrug: Feeling.IShrug;
+  palmsUp: Feeling.IPalmsUp;
+  squareShoulders: Feeling.ISquare;
+  prayer: Feeling.IPrayer;
+  sign: Emblem.ISign;
+  victorySign: Emblem.IVictory;
+  crossFingers: Emblem.ICrossFingers;
+  snapFingers: Restless.ISnap;
+  airQuotes: CoSpeech.IAirQuotes;
+  enumerate: CoSpeech.IEnumerate;
+  point: Omit<IAutoMovieMotionHumanGesture.IPoint, "target">;
+  touchFace: IAutoMovieMotionHumanGesture.ITouchFace;
+};

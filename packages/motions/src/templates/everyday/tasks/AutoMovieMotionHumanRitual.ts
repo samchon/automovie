@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEffectorHand,
@@ -24,6 +23,7 @@ import { gesturePlay } from "../../../internal/gesture/gesturePlay";
 import { handPhrase } from "../../../internal/gesture/handPhrase";
 import { joinedHands } from "../../../internal/gesture/joinedHands";
 import { shakenOut } from "../../../internal/habit/shakenOut";
+import { longStance } from "../../../internal/play/longStance";
 import { reachLength } from "../../../internal/play/reachLength";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { sided } from "../../../internal/social-act/sided";
@@ -184,7 +184,7 @@ export namespace AutoMovieMotionHumanRitual {
   }
 
   /** A long stance over one bent knee, the arms overhead or level. */
-  export interface IWarrior extends IHeldPose {
+  export interface IWarrior extends IHeldPose, longStance.IStance {
     /** `warriorOne` faces ahead with the arms up; `warriorTwo` opens to the side with the arms out over both feet. */
     readonly kind: "warriorOne" | "warriorTwo";
 
@@ -194,17 +194,11 @@ export namespace AutoMovieMotionHumanRitual {
     /** Thigh lengths the foot steps ahead. */
     readonly strideThighs: number;
 
-    /** Metres it clears the floor on its way. */
-    readonly liftMetres: number;
-
     /** Degrees the front knee bends. */
     readonly kneeDegrees: number;
 
     /** Degrees the toes of the back foot turn out. */
     readonly turnOutDegrees: number;
-
-    /** Seconds of a step, down into the pose and up from it. Each is longer than 0. */
-    readonly pace: Readonly<Record<"step" | "sink" | "rise", number>>;
   }
 
   /** Standing on one leg with the other sole on the inside of it. */
@@ -495,52 +489,22 @@ export namespace AutoMovieMotionHumanRitual {
   }
 
   function warrior(props: IWarrior): IAutoMovieMotionHumanPlay {
-    const { kind, side, strideThighs, liftMetres, kneeDegrees, turnOutDegrees, holdSeconds, pace, body } = props;
+    const { kind, side, kneeDegrees, body } = props;
     const back: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
-    const outward = (degrees: number): number => side === "left" ? -degrees : degrees;
-    /** Where a sole stands as the pose begins, and from there ahead. */
-    const station = (foot: AutoMovieHumanSide, thighs?: number): IAutoMovieMotionFrameTargetProportional => {
-      const sole: IAutoMovieMotionFrameTargetSite = { type: "site", site: sided("sole", foot) };
-      return {
-        type: "proportional", of: { type: "root" }, axes: "heading", x: { from: sole }, y: { from: sole },
-        z: { from: sole, ...(thighs === undefined ? {} : { shares: { thigh: thighs } }) },
-      };
-    };
     const arms = (joint: IAutoMovieMotionHumanPose.IJointShape): IAutoMovieMotionHumanPose.IBodyShape["joints"] =>
       ({ leftUpperArm: joint, rightUpperArm: joint, leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 } });
-    const posture: IAutoMovieMotionHumanPose.IBodyShape = {
-      pitch: 0, yaw: kind === "warriorOne" ? 0 : outward(90),
-      joints: {
-        ...arms(kind === "warriorOne" ? { flexion: { type: "jointRange", share: 1 } } : { abduction: 90 }),
-        [`${side}LowerLeg`]: { flexion: kneeDegrees }, [`${back}LowerLeg`]: { flexion: 0 },
-      },
-    };
-    const heel = { effector: { type: "foot", side: back, point: "heel" }, kind: "pivot" } as const;
     return supportedPlay({
-      name: "meditateAndYogaPoses", ...manners(props), decisive: "posed",
-      phases: [
-        { name: "stepping", length: pace.step }, { name: "stepped", length: pace.sink },
-        { name: "posed", length: holdSeconds, still: true }, { name: "posedLeave", length: pace.rise },
-        { name: "stepBack", length: pace.step }, { name: "closed", length: 0 },
-      ],
-      base: AutoMovieMotionHumanBase.support<string>({
-        contacts: [
-          { effector: { type: "foot", side }, end: "stepping" },
-          { effector: { type: "foot", side }, target: station(side, strideThighs), lift: liftMetres, start: "stepped", end: "stepBack" },
-          { effector: { type: "foot", side }, target: station(side), lift: liftMetres, start: "closed" },
-          { effector: { type: "foot", side: back }, end: "stepped" },
-          { ...heel, start: "stepped", end: "posed" },
-          {
-            effector: { type: "foot", side: back }, target: station(back), heading: outward(turnOutDegrees), start: "posed", end: "posedLeave",
+      name: "meditateAndYogaPoses", ...manners(props),
+      ...longStance({
+        ...props,
+        posture: {
+          // Warrior two opens the pelvis to the side of the back foot.
+          pitch: 0, yaw: kind === "warriorOne" ? 0 : side === "left" ? -90 : 90,
+          joints: {
+            ...arms(kind === "warriorOne" ? { flexion: { type: "jointRange", share: 1 } } : { abduction: 90 }),
+            [`${side}LowerLeg`]: { flexion: kneeDegrees }, [`${back}LowerLeg`]: { flexion: 0 },
           },
-          { ...heel, start: "posedLeave", end: "stepBack" },
-          { effector: { type: "foot", side: back }, target: station(back), start: "stepBack" },
-        ],
-        keys: [
-          { time: "posed", posture, stop: true }, { time: "posedLeave", posture, stop: true },
-          { time: "closed", posture: "entered", stop: true },
-        ],
-        ends: "standing",
+        },
       }),
       work: [
         ...besides({

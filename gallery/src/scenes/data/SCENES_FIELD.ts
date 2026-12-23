@@ -1,4 +1,5 @@
 import {
+  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanBend,
   type AutoMovieMotionHumanFloor,
   type AutoMovieMotionHumanSport,
@@ -14,13 +15,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
-import { FIST_PUMP } from "./FIST_PUMP";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { SceneBuild } from "./SceneBuild";
 import { stockBallRadius } from "./stockBallRadius";
 import { cartwheel, frontHandspring, handspringVault, roundOff } from "./tumblingCourse";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -384,14 +384,11 @@ export const SCENES_FIELD: readonly IScene[] = [
             }),
             act(
               "gesture",
-              galleryGestureStroke({
-                kind: "point",
-                target: {
+              { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: {
                   kind: "point",
                   frame: "world",
                   at: { ...RECEIVING_MARK, y: 1.4 },
-                },
-              }),
+                } }) },
             ),
             act(
               "throwIn",
@@ -404,14 +401,14 @@ export const SCENES_FIELD: readonly IScene[] = [
               { anchor: "fs-throw" },
             ),
             act("jog", { to: to(-1.5, 1.5) }),
-            act("gesture", galleryGestureStroke({ kind: "cheer" })),
+            act("cheer", SCENE_GESTURES.cheer),
           ]),
           // She faces between the thrower and the striker, so the nod-on turns
           // the ball through her heading.
           person("bea", "f1", 2.5, -2, 270, [
             act("jog", { to: to(0.5, -3) }),
             act("jog", { to: to(0, 0), face: 315 }),
-            act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
+            act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
             act(
               "header",
               {
@@ -434,12 +431,12 @@ export const SCENES_FIELD: readonly IScene[] = [
               },
             ),
             act("jog", { to: to(0.9, 2.6) }),
-            act("gesture", galleryGestureStroke({ kind: "cheer" })),
+            act("cheer", SCENE_GESTURES.cheer),
           ]),
           person("cyr", "m2", 2, 1, 0, [
             act("jog", { to: to(2.3, 4) }),
             act("jog", { to: RECEIVING_MARK, face: 180 }),
-            act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
+            act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
             act(
               "chestTrap",
               { ball: "ball", point: CHEST_MARK, impact: 0.28, recovery: 0.035 },
@@ -468,20 +465,20 @@ export const SCENES_FIELD: readonly IScene[] = [
               { anchor: "shot" },
             ),
             act(
-              "gesture",
-              galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP }),
+              "fistPump",
+              { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } },
             ),
           ]),
           person("dag", "m1", 0, 11, 180, [
-            act("gesture", galleryGestureStroke({ kind: "clap", count: 2 })),
-            act("gesture", galleryGestureStroke({ kind: "point", target: at("bea", "face") })),
+            act("clap", { ...SCENE_GESTURES.clap, repeat: { ...SCENE_GESTURES.clap.repeat, count: 2 } }),
+            act("gesture", { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: at("bea", "face") }) }),
             // The keeper shuffles across the goal mouth half a metre at a time.
             act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
             act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
             act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
             act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
-            act("gesture", galleryGestureStroke({ kind: "clap", count: 2 })),
-            act("gesture", galleryGestureStroke({ kind: "stopPalm" })),
+            act("clap", { ...SCENE_GESTURES.clap, repeat: { ...SCENE_GESTURES.clap.repeat, count: 2 } }),
+            act("stopPalm", SCENE_GESTURES.stopPalm),
             act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
             act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
             act("goalkeeperDiveRight", {
@@ -510,7 +507,7 @@ export const SCENES_FIELD: readonly IScene[] = [
     "shoot-around",
     [
       person("eli", "f2", 0, -0.6, 0, [
-        act("gesture", galleryGestureStroke({ kind: "clap", count: 3 })),
+        act("clap", { ...SCENE_GESTURES.clap, repeat: { ...SCENE_GESTURES.clap.repeat, count: 3 } }),
         act("jog", { to: to(0, 1.2), face: 0 }),
         act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("look", {
@@ -562,12 +559,12 @@ export const SCENES_FIELD: readonly IScene[] = [
           hold: 0.8,
           fall: 0.35,
         }),
-        act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
+        act("shakeHead", SCENE_GESTURES.shakeHead),
       ]),
       person("fen", "m1", 2.4, 5.2, 270, [
         act("jog", { to: to(1.6, 6.6) }),
         act("jog", { to: to(0, 4), face: 180 }),
-        act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
+        act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
         act(
           "stageCatch",
           {
@@ -604,8 +601,8 @@ export const SCENES_FIELD: readonly IScene[] = [
           },
         ),
         act(
-          "gesture",
-          galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP }),
+          "fistPump",
+          { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } },
         ),
       ]),
     ],
@@ -646,7 +643,7 @@ export const SCENES_FIELD: readonly IScene[] = [
     "vault-hall",
     [
       person("eun", "f1", -3, -3.5, 90, [
-        act("gesture", galleryGestureStroke({ kind: "raiseHand" })),
+        act("raiseHand", SCENE_GESTURES.raiseHand),
         act("tumble", { ...cartwheel("right", -3, -3.5, 90), blend: 0.15 }),
         act("tumble", { ...roundOff("right", -3, -1.89, 90), blend: 0.15 }),
         act("stand", { hold: 0.3 }),
@@ -658,15 +655,15 @@ export const SCENES_FIELD: readonly IScene[] = [
           folded: HANDSTAND_FOLDED,
           inverted: HANDSTAND_INVERTED,
         }),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act("cheer", SCENE_GESTURES.cheer),
       ]),
       person("flo", "f2", -1.5, 1, 90, [
-        act("gesture", galleryGestureStroke({ kind: "raiseHand" })),
+        act("raiseHand", SCENE_GESTURES.raiseHand),
         act("tumble", { ...handspringVault("box", "mat"), blend: 0.15 }),
         act("jog", { to: to(-0.3, 2.2) }),
         act("jog", { to: to(-1.5, 1), face: 90 }),
         act("tumble", { ...handspringVault("box", "mat"), blend: 0.15 }),
-        act("gesture", galleryGestureStroke({ kind: "raiseHand" })),
+        act("raiseHand", SCENE_GESTURES.raiseHand),
       ]),
     ],
     [

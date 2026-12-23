@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanSupport } from "@automovie/interface";
 import { AutoMovieMotionHumanPropActs } from "@automovie/motions";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, counter, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -73,7 +73,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
     [
       person("ath", "m1", 0, 0, 0, [
         act("support", { stances: [FEET, FEET_AND_HANDS, FEET] }),
-        act("gesture", galleryGestureStroke({ kind: "rubHands" })),
+        act("rubHands", SCENE_GESTURES.rubHands),
         act("support", {
           stances: [
             FEET,
@@ -108,7 +108,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
             FEET,
           ],
         }),
-        act("gesture", galleryGestureStroke({ kind: "nod" })),
+        act("nod", SCENE_GESTURES.nod),
       ]),
     ],
   ),
@@ -156,7 +156,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           recover: 0.45,
           duration: 2,
         }, { anchor: "push-firm" }),
-        act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
+        act("shakeHead", SCENE_GESTURES.shakeHead),
         // Reach the far sides of the poles from a closer standing mark.
         act("walk", { to: to(0, 0.08) }),
         act("pushPull", {
@@ -172,7 +172,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         }, { anchor: "pull-light" }),
         act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
         act("look", lookAt(0, 0.5, 0.2, 1.0)),
-        act("gesture", galleryGestureStroke({ kind: "shrug" })),
+        act("shrug", SCENE_GESTURES.shrug),
       ]),
     ],
     [{
@@ -233,7 +233,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           { over: [act("release", { prop: "mug", hand: "right", before: 0.2, after: 0.3 })] },
         ),
         act("look", { target: FLOOR_RIGHT, rise: 0.3, hold: 0.6, fall: 0.3 }),
-        act("dontKnow"),
+        act("shrug", SCENE_GESTURES.shrug),
         act("pickUp", { prop: "mug2", handle: "handle", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
         act(
           "stand",
@@ -290,7 +290,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         act("stand", { hold: 0.5 }, { anchor: "bi-start" }),
         act("perturb"),
         act("look", lookAt(0, 1.5, -1.5, 0.6)),
-        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
+        act("squareShoulders", SCENE_GESTURES.squareShoulders),
         act("stand", { hold: 3 }),
         act(
           "perturb",
@@ -305,7 +305,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           { sync: { of: "bi-start", event: "start", offset: PUSHES.third } },
         ),
         act("walk", { to: to(0, 0.35) }),
-        act("gesture", galleryGestureStroke({ kind: "nod" })),
+        act("nod", SCENE_GESTURES.nod),
       ]),
     ],
     [],

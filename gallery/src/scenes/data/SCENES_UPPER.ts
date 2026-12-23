@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { AutoMovieMotionHumanFrame } from "@automovie/motions";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
 
@@ -58,21 +59,15 @@ export const SCENES_UPPER: readonly IScene[] = [
     "upper-explanation",
     [
       person("sam", "m1", 0, 0, 0, [
-        act("gestureWave", { count: 2 }),
-        act("gesturePalmsUp", { hold: 0.3 }),
+        act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
+        act("palmsUp", { ...SCENE_GESTURES.palmsUp, hold: 0.3 }),
         act(
           "gesture",
-          galleryGestureStroke({
-            kind: "point",
-            target: { kind: "point", at: { x: -0.18, y: 1.35, z: 0.45 }, frame: "world" },
-            hand: "right",
-          }),
+          { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: { kind: "point", at: { x: -0.18, y: 1.35, z: 0.45 }, frame: "world" } }) },
         ),
-        act("countOne"),
-        act("countTwo"),
-        act("countThree"),
-        act("gestureNod", { count: 2 }),
-        act("thumbsUp"),
+        act("enumerate", SCENE_GESTURES.enumerate),
+        act("nod", { ...SCENE_GESTURES.nod, count: 2 }),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
         act("rest", { hold: 0.8 }),
       ]),
     ],
@@ -203,10 +198,10 @@ export const SCENES_UPPER: readonly IScene[] = [
         // A mirror would stand ahead of her: she checks the hat in it.
         act("look", { target: world(0, 1.6, 1.2), rise: 0.3, hold: 0.4, fall: 0.3 }),
         act("rest", { left: "hip", hold: 0.8, approach: 0.35 }),
-        act("gestureChinLift"),
-        act("gestureBow", { depth: 20 }),
-        act("victorySign"),
-        act("gestureNod", { count: 1 }),
+        act("chinLift", SCENE_GESTURES.chinLift),
+        act("bow", { ...SCENE_GESTURES.bow, degrees: 20 }),
+        act("gestureVictorySign", SCENE_GESTURES.victorySign),
+        act("nod", { ...SCENE_GESTURES.nod, count: 1 }),
         act("rest", { hold: 0.8 }),
       ]),
     ],
@@ -304,7 +299,7 @@ export const SCENES_UPPER: readonly IScene[] = [
           setback: 0.05,
           retreat: 0.05,
         }),
-        act("gestureRubHands"),
+        act("rubHands", SCENE_GESTURES.rubHands),
       ]),
     ],
     [

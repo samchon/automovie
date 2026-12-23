@@ -18,11 +18,11 @@ import type {
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
 import { SceneTakes } from "./SceneTakes";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { at }: typeof SceneBuild = SceneBuild;
 
@@ -811,7 +811,7 @@ function lesson(): SceneBuild.Action[] {
     },
   };
   return [
-    { name: "gesture", params: galleryGestureStroke({ kind: "bow" }) },
+    { name: "bow", params: SCENE_GESTURES.bow },
     {
       name: "martialArt",
       params: {
@@ -893,7 +893,7 @@ function lesson(): SceneBuild.Action[] {
         },
       },
     },
-    { name: "gesture", params: galleryGestureStroke({ kind: "bow" }) },
+    { name: "bow", params: SCENE_GESTURES.bow },
   ];
 }
 

@@ -95,6 +95,11 @@ function lunges(side: AutoMovieHumanSide): readonly IMotionFeaturePromise[] {
       type: "travel", point: region(sided("sole", foot)), from: actingEvent("start"), to: actingEvent("closed"),
       maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     })),
+    // The front thigh sinks at most to level.
+    {
+      type: "bend", bone: `${side}UpperLeg`, axis: "flexion", during: HELD,
+      maximum: 90 + AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE,
+    },
     bent(`${side}LowerLeg`, 85), bent(`${Side.other(side)}LowerLeg`, 0), { type: "end", base: "standing" },
   ];
 }

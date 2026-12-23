@@ -13,10 +13,10 @@ import {
   AutoMovieMotionHumanSocial,
 } from "@automovie/motions";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene, seat, to, worn }: typeof SceneBuild =
   SceneBuild;
@@ -268,13 +268,13 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("passenger", "m1", 0, 0, 0, [
         act("braceForImpact", BRACE_IMPACT),
         act("balanceRecovery", STUMBLE_BACK),
-        act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
+        act("shakeHead", SCENE_GESTURES.shakeHead),
         // The stumble's recovery step took him back; he walks back onto his
         // mark (the bound step is the fighting guard's).
         act("walk", { to: to(0, 0) }),
         act("braceForImpact", BRACE_IMPACT),
         act("balanceRecovery", STUMBLE_BACK),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
         act("walk", { to: to(1, 0) }),
       ]),
     ],
@@ -305,7 +305,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           hold: 0.6,
           fall: 0.3,
         }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
         act(
           "walk",
           { to: to(-0.75, 0) },
@@ -318,8 +318,8 @@ export const SCENES_DAILY: readonly IScene[] = [
           hold: 0.8,
           fall: 0.3,
         }),
-        act("gestureClap"),
-        act("thumbsUp"),
+        act("clap", SCENE_GESTURES.clap),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
       ]),
       person("partner", "f1", 0.75, 1, 0, [
         act("touch", {
@@ -430,7 +430,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             },
           ],
         }),
-        act("gestureBow"),
+        act("bow", SCENE_GESTURES.bow),
       ]),
     ],
   ),
@@ -483,7 +483,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           setback: 0.05,
           retreat: 0.05,
         }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
         act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
       ]),
       person("ben", "m1", 0.66, 1.5, 270, [
@@ -534,7 +534,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("cal", "m2", 3, -1, 0, [
         act("stroll", { to: to(0.6, 2.6), via: [to(2.2, 2.6)], ...STROLL }),
         act("rest", { left: "claspedFront", right: "claspedFront", hold: 1.5, approach: 0.35 }),
-        act("gestureBeckon"),
+        act("beckon", SCENE_GESTURES.beckon),
       ]),
     ],
     [
@@ -816,12 +816,12 @@ export const SCENES_DAILY: readonly IScene[] = [
           hold: 0.6,
           fall: 0.3,
         }),
-        act("gesturePalmsUp"),
+        act("palmsUp", SCENE_GESTURES.palmsUp),
         act("rest", { left: "crossed", right: "crossed", hold: 1.1, approach: 0.35, close: 0.14 }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
         act("thinking", { hold: 1.1, approach: 0.35 }),
         act("stand", { hold: 0.75 }),
-        act("gesture", galleryGestureStroke({ kind: "shrug" })),
+        act("shrug", SCENE_GESTURES.shrug),
         act("checkWatch", {
           approach: 0.45,
           hold: 0.8,
@@ -893,7 +893,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             },
           },
         }),
-        act("gestureBeckon", { hand: "left" }),
+        act("beckon", { ...SCENE_GESTURES.beckon, side: "left" }),
       ]),
       person("jay", "m1", 0, -0.5, 0, [
         act("stroll", { to: to(0, 1.6), ...STROLL }),
@@ -925,7 +925,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           head: 18,
           target: PHONE_FRAME,
         }),
-        act("thumbsUp"),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
       ]),
     ],
     [
@@ -983,7 +983,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           hold: 3,
           posture: {},
         }),
-        act("gestureNod"),
+        act("nod", SCENE_GESTURES.nod),
       ]),
       person("oto", "m2", 0, -1.2, 0, [
         act("lieStill", { kind: "supine", lead: "right", side: "right", kneel: 1.2, stage: 1.2, hold: 2 }),
@@ -1027,7 +1027,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           fall: 0.3,
         }),
         act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
-        act("dontKnow"),
+        act("shrug", SCENE_GESTURES.shrug),
         act("walk", { to: to(-1.5, 2.8) }),
       ]),
       person("quy", "f1", -0.5, 0.5, 0, [
@@ -1065,7 +1065,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             },
           ],
         }),
-        act("gesture", galleryGestureStroke({ kind: "shakeHead" })),
+        act("shakeHead", SCENE_GESTURES.shakeHead),
         act("walk", { to: to(-0.5, 3) }),
       ]),
       person("ray", "m1", 0.5, 0, 0, [
@@ -1097,7 +1097,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             { stage: "stood", seconds: 1, posture: { trunk: { pitch: 0 } } },
           ],
         }),
-        act("gesture", galleryGestureStroke({ kind: "shrug" })),
+        act("shrug", SCENE_GESTURES.shrug),
         act("walk", { to: to(0.5, 2) }),
       ]),
       person("sue", "f2", 1.5, 0.5, 0, [
@@ -1354,14 +1354,12 @@ export const SCENES_DAILY: readonly IScene[] = [
     "charades",
     [
       person("wes", "m1", 0, 0, 30, [
-        act("thumbsUp"),
-        act("countOne"),
-        act("countTwo"),
-        act("countThree"),
-        act("airQuotes"),
+        act("gestureThumbsUp", SCENE_GESTURES.sign),
+        act("enumerate", SCENE_GESTURES.enumerate),
+        act("gestureAirQuotes", SCENE_GESTURES.airQuotes),
       ]),
       person("xan", "f1", 1.1, 0.4, 270, [
-        act("dontKnow"),
+        act("shrug", SCENE_GESTURES.shrug),
         act("touch", {
           approach: 0.35,
           hold: 0.8,
@@ -1374,15 +1372,15 @@ export const SCENES_DAILY: readonly IScene[] = [
             },
           ],
         }),
-        act("okSign"),
-        act("victorySign"),
+        act("gestureOkSign", SCENE_GESTURES.sign),
+        act("gestureVictorySign", SCENE_GESTURES.victorySign),
       ]),
       person("yui", "m2", 0.4, 1.1, 200, [
-        act("gestureBeckon"),
-        act("gestureStopPalm"),
+        act("beckon", SCENE_GESTURES.beckon),
+        act("stopPalm", SCENE_GESTURES.stopPalm),
         act("gesture", HUSH),
-        act("fingerSnap"),
-        act("gestureCheer"),
+        act("snapFingers", SCENE_GESTURES.snapFingers),
+        act("cheer", SCENE_GESTURES.cheer),
       ]),
     ],
   ),

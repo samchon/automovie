@@ -18,11 +18,10 @@ import type {
   AutoMovieMotionHumanWorkout,
 } from "@automovie/motions";
 
-import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
-import { FIST_PUMP } from "./FIST_PUMP";
 import { SceneBuild } from "./SceneBuild";
 import { TAKE_OFF } from "./TAKE_OFF";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, at, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
 
@@ -1264,7 +1263,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           rest: SNATCH_REST,
           tempo: { eccentricDuration: 0.8, bottomPauseDuration: 0.3, concentricDuration: 2 },
         }),
-        act("gesture", galleryGestureStroke({ kind: "fistPump", count: 1, pump: FIST_PUMP })),
+        act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 1 } }),
       ]),
       person("gia", "f2", 2.4, 0, 0, [
         standingWorkout("overheadPress", 2, PRESS_EFFORT, {

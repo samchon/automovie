@@ -22,7 +22,6 @@ const guardGloves = {
 
 /** Actions that can open on the empty stage with their published defaults. */
 const defaults: readonly IPlaygroundComposition.IAction[] = [
-  act("airQuotes"),
   act("athletics", {
     front: "left",
     line: soloOrigin,
@@ -44,12 +43,6 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
   }),
   act("backstroke", { count: 2, water: 1.1 }),
   act("breaststroke", { count: 2, water: 1.1 }),
-  act("countFive"),
-  act("countFour"),
-  act("countOne"),
-  act("countThree"),
-  act("countTwo"),
-  act("crossedFingers"),
   {
     name: "dogPaddle",
     params: { count: 3 } satisfies Omit<IAutoMovieMotionHumanSwim.IParams, "kind">,
@@ -58,18 +51,7 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
     name: "falter",
     params: { count: 1 } satisfies Omit<IAutoMovieMotionHumanSwim.IParams, "kind">,
   },
-  act("fingerSnap"),
   act("frontCrawl", { count: 2, water: 1.1 }),
-  act("gestureBeckon"),
-  act("gestureBow"),
-  act("gestureCheer"),
-  act("gestureChinLift"),
-  act("gestureClap"),
-  act("gestureNod"),
-  act("gesturePalmsUp"),
-  act("gestureRubHands"),
-  act("gestureStopPalm"),
-  act("gestureWave"),
   act("give", {
     part: "head",
     way: "away",
@@ -94,8 +76,6 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
     left: { posture: { trunk: { yaw: -10 } } },
     right: { posture: { trunk: { yaw: 10 } } },
   }),
-  act("okSign"),
-  act("palmsTogether"),
   act("roll", {
     direction: "forward",
     tuck: {
@@ -107,10 +87,6 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
     land: 0.5,
     rise: 1.0,
   }),
-  act("shakeFist"),
-  act("thumbsDown"),
-  act("thumbsUp"),
-  act("victorySign"),
 ];
 
 /** Actions with a default standalone demonstration when unused by a scene. */

@@ -2,7 +2,7 @@ import {
   AutoMovieArchetypeCandle, AutoMovieArchetypeLighter, AutoMovieArchetypeRitualProps, AutoMovieArchetypeTabletopSocialProps,
 } from "@automovie/archetypes";
 import type { IAutoMovieCompilerLocation } from "@automovie/interface";
-import { AutoMovieMotionHumanRitual as Ritual } from "@automovie/motions";
+import { AutoMovieMotionHumanRitual as Ritual, AutoMovieMotionHumanStretching } from "@automovie/motions";
 
 import { SceneBuild } from "../../../scenes/data/SceneBuild";
 import { MotionFixture } from "./MotionFixture";
@@ -37,6 +37,7 @@ function meditations(): readonly MotionFixture[] {
   ];
 }
 
+const { STANDING } = AutoMovieMotionHumanStretching;
 const LUNGE = { holdSeconds: 2, pace: { step: 0.9, sink: 1.2, rise: 1.2 } } as const;
 
 function poses(): readonly MotionFixture[] {
@@ -44,6 +45,12 @@ function poses(): readonly MotionFixture[] {
     work({ play: act("warriorOne", { ...LUNGE, side: "left" }) }),
     work({ play: act("warriorTwo", { ...LUNGE, side: "right" }) }),
     work({ play: act("tree", { side: "left", hands: "overhead", holdSeconds: 3, pace: { shift: 0.7, raise: 1.2, lower: 1, settle: 0.5 } }) }),
+    work({ play: act("trianglePose", { ...STANDING.triangle, ...LUNGE, side: "right" }) }),
+    work({ play: act("calfStretch", { ...STANDING.calf, ...LUNGE, side: "right" }) }),
+    work({ play: act("quadricepsStretch", {
+      ...STANDING.quadriceps, side: "right", holdSeconds: 2, pace: { shift: 0.6, raise: 1.1, lower: 1, settle: 0.5 },
+    }) }),
+    work({ play: act("crossBodyStretch", { ...STANDING.crossBody, side: "right", enter: 0.9, holdSeconds: 2, release: 0.8 }) }),
     work({ before: [CROSSED], play: act("seatedTwist", { side: "left", holdSeconds: 2, pace: { turn: 1.2, release: 1 } }) }),
   ];
 }
