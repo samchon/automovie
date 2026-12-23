@@ -1,4 +1,3 @@
-import type { AutoMovieDrawingProjection } from "./AutoMovieDrawingProjection";
 import type { IAutoMovieDrawingAnnotation } from "./IAutoMovieDrawingAnnotation";
 import type { IAutoMovieDrawingDimension } from "./IAutoMovieDrawingDimension";
 import type { IAutoMovieDrawingExtent } from "./IAutoMovieDrawingExtent";
@@ -40,8 +39,11 @@ export interface IAutoMovieDrawing {
   /** Id of the view this drawing answers for. */
   view: string;
 
-  /** Cut and projection convention the view declared. */
-  projection: AutoMovieDrawingProjection;
+  /** What the view calls the sheet. */
+  title: string;
+
+  /** Whether the view's plane cut the design. */
+  cut: boolean;
 
   /** Open discipline label the view declared. */
   discipline: string;
@@ -79,7 +81,7 @@ export interface IAutoMovieDrawing {
 
   /**
    * Cross-sections of cell-stated logical spaces, sorted by space and cell;
-   * empty for an elevation, and a shell-stated space contributes none.
+   * empty without a cut, and a shell-stated space contributes none.
    */
   regions: IAutoMovieDrawingRegion[];
 

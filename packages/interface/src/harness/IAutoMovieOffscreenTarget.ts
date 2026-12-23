@@ -6,6 +6,10 @@
  * frames the shot: a `locomote` toward one steps in place, every other verb
  * refuses it because it names no place, and `resolveTargetPoint` answers `null`
  * for it.
+ *
+ * @todo Waits for an engine goal over a region of space, reached by its nearest
+ *   admissible point. This target is then the outside of one side plane of a
+ *   camera's view, so `forward` and `back` go: they name no side of a picture.
  */
 export interface IAutoMovieOffscreenTarget {
   /** Selects a frame edge as the target representation. */

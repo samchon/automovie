@@ -1,4 +1,3 @@
-import type { AutoMovieQuantityBasis } from "./AutoMovieQuantityBasis";
 import type { AutoMovieQuantitySubject } from "./AutoMovieQuantitySubject";
 import type { AutoMovieQuantityUnit } from "./AutoMovieQuantityUnit";
 import type { IAutoMovieQuantityContributor } from "./IAutoMovieQuantityContributor";
@@ -10,10 +9,6 @@ import type { IAutoMovieQuantityContributor } from "./IAutoMovieQuantityContribu
  * owners omitted from the bounded named prefix. The contributor bound limits
  * returned owner records, not gap text, prior measurement work or missing
  * geometry; gaps can identify records that never contributed a value.
- *
- * The basis is decided per subject: `space-volume` is always `approximate`,
- * because a volume stated as overlapping cells is summed rather than unioned,
- * and every other subject is `exact`.
  */
 export interface IAutoMovieQuantityFinding {
   /** Subject this finding answers for. */
@@ -31,13 +26,11 @@ export interface IAutoMovieQuantityFinding {
   /** How many distinct owners contributed. */
   owners: number;
 
-  /** Fixed per-subject method label; not a numerical accuracy certificate. */
-  basis: AutoMovieQuantityBasis;
-
   /**
-   * The specific modelling limit that makes the total approximate, or `null`
-   * when it is exact, so a reader can decide whether it matters for what they
-   * are about to order.
+   * The specific modelling limit that makes the total approximate, such as
+   * overlapping cells that are summed rather than united, or `null` when the
+   * total is the design's own arithmetic. `null` is no certificate of numerical
+   * accuracy.
    */
   approximation: string | null;
 

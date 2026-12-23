@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieDrawingProjection } from "./AutoMovieDrawingProjection";
 import type { IAutoMovieDrawingAnnotationSpec } from "./IAutoMovieDrawingAnnotationSpec";
 import type { IAutoMovieDrawingDimensionSpec } from "./IAutoMovieDrawingDimensionSpec";
 import type { IAutoMovieDrawingStyle } from "./IAutoMovieDrawingStyle";
@@ -25,8 +24,21 @@ export interface IAutoMovieDrawingView {
   /** Stable view identity within the production; the drawing repeats it. */
   id: string;
 
-  /** Cut and projection convention this view follows. */
-  projection: AutoMovieDrawingProjection;
+  /**
+   * What the reader calls the sheet, such as a floor plan or an east elevation.
+   * No program reads it: {@link direction}, {@link up} and {@link cut} define
+   * the picture.
+   */
+  title: string;
+
+  /**
+   * Whether the plane through {@link origin} across {@link direction} cuts the
+   * design. A cut removes what stands on the viewer's side of the plane, except
+   * within {@link overhead}, and draws what the plane passes through as `cut`,
+   * as plans and sections do. Without one nothing is removed, as in an
+   * elevation, and the plane only measures {@link depth}.
+   */
+  cut: boolean;
 
   /**
    * Open discipline label, such as `architectural`, `finish`, `ceiling`,
@@ -95,8 +107,8 @@ export interface IAutoMovieDrawingView {
    *
    * An element wholly on the viewer's side whose closest corner to the plane
    * lies within this band is drawn `overhead`, the dashed convention floor
-   * plans use for beams and wall cabinets above the cut. An `elevation` cuts
-   * nothing and ignores the band.
+   * plans use for beams and wall cabinets above the cut. Without a
+   * {@link cut} nothing is removed and the band is ignored.
    *
    * @minimum 0
    */

@@ -1,11 +1,9 @@
 export type * from "./AutoMovieDrawingFeatureKind";
 export type * from "./AutoMovieDrawingGapStatus";
 export type * from "./AutoMovieDrawingOpeningBasis";
-export type * from "./AutoMovieDrawingProjection";
 export type * from "./AutoMovieDrawingRole";
 export type * from "./AutoMovieDrawingScheduleSubject";
 export type * from "./AutoMovieDrawingTargetStatus";
-export type * from "./AutoMovieQuantityBasis";
 export type * from "./AutoMovieQuantitySubject";
 export type * from "./AutoMovieQuantityUnit";
 export type * from "./IAutoMovieDeriveDrawing";

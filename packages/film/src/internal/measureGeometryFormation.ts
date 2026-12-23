@@ -246,7 +246,7 @@ export function measureGeometryFormation(
     measuredMembers === 0 ? 0 : rightmost - leftmost;
   const routeClearance: number = routes.reduce(
     (clearance: number, route: (typeof routes)[number]): number =>
-      Math.min(clearance, route.allowedFormationWidth - memberWidth),
+      Math.min(clearance, route.width - memberWidth),
     Number.POSITIVE_INFINITY,
   );
 

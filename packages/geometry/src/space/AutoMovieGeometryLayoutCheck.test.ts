@@ -97,7 +97,7 @@ describe("AutoMovieGeometryLayoutCheck", () => {
 /** A volume over an interval. */
 function item(
   id: string,
-  role: IAutoMovieLayoutCheck.Role,
+  role: string,
   frozen: boolean,
   start: number,
   end: number,

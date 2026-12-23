@@ -63,8 +63,7 @@ export namespace IAutoMovieDraftDrawingLines {
     design: IAutoMovieDrawingDesignIndex;
 
     /**
-     * Whether the view projection cuts geometry; must agree with the view's
-     * projection as resolved by AutoMovieCoreDrawing.autoMovieDrawingHasCut.
+     * Whether the view's plane cuts geometry; must agree with the view's `cut`.
      */
     cut: boolean;
 

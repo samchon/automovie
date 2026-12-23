@@ -11,7 +11,7 @@ export namespace IAutoMovieDrawingToSvg {
    * size, as an empty group when it has no outline; every dimension and note
    * its status, as an empty group with its reason when stale; and every gap is
    * a marker, so a sheet cannot look complete while its record says it is not.
-   * The root carries the drawing's protocol, view, environment, projection,
+   * The root carries the drawing's protocol, view, environment, title,
    * discipline, scale and digest.
    *
    * The scale is drafting scale: one model metre is `1000 / scale` page

@@ -12,5 +12,9 @@
  * The film host lowers and draws a declared feature at every placement of its
  * shot (`IAutoMovieRenderFilmProduction.shotEffects`).
  * Compiled-shot metrics budget bound domains the same way in every mode.
+ *
+ * @todo Waits for the fluid solver to publish a surface flow that a renderer
+ *   can advect detail along. `flowing` then goes: `simulated` already solves the
+ *   same state, and whether detail is advected belongs to the surface material.
  */
 export type AutoMovieWaterFeatureMode = "static" | "flowing" | "simulated";

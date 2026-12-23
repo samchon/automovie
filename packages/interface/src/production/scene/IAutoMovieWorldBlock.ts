@@ -3,7 +3,7 @@ import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
 import type { IAutoMovieSceneNode } from "../../scene/IAutoMovieSceneNode";
 
 /**
- * One generated visible wall/building block and its support footprint.
+ * One generated visible block of world mass and its support footprint.
  *
  * Built by `AutoMovieCoreWorld.block` from a base point at the bottom centre
  * and a positive size. The block is never rotated, so `bounds` is exact.
@@ -18,8 +18,8 @@ export interface IAutoMovieWorldBlock {
    */
   id: string;
 
-  /** Block semantic; carried for the author and does not change the geometry. */
-  kind: "wall" | "building";
+  /** What the author calls the block, such as a wall. No program reads it. */
+  kind: string;
 
   /**
    * Skeletonless box model group to register with the scene: one centred `box`
@@ -54,11 +54,8 @@ export namespace IAutoMovieWorldBlock {
      * runtime model namespace.
      */
     id: string;
-    /**
-     * Author-facing wall or building classification; both produce the same
-     * unrotated box construction.
-     */
-    kind: "wall" | "building";
+    /** What the author calls the block; copied to the result. */
+    kind: string;
     /**
      * Finite world position in metres at the bottom center. Box placement
      * raises Y by half the height and centers XZ on this point.

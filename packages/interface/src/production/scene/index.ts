@@ -1,4 +1,3 @@
-export type * from "./AutoMovieDiagnosticCode";
 export type * from "./AutoMovieProductionPngColor";
 export type * from "./IAutoMovieAcousticResponseProfile";
 export type * from "./IAutoMovieAcousticResponseProfileAdoptedResponse";

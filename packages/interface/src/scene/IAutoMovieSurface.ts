@@ -3,7 +3,6 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 import type { IAutoMovieHeightRule } from "../geometry/surface/IAutoMovieHeightRule";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { AutoMovieModelMaterial } from "../model/declaration/AutoMovieModelMaterial";
-import type { AutoMovieSurfaceKind } from "./AutoMovieSurfaceKind";
 
 /**
  * One standable surface patch of a space: the semantic ground the engine
@@ -36,8 +35,12 @@ export interface IAutoMovieSurface {
   /** Stable id; `IAutoMovieSpace.walkable` cites surfaces by this. */
   id: string;
 
-  /** Discriminator-like semantic label (does not change the math). */
-  kind: AutoMovieSurfaceKind;
+  /**
+   * What the author calls the patch, such as a floor, a ramp or a deck. It
+   * changes no height: a query may select patches by it, and nothing else reads
+   * it.
+   */
+  kind: string;
 
   /**
    * Outer footprint ring on the ground plan, at least three non-collinear

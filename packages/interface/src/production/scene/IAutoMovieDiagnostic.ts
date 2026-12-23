@@ -1,9 +1,10 @@
-import type { AutoMovieDiagnosticCode } from "./AutoMovieDiagnosticCode";
-
 /** Stable production finding with a machine identity and an owned correction. */
 export interface IAutoMovieDiagnostic {
-  /** Machine-readable diagnostic code from the shipped closed catalog. */
-  code: AutoMovieDiagnosticCode;
+  /**
+   * Non-blank code of the check that found it, stable across runs, such as
+   * `stage-invalid`. Each check names its own, so a new check edits no list.
+   */
+  code: string;
 
   /** Whether the diagnostic blocks the current operation. */
   category: "error" | "warning";

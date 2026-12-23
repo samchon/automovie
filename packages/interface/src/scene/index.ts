@@ -1,5 +1,4 @@
 export type * from "./AutoMovieLightProperty";
-export type * from "./AutoMovieSurfaceKind";
 export type * from "./IAutoMovieAreaLight";
 export type * from "./IAutoMovieBoundProfile";
 export type * from "./IAutoMovieCamera";

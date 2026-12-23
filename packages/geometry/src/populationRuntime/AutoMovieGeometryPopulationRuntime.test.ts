@@ -814,7 +814,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
       { x: 0, z: 0 },
       { x: 20, z: 0 },
     ],
-    allowedFormationWidth: 3,
+    width: 3,
   };
 
   /** The base tree's declared tiers: a hero tier and a near tier of itself. */

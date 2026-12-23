@@ -37,7 +37,7 @@ export const GEOMETRY_FORMATION_TEST_WORLD: Pick<
         { x: 0, z: -10 },
         { x: 0, z: 30 },
       ],
-      allowedFormationWidth: 10,
+      width: 10,
     },
   ],
 };
