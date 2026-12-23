@@ -23,14 +23,15 @@ import { bindHumanAttachment } from "./bindHumanAttachment";
  * @param set Lashes of one side.
  * @param skin Skin the body belongs to. With it, the lashes also meet the lids
  *   at the key poses their shapes were sampled at.
+ * @param draw Buffers that show the set. Tubes by default.
  * @throws {Error} If the body has no skin.
  */
 export function bindHumanLashes(
   body: IAutoMovieMesh,
   set: IHumanLashSet,
   skin?: IAutoMovieHumanPreparedSkin,
+  draw: IHumanLashMesh = prepareHumanLashMesh(set, "tube"),
 ): IHumanAttachmentPart {
-  const draw: IHumanLashMesh = prepareHumanLashMesh(set, "tube");
   const count: number = draw.positions.length / 3 / set.count;
   return bindHumanAttachment(body, {
     vertices: set.vertices,

@@ -47,7 +47,7 @@ interface IRecord {
   choice?: IHumanAppearanceChoice;
   hair?: THREE.Mesh<THREE.BoxGeometry, THREE.MeshPhysicalMaterial>;
   /** The lash pair and representation applied. */
-  lashes?: [IAutoMovieHumanAppearance["lashPair"] | undefined, "tube" | "ribbon"];
+  lashes?: [IAutoMovieHumanAppearance["lashPair"] | undefined, "card" | "ribbon" | "tube"];
   /** The layers in mounting order. */
   readonly mounted: string[];
   /** Each per-placement update, and whether the figure was hidden during it. */
@@ -243,7 +243,7 @@ function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
         positions: new Float64Array(0),
         apply(
           pair: IAutoMovieHumanAppearance["lashPair"] | undefined,
-          representation: "tube" | "ribbon",
+          representation: "card" | "ribbon" | "tube",
         ): IHumanLashOutcome {
           record.lashes = [pair, representation];
           for (const side of ["left", "right"] as const) {
@@ -311,10 +311,10 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
     // Both lids carry lashes, unposed until the first placement.
     const [pair, representation]: NonNullable<IRecord["lashes"]> = record.lashes!;
     assert.ok(pair !== undefined && pair.left.length > 0 && pair.right.length > 0);
-    assert.equal(representation, "tube");
+    assert.equal(representation, "card");
     assert.deepEqual(
       lashes(instance).map((mesh: THREE.Object3D): [string, boolean] => [mesh.name, mesh.visible]),
-      [["lashes.left.tube", false], ["lashes.right.tube", false]],
+      [["lashes.left.card", false], ["lashes.right.card", false]],
     );
     assert.deepEqual(record.updates, []);
 
@@ -340,11 +340,13 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
     const shells: THREE.Mesh[] = PIECES.map((name: string): THREE.Mesh => {
       const piece: THREE.Object3D | undefined = instance.model.object.getObjectByName(name);
       assert.ok(piece instanceof THREE.Mesh && piece.material instanceof THREE.MeshStandardMaterial);
-      assert.ok(!others.has(piece.material) && piece.material.vertexColors);
-      assert.equal(piece.material.color.getHex(), 0xffffff);
+      // One dye covers a garment, so its material carries it and no vertex does.
+      assert.ok(!others.has(piece.material) && !piece.material.vertexColors);
+      assert.equal(piece.geometry.hasAttribute("color"), false);
+      assert.equal(piece.material.color.getHex(), 0x145c78);
       return piece;
     });
-    const dyes: number[][] = shells.map((piece: THREE.Mesh): number[] => Array.from(colors(piece).array));
+    const dyes: number[][] = shells.map((piece: THREE.Mesh): number[] => (piece.material as THREE.MeshStandardMaterial).color.toArray());
     const neutral: Float32Array = Float32Array.from(shells[1]!.geometry.getAttribute("position").array);
 
     // Each new pose refits the garment and poses the lashes while hidden. A
@@ -366,7 +368,7 @@ test("dressing composes pigment, hair, brows and lashes in order, keeps each lay
     assert.equal(root.visible, true);
     assert.deepEqual(record.updates, placements(5));
     assert.deepEqual(shells[1]!.geometry.getAttribute("position").array, neutral);
-    shells.forEach((piece: THREE.Mesh, i: number): void => assert.deepEqual(Array.from(colors(piece).array), dyes[i]));
+    shells.forEach((piece: THREE.Mesh, i: number): void => assert.deepEqual((piece.material as THREE.MeshStandardMaterial).color.toArray(), dyes[i]));
     assert.ok(skin(instance).color.equals(material.color) && skin(instance).vertexColors);
   } finally {
     try {
@@ -390,7 +392,7 @@ test("an unpigmented commission inherits none of the inspection layers", (): voi
     assert.deepEqual(record.mounted, ["paint", "appearance", "lashes", "garment"]);
     assert.equal(record.paint, undefined);
     assert.equal(record.choice, undefined);
-    assert.deepEqual(record.lashes, [undefined, "tube"]);
+    assert.deepEqual(record.lashes, [undefined, "card"]);
   } finally {
     matrix?.dispose();
     subject.instance.dispose();

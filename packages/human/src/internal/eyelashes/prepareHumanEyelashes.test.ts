@@ -8,6 +8,7 @@ import { test } from "vitest";
 
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import { HUMAN_LASH_LAW } from "./HUMAN_LASH_LAW";
+import type { IHumanLashCards } from "./IHumanLashCards";
 import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
 import type { IHumanLashMesh } from "./IHumanLashMesh";
 import type { IHumanLashOutcome } from "./IHumanLashOutcome";
@@ -17,8 +18,11 @@ import type { IHumanLashRow } from "./IHumanLashRow";
 import type { IHumanLashSet } from "./IHumanLashSet";
 import type { IHumanLashShafts } from "./IHumanLashShafts";
 import type { IHumanLashSkin } from "./IHumanLashSkin";
+import { coverHumanLashes } from "./coverHumanLashes";
 import { prepareHumanEyelashes } from "./prepareHumanEyelashes";
+import { prepareHumanLashCardMesh } from "./prepareHumanLashCardMesh";
 import { prepareHumanLashMesh } from "./prepareHumanLashMesh";
+import { taperHumanLash } from "./taperHumanLash";
 
 type Side = "left" | "right";
 type IPair = IAutoMovieHumanAppearance["lashPair"];
@@ -478,5 +482,70 @@ test("tube and ribbon buffers wrap each posed shaft at its tapered radius", (): 
       assert.ok(radii.every((radius: number, k: number): boolean => k === 0 || radius <= radii[k - 1]! + slop));
     });
     assert.throws((): void => mesh.write({ points: new Float64Array(3) }), RangeError);
+  }
+});
+
+test("cards bend with their lashes, never fold and hold as much hair as the shafts", (): void => {
+  const { skin, rest }: IEyes = eyes();
+  for (const set of prepareHumanEyelashes(skin)(pair(10, 6)).value) {
+    const cards: IHumanLashCards = coverHumanLashes(set, rest);
+    const { rails, uvs, indices }: IHumanLashCards = cards;
+    const points: number = rails.segments + 1;
+    assert.equal(rails.count % 3, 0);
+    // Four lashes to a card.
+    assert.ok(Math.abs(rails.count / 3 - set.count / 4) <= 3);
+    assert.equal(uvs.length, 2 * points * rails.count);
+    const mesh: IHumanLashMesh = prepareHumanLashCardMesh(cards);
+    mesh.write(rails.sample(rest));
+    const faces: AutoMovieVector3Tuple[] = [];
+    let area: number = 0;
+    let texture: number = 0;
+    for (let t: number = 0; t < indices.length; t += 3) {
+      const [a, b, c]: AutoMovieVector3Tuple[] = [0, 1, 2].map((k: number) => point(mesh.positions, indices[t + k]!));
+      const e: number[] = b!.map((value: number, k: number): number => value - a![k]!);
+      const f: number[] = c!.map((value: number, k: number): number => value - a![k]!);
+      const face: AutoMovieVector3Tuple =
+        [e[1]! * f[2]! - e[2]! * f[1]!, e[2]! * f[0]! - e[0]! * f[2]!, e[0]! * f[1]! - e[1]! * f[0]!];
+      const size: number = Math.hypot(...face);
+      assert.ok(size > 0);
+      faces.push([face[0] / size, face[1] / size, face[2] / size]);
+      area += size / 2;
+      const [p, q, r]: number[][] = [0, 1, 2].map((k: number) => [uvs[2 * indices[t + k]!]!, uvs[2 * indices[t + k]! + 1]!]);
+      texture += Math.abs((q![0]! - p![0]!) * (r![1]! - p![1]!) - (q![1]! - p![1]!) * (r![0]! - p![0]!)) / 2;
+      // A vertex is lit from the side its faces look to.
+      for (let k: number = 0; k < 3; ++k) {
+        const normal: AutoMovieVector3Tuple = point(mesh.normals, indices[t + k]!);
+        assert.ok(normal[0] * faces.at(-1)![0] + normal[1] * faces.at(-1)![1] + normal[2] * faces.at(-1)![2] > 0);
+      }
+    }
+    // Neighbouring pieces of one card turn by the lashes' own bend at most.
+    const pieces: number = 4 * rails.segments;
+    faces.forEach((face: AutoMovieVector3Tuple, t: number): void => {
+      if (t % 2 === 1 || t % (pieces / 2) + 2 >= pieces / 2) return;
+      const next: AutoMovieVector3Tuple = faces[t + 2]!;
+      assert.ok(face[0] * next[0] + face[1] * next[1] + face[2] * next[2] > Math.cos(HUMAN_LASH_LAW.upper.curl / 2));
+    });
+    // The picture covers the profile of the shafts, less where they cross.
+    const { shade, width, height } = cards.draw(null);
+    let covered: number = 0;
+    for (let at: number = 3; at < shade.length; at += 4) covered += shade[at]! / 255 / width / height;
+    let hair: number = 0;
+    for (const root of roots(set))
+      for (let k: number = 0; k < set.segments; ++k)
+        hair += root.radius * root.length / set.segments *
+          (taperHumanLash(k / set.segments) + taperHumanLash((k + 1) / set.segments));
+    const share: number = covered / texture * area / hair;
+    assert.ok(share > 0.7 && share < 1.1, `${share}`);
+    // A mixture dyes whole lashes in the same picture.
+    const mixed: ReturnType<IHumanLashCards["draw"]> = cards.draw({ share: 0.5, pigment: [0.1, 0.1, 0.1] });
+    const tones: Set<number> = new Set();
+    for (let at: number = 0; at < mixed.shade.length; at += 4) {
+      assert.equal(mixed.shade[at + 3], shade[at + 3]);
+      if (mixed.shade[at + 3]! > 250) tones.add(mixed.shade[at]!);
+    }
+    assert.ok(tones.has(255) && Math.min(...tones) < 100);
+    assert.throws((): void => mesh.write({ points: new Float64Array(3) }), RangeError);
+    assert.throws((): unknown => rails.sample(rest.slice(3)), /generation/u);
+    assert.throws((): unknown => rails.sample(rest, { points: new Float64Array(3) }), RangeError);
   }
 });

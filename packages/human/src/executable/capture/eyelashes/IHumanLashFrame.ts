@@ -10,7 +10,7 @@ export interface IHumanLashFrame {
   /** Authored lashes, or none for the bare lids. */
   readonly lashPair?: IAutoMovieHumanAppearance["lashPair"];
 
-  readonly representation: "tube" | "ribbon";
+  readonly representation: "card" | "ribbon" | "tube";
   readonly action: IHumanCaptureAction;
   readonly view: IHumanCaptureBodyView;
 

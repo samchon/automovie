@@ -58,7 +58,7 @@ function mount(calls: unknown[][], refused: boolean = false): IHumanCaptureFinis
 test("a finish draws one look, follows each placement and releases once in reverse", (): void => {
   const calls: unknown[][] = [];
   const finish: IHumanCaptureFinish = mount(calls);
-  assert.deepEqual(calls, [["hair", LOOK], ["lashes", LOOK.lashPair, "tube"]]);
+  assert.deepEqual(calls, [["hair", LOOK], ["lashes", LOOK.lashPair, "card"]]);
   assert.deepEqual([finish.profile.hair.cuts, finish.profile.brow.margins, finish.profile.lashes.margins], [1, 2, 4]);
   calls.length = 0;
   finish.update();

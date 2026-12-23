@@ -180,11 +180,13 @@ function brows(instance: IAutoMovieRenderModelInstance): THREE.Mesh<THREE.Buffer
 const HAIR: number = 14;
 
 /**
- * Bytes of a cut's buffer: eleven float32 a corner and one uint32 an index
- * entry. Two triangles join two rows of a ribbon, once for each of its sides.
+ * Bytes of a cut's buffer: fourteen float32 a corner and one uint32 an index
+ * entry. The corner keeps its place, normal, picture place and colour, and its
+ * way from the middle of the hair, by which thin strands are drawn. Two
+ * triangles join two rows of a ribbon, once for each of its sides.
  */
 function bytes(guides: number): number {
-  return guides * (HAIR * 11 * 4 + 12 * (HAIR / 2 - 1) * 4);
+  return guides * (HAIR * 14 * 4 + 12 * (HAIR / 2 - 1) * 4);
 }
 
 /** Hairs that a geometry's draw range shows. */

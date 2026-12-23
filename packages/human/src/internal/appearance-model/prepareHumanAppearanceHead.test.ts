@@ -17,6 +17,8 @@ import type { IHumanBrowSet } from "../brow-appearance/IHumanBrowSet";
 import { prepareHumanBrowAppearance } from "../brow-appearance/prepareHumanBrowAppearance";
 import type { IHumanLashOutcome } from "../eyelashes/IHumanLashOutcome";
 import type { IHumanLashSet } from "../eyelashes/IHumanLashSet";
+import type { IHumanLashCards } from "../eyelashes/IHumanLashCards";
+import { coverHumanLashes } from "../eyelashes/coverHumanLashes";
 import { prepareHumanEyelashes } from "../eyelashes/prepareHumanEyelashes";
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
@@ -146,6 +148,8 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     assert.deepEqual(brows.map(({ side }) => side), ["left", "right"]);
     const sets: readonly IHumanLashSet[] = lashes(skin);
     const others: readonly IHumanLashSet[] = lashes(decoded);
+    const cards: readonly IHumanLashCards[] = sets.map((set) =>
+      coverHumanLashes(set, viewPreparedMesh(skin.bodyMesh).positions));
     const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
     const replay: IAutoMovieHumanSkinInstance = decoded.instantiate();
     const rest: Float64Array[] = sets.map((set) => set.sample(instance.positions()).points);
@@ -172,6 +176,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
         if (side === "right" && Object.keys(weights).length === 1)
           assert.deepEqual(points, rest[index], `${label} moves the right lashes`);
         clearOfGlobe(instance, set, points, `${label} ${side}`);
+        clearOfGlobe(instance, set, cards[index]!.rails.sample(positions).points, `${label} ${side} card`);
         // The brow stays over the lashes of its own eye.
         const brow: IHumanBrowSet = brows[index]!;
         assert.equal(brow.side, side);
@@ -207,7 +212,8 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
 
     // Pose the parts with the skin's own evaluator, as its mouth parts are.
     const prepared: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(decoded)(BROWS);
-    const sets: readonly IHumanLashSet[] = lashes(decoded);
+    const sets: readonly IHumanLashSet[] = lashes(decoded).map((set) =>
+      coverHumanLashes(set, viewPreparedMesh(decoded.bodyMesh).positions).rails);
     const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance({
       ...decoded,
       mouthMeshes: [...decoded.mouthMeshes, ...added.slice(1).map((part) => ({
@@ -230,15 +236,14 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
         browDownLeft: 0, browDownRight: 0, ...weights,
       } }).success, label);
       for (const brow of prepared) {
-        const live: Float32Array = brow.sample(instance.positions()).positions;
+        const live: Float32Array = brow.cards.sample(instance.positions()).positions;
         instance.partPositions(`brow.${brow.side}`).forEach((value: number, i: number): void => {
-          // A strip vertex is a fixed mean of skin points, so shapes add up
+          // A card's vertex stands on one skin vertex, so shapes add up
           // exactly. Below two metres each of at most nine single precision
           // terms rounds by 2 ** -24. Over skin that also turns with a lid, the
-          // mean of the turned points is not the turned mean. Between key poses
-          // the miss must stay inside a brow hair's own 0.05 mm.
-          const first: number = 3 * Math.floor(i / 3);
-          const turned: boolean = !keyed && [0, 1, 2].some((k) => lidded(brow.corners[first + k]!));
+          // stand turns with it. Between key poses the miss must stay inside a
+          // brow hair's own 0.05 mm.
+          const turned: boolean = !keyed && lidded(brow.cards.sources[Math.floor(i / 3)]!);
           const bound: number = turned ? 0.00005 : 9 * 2 ** -24;
           assert.ok(Math.abs(value - live[i]!) < bound,
             `${label} ${brow.side} strip ${i}${turned ? " over a lid" : ""}: ${value - live[i]!}`);
@@ -248,28 +253,25 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
         const live: Float64Array = set.sample(instance.positions()).points;
         const drawn: Float64Array = instance.partPositions(`lash.${set.side}`);
         const rings: number = live.length / 3;
-        const corners: number = drawn.length / 3 / rings;
+        assert.equal(drawn.length, live.length);
         let root: number = 0;
         let shaft: number = 0;
         for (let ring: number = 0; ring < rings; ++ring) {
-          // The last corner repeats the first, so the ring's centre is the mean of the rest.
-          const middle: AutoMovieVector3Tuple = [0, 0, 0];
-          for (let corner: number = 0; corner < corners - 1; ++corner)
-            for (let k: number = 0; k < 3; ++k)
-              middle[k]! += drawn[3 * (ring * corners + corner) + k]! / (corners - 1);
-          const miss: number = Math.hypot(...difference(live, ring, middle));
+          const miss: number = Math.hypot(...difference(
+            live, ring, [drawn[3 * ring]!, drawn[3 * ring + 1]!, drawn[3 * ring + 2]!],
+          ));
           shaft = Math.max(shaft, miss);
           if (ring % (set.segments + 1) === 0) root = Math.max(root, miss);
         }
-        // Within its own root radius the drawn shaft still covers its follicle.
+        // Within the radius of a root a card still covers its follicles.
         const radius: number = Math.min(...set.rows.flatMap(({ roots }) => roots.map((entry) => entry.radius)));
         assert.ok(
           root <= radius,
-          `${label} ${set.side}: a root misses its follicle by ${1e6 * root} um, a shaft its live pose by ${1e6 * shaft} um.`,
+          `${label} ${set.side}: a card misses its root by ${1e6 * root} um, a point its live pose by ${1e6 * shaft} um.`,
         );
-        // Where a lid shape has full weight the whole shaft meets its live pose.
+        // Where a lid shape has full weight the whole card meets its live pose.
         if (keyed)
-          assert.ok(shaft <= radius, `${label} ${set.side}: a shaft misses its live pose by ${1e6 * shaft} um.`);
+          assert.ok(shaft <= radius, `${label} ${set.side}: a card misses its live pose by ${1e6 * shaft} um.`);
       }
     }
     instance.dispose();

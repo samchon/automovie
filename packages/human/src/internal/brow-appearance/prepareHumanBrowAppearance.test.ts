@@ -6,6 +6,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import type { IHumanBrowCards } from "./IHumanBrowCards";
 import type { IHumanBrowDraw } from "./IHumanBrowDraw";
 import type { IHumanBrowProfile } from "./IHumanBrowProfile";
 import type { IHumanBrowSet } from "./IHumanBrowSet";
@@ -361,5 +362,55 @@ test("a brow does not depend on the order of the skin's faces", (): void => {
     // A vertex on a shared edge may take either face, which meet there.
     set.sample(skin.bodyMesh.positions).positions.forEach((value: number, i: number): void =>
       assert.ok(Math.abs(value - expected[i]!) < 1e-8));
+  }
+});
+
+test("cards lie on the skin's own faces and hold as much hair as the ribbons", (): void => {
+  const skin: IHumanBrowSkin = fixture();
+  const rest: number[] = skin.bodyMesh.positions;
+  for (const set of prepareHumanBrowAppearance(skin)(pair())) {
+    const { cards }: { readonly cards: IHumanBrowCards } = set;
+    const { positions, normals }: IHumanBrowDraw = cards.sample(rest);
+    for (let i: number = 0; i < cards.count; ++i) {
+      const from: number = 3 * cards.sources[i]!;
+      const stand: number = 1000 * (positions[3 * i]! - rest[from]!);
+      assert.ok(stand > 0.04 && stand < 0.61, `${stand}`);
+      assert.ok(Math.abs(positions[3 * i + 1]! - rest[from + 1]!) < 1e-8);
+      assert.ok(Math.abs(positions[3 * i + 2]! - rest[from + 2]!) < 1e-8);
+      assert.ok(normals[3 * i]! > 0.5);
+    }
+    // Area seen from the front, of the cards and of their pictures.
+    function area(field: ArrayLike<number>, stride: number, first: number, face: number): number {
+      const [a, b, c]: number[] = [0, 1, 2].map((k: number): number => stride * cards.indices[face + k]! + first);
+      return ((field[b!]! - field[a!]!) * (field[c! + 1]! - field[a! + 1]!) -
+        (field[b! + 1]! - field[a! + 1]!) * (field[c!]! - field[a!]!)) / 2;
+    }
+    let laid: number = 0;
+    let texture: number = 0;
+    for (let face: number = 0; face < cards.indices.length; face += 3) {
+      const front: number = area(positions, 3, 1, face);
+      assert.ok(front > 0, "a card looks into the skin");
+      laid += front;
+      texture += Math.abs(area(cards.uvs, 2, 0, face));
+    }
+    const { shade, width, height } = cards.draw(new Float32Array(3 * HAIRS).fill(1));
+    let covered: number = 0;
+    for (let at: number = 3; at < shade.length; at += 4) covered += shade[at]! / 255 / width / height;
+    const ribbons: Float32Array = set.sample(rest).positions;
+    let hair: number = 0;
+    for (let i: number = 0; i < set.indices.length; i += 3) {
+      const [a, b, c]: number[] = [0, 1, 2].map((k: number): number => 3 * set.indices[i + k]!);
+      hair += Math.abs(
+        (ribbons[b! + 1]! - ribbons[a! + 1]!) * (ribbons[c! + 2]! - ribbons[a! + 2]!) -
+        (ribbons[b! + 2]! - ribbons[a! + 2]!) * (ribbons[c! + 1]! - ribbons[a! + 1]!),
+      ) / 2;
+    }
+    // Hairs cross, so the picture covers somewhat less than their sum.
+    const share: number = covered / texture * laid / hair;
+    assert.ok(share > 0.7 && share <= 1.01, `${share}`);
+    // The cards follow a raised forehead as the hairs do.
+    const raised: number[] = rest.map((value: number, i: number): number => i % 3 === 1 ? value + 0.004 : value);
+    cards.sample(raised).positions.forEach((value: number, i: number): void =>
+      assert.ok(Math.abs(value - positions[i]! - (i % 3 === 1 ? 0.004 : 0)) < 1e-8));
   }
 });

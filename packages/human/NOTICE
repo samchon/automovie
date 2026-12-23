@@ -308,8 +308,8 @@ models, textures or measured data.
   From: crates/body-render/src/pages/ocular.rs, the ratio of conjunctiva to sclera
 
   Files: internal/eyelashes/HUMAN_LASH_LAW, prepareHumanLashRow,
-  prepareHumanLashAnchor, prepareHumanLashMesh, readHumanLashFrame and
-  sampleHumanLashShafts
+  prepareHumanLashAnchor, prepareHumanLashMesh, taperHumanLash,
+  readHumanLashFrame and sampleHumanLashShafts
   From: crates/procedural/src/brows.rs and brows/surface.rs
 
 MIT License

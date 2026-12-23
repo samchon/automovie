@@ -8,6 +8,7 @@ import type { IHumanBrowLine } from "./IHumanBrowLine";
 import type { IHumanBrowSupport } from "./IHumanBrowSupport";
 import type { IHumanBrowSurface } from "./IHumanBrowSurface";
 import { bindHumanBrowHairs } from "./bindHumanBrowHairs";
+import { coverHumanBrow } from "./coverHumanBrow";
 import { layoutHumanBrowHairs } from "./layoutHumanBrowHairs";
 import { placeHumanBrowHairs } from "./placeHumanBrowHairs";
 
@@ -51,7 +52,10 @@ export function prepareHumanBrowHairs(
       : [vertex - 2, vertex, vertex - 1, vertex - 1, vertex, vertex + 1], entry);
     entry += 6;
   }
+  const rest: IHumanBrowDraw = { positions: new Float32Array(3 * count), normals: new Float32Array(3 * count) };
+  placeHumanBrowHairs(support, surface.positions, rest);
   return {
+    cards: coverHumanBrow(surface, rest.positions, support, rows, sign, line.front),
     count,
     vertices: Uint32Array.from(new Set(support.corners)).sort(),
     corners: support.corners,

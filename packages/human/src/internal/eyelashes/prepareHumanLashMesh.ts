@@ -1,10 +1,9 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-
 import type { IHumanLashMesh } from "./IHumanLashMesh";
 import type { IHumanLashRoot } from "./IHumanLashRoot";
 import type { IHumanLashRow } from "./IHumanLashRow";
 import type { IHumanLashSet } from "./IHumanLashSet";
 import type { IHumanLashShafts } from "./IHumanLashShafts";
+import { taperHumanLash } from "./taperHumanLash";
 
 /**
  * Build draw buffers for one side's lashes.
@@ -14,10 +13,6 @@ import type { IHumanLashShafts } from "./IHumanLashShafts";
  * corners round each point, duplicating the first so texture coordinates do not
  * wrap. A ribbon places one corner on each side along that axis.
  *
- * The radius falls to a fine tip by the taper of `attach` in HumanGenProc's
- * crates/procedural/src/brows.rs at 63a1591e (MIT, Copyright (c) 2026
- * SamG-Coder and contributors).
- *
  * @param set The lashes.
  * @param representation Tubes or ribbons.
  * @returns Buffers to refill from each pose.
@@ -26,7 +21,6 @@ export function prepareHumanLashMesh(
   set: IHumanLashSet,
   representation: "tube" | "ribbon",
 ): IHumanLashMesh {
-  const { pow }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
   const segments: number = set.segments;
   const rings: number = segments + 1;
   const corners: number = representation === "tube" ? SIDES + 1 : 2;
@@ -54,7 +48,7 @@ export function prepareHumanLashMesh(
   const radii: number[] = set.rows.flatMap((row: IHumanLashRow): number[] =>
     row.roots.map((root: IHumanLashRoot): number => root.radius));
   const taper: number[] = Array.from({ length: rings }, (_: unknown, k: number): number =>
-    0.035 + 0.965 * pow(Math.max(0, 1 - pow(k / segments, 2.25)), 0.82));
+    taperHumanLash(k / segments));
   return {
     representation,
     positions,

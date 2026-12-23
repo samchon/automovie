@@ -4,6 +4,7 @@ import type {
   IAutoMovieTextureReference,
 } from "@automovie/interface";
 
+import { bindHumanHairPicture } from "./bindHumanHairPicture";
 import { humanHairMaterial } from "./humanHairMaterial";
 
 /**
@@ -21,24 +22,17 @@ export function humanHairCardMaterial(
   color: AutoMovieHumanHairColor,
   pictures: { readonly shade: string; readonly flow: string; readonly cutoff: number },
 ): IAutoMovieMaterial {
-  const strands: IAutoMovieMaterial = humanHairMaterial(color, true);
-  function bind(asset: string, colorSpace: "srgb" | "linear"): IAutoMovieTextureReference {
-    return {
-      asset,
-      texCoord: 0,
-      colorSpace,
-      sampler: { wrapS: "clamp", wrapT: "clamp", minFilter: "linearMipmapLinear", magFilter: "linear" },
-    };
-  }
+  const surface: IAutoMovieMaterial = humanHairMaterial(color, true);
+  const flow: IAutoMovieTextureReference = bindHumanHairPicture(pictures.flow, "linear");
   return {
-    ...strands,
+    ...surface,
     id: "hair.cards",
     doubleSided: true,
     alphaMode: "mask",
     alphaCutoff: pictures.cutoff,
-    baseColorTexture: bind(pictures.shade, "srgb"),
-    anisotropy: { ...strands.anisotropy!, texture: bind(pictures.flow, "linear") },
+    baseColorTexture: bindHumanHairPicture(pictures.shade, "srgb"),
+    anisotropy: { ...surface.anisotropy!, texture: flow },
     // The fourth channel dims the reflection of hair under other hair.
-    specularIntensityTexture: bind(pictures.flow, "linear"),
+    specularIntensityTexture: flow,
   };
 }

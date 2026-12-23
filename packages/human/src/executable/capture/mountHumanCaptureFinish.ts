@@ -53,7 +53,7 @@ export function mountHumanCaptureFinish(
     hair.apply(choice);
     const lashes: IHumanLashMount = mounts.lashes(prepared, instance, readSource);
     layers.push(lashes);
-    const outcome: IHumanLashOutcome = lashes.apply(choice?.lashPair, "tube");
+    const outcome: IHumanLashOutcome = lashes.apply(choice?.lashPair, "card", choice?.skin?.seed);
     // A capture record keeps only the message, so it names every fault.
     if (!outcome.success)
       throw new Error(`The dressed lashes were refused: ${outcome.diagnostics.map(

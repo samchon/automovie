@@ -4,7 +4,9 @@ import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import type { IHumanHairTile } from "./IHumanHairTile";
 import { createHumanHairRandom } from "./createHumanHairRandom";
+import { cutHumanHair } from "./cutHumanHair";
 import { dimHumanHair } from "./dimHumanHair";
+import { encodeHumanHairShade } from "./encodeHumanHairShade";
 import { packHumanHairTiles } from "./packHumanHairTiles";
 
 /**
@@ -45,10 +47,7 @@ export function bakeHumanHairAtlas(
   let covered: number = 0;
   cards.forEach((card: IHumanHairCard, i: number): void => draw(card, tiles[i]!));
 
-  // Cut where as many texels stay as the hairs cover.
-  let cut: number = 255;
-  for (let kept: number = counts[255]!; cut > 1 && kept + counts[cut - 1]! <= covered; kept += counts[--cut]!);
-  return { size, tiles, shade, flow, cutoff: cut / 255 };
+  return { size, tiles, shade, flow, cutoff: cutHumanHair(counts, covered) };
 
   function draw(card: IHumanHairCard, { x, y, width: w, height: h }: IHumanHairTile): void {
     const { group: { members }, paths, along, rails, columns, length }: IHumanHairCard = card;
@@ -137,7 +136,7 @@ export function bakeHumanHairAtlas(
         const at: number = CELL * (w * Math.max(0, Math.min(h - 1, row)) + Math.max(0, Math.min(w - 1, column)));
         const cover: number = cells[at + 3]!;
         for (let c: number = 0; c < 3; ++c)
-          shade[4 * to + c] = encode(cover > 0.02 ? cells[at + c]! / cover : mean[c]!);
+          shade[4 * to + c] = encodeHumanHairShade(cover > 0.02 ? cells[at + c]! / cover : mean[c]!);
         const alpha: number = inside ? Math.round(255 * cover) : 0;
         shade[4 * to + 3] = alpha;
         if (inside) ++counts[alpha]!;
@@ -152,12 +151,6 @@ export function bakeHumanHairAtlas(
         flow[4 * to + 3] = Math.round(255 * (cover > 0.02 ? cells[at + 6]! / cover : 1));
       }
   }
-}
-
-/** A linear shade as one sRGB byte. */
-function encode(value: number): number {
-  const v: number = Math.max(0, Math.min(1, value));
-  return Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.exp(Math.log(v) / 2.4) - 0.055));
 }
 
 /** Numbers of one texel while it is drawn. */

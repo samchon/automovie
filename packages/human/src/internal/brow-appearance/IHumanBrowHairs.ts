@@ -1,9 +1,13 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import type { IHumanBrowCards } from "./IHumanBrowCards";
 import type { IHumanBrowDraw } from "./IHumanBrowDraw";
 
 /** Hairs of one brow, a ribbon each, bound to one skin generation. */
 export interface IHumanBrowHairs {
+  /** Cards that stand for the hairs in a picture. */
+  readonly cards: IHumanBrowCards;
+
   /** Ribbon vertices. */
   readonly count: number;
 
