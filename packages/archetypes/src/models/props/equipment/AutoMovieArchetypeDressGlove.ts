@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { DRESS_GLOVE_BUILD } from "../../../internal/dress-glove/DRESS_GLOVE_BUILD";
 import { DRESS_GLOVE_UNITS } from "../../../internal/dress-glove/DRESS_GLOVE_UNITS";
 import { createDressGloveArchetype } from "../../../internal/dress-glove/createDressGloveArchetype";
 
@@ -14,7 +15,7 @@ export namespace AutoMovieArchetypeDressGlove {
    * Declare one glove standing on its open cuff, fingers up `+Y`, palm toward
    * `+Z`, the thumb toward `+X` on a left glove and `-X` on a right one.
    *
-   * Its fingers have no joints: they stay straight on a hand that bends.
+   * Its fingers bend at the hand's joints and stay stiff between them.
    *
    * @param params The required kind and side, source location, optional scene
    *   ID and the authored dimensions.
@@ -41,13 +42,17 @@ export namespace AutoMovieArchetypeDressGlove {
    * - `cuffOpening`: the cuff's mouth.
    * - `cuffPull`: the palm side of the cuff's hem.
    * - `indexTipPull`, `middleTipPull`: the ends of two fingers.
+   * - `digit1Knuckle` to `digit5End`: the bends of the thumb, `digit1`, and of the
+   *   index to the little finger, toward the palm. The thumb has no `Middle`.
    */
   export type Affordance =
     | "wear"
     | "cuffOpening"
     | "cuffPull"
     | "indexTipPull"
-    | "middleTipPull";
+    | "middleTipPull"
+    | `digit${1 | 2 | 3 | 4 | 5}${"Knuckle" | "End"}`
+    | `digit${2 | 3 | 4 | 5}Middle`;
 
   /**
    * Lengths in metres and `mass` in kilograms. `palmDepth` is the glove's outer
@@ -74,7 +79,51 @@ export namespace AutoMovieArchetypeDressGlove {
 
     /** Scene object ID, defaulting to `dressGlove`. */
     id?: string;
+
+    /** What the glove is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** The hand a glove is cut for. Each finger is a quarter of the palm wide. */
+  export interface IBuild {
+    /** How much shorter each finger is than half the hand. */
+    short: IShort;
+
+    /** A finger's three lengths from its root, of its whole length. */
+    phalanges: readonly [number, number, number];
+
+    /** How far each of them bends toward the palm, degrees. */
+    curl: readonly [number, number, number];
+
+    /** The thumb. */
+    thumb: IThumb;
+  }
+
+  /** How much shorter each finger is than half the hand, in halves of its width. */
+  export interface IShort {
+    index: number;
+    middle: number;
+    ring: number;
+    little: number;
+  }
+
+  /** The thumb of a glove. */
+  export interface IThumb {
+    /** Degrees it stands out from the fingers. */
+    angle: number;
+
+    /** Its length, of the hand's. */
+    length: number;
+
+    /** The place of its joint, of its length. */
+    joint: number;
+
+    /** How far it bends at its root and at its joint, degrees. */
+    curl: readonly [number, number];
+  }
+
+  /** The build of a glove whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = DRESS_GLOVE_BUILD;
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

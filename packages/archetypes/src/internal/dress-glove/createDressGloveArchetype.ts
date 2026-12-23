@@ -13,6 +13,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { DRESS_GLOVE_BUILD } from "./DRESS_GLOVE_BUILD";
 import { DRESS_GLOVE_UNITS } from "./DRESS_GLOVE_UNITS";
 
 type Dimension = AutoMovieArchetypeDressGlove.Dimension;
@@ -34,18 +35,22 @@ const MATERIALS = {
 /** Flat sides round each stall. */
 const SIDES: number = 12;
 
-/** Degrees the thumb stands out from the fingers. */
-const THUMB: number = 30;
+/** A finger bends toward the palm, about its own `X`. */
+const CURL = {
+  out: { x: 1, y: 0, z: 0 },
+  along: { x: 0, y: 1, z: 0 },
+} as const;
 
 /**
  * A hollow glove standing on its open cuff, palm toward `+Z`, the thumb
- * lateral: `+X` for a left glove.
+ * lateral: `+X` for a left glove. Every finger bends at the hand's joints.
  */
 export function createDressGloveArchetype(
   params: AutoMovieArchetypeDressGlove.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind, location, id, side, ...fixed } = params;
+  const { kind, location, id, side, build: made, ...fixed } = params;
+  const { short, phalanges, curl, thumb } = { ...DRESS_GLOVE_BUILD, ...made };
   const handLength = quantity("handLength");
   const palmWidth = quantity("palmWidth");
   const cuffLength = quantity("cuffLength");
@@ -86,43 +91,93 @@ export function createDressGloveArchetype(
     surface,
   });
   const digits = [
-    { digit: 2, x: scaled(3 * lateral, finger), length: difference(middle, finger) },
-    { digit: 3, x: scaled(lateral, finger), length: middle },
-    { digit: 4, x: scaled(-lateral, finger), length: difference(middle, finger) },
-    { digit: 5, x: scaled(-3 * lateral, finger), length: difference(middle, scaled(3, finger)) },
-  ] as const;
-  // A tube with a round end, whose tip is `length` from its root.
-  const stalls = [
-    { digit: 1, length: scaled(0.375, handLength) },
-    ...digits,
-  ].flatMap(({ digit, length }): Node<IAutoMovieModelElement>[] => [
+    { digit: 2, across: 3, less: short.index },
+    { digit: 3, across: 1, less: short.middle },
+    { digit: 4, across: -1, less: short.ring },
+    { digit: 5, across: -3, less: short.little },
+  ].map(({ digit, across, less }) => ({
+    digit: digit as 2 | 3 | 4 | 5,
+    x: scaled(across * lateral, finger),
+    length: difference(middle, scaled(less, finger)),
+  }));
+  /** Each finger's stiff lengths from its root to its tip. */
+  const fingers = [
     {
-      id: `digit${digit}`,
-      shape: {
-        type: "tube",
-        segments: SIDES,
-        stations: [
-          { y: 0, outer: stall, inner: bore },
-          { y: difference(length, stall), outer: stall, inner: bore },
-        ],
-      },
-      color,
-      surface,
+      digit: 1 as const,
+      rows: [
+        {
+          id: "digit1",
+          joint: "digit1Knuckle" as const,
+          length: scaled(thumb.joint * thumb.length, handLength),
+          bend: thumb.curl[0],
+        },
+        {
+          id: "digit1End",
+          joint: "digit1End" as const,
+          length: scaled((1 - thumb.joint) * thumb.length, handLength),
+          bend: thumb.curl[1],
+        },
+      ],
     },
-    {
-      id: `tip${digit}`,
-      shape: {
-        type: "dome",
-        radii: { x: stall, y: stall, z: stall },
-        wall: thickness,
-        latitude: { from: 0, to: 90 },
-        latitudes: 3,
-        longitudes: SIDES,
+    ...digits.map(({ digit, length }) => ({
+      digit,
+      rows: [
+        {
+          id: `digit${digit}`,
+          joint: `digit${digit}Knuckle` as const,
+          length: scaled(phalanges[0], length),
+          bend: curl[0],
+        },
+        {
+          id: `digit${digit}Middle`,
+          joint: `digit${digit}Middle` as const,
+          length: scaled(phalanges[1], length),
+          bend: curl[1],
+        },
+        {
+          id: `digit${digit}End`,
+          joint: `digit${digit}End` as const,
+          length: scaled(phalanges[2], length),
+          bend: curl[2],
+        },
+      ],
+    })),
+  ];
+  // Tubes with a round end, whose tip is their whole length from the root.
+  const stalls = fingers.flatMap(
+    ({ digit, rows }): Node<IAutoMovieModelElement>[] => [
+      ...rows.map(({ id, length }, index): Node<IAutoMovieModelElement> => {
+        const end =
+          index === rows.length - 1 ? difference(length, stall) : length;
+        return {
+          id,
+          shape: {
+            type: "tube",
+            segments: SIDES,
+            stations: [
+              { y: 0, outer: stall, inner: bore },
+              { y: end, outer: stall, inner: bore },
+            ],
+          },
+          color,
+          surface,
+        };
+      }),
+      {
+        id: `tip${digit}`,
+        shape: {
+          type: "dome",
+          radii: { x: stall, y: stall, z: stall },
+          wall: thickness,
+          latitude: { from: 0, to: 90 },
+          latitudes: 3,
+          longitudes: SIDES,
+        },
+        color,
+        surface,
       },
-      color,
-      surface,
-    },
-  ]);
+    ],
+  );
   const parts: Node<IAutoMovieModelElement>[] = [
     wall("cuff", 0, cuffLength),
     wall("palm", cuffLength, webBottom),
@@ -165,7 +220,7 @@ export function createDressGloveArchetype(
           x: scaled(lateral, difference(palmHalf, stall)),
           y: sum(cuffLength, scaled(0.125, handLength)),
         },
-        turn: { z: -lateral * THUMB },
+        turn: { z: -lateral * thumb.angle },
       },
       child: { part: "digit1" },
     },
@@ -173,14 +228,17 @@ export function createDressGloveArchetype(
       parent: { part: null, offset: { x, y: palmTop } },
       child: { part: `digit${digit}` },
     })),
-    ...[1, 2, 3, 4, 5].map((digit) => ({
-      parent: { part: `digit${digit}`, align: { y: "max" as const } },
-      child: { part: `tip${digit}` },
-    })),
+    ...fingers.flatMap(({ digit, rows }) =>
+      rows.map(({ id }, index) => ({
+        parent: { part: id, align: { y: "max" as const } },
+        child: { part: rows[index + 1]?.id ?? `tip${digit}` },
+      })),
+    ),
   ];
   const tipSite = (
     id: "indexTipPull" | "middleTipPull",
     part: string,
+    rides: "digit2End" | "digit3End",
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
     kind: "handle",
@@ -191,6 +249,7 @@ export function createDressGloveArchetype(
       axes: "model",
       facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
     },
+    rides,
     grip: "precision",
     aperture: scaled(2, stall),
     length: scaled(2, stall),
@@ -227,8 +286,8 @@ export function createDressGloveArchetype(
       aperture: thickness,
       length: palmHalf,
     },
-    tipSite("indexTipPull", "tip2"),
-    tipSite("middleTipPull", "tip3"),
+    tipSite("indexTipPull", "tip2", "digit2End"),
+    tipSite("middleTipPull", "tip3", "digit3End"),
   ];
   return {
     type: "model",
@@ -265,7 +324,15 @@ export function createDressGloveArchetype(
           reason: "A finger stall is wider than its wall.",
         },
         {
-          terms: { handLength: 0.5, palmWidth: -0.5 },
+          terms: {
+            handLength: 0.5 * phalanges[2],
+            palmWidth:
+              -0.125 -
+              0.125 *
+                phalanges[2] *
+                Math.max(short.index, short.middle, short.ring, short.little),
+            thickness: 0.5,
+          },
           minimum: 0,
           reason: "The little finger is longer than its round end.",
         },
@@ -273,6 +340,18 @@ export function createDressGloveArchetype(
     },
     parts,
     connections,
+    // @todo No shell gives at a bent joint. Once a sheet can be held by the hand in
+    // it, one sheet replaces the stiff lengths, which open at the back of a bend.
+    joints: fingers.flatMap(({ digit, rows }) =>
+      rows.map(({ id, joint, bend }, index) => ({
+        id: joint,
+        kind: "hinge" as const,
+        at: { part: id, align: { y: "min" as const }, facing: CURL },
+        travel: bend,
+        carries: index === rows.length - 1 ? [id, `tip${digit}`] : [id],
+        rides: rows[index - 1]?.joint ?? null,
+      })),
+    ),
     stands: true,
     sites,
     physics: { mass: quantity("mass"), material: surface, acoustic: "soft" },

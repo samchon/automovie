@@ -6,6 +6,8 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { refusalCases } from "./internal/refusalCases";
 import { spanPromise } from "./internal/spanPromise";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 const REFERENCE = AutoMovieArchetypeDressGlove.REFERENCE;
 
@@ -72,6 +74,52 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
   "dressGlove-medical-left": {
     create: () => glove("medical", "left"),
     promises: [RESTING_PROMISE, MASS_PROMISE, spanPromise("y", "cuffLength", ["cuff"])],
+  },
+  "dressGlove-index-bent": {
+    create: () => glove("leather", "left"),
+    state: travelEndState("digit2Knuckle"),
+    promises: [
+      travelPromise("digit2Knuckle"),
+      facingPromise("indexTipPull", "z", 0),
+      facingPromise("middleTipPull", "y", 0),
+    ],
+  },
+  "dressGlove-thumb-bent": {
+    create: () => glove("knit", "right"),
+    state: travelEndState("digit1End"),
+    promises: [travelPromise("digit1End")],
+  },
+  "dressGlove-small": {
+    create: () =>
+      AutoMovieArchetypeDressGlove.create({
+        location: { file: "src/executable/cases/dressGloveCases.ts", line: 105, column: 7 },
+        kind: "leather",
+        side: "right",
+        handLength: 0.17,
+        palmWidth: 0.078,
+        palmDepth: 0.045,
+        cuffLength: 0.04,
+        thickness: 0.0012,
+        mass: 0.045,
+        build: { phalanges: [0.45, 0.25, 0.3] },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("x", "palmWidth", ["palm"]),
+      {
+        name: "the middle finger ends a hand above the cuff",
+        read: { type: "distance", from: { at: {} }, to: { site: "middleTipPull" }, along: "y" },
+        equals: 0.21,
+        within: 1e-9,
+      },
+      {
+        name: "the first length of the middle finger is as its author cut it",
+        read: { type: "extent", parts: ["digit3"], along: "y" },
+        equals: 0.03825,
+        within: 1e-9,
+      },
+    ],
   },
   ...refusalCases((change: Partial<Record<AutoMovieArchetypeDressGlove.Dimension, number>>) => glove("knit", "left", change), {
     "dressGlove-without-mass": [{ mass: 0 }, "A weighed glove."],
