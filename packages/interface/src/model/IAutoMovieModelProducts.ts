@@ -216,8 +216,16 @@ export namespace IAutoMovieModelProducts {
   export interface IBodySections {
     readonly floor: number;
     readonly crown: number;
-    /** Cut at millimetres above the floor. Select trunk triangles only when requested. */
-    cut(height: number, selected: boolean): IAutoMovieMeshSectionCut;
+    /**
+     * Cut at millimetres above the floor. Select trunk triangles only when requested.
+     * The farthest crossings are read along the unit `directions`, each along `+Z` and
+     * `+X`; none when omitted.
+     */
+    cut(
+      height: number,
+      selected: boolean,
+      directions?: readonly (readonly [number, number])[],
+    ): IAutoMovieMeshSectionCut;
   }
 
   export interface ITailorMeasurements {

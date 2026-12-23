@@ -40,6 +40,12 @@ test("upright cuts use referenced height, all three owners and independent retur
   assert.deepEqual(reader.cut(2000, true), part);
   assert.equal(reader.cut(4001, false).count, 0);
   assert.deepEqual(reader.cut(2000, false), all);
+  // The cut at 3 m halves the shell's legs of one metre and passes the tab's corner
+  // at 3 m along X and 1 m along Z.
+  for (const [chosen, expected] of [[true, [500, 500]], [false, [1000, 3000]]] as const)
+    reader.cut(2000, chosen, [[1, 0], [0, 1]]).extremes!.forEach(({ reach }, i) =>
+      assert.ok(nclose(reach, expected[i]!, 1e-9), `${chosen} ${i}: ${reach}`));
+  assert.deepEqual(reader.cut(2000, true), part);
 });
 
 test("AutoMovieGeometryMeshExtract traces closed and open sections and keeps only significant profile points", (): void => {

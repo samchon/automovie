@@ -218,9 +218,9 @@ test("one registered binding supplies detached archives, anatomical toes and mat
   const [hips, chest] = ["hips", "chest"].map((name) => 1000 * input.bind!.flatMap(({ stations }) => stations)
     .find(({ joints }) => joints.some((joint) => joint === name))!.position.y);
   assert.ok(floor < hips! && chest! < crown);
-  const [torso, whole] = [true, false].map((selected) => cut((hips! + chest!) / 2 - floor, selected));
+  const [torso, whole] = [true, false].map((selected) => cut((hips! + chest!) / 2 - floor, selected, [[1, 0]]));
   assert.deepEqual([torso!.outer.length, torso!.flags], [1, []]);
-  assert.ok(torso!.extremes!["+a"].reach <= whole!.extremes!["+a"].reach);
+  assert.ok(torso!.extremes![0]!.reach <= whole!.extremes![0]!.reach);
   assert.equal(queries.executions("human.skinSurface"), 1);
   assert.equal(queries.executions("human.skin"), 1);
   assert.equal(identity, input.identity);

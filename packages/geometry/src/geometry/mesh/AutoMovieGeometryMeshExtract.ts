@@ -70,8 +70,16 @@ export namespace AutoMovieGeometryMeshExtract {
     readonly floor: number;
     /** Highest referenced coordinate along the axis, in millimetres. */
     readonly crown: number;
-    /** Cut at millimetres above the floor, optionally restricting all three triangle owners. */
-    cut(height: number, selected: boolean): IAutoMovieMeshSectionCut;
+    /**
+     * Cut at millimetres above the floor, optionally restricting all three triangle
+     * owners. The farthest crossings are read along the unit `directions`, each along
+     * the third and the first axis; none when omitted.
+     */
+    cut(
+      height: number,
+      selected: boolean,
+      directions?: IOutlineOptions["directions"],
+    ): IAutoMovieMeshSectionCut;
   }
 
   /**
@@ -661,12 +669,21 @@ export namespace AutoMovieGeometryMeshExtract {
     };
     let heights: Float64Array | undefined;
     let subset: number[] | undefined;
-    const last: (IAutoMovieMeshSectionCut | undefined)[] = [];
-    function cut(height: number, selected: boolean): IAutoMovieMeshSectionCut {
+    const last: { cut: IAutoMovieMeshSectionCut; asked: string }[] = [];
+    function cut(
+      height: number,
+      selected: boolean,
+      directions: IOutlineOptions["directions"] = [],
+    ): IAutoMovieMeshSectionCut {
       const slot: number = selected && mask !== undefined ? 1 : 0;
-      const prior: IAutoMovieMeshSectionCut | undefined = last[slot];
-      if (prior !== undefined && Object.is(height, prior.station))
-        return structuredClone(prior);
+      const prior: (typeof last)[number] | undefined = last[slot];
+      const asked: string = JSON.stringify(directions);
+      if (
+        prior !== undefined &&
+        Object.is(height, prior.cut.station) &&
+        prior.asked === asked
+      )
+        return structuredClone(prior.cut);
       if (heights === undefined) {
         heights = new Float64Array(positions.length / 3);
         for (let i = 0; i < heights.length; ++i)
@@ -690,9 +707,9 @@ export namespace AutoMovieGeometryMeshExtract {
         [height],
         1,
         heights,
-        {},
+        { directions },
       )[0]!;
-      last[slot] = result;
+      last[slot] = { cut: result, asked };
       return structuredClone(result);
     }
     return { floor, crown, cut };
