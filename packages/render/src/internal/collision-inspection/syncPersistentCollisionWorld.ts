@@ -2,13 +2,11 @@ import * as THREE from "three";
 
 import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
-import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
-import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
-import { isMesh } from "../three-kinds/isMesh";
 import { ASSEMBLY } from "./ASSEMBLY";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionPartLayer } from "./ICollisionPartLayer";
+import type { ICollisionPartRead } from "./ICollisionPartRead";
 import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IPersistentAssemblyEntry } from "./IPersistentAssemblyEntry";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
@@ -18,6 +16,7 @@ import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 import { JOINTED } from "./JOINTED";
 import { compareCodeUnits } from "./compareCodeUnits";
 import { insertDynamicAabbLeaf } from "./insertDynamicAabbLeaf";
+import { placeCollectedProxy } from "./placeCollectedProxy";
 import { placeMovingProxyLeaf } from "./placeMovingProxyLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
@@ -25,6 +24,7 @@ import { readBoundCollisionCord } from "./readBoundCollisionCord";
 import { readCollisionIntangible } from "./readCollisionIntangible";
 import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
 import { sameMatrix16 } from "./sameMatrix16";
+import { syncCollisionBatch } from "./syncCollisionBatch";
 
 const STAGE_FIXED: number = 2;
 /** Exact binary64 value of `2^-20`. */
@@ -82,17 +82,10 @@ export function syncPersistentCollisionWorld(
     }
   }
 
-  // A blocked traversal ends on the first visible batch or cord. Its parts
-  // still come from full collection on every frame.
-  if (world.unsupportedForPersistent) {
-    const blocker: THREE.Object3D = nodes[nodes.length - 1]!.object;
-    return (
-      isMesh(blocker) &&
-      !isMorphRegionMesh(blocker) &&
-      (isInstancedMesh(blocker) ||
-        readBoundCollisionCord(blocker) !== undefined)
-    );
-  }
+  // Batches and cords read what moved in them, and ask for a new world when a
+  // part appeared or went away.
+  for (const batch of world.batches)
+    if (!syncCollisionBatch(batch, world.readings)) return false;
 
   // 2. Check tracked rigid-assembly roots; if any moved internally, rebuild
   // cleanly so group splits and hinged contacts remain exact.
@@ -128,19 +121,24 @@ export function syncPersistentCollisionWorld(
   for (let i: number = 0; i < proxies.length; ++i) {
     const p: IPersistentBodyProxy = proxies[i]!;
     const mesh: THREE.Mesh = p.mesh;
-    if (readBoundCollisionCord(mesh) !== undefined) return false;
+    const read: ICollisionPartRead | undefined = p.batch?.fresh.get(p.id);
+    if (p.batch === undefined && readBoundCollisionCord(mesh) !== undefined)
+      return false;
     // A material edited in place can change collision admission without a
     // new material object. Reuse that decision when replacing the proxy.
-    const stock: boolean = supportsStockDisplayedMaterial(mesh, "collision");
+    const stock: boolean =
+      p.batch === undefined && supportsStockDisplayedMaterial(mesh, "collision");
     const changed: boolean =
-      p.isSkinned ||
-      mesh.geometry !== p.geometry ||
-      mesh.material !== p.material ||
-      !sameMatrix16(p.worldElements, mesh.matrixWorld.elements) ||
-      stock !== p.stock ||
-      (p.rigid !== undefined &&
-        (readings.readRigid === undefined ||
-          readings.readRigid(mesh.geometry) !== p.rigid));
+      p.batch !== undefined
+        ? read !== undefined
+        : p.isSkinned ||
+          mesh.geometry !== p.geometry ||
+          mesh.material !== p.material ||
+          !sameMatrix16(p.worldElements, mesh.matrixWorld.elements) ||
+          stock !== p.stock ||
+          (p.rigid !== undefined &&
+            (readings.readRigid === undefined ||
+              readings.readRigid(mesh.geometry) !== p.rigid));
 
     if (!changed) {
       if (p.bounded && p.stage < STAGE_FIXED) {
@@ -169,7 +167,8 @@ export function syncPersistentCollisionWorld(
     previousBounds[3] = p.padMaxX;
     previousBounds[4] = p.padMaxY;
     previousBounds[5] = p.padMaxZ;
-    placePersistentProxyGeometry(p, readings, stock);
+    if (read !== undefined) placeCollectedProxy(p, read);
+    else placePersistentProxyGeometry(p, readings, stock);
     if (wasBounded !== p.bounded) boundedChanged = true;
 
     if (p.bounded) {

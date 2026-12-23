@@ -39,6 +39,7 @@ import { readCollisionWorldBox } from "./readCollisionWorldBox";
  * @param budget Parts and posed vertices the frame may still spend.
  * @param add Receives each part, its lazy surface and any unsupported reason.
  * @param readings The calling reader's rigid geometry readings.
+ * @param only Which instances to read, all when absent.
  * @returns Whether the part allowance prevented reading an eligible instance.
  */
 export function readCollisionInstances(
@@ -47,6 +48,7 @@ export function readCollisionInstances(
   budget: ICollectCollisionPartsBudget,
   add: AddCollisionPart,
   readings: ICollisionGeometryReadings,
+  only?: (index: number) => boolean,
 ): boolean {
   const source: AutoMovieRenderCollisionSource.IInstances | undefined =
     readBoundCollisionInstances(mesh);
@@ -58,6 +60,7 @@ export function readCollisionInstances(
   let surface: IInstanceSurface | undefined;
   const instance: THREE.Matrix4 = new THREE.Matrix4();
   for (let index: number = 0; index < mesh.count; ++index) {
+    if (only !== undefined && !only(index)) continue;
     readInstancePlacement(mesh, index, instance);
     // A zero-scale instance is a withdrawn member that rasterizes nothing.
     if (instance.determinant() === 0) continue;

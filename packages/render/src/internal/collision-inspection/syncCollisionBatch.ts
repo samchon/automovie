@@ -1,0 +1,138 @@
+import type { IAutoMovieSceneCollision } from "@automovie/interface";
+import * as THREE from "three";
+
+import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
+import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
+import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
+import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
+import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
+import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
+import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
+import type { ICollisionPartSurface } from "./ICollisionPartSurface";
+import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
+import type { IPersistentCollisionBatch } from "./IPersistentCollisionBatch";
+import { admits } from "./admits";
+import { collisionGroupKey } from "./collisionGroupKey";
+import { readBoundCollisionCord } from "./readBoundCollisionCord";
+import { readBoundCollisionInstances } from "./readBoundCollisionInstances";
+import { readCollisionCord } from "./readCollisionCord";
+import { readCollisionInstances } from "./readCollisionInstances";
+
+const UNBOUNDED_BUDGET: ICollectCollisionPartsBudget = {
+  posedVertices: Number.MAX_SAFE_INTEGER,
+};
+
+/**
+ * Read again the parts of a batch or cord that may have moved.
+ *
+ * An instance is read when its own placement changed. Every part is read when
+ * the mesh, its geometry, material or record changed, and in every frame for a
+ * batch that plays a cycle, whose members have no version to compare. A batch at
+ * rest costs the comparison alone.
+ *
+ * @param batch Its `fresh` parts are replaced.
+ * @param readings Geometry readings of the world.
+ * @returns False when the parts themselves changed: one appeared, went away or
+ *   joined another group. The world is then built anew.
+ */
+export function syncCollisionBatch(
+  batch: IPersistentCollisionBatch,
+  readings: ICollisionGeometryReadings,
+): boolean {
+  const { mesh, fresh, members }: IPersistentCollisionBatch = batch;
+  fresh.clear();
+  const cord: AutoMovieRenderCollisionSource.ICord | undefined =
+    readBoundCollisionCord(mesh);
+  if ((cord !== undefined) !== batch.cord) return false;
+  const instanced: THREE.InstancedMesh | undefined =
+    cord === undefined && isInstancedMesh(mesh) ? mesh : undefined;
+  if (cord === undefined && instanced === undefined) return false;
+
+  const before: IPersistentCollisionBatch.IShared | null = batch.shared;
+  const instances: AutoMovieRenderCollisionSource.IInstances | undefined =
+    instanced === undefined ? undefined : readBoundCollisionInstances(instanced);
+  const cyclic: boolean = mesh.userData.automovieFormationCycle !== undefined;
+  const rigid: IRigidGeometry | undefined = readings.readRigid?.(mesh.geometry);
+  const stock: boolean =
+    instanced === undefined
+      ? supportsStockDisplayedMaterial(mesh, "collision")
+      : admits(instanced, cyclic);
+  const numbers: number[] = [
+    ...mesh.matrixWorld.elements,
+    cyclic ? 1 : 0,
+    instanced?.count ?? cord!.radius,
+  ];
+  for (const value of cord?.points ?? instances?.slots ?? []) numbers.push(value);
+  const source: object | undefined = instances;
+  const whole: boolean =
+    before === null ||
+    cyclic ||
+    rigid === undefined ||
+    rigid !== before.rigid ||
+    stock !== before.stock ||
+    source !== before.source ||
+    numbers.length !== before.numbers.length ||
+    numbers.some((value: number, i: number): boolean => value !== before.numbers[i]);
+  batch.shared = { source, rigid, stock, numbers };
+
+  let expected: number = members.size;
+  let moved: Set<number> | undefined;
+  if (instanced !== undefined) {
+    moved = takeMovedPlacements(batch, instanced, whole);
+    if (!whole) {
+      if (moved.size === 0) return true;
+      expected = 0;
+      for (const index of moved) if (batch.drawn[index]) ++expected;
+    }
+  } else if (!whole) return true;
+
+  let known: boolean = true;
+  function add(
+    part: IAutoMovieSceneCollision.IPart,
+    surface?: ICollisionPartSurface,
+    reason?: string,
+  ): void {
+    fresh.set(part.id, { part, surface, reason });
+    const member: IPersistentBodyProxy | undefined = members.get(part.id);
+    if (member === undefined || member.groupKey !== collisionGroupKey(part.group))
+      known = false;
+  }
+  if (cord !== undefined)
+    readCollisionCord(mesh, batch.path, cord, UNBOUNDED_BUDGET, add);
+  else
+    readCollisionInstances(
+      instanced!, batch.path, UNBOUNDED_BUDGET, add, readings,
+      whole ? undefined : (index: number): boolean => moved!.has(index),
+    );
+  if (whole && instanced !== undefined)
+    for (let i: number = 0; i < instanced.count; ++i)
+      batch.drawn[i] =
+        new THREE.Matrix4().fromArray(batch.placements, i * 16).determinant() !== 0;
+  return before === null || (known && fresh.size === expected);
+}
+
+/** Take over every placement and name the instances whose placement changed. */
+function takeMovedPlacements(
+  batch: IPersistentCollisionBatch,
+  mesh: THREE.InstancedMesh,
+  whole: boolean,
+): Set<number> {
+  const moved: Set<number> = new Set();
+  if (batch.placements.length !== mesh.count * 16) {
+    batch.placements = new Float64Array(mesh.count * 16);
+    batch.drawn = new Array(mesh.count).fill(false);
+  }
+  const placement: THREE.Matrix4 = new THREE.Matrix4();
+  const held: Float64Array = batch.placements;
+  for (let index: number = 0; index < mesh.count; ++index) {
+    readInstancePlacement(mesh, index, placement);
+    const elements: readonly number[] = placement.elements;
+    let same: boolean = !whole;
+    for (let i: number = 0; same && i < 16; ++i)
+      same = held[index * 16 + i] === elements[i];
+    if (same) continue;
+    held.set(elements, index * 16);
+    if (!whole) moved.add(index);
+  }
+  return moved;
+}

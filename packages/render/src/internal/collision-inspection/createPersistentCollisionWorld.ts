@@ -19,11 +19,14 @@ import type { IJointedRecord } from "./IJointedRecord";
 import type { IPersistentAssemblyEntry } from "./IPersistentAssemblyEntry";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
+import type { IPersistentCollisionBatch } from "./IPersistentCollisionBatch";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 import { JOINTED } from "./JOINTED";
+import { collisionGroupKey } from "./collisionGroupKey";
 import { compareCodeUnits } from "./compareCodeUnits";
 import { createDynamicAabbTree } from "./createDynamicAabbTree";
+import { placeCollectedProxy } from "./placeCollectedProxy";
 import { placeMovingProxyLeaf } from "./placeMovingProxyLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
@@ -33,13 +36,14 @@ import { readCollisionAssemblyContacts } from "./readCollisionAssemblyContacts";
 import { readCollisionAssemblyGroups } from "./readCollisionAssemblyGroups";
 import { readCollisionIntangible } from "./readCollisionIntangible";
 import { readCollisionJointedBody } from "./readCollisionJointedBody";
+import { syncCollisionBatch } from "./syncCollisionBatch";
 
 /**
  * Build a persistent layered broadphase world from a placed scene root.
  *
  * Indexes the scene graph once in DFS traversal order, skipping every subtree
- * recorded as no solid, resolves rigid-assembly
- * groups and jointed-body exclusions into dense integer indices, inserts all
+ * recorded as no solid, takes every member of a batch and every segment of a
+ * cord as a part of its own, resolves rigid-assembly groups and jointed-body exclusions into dense integer indices, inserts all
  * bounded bodies into the `DYNAMIC_SET` AABB tree (`btDbvtBroadphase`, Bullet3
  * `d3afe76132fc`, zlib), and populates the initial `OverlappingPairCache`.
  */
@@ -95,7 +99,6 @@ export function createPersistentCollisionWorld(
       assemblyGroups: undefined,
     },
   ];
-  let unsupportedForPersistent: boolean = false;
 
   while (pending.length > 0) {
     const item: IPendingItem = pending.pop()!;
@@ -156,22 +159,12 @@ export function createPersistentCollisionWorld(
     }
 
     // A morph region piece is read with the part mesh it hangs under.
-    if (isMesh(object) && !isMorphRegionMesh(object)) {
-      if (
-        readBoundCollisionCord(object) !== undefined ||
-        isInstancedMesh(object)
-      ) {
-        unsupportedForPersistent = true;
-        // Only the path to this blocker needs validation on the next draw.
-        break;
-      } else {
-        meshEntries.push({
-          mesh: object,
-          path: entityPath(),
-          group: assemblyGroups?.get(object),
-        });
-      }
-    }
+    if (isMesh(object) && !isMorphRegionMesh(object))
+      meshEntries.push({
+        mesh: object,
+        path: entityPath(),
+        group: assemblyGroups?.get(object),
+      });
 
     for (let i: number = children.length - 1; i >= 0; --i) {
       const child: THREE.Object3D = children[i]!;
@@ -218,56 +211,38 @@ export function createPersistentCollisionWorld(
   const proxyById: Map<string, IPersistentBodyProxy> = new Map();
   const proxyByMesh: Map<THREE.Object3D, IPersistentBodyProxy> = new Map();
 
-  if (unsupportedForPersistent) {
-    return {
-      root,
-      layerId,
-      readings,
-      nodes,
-      proxies,
-      proxyById,
-      assemblies: [],
-      bodies: [],
-      owners: new Map(),
-      exclusions: new Map(),
-      unboundedParts: [],
-      proxyParts: [],
-      internalGroups: [],
-      dynamicTree,
-      fixedTree,
-      pairCache: new Map(),
-      queryStack: [],
-      dirtyProxies: [],
-      dirtyPairs: new Set(),
-      unsupportedForPersistent: true,
-    };
-  }
-
   const unboundedParts: string[] = [];
   const proxyParts: string[] = [];
   const internalGroupMap: Map<string, IAutoMovieSceneCollision.IGroup> =
     new Map();
 
-  for (let i: number = 0; i < meshEntries.length; ++i) {
-    const entry: (typeof meshEntries)[number] = meshEntries[i]!;
-    const gKey: string = groupKeyOf(entry.group);
-    if (entry.group !== undefined && !internalGroupMap.has(gKey))
-      internalGroupMap.set(gKey, { ...entry.group });
+  const batches: IPersistentCollisionBatch[] = [];
+  const batchPaths: Map<THREE.Object3D, string> = new Map();
+  function addProxy(
+    mesh: THREE.Mesh,
+    id: string,
+    group: IAutoMovieSceneCollision.IGroup | undefined,
+    batch: IPersistentCollisionBatch | undefined,
+  ): IPersistentBodyProxy {
+    const gKey: string = collisionGroupKey(group);
+    if (group !== undefined && !internalGroupMap.has(gKey))
+      internalGroupMap.set(gKey, { ...group });
     const proxy: IPersistentBodyProxy = {
-      index: i,
-      mesh: entry.mesh,
-      id: entry.path,
-      isSkinned: isAutoMovieSkinnedMesh(entry.mesh),
-      group: entry.group,
+      index: proxies.length,
+      mesh,
+      id,
+      isSkinned: batch === undefined && isAutoMovieSkinnedMesh(mesh),
+      batch,
+      group,
       groupKey: gKey,
       owner: undefined,
       excludedIndices: new Set(),
-      geometry: entry.mesh.geometry,
-      material: entry.mesh.material,
+      geometry: mesh.geometry,
+      material: mesh.material,
       stock: false,
       rigid: undefined,
       worldElements: new Float64Array(16),
-      part: { id: entry.path, geometry: null },
+      part: { id, geometry: null },
       surface: undefined,
       reason: undefined,
       shapeCollider: null,
@@ -289,16 +264,48 @@ export function createPersistentCollisionWorld(
       stage: 0,
       pairs: new Map(),
     };
-    placePersistentProxyGeometry(proxy, readings);
+    proxies.push(proxy);
+    proxyById.set(id, proxy);
+    return proxy;
+  }
+  for (const entry of meshEntries) {
+    const cord: boolean = readBoundCollisionCord(entry.mesh) !== undefined;
+    if (!cord && !isInstancedMesh(entry.mesh)) {
+      const proxy: IPersistentBodyProxy = addProxy(
+        entry.mesh, entry.path, entry.group, undefined,
+      );
+      placePersistentProxyGeometry(proxy, readings);
+      proxyByMesh.set(entry.mesh, proxy);
+      continue;
+    }
+    const batch: IPersistentCollisionBatch = {
+      mesh: entry.mesh,
+      path: entry.path,
+      cord,
+      members: new Map(),
+      fresh: new Map(),
+      shared: null,
+      placements: new Float64Array(0),
+      drawn: [],
+    };
+    syncCollisionBatch(batch, readings);
+    for (const [id, read] of batch.fresh) {
+      const proxy: IPersistentBodyProxy = addProxy(
+        entry.mesh, id, read.part.group, batch,
+      );
+      placeCollectedProxy(proxy, read);
+      batch.members.set(id, proxy);
+    }
+    batches.push(batch);
+    batchPaths.set(entry.mesh, entry.path);
+  }
+  for (const proxy of proxies) {
     if (!proxy.bounded) unboundedParts.push(proxy.id);
     if (
       proxy.part.geometry?.kind === "shape" &&
       proxy.part.geometry.basis === "proxy"
     )
       proxyParts.push(proxy.id);
-    proxies.push(proxy);
-    proxyById.set(proxy.id, proxy);
-    proxyByMesh.set(entry.mesh, proxy);
   }
 
   const exclusions: Map<string, Set<string>> = new Map();
@@ -320,10 +327,11 @@ export function createPersistentCollisionWorld(
     let any: boolean = false;
     for (const part of jointed.parts) {
       const proxy: IPersistentBodyProxy | undefined = proxyByMesh.get(part);
-      if (proxy === undefined) continue;
+      const id: string | undefined = proxy?.id ?? batchPaths.get(part);
+      if (id === undefined) continue;
       const owner: ICollisionPartOwner = { body, give: jointed.give };
-      proxy.owner = owner;
-      owners.set(proxy.id, owner);
+      if (proxy !== undefined) proxy.owner = owner;
+      owners.set(id, owner);
       any = true;
     }
     for (const [a, b] of jointed.exclusions) {
@@ -465,6 +473,7 @@ export function createPersistentCollisionWorld(
     nodes,
     proxies,
     proxyById,
+    batches,
     assemblies,
     bodies,
     owners,
@@ -478,12 +487,5 @@ export function createPersistentCollisionWorld(
     queryStack,
     dirtyProxies,
     dirtyPairs,
-    unsupportedForPersistent: false,
   };
-}
-
-function groupKeyOf(
-  group: IAutoMovieSceneCollision.IGroup | undefined,
-): string {
-  return group === undefined ? "" : `${group.kind}\0${group.id}`;
 }

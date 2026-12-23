@@ -65,16 +65,14 @@ export function observePlacedSceneCollisions(
           world =
             createPersistentCollisionWorld(layer.root, layer.id, cache.readings, layer.opaque);
         cache.worlds.set(layer.id, world);
-        if (!world.unsupportedForPersistent) {
-          const observed: ReturnType<typeof observePersistentLayerCollisions> =
-            observePersistentLayerCollisions(world, props, layer);
-          for (const finding of observed.result.findings)
-            findings.push(finding);
-          for (const row of observed.result.coverage) coverage.push(row);
-          onSettled?.(observed.settled);
-          continue;
-        }
-      } else cache.worlds.delete(layer.id);
+        const observed: ReturnType<typeof observePersistentLayerCollisions> =
+          observePersistentLayerCollisions(world, props, layer);
+        for (const finding of observed.result.findings) findings.push(finding);
+        for (const row of observed.result.coverage) coverage.push(row);
+        onSettled?.(observed.settled);
+        continue;
+      }
+      cache.worlds.delete(layer.id);
     }
     observeLayer(
       props,
