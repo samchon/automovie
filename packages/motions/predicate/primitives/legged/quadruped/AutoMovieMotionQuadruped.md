@@ -2,29 +2,41 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A standing animal turns its head after a cue and may sit down. The way between the postures is interpolated by the compiler.
+A standing animal aims neck and head at a target over a window and may sit down in another. What the head's range cannot take of the aim is lost in the engine; see the `@todo` at `AutoMovieMotionEquineFace.threaten`.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Four instants of the author become keys.
+The author's instants become keys, and the attention is handed on.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-An animal that turns its neck at a cue and sits is played by the table of quadruped acts. It must give posture keys of some length; the turn at the cue is not read.
+Before the cue the neck is still, then the face has to point at the target within the stated angle, and the haunches to touch the ground. The aim to the side fails until the engine shares it.
+
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionQuadruped.ts#AutoMovieMotionQuadruped.face
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Neck and head get targets on top of a given movement. They are followed live.
+Neck and head get targets on top of a given movement and follow them live. An aim beyond the head's range is not handed on to the neck by the engine.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It adds one field to a copy.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The keys must stay the same, one attention must be added, and the film compiles.
+The sitting is kept and the face has to point at the target. The aim to the side fails until the engine shares it over the chain.
+
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionQuadruped.ts#AutoMovieMotionQuadruped.lie
 
@@ -32,13 +44,19 @@ The keys must stay the same, one attention must be added, and the film compiles.
 
 Going down, rolling over and getting up are keys at the author's instants. The contact of chest and side with the ground is solved.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 A roll adds four keys and nothing else.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is played with a roll to the right side, and the test asks for posture keys that end after their start. The lying body and the roll are not measured.
+It lies on the chest and then on its right side at the authored instants. The supine roll is not played.
+
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionQuadruped.ts#AutoMovieMotionQuadruped.shake
 
@@ -46,13 +64,19 @@ It is played with a roll to the right side, and the test asks for posture keys t
 
 Links roll about their own axes while the animal stands. The oscillation is evaluated by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Its window is also the time of standing.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A shaken neck is played among the quadruped acts for its type and length alone. How far and how fast it goes is not asserted.
+Half a cycle apart the neck is on opposite sides, and it is at rest at both ends of the window.
+
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionQuadruped.ts#AutoMovieMotionQuadruped.sit
 
@@ -60,13 +84,19 @@ A shaken neck is played among the quadruped acts for its type and length alone. 
 
 A standing animal is lowered to its haunches between two instants.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Two keys are written.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is the movement to which the test of `face` adds a look, and there it compiles.
+The haunches have to touch the ground at the end, with the fore hooves in place and the tail at its seated turn.
+
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionQuadruped.ts#AutoMovieMotionQuadruped.stand
 
@@ -74,10 +104,16 @@ It is the movement to which the test of `face` adds a look, and there it compile
 
 The sitting animal rises again to a square stand.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It is the sit with its two keys exchanged.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The table of quadruped acts plays it over one second and asks for posture keys with a length. That it starts from the sit before it is up to the author.
+It begins with the haunches on the ground and ends level on its feet.
+
+- satisfied: true

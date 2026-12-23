@@ -4,13 +4,19 @@
 
 Sitting on the hind hooves while the fores steer is stated for a window. The slide down the bank is solved on the ground's shape.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The two hind feet are what this figure is about.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The film has a length and no more is asked of it. That the hocks fold under is not seen by the test.
+On level ground the trunk has to sit back by 20 degrees, both hind hooves stay on the ground and the fores step higher than in the plain walk. A bank of a real slope is not in the test.
+
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.breathe
 
@@ -18,27 +24,39 @@ The film has a length and no more is asked of it. That the hocks fold under is n
 
 Breath at rest and at each effort is given, and the canter and gallop tie it to the left fore. The instants come from the footfalls.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The names of ribcage and nostrils are the rig's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The breath has to reach the skin and stay within its stated millimetres, while a sound horse without it has none.
+The breath has to reach the skin and stay within its stated millimetres, while a sound horse without it has none. The coupling to the left fore at the canter and gallop is not played.
+
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.cut
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The horse stays beside a cow with a delay and turns on its haunches. The path is found from the cow's own.
+The horse stays beside a cow with a delay and turns on its haunches; the path is found from the cow's own. It watches a target with neck and head, and what the head's range cannot take of that aim is lost in the engine, as the `@todo` at `cut` says.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The offset is not adapted to the cow's speed.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-At a read second the horse has to be near its authored offset. A quick reversal of the cow is not tested.
+At three seconds the horse has to be at its offset from where the cow was 0.2 s before, and its face has to point at the target. The aim fails until the engine shares it, and a quick reversal of the cow is not tested.
+
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.draw
 
@@ -46,13 +64,19 @@ At a read second the horse has to be near its authored offset. A quick reversal 
 
 The pull and the parts that lean into it are named. How much the legs slope is worked out from the load.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It adds the neck and the head as the links.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The test only wants a film of some length. The lean is not compared with a horse that draws nothing.
+Against a horse that draws nothing, the trunk leans forward and the head goes down over the same footfalls at three seconds.
+
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.follow
 
@@ -60,27 +84,39 @@ The test only wants a film of some length. The lean is not compared with a horse
 
 A foal keeps a place at the mare's flank in its own gait. Its path is derived from hers.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The side gives the sign of the offset, and behind is negative.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The foal has to be about 0.8 m beside and 1.5 m behind in the played film.
+The foal has to be 0.8 m beside and 1.5 m behind within the contact limit, and to step at its own, quicker cadence.
+
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.jump
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Takeoff, height and landing are stated for a leap out of the canter, with folded fore cannons. The flight is ballistic.
+Takeoff, height and landing are stated for a leap out of the canter, and the flight is ballistic. The fold of the forelegs is one carpal angle of a cited study and not the consequence of the obstacle: `IJumpForm.carpus` carries the `@todo` for a clearance of the hooves in the leap.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-One angle of the author folds both forelegs.
+The author has to find the angle at which the hooves clear the rail. This is a calculation the engine owes, at the same place.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A leap over an obstacle compiles and has a duration. The clearance over the top is not measured.
+Over the obstacle's metre every one of the four hooves has to be above its 0.8 m, and the horse lands and walks on.
+
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.lame
 
@@ -88,13 +124,19 @@ A leap over an obstacle compiles and has a duration. The clearance over the top 
 
 The spared limb and the excursions of head and pelvis are given. How the gait bends to them is the compiler's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 For a hind limb the excursion belongs to the pelvis, for a fore limb to the head. This is what the terms mean.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The lame walk has to differ from the sound one. By how many millimetres is not tested.
+The head's lows on the lame and the sound foreleg have to be the authored 24 mm apart, and level in the sound walk. A lame hind limb and its pelvis are not played.
+
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.pirouette
 
@@ -102,13 +144,19 @@ The lame walk has to differ from the sound one. By how many millimetres is not t
 
 The inside hind hoof is the pivot of a turn on the gait.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The hoof's name follows from the side.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It compiles over its window. A hoof that stays in place is not asserted.
+On a narrow turn the inside hind hoof keeps its place while the outside fore goes more than a metre round it.
+
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.plough
 
@@ -116,13 +164,19 @@ It compiles over its window. A hoof that stays in place is not asserted.
 
 Furrows are listed as work of a drawn plough, with what it rests on in between. The depth over each furrow's length is evaluated later.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Share and handle are names, and the entry's length is the author's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The declaration is read: one furrow, an entry of 0.6 m. The plough does not move in this test.
+The share is at half depth at half of its entry, at 0.15 m through the furrow, and rides on the ground with the handle outside it; the chain to the horse stays 2 m long.
+
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.scramble
 
@@ -130,13 +184,19 @@ The declaration is read: one furrow, an entry of 0.6 m. The plough does not move
 
 Bounds up a bank are stated by their length and lift. Where the feet land is found on the bank.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The author's `bound` is called a length in the operation.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A climb compiles with a duration. The pairs of feet are not told apart by it.
+Fores and hinds have to move as pairs, one pair bearing at every time, and both leave the ground. The length of a bound is not compared, nor is a bank under it.
+
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.shoulderIn
 
@@ -144,13 +204,19 @@ A climb compiles with a duration. The pairs of feet are not told apart by it.
 
 One hind hoof is to step in the track of the opposite fore. The angle of the body that makes this true is solved.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The angle is not given, since it is the result.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The suite compiles the figure and does not compare the tracks.
+The inside hind and the outside fore have to be on one track, with the forehand turned in, on either side.
+
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.slideStop
 
@@ -158,13 +224,19 @@ The suite compiles the figure and does not compare the tracks.
 
 The hind hooves slide to a halt over a window. Speed and friction decide the rest.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The two feet are filled in.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The played stop has an end. Where it ends is not read.
+Both hind hooves stay on the ground side by side under the body, and an advance of 0.4 m puts them 0.2 m further than one of 0.2 m.
+
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.spanishWalk
 
@@ -172,27 +244,39 @@ The played stop has an end. Where it ends is not read.
 
 Both forelegs swing straight by a stated turn within the walk. The footfalls stay those of the gait.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The turn is one number for both legs.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is compiled on a walk. The height of the hoof is not asserted.
+Both fore hooves rise at least 0.3 m higher than in the plain walk with the limb straight at the top, while the hinds step as before.
+
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.swim
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Four legs stroke in diagonal pairs, half a turn apart, with the neck raised. The body's place in the water is the compiler's.
+Four legs stroke with the author's phases and the neck raised. A stroke is four joint cycles of one skeleton and not the way of a hoof; the `@todo` at `swim` waits for a path in the trunk's frame that repeats with a phase.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Zero and a half are the phases of a diagonal pair, and the raised neck is a negative pitch.
+The phases are the author's, and the raised neck is a negative pitch.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A swimming horse compiles in the suite. The water's level on it is not checked.
+The back has to lie at the authored depth under the surface and the neck to be raised by 20 degrees. The two forelegs do the same half a cycle apart and differ at one time.
+
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.team
 
@@ -200,13 +284,19 @@ A swimming horse compiles in the suite. The water's level on it is not checked.
 
 Each horse has a place at the pole, by spacings and ranks. Its path is derived from the pole's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The table of places is the hitch's definition.
+Each horse names its place, and the usual hitches are published as places beside the function.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
 Four horses have to stand at their spacings and ranks to a tolerance and walk on by more than half of what the lead's speed gives.
+
+- satisfied: true
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.twoTrack
 
@@ -214,10 +304,16 @@ Four horses have to stand at their spacings and ranks to a tolerance and walk on
 
 The body is held at an angle to its way. The crossing of the legs follows in the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The side turns the angle's sign.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-An angled horse is compiled through its window. The angle in the film is not measured.
+The heading has to be 15 and 30 degrees off the way, to either side, within its window only, on the unchanged path, and the far foreleg crosses further than in the plain walk.
+
+- satisfied: true

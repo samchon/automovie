@@ -4,10 +4,16 @@
 
 Measured rows of speed and stride, footfall phases and the author's poses are laid out as one table of four gaits. Which gait a speed calls for is decided by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The rows are quoted from their sources, and the phases are ratios of measured times. Nothing is fitted at this place.
+Rows are quoted from their sources with the spreads they give. The gallop's lag of the trailing hind has no measured value in an opened source and is asked from the author.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The gait suite plans a horse from a walk to a gallop at 8 m/s and asks for the three changes. It names the table through a helper.
+The tables' ranges, the changes from walk to gallop, one suspension a stride, hooves that keep their ground, and the lags of the four hooves of a gallop for two authored values are read.
+
+- satisfied: true
