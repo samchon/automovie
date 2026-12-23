@@ -114,6 +114,22 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "pocket-fire-extinguisher-20-lb": {
+    create: () =>
+      AutoMovieArchetypeFireExtinguisher.create({
+        location: {
+          file: "src/executable/cases/pocketCases.ts",
+          line: 120,
+          column: 7,
+        },
+        kind: "lb20",
+      }),
+    promises: [
+      RESTING,
+      spans("x", "diameter", ["cylinder"]),
+      spans("y", "height"),
+    ],
+  },
   "pocket-lighter": {
     create: () =>
       AutoMovieArchetypeLighter.create({
