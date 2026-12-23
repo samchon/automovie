@@ -35,14 +35,13 @@ const LEVELS = ["novice", "elite"] as const;
  */
 export function* throwVariationCases(
   bodies: readonly (string | IAutoMovieHumanInput)[] = ["m-average"],
-  swing?: throwDelivery.ISwing,
+  swing: throwDelivery.ISwing = {},
 ): Generator<IMotionCaptureCase> {
   for (const input of bodies) {
     const id = typeof input === "string" ? input : input.id;
     const name = "throw-variation" + (bodies.length === 1 ? "" : "-" + id);
     const compiler = new AutoMovieCompiler();
     try {
-      if (!swing) throw new Error("Missing overarm swing, elevation, approach and recovery.");
       yield buildVariation(compiler, name, input, swing);
     } catch (error) {
       yield {

@@ -17,7 +17,7 @@ export function throwDelivery(
   compiler: AutoMovieCompiler,
   body: IAutoMovieHumanInput,
   distance: number,
-  swing: throwDelivery.ISwing,
+  swing: throwDelivery.ISwing = {},
 ) {
   const measure = (name: "upperArm" | "forearm" | "chestHeight") =>
     requireValue(compiler.model.product(body, { type: "bodyMeasure", name }));

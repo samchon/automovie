@@ -102,24 +102,26 @@ export namespace stretchedArm {
     return { type: "extended", of: line, limb: "arm", side, share: place.stretch };
   }
 
-  /** The palm brought to one of these places. */
-  export function goal(side: AutoMovieHumanSide, place: IPlace): IAutoMovieMotionHumanEffectorGoal {
+  /** The frame of the palm at one of these places: `+Y` the way it faces and `+Z` the way the fingers point. */
+  export function frame(side: AutoMovieHumanSide, place: IPlace): IAutoMovieMotionFrameTarget {
     const out: 1 | -1 = side === "left" ? 1 : -1;
     const at = point(side, place);
     return {
-      effector: { type: "hand", side, surface: "palm" },
-      target: {
-        type: "proportional",
-        // The point with the performer's own heading, whichever way that is in the film.
-        of: { type: "between", a: at, b: at, axes: "root" },
-        facing: {
-          y: { ...place.palm, x: out * place.palm.x },
-          z: { ...place.fingers, x: out * place.fingers.x },
-          exact: "y",
-        },
+      type: "proportional",
+      // The point with the performer's own heading, whichever way that is in the film.
+      of: { type: "between", a: at, b: at, axes: "root" },
+      facing: {
+        y: { ...place.palm, x: out * place.palm.x },
+        z: { ...place.fingers, x: out * place.fingers.x },
+        exact: "y",
       },
-      align: "frame",
-      track: "live",
+    };
+  }
+
+  /** The palm brought to one of these places. */
+  export function goal(side: AutoMovieHumanSide, place: IPlace): IAutoMovieMotionHumanEffectorGoal {
+    return {
+      effector: { type: "hand", side, surface: "palm" }, target: frame(side, place), align: "frame", track: "live",
     };
   }
 }

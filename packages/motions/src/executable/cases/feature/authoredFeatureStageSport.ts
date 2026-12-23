@@ -3,12 +3,10 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import type { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
-import type { AutoMovieMotionHumanThrowing } from "../../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import type { catchFeatures } from "./catchFeatures";
 import type { listMotionFeatureFamilies } from "./listMotionFeatureFamilies";
 
@@ -129,31 +127,6 @@ function shotArm(
   };
 }
 
-function throwSwing(
-  wrist: IAutoMovieVector3,
-  deliver: number,
-  angle: number,
-): Omit<AutoMovieMotionHumanThrowing.IStyledThrow, "side" | "ball" | "target"> {
-  return {
-    angle,
-    recover: 0.4,
-    approach: [{ name: "deliver", length: deliver, fixed: true, event: false }],
-    swing: {
-      start: "start",
-      end: "end",
-      follow: { metres: 0.2 },
-      point: {
-        type: "proportional",
-        of: SHOULDERS,
-        axes: "heading",
-        x: armLengths(-wrist.x),
-        y: armLengths(wrist.y),
-        z: armLengths(wrist.z),
-      },
-    },
-  };
-}
-
 /**
  * Authored court, catch, throw and sport stage inputs for the
  * feature case suite, drawn from the gallery scenes and study tables.
@@ -211,28 +184,7 @@ export function authoredFeatureStageSport(): Pick<
   return {
     catch: { one: chestPassStage, paired: chestPassStage },
     throw: {
-      styles: {
-        overarm: throwSwing({ x: 0.41, y: 0.25, z: 0.44 }, 0.65, 20),
-        underarm: throwSwing({ x: 0.27, y: -0.68, z: 0.36 }, 0.6, 40),
-        toss: throwSwing({ x: 0.23, y: -0.39, z: 0.42 }, 0.5, 50),
-      },
-      overarm: throwSwing({ x: 0.41, y: 0.25, z: 0.44 }, 0.65, 20),
-      windmill: {
-        ...throwSwing({ x: 0.27, y: -0.68, z: 0.36 }, 0.6, 20),
-        approach: [
-          { name: "stride", length: 0.45, fixed: true, event: false },
-          { name: "plant", length: 0.12, fixed: true },
-        ],
-        stride: 0.65,
-      },
-      stride: {
-        swing: throwSwing({ x: 0.41, y: 0.25, z: 0.44 }, 0.65, 20).swing,
-        strideSeconds: 0.45,
-        plantSeconds: 0.15,
-        recover: 0.4,
-      },
       paired: chestPassStage,
-      give: 0.55,
     },
     court: {
       jumpShot: {
