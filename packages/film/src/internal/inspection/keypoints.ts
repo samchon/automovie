@@ -1,10 +1,11 @@
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { AutoMovieHumanoidBone, IAutoMovieCompilerFilm, IAutoMovieDeliveryCrop, IAutoMovieFilmView,
+import type { IAutoMovieCompilerFilm, IAutoMovieDeliveryCrop, IAutoMovieFilmView,
   IAutoMoviePerformanceReader, IAutoMoviePoseKeypoint, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { refuse } from "../diagnostics/refuse";
 import { crop } from "./crop";
 
+/** Project every joint the view holds of one performer, under its full path. */
 export function keypoints(
   view: IAutoMovieFilmView, performer: string, window?: IAutoMovieDeliveryCrop,
 ): ReturnType<IAutoMovieCompilerFilm["keypoints"]> {
@@ -21,19 +22,23 @@ export function keypoints(
   const emitted: Set<string> = new Set();
   for (const frame of target.frames) {
     if (frame.type !== "joint") continue;
-    const bone: string = frame.path[frame.path.length - 1]!;
-    if (!isBone(bone) || emitted.has(bone)) continue;
-    emitted.add(bone);
+    const joint: string = frame.path.join("/");
+    if (emitted.has(joint)) continue;
+    emitted.add(joint);
     const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(inverse,
       AutoMovieGeometryVector3.subtract(frame.world.translation, view.camera.position));
     const depth: number = -local.z;
     const x: number = depth > 0 ? ((local.x * (p.near / depth) - p.left) / (p.right - p.left) - left) / (right - left) : NaN;
     const y: number = depth > 0 ? ((p.top - local.y * (p.near / depth)) / (p.top - p.bottom) - top) / (bottom - top) : NaN;
-    result.push({ bone, x, y, inFrame: depth >= p.near && depth <= p.far && x >= 0 && x <= 1 && y >= 0 && y <= 1 });
+    result.push({
+      // @todo `IAutoMoviePoseKeypoint.bone` is typed as a human bone. Once it
+      // carries the joint path of any rig, the path replaces this name. The
+      // record of points and lines of each hint format then selects from it.
+      bone: joint as IAutoMoviePoseKeypoint["bone"],
+      x, y, inFrame: depth >= p.near && depth <= p.far && x >= 0 && x <= 1 && y >= 0 && y <= 1,
+    });
   }
+  if (!result.length) return refuse("film.keypoints", "framing", ["performer"], performer, "A performer with joints",
+    "The view holds no joint of this performer, so it has no pose hint.", "Choose a performer whose model declares a skeleton.");
   return { success: true, value: result };
-
-  function isBone(name: string): name is AutoMovieHumanoidBone {
-    return /^(?:hips|spine|chest|upperChest|neck|head|jaw|(?:left|right)(?:Eye|Shoulder|UpperArm|LowerArm|Hand|UpperLeg|LowerLeg|Foot|Toes|Thumb(?:Metacarpal|Proximal|Distal)|(?:Index|Middle|Ring|Little)(?:Proximal|Intermediate|Distal)))$/u.test(name);
-  }
 }

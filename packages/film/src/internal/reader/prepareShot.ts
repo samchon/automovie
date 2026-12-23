@@ -69,6 +69,9 @@ export function prepareShot(
   const window = { start: Math.min(interval[0], held ?? interval[0]), end: Math.max(interval[1], held ?? interval[1]) };
   const source: ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]> = request.motion.author.prepare(performance, {
     ...(retainSource ? {} : { interval: window }),
+    // @todo `keypoints` of the performance reader serves the joints of a
+    // skeleton. Once it serves every joint of a model, a body without a
+    // skeleton gives pose hints here as well.
     frames: inputs.frames, display: display ? performers : [], keypoints: display ? performers : [],
     // Motion publishes no shape of a prop and refuses such a request.
     shapes: physical ? performers : [],
