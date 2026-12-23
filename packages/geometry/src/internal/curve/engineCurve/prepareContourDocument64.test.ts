@@ -55,10 +55,21 @@ describe("prepareContourDocument64", () => {
   test("keeps the empty section of an unsupported event and records the reason", () => {
     const document = prepareContourDocument64({
       ...input,
-      events: [{ ...input.events[0]!, coordinateMm: 0 }],
+      events: [{ ...input.events[0]!, afterMm: 5, after: [] }],
     });
     assert.deepEqual(document.slices.map((s) => s.y), [0, 5, 10]);
     assert.match(document.events[0]!.unsupported!, /does not lie inside its saved bracket/);
+  });
+
+  test("names what left an event unresolved when its own empty section takes its bracket", () => {
+    assert.throws(
+      () =>
+        prepareContourDocument64({
+          ...input,
+          events: [{ ...input.events[0]!, name: " " }],
+        }),
+      /require adjacent saved brackets\. Critical event unresolved: Event name is empty/,
+    );
   });
 
   test("refuses a nonpositive chord tolerance or unordered sections", () => {

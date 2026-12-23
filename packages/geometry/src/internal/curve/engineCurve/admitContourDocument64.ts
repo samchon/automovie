@@ -110,6 +110,7 @@ export function admitContourDocument64(
     document.slices,
     input.intervals,
     input.events,
+    admittedEvents.unsupported,
   );
   if (brackets.value !== null) document.intervalSlabs = brackets.value;
   if (!brackets.success)
