@@ -1,128 +1,154 @@
+import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieCompilerMotion,
   IAutoMoviePerformanceReader,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import type { StrikingLimb } from "./StrikingLimb";
-import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { FamilyCaseKit } from "./FamilyCaseKit";
+import { requireValue } from "./requireValue";
 
 /**
- * Every verdict of one strike evaluated through public compiler reads.
+ * What a strike met at its impact, measured on the displayed bodies' own
+ * colliders, and whether a strike at nobody is thrown out in full.
  */
-export function StrikingVerdicts(
-  strike: StrikingVerdicts.IStrike,
-): IMotionCaptureCase.IVerdict[] {
-  return [
-    StrikingVerdicts.contact(strike),
-    StrikingVerdicts.penetration(strike),
-    ...StrikingVerdicts.slip(strike),
-    StrikingVerdicts.rangeOfMotion(strike),
-    ...(strike.action.action === "kick" ? [StrikingVerdicts.goal(strike)] : []),
-  ];
-}
-
 export namespace StrikingVerdicts {
-  export type Class = "guard" | "head" | "trunk" | "leg";
+  /** The part of a body a strike met. The arms are the guard. */
+  export type Class = "head" | "trunk" | "guard" | "thigh" | "shin";
 
-  export interface ITimed {
-    offset: number;
-    end: number;
-    motion: {
-      end: number;
-      events: readonly { name: string; time: number }[];
-      decisive?: string;
-    };
+  export interface IPlayback {
+    readonly motion: IAutoMovieCompilerMotion;
+    readonly reader: IAutoMoviePerformanceReader;
   }
 
-  export interface IDeclared {
-    feint?: number;
-    accuracy?: unknown;
-  }
-
-  export interface IStrike {
-    motion: IAutoMovieCompilerMotion;
-    reader: IAutoMoviePerformanceReader;
-    id: string;
-    other?: string;
-    action: IAutoMoviePerformanceReader.IAction;
-    limb: StrikingLimb.End;
-    meets?: readonly Class[];
-  }
-
-  export function at(segment: ITimed, event: string): number | undefined {
-    const time = segment.motion.events.find((e) => e.name === event)?.time;
-    return time === undefined ? undefined : segment.offset + time;
-  }
-
-  export function peak(segment: ITimed): number {
-    const contact = segment.motion.decisive === undefined
-      ? undefined
-      : segment.motion.events.find((e) => e.name === segment.motion.decisive)?.time;
-    return Math.min(
-      segment.end,
-      contact !== undefined
-        ? segment.offset + contact
-        : (at(segment, "shown") ?? at(segment, "chamber") ?? segment.end),
-    );
-  }
-
+  /** The class of a bone that carries a collider. */
   export function classify(bone: AutoMovieHumanoidBone): Class {
     if (/^(head|neck|jaw)$|Eye$/.test(bone)) return "head";
     if (/^(hips|spine|chest|upperChest)$/.test(bone)) return "trunk";
-    if (/(UpperLeg|LowerLeg|Foot|Toes)$/.test(bone)) return "leg";
+    if (/UpperLeg$/.test(bone)) return "thigh";
+    if (/(LowerLeg|Foot|Toes)$/.test(bone)) return "shin";
     return "guard";
   }
 
-  export function contact(strike: IStrike): IMotionCaptureCase.IVerdict {
-    const name = `${strike.id} ${strike.action.action} contact`;
+  /** Extents of one body part along the shared directions, metres. */
+  export type Extents = readonly IAutoMovieCompilerMotion.IProjection[];
+
+  /**
+   * The widest gap between two convex parts along the shared directions,
+   * metres. It never exceeds the distance between them, so parts it separates
+   * do not touch, and it is negative while they overlap along every direction.
+   */
+  export function separation(a: Extents, b: Extents): number {
+    let widest: number = -Infinity;
+    for (let i: number = 0; i < a.length; ++i)
+      widest = Math.max(widest, b[i]!.min - a[i]!.max, a[i]!.min - b[i]!.max);
+    return widest;
+  }
+
+  export interface IContact {
+    /** The verdict's name. */
+    name: string;
+
+    /** Whose limb strikes and the bone whose shape lands. */
+    striker: string;
+    bone: AutoMovieHumanoidBone;
+
+    /** Who is struck. */
+    other: string;
+
+    /** The strike's impact, film seconds. */
+    impact: number;
+
+    /** The parts it may meet. */
+    meets: readonly Class[];
+  }
+
+  /**
+   * The part of the other body nearest to the striking bone at the impact is
+   * one the scenario names, and it is touched.
+   */
+  export function contact({ motion, reader }: IPlayback, props: IContact): IMotionCaptureCase.IVerdict {
+    function extents(subject: string, bone: AutoMovieHumanoidBone): Extents {
+      return DIRECTIONS.map((along) => requireValue(motion.audit.boneExtent(reader, {
+        subject, bones: [bone], at: { filmSecond: props.impact }, along,
+      })));
+    }
+    const limb: Extents = extents(props.striker, props.bone);
+    let nearest: AutoMovieHumanoidBone = TARGETS[0]!;
+    let gap: number = Infinity;
+    for (const bone of TARGETS) {
+      const apart: number = separation(limb, extents(props.other, bone));
+      if (apart < gap) {
+        gap = apart;
+        nearest = bone;
+      }
+    }
+    const met: Class = classify(nearest);
     return {
-      name,
-      passed: false,
-      detail:
-        strike.other === undefined
-          ? "Unsupported compiler observation: per-strike planned aim record and limb-surface extension gap are not exposed on IAutoMovieCompilerMotion."
-          : "Unsupported compiler observation: body-to-body tapered-capsule strike contact and stop record are not exposed on IAutoMovieCompilerMotion.",
+      name: props.name,
+      passed: gap <= Tolerance.FILM_SITE && props.meets.includes(met),
+      detail: `${nearest} (${met}) at ${(gap * 1000).toFixed(1)} mm at ${props.impact.toFixed(3)} s; meets ${props.meets.join(" or ")} within ${(Tolerance.FILM_SITE * 1000).toFixed(1)} mm`,
     };
   }
 
-  export function penetration(strike: IStrike): IMotionCaptureCase.IVerdict {
-    const audit = strike.motion.audit.humanVerdicts(
-      strike.reader,
-      { numerator: 24, denominator: 1 },
-      strike.action.interval,
-    );
+  /** The most an arm may stay bent at the end of a straight, degrees. */
+  const STRAIGHT: number = 25;
+
+  /** A straight thrown at nobody opens the elbow as far as one that lands. */
+  export function extended(
+    { reader }: IPlayback, name: string, subject: string, side: AutoMovieHumanSide, impact: number,
+  ): IMotionCaptureCase.IVerdict {
+    return FamilyCaseKit.band(name,
+      FamilyCaseKit.angle(reader, subject, impact, `${side}LowerArm`), 0, STRAIGHT, "deg");
+  }
+
+  /** A high kick thrown at nobody carries the whole foot above the hips. */
+  export function raised(
+    { motion, reader }: IPlayback, name: string, subject: string, side: AutoMovieHumanSide, impact: number,
+  ): IMotionCaptureCase.IVerdict {
+    const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    const at = { filmSecond: impact };
+    const foot = requireValue(motion.audit.boneExtent(reader, { subject, bones: [`${side}Foot`], at, along: up }));
+    const hips = requireValue(motion.audit.boneExtent(reader, { subject, bones: ["hips"], at, along: up }));
     return {
-      name: `${strike.id} ${strike.action.action} penetration`,
+      name,
+      passed: foot.min > hips.max,
+      detail: `foot from ${foot.min.toFixed(3)} m, hips to ${hips.max.toFixed(3)} m`,
+    };
+  }
+
+  /** The whole cast stays clear of itself and of each other over a strike. */
+  export function clear(
+    { motion, reader }: IPlayback, name: string, action: IAutoMoviePerformanceReader.IAction,
+  ): IMotionCaptureCase.IVerdict {
+    const audit = motion.audit.humanVerdicts(reader, { numerator: 24, denominator: 1 }, action.interval);
+    return {
+      name,
       passed: audit.success && audit.value.clean,
       detail: JSON.stringify(audit.success ? audit.value : audit.errors),
     };
   }
-
-  export function slip(strike: IStrike): IMotionCaptureCase.IVerdict[] {
-    return everydayVerdicts.standard({ motion: strike.motion, reader: strike.reader }, strike.id);
-  }
-
-  export function rangeOfMotion(strike: IStrike): IMotionCaptureCase.IVerdict {
-    const peakRom = strike.motion.audit.rangePeak(strike.reader, strike.id, {
-      interval: strike.action.interval,
-      rate: { numerator: 48, denominator: 1 },
-    });
-    return {
-      name: `${strike.id} ${strike.action.action} range of motion`,
-      passed: peakRom.success && peakRom.value.value <= 1e-6,
-      detail: peakRom.success
-        ? `largest overshoot ${peakRom.value.value.toFixed(6)} deg; bound 0.000001 deg`
-        : JSON.stringify(peakRom.errors),
-    };
-  }
-
-  export function goal(strike: IStrike): IMotionCaptureCase.IVerdict {
-    return {
-      name: `${strike.id} ${strike.action.action} leg goal`,
-      passed: false,
-      detail: "Unsupported compiler observation: authored limb-point goal readback is not exposed on IAutoMovieCompilerMotion.",
-    };
-  }
 }
+
+/** The bones of a struck body that every skeleton carries with a collider. */
+const TARGETS: readonly AutoMovieHumanoidBone[] = [
+  "head", "chest", "spine", "hips",
+  "leftUpperArm", "leftLowerArm", "leftHand", "rightUpperArm", "rightLowerArm", "rightHand",
+  "leftUpperLeg", "leftLowerLeg", "leftFoot", "rightUpperLeg", "rightLowerLeg", "rightFoot",
+];
+
+/**
+ * The axes, edges and corners of a cube as unit directions, one of each
+ * opposite pair, since an extent reads both ends.
+ */
+const DIRECTIONS: readonly IAutoMovieVector3[] = [
+  [1, 0, 0], [0, 1, 0], [0, 0, 1],
+  [1, 1, 0], [1, -1, 0], [1, 0, 1], [1, 0, -1], [0, 1, 1], [0, 1, -1],
+  [1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1],
+].map(([x, y, z]) => {
+  const length: number = Math.hypot(x!, y!, z!);
+  return { x: x! / length, y: y! / length, z: z! / length };
+});

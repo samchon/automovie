@@ -258,7 +258,8 @@ const DEFAULT_STARTLE: NonNullable<IStaging["startle"]> = {
   },
 };
 
-const DEFAULT_FLINCH: NonNullable<IStaging["flinch"]> = {
+/** A person throwing both fists before the face and bowing away. */
+export const DEFAULT_FLINCH: NonNullable<IStaging["flinch"]> = {
   ...DEFAULT_STARTLE,
   intensity: 1,
 };
@@ -288,7 +289,8 @@ const DEFAULT_DIVE: NonNullable<IStaging["dive"]> = {
   hold: 0.6,
 };
 
-const DEFAULT_KNOCKDOWN: NonNullable<IStaging["knockdown"]> = {
+/** A fall onto the seat, then onto the back. */
+export const DEFAULT_KNOCKDOWN: NonNullable<IStaging["knockdown"]> = {
   seated: 0.45,
   roll: 0.4,
   hold: 0.6,

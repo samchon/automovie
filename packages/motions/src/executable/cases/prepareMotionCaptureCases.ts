@@ -21,14 +21,12 @@ export namespace prepareMotionCaptureCases {
     affectionCapture?: Parameters<typeof import("./affectionCases").affectionCases>[1];
     selfCapture?: Parameters<typeof import("./selfCases").selfCases>[1];
     handToFaceCapture?: Parameters<typeof import("./handToFaceCases").handToFaceCases>[1];
-    strikingCapture?: Parameters<typeof import("./strikingCases").strikingCases>[2];
     baseballCapture?: Parameters<typeof import("./baseballCases").baseballCases>[1];
     ballSportCapture?: Parameters<typeof import("./ballSportCases").ballSportCases>[1];
     racketCapture?: Parameters<typeof import("./racketCases").racketCases>[1];
     diversityCapture?: Parameters<typeof import("./motionDiversityCases").motionDiversityCases>[1];
     crossing?: Parameters<typeof import("./everydayStepCases").everydayStepCases>[1];
     lookTiming?: Parameters<typeof import("./everydayLookCases").everydayLookCases>[1];
-    reactionCapture?: Parameters<typeof import("./reactionCases").reactionCases>[1];
     throwCapture?: Parameters<typeof import("./throwCases").throwCases>[1];
     throwVariation?: Parameters<typeof import("./throwVariationCases").throwVariationCases>[1];
     ballEquipment?: Parameters<typeof import("./ballStrikeCases").ballStrikeCases>[1];
@@ -118,33 +116,33 @@ export async function prepareMotionCaptureCases(
     case "everyday-conversation-sweep":
       return (await import("./everydayCases")).everydayCases("conversation", CAPTURE_BODIES, undefined, stage?.crossing, stage?.everydayCapture);
     case "reaction":
-      return (await import("./reactionCases")).reactionCases(undefined, stage?.reactionCapture);
+      return (await import("./reactionCases")).reactionCases();
     case "reaction-sweep":
-      return (await import("./reactionCases")).reactionCases(CAPTURE_BODIES, stage?.reactionCapture);
+      return (await import("./reactionCases")).reactionCases(CAPTURE_BODIES);
     case "handling-grasp":
       return (await import("./handlingCases")).handlingCases("grasp", undefined, only);
     case "handling-grasp-sweep":
       return (await import("./handlingCases")).handlingCases("grasp", CAPTURE_BODIES, only);
     case "striking":
-      return (await import("./strikingCases")).strikingCases(undefined, only, stage?.strikingCapture);
+      return (await import("./strikingCases")).strikingCases(undefined, only);
     case "striking-jab-cover":
-      return (await import("./strikingCases")).strikingCases("striking-jab-cover", only, stage?.strikingCapture);
+      return (await import("./strikingCases")).strikingCases("striking-jab-cover", only);
     case "striking-observed-cover":
-      return (await import("./strikingCases")).strikingCases("striking-observed-cover", only, stage?.strikingCapture);
+      return (await import("./strikingCases")).strikingCases("striking-observed-cover", only);
     case "striking-crosses":
-      return (await import("./strikingCases")).strikingCases("striking-crosses", only, stage?.strikingCapture);
+      return (await import("./strikingCases")).strikingCases("striking-crosses", only);
     case "striking-kicks":
-      return (await import("./strikingCases")).strikingCases("striking-kicks", only, stage?.strikingCapture);
+      return (await import("./strikingCases")).strikingCases("striking-kicks", only);
     case "striking-redirect":
-      return (await import("./strikingCases")).strikingCases("striking-redirect", only, stage?.strikingCapture);
+      return (await import("./strikingCases")).strikingCases("striking-redirect", only);
     case "striking-fooled":
-      return (await import("./strikingCases")).strikingCases("striking-fooled", only, stage?.strikingCapture);
+      return (await import("./strikingCases")).strikingCases("striking-fooled", only);
     case "striking-check":
-      return (await import("./strikingCases")).strikingCases("striking-check", only, stage?.strikingCapture);
+      return (await import("./strikingCases")).strikingCases("striking-check", only);
     case "striking-knee":
-      return (await import("./strikingCases")).strikingCases("striking-knee", only, stage?.strikingCapture);
+      return (await import("./strikingCases")).strikingCases("striking-knee", only);
     case "striking-air":
-      return (await import("./strikingCases")).strikingCases("striking-air", only, stage?.strikingCapture);
+      return (await import("./strikingCases")).strikingCases("striking-air", only);
     case "variation":
       return (await import("./variationCases")).variationCases(only, stage?.variation);
     case "diversity":
