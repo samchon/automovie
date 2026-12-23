@@ -35,7 +35,7 @@ import type {
 
 import { racketStroke as courtStroke } from "../../../internal/sport/racketStroke";
 import { teamStroke } from "../../../internal/sport/teamStroke";
-import type { ITeamSeconds } from "../../../internal/sport/TEAM_STROKES";
+import type { ITeamSeconds } from "../../../internal/sport/ITeamSeconds";
 import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanCourt as Court } from "./AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";

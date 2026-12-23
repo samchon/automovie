@@ -12,7 +12,8 @@ import type {
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 import { MARTIAL_FORMS } from "./MARTIAL_FORMS";
-import type { IMartialArm, IMartialBeat } from "./MARTIAL_FORMS";
+import type { IMartialArm } from "./IMartialArm";
+import type { IMartialBeat } from "./IMartialBeat";
 import { stretchedArm } from "./stretchedArm";
 
 /**

@@ -1,109 +1,18 @@
-import type { IAutoMovieMotionHumanBallSport, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { stretchedArm } from "./stretchedArm";
-
-/** The team ball skills that bring their own form. */
-export type TeamStroke = Exclude<
-  IAutoMovieMotionHumanBallSport.Kind,
-  "ready" | "dribbleRelease" | "chestPass" | "highHandContest"
->;
-
-/** Where one hand is as the stroke is set, at the ball and at its end. */
-export interface ITeamArm {
-  /** Whether the elbow is held out at shoulder height or hangs by the side. */
-  readonly elbow: "out" | "down";
-
-  /** Set for the stroke. */
-  readonly ready: ITeamPlace;
-
-  /** At the ball. */
-  readonly stroke: ITeamPlace;
-
-  /** The end of the follow-through. The hand stays at the ball's place when absent. */
-  readonly finish?: ITeamPlace;
-}
-
-/** A place in shares of the performer's own arm. */
-export interface ITeamPlace extends Omit<stretchedArm.IPlace, "beside"> {
-  /** The palm lies on its side of the ball, or a head's radius out when no ball is held. */
-  readonly beside?: true;
-}
-
-/** One team ball skill, as its technique is taught. */
-export interface ITeamMove {
-  /** The hand that plays the ball. Both hands do the same when `other` is `same`. */
-  readonly hand: ITeamArm;
-
-  /** The other hand, which stays free when absent. */
-  readonly other?: ITeamArm | "same";
-
-  /** Degrees both knees bend as the stroke is set, and at the ball. */
-  readonly knees: readonly [ready: number, stroke: number];
-
-  /** Degrees the body tilts forward as the stroke is set, and at the ball. */
-  readonly pitch: readonly [ready: number, stroke: number];
-
-  /**
-   * Degrees the shoulders turn toward the playing hand before the stroke, and past the
-   * front after it; no turn when absent.
-   */
-  readonly turn?: readonly [back: number, through: number];
-
-  /** The skill's own pace. */
-  readonly seconds: ITeamSeconds;
-}
-
-/** The pace of a team ball skill, seconds. */
-export interface ITeamSeconds {
-  /**
-   * From the stand to the set.
-   *
-   * @exclusiveMinimum 0
-   */
-  readonly gather: number;
-
-  /**
-   * The set held.
-   *
-   * @minimum 0
-   */
-  readonly pause: number;
-
-  /**
-   * From the set to the ball, or down with a dribbled one.
-   *
-   * @exclusiveMinimum 0
-   */
-  readonly attack: number;
-
-  /**
-   * From the ball to the end of the follow-through, or up again to a dribbled one.
-   *
-   * @exclusiveMinimum 0
-   */
-  readonly follow: number;
-
-  /**
-   * The follow-through held.
-   *
-   * @minimum 0
-   */
-  readonly hold: number;
-
-  /**
-   * Back to the stand.
-   *
-   * @exclusiveMinimum 0
-   */
-  readonly recover: number;
-}
+import type { ITeamArm } from "./ITeamArm";
+import type { ITeamMove } from "./ITeamMove";
+import type { TeamStrokeKind } from "./TeamStrokeKind";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
 const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
 /** Toward the other hand, as the left palm sees it. */
 const IN: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
+
 const FORWARD_UP: IAutoMovieVector3 = { x: 0, y: 1, z: 1 };
 
 /** The hand that hits over the head: back beside the ear, over the head, then down ahead. */
@@ -148,7 +57,7 @@ const SET: ITeamMove = {
  * authored form: directions from the shoulders in degrees and shares of the performer's
  * own arm.
  */
-export const TEAM_STROKES: Readonly<Record<TeamStroke, ITeamMove>> = {
+export const TEAM_STROKES: Readonly<Record<TeamStrokeKind, ITeamMove>> = {
   /** One palm presses the ball to the floor and comes up with it. */
   dribble: {
     hand: {

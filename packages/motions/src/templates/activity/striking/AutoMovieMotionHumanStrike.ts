@@ -23,11 +23,15 @@ import type {
 import { fightBlow } from "../../../internal/fight/fightBlow";
 import { fightDefence } from "../../../internal/fight/fightDefence";
 import { fightPlaces } from "../../../internal/fight/fightPlaces";
-import { FOIBLE, FORTE } from "../../../internal/fight/BLADE_FORMS";
+import { FOIBLE } from "../../../internal/fight/FOIBLE";
+import { FORTE } from "../../../internal/fight/FORTE";
 import { fightBlade } from "../../../internal/fight/fightBlade";
-import { FIGHT_LIFT, fightSteps, nearFoot, stepMark } from "../../../internal/fight/fightStance";
-import type { FightStepDirection } from "../../../internal/fight/fightStance";
-import type { FightBlow } from "../../../internal/fight/FIGHT_BLOWS";
+import { FIGHT_LIFT } from "../../../internal/fight/FIGHT_LIFT";
+import { fightSteps } from "../../../internal/fight/fightSteps";
+import { nearFoot } from "../../../internal/fight/nearFoot";
+import { stepMark } from "../../../internal/fight/stepMark";
+import type { FightStepDirection } from "../../../internal/fight/FightStepDirection";
+import type { FightBlowKind } from "../../../internal/fight/FightBlowKind";
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanStep as Step } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanGuard as Guard } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
@@ -570,7 +574,7 @@ export namespace AutoMovieMotionHumanStrike {
   type IDriven = Omit<IBlow, "windup" | "through"> & Partial<Pick<IBlow, "windup" | "through">>
     & { drive?: fightBlow.IDelivered["drive"] };
 
-  function driven(p: IBlow | INamedBlow, form: FightBlow, role: Role): IDriven {
+  function driven(p: IBlow | INamedBlow, form: FightBlowKind, role: Role): IDriven {
     if (p.windup !== undefined) return p;
     const { windup: _, ...chosen } = p;
     return { ...chosen, ...fightBlow(form, role, p) };
@@ -647,7 +651,7 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   function footBlow(
-    p: IBlow | INamedBlow, leg: Role, technique: IAutoMovieMotionHumanFootStrike.Technique, form: FightBlow,
+    p: IBlow | INamedBlow, leg: Role, technique: IAutoMovieMotionHumanFootStrike.Technique, form: FightBlowKind,
   ): IAutoMovieMotionHumanPlay {
     return blow("footStrike", driven(p, form, leg), leg,
       technique === "crescent" || technique === "stomp" || technique === "sweep" ? "sole" : "heel", technique);

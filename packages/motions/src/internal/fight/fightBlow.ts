@@ -11,7 +11,8 @@ import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 import { FIGHT_BLOWS } from "./FIGHT_BLOWS";
-import type { FightBlow, IFightDrive } from "./FIGHT_BLOWS";
+import type { FightBlowKind } from "./FightBlowKind";
+import type { IFightDrive } from "./IFightDrive";
 
 /**
  * What one named blow brings for the limb of its side: the chamber, the trunk, the feet,
@@ -22,7 +23,7 @@ import type { FightBlow, IFightDrive } from "./FIGHT_BLOWS";
  * @param p What the caller chose, which goes before the blow's own.
  * @returns The blow's delivery, its body and its layers.
  */
-export function fightBlow(blow: FightBlow, role: "lead" | "rear", p: fightBlow.IChosen): fightBlow.IDelivered {
+export function fightBlow(blow: FightBlowKind, role: "lead" | "rear", p: fightBlow.IChosen): fightBlow.IDelivered {
   const { drive, speed, seconds, telegraph, turn, spin, steps } = FIGHT_BLOWS[blow];
   // A feint shows part of the way and goes nowhere past it.
   const feint = p.outcome.type === "feint";
@@ -127,7 +128,7 @@ export namespace fightBlow {
  * travels round and stands where it stood.
  */
 function pivoting(
-  side: AutoMovieHumanSide, [chamber, contact]: readonly [number, number], blow: FightBlow,
+  side: AutoMovieHumanSide, [chamber, contact]: readonly [number, number], blow: FightBlowKind,
 ): IAutoMovieMotionHumanOperand {
   const other = AutoMovieMotionHumanSide.other(side);
   const back: 1 | -1 = side === "left" ? 1 : -1;

@@ -1,68 +1,37 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanWeapon,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanReach } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { stretchedArm } from "../sport/stretchedArm";
+import type { FightBlowKind } from "./FightBlowKind";
+import type { IFightBlow } from "./IFightBlow";
+import type { IFightDrive } from "./IFightDrive";
 import { fightPlaces } from "./fightPlaces";
-
-/** How one limb delivers a blow. */
-export type IFightDrive = Pick<IAutoMovieMotionHumanWeapon.IStrike, "through" | "windup" | "bend" | "impact">;
-
-/** One named blow on any body: its limb, its trunk, its feet and its pace. */
-export interface IFightBlow {
-  /** The chamber, the bend and the way through the target, for the limb of this side. */
-  readonly drive: (side: AutoMovieHumanSide) => IFightDrive;
-
-  /** Metres per second at the contact. */
-  readonly speed: number;
-
-  /** Seconds to the chamber, to the contact, past it and back to the guard. */
-  readonly seconds: readonly [preparation: number, delivery: number, follow: number, recovery: number];
-
-  /** How much of the blow its preparation shows, 0 to 1. */
-  readonly telegraph: number;
-
-  /** Degrees the shoulders turn to bring the striking one ahead; none when absent. */
-  readonly turn?: number;
-
-  /**
-   * Degrees the body turns on the ball of the standing foot, at the chamber and at the
-   * contact, toward the back of the striking side; none when absent.
-   */
-  readonly spin?: readonly [chamber: number, contact: number];
-
-  /** The feet may step in as far as the target asks. */
-  readonly steps?: true;
-}
-
-/** The blows by the outcome they name. */
-export type FightBlow =
-  | "straight" | "hook" | "uppercut" | "palmHeel" | "backfist" | "hammerfist" | "verticalFist"
-  | "horizontalElbow" | "risingElbow" | "descendingElbow" | "spinningElbow" | "spinningBackfist" | "headbutt"
-  | "side" | "back" | "hookKick" | "crescent" | "axe" | "stomp" | "sweep" | "spinningHookKick"
-  | "round" | "push" | "knee";
 
 const STRAIGHT_ON = { x: 0, y: -1, z: 0 };
 
 /** The way into a surface at this many degrees from it. */
 const INTO = Math.sin((15 * Math.PI) / 180);
+
 const ALONG = Math.cos((15 * Math.PI) / 180);
+
 const UNDER = Math.sin((25 * Math.PI) / 180);
+
 const STEEP = Math.cos((25 * Math.PI) / 180);
 
 /** Across the target toward the other side of the striking limb, or back toward its own. */
 const inward = (side: AutoMovieHumanSide) => ({ x: side === "left" ? -ALONG : ALONG, y: -INTO, z: 0 });
+
 const outward = (side: AutoMovieHumanSide) => ({ x: side === "left" ? ALONG : -ALONG, y: -INTO, z: 0 });
 
 /** Up under the target, or down onto it. */
 const RISING = { x: 0, y: -UNDER, z: STEEP };
+
 const FALLING = { x: 0, y: -UNDER, z: -STEEP };
 
 const PUNCH: IFightBlow["seconds"] = [0.06, 0.25, 0.04, 0.35];
+
 const WOUND: IFightBlow["seconds"] = [0.12, 0.25, 0.04, 0.35];
+
 const KICK: IFightBlow["seconds"] = [0.22, 0.11, 0.05, 0.65];
 
 /** An arm staged at a place before the blow. */
@@ -91,7 +60,7 @@ const strain = (): IFightDrive => {
  * and a giant, and every blow meets the target the caller names. The numbers are
  * authored form.
  */
-export const FIGHT_BLOWS: Readonly<Record<FightBlow, IFightBlow>> = {
+export const FIGHT_BLOWS: Readonly<Record<FightBlowKind, IFightBlow>> = {
   straight: { drive: strain, speed: 5.5, seconds: PUNCH, telegraph: 0.6, turn: 35, steps: true },
   hook: {
     drive: (side) => {

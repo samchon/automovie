@@ -1,39 +1,9 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPhases,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPhases } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
-
-/** Which way a fighter steps, seen from the stance. */
-export type FightStepDirection = "forward" | "back" | "left" | "right";
-
-/** The clearance of a low, quick step. */
-export const FIGHT_LIFT = { shares: { ankleHeight: 0.6 } } as const;
-
-/** The foot on the side of the way, which leaves first. */
-export function nearFoot(lead: AutoMovieHumanSide, direction: FightStepDirection): AutoMovieHumanSide {
-  if (direction === "forward") return lead;
-  return direction === "back" ? AutoMovieMotionHumanSide.other(lead) : direction;
-}
-
-/** Where a sole lands this far from where it stands, seen from the stance. */
-export function stepMark(
-  side: AutoMovieHumanSide, direction: FightStepDirection, length: Readonly<Partial<Record<"shoulderHalfWidth" | "thigh" | "shank", number>>>,
-): IAutoMovieMotionFrameTarget {
-  const way: 1 | -1 = direction === "forward" || direction === "left" ? 1 : -1;
-  const { shoulderHalfWidth = 0, thigh = 0, shank = 0 } = length;
-  return {
-    type: "proportional",
-    of: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" },
-    axes: "stance",
-    [direction === "forward" || direction === "back" ? "z" : "x"]: {
-      shares: { shoulderHalfWidth: way * shoulderHalfWidth, thigh: way * thigh, shank: way * shank },
-    },
-  };
-}
+import type { FightStepDirection } from "./FightStepDirection";
+import { nearFoot } from "./nearFoot";
+import { stepMark } from "./stepMark";
 
 /**
  * The footfalls of steps that keep a stance: the foot on the side of the way goes first

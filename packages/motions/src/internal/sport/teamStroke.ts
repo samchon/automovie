@@ -12,7 +12,10 @@ import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reac
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 import { bothKnees } from "../exercise/shapes/bothKnees";
 import { TEAM_STROKES } from "./TEAM_STROKES";
-import type { ITeamArm, ITeamPlace, ITeamSeconds, TeamStroke } from "./TEAM_STROKES";
+import type { ITeamArm } from "./ITeamArm";
+import type { ITeamPlace } from "./ITeamPlace";
+import type { ITeamSeconds } from "./ITeamSeconds";
+import type { TeamStrokeKind } from "./TeamStrokeKind";
 import { stretchedArm } from "./stretchedArm";
 
 /**
@@ -88,7 +91,7 @@ export namespace teamStroke {
 
   export interface IProps {
     /** The skill. */
-    kind: TeamStroke;
+    kind: TeamStrokeKind;
 
     /** The playing hand, of a skill of one hand. */
     hand?: AutoMovieHumanSide;

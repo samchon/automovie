@@ -11,8 +11,11 @@ import { AutoMovieMotionHumanGuard } from "../../primitives/human/authoring/gest
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
-import { BLADE_GUARDS, CUT_LINES, CUT_SWING } from "./BLADE_FORMS";
-import { FIGHT_LIFT, stepMark } from "./fightStance";
+import { BLADE_GUARDS } from "./BLADE_GUARDS";
+import { CUT_LINES } from "./CUT_LINES";
+import { CUT_SWING } from "./CUT_SWING";
+import { FIGHT_LIFT } from "./FIGHT_LIFT";
+import { stepMark } from "./stepMark";
 
 type Target = IAutoMovieMotionFrameTarget;
 type Parts = IAutoMovieMotionHumanSword.IParts;

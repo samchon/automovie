@@ -20,7 +20,8 @@ import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieM
 import { bothKnees } from "../exercise/shapes/bothKnees";
 import { sided } from "../social-act/sided";
 import { RACKET_STROKES } from "./RACKET_STROKES";
-import type { IRacketMark, IRacketSeconds } from "./RACKET_STROKES";
+import type { IRacketMark } from "./IRacketMark";
+import type { IRacketSeconds } from "./IRacketSeconds";
 
 type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
 

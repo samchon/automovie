@@ -10,8 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { CUT_PACE, CUT_SWING, CUT_WINDUP, THRUST_PACE } from "../../../internal/fight/BLADE_FORMS";
-import type { IBladePace } from "../../../internal/fight/BLADE_FORMS";
+import { CUT_PACE } from "../../../internal/fight/CUT_PACE";
+import { CUT_SWING } from "../../../internal/fight/CUT_SWING";
+import { CUT_WINDUP } from "../../../internal/fight/CUT_WINDUP";
+import { THRUST_PACE } from "../../../internal/fight/THRUST_PACE";
+import type { IBladePace } from "../../../internal/fight/IBladePace";
 import { fightBlade } from "../../../internal/fight/fightBlade";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanWeapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";

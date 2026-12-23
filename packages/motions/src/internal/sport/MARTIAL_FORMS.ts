@@ -1,74 +1,12 @@
-import type {
-  IAutoMovieMotionHumanMartialArt,
-  IAutoMovieMotionHumanPose,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanMartialArt, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IMartialForm } from "./IMartialForm";
 import type { stretchedArm } from "./stretchedArm";
 
-/** One arm of a form: how the elbow is carried and where the hand is. */
-export interface IMartialArm {
-  /** Held through the whole form, so that one arm keeps one carriage. */
-  readonly elbow: stretchedArm.IProps["elbow"];
-
-  /** The hand's place at each beat. */
-  readonly places: readonly stretchedArm.IPlace[];
-}
-
-/** The body at one beat of a form. */
-export interface IMartialBeat {
-  /** Degrees the knee of the stepping leg and that of the standing leg are bent. */
-  readonly knees: readonly [lead: number, rear: number];
-
-  /** Degrees the body tilts forward. */
-  readonly pitch: number;
-
-  /** Degrees the body turns its front away from the stepping foot's side; square when absent. */
-  readonly blade?: number;
-
-  /** Seconds from the beat before. The first beat takes the seconds of the step. */
-  readonly seconds: number;
-}
-
-/** One martial form on any body: its step, its beats and its pace. */
-export interface IMartialForm {
-  /** Where the stepping sole lands from the standing one. */
-  readonly step: {
-    /** Half shoulder widths out to its own side. */
-    readonly out: number;
-
-    /** Lengths of the performer's thigh ahead; behind when negative. */
-    readonly ahead: number;
-
-    /** Degrees the toes turn out; straight ahead when absent. */
-    readonly toes?: number;
-  };
-
-  /** The stepping leg at the middle of its way, which clears the floor. */
-  readonly raised: {
-    readonly hip: IAutoMovieMotionHumanPose.IJointShape;
-    readonly knee: number;
-  };
-
-  readonly hands: "fist" | "flat";
-  readonly lead: IMartialArm;
-  readonly rear: IMartialArm;
-  readonly beats: readonly IMartialBeat[];
-
-  readonly seconds: {
-    /** The weight goes over the standing foot. */
-    readonly shift: number;
-
-    /** The foot leaves and lands, both out and back. */
-    readonly step: number;
-
-    /** The body comes to rest on both feet. */
-    readonly settle: number;
-  };
-}
-
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
 const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
 /** Toward the other hand, as the left palm sees it. */
@@ -82,10 +20,13 @@ const PUNCH: stretchedArm.IPlace = { out: -10, up: -6, stretch: 0.98, palm: DOWN
 
 /** Both open palms ahead of the chest, before a push and at its end. */
 const GATHERED: stretchedArm.IPlace = { out: 0, up: -20, stretch: 0.45, palm: AHEAD, fingers: UP };
+
 const PUSHED: stretchedArm.IPlace = { out: -5, up: -5, stretch: 0.92, palm: AHEAD, fingers: UP };
 
 const STEPPING: IMartialForm["raised"] = { hip: { flexion: 30 }, knee: 45 };
+
 const BRISK: IMartialForm["seconds"] = { shift: 0.25, step: 0.4, settle: 0.25 };
+
 const QUICK: IMartialForm["seconds"] = { shift: 0.15, step: 0.3, settle: 0.2 };
 
 /** The seconds of a slow form, one even flow without a stop. */
