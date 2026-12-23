@@ -114,7 +114,7 @@ describe("fitHermiteField", (): void => {
     }
     // Singular duplicate-centre input must return null identically.
     const singularMatrix: Float64Array = new Float64Array(2 * 3);
-    assert.equal(solveFlatDenseSystem(singularMatrix, 2, 1), null);
+    assert.equal(solveFlatDenseSystem(singularMatrix, 2), null);
     assert.equal(
       fitHermiteField([0, 0, 0, 0, 0, 0], [1, 0, 0, 1, 0, 0]),
       null,

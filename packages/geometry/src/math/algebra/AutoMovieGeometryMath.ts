@@ -1925,10 +1925,10 @@ export namespace AutoMovieGeometryMath {
   }
   /**
    * Factor an unchanged square matrix for repeated right-hand sides using
-   * partial-pivot Gaussian elimination. Inputs must be finite, square and
-   * consistently scaled with representable intermediate arithmetic. A pivot no
-   * greater than 1e-14 times the largest original entry returns null, the
-   * existing dense solver's rejection rule rather than a rank certificate.
+   * partial-pivot Gaussian elimination. Inputs must be finite and square, with
+   * representable intermediate arithmetic. A pivot no greater than the rounding
+   * of what elimination took from it returns null. The rule does not depend on
+   * the units of the rows and columns, and it is no rank certificate.
    *
    * The returned solver replays the same row swaps and elimination factors on
    * each copied right-hand side, then performs back substitution in descending
@@ -1943,7 +1943,7 @@ export namespace AutoMovieGeometryMath {
 
   /**
    * Solve one square system without allocating retained factors or a solver
-   * closure. The same scaled premises and strict pivot refusal apply. The
+   * closure. The same premises and strict pivot refusal apply. The
    * right-hand side participates in each original row update before descending
    * substitution. Pivot ties, rejection and subtraction order match repeated
    * preparation's common numerical owner.

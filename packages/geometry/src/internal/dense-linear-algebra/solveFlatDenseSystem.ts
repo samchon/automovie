@@ -1,22 +1,24 @@
+import { preparePivotGate } from "./preparePivotGate";
+
 /**
  * Solve one square system stored in a flat row-major augmented `Float64Array`
  * of dimensions `size x (size + 1)` in place by partial-pivot Gaussian
  * elimination.
  *
  * Matches `solveDenseSystem` bit for bit (`Object.is`) with identical pivot
- * selection, `1e-14 * largest` singularity gate, row elimination order, and
+ * selection, singularity gate, row elimination order, and
  * back-substitution while avoiding `number[][]` indirection and row copies.
  */
 export function solveFlatDenseSystem(
   matrix: Float64Array,
   size: number,
-  largest: number,
 ): Float64Array | null {
   const stride: number = size + 1;
   const rowOffsets: Int32Array = new Int32Array(size);
   for (let i: number = 0; i < size; ++i) rowOffsets[i] = i * stride;
-  const gate: number = 1e-14 * largest;
 
+  const stands: (pivot: number, taken: number) => boolean =
+    preparePivotGate(size);
   // Factor a four-column panel, then update its trailing block once.
   // See BLASFEO 1fe2654d7a1c, blasfeo_hp_cm/dgetrf.c, blasfeo_hp_dgetrf_rp.
   // Keep scalar divisions and ordered subtractions for archive reproducibility.
@@ -34,7 +36,13 @@ export function solveFlatDenseSystem(
           pivotAbs = candidateAbs;
         }
       }
-      if (pivotAbs <= gate) return null;
+      const lead: number = rowOffsets[pivot]!;
+      let taken: number = 0;
+      for (let prior: number = 0; prior < column; ++prior)
+        taken += Math.abs(
+          matrix[lead + prior]! * matrix[rowOffsets[prior]! + column]!,
+        );
+      if (!stands(pivotAbs, taken)) return null;
       if (pivot !== column) {
         const tmp: number = rowOffsets[column]!;
         rowOffsets[column] = rowOffsets[pivot]!;

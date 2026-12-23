@@ -185,8 +185,8 @@ export namespace AutoMovieGeometrySolidVector {
    * @param c1 Second column.
    * @param c2 Third column.
    * @param b Right-hand side.
-   * @returns `x`, or null when the determinant is under `1e-14` of the product
-   *   of the columns' lengths (the columns nearly coplanar).
+   * @returns `x`, or null when the determinant is no greater than its own
+   *   rounding, taken from the columns' lengths (the columns are coplanar).
    */
   export function solve3(
     c0: Readonly<AutoMovieVector3Tuple>,
@@ -206,8 +206,8 @@ export namespace AutoMovieGeometrySolidVector {
    * @param c Row 2, column 1.
    * @param d Row 2, column 2.
    * @param r Right-hand side.
-   * @returns `x`, or null when the determinant is under `1e-14` of `|a d| + |b
-   *   c|`.
+   * @returns `x`, or null when the determinant is no greater than its own
+   *   rounding, taken from `|a d| + |b c|`.
    */
   export function solve2(
     a: number,

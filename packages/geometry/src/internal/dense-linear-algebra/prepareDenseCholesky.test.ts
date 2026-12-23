@@ -50,7 +50,7 @@ describe("prepareDenseCholesky", () => {
       ]),
       null,
     );
-    // Ill-conditioned Schur pivot below 1e-14 * largestDiag matches prepareDenseSolver.
+    // A pivot that rounding leaves of zero matches prepareDenseSolver.
     assert.equal(
       prepareDenseCholesky(
         [

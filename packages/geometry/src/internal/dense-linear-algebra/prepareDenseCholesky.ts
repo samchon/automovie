@@ -1,4 +1,5 @@
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { preparePivotGate } from "./preparePivotGate";
 
 /**
  * Factor a symmetric positive-definite matrix plus nonnegative scalar or
@@ -10,9 +11,9 @@ import { overflowsBinary64 } from "../binary64/overflowsBinary64";
  * `internal/ceres/dense_linear_solver_test.cc:65-124`,
  * `internal/ceres/levenberg_marquardt_strategy.cc:82-95`): forming only the
  * lower triangle requires `(1/3) n^3` operations with no row swaps or per-row
- * copies. Returns `null` when a diagonal pivot is non-positive or falls below
- * `1e-14` times the largest diagonal entry (matching `prepareDenseSolver`'s
- * Schur-pivot gate) so the caller may fall back to partial-pivot elimination.
+ * copies. Returns `null` when a diagonal pivot is no greater than what rounding
+ * leaves of zero, by the rule of `prepareDenseSolver`, so the caller may fall
+ * back to partial-pivot elimination.
  */
 export function prepareDenseCholesky(
   rows: readonly (readonly number[])[],
@@ -29,16 +30,15 @@ export function prepareDenseCholesky(
   const dampingVec: readonly number[] | null =
     typeof damping === "number" ? null : damping;
   const scalarDamp: number = typeof damping === "number" ? damping : 0;
-  let largestDiag: number = 0;
   for (let i: number = 0; i < size; ++i) {
     const add: number = dampingVec === null ? scalarDamp : dampingVec[i]!;
     const diag: number = rows[i]![i]! + add;
     // Detect the factorization's own arithmetic overflow.
     if (overflowsBinary64(diag)) return null;
-    if (diag > largestDiag) largestDiag = diag;
   }
-  const threshold: number = 1e-14 * largestDiag;
 
+  const stands: (pivot: number, taken: number) => boolean =
+    preparePivotGate(size);
   for (let i: number = 0; i < size; ++i) {
     const rowI: readonly number[] = rows[i]!;
     const offI: number = i * size;
@@ -54,12 +54,15 @@ export function prepareDenseCholesky(
     }
     const add: number = dampingVec === null ? scalarDamp : dampingVec[i]!;
     let diag: number = rowI[i]! + add;
+    let taken: number = 0;
     for (let k: number = 0; k < i; ++k) {
       const value: number = lower[offI + k]!;
       diag -= value * value;
+      taken += value * value;
     }
     // Detect the factorization's own arithmetic overflow or non-SPD pivot.
-    if (diag <= threshold || overflowsBinary64(diag)) return null;
+    if (diag <= 0 || !stands(diag, taken) || overflowsBinary64(diag))
+      return null;
     lower[offI + i] = Math.sqrt(diag);
   }
 

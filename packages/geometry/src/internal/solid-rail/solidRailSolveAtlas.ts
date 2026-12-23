@@ -17,6 +17,7 @@ import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/Auto
 import type { ISolidTraceTrial1 } from "../solid-construction/ISolidTraceTrial1";
 import type { ISolidTraceTrialWarning } from "../solid-construction/ISolidTraceTrialWarning";
 import { solidTraceTrial1 } from "../solid-construction/solidTraceTrial1";
+import { solve2 } from "../vectors/tuple3/solve2";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
 import type { ISolidRailAtlasJet } from "./ISolidRailAtlasJet";
@@ -185,13 +186,12 @@ export function solidRailSolveAtlas(
     const b: number = j.v[0] * m0 + j.v[1] * m1 + j.v[2] * m2;
     const c: number = 2 * (r0 * j.u[0] + r1 * j.u[1] + r2 * j.u[2]);
     const d: number = 2 * (r0 * j.v[0] + r1 * j.v[1] + r2 * j.v[2]);
-    const det: number = a * d - b * c;
-    if (Math.abs(det) <= 1e-14 * (Math.abs(a * d) + Math.abs(b * c)))
-      return { success: true, value: null };
-    const rhs0: number = -(r0 * m0 + r1 * m1 + r2 * m2);
-    const rhs1: number = -(r0 * r0 + r1 * r1 + r2 * r2 - widthSq);
-    const dx0: number = (rhs0 * d - b * rhs1) / det;
-    const dx1: number = (a * rhs1 - c * rhs0) / det;
+    const move: [number, number] | null = solve2(a, b, c, d, [
+      -(r0 * m0 + r1 * m1 + r2 * m2),
+      -(r0 * r0 + r1 * r1 + r2 * r2 - widthSq),
+    ]);
+    if (move === null) return { success: true, value: null };
+    const [dx0, dx1] = move;
     const surface: IAutoMovieSolidSurface = host.faces[foot.face]!;
     const held = host.kept(foot.face, foot.u, foot.v);
     if (!held.success) return held;
@@ -317,16 +317,13 @@ export function solidRailSolveAtlas(
     const b: number = j.v[0] * m0 + j.v[1] * m1 + j.v[2] * m2;
     const c: number = 2 * (r0 * j.u[0] + r1 * j.u[1] + r2 * j.u[2]);
     const d: number = 2 * (r0 * j.v[0] + r1 * j.v[1] + r2 * j.v[2]);
-    const det: number = a * d - b * c;
-    if (Math.abs(det) <= 1e-14 * (Math.abs(a * d) + Math.abs(b * c)))
+    const move: [number, number] | null = solve2(a, b, c, d, [-f1, -f2]);
+    if (move === null)
       return fail(
         "the plane-and-chord Jacobian is singular",
         snapshotAt(step, current, f1, f2),
       );
-    const rhs0: number = -f1;
-    const rhs1: number = -f2;
-    const dx0: number = (rhs0 * d - b * rhs1) / det;
-    const dx1: number = (a * rhs1 - c * rhs0) / det;
+    const [dx0, dx1] = move;
     const merit: number = Math.hypot(f1, f2 / twoWidth);
     const face0: number = current.face;
     let accepted: boolean = false;
