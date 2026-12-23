@@ -17,17 +17,19 @@ export namespace AutoMovieIngestAudio {
   /**
    * Describes the metadata `decodeAsset` reports.
    *
-   * Both rates must be positive safe integers in Hz. Legacy headers use
-   * default speakers, while extensible headers report their channel mask and
-   * SubFormat GUID.
+   * Both rates must be positive safe integers in Hz. Legacy headers of one or two
+   * channels use default speakers, while extensible headers report their channel mask
+   * and SubFormat GUID.
    *
    * @param sourceRate Source samples per second.
    * @param channels Source channel count.
    * @param header Format-envelope spelling.
    * @param encoding Sample encoding.
    * @param outputRate Requested mono output samples per second.
-   * @returns Fresh metadata records, or `null` when a rate is unsupported or
-   *   the source byte rate exceeds RIFF's unsigned 32-bit field.
+   * @param layout The channel mask of an extensible header and the weights of the mix.
+   * @returns Fresh metadata records, or `null` when a rate is unsupported, the source
+   *   byte rate exceeds RIFF's unsigned 32-bit field, or a layout other than one
+   *   channel or the front left and right has no weights.
    */
   export function describeWaveMetadata(
     sourceRate: number,
@@ -35,6 +37,7 @@ export namespace AutoMovieIngestAudio {
     header: IAutoMovieProductionWaveSourceFormat["header"],
     encoding: IAutoMovieProductionWaveSourceFormat["encoding"],
     outputRate: number,
+    layout: IWaveLayout = {},
   ): Pick<
     IAutoMovieDecodedProductionAudioAsset,
     "sourceFormat" | "processing"
@@ -45,7 +48,20 @@ export namespace AutoMovieIngestAudio {
       header,
       encoding,
       outputRate,
+      layout,
     );
+  }
+
+  /** What a header with a mask says of its channels, and how they become mono. */
+  export interface IWaveLayout
+    extends Pick<IAutoMovieDecodedProductionAudioAsset.IProps, "matrix"> {
+    /**
+     * Channel mask of an extensible header. Omit it for the front center of one
+     * channel, the front left and right of two, and none for more.
+     *
+     * @type uint
+     */
+    readonly mask?: number;
   }
 
   /**
@@ -146,16 +162,17 @@ export namespace AutoMovieIngestAudio {
   }
 
   /**
-   * Decodes a complete RIFF/WAVE asset to owned mono samples.
+   * Decodes a complete WAVE asset to owned mono samples.
    *
-   * Accepts 16-bit PCM or 32-bit IEEE float in front-center mono or front-left
-   * and front-right stereo. Averages stereo channels. Resampling rounds the
-   * frame count at the requested rate and keeps the original source duration.
-   * {@link decodeSound} reads every other format.
+   * Reads the formats of {@link decodeSound}. One channel is kept and the front left
+   * and right are averaged. Any other layout needs `matrix`, one row of weights.
+   * Resampling rounds the frame count at the requested rate and keeps the original
+   * source duration.
    *
    * @param props Source bytes, a diagnostic path and the required output rate.
    * @returns Mono samples and the measured source and conversion properties.
-   * @throws On unsupported or malformed WAVE data or an invalid output rate.
+   * @throws On unsupported or malformed WAVE data, an invalid output rate or a layout
+   *   without weights.
    */
   export function decodeAsset(
     props: IAutoMovieDecodedProductionAudioAsset.IProps,

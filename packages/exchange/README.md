@@ -9,7 +9,7 @@ Decode glTF, GLB and VRM models, GLB, VRMA and BVH motion, MIDI and MusicXML sco
 
 ## Decode WAVE audio
 
-Pass the file bytes and the output sample rate in hertz. `decodeAsset` returns mono samples of 16-bit or 32-bit float mono and stereo files. It throws on unsupported or malformed input.
+Pass the file bytes and the output sample rate in hertz. `decodeAsset` returns mono samples. It keeps a single channel and averages the front left and right. For any other speakers, pass `matrix`, one row with a weight for each channel. It throws on unsupported or malformed input.
 
 ```ts
 import { AutoMovieIngestAudio } from "@automovie/exchange";
@@ -23,7 +23,7 @@ export function decodeRain(bytes: Uint8Array) {
 }
 ```
 
-`decodeSound` reads every channel count, whole numbers of up to 32 bits, 32-bit and 64-bit floats, and RF64 and BW64 files. It keeps the channels apart and names their speakers. Pass `matrix` to mix them, one row of weights for each output.
+Both read every channel count, whole numbers of up to 32 bits, 32-bit and 64-bit floats, and RF64 and BW64 files. `decodeSound` keeps the channels apart and names their speakers. Pass `matrix` to mix them, one row of weights for each output.
 
 `admitRecording` checks a spoken line against its text and sound file. Its receipt states the line, the text, the rate, the length and the digest of the file, and may add phonemes and an origin. An actor's recording and a generated voice pass the same check. `admitReceipt` reads the receipts of generated lines that carry their generator's fields.
 
