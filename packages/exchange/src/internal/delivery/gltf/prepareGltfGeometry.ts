@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPrimitiveMeshingOperations,
+  AutoMovieGeometryRenderInventoryOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportObservation,
@@ -10,7 +13,6 @@ import type {
 
 import { exportError } from "../admission/exportError";
 import { detachShapeMesh } from "../shape/detachShapeMesh";
-import { readShapeBuffers } from "../shape/readShapeBuffers";
 import type { IGltfBuffer } from "./IGltfBuffer";
 import type { IGltfGeometry } from "./IGltfGeometry";
 import type { IGltfStream } from "./IGltfStream";
@@ -34,7 +36,9 @@ export function prepareGltfGeometry(
   // for every other reader of the same model, Render's upload included.
   const mesh: IAutoMovieMesh = detachShapeMesh(
     result.value.mesh,
-    readShapeBuffers(result.value.mesh),
+    AutoMovieGeometryRenderInventoryOperations.readPreparedMeshBuffers(
+      result.value.mesh,
+    ),
   );
   if (mesh.skin && mesh.partSkin)
     return refuse("The part cannot use skeletal and part skinning together.");

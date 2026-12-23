@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRenderInventoryOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieExportError,
@@ -10,14 +11,13 @@ import type {
 
 import type { AutoMovieExport } from "../../../export";
 import { exportError } from "../admission/exportError";
-import type { IShapeBuffers } from "./IShapeBuffers";
 import type { IShapePiece } from "./IShapePiece";
 import type { IShapeSupport } from "./IShapeSupport";
 import { copyShapePiece } from "./copyShapePiece";
+import { countMeshStreamBytes } from "./countMeshStreamBytes";
 import { detachShapeMesh } from "./detachShapeMesh";
 import { indexShapeSupport } from "./indexShapeSupport";
 import { inspectShapeRig } from "./inspectShapeRig";
-import { readShapeBuffers } from "./readShapeBuffers";
 import { visitShapeRows } from "./visitShapeRows";
 
 /** Validate a single edit and budget all detached payloads before copying any. */
@@ -73,16 +73,22 @@ export function captureEditedShape(
   }
   const rigBytes: number = inspectShapeRig(model.skeleton, frame, errors);
   let captureBytes: number = rigBytes + deltas.length * 8;
-  const prepared: Map<string, IShapeBuffers> = new Map();
+  const prepared: Map<
+    string,
+    AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers
+  > = new Map();
   const parts: Map<string, IAutoMovieModelPart> = new Map();
   for (const part of model.parts) {
     if (parts.has(part.id))
       invalid("model.parts", part.id, "Ambiguous template part.");
     parts.set(part.id, part);
     if (part.geometry.type === "mesh") {
-      const buffers: IShapeBuffers | undefined = readShapeBuffers(
-        part.geometry.mesh,
-      );
+      const buffers:
+        | AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers
+        | undefined =
+        AutoMovieGeometryRenderInventoryOperations.readPreparedMeshBuffers(
+          part.geometry.mesh,
+        );
       if (buffers) prepared.set(part.id, buffers);
     }
   }
@@ -137,16 +143,12 @@ export function captureEditedShape(
     );
     pieces.set(id, { mesh, vertices, rows });
   }
+  // The frame replaces these two arrays of a captured piece, which are counted above.
   for (const [id, buffers] of prepared)
-    for (
-      const key of
-      ["positions", "normals", "uvs", "indices", "colors", "reliefWeights"] as const
-    ) {
-      if ((key === "positions" ||
-        key === "normals") && pieces.has(id))
-        continue;
-      captureBytes += (buffers[key]?.length ?? 0) * 8;
-    }
+    captureBytes += countMeshStreamBytes(
+      buffers,
+      pieces.has(id) ? ["positions", "normals"] : [],
+    );
 
   // Use one inverse index for large regional edits. For a tiny slice the
   // binary search is cheaper and needs no master-sized working storage.
@@ -208,7 +210,9 @@ export function captureEditedShape(
   const edited: IAutoMovieModelPart[] = model.parts.map(
     (part: IAutoMovieModelPart): IAutoMovieModelPart => {
       const piece: IShapePiece | undefined = pieces.get(part.id);
-      const buffers: IShapeBuffers | undefined = prepared.get(part.id);
+      const buffers:
+        | AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers
+        | undefined = prepared.get(part.id);
       if ((!piece && !buffers) || part.geometry.type !== "mesh") return part;
       const mesh: IAutoMovieMesh = piece
         ? copyShapePiece(piece, frame, buffers, support)

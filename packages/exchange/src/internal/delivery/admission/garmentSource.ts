@@ -11,6 +11,8 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
+import { copyMeshStreams } from "../shape/copyMeshStreams";
+import { countMeshStreamBytes } from "../shape/countMeshStreamBytes";
 import { exportError } from "./exportError";
 
 /** Bind a recorded outfit without sampling its surfaces until acquisition. */
@@ -138,11 +140,7 @@ export function garmentSource(
         );
         return null;
       }
-      for (
-        const key of
-        ["positions", "normals", "uvs", "indices", "colors", "reliefWeights"] as const
-      )
-        captureBytes += 8 * (mesh[key]?.length ?? 0);
+      captureBytes += countMeshStreamBytes(mesh);
       if (captureBytes > input.limits.captureBytes) {
         reject?.(
           exportError(
@@ -158,15 +156,7 @@ export function garmentSource(
       }
       // A history pins its recorded state, but its sampled draw arrays can be
       // reused on the next read. Retain the streams for delivery and loss checks.
-      const snapshot: IAutoMovieMesh = {
-        positions: mesh.positions.slice(),
-        normals: mesh.normals?.slice() ?? null,
-        indices: mesh.indices?.slice() ?? null,
-        uvs: mesh.uvs?.slice() ?? null,
-        skin: null,
-        ...(mesh.colors ? { colors: mesh.colors.slice() } : {}),
-        ...(mesh.reliefWeights ? { reliefWeights: mesh.reliefWeights.slice() } : {}),
-      };
+      const snapshot: IAutoMovieMesh = copyMeshStreams(mesh);
       model.parts.push({
         id: subject,
         name: item,
