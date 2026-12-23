@@ -25,7 +25,7 @@ Keep frozen 3D form and motion clip sources with their sidecars.
 
 Keep requests, their shared descriptions and generation receipts together.
 
-For generated references, take the domain from the settings or brief record. When instructions own an appearance, name the domain there before generation. Use `cast` for portraits.
+For generated references, take the domain from the settings or brief record. When instructions own an appearance, name the domain there before generation. Use `cast` for every performer, whatever its body.
 
 ### Acquired media
 

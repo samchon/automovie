@@ -31,7 +31,7 @@ Work in whole-scope steps and rounds under the [workflow](.agents/skills/develop
 Stage commissioned performance in code with simple forms. Add [detail](.agents/skills/development/entities.md#detail) to the extent commissioned.
 
 - Develop [staging](.agents/skills/motion/passage.md#stage-the-beat) from screenplay decisions.
-- Stage people as [polygon men](.agents/skills/development/entities.md#people) unless the commission says otherwise.
+- Stage [performers](.agents/skills/development/entities.md#performers) in coarse form, people as polygon men, unless the commission says otherwise.
 - Use [archetypes](.agents/skills/development/entities.md#objects). Write a custom [model](.agents/skills/3d-modeling/custom-models.md) only when no installed variant fits.
 - Use [installed actions](.agents/skills/motion/passage.md#choose-an-action). Write a custom [action](.agents/skills/motion/custom-actions.md) only when no installed action or combination of them expresses the beat.
 - Compose models, environments, primitives and templates through the [installed SDK](.agents/skills/development/sdk.md) under the [module rules](.agents/skills/development/modules.md#how-the-parts-work-together).

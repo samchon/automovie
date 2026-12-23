@@ -10,12 +10,9 @@ For synthesized `sound.lines` with receipts, `speak` receives mouth samples for 
 
 For live recordings or a finished mix, align mouths to the adopted audio in film time. These sources bypass the automatic line sampler.
 
-| Representation | Apply |
-| --- | --- |
-| Polygon man or Human | `jaw` from loudness |
-| A model with the mapped face controls | `visemes` or loudness through `aa` |
+Read the mouth channels the selected model declares, whatever its body. Apply `visemes` where it declares them. Otherwise open its mouth from loudness, through `aa` or `jaw`. Leave a model without a mouth channel unsynchronized and stage the line by posture and framing.
 
-Check speaker bindings and enabled face channels on the selected model. The lip-sync report measures recorded mouth signals. A measured failure blocks publication. Compare phoneme times and start frame with the displayed mouth for measured lag.
+Check speaker bindings. The lip-sync report measures recorded mouth signals. A measured failure blocks publication. Compare phoneme times and start frame with the displayed mouth for measured lag.
 
 Read unmeasured reasons in `IAutoMovieDialogueLipSync`. Check the seek functions for `mouth-not-drawn` and `sound.speakers` for `speaker-not-bound`.
 

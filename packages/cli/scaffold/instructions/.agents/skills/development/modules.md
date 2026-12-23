@@ -4,7 +4,7 @@ Give each module explicit inputs and outputs, and any state outside motion an ex
 
 ## How the parts work together
 
-Name each entity capability for what it does and to whom. For people, combine the prepared body, recorded proficiency and scene targets.
+Name each entity capability for what it does and to whom. For a performer, combine the prepared body, recorded proficiency and scene targets.
 
 Scenes, films and catalog cases compose SDK declarations. Simple arithmetic may relate authored parameters. Leave algorithms, physical calculations, optimization and reuse to the compiler, including inside helpers and callbacks. When a catalog case verifies a scene's capability, use the same capability and parameter kinds in both.
 

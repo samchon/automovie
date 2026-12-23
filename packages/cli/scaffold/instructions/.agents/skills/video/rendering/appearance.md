@@ -12,9 +12,9 @@ Verify the look in the decisive passage before detailing the rest. Finish [mater
 
 <!-- @reference `IAutoMovieModel.imported` in `@automovie/interface` and `AutoMovieRenderImportedModel.create` in `@automovie/render` distinguish imported appearance from proxy controls and native parts. -->
 
-Keep the shared Human skeleton and accepted proportions. Use Human detail or [bind](../../3d-modeling/rigging.md#binding) the new skin to the commissioned controls. Check fit and deformation at the poses the film uses.
+Keep the performer's accepted rig and proportions. Use the detail its model offers, such as Human detail for a person, or [bind](../../3d-modeling/rigging.md#binding) the new skin to the commissioned controls. Check fit and deformation at the poses the film uses.
 
-After a Human edit, recheck the grip, gaze and foot contacts on the deformed skin.
+After a change of skin or build, recheck the grips, gaze and support contacts on the deformed skin.
 
 Measure imported models and locate affordances on their registered proxy. Imported appearance supplies no native part handles. Use a supported attachment or native part for a moving panel or wheel. Play its drive channel to verify pivot and contact.
 

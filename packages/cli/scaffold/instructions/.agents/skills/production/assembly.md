@@ -20,12 +20,12 @@ Before rendering, return the applicable checks from the film's `inspectionChecks
 
 | Check | Include |
 | --- | --- |
-| `supports` | Each planted support of a staged person |
-| `grips` | Each held prop |
+| `supports` | Each declared support contact of a performer, such as a foot, hoof, wheel or seat |
+| `grips` | Each declared attachment of an object to the performer or object that carries it |
 | `custody` | Each prop that changes hands |
 | `continuity` | Tracks that span a cut |
 
-Bind each grip and support to a socket with a rigid, right-handed world frame. Under the Human representation's `AutoMovieHumanCanonicalBody.REFLECTION`, apply that reflection to the socket to cancel the mirror. For other rigs verify the actual socket transforms. Custody reads the holder from the scene graph, so parent a held prop under its holder's socket for each hold.
+Bind each grip and support to a socket with a rigid, right-handed world frame. Custody reads the holder from the scene graph, so parent a held prop under its holder's socket for each hold.
 
 Mark each check `required: true`. A required check that fails, or that the render cannot observe, blocks the render.
 

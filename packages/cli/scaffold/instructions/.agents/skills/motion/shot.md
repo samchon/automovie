@@ -4,7 +4,7 @@
 
 <!-- @reference AutoMovieRenderInspectionCamera.precheckFilm and production camera checks. -->
 
-Check the approach, closest overlap and separation in the delivery crop. For a handoff, keep both wrists and the prop distinguishable against the background. If one body hides the change of grip, move the camera or stagger the actors. Light the contact from a source the set explains.
+Check the approach, closest overlap and separation in the delivery crop. For a handoff, keep both holders' grips and the object distinguishable against the background. If one body hides the change of grip, move the camera or stagger the actors. Light the contact from a source the set explains.
 
 ## Preserve the cue
 

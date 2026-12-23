@@ -4,7 +4,7 @@ Use a render for pose, camera and shape, and accepted canon references for appea
 
 ## Routes
 
-For approximate composition, label the render as the pose and camera reference. Show required hands or feet in neutral poses. Preserve intended occlusion in shot frames.
+For approximate composition, label the render as the pose and camera reference. Show required hands, feet, paws or hooves in neutral poses. Preserve intended occlusion in shot frames.
 
 For required geometry, choose a supported structural control. Render it in the adapter's convention under [channel alignment](../../motion/shot.md#align-the-controls). Match the output size and use supported masks and strengths. See [control channels](../../motion/shot.md#preserve-the-cue) for coarse shapes.
 
