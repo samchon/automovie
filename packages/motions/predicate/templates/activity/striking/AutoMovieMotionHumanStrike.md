@@ -2,15 +2,23 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One `Base.footwork` with a leading and a following foot carries the author's trunk lean. A chosen instant is also named `propCue`, so a blade can move on a footfall.
+One `Base.footwork` with a first and a following foot carries an optional trunk lean. A chosen instant is also named `propCue`, so a blade can move on a footfall.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Both foot marks, the lift, four durations and the lean are given. The template only names the other foot, and the weight between the soles is the compiler's.
+A direction alone steps with the near foot first, by half shoulder widths, and reads the leading foot from the entered stance when none is written. Marks, lift, seconds and lean of the author's own play instead. The weight between the soles is the compiler's.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-stage-blade-footwork` checks both lifts and settles in order and that each sole travels the authored 0.3 m within the film's site tolerance. The trunk lean is not asked.
+The cases `blade-footwork-forward`, `-back`, `-left` and `-right` ask for the four instants in order and for both soles 1.05 to 1.25 half shoulder widths the stated way. The case `strike-stage-blade-footwork` plays marks of the author's own. The trunk lean is not asked. The repair is a promise on the bend of the spine.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.enGarde
 
@@ -18,13 +26,21 @@ The case `strike-stage-blade-footwork` checks both lifts and settles in order an
 
 It is `Fencing.guard` in the middle line under the name fencers use, and a lunge or a parry follows from it.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The template fixes only the guard's name. Goal, raise and hold pass through as they are given.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `weapon-strike-en-garde` checks that the hand still grips the sword at the end and that the fencer stands. The blade's line toward an opponent is not asked.
+The case `blade-en-garde` asks for a blade that points ahead and up, a sword still held at the end and a standing fencer. The line toward an opponent's body is not asked. The repair is an `aim` promise with a partner.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.cut
 
@@ -32,27 +48,43 @@ The case `weapon-strike-en-garde` checks that the hand still grips the sword at 
 
 It is `Fencing.cut` from above, the vertical cut a scene asks for most.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The line and the downward direction in the target's frame are what the name means. Windup, speed, seconds and follow are the author's.
+The line is what the name means, and it runs down as the performer sees the target. Everything else passes through.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `weapon-strike-cut` checks the order of the stroke, the edge on the target at `stroke`, an edge lower there than at `strokeStart` and a sword still held.
+The case `blade-strike-cut` asks for the order of the stroke, for an edge that comes down onto the target and for a sword still held.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.lunge
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The shared `Fencing.thrust` takes a `Step.lunge` as its footwork, so foot and point land on the same instant and the fencer comes back to the stance.
+The shared `Fencing.thrust` takes a long step of the front foot as its footwork, so foot and point land on the same instant and the fencer comes back to the stance.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Lead foot, travel and the whole attack are given. How far the body carries the arm is the compiler's.
+The travel is seven tenths of the performer's own leg unless metres are given, and the leading foot is read from the entered stance when none is written. How far the body carries the arm is the compiler's.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `weapon-strike-lunge` puts the target 1.8 m ahead, past a standing arm and blade, and checks the point on it at `stroke` with the sword held. The return to the stance is not asked.
+The cases `blade-lunge` and `blade-lunge-authored` put the target 1.8 m ahead, past a standing arm and blade. They ask for the point on it at `stroke`, for a front foot 0.45 to 0.75 m ahead that comes back to its place, and for a stand at the end.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.riposte
 
@@ -60,27 +92,43 @@ The case `weapon-strike-lunge` puts the target 1.8 m ahead, past a standing arm 
 
 It is `Fencing.thrust` under the name of the answer to a parry, over whatever hold the parry left.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 Every member of the thrust passes through unchanged.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `weapon-strike-riposte` checks the point on its target at `stroke` and a held sword. It starts from a stand, so the continuation of a parry is not asked.
+The case `blade-bind-then-riposte` plays it out of a bind and asks for the point on its target at `stroke` and a held sword.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.parry
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A held tool's working line and one arm reach of that tool bring the blade to a line, over an entered stance that must already hold it. The line is either a frame or a share of a partner's blade.
+A held tool's working line and one arm reach of that tool bring the blade to a line, over an entered stance that must already hold it. The line is a frame, a share of a partner's blade or one of four lines by name.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Axis, share along the blade, line, approach and hold are declared. The meeting of two moving blades is a live target that the compiler follows.
+A name stands the blade before one side of the breast, up or down, with the hilt in lengths of the performer's arm. The forte meets the partner's foible unless other shares are given. The meeting of two moving blades is a live target that the compiler follows.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `weapon-strike-parry` checks the stroke's start before the stroke and a held sword at a fixed line. In `weapon-strike-taken` the partner parries a real thrust. Whether the two blades touch is not asked in either.
+Five cases from `blade-parry-highOutside-right` to `blade-parry-highOutside-left` ask for a blade that stands up or hangs down, a hilt out before the side it closes and a held sword, until the end. In `blade-thrust-parried-and-taken` a partner parries a real thrust, whose point never comes to the breast. Whether the two blades touch is not asked. The repair is a promise on two shares of two blades.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.bind
 
@@ -88,13 +136,21 @@ The case `weapon-strike-parry` checks the stroke's start before the stroke and a
 
 It is the parry held on, renamed so that a scene can cut from one to the other.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 It passes the parry's members through and adds nothing.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `weapon-strike-bind` checks the stroke's start before the stroke and a held sword, against a fixed line. Pressure between two blades is not asked.
+The case `blade-bind-then-riposte` asks for a blade that stays through the stated 0.6 s. Pressure between two blades is not asked. The repair is a promise on a contact between two props.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.taken
 
@@ -102,13 +158,21 @@ The case `weapon-strike-bind` checks the stroke's start before the stroke and a 
 
 The parry's private `meet` form follows the blade that stopped the attack, and the phase lasts until a named action of the partner ends.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Both shares, the stopping action and the freeing action are given. The seconds of the bind are read from the partner's clock by the compiler.
+The stopping action and the freeing action are given, and the foible lies on the partner's forte unless other shares are. The seconds of the bind are read from the partner's clock by the compiler.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `weapon-strike-taken` checks thrust, parry and release in order with the sword held. The case `weapon-strike-taken-unplaced` expects a refusal when no such parry is placed.
+The case `blade-thrust-parried-and-taken` asks for thrust, parry and release in order, a point that stays off the breast and a held sword. The case `blade-taken-unplaced` expects a refusal when no such parry is placed.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.guard
 

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFencing as Fencing } from "./AutoMovieMotionHumanFencing";
 
-/** Stage targets with +X to the performer's left, +Y up and +Z forward. */
+/** Strokes of a club and a knife, each along its own line as the performer sees the target. */
 export namespace AutoMovieMotionHumanMelee {
   export type ISwing = Omit<Fencing.ICut, "from" | "through" | "edge" | "tip">;
 
@@ -11,7 +11,6 @@ export namespace AutoMovieMotionHumanMelee {
     return {
       ...Fencing.cut({
         ...props, from: "forehand", edge: "strike", tip: "strike",
-        through: { x: props.side === "right" ? 1 : -1, y: 0, z: 0 },
       }),
       name: "clubSwing",
     };
@@ -20,7 +19,7 @@ export namespace AutoMovieMotionHumanMelee {
   /** Bring the striking surface down from overhead. */
   export function clubStrike(props: ISwing): IAutoMovieMotionHumanPlay {
     return {
-      ...Fencing.cut({ ...props, from: "above", edge: "strike", tip: "strike", through: { x: 0, y: -1, z: 0 } }),
+      ...Fencing.cut({ ...props, from: "above", edge: "strike", tip: "strike" }),
       name: "clubStrike",
     };
   }
@@ -30,7 +29,6 @@ export namespace AutoMovieMotionHumanMelee {
     return {
       ...Fencing.cut({
         ...props, from: "forehand",
-        through: { x: props.side === "right" ? 1 : -1, y: 0, z: 0 },
       }),
       name: "knifeSlash",
     };
@@ -41,7 +39,6 @@ export namespace AutoMovieMotionHumanMelee {
     return {
       ...Fencing.cut({
         ...props, from: "backhand",
-        through: { x: props.side === "right" ? -1 : 1, y: 0, z: 0 },
       }),
       name: "knifeBackslash",
     };
@@ -50,7 +47,7 @@ export namespace AutoMovieMotionHumanMelee {
   /** Drive the point forward. */
   export function knifeStab(props: Omit<Fencing.IAttack, "through" | "tip">): IAutoMovieMotionHumanPlay {
     return {
-      ...Fencing.thrust({ ...props, through: { x: 0, y: 0, z: 1 } }),
+      ...Fencing.thrust(props),
       name: "knifeStab",
     };
   }
@@ -59,7 +56,7 @@ export namespace AutoMovieMotionHumanMelee {
   export function stabOverhand(props: Omit<ISwing, "handle">): IAutoMovieMotionHumanPlay {
     return {
       ...Fencing.cut({
-        ...props, from: "above", handle: "reverseGrip", edge: "point", through: { x: 0, y: -1, z: 0 },
+        ...props, from: "above", handle: "reverseGrip", edge: "point",
       }),
       name: "stabOverhand",
     };

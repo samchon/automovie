@@ -23,7 +23,9 @@ import type {
 import { fightBlow } from "../../../internal/fight/fightBlow";
 import { fightDefence } from "../../../internal/fight/fightDefence";
 import { fightPlaces } from "../../../internal/fight/fightPlaces";
-import { FIGHT_LIFT, fightSteps } from "../../../internal/fight/fightStance";
+import { FOIBLE, FORTE } from "../../../internal/fight/BLADE_FORMS";
+import { fightBlade } from "../../../internal/fight/fightBlade";
+import { FIGHT_LIFT, fightSteps, nearFoot, stepMark } from "../../../internal/fight/fightStance";
 import type { FightStepDirection } from "../../../internal/fight/fightStance";
 import type { FightBlow } from "../../../internal/fight/FIGHT_BLOWS";
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
@@ -33,6 +35,7 @@ import { AutoMovieMotionHumanWeapon as Weapon } from "../../../primitives/human/
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanSide as Side } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanFencing as Fencing } from "./AutoMovieMotionHumanFencing";
 
 /** Fighting stance, stage fencing and unarmed strikes. */
@@ -75,24 +78,83 @@ export namespace AutoMovieMotionHumanStrike {
     trunk: Extract<Operand, { type: "trunkLean" }>;
   }
 
-  /** Move the leading foot and bring the other foot after it. */
-  export function stageBladeFootwork(p: IBladeFootwork): IAutoMovieMotionHumanPlay {
+  /** A step with a blade that brings its own feet, for any body. */
+  export interface IBladeStep {
+    /** Which way, seen from the stance. */
+    direction: FightStepDirection;
+
+    /**
+     * How long the step is, in the performer's half shoulder widths; 1.15 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    length?: number;
+
+    /** The foot in front; the one the entered stance has when absent. */
+    lead?: AutoMovieHumanSide;
+
+    /**
+     * Seconds of the whole step; 0.52 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    seconds?: number;
+
+    /** The instant a prop may move on; the first landing when absent. */
+    propCue?: IBladeFootwork["propCue"];
+    trunk?: IBladeFootwork["trunk"];
+
+    /** Only footwork of the author's own names the first foot. */
+    first?: never;
+  }
+
+  /**
+   * Move one foot and bring the other foot after it.
+   *
+   * A direction alone steps with the near foot first, by the same length for both. Marks
+   * and seconds of the author's own play instead when `first` is given.
+   *
+   * @param p The direction, or the marks of both feet.
+   * @returns The footwork, decided at `propCue`.
+   */
+  export function stageBladeFootwork(p: IBladeFootwork | IBladeStep): IAutoMovieMotionHumanPlay {
+    if (p.first !== undefined) return footwork([p.firstSeconds, p.between, p.followSeconds, p.hold], p.propCue,
+      stepped(p.first, p.firstGoal, p.followGoal, p.lift), [p.trunk]);
+    const { direction, length = 1.15, lead, seconds = 0.52, propCue = "firstSettle", trunk } = p;
+    const going = (front: AutoMovieHumanSide): Operand => {
+      const first = nearFoot(front, direction);
+      const mark = (side: AutoMovieHumanSide) => stepMark(side, direction, { shoulderHalfWidth: length });
+      return stepped(first, mark(first), mark(Side.other(first)), FIGHT_LIFT);
+    };
+    return footwork([0.37, 0.09, 0.35, 0.19].map((share) => share * seconds), propCue,
+      lead === undefined ? Reach.side(Guard.stance("lead"), going("left"), going("right")) : going(lead),
+      trunk === undefined ? [] : [trunk]);
+  }
+
+  function footwork(
+    [firstLift, firstSettle, followLift, followSettle]: readonly number[], cue: string, feet: Operand, layers: readonly Operand[],
+  ): IAutoMovieMotionHumanPlay {
     return movement("stageBladeFootwork", {
       phases: [
-        { name: "firstLift", length: p.firstSeconds, fixed: true },
-        { name: "firstSettle", length: p.between, fixed: true },
-        { name: "followLift", length: p.followSeconds, fixed: true },
-        { name: "followSettle", length: p.hold, fixed: true },
+        { name: "firstLift", length: firstLift!, fixed: true },
+        { name: "firstSettle", length: firstSettle!, fixed: true },
+        { name: "followLift", length: followLift!, fixed: true },
+        { name: "followSettle", length: followSettle!, fixed: true },
       ],
-      names: { [p.propCue]: "propCue" },
-    }, "propCue", Base.footwork({
-      start: "start", end: "end", lift: p.lift,
+      names: { [cue]: "propCue" },
+    }, "propCue", feet, layers);
+  }
+
+  function stepped(
+    first: AutoMovieHumanSide, firstGoal: Target, followGoal: Target, lift: IAutoMovieMotionHumanBase.IFootwork<string>["lift"],
+  ): Operand {
+    return Base.footwork<string>({
+      start: "start", end: "end", ...(lift === undefined ? {} : { lift }),
       steps: [
-        { side: p.first, target: p.firstGoal, point: "sole", leave: "firstLift", time: "firstSettle" },
-        { side: p.first === "left" ? "right" : "left", target: p.followGoal, point: "sole",
-          leave: "followLift", time: "followSettle" },
+        { side: first, target: firstGoal, point: "sole", leave: "firstLift", time: "firstSettle" },
+        { side: Side.other(first), target: followGoal, point: "sole", leave: "followLift", time: "followSettle" },
       ],
-    }), [p.trunk]);
+    });
   }
 
   /** Hold the middle guard on the opponent's line. */
@@ -100,23 +162,37 @@ export namespace AutoMovieMotionHumanStrike {
     return { ...Fencing.guard({ ...props, guard: "middle" }), name: "enGarde" };
   }
 
-  /** Descend along the target's negative Y axis. */
+  /** Cut straight down through the target. */
   export function cut(props: Omit<Fencing.ICut, "from" | "through">): IAutoMovieMotionHumanPlay {
-    return Fencing.cut({ ...props, from: "above", through: { x: 0, y: -1, z: 0 } });
+    return Fencing.cut({ ...props, from: "above" });
   }
 
-  export interface ILunge extends Omit<Fencing.IThrust, "footwork"> {
-    lead: AutoMovieHumanSide;
-    /** Forward travel of the lead foot in metres. */
-    travel: number;
+  export interface ILunge extends Omit<Fencing.IThrust, "footwork" | "advance"> {
+    /**
+     * Forward travel of the lead foot in metres; seven tenths of the performer's leg when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    travel?: number;
   }
 
-  /** Land with the point and return over the same stance. */
-  export function lunge({ lead, travel, ...attack }: ILunge): IAutoMovieMotionHumanPlay {
+  /**
+   * Land with the point and return over the same stance.
+   *
+   * @param p The blade, the target, the leading foot and its travel.
+   * @returns The lunge, decided at `stroke`.
+   */
+  export function lunge({ travel, ...attack }: ILunge): IAutoMovieMotionHumanPlay {
+    const { lead } = attack;
+    const going = (side: AutoMovieHumanSide): Operand =>
+      Step.lunge({ side, travel: travel!, start: "strokeStart", time: "stroke", back: "end" });
     return {
-      ...Fencing.thrust({ ...attack, footwork: Step.lunge({
-        side: lead, travel, start: "strokeStart", time: "stroke", back: "end",
-      }) }),
+      ...Fencing.thrust({
+        ...attack,
+        ...(travel === undefined ? { advance: "lunge" } : {
+          footwork: lead === undefined ? Reach.side(Guard.stance("lead"), going("left"), going("right")) : going(lead),
+        }),
+      }),
       name: "lunge",
     };
   }
@@ -129,54 +205,79 @@ export namespace AutoMovieMotionHumanStrike {
   export interface IBlade {
     blade: string;
     side: AutoMovieHumanSide;
-    axis: IAutoMovieMotionHumanEffector.IAxis;
-    /** Share of the working line from the grip to the tip. */
-    along: number;
+
+    /** The working line by the blade's sites; from `grip` to `point` with `edge` when absent. */
+    axis?: IAutoMovieMotionHumanEffector.IAxis;
+
+    /**
+     * Share of the working line from the grip to the tip. A sixth, near the hilt, parries and
+     * five sixths, near the point, is taken when absent.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    along?: number;
   }
 
   export interface IMeeting {
     against: IAutoMovieMotionPerformance.IActionKey;
-    share: number;
+
+    /**
+     * Share of the partner's blade that is met. Five sixths, near its point, by a parry and a
+     * sixth, near its hilt, by a taken blade when absent.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    share?: number;
   }
 
   export interface IParry extends IBlade {
-    /** A drill uses a fixed line. A partner supplies the moving blade. */
-    line: Target | IMeeting;
-    approach: IAutoMovieMotionHumanPhases.Length;
-    hold: number;
+    /** A partner's moving blade, or a fixed line for a drill; the line of `closes` when absent. */
+    line?: Target | IMeeting;
+
+    /** The line a drill closes, seen by the performer; `highOutside` when absent. */
+    closes?: fightBlade.Closes;
+
+    /** Seconds to the parry; 0.3 when absent. */
+    approach?: IAutoMovieMotionHumanPhases.Length;
+
+    /**
+     * Seconds the parry stands; 0.25 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    hold?: number;
   }
 
   function meet(
-    name: string, p: IBlade, line: Target | IMeeting, timing: Timing,
+    name: string, { blade, side, axis = { from: "grip", to: "point", edge: "edge" } }: IBlade, along: number, target: Target, timing: Timing,
     takenBy?: IAutoMovieMotionPerformance.IActionKey,
   ): IAutoMovieMotionHumanPlay {
-    const target: Target = "type" in line ? line : { type: "against", part: "wielded", ...line };
     return movement(name, timing, "stroke",
-      Base.entered({ require: { held: [{
-        prop: p.blade, side: p.side, ...(takenBy === undefined ? {} : { takenBy }),
-      }] } }), [
-        Custody.tool({
-          prop: p.blade, side: p.side, from: p.axis.from, tip: p.axis.to,
-          ...(p.axis.edge === undefined ? {} : { edge: p.axis.edge }),
-        }),
+      Base.entered({ require: { held: [{ prop: blade, side, ...(takenBy === undefined ? {} : { takenBy }) }] } }), [
+        Custody.tool({ prop: blade, side, from: axis.from, tip: axis.to, ...(axis.edge === undefined ? {} : { edge: axis.edge }) }),
         Reach.arm({
-          side: p.side, start: "start",
+          side, start: "start",
           stages: [{
             type: "goal", start: "stroke", end: "end",
-            goal: {
-              effector: { type: "held", prop: p.blade, axis: p.axis, along: p.along },
-              target, align: "frame", track: "live",
-            },
+            goal: { effector: { type: "held", prop: blade, axis, along }, target, align: "frame", track: "live" },
           }],
         }),
       ]);
   }
 
-  /** Close a line and hold it for the authored interval. */
+  /**
+   * Close a line and hold it, against a partner's blade or alone.
+   *
+   * @param p The blade, what it meets and the seconds.
+   * @returns The parry, decided at `stroke`.
+   */
   export function parry(p: IParry): IAutoMovieMotionHumanPlay {
-    return meet("parry", p, p.line, { phases: [
-      { name: "strokeStart", length: p.approach, fixed: true },
-      { name: "stroke", length: p.hold, fixed: true },
+    const { line = fightBlade.closing(p.side, p.closes ?? "highOutside"), approach = 0.3, hold = 0.25, along = FORTE } = p;
+    return meet("parry", p, along, "type" in line ? line : { type: "against", part: "wielded", share: FOIBLE, ...line }, { phases: [
+      { name: "strokeStart", length: approach, fixed: true },
+      { name: "stroke", length: hold, fixed: true },
     ] });
   }
 
@@ -190,8 +291,8 @@ export namespace AutoMovieMotionHumanStrike {
   }
 
   /** Follow the blade that stopped the attack until the freeing action ends. */
-  export function taken({ against, share, until, ...blade }: ITaken): IAutoMovieMotionHumanPlay {
-    return meet("taken", blade, { against, share }, { phases: [
+  export function taken({ against, share = FORTE, until, along = FOIBLE, ...blade }: ITaken): IAutoMovieMotionHumanPlay {
+    return meet("taken", blade, along, { type: "against", part: "wielded", against, share }, { phases: [
       { name: "stroke", length: { type: "until", against: until, event: "end" }, fixed: true },
     ] }, against);
   }

@@ -8,6 +8,7 @@ import { archeryFeatures } from "./archeryFeatures";
 import { armWrestleFeatures } from "./armWrestleFeatures";
 import { barFeatures } from "./barFeatures";
 import { benchFeatures } from "./benchFeatures";
+import { bladeFeatures } from "./bladeFeatures";
 import { bringFeatures } from "./bringFeatures";
 import { carrierFeatures } from "./carrierFeatures";
 import { carrierTakeFeatures } from "./carrierTakeFeatures";
@@ -243,6 +244,7 @@ test("stabilized interaction, weapon, reach, touch, music, face and martial feat
     ...musicFeatures(),
     ...faceRestFeatures(),
     ...weaponFeatures(),
+    ...bladeFeatures(),
     ...exchangeFeatures(),
     ...martialArtFeatures(),
     ...dartFeatures(),

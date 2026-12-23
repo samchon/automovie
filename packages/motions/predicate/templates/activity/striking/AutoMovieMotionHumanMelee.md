@@ -2,82 +2,130 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is `Fencing.cut` with a club's `strike` site in place of an edge, thrown from the weapon side.
+It is `Fencing.cut` from the weapon side with the club's `strike` site as point and edge.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The sideways direction in the target's frame follows the hand by sign, as the name means. Windup, swing, speeds and seconds are the author's.
+The line and the working sites are what the name means. The way through the target, the windup and the swing are the line's own form, and the seconds and the speed are the shared authored ones unless given.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `weapon-club-swing` checks the strike site on the target at `stroke` with the club held. The sideways path is not asked.
+The case `blade-clubSwing` asks for the order of the stroke and for a striking end that comes across from the right onto the target with the club held.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanMelee.ts#AutoMovieMotionHumanMelee.clubStrike
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is the same cut brought down from above.
+It is `Fencing.cut` from above with the club's `strike` site as point and edge.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Line and direction are fixed by the name, and everything else is given.
+The line and the working sites are what the name means. The way through the target, the windup and the swing are the line's own form, and the seconds and the speed are the shared authored ones unless given.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `weapon-club-strike` checks the strike site on the target at `stroke` with the club held. The fall from overhead is not asked.
+The case `blade-clubStrike` asks for the order of the stroke and for a striking end that comes down onto the target with the club held.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanMelee.ts#AutoMovieMotionHumanMelee.knifeSlash
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is `Fencing.cut` across the body from the weapon side, and `knifeBackslash` returns it.
+It is `Fencing.cut` from the weapon side.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The direction follows the hand by sign, and windup, swing, speeds and seconds pass through.
+The line and the working sites are what the name means. The way through the target, the windup and the swing are the line's own form, and the seconds and the speed are the shared authored ones unless given.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `weapon-knifeSlash` checks the three instants of the stroke in order and a knife held at `stroke`. The blade on the target is not asked.
+The case `blade-knifeSlash` asks for the order of the stroke and for an edge that comes across from the right onto the target with the knife held.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanMelee.ts#AutoMovieMotionHumanMelee.knifeBackslash
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is the slash back from the opposite side.
+It is `Fencing.cut` from the other side, which returns a slash.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Line and direction are the mirror of `knifeSlash`, and the author gives the rest.
+The line and the working sites are what the name means. The way through the target, the windup and the swing are the line's own form, and the seconds and the speed are the shared authored ones unless given.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `weapon-knifeBackslash` checks the three instants of the stroke in order and a knife held at `stroke`. The blade on the target is not asked.
+The case `blade-knifeBackslash` asks for the order of the stroke and for an edge that comes across from the left onto the target with the knife held.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanMelee.ts#AutoMovieMotionHumanMelee.knifeStab
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is `Fencing.thrust` straight into the target.
+It is `Fencing.thrust` with a short blade.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Only the forward direction in the target's frame is fixed.
+Every member of the thrust passes through unchanged, and its way is straight ahead unless given.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `weapon-knife-stab` checks the point on the target at `stroke` with the knife held.
+The case `blade-knifeStab` asks for the order of the stroke and for a point that goes ahead onto the target with the knife held.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanMelee.ts#AutoMovieMotionHumanMelee.stabOverhand
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is a cut from above that leads with the point, for a knife taken by its reverse grip.
+It is `Fencing.cut` from above with the point as the edge, held by the knife's `reverseGrip`.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Handle, line and direction are fixed by the name. The template does not turn the knife in the hand.
+The line and the working sites are what the name means. The way through the target, the windup and the swing are the line's own form, and the seconds and the speed are the shared authored ones unless given.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `weapon-knife-stab-overhand` picks the knife up by `reverseGrip` and checks the point on the target at `stroke` with the knife held.
+The case `blade-stabOverhand` asks for the order of the stroke and for a point that comes down onto the target with the knife held in reverse.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false

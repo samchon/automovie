@@ -47,13 +47,19 @@ export type FightBlow =
 
 const STRAIGHT_ON = { x: 0, y: -1, z: 0 };
 
+/** The way into a surface at this many degrees from it. */
+const INTO = Math.sin((15 * Math.PI) / 180);
+const ALONG = Math.cos((15 * Math.PI) / 180);
+const UNDER = Math.sin((25 * Math.PI) / 180);
+const STEEP = Math.cos((25 * Math.PI) / 180);
+
 /** Across the target toward the other side of the striking limb, or back toward its own. */
-const inward = (side: AutoMovieHumanSide) => ({ x: side === "left" ? -1 : 1, y: -0.25, z: 0 });
-const outward = (side: AutoMovieHumanSide) => ({ x: side === "left" ? 1 : -1, y: -0.25, z: 0 });
+const inward = (side: AutoMovieHumanSide) => ({ x: side === "left" ? -ALONG : ALONG, y: -INTO, z: 0 });
+const outward = (side: AutoMovieHumanSide) => ({ x: side === "left" ? ALONG : -ALONG, y: -INTO, z: 0 });
 
 /** Up under the target, or down onto it. */
-const RISING = { x: 0, y: -0.4, z: 0.9 };
-const FALLING = { x: 0, y: -0.4, z: -0.9 };
+const RISING = { x: 0, y: -UNDER, z: STEEP };
+const FALLING = { x: 0, y: -UNDER, z: -STEEP };
 
 const PUNCH: IFightBlow["seconds"] = [0.06, 0.25, 0.04, 0.35];
 const WOUND: IFightBlow["seconds"] = [0.12, 0.25, 0.04, 0.35];

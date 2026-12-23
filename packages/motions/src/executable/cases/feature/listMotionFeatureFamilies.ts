@@ -58,7 +58,6 @@ export namespace listMotionFeatureFamilies {
     sport?: Parameters<typeof import("./sportFeatures").sportFeatures>[0];
     household?: Parameters<typeof import("./householdFeatures").householdFeatures>[0];
     locomotion?: Parameters<typeof import("./locomotionFeatures").locomotionFeatures>[0];
-    weapon?: Parameters<typeof import("./weaponFeatures").weaponFeatures>[0];
     machine?: Parameters<typeof import("./conditioningMachineFeatures").conditioningMachineFeatures>[0];
     catch?: Parameters<typeof import("./catchFeatures").catchFeatures>[0];
     throw?: Parameters<typeof import("./throwFeatures").throwFeatures>[0];
@@ -182,7 +181,8 @@ const FAMILIES: readonly Family[] = [
   ["armWrestle", async (stage) => (await import("./armWrestleFeatures")).armWrestleFeatures(stage.armWrestle)],
   ["finger", async (stage) => (await import("./fingerFeatures")).fingerFeatures(stage.finger)],
   ["reachArm", async (stage) => (await import("./reachArmFeatures")).reachArmFeatures(stage.reachArm)],
-  ["weapon", async (stage) => (await import("./weaponFeatures")).weaponFeatures(stage.weapon)],
+  ["blade", async () => (await import("./bladeFeatures")).bladeFeatures()],
+  ["weapon", async () => (await import("./weaponFeatures")).weaponFeatures()],
   ["dart", async (stage) => (await import("./dartFeatures")).dartFeatures(stage.dart)],
   ["household", async (stage) => (await import("./householdFeatures")).householdFeatures(stage.household)],
   ["faceRest", async (stage) => (await import("./faceRestFeatures")).faceRestFeatures(stage.faceRest)],
