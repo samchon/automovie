@@ -239,6 +239,41 @@ test("treading follows the waterline on a paced clock and supports arbitrary see
   assert.ok(Math.abs(fast.height - usual.height - 0.5) <= Number.EPSILON);
 });
 
+test("treading kicks with the legs in opposite phases at the measured cycle time", () => {
+  swim(AutoMovieMotionHumanAquatic.treadWater({ water: 1.2, cycles: 2 }), (reader, bout) => {
+    const events = new Map(bout.events.map(({ name, filmSecond }) => [name, filmSecond]));
+    const start = events.get("stroke2")!;
+    const period = bout.interval.end - start;
+    // Oliveira, University of Edinburgh, 1842/15782, section 5.1: 0.51 s rested.
+    assert.ok(Math.abs(period - 0.51) < 1e-6);
+    function knee(side: "left" | "right", share: number): number {
+      const read = reader.read({ filmSecond: start + share * period });
+      if (!read.success) assert.fail(JSON.stringify(read.errors));
+      const joint = read.value.performers[0]!.motion?.pose.joints.find(({ bone }) => bone === `${side}LowerLeg`);
+      assert.ok(joint && joint.flexion !== null);
+      return joint.flexion;
+    }
+    // Figure 5.1: the knee is straightest at the start of its cycle, most bent at half.
+    assert.ok(knee("left", 0.01) < knee("left", 0.25) && knee("left", 0.25) < knee("left", 0.5));
+    assert.ok(knee("right", 0.01) > knee("right", 0.25) && knee("right", 0.25) > knee("right", 0.5));
+  });
+});
+
+test("a declared rhythm replaces the measured kick", () => {
+  const still = swim(AutoMovieMotionHumanAquatic.treadWater({
+    water: 1.2,
+    cycles: 2,
+    rhythm: { period: 1.5, joints: [{ bone: "leftLowerLeg", flexion: { mean: 40, waves: [{ beats: 1, phase: 0, amplitude: 20 }] } }] },
+  }), (reader, bout) => {
+    // A quarter into the second cycle the sine stands at its crest.
+    const read = reader.read({ filmSecond: bout.entry + 1.5 * 1.25 });
+    if (!read.success) assert.fail(JSON.stringify(read.errors));
+    const knee = read.value.performers[0]!.motion?.pose.joints.find(({ bone }) => bone === "leftLowerLeg");
+    assert.ok(knee && knee.flexion !== null && Math.abs(knee.flexion - 60) < 1e-6);
+  });
+  assert.ok(Math.abs(still.interval.end - still.entry - 3) < 1e-6);
+});
+
 test("cycle names and stroke events refer to the same measured instants", () => {
   for (const kind of ["frontCrawl", "treadWater"] as const) {
     const bout = swim(AutoMovieMotionHumanAquatic.swim({ kind, count: 3, water: 1.2 }));

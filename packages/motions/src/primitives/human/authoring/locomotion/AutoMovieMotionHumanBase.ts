@@ -1153,12 +1153,15 @@ export namespace AutoMovieMotionHumanBase {
   /**
    * Swim a stroke along a path or in place.
    *
-   * @param props The stroke, the path or the cycles, the water height and the
-   *   window.
+   * A declared `rhythm` moves the named joints of a swimmer who stays upright
+   * in place. Treading water needs one.
+   *
+   * @param props The stroke, the path or the cycles, the rhythm, the water
+   *   height and the window.
    * @returns The swim, which publishes `stroke1`, `stroke2` and on.
    */
   export function swim<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanPartSwim<Instant>["props"], "rhythm">,
+    props: IAutoMovieMotionHumanPartSwim<Instant>["props"],
   ): IAutoMovieMotionHumanPartSwim<Instant> {
     return { type: "swim", props };
   }

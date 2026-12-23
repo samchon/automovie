@@ -6,7 +6,11 @@ One `Base.swim` is the whole action, and every phase of the clock takes its leng
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Only the stroke's name, the water plane, the number of cycles, an optional turn and a manner are declared. The cadence, the limb paths and the drift through the water are the compiler's swim law, so no second is written here.
+The stroke's name, the water plane, the number of cycles, an optional turn, a manner and an optional rhythm are declared. A named stroke takes its cadence and joints from the compiler. For `treadWater` without a rhythm the template declares `EGGBEATER`: a period and joint angles over one cycle, from the studies named above that constant.
+
+Broken: `EGGBEATER` states joint angles, measured on trained swimmers and played on every body. The compiler has no body in a fluid, so nothing else can move or carry the swimmer. Repair: when lift, drag and buoyancy act on a body, declare the paths of the feet and hands relative to the trunk and leave the joints and the height to the compiler.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -44,15 +48,27 @@ The cases `swim-surface-in-place-frontCrawl` and `swim-surface-in-place-falter` 
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names one technique of `surfaceInPlace`, so a rescue or a conversation in deep water asks for treading by its own name.
+It is a call of `swim` with the kind fixed, so a rescue or a conversation in deep water asks for treading by its own name. The kick and the scull are one operation on one clock.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The template fixes the kind and passes the plane and the cycles. The sculling hands and the kick are the compiler's.
+The plane and the cycles are passed on. The caller may declare the rhythm. Otherwise `EGGBEATER` states it: the leg angles are two sines fitted to the published curves of twelve water polo players, and the elbow follows the published angles of ten sculling swimmers.
+
+Three values of the arms are derived or estimated, not measured. The turn of the upper arm, 1 to 74 degrees outward, follows from the wrist's published travel and a forearm of 0.146 of the stature, and neglects the elbow's own travel. Its 25 degrees from the side follow from level forearms. The full pronation is an authored estimate of palms toward the bottom. The changing pitch of the hands is not declared.
+
+Broken: the rhythm is a table of joint angles for one kind of body, and the swimmer's height is held, not carried. The missing capability is a body in a fluid. Repair: when lift, drag and buoyancy act on a body, replace `EGGBEATER` in `AutoMovieMotionHumanAquatic.ts` by paths of the feet and hands relative to the trunk.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `swim-tread-water` checks an immersed end after two cycles. An upright body and a head above the plane are not asked.
+The unit tests ask for the measured cycle time, knees that bend in opposite phases and a caller's rhythm that replaces the kick. The case `swim-tread-water` asks for a head above the plane through the second cycle, one bent knee while the other is straight at its start and the reverse at its half, and an immersed end.
+
+Unproven: the tests and the case in `swimFeatures.ts` are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/sport/AutoMovieMotionHumanAquatic.ts#AutoMovieMotionHumanAquatic.floating
 
