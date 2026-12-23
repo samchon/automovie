@@ -29,7 +29,8 @@ import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
  * goat's neck has been turned only between its second and fifth vertebrae at a
  * set torque (doi 10.1186/s13018-023-03896-1), which is no end of its travel.
  *
- * The trunk is the root. An axis that nobody measured is locked at rest:
+ * The trunk is the root. A limb's or a head's axis that nobody measured is locked
+ * at rest:
  *
  * - The elbow, the carpus, the tarsus, both fetlocks, the head and the jaw are
  *   hinges in that dog. In a horse a ridge and groove and the collateral
@@ -37,7 +38,6 @@ import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
  *   10.1002/jmor.20978). No range of what is left was found in an open text.
  * - Neither the upper arm nor a caudal bar twists in that dog. The head turns
  *   aside by its neck.
- * - The lip has no measured joint and stays with the head.
  *
  * The stifle is the exception. From full extension a horse's tibia turned 13
  * (3.7) degrees inward and 6 (2.7) degrees out to the side as it flexed, as mean
@@ -45,9 +45,11 @@ import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
  * 10.2460/ajvr.22.10.0171), which finds the dog's and the sheep's alike. Each
  * bound is two standard deviations past the mean, as the goniometric tables'.
  *
- * An ear turns about its own length by half of the 180 degrees that a horse's
- * can (https://en.wikipedia.org/wiki/Horse), to either side of rest. No range was
- * found for its other two axes, nor any for the ears of another species, which
+ * The soft parts of the face are left free where nobody measured them, since they
+ * do move there: an ear is pinned back and pricked forward, and a lip curls. An
+ * act that turns them says how far. About its own length an ear turns by half of
+ * the 180 degrees that a horse's can (https://en.wikipedia.org/wiki/Horse), to
+ * either side of rest. No range was found for the ears of another species, which
  * take the horse's.
  */
 export function rangesQuadrupedJoints(
@@ -68,11 +70,7 @@ export function rangesQuadrupedJoints(
     abduction: range(-50, 50),
     twist: locked,
   };
-  const ear: IQuadrupedJointRanges = {
-    flexion: locked,
-    abduction: locked,
-    twist: range(-90, 90),
-  };
+  const ear: IQuadrupedJointRanges = { twist: range(-90, 90) };
   const blade: IAutoMovieModelJointLimit = {
     type: "rig",
     range: range(-30, 30),
@@ -130,7 +128,7 @@ export function rangesQuadrupedJoints(
     },
     head: hinge(range(-30, 15)),
     jaw: hinge(range(-15, 20)),
-    lip: hinge(locked),
+    lip: {},
     leftEar: ear,
     rightEar: ear,
     tail: caudal,

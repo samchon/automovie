@@ -10,6 +10,9 @@ import { QUADRUPED_SKELETON_BONES } from "./QUADRUPED_SKELETON_BONES";
 const LOCKED = { min: 0, max: 0 } as const;
 const FILE = "src/internal/quadruped-anatomy/declareQuadrupedJoints.test.ts";
 
+/** The soft parts of a face, which move further than anybody measured. */
+const SOFT: ReadonlySet<string> = new Set(["leftEar", "rightEar", "lip"]);
+
 const balls = (declaration: IAutoMovieModelDeclaration) =>
   new Map(
     (declaration.joints ?? []).flatMap((joint) =>
@@ -28,13 +31,23 @@ const animals = {
 };
 
 describe.each(Object.entries(animals))("the joints of a %s", (_, joints) => {
-  test("leave no axis without a range", (): void => {
+  test("leave no axis of a bone without a range", (): void => {
     assert.ok(joints.size > 20);
     for (const [id, { flexion, abduction, twist }] of joints) {
       assert.ok(QUADRUPED_SKELETON_BONES.some((bone) => bone === id), id);
+      if (SOFT.has(id)) continue;
       assert.ok(flexion !== undefined, `${id} flexes within a range`);
       assert.ok(abduction !== undefined, `${id} swings aside within a range`);
       assert.ok(twist !== undefined, `${id} twists within a range`);
+    }
+  });
+
+  test("let the ears be pinned and the lip be curled", (): void => {
+    const soft = [...joints].filter(([id]) => SOFT.has(id));
+    assert.ok(soft.length >= 2);
+    for (const [id, { flexion, abduction }] of soft) {
+      assert.equal(flexion, undefined, id);
+      assert.equal(abduction, undefined, id);
     }
   });
 
