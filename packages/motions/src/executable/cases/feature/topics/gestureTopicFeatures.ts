@@ -8,6 +8,7 @@ export const gestureTopicFeatures: readonly MotionTopicFamily[] = [
   ["gestureEmblem", async () => (await import("../gestureEmblemFeatures")).gestureEmblemFeatures()],
   ["gestureApplause", async () => (await import("../gestureApplauseFeatures")).gestureApplauseFeatures()],
   ["gestureFeeling", async () => (await import("../gestureFeelingFeatures")).gestureFeelingFeatures()],
+  ["emote", async () => (await import("../emoteFeatures")).emoteFeatures()],
   ["gestureTouch", async () => (await import("../gestureTouchFeatures")).gestureTouchFeatures()],
   ["gestureRestless", async () => (await import("../gestureRestlessFeatures")).gestureRestlessFeatures()],
 ];
