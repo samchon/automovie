@@ -2,11 +2,17 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
 
-/** A round body with a level handle on two horns over its top. */
+/**
+ * A round body with a level handle on two horns over its top.
+ *
+ * One hand takes the whole handle, two share it by halves, or each hand takes
+ * the bare part of one horn, from the handle down to the body.
+ */
 export function declareKettlebell(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeKettlebell.Dimension>,
   params: AutoMovieArchetypeKettlebell.IParams,
@@ -29,6 +35,14 @@ export function declareKettlebell(
       offset: { x: { operator: "*", left: side * 0.5, right: window }, y: height },
       reach: { x: { operator: "*", left: side, right: slim }, y: under },
     }) as const;
+  type Site = IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<AutoMovieArchetypeKettlebell.Affordance>,
+    AutoMovieArchetypeKettlebell.Dimension
+  >;
+  const hands = [
+    { name: "left", grip: "gripLeft", horn: "hornLeft", edge: "max", side: 1 },
+    { name: "right", grip: "gripRight", horn: "hornRight", edge: "min", side: -1 },
+  ] as const;
   return {
     type: "model", location: params.location, id: params.id ?? "kettlebell",
     name: "kettlebell",
@@ -49,10 +63,7 @@ export function declareKettlebell(
           to: end(1),
         },
       },
-      ...([
-        { name: "left", edge: "max", side: 1 },
-        { name: "right", edge: "min", side: -1 },
-      ] as const).map(
+      ...hands.map(
         ({ name, edge, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeKettlebell.Dimension> => ({
           id: `horn-${name}`,
           color: "#b8bcc2",
@@ -85,6 +96,49 @@ export function declareKettlebell(
         aperture: handleDiameter,
         length: window,
       },
+      ...hands.flatMap(({ name, grip, horn, side }): Site[] => {
+        const beside = {
+          operator: "+",
+          left: { operator: "*", left: side * 0.5, right: window },
+          right: { operator: "*", left: side, right: slim },
+        } as const;
+        return [
+          {
+            id: grip,
+            kind: "handle",
+            symmetry: "round",
+            at: {
+              part: null,
+              offset: { x: { operator: "*", left: side * 0.25, right: window }, y: height },
+              reach: { y: under },
+            },
+            grip: "power",
+            aperture: handleDiameter,
+            length: { operator: "*", left: 0.5, right: window },
+          },
+          {
+            id: horn,
+            kind: "handle",
+            symmetry: "round",
+            materialPart: `horn-${name}`,
+            // From under the handle down to where the horn enters the body.
+            at: {
+              part: null,
+              offset: { x: beside, y: { operator: "-", left: height, right: handleDiameter } },
+              facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
+            },
+            to: {
+              part: "body",
+              cast: {
+                from: { part: null, offset: { x: beside, y: height } },
+                toward: { x: 0, y: -1, z: 0 },
+              },
+            },
+            grip: "power",
+            aperture: handleDiameter,
+          },
+        ];
+      }),
     ],
     physics: { mass, material: "steel" },
   };

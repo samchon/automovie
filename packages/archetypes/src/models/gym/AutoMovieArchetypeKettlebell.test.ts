@@ -33,6 +33,44 @@ describe("AutoMovieArchetypeKettlebell", (): void => {
     }
   });
 
+  test("gives two hands a half of the bar each, side by side and inside the horns", (): void => {
+    for (const seed of [0, 2]) {
+      const { model } = prepare(seed);
+      const site = (id: string) => model.affordances.find((candidate) => candidate.id === id)!;
+      const whole = site("grip");
+      const left = site("gripLeft");
+      const right = site("gripRight");
+      const window: number = whole.length ?? 0;
+      assert.ok(window > 0, `${seed} the bar has a free span`);
+      for (const half of [left, right]) {
+        assert.ok(Math.abs((half.length ?? 0) - window / 2) <= 1e-12, `${seed} ${half.id} is a half`);
+        assert.ok(Math.abs(half.frame.translation.y - whole.frame.translation.y) <= 1e-12, `${seed} ${half.id} on the bar`);
+        assert.equal(half.aperture, whole.aperture);
+      }
+      assert.ok(Math.abs(left.frame.translation.x - window / 4) <= 1e-12, `${seed} the left half on +X`);
+      assert.ok(Math.abs(right.frame.translation.x + window / 4) <= 1e-12, `${seed} the right half on -X`);
+    }
+  });
+
+  test("offers each horn where it is bare, between the handle and the body", (): void => {
+    for (const seed of [0, 2]) {
+      const bell = prepare(seed);
+      const handle = archetypeExtent(bell.reader, "y", ["handle"]);
+      const radius: number = archetypeExtent(bell.reader, "y", ["body"]).size / 2;
+      for (const [id, part] of [["hornLeft", "horn-left"], ["hornRight", "horn-right"]] as const) {
+        const site = bell.model.affordances.find((candidate) => candidate.id === id)!;
+        const horn = archetypeExtent(bell.reader, "x", [part]);
+        const { x, y } = site.frame.translation;
+        const half: number = (site.length ?? 0) / 2;
+        assert.ok(half > 0, `${seed} ${id} has room`);
+        assert.ok(Math.abs(x - (horn.low + horn.high) / 2) <= 1e-9, `${seed} ${id} on the horn's axis`);
+        assert.ok(Math.abs(y + half - handle.low) <= 1e-9, `${seed} ${id} starts under the handle`);
+        const surface: number = radius + Math.sqrt(radius ** 2 - x ** 2);
+        assert.ok(Math.abs(y - half - surface) <= 1e-9, `${seed} ${id} ends on the body`);
+      }
+    }
+  });
+
   test("stands the horns outside the hand's window, from the handle down to the bell's middle", (): void => {
     for (const seed of [1, 3]) {
       const bell = prepare(seed);

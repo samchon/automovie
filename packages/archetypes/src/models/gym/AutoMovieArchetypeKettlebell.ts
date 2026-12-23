@@ -17,8 +17,9 @@ export namespace AutoMovieArchetypeKettlebell {
    *
    * It stands on the floor at the origin, the body a ball whose lowest point is
    * the origin, the handle a level bar along `X` at the top joined to the body
-   * by two uprights. The round envelope represents the 16 kg Eleiko 3085430 specimen. `grip` is the handle's bar, taken from
-   * above.
+   * by two uprights. The round envelope represents the 16 kg Eleiko 3085430
+   * specimen. One hand takes `grip`; two hands take `gripLeft` and
+   * `gripRight`, side by side on the bar, or `hornLeft` and `hornRight`.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Selects any free catalogue dimensions.
@@ -44,8 +45,16 @@ export namespace AutoMovieArchetypeKettlebell {
   export const KINDS: readonly Kind[] = ["competition"];
 
 
-  /** The affordance ids: `grip`, the handle's level bar, taken from above. */
-  export type Affordance = "grip";
+  /**
+   * The affordance ids. The left one of a pair lies on `+X`, as on the barbell.
+   *
+   * - `grip`: the whole of the handle's level bar, taken from above by one hand.
+   * - `gripLeft`, `gripRight`: each half of that bar, for two hands on it at
+   *   once. A hand broader than half the `window` overlaps the other.
+   * - `hornLeft`, `hornRight`: the bare part of each upright between the bar and
+   *   the body, taken from its outer side.
+   */
+  export type Affordance = "grip" | "gripLeft" | "gripRight" | "hornLeft" | "hornRight";
 
   /**
    * The free dimensions, metres unless stated:
