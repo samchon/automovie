@@ -9,6 +9,7 @@ import type {
 } from "@automovie/render";
 import type * as THREE from "three";
 
+import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 import type { IInspectorBeauty } from "./IInspectorBeauty";
@@ -84,9 +85,14 @@ export interface IInspectorLive {
   viewed: IAutoMovieInspectionCamera | undefined;
 
   /**
-   * The size the renderer was last sized to.
+   * The size of the host the renderer was last sized for.
    */
   size: IAutoMovieViewerInspectorSceneHost.ISize | undefined;
+
+  /**
+   * The size every picture is drawn with, computed once per change of `size`.
+   */
+  drawing: AutoMovieViewerDisplay.IDrawingSize | undefined;
 
   /**
    * Whether the next frame must redraw though the snapshot did not change.

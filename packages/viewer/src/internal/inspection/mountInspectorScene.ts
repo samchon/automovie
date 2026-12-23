@@ -280,6 +280,7 @@ export function mountInspectorScene(
         drawn: undefined,
         viewed: undefined,
         size: undefined,
+        drawing: undefined,
         dirty: true,
         seeking: false,
         trailRequestPending: false,
@@ -323,13 +324,29 @@ export function mountInspectorScene(
     if (sound === undefined) playhead.advance(wall);
     else sound.advance(wall);
 
-    const drawable: boolean = followInspectorSize(now, host.size());
-
     const snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot =
       playhead.getSnapshot();
+    const drawable: boolean = follow(now, snapshot);
     if (drawable && !now.seeking && (now.dirty || snapshot !== now.drawn))
       draw(now, snapshot);
     now.frame = host.requestFrame(frame);
+  }
+
+  /** Follow the host's size, and tell whether there is something to draw on. */
+  function follow(
+    now: IInspectorLive,
+    snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot,
+  ): boolean {
+    const before: IInspectorLive["drawing"] = now.drawing;
+    try {
+      const drawable: boolean = followInspectorSize(now, host.size());
+      if (now.drawing !== undefined && now.drawing !== before)
+        report.drawing?.(now.drawing);
+      return drawable;
+    } catch (error) {
+      fail(now, snapshot, error);
+      return false;
+    }
   }
 
   /**
@@ -525,8 +542,7 @@ export function mountInspectorScene(
                 shade: now.applied.inspection.shade,
                 depth: now.applied.inspection.depth,
                 pose: now.applied.inspection.pose,
-                width: Math.round(now.size!.width * now.size!.pixelRatio),
-                height: Math.round(now.size!.height * now.size!.pixelRatio),
+                ...now.drawing!.device,
               });
             } else now.renderer.render(instance.scene, camera);
           },
@@ -592,8 +608,7 @@ export function mountInspectorScene(
       instance: now.instance,
       camera,
       seconds,
-      width: Math.floor(now.size!.width * now.size!.pixelRatio),
-      height: Math.floor(now.size!.height * now.size!.pixelRatio),
+      ...now.drawing!.device,
     });
   }
 

@@ -10,6 +10,8 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieRenderApplyInspectionProps } from "@automovie/render";
 
+import type { AutoMovieViewerDisplay } from "../display/AutoMovieViewerDisplay";
+
 /** Control a subject mounted on the inspector canvas. */
 export interface IAutoMovieViewerInspectorScene {
   /**
@@ -72,7 +74,7 @@ export namespace IAutoMovieViewerInspectorScene {
    */
   export type IIncident = IFirstIncident | IEpisodeIncident;
 
-  /** A confirmed error's first visit in the mount's recent history. */
+  /** A confirmed error's first visit since the mount began. */
   export interface IFirstIncident {
     /** Discriminates a first visit. */
     kind: "first";
@@ -269,6 +271,12 @@ export namespace IAutoMovieViewerInspectorScene {
      * An empty list clears the picks on playback or when no point is requested.
      */
     picks?(picks: readonly IAutoMovieInspectionPick[], seconds: number): void;
+
+    /**
+     * Hear the size the picture is drawn with before it is first drawn, and on
+     * each change.
+     */
+    drawing?(size: AutoMovieViewerDisplay.IDrawingSize): void;
 
     /** Hear each change of the subject's sound. */
     sound?(state: ISoundState): void;

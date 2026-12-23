@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
+
+import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
+import { DrawingContextDouble } from "../test/viewer/DrawingContextDouble";
 import { followInspectorSize } from "./followInspectorSize";
 
 describe("followInspectorSize", (): void => {
   /** A mount whose renderer records each resize call in `calls`. */
   interface IMount {
     renderer: Pick<IAutoMovieViewerInspectorSceneHost.IRenderer, "setPixelRatio" | "setSize">;
+    compositor: { getContext(): WebGL2RenderingContext } | null;
     size: IAutoMovieViewerInspectorSceneHost.ISize | undefined;
+    drawing: AutoMovieViewerDisplay.IDrawingSize | undefined;
     dirty: boolean;
   }
 
@@ -24,7 +29,9 @@ describe("followInspectorSize", (): void => {
           calls.push(`size ${width}x${height} ${updateStyle}`);
         },
       },
+      compositor: null,
       size,
+      drawing: undefined,
       dirty: false,
     };
   }
@@ -36,7 +43,33 @@ describe("followInspectorSize", (): void => {
     assert.equal(followInspectorSize(now, size), true);
     assert.deepEqual(calls, ["ratio 2", "size 640x360 false"]);
     assert.equal(now.size, size);
+    assert.deepEqual(now.drawing?.device, { width: 1280, height: 720 });
     assert.equal(now.dirty, true);
+  });
+
+  test("keeps the buffer the browser gave, not the one asked for", (): void => {
+    const context: DrawingContextDouble = new DrawingContextDouble(
+      [16_384, 16_384, 16_384, 16_384],
+      8_192,
+    );
+    let ratio: number = 1;
+    const now: IMount = {
+      ...mount([], undefined),
+      renderer: {
+        setPixelRatio: (next: number): void => {
+          ratio = next;
+        },
+        setSize: (width: number, height: number): void =>
+          context.set(width, height, ratio),
+      },
+      compositor: {
+        getContext: (): WebGL2RenderingContext =>
+          context as unknown as WebGL2RenderingContext,
+      },
+    };
+    followInspectorSize(now, { width: 16_384, height: 4_096, pixelRatio: 1 });
+    assert.deepEqual(now.drawing?.device, { width: 8_192, height: 2_048 });
+    assert.deepEqual(now.drawing?.wanted, { width: 16_384, height: 4_096 });
   });
 
   test("leaves an unchanged size alone and resizes when any one side or the ratio changes", (): void => {
@@ -55,11 +88,10 @@ describe("followInspectorSize", (): void => {
     }
   });
 
-  test("refuses to draw at a zero or negative side or ratio and keeps the last size", (): void => {
+  test("draws on no area of a zero or negative side and keeps the last size", (): void => {
     for (const next of [
       { width: 0, height: 360, pixelRatio: 1 },
       { width: 640, height: -1, pixelRatio: 1 },
-      { width: 640, height: 360, pixelRatio: 0 },
     ]) {
       const calls: string[] = [];
       const kept: IAutoMovieViewerInspectorSceneHost.ISize = { width: 320, height: 180, pixelRatio: 1 };
@@ -69,5 +101,14 @@ describe("followInspectorSize", (): void => {
       assert.equal(now.size, kept);
       assert.equal(now.dirty, false);
     }
+  });
+
+  test("refuses a pixel ratio that scales nothing", (): void => {
+    const calls: string[] = [];
+    assert.throws(
+      () => followInspectorSize(mount(calls, undefined), { width: 640, height: 360, pixelRatio: 0 }),
+      /pixel ratio .* got 0\./u,
+    );
+    assert.deepEqual(calls, []);
   });
 });

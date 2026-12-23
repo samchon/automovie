@@ -23,6 +23,7 @@ import {
   type SetStateAction,
 } from "react";
 
+import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 import { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorProps } from "../../inspector/IAutoMovieViewerInspectorProps";
@@ -93,6 +94,8 @@ export function InspectorPage(
   const [audible, setAudible] = useState<boolean>(false);
   const [sound, setSound] =
     useState<IAutoMovieViewerInspectorScene.ISoundState>(SILENT);
+  const [drawing, setDrawing] =
+    useState<AutoMovieViewerDisplay.IDrawingSize | null>(null);
   const { readSound } = props;
   const [commands] = useState<AutoMovieViewerInspector.ICommand[]>(
     (): AutoMovieViewerInspector.ICommand[] =>
@@ -139,6 +142,7 @@ export function InspectorPage(
           motionTrails: (trails, seconds): void =>
             setMotionTrails(trails.length === 0 ? null : { trails, seconds }),
           picks: setPicks,
+          drawing: setDrawing,
           sound: (
             next: IAutoMovieViewerInspectorScene.ISoundState,
           ): void => {
@@ -189,6 +193,7 @@ export function InspectorPage(
       diagnostics.publish(null);
       setIncidents([]);
       setSound(SILENT);
+      setDrawing(null);
     };
   }, [subject, name, playhead, diagnostics, readSound]);
 
@@ -359,6 +364,13 @@ export function InspectorPage(
             ),
           )}
         </div>
+        {drawing === null || drawing.wanted === null ? null : (
+          <p role="status" style={{ margin: "4px 0" }}>
+            Drawn at {drawing.device.width} × {drawing.device.height} of{" "}
+            {drawing.wanted.width} × {drawing.wanted.height} pixels, the most
+            the graphics device gives.
+          </p>
+        )}
         {labels.dropped > 0 && (
           <details>
             <summary>

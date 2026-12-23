@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
+import { DrawingContextDouble } from "../test/viewer/DrawingContextDouble";
 import { createViewportResize } from "./createViewportResize";
 
 describe("createViewportResize", (): void => {
   /** Open a native perspective camera over a CPU-only buffer-size port. */
-  function viewport(): {
+  function viewport(context?: DrawingContextDouble): {
     camera: THREE.PerspectiveCamera;
     resize: ReturnType<typeof createViewportResize>;
     changes: number[][];
@@ -22,7 +23,14 @@ describe("createViewportResize", (): void => {
         setDrawingBufferSize: (width, height, ratio) => {
           dimensions = [width, height, ratio];
           changes.push([width, height, ratio]);
+          context?.set(width, height, ratio);
         },
+        ...(context === undefined
+          ? {}
+          : {
+              getContext: (): WebGL2RenderingContext =>
+                context as unknown as WebGL2RenderingContext,
+            }),
       },
     });
     return { camera, resize, changes };
@@ -44,22 +52,32 @@ describe("createViewportResize", (): void => {
     assert.deepEqual(changes, [[600, 300, 1], [600, 300, 1.5]]);
   });
 
-  test("refuses zero, subpixel and overflowing buffers before mutating either owner", (): void => {
+  test("changes neither owner for a hidden viewport or a refused ratio", (): void => {
     const { camera, resize, changes } = viewport();
     const projection: number[] = camera.projectionMatrix.toArray();
     for (const [width, height, ratio] of [
       [0, 300, 1],
       [-1, 300, 1],
       [300, 0, 1],
-      [300, 300, 0],
       [1, 1, 0.5],
-      [300, 300, Infinity],
-      [2, 1, 0xffffffff],
-    ] as const) {
-      assert.throws(() => resize(width, height, ratio), /viewport|extents/iu);
-    }
+    ] as const)
+      assert.equal(resize(width, height, ratio), false);
+    for (const ratio of [0, -1, Infinity])
+      assert.throws(() => resize(300, 300, ratio), /pixel ratio/u);
     assert.deepEqual(changes, []);
     assert.equal(camera.aspect, 800 / 450);
     assert.deepEqual(camera.projectionMatrix.toArray(), projection);
+    assert.equal(resize(400, 300, 1), true);
+    assert.equal(camera.aspect, 4 / 3);
+  });
+
+  test("draws a viewport beyond the device's limit once, at the limit, with its own aspect", (): void => {
+    const { camera, resize, changes } = viewport(
+      new DrawingContextDouble([16_384, 16_384, 16_384, 16_384], Infinity),
+    );
+    assert.equal(resize(40_000, 10_000, 1), true);
+    assert.equal(resize(40_000, 10_000, 1), false);
+    assert.deepEqual(changes, [[40_000, 10_000, 16_384 / 40_000]]);
+    assert.equal(camera.aspect, 4);
   });
 });

@@ -46,6 +46,13 @@ export namespace AutoMovieViewer {
     pixelRatio?: number;
 
     /**
+     * Hear the size the picture is drawn with, first before the first frame
+     * and then on each change. Its `wanted` is set when the graphics device
+     * gives fewer pixels than asked for; throw to refuse that.
+     */
+    onSize?: (size: AutoMovieViewerDisplay.IDrawingSize) => void;
+
+    /**
      * Creation-time buffer preservation for readback, false by default.
      */
     preserveDrawingBuffer?: boolean;

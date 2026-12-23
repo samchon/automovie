@@ -10,7 +10,7 @@ import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDispla
 import type { AutoMovieViewer } from "../../mount/AutoMovieViewer";
 import { controlDisplayFrame } from "./controlDisplayFrame";
 import { createDisplayClock } from "./createDisplayClock";
-import { createViewportResize } from "./createViewportResize";
+import { createViewportFollower } from "./createViewportFollower";
 import { publishDisplayFrame } from "./publishDisplayFrame";
 import { redrawDisplayFrame } from "./redrawDisplayFrame";
 import { releaseViewer } from "./releaseViewer";
@@ -18,7 +18,9 @@ import { releaseViewer } from "./releaseViewer";
 /**
  * Mount a WebGL viewer on a canvas: keep its viewport in step, run the frame
  * loop through the producer and publish completed frames. A failure while
- * mounting releases what was created.
+ * mounting releases what was created. A canvas the page hides has nothing to
+ * draw on, so the producer is not called, and the clock runs on until it is
+ * shown again.
  *
  * @param canvas Canvas to draw into.
  * @param scene Scene to render.
@@ -43,15 +45,20 @@ export function mountViewer(
   let scheduled: number | undefined;
   let frameControl: AutoMovieViewerDisplay.IFrameControl | undefined;
   try {
-    const resize: ReturnType<typeof createViewportResize> =
-      createViewportResize({ renderer, camera });
-    function synchronizeViewport(): boolean {
-      return resize(
-        canvas.clientWidth || 1,
-        canvas.clientHeight || 1,
-        options?.pixelRatio ??
-          (window.devicePixelRatio > 0 ? window.devicePixelRatio : 1),
-      );
+    const follow: ReturnType<typeof createViewportFollower> =
+      createViewportFollower({ renderer, camera });
+    let told: AutoMovieViewerDisplay.IDrawingSize | null = null;
+    function synchronizeViewport(): ReturnType<typeof follow> {
+      const followed: ReturnType<typeof follow> = follow({
+        width: canvas.clientWidth,
+        height: canvas.clientHeight,
+        pixelRatio: options?.pixelRatio ?? window.devicePixelRatio,
+      });
+      if (followed.size !== null && followed.size !== told) {
+        told = followed.size;
+        options?.onSize?.(followed.size);
+      }
+      return followed;
     }
     synchronizeViewport();
 
@@ -186,10 +193,14 @@ export function mountViewer(
       if (!running) return;
       if (startMs === null) startMs = nowMs;
       try {
-        if (synchronizeViewport() && completions > 0) redraw(clock.current());
-        ownedControl.frame((): void =>
-          draw(timeOffset + (nowMs - startMs!) / 1000),
-        );
+        const { size, changed }: ReturnType<typeof follow> =
+          synchronizeViewport();
+        if (size !== null) {
+          if (changed && completions > 0) redraw(clock.current());
+          ownedControl.frame((): void =>
+            draw(timeOffset + (nowMs - startMs!) / 1000),
+          );
+        }
         if (running) scheduled = requestAnimationFrame(loop);
       } catch (error) {
         AutoMovieRenderSceneRenderMode.restoreState([stop], { error });

@@ -364,13 +364,47 @@ export namespace AutoMovieViewerDisplay {
     camera: THREE.Camera;
   }
 
+  /** An area of a page to draw on. */
+  export interface IDrawingArea {
+    /** Width in CSS pixels. */
+    width: number;
+    /** Height in CSS pixels. */
+    height: number;
+    /** Device pixels per CSS pixel, above 0. */
+    pixelRatio: number;
+  }
+
+  /** Two sides of a picture. */
+  export interface IDrawingExtent {
+    /** Width in pixels. */
+    readonly width: number;
+    /** Height in pixels. */
+    readonly height: number;
+  }
+
+  /** The size a picture is drawn with. */
+  export interface IDrawingSize {
+    /** The area it covers, CSS pixels. */
+    readonly css: IDrawingExtent;
+    /** Device pixels per CSS pixel it is drawn with. */
+    readonly pixelRatio: number;
+    /** The drawing buffer, device pixels. */
+    readonly device: IDrawingExtent;
+    /**
+     * The device pixels asked for when the graphics device or the browser gave
+     * fewer, otherwise null.
+     */
+    readonly wanted: IDrawingExtent | null;
+  }
+
   /** Renderer and perspective camera whose viewport are synchronized. */
   export interface IViewportResizeRequest {
     /** Renderer whose drawing buffer is resized. */
     renderer: Pick<
       THREE.WebGLRenderer,
       "getSize" | "getPixelRatio" | "setDrawingBufferSize"
-    >;
+    > &
+      Partial<Pick<THREE.WebGLRenderer, "getContext">>;
     /** Perspective camera whose aspect follows the CSS dimensions. */
     camera: THREE.PerspectiveCamera;
   }
