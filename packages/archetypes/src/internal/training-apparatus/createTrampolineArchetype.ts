@@ -5,6 +5,9 @@ import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
 import { TRAMPOLINE_UNITS } from "./TRAMPOLINE_UNITS";
 import { declareTrampoline } from "./declareTrampoline";
 
+/** Authored numbers of springs of a trampoline whose author counts none. */
+const AUTHORED_SPRINGS: AutoMovieArchetypeTrampoline.ISprings = { side: 24, end: 12 };
+
 /** Declare a trampoline. */
 export function createTrampolineArchetype(
   params: AutoMovieArchetypeTrampoline.IParams,
@@ -13,7 +16,7 @@ export function createTrampolineArchetype(
   AutoMovieArchetypeTrampoline.Affordance,
   AutoMovieArchetypeTrampoline.Dimension
 > {
-  const { location, id, ...fixed } = params;
+  const { location, id, springs = AUTHORED_SPRINGS, ...fixed } = params;
   return declareTrampoline({
     family: "trampoline",
     units: TRAMPOLINE_UNITS,
@@ -25,5 +28,5 @@ export function createTrampolineArchetype(
       mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Weighed installed apparatus." },
     },
     bands: TRAMPOLINE_BANDS,
-  }, { location, id });
+  }, { location, id, springs });
 }

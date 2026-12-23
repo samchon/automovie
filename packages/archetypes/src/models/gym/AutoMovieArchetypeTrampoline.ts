@@ -13,12 +13,12 @@ import { createTrampolineArchetype } from "../../internal/training-apparatus/cre
 /** Constructs the trampoline archetype from its recipe. */
 export namespace AutoMovieArchetypeTrampoline {
   /**
-   * A trampoline: a sprung bed laced inside a frame on legs.
+   * A trampoline: a bed hung by springs inside a frame on legs.
    *
    * It stands on the floor with the middle of the bed over the origin, the bed's
    * length along `Z`. `bed` is the bed's middle at rest, `+Y` up: a jumper
-   * bounces anywhere on it, the bed giving under load by the jumping law's
-   * force-deflection relation.
+   * bounces anywhere on it. The model's own bed is stiff; the jumping law's
+   * force-deflection relation says how far it gives under the jumper.
    *
    * @param params Installed mass, regulation dimensions and source.
    * @param seed Selects unspecified dimensions within their tolerances.
@@ -49,6 +49,8 @@ export namespace AutoMovieArchetypeTrampoline {
    * - `height`: the bed above the floor.
    * - `width`: the bed's, across.
    * - `length`: the bed's, along.
+   * - `bedThickness`: the bed's cloth.
+   * - `railRadius`: the frame's round rails and legs.
    * - `mass`: kilograms.
    */
   export type Dimension = "height" | "width" | "length" | "railRadius" | "bedThickness" | "mass";
@@ -58,12 +60,24 @@ export namespace AutoMovieArchetypeTrampoline {
     Record<Dimension, AutoMovieModelUnit>
   > = TRAMPOLINE_UNITS;
 
+  /** How many springs hold the bed, those at the corners included. */
+  export interface ISprings {
+    /** Along each long side, at least two. */
+    side: number;
+
+    /** Across each end, at least two. */
+    end: number;
+  }
+
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     mass: number;
     railRadius: number;
     bedThickness: number;
+
+    /** The springs; an authored 24 a side and 12 an end when absent. */
+    springs?: ISprings;
     /** The model's id, unique in a scene; `trampoline` when absent. */
     id?: string;
   }

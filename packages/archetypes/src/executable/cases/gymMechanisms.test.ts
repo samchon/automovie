@@ -197,6 +197,18 @@ test("the regulation frame includes the rail diameter outside the bed", () => {
   }
 });
 
+test("every spring of a trampoline runs from the bed to its rail", () => {
+  const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeTrampoline.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 200, column: 37 }, ...GYM_INPUTS.trampoline, springs: { side: 5, end: 3 } }, 1)));
+  const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["gap"], sites: [] }));
+  for (const [side, count] of [["left", 5], ["right", 5], ["front", 3], ["back", 3]] as const)
+    for (let index = 1; index <= count; ++index)
+      for (const held of ["bed", `rail-${side}`])
+        near(requireArchetypeFixture(reader.read({
+          type: "gap", state: {}, from: [`spring-${side}-${index}`], to: [held],
+        })).metres, 0);
+  assert.equal(Object.keys(publication.model.masses).filter((id) => id.startsWith("spring-")).length, 16);
+});
+
 test("the two measured pole masses are part of each sled's unloaded weight", () => {
   for (const [model, pounds] of [["Slice", 65], ["Echo Dog", 87]] as const) {
     const declaration = AutoMovieArchetypeSled.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 199, column: 25 },  ...GYM_INPUTS.sled, model });
