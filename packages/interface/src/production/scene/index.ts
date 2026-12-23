@@ -28,6 +28,7 @@ export type * from "./IAutoMovieGeometryQueryEffect";
 export type * from "./IAutoMovieGeometryQueryGround";
 export type * from "./IAutoMovieGeometryQueryPose";
 export type * from "./IAutoMovieGeometryQueryReach";
+export type * from "./IAutoMovieGeometryReachChain";
 export type * from "./IAutoMovieGeometryResult";
 export type * from "./IAutoMovieGeometryResultDistance";
 export type * from "./IAutoMovieGeometryResultGround";

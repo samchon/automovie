@@ -8,11 +8,13 @@ import {
   type IAutoMovieGeometryError,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQueryReach,
+  type IAutoMovieGeometryReachChain,
   type IAutoMovieResult,
 } from "@automovie/interface";
 
 import { createGeometryActorReader } from "./createGeometryActorReader";
 import type { ILimbReach } from "./geometry-reach/ILimbReach";
+import { listChainJoints } from "./geometry-reach/listChainJoints";
 import { listRigLimbs } from "./geometry-reach/listRigLimbs";
 import { prepareLimbReach } from "./geometry-reach/prepareLimbReach";
 
@@ -37,6 +39,9 @@ const REACHED: number = 1e-6;
  * `reachable` holds when any limb does, and `nearestJoint` and `nearestGap`
  * name the limb that comes nearest. A limb without length is left out, and a
  * rig without any limb that has length refuses.
+ *
+ * A request with a `chain` is answered for that one run of joints alone, which
+ * may cross branches and end at a point beyond its last joint.
  */
 export function measureGeometryReach(
   props: IAutoMovieGeometryMeasurementInput,
@@ -65,13 +70,15 @@ export function measureGeometryReach(
 
   function refuse(
     reason: string,
+    path: string = "$input.request.actor",
+    value: unknown = request.actor,
   ): IAutoMovieResult<IAutoMovieGeometryResult, IAutoMovieGeometryError, null> {
     return AutoMovieGeometryResultOperations.refuseGeometry(
       "measurement",
       reason,
       {
-        path: "$input.request.actor",
-        value: request.actor,
+        path,
+        value,
         location: { subject: request.actor, point: spatial.position },
       },
     );
@@ -102,14 +109,23 @@ export function measureGeometryReach(
       `Actor "${request.actor}" has no skeleton. Bind a rigged model before reach measurement.`,
     );
 
-  // @todo The query names no feature and no base joint. Once
-  // `IAutoMovieGeometryQueryReach` has both, measure the chain between them, so
-  // that a reach can include the trunk and end at a tool in the hand. Until
-  // then every limb is answered and ends at its last joint.
-  const limbs: IAutoMovieBone[][] = listRigLimbs(skeleton).filter((limb) =>
-    limb
-      .slice(1)
-      .some((item) => AutoMovieGeometryVector3.length(item.rest.translation) > 0),
+  const chain: IAutoMovieGeometryReachChain | undefined = request.chain;
+  const chosen: IAutoMovieBone[] | null = chain === undefined
+    ? null
+    : listChainJoints(skeleton, chain.base, chain.end);
+  if (chain !== undefined && chosen === null)
+    return refuse(
+      `The joints of actor "${request.actor}" do not lead from "${chain.base}" out to "${chain.end}". Name a joint of the rig as the end, and the end itself or a joint that carries it as the base.`,
+      "$input.request.chain",
+      chain,
+    );
+  const tip: IAutoMovieVector3 = chain?.point ?? { x: 0, y: 0, z: 0 };
+  const limbs: IAutoMovieBone[][] = (
+    chosen === null ? listRigLimbs(skeleton) : [chosen]
+  ).filter((limb) =>
+    [...limb.slice(1).map((item) => item.rest.translation), tip].some(
+      (offset) => AutoMovieGeometryVector3.length(offset) > 0,
+    ),
   );
   if (limbs.length === 0)
     return refuse(
@@ -121,7 +137,7 @@ export function measureGeometryReach(
   let nearestGap: number = Number.POSITIVE_INFINITY;
   for (const limb of limbs) {
     const end: string = limb[limb.length - 1]!.bone;
-    const reach: ILimbReach = prepareLimbReach(skeleton, limb)(spatial.pose)(
+    const reach: ILimbReach = prepareLimbReach(skeleton, limb, tip)(spatial.pose)(
       localTarget,
       REACHED,
     );

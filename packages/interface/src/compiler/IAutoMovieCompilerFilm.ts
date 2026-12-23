@@ -278,6 +278,24 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly interval: IAutoMovieMotionInterval;
     /** Intentional holds in the same film seconds. */
     readonly holds?: readonly IAutoMovieMotionHumanVerdicts.IActingSpan[];
+
+    /**
+     * Seconds between two observations, above zero. A motion that repeats
+     * exactly in this time reads as still, so give the period of the output
+     * frame where that matters. Omitted, 0.25.
+     */
+    readonly period?: number;
+
+    /** Seconds of the shortest still span to report, above zero. Omitted, 1.5. */
+    readonly shortest?: number;
+
+    /**
+     * Speed in shares of the body's own size per second, above zero, at and
+     * below which the body is still. Omitted, 24 / 1080: a body that fills a
+     * picture of 1080 lines then moves by one line per frame at 24 frames per
+     * second.
+     */
+    readonly relativeSpeed?: number;
   }
 
   /** Nonblocking editorial observation for a single performer. */

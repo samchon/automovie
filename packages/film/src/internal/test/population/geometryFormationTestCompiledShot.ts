@@ -1,5 +1,5 @@
 import { IAutoMovieCompiledShotSource, IAutoMovieQuaternion, IAutoMovieSceneNode } from "@automovie/interface";
-import { createSkeleton } from "../archetypes/createSkeleton";
+import { TEST_PERSON } from "../bodies/TEST_PERSON";
 import { createModel } from "../engine/createModel";
 import { joint } from "../engine/joint";
 import { keyframe } from "../engine/keyframe";
@@ -90,7 +90,7 @@ export function geometryFormationTestCompiledShot(
     },
     models: [
       { ...createModel(null), id: "banner" },
-      { ...createModel(createSkeleton()), id: "rigged-banner" },
+      { ...createModel(TEST_PERSON.skeleton()), id: "rigged-banner" },
     ],
     formations: props.runtime === null ? [] : [props.runtime],
     instanceSets: [],

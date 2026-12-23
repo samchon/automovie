@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryJointRomOperations,
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometryRandom,
   AutoMovieGeometryRigOperations,
   AutoMovieGeometryVector3,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMoviePose,
+  IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -40,11 +42,13 @@ const DIFFERENCE: number = 1e-3;
  * are fixed draws from the ranges, so the answer repeats.
  *
  * @param limb Joints in order from the base to the end, at least one.
+ * @param tip The point to bring near, in the frame of the last joint.
  * @returns A reader of model points in metres for a pose.
  */
 export function prepareLimbReach(
   skeleton: IAutoMovieSkeleton,
   limb: readonly IAutoMovieBone[],
+  tip: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
 ): (
   pose: IAutoMoviePose,
 ) => (target: IAutoMovieVector3, tolerance: number) => ILimbReach {
@@ -53,9 +57,10 @@ export function prepareLimbReach(
   const placeBase = prepareRigPose(skeleton, [names[0]!]);
   const clamp =
     AutoMovieGeometryRigOperations.prepareClampJointToSkeleton(skeleton).values;
-  const lengths: number[] = limb
-    .slice(1)
-    .map((item) => AutoMovieGeometryVector3.length(item.rest.translation));
+  const lengths: number[] = [
+    ...limb.slice(1).map((item) => item.rest.translation),
+    tip,
+  ].map(AutoMovieGeometryVector3.length);
   const total: number = lengths.reduce((sum, item) => sum + item, 0);
   const longest: number = Math.max(0, ...lengths);
   // @todo `IAutoMovieBone` declares no rest angle, so only a human's joints have
@@ -122,9 +127,17 @@ export function prepareLimbReach(
         return joint?.[field] ?? rest;
       });
     });
-    const place = (angles: readonly number[]): IAutoMovieVector3 =>
-      placeEnd({ ...pose, root: null, joints: [...others, ...jointsOf(angles)] })[0]!
-        .worldPosition;
+    function place(angles: readonly number[]): IAutoMovieVector3 {
+      const end: IAutoMovieResolvedBone = placeEnd({
+        ...pose,
+        root: null,
+        joints: [...others, ...jointsOf(angles)],
+      })[0]!;
+      return AutoMovieGeometryVector3.add(
+        end.worldPosition,
+        AutoMovieGeometryQuaternion.rotateVector(end.worldRotation, tip),
+      );
+    }
 
     function descend(
       start: readonly number[],

@@ -18,8 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieFilmObservation } from "./AutoMovieFilmObservation";
-import { createSkeleton } from "../internal/test/archetypes/createSkeleton";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
+import { TEST_PERSON } from "../internal/test/bodies/TEST_PERSON";
 import {
   cameraGeometryQueryFixture,
 } from "../internal/test/engine/cameraGeometryQueryFixture";
@@ -58,7 +58,7 @@ describe("AutoMovieFilmObservation.measure", (): void => {
    * the compiled records they are handed, and refuse by name what those records
    * cannot answer.
    *
-   * Every expected number is hand geometry. The shared humanoid's left hand rests
+   * Every expected number is hand geometry. The test person's left hand rests
    * 0.75 m out and 1.4 m up in model space, which doubled in scale and turned a
    * quarter about +Y becomes 1.5 m toward -z and 2.8 m up; its head rests 1.7 m
    * up. The slope rises from one metre at z = 0 to five at z = 10.
@@ -257,10 +257,10 @@ describe("AutoMovieFilmObservation.measure", (): void => {
               ask({
                 query: "distance",
                 shot: "a",
-                from: actor("hero", { bone: "rightHand" }),
+                from: actor("hero", { bone: "jaw" }),
                 to: point(0, 0, 0),
               }),
-              'Actor "hero" has no resolved bone "rightHand"',
+              'Actor "hero" has no resolved bone "jaw"',
             ),
         ],
         [
@@ -681,7 +681,7 @@ describe("AutoMovieFilmObservation.measure", (): void => {
    */
   test("camera root answers follow the shot placement and the clip root", (): void => {
     const compiled: IAutoMovieCompiledShotSource = look();
-    const rig = createSkeleton();
+    const rig = TEST_PERSON.skeleton();
     let jointReads: number = 0;
     const joints: IAutoMoviePose["joints"] = [
       { bone: "spine", flexion: 15, abduction: null, twist: null },
@@ -783,9 +783,9 @@ describe("AutoMovieFilmObservation.measure", (): void => {
     w: Math.SQRT1_2,
   };
 
-  /** The shared humanoid with its left lower arm collapsed onto the upper arm. */
+  /** The test person with the left lower arm collapsed onto the upper arm. */
   function collapsedLeftSkeleton(): IAutoMovieSkeleton {
-    const skeleton: IAutoMovieSkeleton = createSkeleton();
+    const skeleton: IAutoMovieSkeleton = TEST_PERSON.skeleton();
     return {
       id: "collapsed-left",
       bones: [
@@ -795,21 +795,15 @@ describe("AutoMovieFilmObservation.measure", (): void => {
               ? { ...bone, rest: place({ x: 0, y: 0, z: 0 }) }
               : bone,
         ),
-        {
-          bone: "rightHand",
-          parent: "rightLowerArm",
-          rest: place({ x: -0.25, y: 0, z: 0 }),
-          constraint: null,
-        },
       ],
     };
   }
 
-  /** A trunk, a neck and a leg, with no arm at all. */
+  /** A trunk, a neck and two legs, with no arm at all. */
   function armlessSkeleton(): IAutoMovieSkeleton {
     return {
       id: "armless",
-      bones: createSkeleton().bones.filter(
+      bones: TEST_PERSON.skeleton().bones.filter(
         (bone: IAutoMovieBone): boolean =>
           bone.bone.includes("Arm") === false &&
           bone.bone.includes("Hand") === false,
@@ -821,7 +815,7 @@ describe("AutoMovieFilmObservation.measure", (): void => {
   function lengthlessSkeleton(): IAutoMovieSkeleton {
     return {
       id: "lengthless",
-      bones: createSkeleton().bones.slice(0, 1),
+      bones: TEST_PERSON.skeleton().bones.slice(0, 1),
     };
   }
 
@@ -902,7 +896,7 @@ describe("AutoMovieFilmObservation.measure", (): void => {
       duration: 4,
     },
     models: [
-      model("rigged", createSkeleton()),
+      model("rigged", TEST_PERSON.skeleton()),
       model("collapsed-left", collapsedLeftSkeleton()),
       model("armless", armlessSkeleton()),
       model("lengthless", lengthlessSkeleton()),
@@ -950,7 +944,7 @@ describe("AutoMovieFilmObservation.measure", (): void => {
    * last joint comes to a point in the actor's model space, and refuses an actor
    * without any limb that has length.
    *
-   * The shared humanoid's left arm starts at the chest's side, 0.2 m out and 1.4
+   * The test person's left arm starts at the chest's side, 0.2 m out and 1.4
    * m up, with links of 0.3 m and 0.25 m, so its lengths span 0.55 m. Every
    * length gap below is that hand arithmetic. The gap itself also respects the
    * ranges of the joints, so it is never below the length gap.
@@ -958,9 +952,9 @@ describe("AutoMovieFilmObservation.measure", (): void => {
    * Scenarios:
    *
    * 1. A target 0.3 m from the left shoulder lies within the lengths of the left
-   *    arm at the default time zero. The right arm, which ends at its lower arm
-   *    0.3 m out, misses it by 0.4 m of length, and the trunk and the leg are
-   *    answered beside the arms.
+   *    arm at the default time zero. The right arm starts 0.7 m away from it and
+   *    misses it by 0.15 m of length, and the trunk and the legs are answered
+   *    beside the arms.
    * 2. A target 2 m from the shoulder, straight ahead of the resting arm, leaves
    *    exactly 1.45 m at the asked time and nothing reaches it.
    * 3. The target of the first scenario expressed in the world for an actor turned
@@ -975,7 +969,7 @@ describe("AutoMovieFilmObservation.measure", (): void => {
    *    maps to z=-0.75. Flattening these stages doubles the wrong axis.
    */
   test("a reach query answers how near every limb of a rig comes to a point, in the actor's model space, and refuses an actor without a limb", (): void => {
-    const skeleton: IAutoMovieSkeleton = createSkeleton();
+    const skeleton: IAutoMovieSkeleton = TEST_PERSON.skeleton();
     const near: IAutoMovieVector3 = { x: 0.5, y: 1.4, z: 0 };
 
     const reachable: ReturnType<typeof measure> = measure("hero", near);
@@ -1077,13 +1071,13 @@ describe("AutoMovieFilmObservation.measure", (): void => {
         [
           "rightArmLengths",
           (): boolean =>
-            nclose(reachable.rightLowerArmLengthGap as number, 0.4, 1e-12) &&
-            reachable.rightLowerArmReachable === false,
+            nclose(reachable.rightHandLengthGap as number, 0.15, 1e-12) &&
+            reachable.rightHandReachable === false,
         ],
         [
           "otherLimbs",
           (): boolean =>
-            ["chest", "head", "leftLowerLeg"].every(
+            ["chest", "head", "leftFoot", "rightFoot"].every(
               (joint) => `${joint}Gap` in reachable,
             ),
         ],
@@ -1092,7 +1086,10 @@ describe("AutoMovieFilmObservation.measure", (): void => {
           (): boolean =>
             nclose(far.leftHandGap as number, 1.45, 2e-6) &&
             nclose(far.leftHandLengthGap as number, 1.45, 1e-9) &&
-            far.nearestJoint === "leftHand" &&
+            far.nearestGap === far[`${far.nearestJoint as string}Gap`] &&
+            Object.keys(far)
+              .filter((key) => key.endsWith("Gap") && !key.endsWith("LengthGap"))
+              .every((key) => (far[key] as number) >= (far.nearestGap as number)) &&
             far.reachable === false,
         ],
         ["askedTime", (): boolean => nclose(far.sampledTime as number, 2, 0)],
@@ -1123,7 +1120,7 @@ describe("AutoMovieFilmObservation.measure", (): void => {
           "withoutArms",
           (): boolean =>
             "headGap" in armless &&
-            "leftLowerLegGap" in armless &&
+            "leftFootGap" in armless &&
             !Object.keys(armless).some((key) => /Arm|Hand/.test(key)),
         ],
       ]), {

@@ -23,15 +23,11 @@ export function measureAttention(
 ): ReturnType<IAutoMovieCompilerFilm["attention"]> {
   const { performance, subjects, interval, holds } = input;
   const { start, end } = interval;
-  // @todo `IAttention` has no field for these three inputs. When it carries
-  // the output frame period, the shortest span in seconds and the relative
-  // speed in 1/s, the declared values replace them. Until then a motion that
-  // repeats exactly at the sample period reads as still. The relative speed
-  // moves a body that fills a picture of 1080 lines by one line per frame at
-  // 24 frames per second.
-  const step: number = 0.25;
-  const limit: number = 1.5;
-  const relativeSpeed: number = 24 / 1080;
+  const { period: step = 0.25, shortest: limit = 1.5, relativeSpeed = 24 / 1080 } = input;
+  for (const [field, value] of [["period", step], ["shortest", limit], ["relativeSpeed", relativeSpeed]] as const)
+    if (!(value > 0) || !Number.isFinite(value))
+      return refuse("film.attention", "service", [field], value, "A finite number above zero",
+        `The ${field} of this observation is not above zero.`, `Supply a positive ${field}, or leave it out.`);
   if (start > end || start < performance.interval.start || end > performance.interval.end ||
     !Number.isSafeInteger(Math.ceil((end - start) / step)))
     return refuse("film.attention", "clock", ["interval"], { start, end }, "An addressable performance interval",
