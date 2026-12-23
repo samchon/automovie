@@ -6,9 +6,8 @@ import { sameReading as same } from "./sameReading";
 /**
  * Compare two recordings of one prepared take at every second they share.
  *
- * After Unreal Engine's `FAnimNode_RigLogic_Evaluate_CachedAndUncachedAgree`
- * (`RigLogicModule/Private/Tests/AnimNode_RigLogic_Test.cpp`), a reading
- * reused from the prepared performance must equal the reading it replaces.
+ * A reading reused from the prepared performance must equal the reading it
+ * replaces.
  * Every frame of the sparser recording that falls on the denser recording's
  * clock, including the exact end of a duration that is not a whole number of
  * frames, must hold the same packed placements and the same face, textile,

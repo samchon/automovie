@@ -5,8 +5,7 @@ import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMov
 /**
  * Where an entity lets another occupy it, and the claims that occupy it: the
  * one occupancy ledger for grips, seats, stirrups, pedals, reins, handles,
- * hitches and sockets, after the slots of Unreal's Smart Objects (claim,
- * occupy, release).
+ * hitches and sockets. A slot is claimed, occupied and released.
  *
  * An entity declares its slots (`ISlot`). A law writes its claims (`IClaim`) in
  * seconds since its action's start; the performance shifts them by the action's

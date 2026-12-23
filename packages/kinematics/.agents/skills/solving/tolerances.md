@@ -4,10 +4,10 @@ Give the solver, the interval check and the verdict the same value for a quantit
 
 | Quantity | Value | Applies to | Source |
 | --- | --- | --- | --- |
-| Limb target reached | 0.0001 m, at most 12 iterations | The end of a limb solved by itself | Unreal Engine 5.8 `FAnimNode_LegIK::ReachPrecision`, `MaxIterations`; IK Rig `LimbSolver.h` |
-| Whole-body target reached | 0.001 m, at most 30 iterations | A target that several joints outside the limb also serve | Unreal Engine 5.8 `FBIKShared.h` |
-| Whole-body passes | 20 fixed passes, no residual test | A solve that shares targets between the trunk and the limbs | Unreal Engine 5.8 `PBIKSolver.h` |
-| Joint limit | 0.001 rad | An angle past its range | Unreal Engine 5.8 `PBDRigidsSolver.cpp`, angular joint limit deadband |
+| Limb target reached | 0.0001 m, at most 12 iterations | The end of a limb solved by itself | Adopted value |
+| Whole-body target reached | 0.001 m, at most 30 iterations | A target that several joints outside the limb also serve | Adopted value |
+| Whole-body passes | 20 fixed passes, no residual test | A solve that shares targets between the trunk and the limbs | Adopted value |
+| Joint limit | 0.001 rad | An angle past its range | Adopted value |
 | Planned balance | 0.01 m inside the edge of the support | The planned center of pressure of a moving body | IHMC `CoPTrajectoryParameters` |
 | Balance failure | 0.15 m outside the feet, the next step included | The capture point of a moving body | IHMC `WalkingFailureDetectionControlModule` |
 
