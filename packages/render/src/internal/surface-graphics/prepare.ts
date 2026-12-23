@@ -27,6 +27,7 @@ import { disposeFilmResponseStage } from "../film-compositing/disposeFilmRespons
 import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
 import { decodeFontSources } from "../font-decoding/decodeFontSources";
 import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
+import { assignTextureColorSpace } from "../material-textures/assignTextureColorSpace";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { ISurfaceGraphicFeed } from "./ISurfaceGraphicFeed";
 import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
@@ -229,7 +230,7 @@ export async function prepare(
         );
         textures.set(id, texture);
         // Surface images are sRGB with their first row at v = 0.
-        texture.colorSpace = THREE.SRGBColorSpace;
+        assignTextureColorSpace(texture, THREE.SRGBColorSpace);
         texture.flipY = false;
         texture.needsUpdate = true;
       }

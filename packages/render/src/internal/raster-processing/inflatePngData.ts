@@ -1,0 +1,43 @@
+import type { INodeZlib } from "./INodeZlib";
+import { readNodeZlib } from "./readNodeZlib";
+
+/**
+ * Inflate the joined IDAT chunks of a PNG file as one zlib stream, with
+ * `zlib.inflateSync` on Node hosts and `DecompressionStream("deflate")` in
+ * browsers.
+ */
+export async function inflatePngData(
+  parts: readonly Uint8Array[],
+): Promise<Uint8Array> {
+  let source: Uint8Array = parts[0]!;
+  if (parts.length !== 1) {
+    source = new Uint8Array(
+      parts.reduce(
+        (sum: number, part: Uint8Array): number => sum + part.length,
+        0,
+      ),
+    );
+    let offset: number = 0;
+    for (const part of parts) {
+      source.set(part, offset);
+      offset += part.length;
+    }
+  }
+  const zlib: INodeZlib | undefined = readNodeZlib();
+  try {
+    return zlib !== undefined
+      ? zlib.inflateSync(source)
+      : new Uint8Array(
+          await new Response(
+            new Blob([source.slice()])
+              .stream()
+              .pipeThrough(new DecompressionStream("deflate")),
+          ).arrayBuffer(),
+        );
+  } catch (error) {
+    throw new Error(
+      `The PNG's image data does not inflate: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
+}

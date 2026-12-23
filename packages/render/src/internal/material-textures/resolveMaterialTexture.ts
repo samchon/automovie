@@ -6,6 +6,7 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
+import { assignTextureColorSpace } from "./assignTextureColorSpace";
 import { minFilter } from "./minFilter";
 import { wrapMode } from "./wrapMode";
 
@@ -33,9 +34,10 @@ export function resolveMaterialTexture(
     AutoMovieGeometryRenderTexture.normalizeBinding(binding, slotColorSpace);
   const texture: THREE.Texture | undefined = resolver(reference);
   if (texture === undefined) return null;
-  const colorSpace: THREE.ColorSpace =
-    reference.colorSpace === "srgb" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  texture.colorSpace = colorSpace;
+  assignTextureColorSpace(
+    texture,
+    reference.colorSpace === "srgb" ? THREE.SRGBColorSpace : THREE.NoColorSpace,
+  );
   texture.channel = reference.texCoord;
   if (reference.transform !== undefined) {
     texture.offset.set(
