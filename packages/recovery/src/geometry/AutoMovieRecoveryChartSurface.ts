@@ -14,8 +14,8 @@ import { fitRecoveryChartSurface } from "../internal/chart-fitting/fitRecoveryCh
  * qualifies C0 continuity. Transverse derivatives, injectivity, creases and
  * continuous source distance remain unqualified.
  *
- * When rank is unavailable, supported physical-area rows can qualify a
- * converged residual refit. Only a lower area RMS replaces an area fit.
+ * The rank is measured for any number of controls. Only a lower area RMS replaces
+ * an area fit.
  * Optional PL gradients constrain observed slopes without certifying G1 or
  * embedding.
  */

@@ -139,31 +139,36 @@ export namespace IAutoMovieRecoveryChartFit {
     unknownControls: number;
 
     /**
-     * Numerical Gram rank, or null if the rank work cap excludes the
-     * calculation.
+     * Number of independent directions that the solved normal equations resolve:
+     * those whose relative singular value exceeds `rankTolerance`.
      */
-    observationRank: number | null;
+    observationRank: number;
 
-    /** Relative pivot floor for the Gram rank decision. */
+    /**
+     * Relative singular value at or below which a direction is unresolved: the
+     * square root of the row rounding, since normal equations square it.
+     */
     rankTolerance: number;
 
     /**
-     * Smallest accepted over largest Gram Cholesky pivot, or null when
-     * unavailable.
+     * Number of independent directions that the original observation rows resolve
+     * above their own rounding.
      */
-    gramPivotRatio: number | null;
+    dataRowRank: number;
 
     /**
-     * Numerical rank of scaled original observation rows, or null under its
-     * work cap.
+     * Smallest over largest singular value of the observation rows with every
+     * control's column scaled to unit length; 0 when a control or a combination
+     * of controls has no observation.
      */
-    dataRowRank: number | null;
+    conditionRatio: number;
 
     /**
-     * Smallest accepted to largest diagonal magnitude of the data-row
-     * factorization, or null when unavailable.
+     * Original IDs of the independent controls that can move, alone or together,
+     * without a resolved change of any observation, in increasing order. They
+     * show where data are missing.
      */
-    dataQrDiagonalRatio: number | null;
+    unresolvedControls: number[];
 
     /**
      * Maximum checked position residual per patch, in original input patch

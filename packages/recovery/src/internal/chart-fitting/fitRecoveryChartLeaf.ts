@@ -483,10 +483,8 @@ export function fitRecoveryChartLeaf(
       return accept(previous);
     }
     const deficient: boolean =
-      (joint.observationRank !== null &&
-        joint.observationRank < joint.unknownControls) ||
-      (joint.dataRowRank !== null &&
-        joint.dataRowRank < joint.unknownControls);
+      joint.observationRank < joint.unknownControls ||
+      joint.dataRowRank < joint.unknownControls;
     if (
       joint.freeSupportMaximumMm <= input.toleranceMm ||
       deficient ||

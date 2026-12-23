@@ -51,6 +51,8 @@ test("assembles one normalized positional row with known Gram, RHS, rank and con
   assert.equal(result.leastSquaresConstant, 1 / 16);
   assert.equal(result.dataRowRank, 1);
   assert.equal(result.observationRank, 1);
+  assert.equal(result.conditionRatio, 1);
+  assert.deepEqual(result.unresolvedControls, []);
   assert.equal(result.maximumRowTerms, 1);
   assert.equal(result.physicalJetRows, 0);
   assert.equal(result.unseen, 0);
