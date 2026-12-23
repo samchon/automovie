@@ -18,9 +18,6 @@ export namespace listMotionFeatureFamilies {
     firearm?: Parameters<typeof import("./firearmFeatures").firearmFeatures>[0];
     rifle?: Parameters<typeof import("./rifleFeatures").rifleFeatures>[0];
     dart?: Parameters<typeof import("./dartFeatures").dartFeatures>[0];
-    music?: Parameters<typeof import("./musicFeatures").musicFeatures>[0];
-    percussion?: Parameters<typeof import("./percussionFeatures").percussionFeatures>[0];
-    violin?: Parameters<typeof import("./violinFeatures").violinFeatures>[0];
     carrying?: Parameters<typeof import("./carryingFeatures").carryingFeatures>[0];
     climb?: Parameters<typeof import("./climbFeatures").climbFeatures>[0];
     custody?: Parameters<typeof import("./custodyFeatures").custodyFeatures>[0];
@@ -193,7 +190,7 @@ const FAMILIES: readonly Family[] = [
   ["transit", async () => (await import("./transitFeatures")).transitFeatures()],
   ["play", async (stage) => (await import("./playFeatures")).playFeatures(stage.play)],
   ["surface", async (stage) => (await import("./surfaceFeatures")).surfaceFeatures(stage.surface)],
-  ["music", async (stage) => (await import("./musicFeatures")).musicFeatures(stage.music)],
+  ["music", async () => (await import("./musicFeatures")).musicFeatures()],
   ["bench", async (stage) => (await import("./benchFeatures")).benchFeatures(stage.bench)],
   ["scene", async (stage) => (await import("./sceneFeatures")).sceneFeatures(stage.scene)],
   ["helmet", async (stage) => (await import("./helmetFeatures")).helmetFeatures(stage.helmet)],
@@ -203,8 +200,8 @@ const FAMILIES: readonly Family[] = [
   ["fasten", async (stage) => (await import("./fastenFeatures")).fastenFeatures(stage.fasten)],
   ["ring", async (stage) => (await import("./ringFeatures")).ringFeatures(stage.ring)],
   ["propCue", async (stage) => (await import("./propCueFeatures")).propCueFeatures(stage.propCue)],
-  ["violin", async (stage) => (await import("./violinFeatures")).violinFeatures(stage.violin)],
-  ["percussion", async (stage) => (await import("./percussionFeatures")).percussionFeatures(stage.percussion)],
+  ["violin", async () => (await import("./violinFeatures")).violinFeatures()],
+  ["percussion", async () => (await import("./percussionFeatures")).percussionFeatures()],
   ["machine", async (stage) => (await import("./conditioningMachineFeatures")).conditioningMachineFeatures(stage.machine)],
   ["animalCare", async () => (await import("./animalCareFeatures")).animalCareFeatures()],
   ["dogPartner", async (stage) => (await import("./dogPartnerFeatures")).dogPartnerFeatures(stage.dogPartner)],

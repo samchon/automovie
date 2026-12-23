@@ -18,15 +18,11 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Ictus = IAutoMovieMotionHumanInstrumentStroke.IIctus;
 
-interface IMusicStage {
-  baton?: IAutoMovieBody;
-}
-
 /**
  * A held baton beats a bar: its tip is at the place of each beat when the beat comes, in
  * the order of the meter, and the hand keeps the grip.
  */
-export function musicFeatures(stage: IMusicStage = {}): readonly IMotionFeatureCase[] {
+export function musicFeatures(): readonly IMotionFeatureCase[] {
   return BARS.map(({ bar, places }): IMotionFeatureCase => {
     const ictuses: string[] = places.map((_, i) => `beat.${i + 1}`);
     return {
@@ -34,7 +30,7 @@ export function musicFeatures(stage: IMusicStage = {}): readonly IMotionFeatureC
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
-        return [baton(stage.baton ?? DEFAULT_BATON_BODY)];
+        return [baton(BATON)];
       },
       get composition() {
         return AutoMovieMotionHumanChain.subject("a")
@@ -160,8 +156,8 @@ const BARS: readonly {
   { bar: { ictuses: SEVEN }, places: SEVEN },
 ];
 
-/** Synthetic authored conducting baton body mass. */
-const DEFAULT_BATON_BODY: IAutoMovieBody = {
+/** A light stick of 15 g whose weight lies ahead of the grip. Both numbers are authored. */
+const BATON: IAutoMovieBody = {
   mass: 0.015,
   centerOfMass: { x: 0, y: 0, z: 0.08 },
 };

@@ -17,35 +17,19 @@ import { toolCaseContact } from "../internal/toolCaseContact";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
-interface IPercussionStage {
-  drum?: Omit<AutoMovieArchetypeSideDrum.IParams, "location" | "id"> & { seed?: number };
-  stick?: Omit<AutoMovieArchetypeInstrument.ICreateDrumstickParams, "location" | "id">;
-  height?: AutoMovieMotionHumanPercussion.IStick["height"];
-}
-
 /**
  * A held stick is raised, meets the drum's batter head or the cymbal's edge once and comes
  * away from it again, in the same grip from first to last.
  */
-export function percussionFeatures(stage: IPercussionStage = {}): readonly IMotionFeatureCase[] {
-  const heldStick = (): IAutoMovieMotionPerformance.IProp => stick(
-    stage.stick ?? DEFAULT_STICK,
-  );
+export function percussionFeatures(): readonly IMotionFeatureCase[] {
+  const heldStick = (): IAutoMovieMotionPerformance.IProp => stick(STICK);
   return [
     {
       name: "percussion-side-drum",
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
-        const { seed, ...drumParams } = stage.drum ?? { seed: 1 };
-        const model = AutoMovieArchetypeSideDrum.create(
-          {
-            ...drumParams,
-            id: "drum",
-            location: here(),
-          },
-          seed,
-        );
+        const model = AutoMovieArchetypeSideDrum.create({ id: "drum", location: here() }, 1);
         return {
           model,
           site: "head",
@@ -74,7 +58,7 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
             drum: "drum",
             stick: "stick",
             hand: "right",
-            height: stage.height ?? 0.12,
+            height: 0.12,
             raise: 0.25,
             fall: 0.15,
             rebound: 0.15,
@@ -121,7 +105,7 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
             cymbal: "cymbal",
             stick: "stick",
             hand: "right",
-            height: stage.height ?? 0.12,
+            height: 0.12,
             raise: 0.25,
             fall: 0.15,
             rebound: 0.15,
@@ -231,7 +215,7 @@ function stick(
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-const DEFAULT_STICK: NonNullable<IPercussionStage["stick"]> = {
+const STICK = {
   bead: 0.009,
   grip: 0.105,
   shaftFraction: 0.8,

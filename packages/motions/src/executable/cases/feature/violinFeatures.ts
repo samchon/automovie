@@ -11,41 +11,28 @@ import { AutoMovieMotionHumanMusic } from "../../../templates/performance/music/
 import { socialActCase } from "../internal/socialActCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
-interface IViolinStage {
-  violin?: Omit<AutoMovieArchetypeViolin.IParams, "location" | "id"> & { seed?: number };
-  bow?: Omit<AutoMovieArchetypeInstrument.ICreateViolinBowParams, "location" | "id">;
-  stroke?: Omit<AutoMovieMotionHumanMusic.IBow, "bow" | "violin" | "string" | "direction">;
-}
-
 /**
  * A held bow is drawn across the outer string from its first sound to its lift, with the
  * right hand keeping the bow. A bow drawn from its very frog across the middle of the string
  * has the end of its hair on the string's own site there.
  */
-export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatureCase[] {
-  const stroke = stage.stroke ?? DEFAULT_STROKE;
-  const whole = { ...stroke, travel: [0, 0.9] as const, sounding: 0 };
+export function violinFeatures(): readonly IMotionFeatureCase[] {
+  const whole = { ...STROKE, travel: [0, 0.9] as const, sounding: 0 };
   return ([
-    ["down", "down", stroke], ["up", "up", stroke], ["frog-down", "down", whole], ["frog-up", "up", whole],
+    ["down", "down", STROKE], ["up", "up", STROKE], ["frog-down", "down", whole], ["frog-up", "up", whole],
   ] as const).map(
     ([name, direction, drawn]): IMotionFeatureCase => ({
       name: `violin-bow-${name}`,
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
-        const { seed, ...violinParams } = stage.violin ?? DEFAULT_VIOLIN;
-        const bowParams = stage.bow ?? DEFAULT_BOW;
         return [
           AutoMovieMotionHumanObject.prop({
             id: "violin",
             location: here(),
             subject: AutoMovieArchetypeViolin.create(
-              {
-                ...violinParams,
-                id: "violin",
-                location: here(),
-              },
-              seed,
+              { ...VIOLIN, id: "violin", location: here() },
+              1,
             ),
             // On the left shoulder, its neck out to the left and ahead.
             frame: socialActCase.at(0.15, 1.42, 0.15, -45),
@@ -56,7 +43,7 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
               id: "bow",
               location: here(),
               subject: AutoMovieArchetypeInstrument.createViolinBow({
-                ...bowParams,
+                ...BOW,
                 id: "bow",
                 location: here(),
               }),
@@ -112,13 +99,9 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-const DEFAULT_VIOLIN: NonNullable<IViolinStage["violin"]> = {
-  scroll: 0.09,
-  mass: 0.45,
-  seed: 1,
-};
+const VIOLIN = { scroll: 0.09, mass: 0.45 };
 
-const DEFAULT_BOW: NonNullable<IViolinStage["bow"]> = {
+const BOW = {
   radius: 0.004,
   grip: 0.042,
   frogWidth: 0.038,
@@ -128,7 +111,7 @@ const DEFAULT_BOW: NonNullable<IViolinStage["bow"]> = {
   ribbonWidth: 0.008,
 };
 
-const DEFAULT_STROKE: NonNullable<IViolinStage["stroke"]> = {
+const STROKE: Omit<AutoMovieMotionHumanMusic.IBow, "bow" | "violin" | "string" | "direction"> = {
   tilt: 15,
   // Between the end of the fingerboard and the bridge.
   sounding: -0.35,
