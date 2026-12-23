@@ -15,6 +15,7 @@ import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfJoint } from "./IGltfJoint";
 import type { IGltfJointSource } from "./IGltfJointSource";
 import type { IGltfRig } from "./IGltfRig";
+import { levelGltfTransform } from "./levelGltfTransform";
 
 /**
  * Lower a placement's rigid joint frames. Skeletal rest scale is ignored by FK.
@@ -58,13 +59,14 @@ export function prepareGltfRig(
       stack.push(id);
       id = entry.parent;
     }
-    let parent: IGltfJoint | undefined = id === null
+    let parent: IGltfJoint | null | undefined = id === null
       ? undefined
       : rig.bones.get(id);
     while (stack.length) {
       const key: string = stack.pop()!;
       const entry: IGltfJointSource = entries.get(key)!;
       parent = append(key, entry.rest, parent, path, entry.stretch === true);
+      if (parent === null) return invalid(key);
       rig.bones.set(key, parent);
     }
   }
@@ -76,8 +78,8 @@ export function prepareGltfRig(
         "binding",
         JSON.stringify(path),
         name,
-        "An acyclic skeleton of uniquely named joints",
-        "A joint is missing, duplicated or cyclic.",
+        "An acyclic skeleton of uniquely named joints with a rest rotation",
+        "A joint is missing, duplicated or cyclic, or its rotation has no direction.",
         "Resolve the complete rig.",
       ),
     );
@@ -96,7 +98,8 @@ export function prepareGltfRig(
     if (rig.bones.has(helper.name)) return undefined;
     const parent: IGltfJoint | undefined = rig.bones.get(helper.parent);
     driver([...owner, "joint", helper.name]);
-    return parent && append(helper.name, helper.rest, parent, owner, false);
+    if (parent === undefined) return undefined;
+    return append(helper.name, helper.rest, parent, owner, false) ?? undefined;
   }
 
   /** Reports every field of a record that has to run at play time. */
@@ -139,9 +142,12 @@ export function prepareGltfRig(
     parent: IGltfJoint | undefined,
     owner: readonly string[],
     stretch: boolean,
-  ): IGltfJoint {
+  ): IGltfJoint | null {
+    const levelled: ReturnType<typeof levelGltfTransform> =
+      levelGltfTransform(rest);
+    if (levelled === null) return null;
     const index: number = asset.nodes.length;
-    const { translation: t, rotation: q } = rest;
+    const { translation: t, rotation: q } = levelled.transform;
     const frame: IAutoMovieRigidTransform = { position: t, rotation: q };
     const bind: IAutoMovieRigidTransform = parent
       ? AutoMovieGeometryRigidTransform.prepareCompose(parent.bind)(frame)
@@ -163,6 +169,7 @@ export function prepareGltfRig(
           metric: null,
           reason: "Recipient joint behavior needs verification.",
         },
+        ...levelled.notes,
       ],
     });
     return { index, bind, stretch };

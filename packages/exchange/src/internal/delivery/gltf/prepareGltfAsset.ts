@@ -7,6 +7,7 @@ import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
+  IAutoMovieExportUnknown,
   IAutoMovieGeometry,
   IAutoMovieMesh,
   IAutoMovieMeshPartSkin,
@@ -31,6 +32,8 @@ import type { IGltfRig } from "./IGltfRig";
 import type { IGltfTextureInfo } from "./IGltfTextureInfo";
 import { bindGltfSkin } from "./bindGltfSkin";
 import { isClosedGltfVolume } from "./isClosedGltfVolume";
+import { levelGltfTransform } from "./levelGltfTransform";
+import { measureLength3 } from "./measureLength3";
 import { placeGltfGeometry } from "./placeGltfGeometry";
 import { planGltfAttribute } from "./planGltfAttribute";
 import { prepareGltfAnimation } from "./prepareGltfAnimation";
@@ -87,6 +90,9 @@ export function prepareGltfAsset(
     catalog.appearances,
     evaluation.images,
   );
+  const levelled: Map<IAutoMovieModel, IAutoMovieModelPart[]> = new Map();
+  const notes: Map<IAutoMovieTransform, IAutoMovieExportUnknown[]> =
+    new Map();
   const matrices: Map<IAutoMovieModel, ReturnType<typeof modelPartMatrices>> = new Map();
   const linear: number[] = new Array<number>(9);
   const models: Map<string, IAutoMovieModel> = catalog.models;
@@ -152,10 +158,11 @@ export function prepareGltfAsset(
 
   function place(
     model: IAutoMovieModel,
-    transform: IAutoMovieTransform | null,
+    staged: IAutoMovieTransform | null,
     parts: readonly string[] | null,
     path: string[],
   ): void {
+    const transform: IAutoMovieTransform | null = level(staged);
     const appearance: IExportAppearance = catalog.appearances.get(model)!;
     if (appearance.externalAsset !== undefined) {
       errors.push(
@@ -185,7 +192,7 @@ export function prepareGltfAsset(
       children,
       matrix: placement,
     });
-    preserve(path, "hierarchy", `/nodes/${root}`);
+    preserve(path, "hierarchy", `/nodes/${root}`, noted(transform));
     const file: string = `scene.${request.target.format}`;
     const before: number = errors.length;
     const rig: IGltfRig = prepareGltfRig(
@@ -199,8 +206,16 @@ export function prepareGltfAsset(
     );
     if (errors.length !== before) return;
     const selected: Set<string> | null = parts && new Set(parts);
-    const visible: IAutoMovieModelPart[] = appearance.selectedParts ??
-      model.parts;
+    let visible: IAutoMovieModelPart[] | undefined = levelled.get(model);
+    if (visible === undefined) {
+      visible = (appearance.selectedParts ?? model.parts).map(
+        (part: IAutoMovieModelPart): IAutoMovieModelPart => {
+          const own: IAutoMovieTransform | null = level(part.transform);
+          return own === part.transform ? part : { ...part, transform: own };
+        },
+      );
+      levelled.set(model, visible);
+    }
     const partJoints: Set<string> = new Set();
     for (const part of visible) {
       if (selected && !selected.has(part.id)) continue;
@@ -217,7 +232,7 @@ export function prepareGltfAsset(
       if (parent === undefined)
         return refuse(JSON.stringify(path), "Missing rigid joint parent.");
       const index: number = asset.nodes.length;
-      const t: IAutoMovieTransform | null = part.transform;
+      const t: IAutoMovieTransform | null = level(part.transform);
       const matrix: number[] | undefined = t
         ? compose(t.translation, t.rotation, t.scale)
         : undefined;
@@ -226,10 +241,10 @@ export function prepareGltfAsset(
       (asset.nodes[parent]!.children ??= []).push(index);
       asset.nodes.push({ name: `p${index}`, matrix });
       rig.parts.set(part.id, index);
-      preserve([...path, "part", part.id], "hierarchy", `/nodes/${index}`);
+      preserve([...path, "part", part.id], "hierarchy", `/nodes/${index}`, noted(t));
     }
     if (!matrices.has(model))
-      matrices.set(model, modelPartMatrices(appearance.selectedParts ? { ...model, parts: visible } : model));
+      matrices.set(model, modelPartMatrices({ ...model, parts: visible }));
     for (const part of visible) {
       if (selected && !selected.has(part.id)) continue;
       const location: string[] = [...path, "part", part.id];
@@ -489,11 +504,7 @@ export function prepareGltfAsset(
             const wx: number = w0 * x + w4 * y + w8 * z;
             const wy: number = w1 * x + w5 * y + w9 * z;
             const wz: number = w2 * x + w6 * y + w10 * z;
-            const sq: number = wx * wx + wy * wy + wz * wz;
-            const distance: number =
-              sq >= 1e-300 && sq <= 1e300
-                ? Math.sqrt(sq)
-                : Math.hypot(wx, wy, wz);
+            const distance: number = measureLength3(wx, wy, wz);
             // Detect overflow of the world-space vertex error norm.
             if (distance === Infinity)
               return refuse(address, "Unrepresentable world-space error.");
@@ -508,9 +519,7 @@ export function prepareGltfAsset(
             const y: number = points[i + 1]! - narrowed[i + 1]!;
             const z: number = points[i + 2]! - narrowed[i + 2]!;
             if (x === 0 && y === 0 && z === 0) continue;
-            const sq: number = x * x + y * y + z * z;
-            const distance: number =
-              sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(x, y, z);
+            const distance: number = measureLength3(x, y, z);
             // Detect overflow of the world-space vertex error norm.
             if (distance === Infinity)
               return refuse(address, "Unrepresentable world-space error.");
@@ -545,6 +554,7 @@ export function prepareGltfAsset(
             bound: maximum,
           },
           ...streams.evidence,
+          ...noted(part.transform),
         ],
       });
     }
@@ -554,6 +564,7 @@ export function prepareGltfAsset(
     sourcePath: string[],
     feature: "hierarchy" | "material" | "texture",
     pointer: string,
+    extra: readonly IAutoMovieExportUnknown[] = [],
   ): void {
     outcomes.push({
       source: sourcePath,
@@ -566,8 +577,26 @@ export function prepareGltfAsset(
           metric: null,
           reason: "No recipient measurement at this stage.",
         },
+        ...extra,
       ],
     });
+  }
+
+  /** Keeps a rotation without a direction, which `valid` then refuses. */
+  function level(
+    transform: IAutoMovieTransform | null,
+  ): IAutoMovieTransform | null {
+    const result: ReturnType<typeof levelGltfTransform> =
+      transform && levelGltfTransform(transform);
+    if (!result) return transform;
+    if (result.notes.length) notes.set(result.transform, result.notes);
+    return result.transform;
+  }
+
+  function noted(
+    transform: IAutoMovieTransform | null,
+  ): readonly IAutoMovieExportUnknown[] {
+    return transform === null ? [] : (notes.get(transform) ?? []);
   }
 
   function uniform(transform: IAutoMovieTransform | null): boolean {
@@ -584,8 +613,7 @@ export function prepareGltfAsset(
       const { x, y, z } = transform.scale;
       if (Math.fround(x) <= 0 || Math.fround(y) <= 0 || Math.fround(z) <= 0)
         return false;
-      const q: IAutoMovieTransform["rotation"] = transform.rotation;
-      if (Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) > 1e-6) return false;
+      if (levelGltfTransform(transform) === null) return false;
     }
     if (!matrix) return true;
     // Positive source scales preserve orientation. A narrowed basis must

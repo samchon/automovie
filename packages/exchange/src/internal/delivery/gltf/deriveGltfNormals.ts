@@ -1,6 +1,8 @@
 import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
+import { UNIT_NORMAL_MISS } from "./UNIT_NORMAL_MISS";
+
 /**
  * Reconstruct missing normals through `@automovie/geometry`
  * (`deriveAreaWeightedNormals32`) so glTF export agrees to 0 ULPs with Render's
@@ -33,9 +35,9 @@ export function deriveGltfNormals(
     const x: number = normals[i]!;
     const y: number = normals[i + 1]!;
     const z: number = normals[i + 2]!;
-    const lengthSquared: number = x * x + y * y + z * z;
-    // Accept only unit-length derived normals (rejects vanishing or overflowing cross-product sums).
-    const validUnit: boolean = lengthSquared > 0 && lengthSquared <= 2;
+    // The sum of a corner without area vanishes, and one that overflows is not finite.
+    const validUnit: boolean =
+      Math.abs(Math.sqrt(x * x + y * y + z * z) - 1) <= UNIT_NORMAL_MISS;
     if (!validUnit) return null;
   }
   return normals;

@@ -5,15 +5,19 @@ import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
   IAutoMovieExportScene,
+  IAutoMovieExportUnknown,
   IAutoMovieSceneDisplay,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { ENVIRONMENT_FIELDS } from "../admission/ENVIRONMENT_FIELDS";
 import { exportError } from "../admission/exportError";
+import { reportExportFields } from "../admission/reportExportFields";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfLight } from "./IGltfLight";
 import { fitsGltfProjection } from "./fitsGltfProjection";
 import { fitsGltfSpot } from "./fitsGltfSpot";
+import { levelGltfTransform } from "./levelGltfTransform";
 
 /**
  * Preserve the staged camera and punctual-light frames in source order.
@@ -80,10 +84,12 @@ export function prepareGltfScene(
     )
       errors.push(exportError("binding", "camera.projection", camera.id, "A finite perspective matrix",
         "Projection coefficients overflow or collapse.", "Adjust the field of view or clipping distances."));
+    const notes: IAutoMovieExportUnknown[] = [];
     const matrix: number[] | null = frame(
       camera.transform,
       "camera.transform",
       camera.id,
+      notes,
     );
     if (!matrix || !framed || aspect === undefined || before !== errors.length)
       continue;
@@ -117,6 +123,7 @@ export function prepareGltfScene(
           metric: "projection-px",
           reason: "Recipient projection has not been measured.",
         },
+        ...notes,
       ],
     });
   }
@@ -139,10 +146,12 @@ export function prepareGltfScene(
       continue;
     }
     const before: number = errors.length;
+    const notes: IAutoMovieExportUnknown[] = [];
     const matrix: number[] | null = frame(
       light.transform,
       "light.transform",
       light.id,
+      notes,
     );
     const color: number[] = [light.color.r, light.color.g, light.color.b];
     if (
@@ -212,23 +221,17 @@ export function prepareGltfScene(
         reason: light.type === "directional" ? "Recipient illumination has not been measured."
           : light.type === "point" ? "Near and range attenuation depend on the recipient."
             : "A smooth cone replaces the hard edge and distance attenuation depends on the recipient.",
-      }],
+      }, ...notes],
     });
   }
-  if (scene.environment) {
-    const path: string[] = ["scene", scene.id, "environment"];
-    if (
-      scene.environment.image !== null ||
-      scene.environment.background !== null
-    )
-      omit("environment", path, "Environment illumination and background are renderer settings.");
-    if (scene.environment.shadows.enabled)
-      omit("shadow", [...path, "shadows"], "Shadow maps belong to the source renderer.");
-    if (scene.environment.exposure !== 1)
-      omit("exposure", [...path, "exposure"], "Exposure is a display setting.");
-    if (scene.environment.toneMapping !== "none")
-      omit("tone-mapping", [...path, "toneMapping"], "Tone mapping is a display setting.");
-  }
+  if (scene.environment)
+    outcomes.push(
+      ...reportExportFields(scene.environment, ENVIRONMENT_FIELDS, [
+        "scene",
+        scene.id,
+        "environment",
+      ]),
+    );
 
   function positive(value: number): boolean {
     const encoded: number = Math.fround(value);
@@ -240,16 +243,21 @@ export function prepareGltfScene(
     transform: IAutoMovieTransform,
     path: string,
     id: string,
+    notes: IAutoMovieExportUnknown[],
   ): number[] | null {
     const { x, y, z } = transform.scale;
-    const matrix: number[] = AutoMovieGeometryMatrix4.compose(
-      transform.translation,
-      transform.rotation,
-      transform.scale,
-    );
-    const q: IAutoMovieTransform["rotation"] = transform.rotation;
+    const levelled: ReturnType<typeof levelGltfTransform> =
+      levelGltfTransform(transform);
+    const matrix: number[] | null =
+      levelled &&
+      AutoMovieGeometryMatrix4.compose(
+        levelled.transform.translation,
+        levelled.transform.rotation,
+        levelled.transform.scale,
+      );
+    if (levelled) notes.push(...levelled.notes);
     // Detect binary32 conversion overflow in the composed node matrix.
-    if (Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) <= 1e-6 && positive(x) && positive(y) && positive(z) &&
+    if (matrix && positive(x) && positive(y) && positive(z) &&
       matrix.every((value: number): boolean => Math.abs(Math.fround(value)) < Infinity)) return matrix;
     errors.push(
       exportError(
