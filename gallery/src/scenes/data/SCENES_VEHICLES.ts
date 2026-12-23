@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
+import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
@@ -400,15 +401,14 @@ export const SCENES_VEHICLES: readonly IScene[] = [
           steps: { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 },
           reach: 0.45,
         }),
-        // The empty trolley rolls at a coefficient of 0.02 (provisional);
-        // shopper and trolley both go 0.35 m on.
+        // Shopper and empty trolley both go 0.35 m on.
         act("pushCart", {
           carrier: "cart",
           handles: [
             { side: "left", site: "leftHandle" },
             { side: "right", site: "rightHandle" },
           ],
-          resistance: { type: "weight", coefficient: 0.02, load: 0 },
+          resistance: { type: "weight", coefficient: ROLLING_RESISTANCE, load: 0 },
           steps: { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 },
           arrival: {
             position: { x: 0, y: 0, z: 0.35 },

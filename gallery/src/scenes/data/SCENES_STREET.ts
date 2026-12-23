@@ -39,9 +39,9 @@ function floor(x: number, z: number): IAutoMovieMotionFrameTargetWorld {
 }
 
 /**
- * An antalgic limp: the slow walk on steps 0.85 of its own, the right leg
- * stood on 0.15 of its stance less (provisional, after Perry and Burnfield's
- * Gait Analysis).
+ * A limp that spares a sore right leg: the slow walk on shorter steps, the
+ * weight taken off the right leg early. How much is the scene's choice, enough
+ * to be read across the street and well short of a hop.
  */
 const LIMP: Pick<
   IAutoMovieMotionHumanWalkParams,

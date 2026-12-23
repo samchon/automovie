@@ -23,6 +23,7 @@ import {
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { READY_BOUNCE } from "./READY_BOUNCE";
+import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
@@ -61,14 +62,17 @@ const SQUADRON: readonly ITrooper[] = [0, 1].flatMap(
 /** Seconds the troopers draw and settle in the saddle before the squadron moves off. */
 const CHARGE_START: number = 2;
 
-/** Seconds each trooper rides: the trajectory's walk, trot, canter and gallop. */
-const CHARGE_RIDE: number = 31;
+/** The longest a trooper rides, seconds: the horse's stop ends the ride, so this bounds it and times nothing. */
+const CHARGE_BOUND: number = 60;
 
-/**
- * Cue the display as the final gallop reaches its speed: the legs' lengths,
- * speeds and accelerations bring the horses there 21 s after they start.
- */
-const CHARGE_CUE: number = 23;
+/** The squadron's speeds at the walk, trot, canter and gallop, m/s. */
+const CHARGE_SPEEDS = { walk: 1.6, trot: 3.4, canter: 5.5, gallop: 8 } as const;
+
+/** How fast the squadron gains and loses speed, m/s². */
+const CHARGE_ACCELERATION: number = 1.2;
+
+/** Seconds from the change to the gallop until the horses reach its speed, when the trumpet calls. */
+const CHARGE_SURGE: number = (CHARGE_SPEEDS.gallop - CHARGE_SPEEDS.canter) / CHARGE_ACCELERATION;
 
 /**
  * Where a practice sword hangs on a mounted trooper: point down behind the left
@@ -1227,13 +1231,13 @@ export const SCENES_PARTNER: readonly IScene[] = [
               on: `h${k}`,
               seat: "seat",
               feet: { left: "leftStirrup", right: "rightStirrup" },
-              duration: CHARGE_RIDE,
+              duration: CHARGE_BOUND,
               posture: "astride",
               share: 0,
               hands: { left: "leftRein" },
               approach: 0.4,
             },
-            { over: [act("quiverDraw", {
+            { until: { type: "anchor-event", of: `h${k}:trajectory`, event: "stop" }, over: [act("quiverDraw", {
               arrow: `s${k}`,
               site: "grip",
               hand: "right",
@@ -1257,7 +1261,10 @@ export const SCENES_PARTNER: readonly IScene[] = [
               approach: 0.6,
               hold: 0.5,
               recover: 0.6,
-            }, { anchor: `display-${k}`, sync: { of: "charge", event: "charge", align: "accent" } })] },
+            }, {
+              anchor: `display-${k}`,
+              sync: { of: "h0:gaits", event: "gait:canter-gallop", offset: CHARGE_SURGE, align: "accent" },
+            })] },
           ),
         ],
       ),
@@ -1291,17 +1298,14 @@ export const SCENES_PARTNER: readonly IScene[] = [
             { kind: "straight" as const, length: 30, gait: "canter" },
             { kind: "straight" as const, length: 40, gait: "gallop" },
           ],
-          cruise: 8,
-          speeds: [1.6, 3.4, 5.5, 8],
-          acceleration: 1.2,
-          deceleration: 1.2,
+          cruise: CHARGE_SPEEDS.gallop,
+          speeds: [CHARGE_SPEEDS.walk, CHARGE_SPEEDS.trot, CHARGE_SPEEDS.canter, CHARGE_SPEEDS.gallop],
+          acceleration: CHARGE_ACCELERATION,
+          deceleration: CHARGE_ACCELERATION,
           startFromStanding: true as const,
         },
       })),
     ],
-    [],
-    [],
-    { charge: [{ name: "charge", seconds: CHARGE_CUE }] },
   ),
   scene(
     {
@@ -1504,9 +1508,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
       ]),
       // The hauling porter stands 0.35 m behind the trolley's push bar, which
-      // lies 0.56 m behind its centre, as in park-a-cart, and pushes it 1.2 m
-      // on: the empty trolley rolling at a coefficient of 0.02
-      // (provisional).
+      // lies 0.56 m behind its centre, as in park-a-cart, and pushes the empty
+      // trolley 1.2 m on.
       person("w3", "m2", 1.5, -1, 0, [
         act("pushCart", {
           carrier: "trolley",
@@ -1514,7 +1517,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
             { side: "left", site: "leftHandle" },
             { side: "right", site: "rightHandle" },
           ],
-          resistance: { type: "weight", coefficient: 0.02, load: 0 },
+          resistance: { type: "weight", coefficient: ROLLING_RESISTANCE, load: 0 },
           to: to(1.5, 0.2),
           arrival: {
             position: { x: 1.5, y: 0, z: 1.11 },

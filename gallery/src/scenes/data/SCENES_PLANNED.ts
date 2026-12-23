@@ -20,6 +20,7 @@ import {
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
+import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_BREAKAWAY } from "./SCENE_BREAKAWAY";
 import { SCENE_CANNON_CREW } from "./SCENE_CANNON_CREW";
@@ -1487,7 +1488,7 @@ function heavyHaul(): IScene {
         carrier: "cart",
         handles,
         steps: CART_STEPS,
-        resistance: { type: "weight", coefficient: 0.02, load: cargo.dimensions.mass! + load } as const,
+        resistance: { type: "weight", coefficient: ROLLING_RESISTANCE, load: cargo.dimensions.mass! + load } as const,
         arrival: { position: to(0, z), rotation },
       };
     }

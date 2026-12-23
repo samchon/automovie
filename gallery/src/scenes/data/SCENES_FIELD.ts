@@ -293,25 +293,20 @@ const THROW_FLIGHT: number = 0.67;
 /** The 6 m/s nod-on and its height at the authored chest mark. */
 const NOD_SPEED: number = 6;
 
-/**
- * One side shuffle's foot timing: each foot takes the motion defaults'
- * published `step.period`, 0.35 s, read from the 2 to 3.5 steps a second of
- * footwork (provisional).
- */
+/** Seconds each foot of the waiting keeper's shuffle takes. The scene keeps him unhurried, at just under three steps a second. */
 const SLIDE: ISwingWindow = {
   leadSeconds: 0.35,
   followSeconds: 0.35,
 };
 
-/**
- * The keeper's shuffle to his own left, facing the pitch along -Z: half a
- * metre, a provisional and unsourced length within the shuffle's admitted
- * range.
- */
-const KEEPER_LEFT: IAutoMovieVector3 = { x: -0.5, y: 0, z: 0 };
+/** How far the keeper goes with each shuffle, metres. Staging: as many go left as right, so he waits about the middle of his goal. */
+const KEEPER_SHUFFLE: number = 0.5;
+
+/** The keeper's shuffle to his own left, facing the pitch along -Z. */
+const KEEPER_LEFT: IAutoMovieVector3 = { x: -KEEPER_SHUFFLE, y: 0, z: 0 };
 
 /** The keeper's shuffle to his own right, facing the pitch along -Z. */
-const KEEPER_RIGHT: IAutoMovieVector3 = { x: 0.5, y: 0, z: 0 };
+const KEEPER_RIGHT: IAutoMovieVector3 = { x: KEEPER_SHUFFLE, y: 0, z: 0 };
 
 /** The chest's descending touch feeds the near thigh in the same stance. */
 const THIGH_UPRIGHT: IAutoMovieMotionHumanExerciseKey.IKey = {
@@ -541,15 +536,7 @@ export const SCENES_FIELD: readonly IScene[] = [
             prepare: 0.34, attack: 0.55, follow: 0.22, hold: 0.24, relax: 0.34, depth: 0.05, pitch: 7,
             ...CONTEST_MARKS,
           },
-          {
-            anchor: "contest",
-            sync: {
-              of: "chest",
-              event: "stroke",
-              align: "stroke",
-              offset: 3.18,
-            },
-          },
+          { anchor: "contest" },
         ),
         act("look", {
           recruit: "trunk",
@@ -580,8 +567,9 @@ export const SCENES_FIELD: readonly IScene[] = [
 
           },
         ),
-        // Both players' strokes use the same pass cue. The ring centre is
-        // 0.151 m of clearance and half the 0.45 m opening from the board.
+        // The shot leaves the hands as the guard's contest reaches its height.
+        // The ring centre is 0.151 m of clearance and half the 0.45 m opening
+        // from the board.
         act(
           "setShot",
           {
@@ -592,12 +580,7 @@ export const SCENES_FIELD: readonly IScene[] = [
           },
           {
             anchor: "basket-shot",
-            sync: {
-              of: "chest",
-              event: "stroke",
-              align: "stroke",
-              offset: 3.18,
-            },
+            sync: { of: "contest", event: "stroke", align: "stroke" },
           },
         ),
         act(

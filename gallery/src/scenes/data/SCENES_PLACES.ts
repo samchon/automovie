@@ -103,12 +103,14 @@ const STAIRS: IStairGeometry = {
  */
 const LADDER: ILadderGeometry = { rungs: 4, placed: 8, spacing: 0.3, start: 0.15 };
 
-/**
- * The climb's window, seconds: the ladder template's slowest measured cadence,
- * 17 rungs a minute (Barron et al. 2017), takes the novice 14.1 s over the
- * four rungs, and the rest leaves time for the hands' first reach.
- */
-const LADDER_SECONDS: number = 16;
+/** The slowest measured ladder cadence, rungs a minute (Barron et al. 2017), at which the novice climbs. */
+const LADDER_CADENCE: number = 17;
+
+/** Seconds the hands take to reach their first rung before the climb. */
+const LADDER_REACH: number = 1.9;
+
+/** The climb's window, seconds: the hands' first reach and the rungs at the slowest cadence. */
+const LADDER_SECONDS: number = LADDER_REACH + (LADDER.rungs * 60) / LADDER_CADENCE;
 
 /**
  * The everyday scenes at a door, a dressing table, a counter and a flight of

@@ -48,7 +48,7 @@ export const WOOD_STUDY: IWoodStudy = {
     { id: "rock-1", seed: 2, diameter: 0.6, x: 3.2, z: -2.2, yaw: 160 },
     { id: "rock-2", seed: 3, diameter: 0.4, x: -3.2, z: -2, yaw: 280 },
   ],
-  // Provisional: ProcThreeTree 68fe2ed tunes the same share by hand (`populate` in src/forest/plan.js, MIT).
+  // How deep each rock sits, a share of its height chosen for this study.
   sink: 0.12,
   figure: { body: "f1", x: 1.6, z: -6.2, yaw: 20 },
   sun: { elevation: 45, azimuth: -65 },

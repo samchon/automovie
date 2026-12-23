@@ -39,6 +39,16 @@ const STEP: number = 0.35;
 // distance independent of their individual stance widths and foot leads.
 const RING_STEP: number = 0.12;
 
+/**
+ * The longest a boxer covers up while the other's counters come in, seconds:
+ * the last of those blows ends the guard, so this bounds the wait and times
+ * nothing.
+ */
+const COVER_BOUND: number = 6;
+
+/** Seconds a ducking fighter stays at the bottom of the crouch, centred on the passing swing. */
+const DUCK_SECONDS: number = 0.2;
+
 const HEAD: IAutoMovieMotionFrameTarget = { type: "link", link: "head" };
 
 /** Region site on another performer, as a live frame target. */
@@ -898,13 +908,12 @@ function partnerParry(
  * The long combat bouts: two performers trading strikes, defences and
  * footwork in one exchange after another.
  *
- * An answer names only an action composed before it, and the first
- * performer's chain is composed before the second's. So the first performer
- * leads: the second's defences answer the leader's strikes by their anchors,
- * and the second's counters are synced onto the leader's own reactions (a
- * held guard, a flinch, a step away, a fall), so each blow arrives as the
- * leader blocks or sells it. The wrestlers' exchange is the grappling
- * mutual's, whose two roles share one clock.
+ * Each performer waits for the other by events. A defence answers the strike
+ * it meets by the strike's anchor. A counter follows its performer's own
+ * recovery or arrives with the other's reaction (a guard set, a flinch, a step
+ * away, a fall), and a guard held against counters lasts until they are over.
+ * The wrestlers' exchange is the grappling mutual's, whose two roles share one
+ * clock.
  */
 export const SCENES_BOUTS: readonly IScene[] = [
   scene(
@@ -987,8 +996,8 @@ export const SCENES_BOUTS: readonly IScene[] = [
             kickBlow({ entity: "blu", region: "thighOuterLeft", kind: "round" }),
             { anchor: "kr-low" },
           ),
-          // Kai's counters land on Ren's guard and braced guard: Ren is
-          // composed first, so Kai's strikes are timed to these instants.
+          // Kai's cross lands as this guard sets. Ren then braces until Kai's
+          // kick has come back to the floor, and counters.
           act(
             "strikeGuard",
             strikeGuardParams(0.6, "kickboxing"),
@@ -996,10 +1005,8 @@ export const SCENES_BOUTS: readonly IScene[] = [
           ),
           act(
             "strikeGuard",
-            // Kai hits 1.3 s into this guard. Allow the novice kick to
-            // recoil before the roll starts with Ren's counter.
-            strikeGuardParams(2.5, "kickboxing"),
-            { anchor: "kr-brace" },
+            strikeGuardParams(COVER_BOUND, "kickboxing"),
+            { until: { type: "anchor-event", of: "kr-switch", event: "end" } },
           ),
           act(
             "rearHook",
@@ -1093,14 +1100,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
           act(
             "switchKick",
             kickBlow({ entity: "red", region: "thighOuterRight", kind: "switch" }),
-            {
-              sync: {
-                of: "kr-brace",
-                event: "start",
-                offset: 1.3,
-                align: "impact",
-              },
-            },
+            { anchor: "kr-switch" },
           ),
           answer("roll", "red", "kr-counter", "jawLeft"),
           act(
@@ -1246,13 +1246,14 @@ export const SCENES_BOUTS: readonly IScene[] = [
         ),
         act(
           "strikeGuard",
-          strikeGuardParams(2.8, "boxing"),
-          { anchor: "ba-shell2" },
+          // Bea's jab and cross land on this guard; her hook ends it.
+          strikeGuardParams(COVER_BOUND, "boxing"),
+          { until: { type: "anchor-event", of: "ba-hook2", event: "start" } },
         ),
         act(
           "flinch",
           flinchParams(at("bea", "handBackLeft"), 0.4),
-          { anchor: "ba-lean2" },
+          { sync: { of: "ba-hook2", event: "impact", align: "stroke" } },
         ),
         act(
           "cross",
@@ -1293,14 +1294,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
             style: "boxing",
             leadTelegraph: true,
           }),
-          {
-            sync: {
-              of: "ba-shell",
-              event: "set",
-              offset: 0.2,
-              align: "impact",
-            },
-          },
+          { sync: { of: "ba-shell", event: "set", align: "impact" } },
         ),
         act(
           "rearHook",
@@ -1331,14 +1325,6 @@ export const SCENES_BOUTS: readonly IScene[] = [
             style: "boxing",
             leadTelegraph: true,
           }),
-          {
-            sync: {
-              of: "ba-shell2",
-              event: "set",
-              offset: 1.0,
-              align: "impact",
-            },
-          },
         ),
         act(
           "cross",
@@ -1348,14 +1334,6 @@ export const SCENES_BOUTS: readonly IScene[] = [
             kind: "straight",
             style: "boxing",
           }),
-          {
-            sync: {
-              of: "ba-shell2",
-              event: "set",
-              offset: 1.65,
-              align: "impact",
-            },
-          },
         ),
         act(
           "leadHook",
@@ -1366,7 +1344,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
             style: "boxing",
             miss: true,
           }),
-          { sync: { of: "ba-lean2", event: "stroke", align: "impact" } },
+          { anchor: "ba-hook2" },
         ),
         answer("cover", "ana", "ba-fin1", "chin"),
         answer("cover", "ana", "ba-fin2", "jawRight"),
@@ -1870,10 +1848,10 @@ export const SCENES_BOUTS: readonly IScene[] = [
             depth: { type: "knee", degrees: 100 },
             pitch: 34.7,
             descend: 0.4,
-            hold: 0.2,
+            hold: DUCK_SECONDS,
             ascend: 0.4,
           },
-          { sync: { of: "br-swing", align: "lowest", offset: -0.1 } },
+          { sync: { of: "br-swing", align: "lowest", offset: -DUCK_SECONDS / 2 } },
         ),
         act(
           "teep",

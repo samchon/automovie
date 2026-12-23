@@ -124,12 +124,18 @@ export namespace checkVehicleScenes {
   }
 }
 
-/** The carrier advances through the cue and the padded prop stays held. */
-function readMountedDisplay({ performance }: checkSceneTakes.IPlayed): void {
-  const trumpet = readPerformance.instant(performance, "charge", "charge");
+/**
+ * The carrier advances through the cue and the padded prop stays held. The cue
+ * falls where the leading horse reaches the speed of its last leg.
+ */
+function readMountedDisplay({ composition, performance }: checkSceneTakes.IPlayed): void {
+  const { speeds, acceleration } = composition.objects?.find(({ subject }) => subject === "h0")?.trajectory ?? {};
+  assert(speeds && acceleration, "the leading horse declares its speeds");
+  const [canter, gallop] = speeds.slice(-2);
+  const trumpet = readPerformance.instant(performance, "h0:gaits", "gait:canter-gallop") + (gallop! - canter!) / acceleration;
   for (const index of [0, 1, 2, 3, 4, 5]) {
     const accent = readPerformance.instant(performance, `display-${index}`, "accent");
-    assert.equal(accent, trumpet);
+    assert(Math.abs(accent - trumpet) <= 1e-9, `trooper ${index} displays at ${accent} s, the gallop is reached at ${trumpet} s`);
     assert.equal(
       performance.interactions.filter((event) => event.kind === "release" && event.object === `s${index}`).length,
       0,
