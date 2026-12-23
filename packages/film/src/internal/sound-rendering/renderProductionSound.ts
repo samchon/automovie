@@ -16,7 +16,6 @@ import { resolveProductionLoudness } from "../sound-limiting/resolveProductionLo
 import { levelProductionDialogueLine } from "../sound-mixing/levelProductionDialogueLine";
 import { productionScoreDuckingEnvelope } from "../sound-mixing/productionScoreDuckingEnvelope";
 import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
-import type { IRenderProductionSoundLevelled } from "./IRenderProductionSoundLevelled";
 import { accumulateMixSample } from "./accumulateMixSample";
 import { assertMixWithinFloat32 } from "./assertMixWithinFloat32";
 import { assertProductionPcm } from "./assertProductionPcm";
@@ -26,6 +25,9 @@ import { mixCue } from "./mixCue";
 import { mixEvent } from "./mixEvent";
 import { prepareSoundSampleClock } from "./prepareSoundSampleClock";
 import { productionSoundFinding } from "./productionSoundFinding";
+
+/** Edge fade of a line of speech in samples: 5 ms at 48 kHz. */
+const SPEECH_EDGE_SAMPLES: number = 240;
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
@@ -39,7 +41,11 @@ export function renderProductionSound(
   // have wasted, and each placement is computed once for the mix that follows.
   const errors: IAutoMovieConstraintError[] = [];
   const warnings: IAutoMovieConstraintError[] = [];
-  const cues: { cue: IAutoMovieProductionSoundCue; range: IRenderProductionSoundCueSampleRanges }[] = [];
+  const cues: {
+    cue: IAutoMovieProductionSoundCue;
+    range: IRenderProductionSoundCueSampleRanges;
+    source: Float32Array<ArrayBufferLike>;
+  }[] = [];
   for (const [index, cue] of props.plan.cues.entries()) {
     const placed: ReturnType<typeof cueSampleRanges> = cueSampleRanges(
       props.plan,
@@ -47,16 +53,22 @@ export function renderProductionSound(
       index,
       sampleAtFrame,
     );
-    if (placed.success) cues.push({ cue, range: placed.value });
-    else errors.push(...placed.errors);
+    const source: Float32Array<ArrayBufferLike> | undefined =
+      props.assets?.get(cue.asset);
+    if (!placed.success) errors.push(...placed.errors);
+    if (source === undefined)
+      errors.push(productionSoundFinding(
+        "coverage", `$input.plan.cues[${index}].asset`, cue.asset,
+        "An adopted recording for every cue.",
+        `Production sound cue "${cue.id}" names the audio asset "${cue.asset}", which was not supplied.`,
+        "Adopt the recording or remove the cue.",
+      ));
+    else if (placed.success)
+      cues.push({ cue, range: placed.value, source });
     warnings.push(...(placed.warnings ?? []));
   }
-  for (const asset of new Set(cues.map(({ cue }): string => cue.asset))) {
-    const source: Float32Array<ArrayBufferLike> | undefined =
-      props.assets?.get(asset);
-    if (source !== undefined)
-      assertProductionPcm(source, `audio asset "${asset}"`);
-  }
+  for (const { cue, source } of cues)
+    assertProductionPcm(source, `audio asset "${cue.asset}"`);
   for (const line of new Set(
     props.plan.dialogue.map(
       (line: IAutoMovieProductionDialogueLine): string => line.id,
@@ -73,6 +85,7 @@ export function renderProductionSound(
   > = resolveProductionLoudness(props.loudness);
   const sampleFrames: number = sampleAtFrame(props.plan.totalFrames);
   const dialogue: {
+    index: number;
     line: IAutoMovieProductionDialogueLine;
     source: Float32Array<ArrayBufferLike>;
     start: number;
@@ -82,7 +95,18 @@ export function renderProductionSound(
     const source: Float32Array<ArrayBufferLike> | undefined = props.dialogue?.get(
       line.id,
     );
-    if (source === undefined) continue;
+    if (source === undefined) {
+      warnings.push({
+        ...productionSoundFinding(
+          "coverage", `$input.plan.dialogue[${index}]`, line.id,
+          "A recording for every line of speech.",
+          `Production sound dialogue line "${line.id}" has no recording and stays silent.`,
+          "Generate or adopt the line's speech.",
+        ),
+        severity: "warning",
+      });
+      continue;
+    }
     const validSpan: boolean =
       Number.isSafeInteger(line.startFrame) && Number.isSafeInteger(line.endFrame) &&
       line.startFrame >= 0 && line.endFrame <= props.plan.totalFrames &&
@@ -99,7 +123,7 @@ export function renderProductionSound(
       ));
       continue;
     }
-    dialogue.push({ line, source, start, end });
+    dialogue.push({ index, line, source, start, end });
   }
   const scoreEnvelope: Float32Array | undefined =
     productionScoreDuckingEnvelope(
@@ -151,56 +175,39 @@ export function renderProductionSound(
       }
     }
   }
-  for (const { cue, range } of cues)
+  for (const { cue, range, source } of cues)
     mixCue(
       pcm,
-      props.plan.sampleRate,
       cue,
       range,
-      props.assets?.get(cue.asset),
+      source,
       cue.bus === "music" ? scoreEnvelope : undefined,
       sampleAtFrame,
     );
   mixProductionRoomTone(pcm, props.plan);
   const lines: IAutoMovieRenderedProductionSound.ILoudness["lines"] = [];
-  for (const { line, source, start } of dialogue) {
-    // Each line is levelled as it is placed, so a line's level follows its
-    // measured loudness rather than whatever level its generator wrote.
-    const length: number = source.length;
-    function fade(index: number): number {
-      return edgeEnvelope(index, length, 240);
+  for (const { index, line, source, start } of dialogue) {
+    // The line is measured and mixed from the same faded samples, so its level
+    // follows what is heard rather than whatever level its generator wrote.
+    const shaped: Float32Array = source.map((value: number, at: number): number =>
+      value * edgeEnvelope(at, source.length, SPEECH_EDGE_SAMPLES));
+    const levelled: ReturnType<typeof levelProductionDialogueLine> =
+      levelProductionDialogueLine(shaped, targets.dialogueLufs);
+    if (levelled === null) {
+      errors.push(productionSoundFinding(
+        "range", `$input.plan.dialogue[${index}]`, line.id,
+        "Speech above the −70 LUFS absolute gate.",
+        `Dialogue line "${line.id}" measures below the −70 LUFS absolute gate as placed; it cannot be levelled to ${targets.dialogueLufs} LUFS.`,
+        "Generate the line again with audible speech.",
+      ));
+      continue;
     }
-    const levelled: IRenderProductionSoundLevelled =
-      levelProductionDialogueLine({
-        id: line.id,
-        samples: source,
-        fade,
-        targetLufs: targets.dialogueLufs,
-      });
     lines.push({ id: line.id, ...levelled });
     const gain: number = powBinary64(10, levelled.gainDb / 20);
-    const edge: number = 240;
-    const headEnd: number = Math.min(length, edge);
-    const tailStart: number = Math.max(headEnd, length - edge);
-    for (let index: number = 0; index < headEnd; ++index) {
-      const value: number =
-        source[index]! * edgeEnvelope(index, length, edge) * gain;
-      const at: number = (start + index) * 2;
-      accumulateMixSample(pcm, at, value);
-      accumulateMixSample(pcm, at + 1, value);
-    }
-    for (let index: number = headEnd; index < tailStart; ++index) {
-      const value: number = source[index]! * gain;
-      const at: number = (start + index) * 2;
-      accumulateMixSample(pcm, at, value);
-      accumulateMixSample(pcm, at + 1, value);
-    }
-    for (let index: number = tailStart; index < length; ++index) {
-      const value: number =
-        source[index]! * edgeEnvelope(index, length, edge) * gain;
-      const at: number = (start + index) * 2;
-      accumulateMixSample(pcm, at, value);
-      accumulateMixSample(pcm, at + 1, value);
+    for (let at: number = 0; at < shaped.length; ++at) {
+      const value: number = shaped[at]! * gain;
+      accumulateMixSample(pcm, (start + at) * 2, value);
+      accumulateMixSample(pcm, (start + at) * 2 + 1, value);
     }
   }
   assertProductionPcm(pcm, "generated production mix");
