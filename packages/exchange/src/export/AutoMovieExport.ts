@@ -45,11 +45,13 @@ export namespace AutoMovieExport {
   /**
    * State the layers of an outfit as surfaces, to export them in motion or beside others.
    *
-   * @param times Recorded seconds in order, inside the interval of every layer.
+   * @param times Seconds in order, inside the interval of every layer. Omit them for the
+   *   recorded seconds of each layer.
+   * @throws When a layer states no recorded seconds and none are given.
    */
   export function garmentSurfaces(
     layers: readonly IAutoMovieGarmentLayer[],
-    times: readonly number[],
+    times?: readonly number[],
   ): ISurface[] {
     return stateGarmentSurfaces(layers, times);
   }

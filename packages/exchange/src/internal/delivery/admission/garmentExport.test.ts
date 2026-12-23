@@ -57,6 +57,16 @@ it.each(["glb","gltf"] as const)("decodes the midpoint and both seam charts in %
   assert.ok(nclose(primitive.getAttribute("TEXCOORD_0")!.getElement(3,[0,0])[0]!,2,1e-6));
 });
 
+it("takes the recorded seconds of a layer unless the caller gives others", () => {
+  const coat: IAutoMovieGarmentLayer = layer("coat");
+  assert.throws(() => AutoMovieExport.garmentSurfaces([coat]), /"coat" states no recorded seconds/u);
+  const recorded: IAutoMovieGarmentLayer = {
+    ...coat, history: { ...coat.history, times: [0, 0.5, 1] },
+  };
+  assert.deepEqual(AutoMovieExport.garmentSurfaces([recorded])[0]!.times, [0, 0.5, 1]);
+  assert.deepEqual(AutoMovieExport.garmentSurfaces([recorded], [1])[0]!.times, [1]);
+});
+
 it("refuses an incomplete layer set or an unacknowledged loss", () => {
   assert.ok(!AutoMovieExport.garment(request,[layer("a")],2).success);
   assert.ok(!AutoMovieExport.garment(request,[layer("a"),layer("a")],0).success);

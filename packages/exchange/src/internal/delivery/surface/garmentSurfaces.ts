@@ -9,20 +9,23 @@ import type { AutoMovieExport } from "../../../export";
 /**
  * State the recorded layers of an outfit as surfaces.
  *
- * @todo `IAutoMovieGarmentHistory` does not state its recorded seconds. Once it does,
- *   they replace `times`, which the caller gives until then.
+ * @param times Seconds that stand in for the recorded ones of every layer.
+ * @throws When a layer states no recorded seconds and the caller gives none.
  */
 export function garmentSurfaces(
   layers: readonly IAutoMovieGarmentLayer[],
-  times: readonly number[],
+  times?: readonly number[],
 ): AutoMovieExport.ISurface[] {
   return layers.map(({ history, finish }: IAutoMovieGarmentLayer): AutoMovieExport.ISurface => {
     const { subject, item, cut, start, end } = history;
+    const recorded: readonly number[] | undefined = times ?? history.times;
+    if (recorded === undefined)
+      throw new Error(
+        `The garment "${subject}" states no recorded seconds. Give them as the second argument.`,
+      );
     return {
       id: subject,
       name: item,
-      // @todo `IAutoMovieGarmentLayer.finish` picks four members of a material. Once it
-      //   is the whole material, it is handed on without these defaults.
       material: {
         name: null,
         emissive: null,
@@ -31,7 +34,7 @@ export function garmentSurfaces(
         ...finish,
       },
       interval: { start, end },
-      times,
+      times: recorded,
       sample(t: number): AutoMovieExport.ISurfaceSample | null {
         const frame: IAutoMovieGarmentHistory.IFrame | null = history.sample(t);
         if (!frame || frame.time !== t || frame.surface.domain !== subject) return null;
