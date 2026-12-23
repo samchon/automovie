@@ -39,6 +39,7 @@ test("shares one blocker traversal across placed requirements and skips near-sur
         path: `actor-${index}`,
         target,
       })),
+      nearSurface: { distance: 1, maxCoverage: 0.5 },
     });
 
     // One traversal for shared sparse occlusion candidates + one for near-surface

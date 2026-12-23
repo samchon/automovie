@@ -26,6 +26,7 @@ import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
 import { measureCameraNearClip } from "./measureCameraNearClip";
 import { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixels";
+import { nearestCameraDepth } from "./nearestCameraDepth";
 import { observeCameraSubject } from "./observeCameraSubject";
 import { prepareCameraRayScene } from "./prepareCameraRayScene";
 import { reportFrameEdge } from "./reportFrameEdge";
@@ -46,18 +47,17 @@ import { reportPixels } from "./reportPixels";
  * `camera-frame-edge` check: a cut by the frame edge is often the intended
  * composition, so it is a `frame-edge-cut` warning that never blocks delivery.
  *
- * A sample with requirements also gets one frame-level `camera-near-surface`
- * check, keyed `frame`: surfaces nearer than a distance that are under no
- * required subject must not cover more than a share of the frame. Without an
- * authored `nearSurface` limit it runs at 1 m and half the frame as an optional
- * `camera-near-surface-dominates` warning; an authored limit makes it required
- * and a breach an error.
+ * A sample with requirements and an authored `nearSurface` limit also gets one
+ * required frame-level `camera-near-surface` check, keyed `frame`: surfaces
+ * nearer than the stated distance that are under no required subject must not
+ * cover more than the stated share of the frame. Without the limit the frame is
+ * not judged, since a close foreground is often the intended composition.
  *
  * @param props The placed sample, the requirements active at its time and the
  *   optional near-surface limit.
  * @param lease The occlusion scratch lease the caller holds, if any.
  * @returns Findings and one coverage row per check and requirement, and one
- *   near-surface row per frame.
+ *   near-surface row per frame with a limit.
  */
 export function observeRequirements(
   props: AutoMovieRenderInspectionCamera.IObservePlacedProps,
@@ -88,6 +88,7 @@ export function observeRequirements(
     sample.camera,
     STOCK_CAMERA_THREE,
   );
+  const subjectBoxes: IAutoMovieSubjectBox[] = [];
   for (const requirement of distinct) {
     const { path, target, targetBounds, maxOcclusionRatio } = requirement;
     const input: AutoMovieRenderInspectionCamera.IObserveProps = {
@@ -113,6 +114,9 @@ export function observeRequirements(
       prepared,
     );
     const grade: IAutoMovieCameraInspection.Framing = initial.framing;
+    const subjectBox: IAutoMovieSubjectBox | undefined =
+      targetBounds ?? prepared.bounds;
+    if (subjectBox !== undefined) subjectBoxes.push(subjectBox);
     const framing: IRow = {
       check: "camera-framing",
       key: path,
@@ -376,20 +380,22 @@ export function observeRequirements(
   }
 
   // The frame itself: a near surface that is no required subject may own it.
-  coverage.push(
-    reportNearSurface(findings, {
-      sample,
-      subjects: distinct.flatMap(
-        (
-          requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
-        ): Object3D[] =>
-          requirement.target === undefined ? [] : [requirement.target],
-      ),
-      authored: props.nearSurface,
-      triangleBudget: preview
-        ? PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET
-        : Number.MAX_SAFE_INTEGER,
-    }),
-  );
+  if (props.nearSurface !== undefined)
+    coverage.push(
+      reportNearSurface(findings, {
+        sample,
+        subjects: distinct.flatMap(
+          (
+            requirement: AutoMovieRenderInspectionCamera.IObservePlacedRequirement,
+          ): Object3D[] =>
+            requirement.target === undefined ? [] : [requirement.target],
+        ),
+        subjectDepth: nearestCameraDepth(sample.camera, subjectBoxes),
+        limit: props.nearSurface,
+        triangleBudget: preview
+          ? PREVIEW_NEAR_SURFACE_TRIANGLE_BUDGET
+          : Number.MAX_SAFE_INTEGER,
+      }),
+    );
   return { findings, coverage };
 }

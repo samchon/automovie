@@ -191,15 +191,22 @@ export namespace AutoMovieRenderInspectionCamera {
     /**
      * Source-authored limit on near non-subject surfaces, which makes the
      * frame's `camera-near-surface` check required and a breach an error.
-     * Absent, the check runs at 1 m and half the frame as a warning.
+     * Absent, the frame has no such check, and `measureNearSurface` still
+     * measures it on request.
      */
     nearSurface?: INearSurfaceLimit;
   }
 
-  /** A limit on how much of a frame near non-subject surfaces may cover. */
-  export interface INearSurfaceLimit {
-    /** Depth along the view axis below which a surface is near, metres. */
-    readonly distance: number;
+  /**
+   * A limit on how much of a frame near non-subject surfaces may cover, with
+   * near stated in metres or by the distance of the subject.
+   */
+  export type INearSurfaceLimit =
+    | INearSurfaceDistanceLimit
+    | INearSurfaceRelativeLimit;
+
+  /** The coverage every near-surface limit states. */
+  export interface INearSurfaceCoverageLimit {
     /**
      * Largest fraction of the frame near surfaces may cover, in [0, 1].
      *
@@ -207,6 +214,22 @@ export namespace AutoMovieRenderInspectionCamera {
      * @maximum 1
      */
     readonly maxCoverage: number;
+  }
+
+  /** A near-surface limit at a depth in metres. */
+  export interface INearSurfaceDistanceLimit extends INearSurfaceCoverageLimit {
+    /** Depth along the view axis below which a surface is near, metres. */
+    readonly distance: number;
+  }
+
+  /** A near-surface limit that fits a ring and a building alike. */
+  export interface INearSurfaceRelativeLimit extends INearSurfaceCoverageLimit {
+    /**
+     * Part of the depth of the nearest required subject below which a surface
+     * is near, above zero. The depth is that of the nearest corner of the
+     * subject's box that lies in front of the camera.
+     */
+    readonly subjectDistanceRatio: number;
   }
 
   /** A delivered frame and what its near-surface measure leaves out. */
@@ -306,7 +329,11 @@ export namespace AutoMovieRenderInspectionCamera {
 
   /** Cadence and triangle budget of a CPU-only visibility pre-check. */
   export interface IPrecheckOptions {
-    /** Samples per film second, with at least one at each shot's start. */
+    /**
+     * Samples per film second, with at least one at each shot's start. Absent,
+     * `precheckFilm` samples every frame of the film, so nothing passes between
+     * two samples unseen, and `precheck` samples 24 a second.
+     */
     rate?: number;
 
     /** Optional largest number of triangles admitted per required-subject check. */
@@ -391,7 +418,14 @@ export namespace AutoMovieRenderInspectionCamera {
     intended: IPrecheckIntended[];
   }
 
-  /** Sample authored shots for sparse visibility and framing, without WebGL. */
+  /**
+   * Sample authored shots for sparse visibility and framing, without WebGL.
+   *
+   * A target hidden beyond its `maxOcclusionRatio` is an error. A target
+   * without that limit is an error only where every witness is blocked; the
+   * smaller shares stand in the observations. Adjacent samples of one finding
+   * are one entry with its `span`.
+   */
   export function precheck(
     props: IPrecheckOptions & { shots: readonly IPrecheckShot[] },
   ): Promise<IAutoMovieResult<IPrecheckReport, IAutoMovieCameraError>> {
@@ -416,9 +450,9 @@ export namespace AutoMovieRenderInspectionCamera {
    * Check active source camera requirements on the delivery camera.
    *
    * Viewer budgets can defer checks. Capture and delivery also audit authored
-   * pixel coverage. A side cut is a warning. Near-surface coverage defaults to
-   * half the frame at 1 metre as a warning. An authored limit makes it required.
-   * Unreadable meshes make that coverage unsupported.
+   * pixel coverage. A side cut is a warning. Near-surface coverage is checked
+   * only against an authored limit. Unreadable meshes make that coverage
+   * unsupported.
    *
    * @param props The placed sample and the requirements active at its time.
    * @returns Findings and one coverage row per check and requirement.

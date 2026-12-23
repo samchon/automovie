@@ -8,9 +8,10 @@ import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/Aut
 import type { ICameraRayScene } from "./ICameraRayScene";
 import type { ICameraThreeRuntime } from "./ICameraThreeRuntime";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
+import { CAMERA_PRECHECK_RATE } from "./CAMERA_PRECHECK_RATE";
 import { STOCK_CAMERA_THREE } from "./STOCK_CAMERA_THREE";
 import { distinctCameraRequirements } from "./distinctCameraRequirements";
-import { groupCameraOcclusions } from "./groupCameraOcclusions";
+import { groupCameraFindings } from "./groupCameraFindings";
 import { observeCameraSubject } from "./observeCameraSubject";
 import { prepareCameraRayScene } from "./prepareCameraRayScene";
 
@@ -21,7 +22,7 @@ export async function precheckCamera(
   },
   worldCurrent: boolean = false,
 ): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
-  const rate: number = props.rate ?? 2;
+  const rate: number = props.rate ?? CAMERA_PRECHECK_RATE;
   const triangleBudget: number = props.triangleBudget ??
     Number.MAX_SAFE_INTEGER;
   if (rate <= 0 || triangleBudget <= 0)
@@ -49,10 +50,16 @@ export async function precheckCamera(
   ) ? STOCK_CAMERA_THREE : [...STOCK_CAMERA_THREE, peer];
   for (const shot of props.shots) {
     const shotErrors: IAutoMovieCameraError[] = [];
+    const shotWarnings: IAutoMovieCameraError[] = [];
     const unmeasured: Map<string, IAutoMovieCameraError> = new Map();
     const measured: Set<string> = new Set();
     let absent: IAutoMovieCameraError | undefined;
-    const count: number = Math.ceil((shot.to - shot.from) * rate);
+    // The ends round apart by an ulp or two, which must not add a sample that
+    // belongs to the next shot.
+    const slack: number = 4 * Number.EPSILON * shot.to * rate;
+    const count: number = shot.to > shot.from
+      ? Math.max(1, Math.ceil((shot.to - shot.from) * rate - slack))
+      : 0;
     if (shot.from < 0 || count < 1 || !Number.isSafeInteger(count))
       throw new RangeError(`Camera pre-check cannot sample the interval of ${shot.id}`);
     for (let i: number = 0; i < count; ++i) {
@@ -74,7 +81,7 @@ export async function precheckCamera(
           location: { filmTime },
         };
         absent ??= finding;
-        warnings.push(finding);
+        shotWarnings.push(finding);
         continue;
       }
       if (!worldCurrent) {
@@ -119,11 +126,16 @@ export async function precheckCamera(
           if (blocked !== 0) {
             const sampled: number = blocked + clear + (uncertain ?? 0);
             const share: number = blocked / sampled;
-            const allowed: number = requirement.maxOcclusionRatio ?? 0.5;
+            const allowed: number | undefined = requirement.maxOcclusionRatio;
+            // Without an authored limit only a wholly hidden target breaks the
+            // requirement that the camera shows it.
+            const breached: boolean = allowed === undefined
+              ? blocked === sampled
+              : share > allowed;
             // An occlusion the film means, over this target, time and blocker,
             // is reported as intended.
             const meant: AutoMovieRenderInspectionCamera.IPrecheckOcclusion | undefined =
-              share > allowed
+              breached
                 ? occlusions.find(
                     (occlusion: AutoMovieRenderInspectionCamera.IPrecheckOcclusion): boolean =>
                       occlusion.subject === subject &&
@@ -140,10 +152,10 @@ export async function precheckCamera(
               });
             // A sparse witness is actionable, and exact delivery pixels remain
             // the authority for the authored visibility limit.
-            else if (share > allowed)
+            else if (breached)
               shotErrors.push({
                 domain: "camera", kind: "occlusion", severity: "error",
-                shot: shot.id, path: subject, value: share, expected: `At most ${allowed} blocked`,
+                shot: shot.id, path: subject, value: share, expected: allowed === undefined ? "Some of the subject visible" : `At most ${allowed} blocked`,
                 reason: `In ${shot.id}, ${blocked} of ${sampled} visibility witnesses meet a blocker${blockerPath ? ` such as ${blockerPath}` : ""}`,
                 fix: "Move the camera or the blocking geometry to keep the subject visible",
                 location: { subject, filmTime, ...(blocker === undefined ? {} : { point: blocker }) },
@@ -152,7 +164,7 @@ export async function precheckCamera(
               });
           }
           if (uncertain !== undefined)
-            warnings.push({
+            shotWarnings.push({
               domain: "camera", kind: "occlusion", severity: "warning", shot: shot.id,
               path: subject, value: uncertain, expected: "Known depth order for every subject ray",
               reason: `In ${shot.id}, ${uncertain} subject rays leave an intervening surface unmeasured`,
@@ -174,10 +186,10 @@ export async function precheckCamera(
             ...screen,
           };
           if (!unmeasured.has(subject)) unmeasured.set(subject, finding);
-          warnings.push(finding);
+          shotWarnings.push(finding);
         }
         if (result.framing !== "possible" && result.framing !== "unavailable")
-          warnings.push({
+          shotWarnings.push({
             domain: "camera", kind: "clipped", severity: "warning", shot: shot.id,
             path: subject, value: result.framing, expected: "Visible bounds within the delivery frame",
             reason: `In ${shot.id}, the projected bounds reach beyond the camera frame or clipping planes${screenBox === undefined ? "" : ` at ${JSON.stringify(screenBox)}`}`,
@@ -193,7 +205,7 @@ export async function precheckCamera(
             Math.abs(screenBox.minY), Math.abs(screenBox.maxY),
           )) / 2;
           if (inset <= 0 || inset < margin)
-            warnings.push({
+            shotWarnings.push({
               domain: "camera", kind: "clipped", severity: "warning", shot: shot.id,
               path: subject, value: inset,
               expected: margin === 0 ? "Clearance from every frame edge" : `A frame margin of at least ${margin}`,
@@ -206,7 +218,7 @@ export async function precheckCamera(
             requirement.minScreenHeight !== undefined &&
             height < requirement.minScreenHeight
           )
-            warnings.push({
+            shotWarnings.push({
               domain: "camera", kind: "scale", severity: "warning", shot: shot.id,
               path: subject, value: height,
               expected: `At least ${requirement.minScreenHeight} times the frame height`,
@@ -217,7 +229,8 @@ export async function precheckCamera(
         }
       }
     }
-    errors.push(...groupCameraOcclusions(shotErrors, shot.from, rate));
+    errors.push(...groupCameraFindings(shotErrors, shot.from, rate));
+    warnings.push(...groupCameraFindings(shotWarnings, shot.from, rate));
     if (measured.size === 0 && unmeasured.size === 0 && absent !== undefined)
       errors.push({ ...absent, severity: "error", reason: `No camera target could be found for ${shot.id}` });
     for (const [subject, finding] of unmeasured)

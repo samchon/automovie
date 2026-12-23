@@ -436,8 +436,9 @@ export namespace IAutoMovieRenderFilmProduction {
 
     /**
      * Authored limit on near surfaces that belong to no required subject: a
-     * `distance` in metres and a `maxCoverage` fraction of the frame. Absent,
-     * the frame is checked at 1 m and half the frame as a warning.
+     * `distance` in metres, or a `subjectDistanceRatio` of the subject's own
+     * distance, and a `maxCoverage` fraction of the frame. Absent, the frame is
+     * not checked for near surfaces.
      */
     readonly nearSurface?: AutoMovieRenderInspectionCamera.INearSurfaceLimit;
   }

@@ -87,7 +87,10 @@ export async function precheckFilmCamera<Source>(
         },
       }),
     );
-    return await precheckCamera({ ...options, shots }, true);
+    return await precheckCamera(
+      { ...options, rate: options?.rate ?? film.fps, shots },
+      true,
+    );
   } finally {
     production.dispose();
   }

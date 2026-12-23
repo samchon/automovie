@@ -63,6 +63,7 @@ test("defers costly camera checks in the viewer and finishes them in capture and
     mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
     targets: ITargets,
     auditRaster?: IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"],
+    nearSurface?: AutoMovieRenderInspectionCamera.INearSurfaceLimit,
   ): IPacket {
     scene.updateMatrixWorld(true);
     camera.updateWorldMatrix(true, false);
@@ -77,6 +78,7 @@ test("defers costly camera checks in the viewer and finishes them in capture and
         ...(auditRaster === undefined ? {} : { auditRaster }),
       },
       targets,
+      ...(nearSurface === undefined ? {} : { nearSurface }),
     });
   }
   function status(packet: IPacket, check: string): string | undefined {
@@ -113,7 +115,10 @@ test("defers costly camera checks in the viewer and finishes them in capture and
     const packet: Pick<
       IAutoMovieInspectionDiagnostics,
       "findings" | "coverage"
-    > = observe(mode, [{ path: "hero", target: dense }]);
+    > = observe(mode, [{ path: "hero", target: dense }], undefined, {
+      distance: 1,
+      maxCoverage: 0.5,
+    });
     clipStatuses.push(status(packet, "camera-near-clip"));
     nearStatuses.push(status(packet, "camera-near-surface"));
     clipCodes.push(codes(packet));

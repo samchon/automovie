@@ -17,9 +17,15 @@ export interface IReportNearSurfaceProps {
   subjects: Object3D[];
 
   /**
-   * The source-authored limit, if any.
+   * Depth of the nearest required subject in front of the camera, metres, or
+   * undefined when none was measured there.
    */
-  authored: AutoMovieRenderInspectionCamera.INearSurfaceLimit | undefined;
+  subjectDepth: number | undefined;
+
+  /**
+   * The source-authored limit.
+   */
+  limit: AutoMovieRenderInspectionCamera.INearSurfaceLimit;
 
   /**
    * Most near-mesh triangles to read.
