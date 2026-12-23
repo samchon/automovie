@@ -208,7 +208,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     assert.deepEqual(before.model.images, resolved.model.images);
     const report: ReturnType<typeof Validation.validateModel> =
       Validation.validateModel({ model: resolved.model });
-    assert.ok(report.success, JSON.stringify(report).slice(0, 2000));
+    assert.ok(report.success, report.success ? "" : JSON.stringify(report.errors.slice(0, 5)).slice(0, 2000));
 
     // Pose the parts with the skin's own evaluator, as its mouth parts are.
     const prepared: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(decoded)(BROWS);
@@ -297,7 +297,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     assert.equal(ids.filter((id) => /^human\.(relief|iris)\./.test(id)).length, 2);
     const report: ReturnType<typeof Validation.validateModel> =
       Validation.validateModel({ model: dressed.model });
-    assert.ok(report.success, JSON.stringify(report).slice(0, 2000));
+    assert.ok(report.success, report.success ? "" : JSON.stringify(report.errors.slice(0, 5)).slice(0, 2000));
     // A bare person keeps the prepared model itself.
     assert.equal(AutoMovieHumanPreparedSkin.dress(decoded, {}).model, decoded.model);
   }, 600_000);

@@ -38,6 +38,7 @@ import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { listHumanScalpHairRefusals } from "../scalp-hair/listHumanScalpHairRefusals";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
 import { shadeHumanScalp } from "../scalp-hair/shadeHumanScalp";
+import { thickenHumanHairRibbons } from "../scalp-hair/thickenHumanHairRibbons";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
@@ -263,7 +264,7 @@ export function prepareHumanAppearanceModel(
         };
       }
       const { cards, ribbons }: IHumanHairCover = prepared.create(blend);
-      const strands: IAutoMovieModelPart = ride("hair", "hair.strands", ribbons);
+      const strands: IAutoMovieModelPart = ride("hair", "hair.strands", thickenHumanHairRibbons(ribbons));
       if (cards === null) worn = { parts: [strands], images: [], pictures: null };
       else {
         const { atlas }: { readonly atlas: IHumanHairAtlas } = cards;
