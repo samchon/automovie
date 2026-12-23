@@ -174,6 +174,9 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           handBreadth: { type: "range", min: 20, max: 160 },
           palmLength: { type: "range", min: 20, max: 200 },
           thumbLength: { type: "range", min: 10, max: 150 },
+          indexFingerLength: { type: "range", min: 10, max: 160, optional: true },
+          ringFingerLength: { type: "range", min: 10, max: 160, optional: true },
+          littleFingerLength: { type: "range", min: 10, max: 160, optional: true },
         }), optional: true,
       },
       feet: {
@@ -234,6 +237,9 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
           hairline: {
             type: "choice", values: { round: true, mShaped: true, rectangular: true, bellShaped: true, triangular: true },
           },
+          density: { type: "range", min: 10, max: 400, optional: true },
+          lift: { type: "range", min: 0, max: 40, optional: true },
+          recession: { type: "range", min: -20, max: 60, optional: true },
         },
       },
       browPair: humanParameterPair({

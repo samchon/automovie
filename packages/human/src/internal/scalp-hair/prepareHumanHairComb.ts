@@ -31,12 +31,15 @@ import { easeHumanHair } from "./easeHumanHair";
  * @param normals Unit outward skin normals of the follicles.
  * @param shell Skin the hair stays outside.
  * @param ears Ears that the hair goes past.
+ * @param crown Thickness of the hair over the crown, metres. The source gives at
+ *   least 0.016.
  */
 export function prepareHumanHairComb(
   starts: Float64Array,
   normals: Float64Array,
   shell: IHumanHairShell,
   ears: readonly IHumanHairEar[],
+  crown: number,
 ): IHumanHairComb {
   const count: number = starts.length / 3;
   const low: number[] = [Infinity, Infinity, Infinity];
@@ -82,7 +85,7 @@ export function prepareHumanHairComb(
       let span: number;
       if (length === null) {
         const flat: number = Math.hypot(x0 - cx, z0 - cz);
-        const sweep: number = Math.abs(way) / DEGREE * (Math.max(flat, 0.55 * skull) + loft * LOFT) *
+        const sweep: number = Math.abs(way) / DEGREE * (Math.max(flat, 0.55 * skull) + loft * crown) *
           (0.72 + 0.28 * Math.sin(Math.min(95, Math.max(15, polar)) / DEGREE));
         const over: number = Math.max(0, reach - flat) *
           (0.75 + 0.45 * Math.cos(Math.min(90, polar) / DEGREE));
@@ -124,7 +127,7 @@ export function prepareHumanHairComb(
         const line: number = Math.min(floor, y0) - 0.014 * clip((away - 30) / 48);
         const up: number = face * (
           0.08 * Math.exp(-(((t - 0.12) / 0.18) ** 2)) + 1.8 * clip((line - y) / 0.018) -
-          2.2 * clip((y - high[1]! - LOFT + 0.004) / 0.015)
+          2.2 * clip((y - high[1]! - crown + 0.004) / 0.015)
         );
         const lift: number = (0.20 + 0.20 * loft) * Math.exp(-((t / 0.10) ** 2)) * (1 - 0.55 * face);
         const down: number = away > 95
@@ -134,7 +137,7 @@ export function prepareHumanHairComb(
         const out: number =
           Math.min(0.55, Math.max(-0.75, (reach * (0.76 + 0.22 * loft) - r) / 0.040)) * cleared *
             Math.sin(Math.PI * Math.min(0.92, Math.max(0.05, t))) -
-          1.45 * face * clip((r - 0.082 - 0.55 * loft * LOFT) / 0.018) -
+          1.45 * face * clip((r - 0.082 - 0.55 * loft * crown) / 0.018) -
           0.24 * cleared * AutoMovieGeometryMath.pow(clip((t - 0.70) / 0.30), 1.4);
         let fx: number = lift * nx - around * s + out * c;
         let fy: number = lift * ny + up - down;
@@ -164,7 +167,7 @@ export function prepareHumanHairComb(
           path[at + 2]! += 0.45 * side * step;
           measure(path, at, step);
         }
-        const layer: number = Math.min(0.0035 + loft * (LOFT - 0.0035) * (1 - 0.55 * t), RISE * k * step);
+        const layer: number = Math.min(0.0035 + loft * (crown - 0.0035) * (1 - 0.55 * t), RISE * k * step);
         shell.clear(path, at, layer);
         rest(path, at, shell, layer);
         measure(path, at, step);
@@ -269,6 +272,3 @@ const RISE: number = 0.45 / Math.hypot(0.45, 0.85);
 
 /** Distance from an ear within which the comb goes past it, metres. */
 const EAR: number = 0.026;
-
-/** Thickness of the hair over the crown, the source's least, metres. */
-const LOFT: number = 0.016;

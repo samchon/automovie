@@ -25,13 +25,13 @@ import { coverHumanHair } from "./coverHumanHair";
 import { fillHumanHair } from "./fillHumanHair";
 import { growHumanHair } from "./growHumanHair";
 import { hangHumanHair } from "./hangHumanHair";
+import { isHumanHairParted } from "./isHumanHairParted";
 import { isHumanHairlineShaped } from "./isHumanHairlineShaped";
 import { listHumanHairEars } from "./listHumanHairEars";
 import { listHumanScalpHairRefusals } from "./listHumanScalpHairRefusals";
 import { plantHumanHairRoots } from "./plantHumanHairRoots";
 import { prepareHumanHairShell } from "./prepareHumanHairShell";
 import { prepareHumanHairline } from "./prepareHumanHairline";
-import { reachHumanHair } from "./reachHumanHair";
 import { shadeHumanHair } from "./shadeHumanHair";
 import { showHumanScalp } from "./showHumanScalp";
 import { spreadHumanHairUndercoat } from "./spreadHumanHairUndercoat";
@@ -41,8 +41,8 @@ import { standHumanHair } from "./standHumanHair";
  * Grow one authored cut on a generated head, for every consumer of it.
  *
  * A crop and a short cut take the stages of HumanGenProc's
- * crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT): follicles at 0.82
- * per square millimetre inside a hairline that wavers, combed and locked. Of
+ * crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT): on a full head
+ * follicles at 0.82 per square millimetre, each a few hairs wide, inside a hairline that wavers, combed and locked. Of
  * the follicles a cut takes as many as its budget of vertices holds, a leading
  * share as the source's portrait pass takes every second, and widens their
  * hair by as much. A bob, and a crop too long to lie where it is combed, falls
@@ -79,12 +79,15 @@ export function prepareHumanHeadHair(
 
   const parted: { readonly hem: number } | { readonly length: number } | null = hem !== null
     ? { hem }
-    : hair.style === "crop" && reachHumanHair(length, helix) > FALLING ? { length } : null;
-  const line: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, hair.hairline, centre[1]);
+    : isHumanHairParted(hair) ? { length } : null;
+  const share: number = (hair.density ?? FULL_DENSITY) / FULL_DENSITY;
+  const line: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(
+    skin, hair.hairline, centre[1], (hair.recession ?? 0) / 1000,
+  );
   const roots: IHumanHairRoots = plantHumanHairRoots(
     skin,
     (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre),
-    parted === null && design === null ? DENSITY : PARTED_DENSITY,
+    share * (parted === null && design === null ? DENSITY : PARTED_DENSITY),
   );
   if (hem !== null)
     for (let i: number = 1; i < roots.positions.length; i += 3)
@@ -102,17 +105,19 @@ export function prepareHumanHeadHair(
     roots.positions[3 * i + 2]! - centre[2], roots.edges[i]!,
   );
   const strands: IHumanHairStrands = design !== null
-    ? dressHumanHair(design, skin, cranium, shell, roots, VERTICES, length, helix)
+    ? dressHumanHair(design, skin, cranium, shell, roots, VERTICES, length, helix, share)
     : parted !== null
     ? spreadHumanHairUndercoat(
       fillHumanHair(
-        roots, count, shown, centre,
+        roots, count, shown, centre, Math.min(1, share),
         (picked: IHumanPickedHairRoots): IHumanHairStrands =>
-          hangHumanHair(cranium, shell, ears, picked, roots.count, points, parted, helix),
+          hangHumanHair(cranium, shell, ears, picked, points, parted, helix, (hair.lift ?? LIFT) / 1000),
       ),
       shell, centre,
     )
-    : stands ? standHumanHair(cranium, shell, roots, count, points, length) : growHumanHair(
+    : stands ? standHumanHair(
+      cranium, shell, roots, count, roots.count * PARTED_DENSITY / DENSITY, points, length,
+    ) : growHumanHair(
       cranium, shell, roots, count,
       { style: hair.style as IHumanHairCut["style"], length, helix, points },
     );
@@ -161,13 +166,16 @@ const BUZZ: number = 0.0085;
 /** Longest crop that stands, by the contract, metres. */
 const STANDING: number = 0.030;
 
-/** Longest hair that lies as combed, 22 + 11 + 10 + 4 mm of the source's profile 4, metres. */
-const FALLING: number = 0.047;
-
 /** Follicles per square metre, the source's 0.82 per square millimetre. */
 const DENSITY: number = 0.82e6;
 
-/** Follicles per square metre of parted hair, about charbaby's 125,000 on a grown scalp. */
+/** Hairs on a square centimetre of a full head, about charbaby's 125,000 on a grown scalp. */
+const FULL_DENSITY: number = 200;
+
+/** Thickness of the hair over the crown, the least of charbaby's comb, millimetres. */
+const LIFT: number = 16;
+
+/** Follicles per square metre of parted hair, one for each hair of a full head. */
 const PARTED_DENSITY: number = 2e6;
 
 /** Vertices of one cut, the most that Humanoit admits: 20,000 hairs of 24 points. */

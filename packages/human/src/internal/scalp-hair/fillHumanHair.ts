@@ -32,6 +32,7 @@ import { pickHumanHairRoots } from "./pickHumanHairRoots";
  * @param count Hairs to draw.
  * @param shown Share of a follicle's place that shows, from zero to one.
  * @param centre Middle of the head, figure metres.
+ * @param part Share of a full cover to reach, less than one for thin hair.
  * @param grow Grows the hairs of the given follicles. A hair keeps its way when
  *   more follicles follow it.
  */
@@ -40,6 +41,7 @@ export function fillHumanHair(
   count: number,
   shown: (root: number) => number,
   centre: AutoMovieVector3Tuple,
+  part: number,
   grow: (roots: IHumanPickedHairRoots) => IHumanHairStrands,
 ): IHumanHairStrands {
   const main: number = Math.ceil(SURFACE * count);
@@ -72,7 +74,7 @@ export function fillHumanHair(
   const inside: Float32Array = blurHumanHairField(scalp, chart.width, 2);
   const wide: Float32Array = blurHumanHairField(cover, chart.width, 10);
   const demand: Float32Array = inside.map((share: number, cell: number): number =>
-    Math.min(FULL, Math.max(1.6 * FULL * share, wide[cell]!)));
+    part * Math.min(FULL, Math.max(1.6 * FULL * share, wide[cell]! / part)));
 
   const random: IHumanHairRandom = createHumanHairRandom(FILL);
   const extra: number = count - main;
@@ -101,8 +103,9 @@ export function fillHumanHair(
     // A cut that is full already needs no more hairs.
     if (total === 0) break;
     // The hairs still to come are as wide as closes what is left, if all fill as much as these.
-    const weight: number = Math.min(WIDEST, Math.max(1, missing * total / (filled * (extra - at))));
-    for (const end: number = Math.round(extra * round / ROUNDS); at < end; ++at) {
+    const need: number = missing * total / filled;
+    const weight: number = Math.min(WIDEST, Math.max(1, need / (extra - at)));
+    for (const end: number = Math.min(Math.round(extra * round / ROUNDS), at + Math.ceil(need)); at < end; ++at) {
       const hair: number = find(ladder, total * random.next());
       chosen[at] = hair;
       weights[at] = weight;

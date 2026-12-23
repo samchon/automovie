@@ -136,9 +136,8 @@ export function prepareHumanAppearanceMount(
     ): void {
       check();
       const input: IAutoMovieHumanScalpHair | undefined = choice?.hair;
-      const scalp: IAutoMovieHumanScalpHair | undefined = input === undefined ? undefined : {
-        style: input.style, length: input.length, curl: input.curl, hairline: input.hairline, color: input.color,
-      };
+      // A copy, so that a later edit of the caller's record counts as a change.
+      const scalp: IAutoMovieHumanScalpHair | undefined = input === undefined ? undefined : structuredClone(input);
       const findings: string[] = scalp === undefined ? [] : listHumanScalpHairRefusals(scalp);
       if (distance !== null && !(distance >= 0))
         throw new RangeError(`Expected a camera distance, got ${distance}.`);
@@ -155,8 +154,7 @@ export function prepareHumanAppearanceMount(
       // Stage everything that can fail before the first visible change.
       const seed: number = choice?.skin?.seed ?? 0;
       const changed: boolean = scalp === undefined ? shownHair !== undefined :
-        shownHair === undefined || seed !== shownSeed || scalp.style !== shownHair.style || scalp.length !== shownHair.length ||
-        scalp.curl !== shownHair.curl || scalp.hairline !== shownHair.hairline || scalp.color !== shownHair.color;
+        shownHair === undefined || seed !== shownSeed || JSON.stringify(scalp) !== JSON.stringify(shownHair);
       const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(scalp, seed) : undefined;
       if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right ||
           (next !== undefined && seed !== shownSeed))

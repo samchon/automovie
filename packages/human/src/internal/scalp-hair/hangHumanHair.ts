@@ -48,21 +48,21 @@ import { windHumanHair } from "./windHumanHair";
  * @param shell Skin the hair stays outside.
  * @param ears Ears that the hair goes past.
  * @param roots Follicles to grow.
- * @param scalp Follicles of the whole scalp.
  * @param points Points of every hair.
  * @param cut Height of a level cut in the figure, or the one length of every
  *   hair, straightened, metres.
  * @param helix Curl of the hair, null when straight.
+ * @param crown Thickness of the hair over the crown, metres.
  */
 export function hangHumanHair(
   cranium: Pick<IHumanHairCranium, "centre">,
   shell: IHumanHairShell,
   ears: readonly IHumanHairEar[],
   roots: IHumanPickedHairRoots,
-  scalp: number,
   points: number,
   cut: { readonly hem: number } | { readonly length: number },
   helix: IHumanHairHelix | null,
+  crown: number,
 ): IHumanHairStrands {
   const { sin, PI }: Math = Math;
   const { pow }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
@@ -121,7 +121,7 @@ export function hangHumanHair(
     for (let axis: number = 0; axis < 3; ++axis) middles[3 * strand + axis]! += starts[3 * i + axis]!;
   }
 
-  const combed: IHumanHairComb = prepareHumanHairComb(starts, roots.normals, shell, ears);
+  const combed: IHumanHairComb = prepareHumanHairComb(starts, roots.normals, shell, ears, crown);
   const path: Float64Array = new Float64Array(3 * points);
   const positions: Float64Array = new Float64Array(3 * points * count);
   const radii: Float32Array = new Float32Array(points * count);
@@ -160,7 +160,7 @@ export function hangHumanHair(
     const swing: number = Math.min(1, fall / WAVED);
     // HumanGenProc gives a hair at the line two thirds of the width of one farther in.
     const inside: number = ease(0, 0.01, roots.edges[i]!);
-    const radius: number = RADIUS * HAIRS / scalp * (0.67 + 0.33 * inside) * roots.stands[i]! * (baby ? rangeHumanHair(own, 20, 26) : rangeHumanHair(own, 28, 39)) / 33.5;
+    const radius: number = RADIUS * (0.67 + 0.33 * inside) * roots.stands[i]! * (baby ? rangeHumanHair(own, 20, 26) : rangeHumanHair(own, 28, 39)) / 33.5;
 
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);
@@ -218,9 +218,6 @@ const STAGGER: number = 0.008;
 
 /** Fall of the source's hair from eye height to its cut, which its waves suit, metres. */
 const WAVED: number = 0.118;
-
-/** Hairs of the source, whose cover the hairs of any scalp keep. */
-const HAIRS: number = 125_000;
 
 /** Half width of a hair, the middle of the source's 28 to 39 micrometres. */
 const RADIUS: number = 0.0000335;

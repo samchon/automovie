@@ -35,6 +35,7 @@ import { showHumanHairDesign } from "./showHumanHairDesign";
  * @param vertices Most vertices of the hair, two for each point.
  * @param length Length that the style's shares refer to, straightened, metres.
  * @param helix Curl of the hair, null when straight.
+ * @param share Density of the follicles over that of a full head.
  */
 export function dressHumanHair(
   design: IAutoMovieHumanHairDesign,
@@ -45,17 +46,18 @@ export function dressHumanHair(
   vertices: number,
   length: number,
   helix: IHumanHairHelix | null,
+  share: number,
 ): IHumanHairStrands {
   const centre: AutoMovieVector3Tuple = cranium.centre;
   const body: IHumanHairBody = prepareHumanHairBody(skin, centre, cranium.neck);
   const points: number = countHumanHairDesignPoints(design, length, helix);
   const count: number = Math.min(roots.count, Math.floor(vertices / (2 * points)));
   const grow = (picked: IHumanPickedHairRoots): IHumanHairStrands =>
-    growHumanHairDesign(design, { centre, height: cranium.height }, shell, body, picked, roots.count, points, length, helix);
+    growHumanHairDesign(design, { centre, height: cranium.height }, shell, body, picked, roots.count / share, points, length, helix);
   const full: boolean = design.locks.every((lock: IAutoMovieHumanHairLock): boolean =>
     lock.weight === 1 && lock.rope === null && lock.length * length >= SHEET && lock.hold < STANDS);
   if (!full) return grow(pickHumanHairRoots(roots, count, (): number => 0));
-  const sheet: IHumanHairStrands = fillHumanHair(roots, count, showHumanHairDesign(design, roots, centre), centre, grow);
+  const sheet: IHumanHairStrands = fillHumanHair(roots, count, showHumanHairDesign(design, roots, centre), centre, Math.min(1, share), grow);
   return design.ties.length === 0 ? spreadHumanHairUndercoat(sheet, shell, centre) : sheet;
 }
 

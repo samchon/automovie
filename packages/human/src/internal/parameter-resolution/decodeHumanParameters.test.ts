@@ -34,7 +34,9 @@ test("admits independent pigmentation and appearance without losing a fractional
       },
       flush: 0, eyeShade: 1, pores: 0.25,
     },
-    hair: { style: "bob", color: "black", length: 170, curl: "III", hairline: "round" },
+    hair: {
+      style: "bob", color: "black", length: 170, curl: "III", hairline: "round", density: 80, lift: 24, recession: -4.5,
+    },
     browPair: { left: { color: "red", density: 0 }, right: { color: "gray" } },
     lashPair: { left: { color: "black", length: 0 }, right: { color: "black", length: 12 } },
     underwear: { bottom: "briefs", top: "bra", color: "#A0b1c2" },

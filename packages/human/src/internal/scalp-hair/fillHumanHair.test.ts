@@ -103,7 +103,7 @@ test("smoothing keeps the sum and an even field", (): void => {
 test("added hairs close the scalp beside a part and leave a full sheet as it is", (): void => {
   const count: number = 3_000;
   const even: IHumanHairStrands = comb({ ...roots, stands: new Float64Array(roots.count).fill(1) });
-  const filled: IHumanHairStrands = fillHumanHair(roots, count, (): number => 0, [0, 0, 0], comb);
+  const filled: IHumanHairStrands = fillHumanHair(roots, count, (): number => 0, [0, 0, 0], 1, comb);
   assert.equal(filled.count, count);
   // Hairs of 67 micrometres at two per square millimetre cover 0.134 per millimetre of way.
   const bare: number = measure(even, 0.004, 0.006);
@@ -111,6 +111,12 @@ test("added hairs close the scalp beside a part and leave a full sheet as it is"
   assert.ok(measure(filled, 0.004, 0.006) > 2.5 * bare);
   // Each added hair runs on under the sheet, which never gets thinner.
   assert.ok(measure(filled, 0.030, 0.034) > measure(even, 0.030, 0.034));
+});
+
+test("thin hair fills only its share of the scalp beside a part", (): void => {
+  const [thin, full]: number[] = [0.4, 1].map((part: number): number =>
+    measure(fillHumanHair(roots, 3_000, (): number => 0, [0, 0, 0], part, comb), 0.004, 0.006));
+  assert.ok(thin! < 0.75 * full!, `${thin} of ${full}`);
 });
 
 test("half of the hairs fan out between their roots and their tips and stay off the skin", (): void => {

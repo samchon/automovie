@@ -122,6 +122,17 @@ test("the forehead follows the eyes while the ears and nape keep their own level
   }
 });
 
+test("a receding line moves up at the forehead and stays at the ears and nape", (): void => {
+  const skin: ISkin = head(true);
+  const original: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, "round");
+  for (const raised of [-0.01, 0.02]) {
+    const line: typeof original = prepareHumanHairline(skin, "round", CENTRE[1], raised);
+    assert.ok(nclose(leave(line, 0)[1] - leave(original, 0)[1], raised, 1e-6));
+    for (const azimuth of [Math.PI / 2, Math.PI])
+      assert.deepEqual(leave(line, azimuth), leave(original, azimuth));
+  }
+});
+
 test("a bell raises the round midline alone by its measured two centimetres", (): void => {
   const skin: ISkin = head(true);
   assert.ok(nclose(HALF[1] * (height(skin, "bellShaped", 0) - height(skin, "round", 0)), 0.02, 1e-7));

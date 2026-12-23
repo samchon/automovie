@@ -357,29 +357,8 @@ function digest(appearance: IHumanAppearanceSource): string {
     )
       ? skin?.seed ?? 0
       : undefined;
-  const tokens: string[] = [];
-  function push(tag: string, value: string | number | undefined): void {
-    const encoded: string = value === undefined ? "" : String(value);
-    tokens.push(`${tag}:${encoded.length}:${encoded}`);
-  }
-  push("b.l.c", browPair?.left.color);
-  push("b.l.d", browPair?.left.density);
-  push("b.l.t", browPair?.left.thickness);
-  push("b.r.c", browPair?.right.color);
-  push("b.r.d", browPair?.right.density);
-  push("b.r.t", browPair?.right.thickness);
-  push("h.c", hair?.color);
-  push("h.u", hair?.curl);
-  push("h.l", hair?.hairline);
-  push("h.n", hair?.length);
-  push("h.s", typeof hair?.style === "object" ? JSON.stringify(hair.style, sortFields) : hair?.style);
-  push("l.l.c", lashPair?.left.color);
-  push("l.l.n", lashPair?.left.length);
-  push("l.r.c", lashPair?.right.color);
-  push("l.r.n", lashPair?.right.length);
-  push("s", seed);
   return AutoMovieGeometryPicture.digestAutoMovieBytes(
-    Uint8Array.from(AutoMovieGeometryPicture.utf8Bytes(tokens.join("|"))),
+    Uint8Array.from(AutoMovieGeometryPicture.utf8Bytes(JSON.stringify({ browPair, hair, lashPair, seed }, sortFields))),
   ).slice("sha256:".length);
 }
 

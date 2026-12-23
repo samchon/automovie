@@ -34,6 +34,7 @@ import { turnHumanHairWhorl } from "./turnHumanHairWhorl";
  * @param shell Skin the hair stays outside.
  * @param roots Follicles.
  * @param count Number of hairs, a leading share of the follicles.
+ * @param scalp Hairs of the whole scalp. Those left out widen the others.
  * @param points Points of every hair.
  * @param length Longest hair, metres.
  */
@@ -42,6 +43,7 @@ export function standHumanHair(
   shell: IHumanHairShell,
   roots: IHumanHairRoots,
   count: number,
+  scalp: number,
   points: number,
   length: number,
 ): IHumanHairStrands {
@@ -118,8 +120,8 @@ export function standHumanHair(
     const my: number = middles[3 * tuft + 1]! / members[tuft]! - y;
     const mz: number = middles[3 * tuft + 2]! / members[tuft]! - z;
     tones[i] = 0.72 + 0.56 * own.next();
-    // Fewer hairs than the source's are as much wider, which keeps the cover.
-    const radius: number = rangeHumanHair(own, 34e-6, 46e-6) * HAIRS / count;
+    // Fewer hairs than the scalp's are as much wider, which keeps the cover.
+    const radius: number = rangeHumanHair(own, 34e-6, 46e-6) * scalp / count;
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);
       const at: number = 3 * (points * i + k);
@@ -146,6 +148,3 @@ const LAY: number = 0.65;
 
 /** Comb of the crew cut, forward and up, of unit length. */
 const CREW: readonly [number, number] = [1 / Math.hypot(1, 0.4), 0.4 / Math.hypot(1, 0.4)];
-
-/** Hairs of the source. */
-const HAIRS: number = 125_000;

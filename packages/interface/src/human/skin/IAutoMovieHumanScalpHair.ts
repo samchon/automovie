@@ -48,4 +48,32 @@ export interface IAutoMovieHumanScalpHair {
    * forehead to the temples.
    */
   hairline: AutoMovieHumanHairline;
+
+  /**
+   * Hairs on a square centimetre of the scalp, 200 by default, a full head.
+   * Fewer leave the scalp in sight between them.
+   *
+   * @minimum 10
+   * @maximum 400
+   */
+  density?: number;
+
+  /**
+   * Height of the hair over the crown, millimetres, 16 by default. Hair that
+   * falls from a part has one, a bob or a crop past 47 mm. The other cuts and a
+   * style given as data lift their hair by rules of their own.
+   *
+   * @minimum 0
+   * @maximum 40
+   */
+  lift?: number;
+
+  /**
+   * Height by which the frontal hairline has moved up from its usual place,
+   * millimetres, 0 by default. A negative one leaves a lower forehead.
+   *
+   * @minimum -20
+   * @maximum 60
+   */
+  recession?: number;
 }
