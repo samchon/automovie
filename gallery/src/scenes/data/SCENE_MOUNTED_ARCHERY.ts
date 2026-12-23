@@ -6,7 +6,7 @@ import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { sceneFrame } from "./sceneFrame";
 
-const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
+const { act, object, person, staged }: typeof SceneBuild = SceneBuild;
 
 /** Aim line from the drawing eye to the archery butt broadside of the rider's canter track. */
 const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
@@ -40,7 +40,7 @@ const CANTER_ROUTE: NonNullable<IPlaygroundComposition.IObject["trajectory"]> = 
  * canters past a target while drawing an arrow from a hip quiver, nocking,
  * drawing the bow and loosing on the move.
  */
-export const SCENE_MOUNTED_ARCHERY: IScene = scene(
+export const SCENE_MOUNTED_ARCHERY: IScene = staged(
   {
     id: "mounted-archery",
     title: "Mounted archery",
@@ -50,12 +50,11 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
     roles: { archer: "mounted archer" },
     needs: [],
     view: "three-quarter",
-    // The saddle's 0.675 m stirrup leathers are fitted to a rider 1.70 m tall.
-    bodySwap: false,
   },
   "mounted-archery",
-  [
-    person("archer", "f1", 0, 0, 0, [
+  { archer: "f1" },
+  ({ archer }) => ({ performers: [
+    person("archer", archer.body, 0, 0, 0, [
       act(
         "rideSeated",
         {
@@ -120,12 +119,12 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
         },
       ),
     ]),
-  ],
-  [
+  ], objects: [
     {
       ...SceneBuild.horse("horse", 0, 0, 0, {
         seatSize: 0.4572,
-        stirrupDrop: 0.675,
+        // The leathers hang the irons below the seat by most of the rider's leg, so the knee stays bent.
+        stirrupDrop: 0.83 * (archer.measure.thigh + archer.measure.shank),
       }),
       gait: GALLERY_GAITS.equine,
       trajectory: CANTER_ROUTE,
@@ -183,5 +182,5 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
       },
     },
     { ...object("target", "createPell", undefined, 24, 12, -90, 0, { height: 1.83, diameter: 0.2, mass: 43 }), fixed: true },
-  ],
+  ] }),
 );

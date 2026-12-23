@@ -3,6 +3,7 @@ import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  IAutoMovieBodyMeasure,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionTarget,
@@ -10,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
@@ -81,6 +83,39 @@ export namespace SceneBuild {
    */
   export function to(x: number, z: number): IAutoMovieVector3 {
     return { x, y: 0, z };
+  }
+
+  /**
+   * The floor point at a distance from another one.
+   *
+   * @param from The floor point the distance is measured from.
+   * @param toward Any other floor point on the same side.
+   * @param distance Metres.
+   * @returns The point.
+   */
+  export function apart(
+    from: IFloorPoint,
+    toward: IFloorPoint,
+    distance: number,
+  ): IFloorPoint {
+    const x: number = toward.x - from.x;
+    const z: number = toward.z - from.z;
+    const share: number = distance / Math.hypot(x, z);
+    return { x: from.x + x * share, z: from.z + z * share };
+  }
+
+  /** A body's arm from the shoulder to the wrist, metres. */
+  export function arm({ upperArm, forearm }: IAutoMovieBodyMeasure): number {
+    return upperArm + forearm;
+  }
+
+  /** A point on the floor, world metres. */
+  export interface IFloorPoint {
+    /** To the left of a person facing +Z. */
+    x: number;
+
+    /** Forward. */
+    z: number;
   }
 
   /**
@@ -619,9 +654,6 @@ export namespace SceneBuild {
     /** The skill of the last take. */
     skill?: IPlaygroundComposition.Proficiency;
 
-    /** Whether the same stage marks admit the standard body-swapped take. */
-    bodySwap?: boolean;
-
     /** Its place in the landing page's hero. */
     featured?: number;
 
@@ -679,12 +711,7 @@ export namespace SceneBuild {
         }),
       ),
       composition,
-      takes:
-        about.bodySwap === false
-          ? takes.filter(
-              (take: IScene.ITake): boolean => take.bodies === undefined,
-            )
-          : takes,
+      takes,
       camera: {
         view: about.view ?? "three-quarter",
         ...(about.distance === undefined ? {} : { distance: about.distance }),
@@ -695,6 +722,92 @@ export namespace SceneBuild {
         : { practicalLights: about.practicalLights }),
       ...(about.featured === undefined ? {} : { featured: about.featured }),
     };
+  }
+
+  /** One performer's body in a take and its measures. */
+  export interface IMember {
+    /** The body's id. */
+    body: string;
+
+    /** Its measures. */
+    measure: IAutoMovieBodyMeasure;
+  }
+
+  /** What a scene places and plays, as `scene` takes it. */
+  export interface IStage {
+    /** Who does what. */
+    performers: Performer[];
+
+    /** What is placed; nothing when absent. */
+    objects?: IPlaygroundComposition.IObject[];
+
+    /** What several of them do together; nothing when absent. */
+    mutuals?: SceneBuildTypes.AuthoredMutual[];
+  }
+
+  /**
+   * A scene record whose distances and fitted dimensions follow the measures of
+   * its cast, such as two fencers a blade apart or a cane as high as a hip.
+   *
+   * A take with other bodies is staged again from their measures. It takes the
+   * places and the dimensions of that staging and keeps every action.
+   *
+   * @param about What the record says of the scene.
+   * @param seed The seed every draw starts from.
+   * @param bodies Each performer's body, by subject id.
+   * @param stage Stages the scene for a cast.
+   * @returns The record.
+   */
+  export function staged<Subject extends string>(
+    about: IAbout,
+    seed: string,
+    bodies: Readonly<Record<Subject, string>>,
+    stage: (cast: Readonly<Record<Subject, IMember>>) => IStage,
+  ): IScene {
+    return lazyScene(about, (compiler: AutoMovieCompiler): IScene => {
+      function cast(chosen: Readonly<Record<string, string>>): Record<Subject, IMember> {
+        return Object.fromEntries(
+          Object.entries<string>({ ...bodies, ...chosen }).map(
+            ([subject, body]): [string, IMember] => [
+              subject,
+              {
+                body,
+                measure: ArchetypeRegistry.requireValue(
+                  compiler.model.product(PlaygroundBodies.source(body, subject), { type: "measure" }),
+                ),
+              },
+            ],
+          ),
+        ) as Record<Subject, IMember>;
+      }
+      const { performers, objects, mutuals }: IStage = stage(cast({}));
+      const record: IScene = scene(about, seed, performers, objects, mutuals);
+      return {
+        ...record,
+        takes: record.takes.map((take: IScene.ITake): IScene.ITake => {
+          if (take.bodies === undefined) return take;
+          const restaged: IStage = stage(cast(take.bodies));
+          return {
+            ...take,
+            performers: Object.fromEntries(
+              restaged.performers.map(({ subject, x, z, yaw }) => [subject, { x, z, yaw }]),
+            ),
+            objects: Object.fromEntries(
+              (restaged.objects ?? []).map(({ subject, x, y, z, yaw, params }) => [
+                subject,
+                {
+                  x,
+                  z,
+                  yaw,
+                  ...(y === undefined ? {} : { y }),
+                  ...(params === undefined ? {} : { params }),
+                },
+              ]),
+            ),
+          };
+        }),
+      };
+    });
   }
 
   /**

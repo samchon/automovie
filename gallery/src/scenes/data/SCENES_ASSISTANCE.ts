@@ -1,11 +1,11 @@
-import type { IAutoMovieMotionHumanAidWalk } from "@automovie/interface";
+import type { IAutoMovieBodyMeasure, IAutoMovieMotionHumanAidWalk } from "@automovie/interface";
 import type { AutoMovieMotionHumanLocomotion } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, mutual, object, person, scene, seat, to }: typeof SceneBuild =
+const { act, mutual, object, person, scene, seat, staged, to }: typeof SceneBuild =
   SceneBuild;
 
 /**
@@ -22,12 +22,19 @@ interface IAidStage {
   /** The scene body that walks with it. */
   body: string;
 
-  /** The placed aid prop. */
-  aid: IPlaygroundComposition.IObject;
+  /** The placed aid prop, made for the walker's body. */
+  aid: (walker: IAutoMovieBodyMeasure) => IPlaygroundComposition.IObject;
 
   /** The authored aid-walk action. */
   walk: SceneBuild.Action;
 }
+
+/**
+ * A handle's height as a share of the hip joint's. An aid is set so that its
+ * handle stands level with the greater trochanter, which lies about level with
+ * the hip joint.
+ */
+const HANDLE: number = 0.98;
 
 /** One route starts, changes heading and comes to a grounded stop. */
 const ROUTE: readonly [
@@ -67,14 +74,14 @@ function bracedStations(
   return [mapStation(first), ...rest.map(mapStation)];
 }
 
-/** The three recorded floor-aid props and the body that fits each stage mark. */
+/** The three floor aids and who walks with each. */
 const AIDS: readonly IAidStage[] = [
   {
     id: "walking-with-cane",
     title: "Walking with a cane",
     body: "m1",
-    aid: object("aid", "createMobilityAid", "cane", -0.29, 0.16, 0, 0, {
-      height: 0.94, handleDiameter: 0.032, handleLength: 0.13, mass: 0.39,
+    aid: ({ hipHeight }) => object("aid", "createMobilityAid", "cane", -0.29, 0.16, 0, 0, {
+      height: HANDLE * hipHeight, handleDiameter: 0.032, handleLength: 0.13, mass: 0.39,
     }),
     walk: act("aidWalk", {
       kind: "cane",
@@ -91,8 +98,8 @@ const AIDS: readonly IAidStage[] = [
     id: "walking-with-walker",
     title: "Walking with a walker",
     body: "m1",
-    aid: object("aid", "createMobilityAid", "walker", 0, 0.13, 0, 0, {
-      variant: "standard",
+    aid: ({ hipHeight }) => object("aid", "createMobilityAid", "walker", 0, 0.13, 0, 0, {
+      variant: "standard", height: HANDLE * hipHeight,
       diameter: 0.027, depth: 0.4572, wheelWidth: 0.024,
     }),
     walk: act("aidWalk", {
@@ -110,8 +117,8 @@ const AIDS: readonly IAidStage[] = [
     id: "walking-with-crutch",
     title: "Walking with a forearm crutch",
     body: "f1",
-    aid: object("aid", "createCrutch", undefined, -0.22, 0.15, 0, 0, {
-      height: 0.96, shaft: 0.011, baseRadius: 0.023, baseHeight: 0.037, cuffSection: 0.007, topSetback: 0.06,
+    aid: ({ hipHeight }) => object("aid", "createCrutch", undefined, -0.22, 0.15, 0, 0, {
+      height: HANDLE * hipHeight, shaft: 0.011, baseRadius: 0.023, baseHeight: 0.037, cuffSection: 0.007, topSetback: 0.06,
     }),
     walk: act("aidWalk", {
       kind: "crutch",
@@ -132,7 +139,7 @@ const AIDS: readonly IAidStage[] = [
  */
 export const SCENES_ASSISTANCE: readonly IScene[] = [
   ...AIDS.map(({ id, title, body, aid, walk }: IAidStage): IScene =>
-    scene(
+    staged(
       {
         id,
         title,
@@ -142,11 +149,13 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
         roles: { walker: "walker" },
         needs: [],
         view: "three-quarter",
-        bodySwap: false,
       },
       id,
-      [person("walker", body, 0, 0, 0, [walk])],
-      [aid],
+      { walker: body },
+      ({ walker }) => ({
+        performers: [person("walker", walker.body, 0, 0, 0, [walk])],
+        objects: [aid(walker.measure)],
+      }),
     ),
   ),
   scene(
@@ -159,7 +168,6 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
       roles: { helper: "helper", recipient: "recipient" },
       needs: [],
       view: "three-quarter",
-      bodySwap: false,
     },
     "chair-to-bed",
     [
@@ -179,6 +187,7 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
         params: {
           from: { prop: "chair", point: "seat" },
           to: { prop: "bed", point: "rightSide", along: -0.66 },
+          /** @todo Waits for `assistedTransfer` to take a clasp between the two bodies. Then that place replaces this world point. */
           clasp: { x: 0.01, y: 0.88, z: -0.68 },
           hand: "right",
           lead: "right",

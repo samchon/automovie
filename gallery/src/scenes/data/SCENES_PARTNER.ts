@@ -34,6 +34,7 @@ const {
   person,
   scene,
   seat,
+  staged,
   to,
 }: typeof SceneBuild = SceneBuild;
 
@@ -142,13 +143,7 @@ const GREET_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     kind: "handshake",
     width: 0.08,
     dwell: 1.2,
-    at: {
-      type: "world",
-      transform: {
-        position: { x: 0, y: 1.15, z: 0 },
-        rotation: { x: Math.SQRT1_2, y: -Math.SQRT1_2, z: 0, w: 0 },
-      },
-    },
+    placement: { height: "waist", facing: "medial" },
     roles: [
       { name: "initiator", subject: "b", side: "right" },
       { name: "responder", subject: "a", side: "right" },
@@ -160,18 +155,15 @@ const WRESTLE_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     kind: "handshake",
     width: 0.08,
     dwell: 1.0,
-    at: {
-      type: "world",
-      transform: {
-        position: { x: -0.23, y: 1.15, z: 0.305 },
-        rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
-      },
-    },
+    placement: { height: "waist", facing: "medial" },
     roles: [
       { name: "initiator", subject: "red", side: "right" },
       { name: "responder", subject: "blue", side: "right" },
     ],
   });
+
+/** Where a wrestler stops to offer a hand. */
+const WRESTLE_MARK = to(0, -0.21);
 
 /** The leader's raised left hand, low enough above the crown for the follower to reach. */
 const ARCH: IAutoMovieMotionFrameTarget = {
@@ -830,7 +822,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       }),
     ],
   ),
-  scene(
+  staged(
     {
       id: "wrestling-reset",
       title: "Wrestling reset",
@@ -839,13 +831,18 @@ export const SCENES_PARTNER: readonly IScene[] = [
       setting: "partner",
       roles: { red: "initiator", blue: "defender" },
       needs: [],
-
-      // The alternate cast cannot reach the staged grip at these marks.
-      bodySwap: false,
     },
     "exercise-grapple-singleLeg",
-    [
-      person("red", "m1", 0, -2, 0, [
+    { red: "m1", blue: "m2" },
+    ({ red, blue }) => {
+      // Two bent arms from the mark where Red offers a hand.
+      const stand: SceneBuild.IFloorPoint = SceneBuild.apart(
+        WRESTLE_MARK,
+        { x: -0.46, z: 0.82 },
+        0.94 * (SceneBuild.arm(red.measure) + SceneBuild.arm(blue.measure)),
+      );
+      return { performers: [
+      person("red", red.body, 0, -2, 0, [
         // Let Blue complete the neck roll before Red offers a hand.
         act("dance", {
           kind: "bounce",
@@ -854,7 +851,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           excursion: READY_BOUNCE,
           beats: bounceBeats(9),
         }),
-        act("walk", { to: to(0, -0.21), face: 0 }),
+        act("walk", { to: WRESTLE_MARK, face: 0 }),
         act(
           "handshake",
           {
@@ -883,7 +880,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
         act("stand", { hold: 0.3, sway: 0 }),
       ]),
-      person("blue", "m2", -0.46, 0.82, 165, [
+      person("blue", blue.body, stand.x, stand.z, 165, [
         act("casualStretch", SCENE_GESTURES.shoulderRoll),
         act("casualStretch", SCENE_GESTURES.neckRoll),
         act(
@@ -914,9 +911,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
         act("stand", { hold: 0.3, sway: 0 }),
       ]),
-    ],
-    [],
-    [
+    ], mutuals: [
       mutual({
         name: "grappling",
         cast: { initiator: "red", receiver: "blue" },
@@ -930,7 +925,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
           },
         },
       }),
-    ],
+    ] };
+    },
   ),
   scene(
     {

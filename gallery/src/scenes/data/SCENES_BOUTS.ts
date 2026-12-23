@@ -14,7 +14,7 @@ import type { SceneBuildTypes } from "./SceneBuildTypes";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { SceneFight } from "./SceneFight";
 
-const { act, at, mutual, person, scene, sheathed }: typeof SceneBuild =
+const { act, arm, at, mutual, person, scene, sheathed, staged }: typeof SceneBuild =
   SceneBuild;
 const { BOXING, MISS, ORTHODOX, against, answer, hit, site }: typeof SceneFight = SceneFight;
 
@@ -22,6 +22,9 @@ const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
 
 /** A fencing step's length, metres: within what an advance and a retreat accept for every site body (the smallest takes up to 0.366). */
 const STEP: number = 0.35;
+
+/** The sabre of both fencers, metres. */
+const SABRE = { bladeLength: 0.835, bladeWidth: 0.036, hiltLength: 0.135, balance: 0.14 } as const;
 
 /** How far a kickboxer shuffles in one step, half shoulder widths: about half of a full step of the stance. */
 const RING_STEP: number = 0.6;
@@ -281,7 +284,7 @@ function partnerParry(
  * clock.
  */
 export const SCENES_BOUTS: readonly IScene[] = [
-  scene(
+  staged(
     {
       id: "kickboxing-round",
       title: "Kickboxing round",
@@ -293,14 +296,15 @@ export const SCENES_BOUTS: readonly IScene[] = [
       view: "side",
     },
     "kickboxing-round",
-    [
+    { red: "m1", blu: "m2" },
+    ({ red, blu }) => ({ performers: [
       // Both elite, opening a shuffle apart: Ren presses behind a feint and
       // a Dutch combination that ends in a low kick; Kai sways from the feint,
       // parries the jab, covers the cross, checks the low kick and counters;
       // Ren answers, then feints, digs the liver and ends it with a head kick.
       person(
         "red",
-        "m1",
+        red.body,
         0,
         0,
         0,
@@ -351,11 +355,11 @@ export const SCENES_BOUTS: readonly IScene[] = [
       ),
       person(
         "blu",
-        "m2",
+        blu.body,
         0,
-        // Keep the opening exchange one shuffle nearer than the long
-        // approach so Kai can recover the moving miss into his guard.
-        0.96,
+        // In range of a jab: both arms cover the distance with their elbows
+        // still bent, so Kai can recover the moving miss into his guard.
+        0.8 * (arm(red.measure) + arm(blu.measure)),
         180,
         [
           act("fightingGuard", { ...ORTHODOX, facing: site("red", "face"), hold: 0.1 }),
@@ -383,7 +387,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
         ],
         "elite",
       ),
-    ],
+    ] }),
   ),
   scene(
     {
@@ -557,7 +561,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
       }),
     ],
   ),
-  scene(
+  staged(
     {
       id: "sabre-bout",
       title: "Sabre bout",
@@ -567,13 +571,11 @@ export const SCENES_BOUTS: readonly IScene[] = [
       roles: { red: "fencer", blu: "fencer" },
       needs: [],
       view: "side",
-
-      // The alternate cast cannot hold the flank parry at these marks.
-      bodySwap: false,
     },
     "sabre-bout",
-    [
-      person("red", "m1", 0, 0, 0, [
+    { red: "m1", blu: "m2" },
+    ({ red, blu }) => ({ performers: [
+      person("red", red.body, 0, 0, 0, [
         act("pickUp", {
           prop: "sabreR",
           handle: "grip",
@@ -687,7 +689,9 @@ export const SCENES_BOUTS: readonly IScene[] = [
         ),
         act("fencingGuard", fencingGuardParams("sabreR", "low", 1.6)),
       ]),
-      person("blu", "m2", 0, 1.55, 180, [
+      // A blade's length and more than half of each arm apart, so a lunge
+      // reaches the other and a parry meets it on the way.
+      person("blu", blu.body, 0, SABRE.bladeLength + 0.6 * (arm(red.measure) + arm(blu.measure)), 180, [
         act("pickUp", {
           prop: "sabreB",
           handle: "grip",
@@ -759,17 +763,16 @@ export const SCENES_BOUTS: readonly IScene[] = [
         act("stageBladeFootwork", sabreStep("back", STEP)),
         act("enGarde", enGardeParams("sabreB", 1.4)),
       ]),
-    ],
-    [
+    ], objects: [
       {
         ...sheathed("sabreR", "sabre", "red", "left"),
-        params: { bladeLength: 0.835, bladeWidth: 0.036, hiltLength: 0.135, balance: 0.14 },
+        params: SABRE,
       },
       {
         ...sheathed("sabreB", "sabre", "blu", "left"),
-        params: { bladeLength: 0.835, bladeWidth: 0.036, hiltLength: 0.135, balance: 0.14 },
+        params: SABRE,
       },
-    ],
+    ] }),
   ),
   scene(
     {

@@ -26,3 +26,5 @@ A refusal of a shipped command is no status. The scene keeps playing, fails the 
 ## Takes on independent axes
 
 A take changes only the seed, the bodies or the skill, and keeps every other choice of the scene. Apply it to a copy, so the scene's own composition stays unchanged for the next take. Choose contrasting takes: another build or skill level exposes laws fitted to one body.
+
+Where the bodies set a distance or a prop's dimension, such as a fencing distance or a cane's height, compose the scene with `SceneBuild.staged` and state it in the cast's measures. A take with other bodies is then staged from theirs. Never withhold that take because the numbers fit one cast.
