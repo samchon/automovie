@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { COIN_BUILD } from "../../../internal/coin/COIN_BUILD";
 import { COIN_UNITS } from "../../../internal/coin/COIN_UNITS";
 import { createCoinArchetype } from "../../../internal/coin/createCoinArchetype";
 
@@ -33,10 +34,37 @@ export namespace AutoMovieArchetypeCoin {
   /** Diameter and thickness in metres and the mass in kilograms. */
   export type Dimension = "diameter" | "thickness" | "mass";
 
-  /** Source location, optional scene ID and every dimension. */
+  /** How a coin is struck, in shares of its diameter and thickness. */
+  export interface IBuild {
+    /** Width of the flat faces inside the rim, of the diameter. */
+    face: number;
+
+    /** How far the rim stands over each face, of the thickness. */
+    relief: number;
+
+    /** The bevel round both edges. */
+    edge: IEdge;
+  }
+
+  /** The bevel of a rim. */
+  export interface IEdge {
+    /** How far it draws the diameter in. */
+    inset: number;
+
+    /** Its height, of the thickness. */
+    height: number;
+  }
+
+  /** The build of a coin whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = COIN_BUILD;
+
+  /** Source location, optional scene ID, every dimension and the build. */
   export interface IParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** How the coin is struck, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
 
   /** Units of every dimension. */

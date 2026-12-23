@@ -54,6 +54,21 @@ export const coinCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => coin(STANDARDS.twoEuro),
     promises: measures(STANDARDS.twoEuro),
   },
+  "coin-own-rim": {
+    create: () =>
+      AutoMovieArchetypeCoin.create({
+        location: { file: "src/executable/cases/coinCases.ts", line: 65, column: 7 },
+        diameter: 0.04,
+        thickness: 0.003,
+        mass: 0.03,
+        build: { face: 0.7, relief: 0.2 },
+      }),
+    promises: [
+      ...measures({ diameter: 0.04, thickness: 0.003, mass: 0.03 }),
+      partReaches("face", "x", "max", 0.014),
+      ...placedAt("faceObverse", { y: 0.0024 }),
+    ],
+  },
   "coin-thick-as-a-pellet": {
     create: () => coin({ ...REFERENCE, thickness: 0.013 }),
     refused: "A coin lies flat, more than twice as wide as it is thick.",

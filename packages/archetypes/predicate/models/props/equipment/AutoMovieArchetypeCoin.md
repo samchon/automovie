@@ -8,12 +8,12 @@ A raised rim round a flat face makes the coin, from an authored diameter, thickn
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-How wide the rim is and how far it stands over the face are fixed shares of the diameter and the thickness, set by design and not measured from a coin. The struck picture is not modelled.
+How wide the rim is, how far it stands over the face and how its edge is bevelled are inputs of the build with authored defaults. The struck picture is not modelled. One constraint, that a coin is wider than twice its thickness, says what a coin is.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A quarter dollar, a one-euro and a two-euro coin come out at their minted diameter, thickness and weight, both faces lie inside the rim, and a coin as thick as a pellet is refused.
+A quarter dollar, a one-euro and a two-euro coin come out at their minted diameter, thickness and weight, both faces lie inside the rim, and a coin as thick as a pellet is refused. A coin of an author's own rim is measured too, in a case that has not run yet.
 
-- satisfied: true
+- satisfied: false
