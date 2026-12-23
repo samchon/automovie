@@ -22,4 +22,4 @@ Declare what the object or space permits: rest frames, axes, limits, coupling re
 
 ## Missing capabilities
 
-When the SDK cannot express a relation, report it to the compiler owner as one general capability that takes the family's data as input and names neither the family nor the action that needs it. Never branch on a family name or disguise a family's algorithm as a compiler wrapper. Accept the capability only when another family, written after it, compiles from its declaration alone.
+When the SDK cannot express a relation, report it to the compiler owner as one general capability that takes the family's data as input and names no family, body part or action. Never branch on a family name or disguise a family's algorithm as a compiler wrapper. Accept the capability only when another family, written after it, compiles from its declaration alone.
