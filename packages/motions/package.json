@@ -1,7 +1,7 @@
 {
   "name": "@automovie/motions",
   "version": "0.5.1",
-  "description": "automovie human motion vocabulary: body-scaled, seeded and interruptible action laws an LLM author drives through a fluent chain",
+  "description": "Declarations of motion outcomes and the actions composed from them, for people, animals, props and other entities, which the AutoMovie compiler solves",
   "main": "src/index.ts",
   "files": [
     "AGENTS.md",
