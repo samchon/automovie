@@ -7,7 +7,6 @@ on:
       - "scripts/**"
       - "packages/*/scripts/**"
       - "packages/*/src/**"
-      - "packages/*/build/**"
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
       - "packages/*/package.json"

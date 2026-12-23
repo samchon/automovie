@@ -17,7 +17,6 @@
   },
   "include": [
     "src",
-    "../packages/cli/build/*.ts",
     "../config/vitest.config.ts",
     "../config/src/internal/ledger/CaseRunner.ts",
     "../config/src/vitest/createCasesConfig.ts",

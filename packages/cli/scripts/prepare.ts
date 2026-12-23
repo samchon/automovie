@@ -26,13 +26,13 @@ import type { IScaffoldFile } from "../src/internal/scaffold/IScaffoldFile.ts";
 import type { ScaffoldLayer } from "../src/internal/scaffold/ScaffoldLayer.ts";
 import { planScaffoldFiles } from "../src/internal/scaffold/planScaffoldFiles.ts";
 
-// Node runs this file directly (`node build/prepare.ts`), so the process's
+// Node runs this file directly (`node scripts/prepare.ts`), so the process's
 // script path locates the package. `import.meta` would keep it out of the
 // test program, whose CommonJS settings type-check it.
-const BUILD: string = dirname(resolve(process.argv[1]!));
-const ROOT: string = resolve(BUILD, "../../..");
-const SCAFFOLD: string = resolve(BUILD, "../scaffold");
-const GENERATED: string = resolve(BUILD, "../generated");
+const PACKAGE: string = resolve(process.argv[1]!, "../..");
+const ROOT: string = resolve(PACKAGE, "../..");
+const SCAFFOLD: string = resolve(PACKAGE, "scaffold");
+const GENERATED: string = resolve(PACKAGE, "generated");
 
 // Git's index holds exactly the authored files, so no local tool's output can
 // ship. A file deleted from the working tree but not yet from the index does

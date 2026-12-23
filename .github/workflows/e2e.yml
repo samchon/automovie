@@ -14,7 +14,7 @@ on:
       - "packages/*/lint.config.ts"
       - "packages/*/vitest*.config.ts"
       - "packages/*/package.json"
-      - "packages/cli/build/**"
+      - "packages/cli/scripts/**"
       - "packages/cli/scaffold/**"
       - "gallery/src/**/*.ts"
       - "gallery/src/**/*.tsx"
