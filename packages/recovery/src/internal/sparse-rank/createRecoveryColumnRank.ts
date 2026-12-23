@@ -18,8 +18,8 @@ import { orderRecoveryColumns } from "./orderRecoveryColumns";
  * @param cliques Sets of columns, one of which contains every row.
  * @param rounding The size, relative to a column, at or below which an entry is
  *   only the rounding of the rows.
- * @see https://doi.org/10.1016/0024-3795(80)90156-6
- * @see https://doi.org/10.1137/0903020
+ * @see https://doi.org/10.1016/0024-3795(80)90159-7
+ * @see https://doi.org/10.1137/0903014
  */
 export function createRecoveryColumnRank(
   lengths: Float64Array,
