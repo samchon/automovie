@@ -1,9 +1,10 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieStaging,
   IAutoMovieStagingReport,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { locateReport } from "../internal/condition-judging/locateReport";
 
 /** Tell a report where its statements stand in the source today. */
 export namespace AutoMovieKinematicsReportLocating {
@@ -27,9 +28,6 @@ export namespace AutoMovieKinematicsReportLocating {
    * staging does not have. The cost grows with the statements.
    */
   export function locate(props: IProps): IAutoMovieStagingResult<IAutoMovieStagingReport> {
-    // @todo Follow the ids of each entry through groups, cycles and choices to the
-    // declared statement and take its place. A report that was kept over an edit or
-    // over the end of a process needs it, so that its findings lead to the line.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsReportLocating.locate", props);
+    return locateReport(props);
   }
 }
