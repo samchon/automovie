@@ -83,7 +83,7 @@ export namespace ITake {
   export interface ICloth {
     subject: string;
     topology: IMeshTopology & Pick<IAutoMovieMesh, "physicalVertices">;
-    finish?: IAutoMovieRenderSoftPropFrame["finish"];
+    material?: IAutoMovieRenderSoftPropFrame["material"];
     status: IAutoMovieRenderSoftPropFrame["status"];
     frames: (Omit<IAutoMovieSoftBodySurface, "mesh"> & IFramedMesh)[];
   }
@@ -92,7 +92,7 @@ export namespace ITake {
   export interface ITextile extends ICloth {
     part: "panel" | "line";
     staff?: string;
-    cordRadius?: number;
+    shape?: IAutoMovieRenderSoftPropFrame["shape"];
   }
 
   /** The visible pieces from a planned breakaway or its available preview. */

@@ -193,7 +193,7 @@ export namespace ScenePlayer {
     const waterSubjects: ReadonlySet<string> = new Set(take.water?.map(({ subject }) => subject));
     const cloth = take.cloth;
     const textiles = take.textiles ?? [];
-    const softTracks: (ITake.ICloth & Pick<ITake.ITextile, "cordRadius">)[] =
+    const softTracks: (ITake.ICloth & Pick<ITake.ITextile, "shape">)[] =
       cloth === undefined ? textiles : [cloth, ...textiles];
     const hiddenParts = new Map<string, string>();
     for (const textile of textiles) {
@@ -205,14 +205,14 @@ export namespace ScenePlayer {
       : AutoMovieRenderSceneLayout.buildSoftProps(scene);
     let drawnCloth: number = 0;
     function softFrame(index: number): IAutoMovieRenderSoftPropFrame[] {
-      return softTracks.flatMap(({ subject, status, topology, frames, cordRadius, finish }) => {
+      return softTracks.flatMap(({ subject, status, topology, frames, shape, material }) => {
         const frame = frames[index];
         return frame === undefined ? [] : [{
           subject,
           status,
           surface: { ...frame, mesh: { ...topology, ...frame.mesh, skin: null } },
-          ...(finish === undefined ? {} : { finish }),
-          ...(cordRadius === undefined ? {} : { cordRadius }),
+          ...(material === undefined ? {} : { material }),
+          ...(shape === undefined ? {} : { shape }),
         }];
       });
     }

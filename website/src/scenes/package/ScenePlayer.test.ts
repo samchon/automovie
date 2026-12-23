@@ -26,10 +26,10 @@ for (const job of checkSceneTakes.list(["entity-trouser-bend"]))
     try {
       const mesh = player.scene.getObjectByName("soft:" + cloth.subject);
       assert.ok(mesh instanceof THREE.Mesh && mesh.material instanceof THREE.MeshStandardMaterial);
-      assert.ok(cloth.finish);
-      const { r, g, b } = cloth.finish.baseColor;
+      assert.ok(cloth.material);
+      const { r, g, b } = cloth.material.baseColor;
       assert.ok(mesh.material.color.equals(new THREE.Color(r, g, b)));
-      assert.equal(mesh.material.roughness, cloth.finish.roughness);
+      assert.equal(mesh.material.roughness, cloth.material.roughness);
       const seam = 0.5 / baked.track.fps;
       const before = seam * 0.99;
       const after = seam * 1.01;

@@ -11,9 +11,9 @@ import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentFabric,
+  IAutoMovieMaterial,
   IAutoMovieModelProducts,
   IAutoMovieMotionPerformance,
-  IAutoMovieRenderSoftPropFrame,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -129,11 +129,16 @@ export namespace playgroundTrousers {
   export const BAND: number = 0.035;
 
   /** The drawn cloth. */
-  export const FINISH: NonNullable<IAutoMovieRenderSoftPropFrame["finish"]> = {
+  export const MATERIAL: IAutoMovieMaterial = {
     id: "indigo",
+    name: null,
     baseColor: { r: 0.05, g: 0.1, b: 0.24, a: 1, hex: null },
     roughness: 0.8,
     metallic: 0,
+    emissive: null,
+    opacity: 1,
+    baseColorTexture: null,
+    doubleSided: true,
   };
 
   /** Declare the trousers pattern to a body's tape measures. */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRenderSoftPropFrame, IAutoMovieSoftBodySurface } from "@automovie/interface";
+import type { IAutoMovieMaterial, IAutoMovieRenderSoftPropFrame, IAutoMovieSoftBodySurface } from "@automovie/interface";
 import * as THREE from "three";
 import { nclose } from "@automovie/config";
 
@@ -27,12 +27,17 @@ function rope(positions: number[]): IAutoMovieSoftBodySurface {
   return { domain: "rope", step: 1, bounds: null, mesh: { positions, normals: null, uvs: null, indices: null, skin: null } };
 }
 
-function frame(subject: string, surface: IAutoMovieSoftBodySurface, cordRadius?: number): IAutoMovieRenderSoftPropFrame {
-  return cordRadius === undefined ? { subject, surface, status: "solved" } : { subject, surface, status: "solved", cordRadius };
+function frame(subject: string, surface: IAutoMovieSoftBodySurface, radius?: number): IAutoMovieRenderSoftPropFrame {
+  return { subject, surface, status: "solved", ...(radius === undefined ? {} : { shape: { type: "line" as const, radius } }) };
 }
 
+const INDIGO: IAutoMovieMaterial = {
+  id: "indigo", name: null, baseColor: { r: 0.05, g: 0.1, b: 0.24, a: 1, hex: null }, roughness: 0.6, metallic: 0.2,
+  emissive: null, opacity: 1, baseColorTexture: null, doubleSided: true, sheen: { color: { r: 1, g: 1, b: 1, a: 1, hex: null }, roughness: 0.4 },
+};
+
 describe("buildSceneSoftProps", (): void => {
-  test("seeking from a finished garment to a plain surface restores the cold material", (): void => {
+  test("draws a declared material whole, keeps it while it is declared and returns to the plain cloth", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const props: IAutoMovieRenderSceneSoftProps = AutoMovieRenderSceneLayout.buildSoftProps(scene);
     const plain: IAutoMovieRenderSoftPropFrame = frame("panel", sheet);
@@ -40,24 +45,23 @@ describe("buildSceneSoftProps", (): void => {
       props.update([plain]);
       const [mesh] = scene.children;
       assert.ok(mesh instanceof THREE.Mesh && mesh.material instanceof THREE.MeshStandardMaterial);
-      const material: THREE.MeshStandardMaterial = mesh.material;
-      const original: THREE.Color = material.color.clone();
-      const { roughness, metalness } = material;
-      props.update([{
-        ...plain,
-        finish: {
-          id: "indigo", baseColor: { r: 0.05, g: 0.1, b: 0.24, a: 1, hex: null },
-          roughness: 0.6, metallic: 0.2,
-        },
-      }]);
-      assert.ok(nclose(material.color.b, 0.24, 1e-12));
-      assert.ok(nclose(material.roughness, 0.6, 1e-12));
-      assert.ok(nclose(material.metalness, 0.2, 1e-12));
+      const cloth: THREE.Material = mesh.material;
+      props.update([{ ...plain, material: INDIGO }]);
+      const drawn: unknown = mesh.material;
+      assert.ok(drawn instanceof THREE.MeshPhysicalMaterial && drawn !== cloth);
+      assert.ok(nclose(drawn.color.b, 0.24, 1e-12));
+      assert.ok(nclose(drawn.roughness, 0.6, 1e-12));
+      assert.ok(nclose(drawn.metalness, 0.2, 1e-12));
+      // Every other property of a material is drawn as well.
+      assert.deepEqual([drawn.sheen, drawn.sheenRoughness, drawn.side], [1, 0.4, THREE.DoubleSide]);
+      let disposed: number = 0;
+      drawn.addEventListener("dispose", (): void => { ++disposed; });
+      props.update([{ ...plain, material: INDIGO }]);
+      assert.equal(mesh.material, drawn);
+      assert.equal(disposed, 0);
       props.update([plain]);
-      assert.equal(mesh.material, material);
-      assert.ok(material.color.equals(original));
-      assert.ok(nclose(material.roughness, roughness, 1e-12));
-      assert.ok(nclose(material.metalness, metalness, 1e-12));
+      assert.equal(mesh.material, cloth);
+      assert.equal(disposed, 1);
     } finally {
       props.dispose();
     }

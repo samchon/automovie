@@ -1,6 +1,7 @@
 import type {
   IAutoMovieGarmentHistory,
   IAutoMovieGarmentLayer,
+  IAutoMovieMaterial,
   IAutoMovieRenderSoftPropFrame,
 } from "@automovie/interface";
 
@@ -11,7 +12,7 @@ export function garmentCapture(
   t: number,
 ) => readonly IAutoMovieRenderSoftPropFrame[] {
   const subjects: Set<string> = new Set();
-  const bound: IAutoMovieGarmentLayer[] = [];
+  const bound: { history: IAutoMovieGarmentHistory; material: IAutoMovieMaterial }[] = [];
   for (const { history,finish } of layers) {
     if (
       !history.subject.trim() ||
@@ -27,18 +28,22 @@ export function garmentCapture(
     )) throw new Error("Invalid opaque garment finish for " + history.subject);
     bound.push({
       history,
-      finish: { ...finish, baseColor: { ...finish.baseColor } },
+      // The inside of a hem or a cuff shows too.
+      material: {
+        ...finish, baseColor: { ...finish.baseColor },
+        name: null, emissive: null, opacity: 1, baseColorTexture: null, doubleSided: true,
+      },
     });
   }
   return (t: number): readonly IAutoMovieRenderSoftPropFrame[] =>
     bound.map((
-      { history,finish }: IAutoMovieGarmentLayer,
+      { history, material },
     ): IAutoMovieRenderSoftPropFrame => {
       const frame: IAutoMovieGarmentHistory.IFrame | null = history.sample(t);
       if (
         !frame || frame.time !== t || frame.surface.domain !== history.subject
       )
         throw new Error("Missing garment pose for " + history.subject + " at " + t);
-      return { subject: history.subject,surface: frame.surface,status: "derived",finish };
+      return { subject: history.subject,surface: frame.surface,status: "derived", material };
     });
 }

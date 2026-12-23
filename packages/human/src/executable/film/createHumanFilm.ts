@@ -2,7 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieFilmView,
   IAutoMoviePerformanceReader,
-  IAutoMovieRenderSoftPropFrame,
+  IAutoMovieGarmentLayer,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -155,6 +155,6 @@ function aim(
 /** World heights of the cuts, metres: the hips and the thighs. */
 const SLICES: readonly number[] = [0.88, 0.62];
 
-const INDIGO: NonNullable<IAutoMovieRenderSoftPropFrame["finish"]> = {
+const INDIGO: IAutoMovieGarmentLayer["finish"] = {
   id: "indigo", baseColor: { r: 0.05, g: 0.1, b: 0.24, a: 1, hex: null }, roughness: 0.8, metallic: 0,
 };

@@ -28,7 +28,7 @@ export const checkTextileScenes: checkSceneTakes.IReader = {
         assert(track.topology.indices !== null && track.topology.indices.length > 0,
           `${subject} has nonempty indexed panel topology`);
       else
-        assert(track.cordRadius !== undefined && track.cordRadius > 0);
+        assert(track.shape?.type === "line" && track.shape.radius > 0);
       const segment = readPerformance.actions(performance, actor, false).find(
         ({ program }) => program === action,
       );

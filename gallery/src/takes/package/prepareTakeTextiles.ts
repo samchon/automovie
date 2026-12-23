@@ -134,9 +134,9 @@ export function prepareTakeTextiles(
         topology: { indices: [], uvs: [] },
         status: "solved",
         frames: [],
-        ...(sewn ? { finish: playgroundTrousers.FINISH } : {}),
+        ...(sewn ? { material: playgroundTrousers.MATERIAL } : {}),
         ...(staff === undefined ? {} : { staff }),
-        ...(cordRadius === undefined ? {} : { cordRadius }),
+        ...(cordRadius === undefined ? {} : { shape: { type: "line" as const, radius: cordRadius } }),
       };
       return {
         track,

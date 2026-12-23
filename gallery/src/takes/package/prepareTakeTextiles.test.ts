@@ -85,7 +85,7 @@ describe("prepareTakeTextiles", () => {
     assert.equal(recorder.tracks.length, 2);
     assert.equal(recorder.tracks[0]!.part, "panel");
     assert.equal(recorder.tracks[1]!.part, "line");
-    assert.equal(recorder.tracks[1]!.cordRadius, 0.01);
+    assert.deepEqual(recorder.tracks[1]!.shape, { type: "line", radius: 0.01 });
 
     recorder.sample(0, openingEffects);
     recorder.sample(0.5, [
@@ -131,11 +131,11 @@ describe("prepareTakeTextiles", () => {
     const recorder = prepared.value.record();
     assert.equal(recorder.tracks.length, 3);
     assert.equal(recorder.tracks[0]!.part, "panel");
-    assert.equal(recorder.tracks[0]!.cordRadius, undefined);
+    assert.equal(recorder.tracks[0]!.shape, undefined);
     assert.equal(recorder.tracks[1]!.part, "line");
-    assert.equal(recorder.tracks[1]!.cordRadius, 0.01);
+    assert.deepEqual(recorder.tracks[1]!.shape, { type: "line", radius: 0.01 });
     assert.equal(recorder.tracks[2]!.part, "panel");
-    assert.deepEqual(recorder.tracks[2]!.finish, playgroundTrousers.FINISH);
+    assert.deepEqual(recorder.tracks[2]!.material, playgroundTrousers.MATERIAL);
   });
 
   test("refuses missing opening cloth surface, unsupported soft domains, and radius-less cords", () => {

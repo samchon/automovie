@@ -158,13 +158,15 @@ export namespace AutoMovieRenderSceneLayout {
 
   /**
    * Mount evaluated world-space cloth and cord frames in an existing scene.
-   * A subject keeps its mesh when it appears in consecutive updates. Dispose
-   * the projection when the scene stops using it.
+   * A subject keeps its mesh when it appears in consecutive updates, and the
+   * resolver lends the textures of the materials that the frames declare.
+   * Dispose the projection when the scene stops using it.
    */
   export function buildSoftProps(
     scene: THREE.Scene,
+    resolveTexture?: AutoMovieRenderTextureResolver,
   ): IAutoMovieRenderSceneSoftProps {
-    return buildSceneSoftProps(scene);
+    return buildSceneSoftProps(scene, resolveTexture);
   }
 
   /**
