@@ -13,6 +13,9 @@ import {
 const MUSIC = { bpm: 112, bars: 2 } as const;
 const SIDES = ["left", "right"] as const;
 
+/** A dance that its music stops is refused by the ways it could end. */
+const UNSTATED: IMotionFeaturePromise = { type: "refuse", axis: "face", value: "ending: finish, close or cut" };
+
 /** Two people facing each other on a dance floor, at the height and the heading of a hold. */
 const PAIR = { leader: { performer: "a", action: "act" }, follower: { performer: "b", action: "act" } } as const;
 
@@ -125,8 +128,19 @@ export function danceFeatures(): readonly IMotionFeatureCase[] {
     // The routine takes four beats and the music has three.
     {
       ...actingCase("dance-party-short-music", Dance.partyGroove({ bpm: 112, bars: 1, meter: 3 }), []),
-      promises: [{ type: "refuse", axis: "steps" }],
+      promises: [UNSTATED],
     },
+    actingCase("dance-party-stopped-finish", Dance.partyGroove({ bpm: 112, bars: 1, meter: 3, ending: "finish" }), [
+      lands([1, 2, 3, 4], "end"), ...closed,
+    ]),
+    actingCase("dance-party-stopped-close", Dance.partyGroove({ bpm: 112, bars: 1, meter: 3, ending: "close" }), [
+      actingOrder("beat.1", "beat.3"), ...closed,
+    ]),
+    // The left foot is still out where it stepped on one.
+    actingCase("dance-party-stopped-cut", Dance.partyGroove({ bpm: 112, bars: 1, meter: 3, ending: "cut" }), [
+      lands([1, 2, 3], "end"),
+      actingPast("soleLeft", "left", "soleRight", actingAt("end"), 0.2),
+    ]),
     actingCase("dance-head-bob", Dance.musicHeadBob({ ...MUSIC, foot: { side: "right", degrees: 15 } }), [
       actingBends("head", "flexion", "beat.1", 12),
       // The toes are up before a beat and down on it, over a heel that stays.
@@ -255,8 +269,22 @@ export function danceFeatures(): readonly IMotionFeatureCase[] {
     {
       ...couple("dance-salsa-short-music", (floor) => Dance.salsa({ ...PAIR, floor, bpm: 170, bars: 3, opening: 1, release: 0.8 }),
         { aside: 0.25, gapMetres: 0.2 }, ["beat.1", "beat.9"], []),
-      promises: [{ type: "refuse", axis: "steps" }],
+      promises: [UNSTATED],
     },
+    ...(["finish", "close", "cut"] as const).map((ending) => couple(
+      `dance-salsa-stopped-${ending}`,
+      (floor) => Dance.salsa({ ...PAIR, floor, bpm: 170, bars: 3, opening: 1, release: 0.8, figures: ["turnLeft"], ending }),
+      { aside: 0.25, gapMetres: 0.2 }, ["beat.1", "beat.9", "beat.11"], [
+        ...(["a", "b"] as const).map((subject) => ending === "finish"
+          ? lands([1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15], "release", subject)
+          : ending === "close"
+            // They have turned on the way, so the foot behind has a place to close to.
+            ? lands([1, 2, 3, 5, 6, 7, 9, 10, 11, 12], "end", subject)
+            : lands([1, 2, 3, 5, 6, 7, 9, 10, 11], "end", subject)),
+        // They keep hold of each other until the music is over.
+        joined("beat.1", ending === "cut" ? "end" : "release"),
+      ],
+    )),
     actingCase("dance-waltz-alone", Dance.waltz({
       leader: PAIR.leader, floor: between(0.5, 0.06), bpm: 90, bars: 4, opening: 1, release: 0.8, figures: ["turnLeft"],
     })[0]!, [

@@ -30,6 +30,7 @@ import { WALTZ_FIGURES } from "../../../internal/dance/WALTZ_FIGURES";
 import { balletShapes } from "../../../internal/dance/balletShapes";
 import { bearingLeg } from "../../../internal/dance/bearingLeg";
 import { coupleDance } from "../../../internal/dance/coupleDance";
+import { danceFace } from "../../../internal/dance/danceFace";
 import { dancePlay } from "../../../internal/dance/dancePlay";
 import { slowDance } from "../../../internal/dance/slowDance";
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
@@ -37,7 +38,6 @@ import { handDigits } from "../../../internal/hand/handDigits";
 import type { contactPlay } from "../../../internal/play/contactPlay";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { AutoMovieMotionHumanGroove as Groove } from "../../../primitives/human/authoring/dance/AutoMovieMotionHumanGroove";
-import { AutoMovieMotionHumanFaceAct as FaceAct } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceAct";
 import { AutoMovieMotionHumanLook as Look } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -53,8 +53,10 @@ type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
  *
  * A dance to music without `opening` and `release` starts half a beat ahead of its first beat
  * and ends half a beat after its last one with every part where it was, so it can be
- * played over and over. A routine or a figure is danced whole: music that ends inside one
- * is refused.
+ * played over and over. A routine or a figure is danced whole. For music or a scene that
+ * stops inside one, `ending` says whether the dancers finish it, close on the last whole
+ * step and hold, or are cut there; without it such a dance is refused, and the refusal
+ * names the three.
  */
 export namespace AutoMovieMotionHumanDance {
   /** The music, and a routine by name or by the author. */
@@ -174,7 +176,7 @@ export namespace AutoMovieMotionHumanDance {
   export const GRIN: IAutoMovieExpressionRecipe = GESTURE_FACES.grin;
 
   /** Inputs of `celebratoryDance`. */
-  export interface ICelebration extends Omit<dancePlay.IMusic, "energy" | "meter"> {
+  export interface ICelebration extends Omit<dancePlay.IMusic, "energy" | "meter" | "ending"> {
     /** The foot the spin turns on. */
     pivot: AutoMovieHumanSide;
 
@@ -249,9 +251,7 @@ export namespace AutoMovieMotionHumanDance {
           side, start: "start", back: "end",
           keys: ["beat.1", at(p.bars * 16 - 3)].map((time) => ({ time, digits: handDigits(side, hands), stop: true })),
         })),
-        FaceAct.express<string>({
-          target: face, intensity: 1, onset: "start", hold: "beat.1", offset: clock.last, end: "end",
-        }),
+        danceFace(face, clock),
       ],
     });
   }
@@ -263,7 +263,7 @@ export namespace AutoMovieMotionHumanDance {
   export const CHARLESTON_OVER = CHARLESTON_MOVES;
 
   /** Inputs of `jazzCharleston`. */
-  export interface ICharleston extends Omit<dancePlay.IMusic, "meter"> {
+  export interface ICharleston extends Omit<dancePlay.IMusic, "meter" | "ending"> {
     /** The shapes passed through; `CHARLESTON` when absent. */
     shapes?: Readonly<Record<"home" | "ahead" | "behind", Shape>>;
 
@@ -316,9 +316,7 @@ export namespace AutoMovieMotionHumanDance {
           beats: clock.windows, moves,
           ...(p.energy === undefined ? {} : { energy: p.energy }),
         }),
-        FaceAct.express<string>({
-          target: face, intensity: 1, onset: "start", hold: "beat.1", offset: clock.last, end: "end",
-        }),
+        danceFace(face, clock),
       ],
     });
   }
@@ -556,8 +554,8 @@ export namespace AutoMovieMotionHumanDance {
 
     /**
      * The figures in order, by name or by the author, danced over and over; the first
-     * named one of the dance when absent. A figure takes two bars, so the named ones
-     * need an even number of bars.
+     * named one of the dance when absent. A named figure takes two bars, so an odd number
+     * of bars needs an `ending`.
      */
     figures?: readonly (Figure | ICoupleFigure)[];
 
@@ -570,7 +568,7 @@ export namespace AutoMovieMotionHumanDance {
     /** Seconds to take hold of each other. A cue track has its own wait instead. */
     opening: number;
 
-    /** Seconds after the music to let go and close the feet. */
+    /** Seconds after the music to let go and close the feet; a dance that is cut has none. */
     release: number;
   }
 
@@ -622,7 +620,7 @@ export namespace AutoMovieMotionHumanDance {
   export const SLOW_DANCE = SLOW_DANCE_STYLE;
 
   /** Inputs of `slowDanceSway`. */
-  export interface ISlowDance extends Omit<dancePlay.IMusic, "meter" | "opening" | "release"> {
+  export interface ISlowDance extends Omit<dancePlay.IMusic, "meter" | "opening" | "release" | "ending"> {
     /** Who has the arms around the other one's back, and steps to the left first. */
     first: Omit<contactPlay.Role, "role">;
 

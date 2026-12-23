@@ -8,13 +8,13 @@ One `Groove.clock` names the beats, `Base.footwork` lands the feet on them, `Gro
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The tempo, the bars, the meter and the energy are parameters, and a whole routine of the author's can stand in for the rows of the exported table `PARTY`. A step is stated in shoulder half-widths, a sway in hip half-widths and a hand in forearms from the shoulder or the hip. The function repeats every row for each repetition and counts quarters of a beat. It leaves no row out: music that ends inside a repetition is refused.
+The tempo, the bars, the meter and the energy are parameters, and a whole routine of the author's can stand in for the rows of the exported table `PARTY`. A step is stated in shoulder half-widths, a sway in hip half-widths and a hand in forearms from the shoulder or the hip. The function repeats every row for each repetition and counts quarters of a beat. Where the music stops inside a repetition, the parameter `ending` says whether the dance finishes it, closes on the last whole step or is cut there. Without it no row is left out in silence: the dance is refused under a name that lists the three.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`dance-party-step` asks for one landing on every beat and none between two, for the left foot out on one and home on four, and for the left palm over its shoulder on one and three and the right one on two and four. `dance-party-snap` asks for the hands up on two and four and for hips that turn back to the other side on every beat. Both ask for feet that end where they began. `dance-party-short-music` asks for a refusal of three beats for a routine of four. The tests beside the file ask for the beat of each footfall and snap, for the height each arm goes to and for an author's own routine.
+`dance-party-step` asks for one landing on every beat and none between two, for the left foot out on one and home on four, and for the left palm over its shoulder on one and three and the right one on two and four. `dance-party-snap` asks for the hands up on two and four and for hips that turn back to the other side on every beat. Both ask for feet that end where they began. `dance-party-short-music` asks for a refusal of three beats for a routine of four that names the endings. `dance-party-stopped-finish`, `-close` and `-cut` play the same three beats with each ending: they ask for the fourth step, for feet that are closed at the end, and for a foot that is still out. The tests beside the file ask for the beat of each footfall and snap, for the height each arm goes to and for an author's own routine.
 
 - satisfied: true
 
@@ -170,7 +170,7 @@ Each dancer has a `Base.footwork` of their own around one place on the floor. `M
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The figures are the exported table `WALTZ` and the way they are danced is `STYLES.waltz`, which an author's own replace; the place, the tempo, the bars, the gap and the seconds are parameters. The function adds up beats and nests each figure's frame in the one before it. It states every step, in place too, and drops no figure: music that ends inside one is refused. After the last figure one foot is told to close to the other, and the compiler leaves it where it already stands to half a centimetre. The heels go through the rows of the style. Distances are shares of the leader's foot and of each dancer's own hips and foot.
+The figures are the exported table `WALTZ` and the way they are danced is `STYLES.waltz`, which an author's own replace; the place, the tempo, the bars, the gap and the seconds are parameters. The function adds up beats and nests each figure's frame in the one before it. It states every step, in place too. Where the music stops inside a figure, the parameter `ending` says whether the two finish it, close on the last whole step and hold, or are cut there; without it the dance is refused under a name that lists the three. After the last figure one foot is told to close to the other, and the compiler leaves it where it already stands to half a centimetre. The heels go through the rows of the style. Distances are shares of the leader's foot and of each dancer's own hips and foot.
 
 - satisfied: true
 
@@ -196,7 +196,7 @@ The figures are the exported table `SALSA` and the way they are danced is `STYLE
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`dance-salsa` asks both dancers for a landing on one, two, three, five, six and seven and on no other second, for hips that are over their side on the steps, for the two palms together, for breasts and faces that do not pass through each other and for dancers who have changed ends after a crossbody lead. `dance-salsa-short-music` asks for a refusal of three bars for figures of two. The tests beside the file ask for the steps in place, for feet that take turns, for the rests, for the frame of a step back, for the half turn of the couple and for a leader alone.
+`dance-salsa` asks both dancers for a landing on one, two, three, five, six and seven and on no other second, for hips that are over their side on the steps, for the two palms together, for breasts and faces that do not pass through each other and for dancers who have changed ends after a crossbody lead. `dance-salsa-short-music` asks for a refusal of three bars for figures of two that names the endings. `dance-salsa-stopped-finish`, `-close` and `-cut` play the three bars with each ending and ask both dancers for the steps that then land and no other, and for the hold to the end of the music. The tests beside the file ask for the steps in place, for feet that take turns, for the rests, for the frame of a step back, for the half turn of the couple and for a leader alone.
 
 - satisfied: true
 

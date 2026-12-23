@@ -58,12 +58,62 @@ test("a step and touch throws one arm and then the other in the air", () => {
   assert.deepEqual(heights("right"), [["beat.1", "hipRight"], ["beat.2", "shoulderRight"], ["beat.3", "hipRight"], ["beat.4", "shoulderRight"]]);
 });
 
-test("music that ends inside a routine or a figure keeps every step it has no time for", () => {
-  // Three beats of a dance of four: the last step finds no second after the music.
-  const steps = footworkOf(Dance.partyGroove({ ...MUSIC, meter: 3 }));
-  assert.deepEqual(steps.map(({ side, leave, time }) => [side, leave, time]).at(-1), ["left", "end", "end"]);
-  const salsa = footworkOf(Dance.salsa({ ...PAIR, bars: 3 })[0]!);
-  assert.equal(salsa.filter(({ time }) => time === "release").length, 3);
+/** The instants a dance names and its clock does not have, of its face alone. */
+const unnamed = (play: IAutoMovieMotionHumanPlay): readonly string[] => {
+  const { timing } = play.binding ?? {};
+  assert.ok(timing !== undefined && "phases" in timing);
+  const names: readonly string[] = ["start", "end", ...timing.phases.map(({ name }) => name)];
+  return workOf(play).flatMap((part) => part.type === "expression" && part.props.face.type === "envelope"
+    ? [part.props.face.end].filter((name) => !names.includes(name)) : []);
+};
+
+test("a dance that its music stops inside a routine or a figure asks how it ends, and one that comes out even does not", () => {
+  const asked = ["ending: finish, close or cut"];
+  assert.deepEqual(unnamed(Dance.partyGroove({ ...MUSIC, meter: 3 })), asked);
+  for (const play of Dance.salsa({ ...PAIR, bars: 3 })) assert.deepEqual(unnamed(play), asked);
+  for (const ending of ["finish", "close", "cut"] as const)
+    for (const play of [Dance.partyGroove({ ...MUSIC, meter: 3, ending }), ...Dance.salsa({ ...PAIR, bars: 3, ending })])
+      assert.deepEqual(unnamed(play), []);
+  for (const play of [Dance.partyGroove(MUSIC), ...Dance.salsa({ ...PAIR, bars: 2 })]) assert.deepEqual(unnamed(play), []);
+});
+
+test("a stopped dance finishes its figure, closes on the last whole step, or is cut with the feet as they are", () => {
+  const timed = (play: IAutoMovieMotionHumanPlay) => footworkOf(play).map(({ side, time }) => [side, time]);
+  const ends = (play: IAutoMovieMotionHumanPlay): string | undefined => {
+    const { timing } = play.binding ?? {};
+    return timing !== undefined && "phases" in timing ? timing.phases.at(-1)?.name : undefined;
+  };
+  const party = (ending: "finish" | "close" | "cut") => Dance.partyGroove({ ...MUSIC, meter: 3, ending });
+  const three = [["left", "beat.1"], ["right", "beat.2"], ["right", "beat.3"]];
+  assert.deepEqual(timed(party("finish")), timed(Dance.partyGroove(MUSIC)));
+  assert.deepEqual(timed(party("close")), [...three, ["left", "end"]]);
+  assert.deepEqual(timed(party("cut")), three);
+
+  // The right foot has stepped home, so the left one closes to its own place.
+  const closing = footworkOf(party("close")).at(-1);
+  assert.ok(closing !== undefined && "type" in closing.target && closing.target.type === "proportional");
+  assert.equal(Math.abs(closing.target.x?.shares?.shoulderHalfWidth ?? 1), 0);
+  assert.equal(closing.stay, 0.005);
+
+  const salsa = (ending: "finish" | "close" | "cut") => Dance.salsa({ ...PAIR, bars: 3, ending });
+  const landings = [1, 2, 3, 5, 6, 7, 9, 10, 11].map((beat) => `beat.${beat}`);
+  for (const part of [0, 1]) {
+    assert.deepEqual(footworkOf(salsa("finish")[part]!), footworkOf(Dance.salsa({ ...PAIR, bars: 4 })[part]!));
+    const shut = footworkOf(salsa("close")[part]!);
+    assert.deepEqual(shut.map(({ time }) => time), [...landings, "beat.12"]);
+    assert.notEqual(shut.at(-1)?.side, shut.at(-2)?.side);
+    assert.deepEqual(footworkOf(salsa("cut")[part]!).map(({ time }) => time), landings);
+    assert.equal(ends(salsa("close")[part]!), "release");
+    assert.equal(ends(salsa("cut")[part]!), "beat.12.2");
+  }
+});
+
+test("a face goes before a dance is over, whether or not the dance has seconds to come out of it", () => {
+  const goes = (play: IAutoMovieMotionHumanPlay) => workOf(play).flatMap((part) =>
+    part.type === "expression" && part.props.face.type === "envelope" ? [[part.props.face.offset, part.props.face.end]] : []);
+  assert.deepEqual(goes(Dance.partyGroove(MUSIC)), [["beat.4", "end"]]);
+  assert.deepEqual(goes(Dance.partyGroove({ ...MUSIC, release: 1 })), [["release", "end"]]);
+  assert.deepEqual(goes(Dance.jazzCharleston(MUSIC)), [["beat.4", "end"]]);
 });
 
 test("a foot taps with its heel down and its toes down on every beat", () => {

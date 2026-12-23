@@ -18,6 +18,7 @@ import { contactPlay } from "../play/contactPlay";
 import { supportedPlay } from "../play/supportedPlay";
 import type { ICoupleFigure } from "./ICoupleFigure";
 import { coupleSteps } from "./coupleSteps";
+import { danceEnding } from "./danceEnding";
 import type { dancePlay } from "./dancePlay";
 
 type Operand = IAutoMovieMotionHumanOperand<string>;
@@ -28,24 +29,27 @@ type Hold = IAutoMovieMotionHumanMeeting.ILinkHold<string>;
  * around the same place.
  *
  * The figures are repeated in the order given until the music is over, each of them whole.
- * Music that ends inside a figure leaves its last steps no time, which the compiler
- * refuses.
+ * Where the music stops inside a figure, the author's `ending` says what becomes of it, and
+ * the compiler refuses a dance without one.
  *
  * @returns The leader's part, and the follower's when there is one.
  */
 export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotionHumanPlay[] {
   const { name, music, style, leader, follower } = props;
   const count: number = music.bars * style.meter;
-  const clock = Groove.clock({ ...music, count, parts: 4 });
-  const { at, windows, last } = clock;
-
   const danced: { figure: ICoupleFigure; from: number }[] = [];
-  for (let from = 0, index = 0; from < count; ++index) {
+  let whole: number = 0;
+  for (let index = 0; whole < count; ++index) {
     const figure: ICoupleFigure | undefined = props.figures[index % props.figures.length];
     if (figure === undefined) break;
-    danced.push({ figure, from });
-    from += figure.beats;
+    danced.push({ figure, from: whole });
+    whole += figure.beats;
   }
+  const { clock, cropped, closes, refused } = danceEnding({
+    music, count, whole,
+    stopped: danced.some(({ figure, from }) => figure.steps.some((step) => (from + step.at) * 4 > count * 4 - 2)),
+  });
+  const { at, windows, last, total } = clock;
   // A hold changes half a beat ahead of the figure that needs it.
   const holds: { hold: ICoupleFigure["hold"]; start: string; end: string }[] = [];
   for (const { figure: { hold }, from } of danced) {
@@ -97,6 +101,7 @@ export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotio
     const falls = coupleSteps({
       role, leader: leader.performer, floor: props.floor, figures: danced.map(({ figure }) => figure),
       stance: { ...style.stance, gapMetres: props.gapMetres }, swing: style.swing,
+      ...(cropped ? { stop: { total, closes } } : {}),
     });
     return supportedPlay({
       name, phases: clock.phases, decisive: "beat.1",
@@ -116,7 +121,8 @@ export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotio
           beats: windows, moves: style.moves[role],
           ...(music.energy === undefined ? {} : { energy: music.energy }),
         }),
-        ...(style.heels === undefined ? [] : risen(falls, style.heels, style.meter * 4, music.bars, clock)),
+        ...(style.heels === undefined ? [] : risen(falls, style.heels, style.meter * 4, clock)),
+        ...refused,
         ...(partner === undefined
           ? (["left", "right"] as const).map((side) => Reach.arm<string>({
             side, back: "end",
@@ -131,7 +137,7 @@ export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotio
               regions: ["soleLeft", "soleRight", "shinLeft", "shinRight"],
               obstacle: { type: "entity", entity: partner }, start: at(-2), end: last,
             }),
-            ...(role === "follow" ? danced.flatMap(({ figure, from }) => spots(figure, from, partner, at)) : []),
+            ...(role === "follow" ? danced.flatMap(({ figure, from }) => spots(figure, from, partner, clock)) : []),
           ]),
       ],
     });
@@ -147,11 +153,12 @@ export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotio
 
 /** The heels of the feet that stand, each through the rows of the bars it stands in. */
 function risen(
-  falls: readonly coupleSteps.IFall[], heels: readonly coupleDance.IHeels[], bar: number, bars: number, clock: Groove.ITimed,
+  falls: readonly coupleSteps.IFall[], heels: readonly coupleDance.IHeels[], bar: number, clock: Groove.ITimed,
 ): readonly Operand[] {
-  const rows = Array.from({ length: bars }, (_, n) => heels.map((row) => ({ ...row, at: n * bar + row.at }))).flat();
+  const rows = Array.from({ length: Math.ceil(clock.total / bar) }, (_, n) =>
+    heels.map((row) => ({ ...row, at: n * bar + row.at }))).flat();
   return falls.flatMap(({ side, time, point, target }, index) => {
-    if (time === undefined || point === "heel") return [];
+    if (time === undefined || time >= clock.total || point === "heel") return [];
     const until: number = falls.slice(index + 1).find((fall) => fall.side === side)?.leave ?? clock.total;
     return [Foot.plant<string>({
       side, target, point, start: clock.at(time), end: clock.at(until), fall: 0,
@@ -163,14 +170,18 @@ function risen(
 
 /** The eyes stay on the partner as a turn begins and are back there before the body is. */
 function spots(
-  { hold, steps }: ICoupleFigure, from: number, partner: string, at: (part: number) => string,
+  { hold, steps }: ICoupleFigure, from: number, partner: string, { at, total }: Groove.ITimed,
 ): readonly Operand[] {
   const [first, ...others] = steps;
   const [near, home] = others.slice(-2);
   if (hold !== "arch" || first === undefined || near === undefined || home === undefined) return [];
-  const beat = (row: ICoupleFigure.IStep): string => at((from + row.at) * 4);
-  return [{ start: at(from * 4 - 2), end: beat(first) }, { start: beat(near), end: beat(home) }].map((window) =>
-    Look.at<string>({ ...window, target: { type: "link", entity: partner, link: "head" }, recruit: "head" }));
+  const beat = (row: ICoupleFigure.IStep): number => (from + row.at) * 4;
+  return [{ start: from * 4 - 2, end: beat(first) }, { start: beat(near), end: beat(home) }]
+    // A turn that the music stops never comes round to the partner.
+    .filter(({ end }) => end <= total)
+    .map(({ start, end }) => Look.at<string>({
+      start: at(start), end: at(end), target: { type: "link", entity: partner, link: "head" }, recruit: "head",
+    }));
 }
 
 /** Companion types of {@link coupleDance}. */
