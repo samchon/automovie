@@ -10,6 +10,8 @@ import type {
   IAutoMoviePropRef,
 } from "@automovie/interface";
 
+import { handPlace } from "../../../internal/gesture/handPlace";
+import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
 import { drivenBeat } from "../../../internal/work/drivenBeat";
 import { handledBeat } from "../../../internal/work/handledBeat";
 import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
@@ -347,8 +349,11 @@ export namespace AutoMovieMotionHumanService {
 
     readonly terminal: string;
 
-    /** The digits. The enter key follows them. */
-    readonly code: string;
+    /**
+     * The digits, whose keys are `pin0` to `pin9` with `pinEnter` after them, or the joints of
+     * the terminal's keys in their order.
+     */
+    readonly code: string | readonly string[];
 
     /** Where the other palm hides the keys, +Y out of the palm; it stays down when absent. */
     readonly shield?: IAutoMovieMotionFrameTarget;
@@ -438,7 +443,7 @@ export namespace AutoMovieMotionHumanService {
       }
       case "pinEntry": {
         const { terminal, code, shield, hand } = props;
-        const keys: readonly string[] = [...[...code].map((digit) => `pin${digit}`), "pinEnter"];
+        const keys: readonly string[] = typeof code === "string" ? [...[...code].map((digit) => `pin${digit}`), "pinEnter"] : code;
         return {
           decisive: "pin1",
           beats: [
@@ -494,10 +499,10 @@ export namespace AutoMovieMotionHumanService {
     readonly hand: AutoMovieHumanSide;
 
     /**
-     * Where the site under the tray is carried, in the performer's frame, such as one of
-     * {@link CARRY}.
+     * Where the site under the level tray is carried: a place stated for `hand`, such as one
+     * of {@link CARRY}, or a frame whose +Y looks down.
      */
-    readonly carry: IAutoMovieMotionFrameTarget;
+    readonly carry: ITrayPlace | IAutoMovieMotionFrameTarget;
 
     /**
      * Seconds to bring it there, within the walk.
@@ -553,24 +558,17 @@ export namespace AutoMovieMotionHumanService {
     readonly withdraw: number;
   }
 
+  /** A place of a level tray on a palm. The fingers point along the tray's +Z. */
+  export type ITrayPlace = Omit<IHandPlace, "palm">;
+
   /**
-   * Places of a tray on the left palm, in the performer's frame: beside the shoulder or
-   * low before the body. A right hand takes them with X the other way. The distances are
-   * authored choices.
+   * A tray beside the shoulder of the hand under it, or low before the body on its side. The
+   * shares are authored choices.
    */
   export const CARRY = {
-    high: carried("shoulderLeft", 0.12, 0.05, 0.12),
-    low: carried("abdomen", 0.24, 0.05, 0.2),
-  } as const satisfies Record<string, IAutoMovieMotionFrameTarget>;
-
-  function carried(site: "shoulderLeft" | "abdomen", x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
-    return {
-      type: "proportional", of: { type: "root" }, axes: "heading",
-      x: { from: { type: "site", site }, metres: x }, y: { from: { type: "site", site }, metres: y }, z: { from: { type: "site", site }, metres: z },
-      // The site under a tray looks down, its +Z ahead.
-      facing: { y: { x: 0, y: -1, z: 0 }, z: { x: 0, y: 0, z: 1 } },
-    };
-  }
+    high: { from: { side: "shoulder" }, out: 0.6, up: 0.2, ahead: 0.45, fingers: { x: 0, y: 0, z: 1 } },
+    low: { from: { region: "abdomen" }, out: 1.25, up: 0.2, ahead: 0.75, fingers: { x: 0, y: 0, z: 1 } },
+  } as const satisfies Record<string, ITrayPlace>;
 
   /**
    * Walk up with a tray level on one palm and serve from it with the other hand.
@@ -585,6 +583,8 @@ export namespace AutoMovieMotionHumanService {
     const { tray, hand, carry, raise, route, moves } = props;
     const base = AutoMovieMotionHumanBase.travel<string>({ ...route, start: "start", end: "arrived" });
     const last: number = moves.length - 1;
+    // The site under a tray looks down on the palm.
+    const place: IAutoMovieMotionFrameTarget = "type" in carry ? carry : handPlace(hand, { ...carry, palm: { x: 0, y: -1, z: 0 } });
     return worked("serveTrayAndTable", props, {
       decisive: `${moves[0]!.name}Placed`, base,
       beats: [
@@ -599,7 +599,7 @@ export namespace AutoMovieMotionHumanService {
             AutoMovieMotionHumanCustody.prepareCarry<string>({ prop: tray, sides: [hand], orientation: "upright", start: "start", end: "end" }),
             AutoMovieMotionHumanReach.arm<string>({
               side: hand,
-              stages: [{ type: "goal", start: "raised", goal: { effector: { type: "held", prop: tray, site: "palm" }, target: carry, align: "frame" } }],
+              stages: [{ type: "goal", start: "raised", goal: { effector: { type: "held", prop: tray, site: "palm" }, target: place, align: "frame" } }],
             }),
           ],
         },

@@ -165,7 +165,9 @@ function payment(): readonly IMotionFeatureCase[] {
 function table(): readonly IMotionFeatureCase[] {
   const height: number = 0.74;
   const board = fixture("table", AutoMovieArchetypeTable.create({ kind: "desk", id: "table", location: LOCATION, height, length: 1.2, depth: 0.635, mass: 40 }, 1), at(0, 0, 2.75));
-  const tray = inHand("tray", AutoMovieArchetypeServingTray.create({ location: LOCATION, id: "tray", model: "grilltider", mass: 0.6, wall: 0.004 }), "left", "palm");
+  const onPalm = (side: AutoMovieHumanSide) =>
+    inHand("tray", AutoMovieArchetypeServingTray.create({ location: LOCATION, id: "tray", model: "grilltider", mass: 0.6, wall: 0.004 }), side, "palm");
+  const tray = onPalm("left");
   const glass = AutoMovieArchetypeDrinkware.create({ location: LOCATION, id: "glass", kind: "glass", wall: 0.003, height: 0.12, diameter: 0.075, mass: 0.23 }, 1);
   const spot = at(-0.2, height, 2.55);
   const shared = { tray: "tray", hand: "left", raise: 0.8, route: { target: world(0, 0, 2) } } as const;
@@ -178,6 +180,20 @@ function table(): readonly IMotionFeatureCase[] {
     type: "travel", point: { type: "root" }, from: actingEvent("start"), to: actingEvent("arrived"), along: AHEAD, minimum: 1.9,
   };
   return [
+    // The same place on the other palm lies outside the right shoulder.
+    workCase({
+      name: "service-tray-high-right",
+      props: [board, onPalm("right"), { ...loose("glass", glass, at(0, 0, 0)), mounted: { prop: "tray", point: "rest", offset: at(0, 0, 0) } }],
+      play: Service.serveTrayAndTable({
+        ...shared, hand: "right", carry: Service.CARRY.high,
+        moves: [{ name: "glass", prop: "glass", grip: "body", to: { type: "rest", on: { type: "world", transform: at(0.2, height, 2.55) } }, ...paces }],
+      }),
+      promises: [
+        actingOrder("raised", "arrived", "glassTaken", "glassPlaced"), walked, ...level(actingDuring("raised", "end")),
+        { type: "past", point: siteAt("tray", "palm"), of: region("shoulderRight"), along: { x: -1, y: 0, z: 0 }, during: actingDuring("raised", "end"), minimum: 0.03 },
+        touches("left", "glass", false, actingAt("end")), touches("right", "tray", true, actingDuring("start", "end")),
+      ],
+    }),
     workCase({
       name: "service-tray-high",
       props: [board, tray, { ...loose("glass", glass, at(0, 0, 0)), mounted: { prop: "tray", point: "rest", offset: at(0, 0, 0) } }],
@@ -188,6 +204,7 @@ function table(): readonly IMotionFeatureCase[] {
       promises: [
         actingOrder("raised", "arrived", "glassTaken", "glassPlaced"), walked, ...level(actingDuring("raised", "end")),
         { type: "past", point: siteAt("tray", "palm"), of: region("shoulderLeft"), along: UP, during: actingDuring("raised", "end"), minimum: 0 },
+        { type: "past", point: siteAt("tray", "palm"), of: region("shoulderLeft"), along: X, during: actingDuring("raised", "end"), minimum: 0.03 },
         { type: "apart", a: siteAt("glass", "body"), b: { type: "world", point: spot.position }, during: actingAt("end"), maximum: 0.12 },
         touches("right", "glass", false, actingAt("end")), touches("left", "tray", true, actingDuring("start", "end")),
       ],
