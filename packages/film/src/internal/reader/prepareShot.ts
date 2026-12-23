@@ -19,6 +19,7 @@ import { targetPoint } from "../camera/targetPoint";
 import { refuse } from "../diagnostics/refuse";
 import { displayTime } from "../edit-clock/displayTime";
 import { flameFindings } from "../lighting/flameFindings";
+import { prepareFlames } from "../lighting/prepareFlames";
 import type { IShotReader } from "./IShotReader";
 import { cameraParent } from "./cameraParent";
 import { candidates } from "./candidates";
@@ -99,16 +100,17 @@ export function prepareShot(
     lighting = sets.value.find((set: IAutoMovieEnvironmentLightSet): boolean => set.id === shot.lightSet) ?? null;
   }
   if (display && shot.lightSet !== null && !lighting) return fault("lightSet", "Unknown light set.");
-  const flames: ReturnType<typeof flameFindings> = display && shot.flames?.length
-    ? flameFindings(shot.flames, draws, lighting, end - start) : [];
+  const cues: NonNullable<typeof shot.flames> = display ? shot.flames ?? [] : [];
+  const faults: ReturnType<typeof flameFindings> = flameFindings(cues, draws, lighting, end - start);
   const surfaces: ReturnType<typeof practicalMaterials> = practicalMaterials(display ? shot : {}, draws, end - start);
   const graphics: ReturnType<typeof surfaceGraphics> = surfaceGraphics(display ? shot : {}, draws, end - start);
-  if (flames.length || !surfaces.success || !graphics.success)
+  if (faults.length || !surfaces.success || !graphics.success)
     return { success: false, value: null, errors: [
-      ...flames, ...(surfaces.success ? [] : surfaces.errors), ...(graphics.success ? [] : graphics.errors),
+      ...faults, ...(surfaces.success ? [] : surfaces.errors), ...(graphics.success ? [] : graphics.errors),
     ] };
   const materials: NonNullable<typeof surfaces.value> = surfaces.value;
   const pictures: NonNullable<typeof graphics.value> = graphics.value;
+  const burn: ReturnType<typeof prepareFlames> = prepareFlames(cues, draws, stage?.placements ?? [], lighting);
   const world: ReturnType<IAutoMovieCompilerEnvironment["collisionWorld"]> | null =
     physical && stage ? request.environment.collisionWorld(stage) : null;
   if (world && !world.success) return fault("clearance", "The environment collision index is unavailable.");
@@ -200,9 +202,10 @@ export function prepareShot(
     if (focus === null || focus <= 0) return fault("focus", "Focus must lie in front of the actual camera.");
     return { success: true, value: {
       shotId: shot.id, shotSecond: second - start, performance: sample.value,
-      flames: [], practicalSurfaces: materials(second - start, side),
+      practicalSurfaces: materials(second - start, side),
       surfaceGraphics: pictures(second - start, side), fonts: shot.fonts ?? [],
-      environment: stage, draws, lighting, camera, projection: gate, focus, focusPoint, lens, settings, ...optics,
+      environment: stage, draws, camera, projection: gate, focus, focusPoint, lens, settings, ...optics,
+      ...burn(second - start, side, sample.value.performers),
     } };
   }
   const contacts: IShotReader["contacts"] = retainSource ? contactParticipants(request.model, binding, stage, placed) : new Map();
