@@ -26,6 +26,7 @@ describe("approximateRecoveryCompactCurve", (): void => {
     knots,
     breaks: [],
     closed: false,
+    degree: 3,
     evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => {
       const y: number = t * t + 0.1 * t ** 3;
       return [250 + 3 * t + 2 * y, -400 - t + 4 * y];
@@ -56,6 +57,7 @@ describe("approximateRecoveryCompactCurve", (): void => {
     knots,
     breaks: [],
     closed: false,
+    degree: 5,
     evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [t, t ** 5],
     derivative: (t: number, order: 1 | 2 | 3 | 4 | 5): Readonly<AutoMovieVector2Tuple> => [
       order === 1 ? 1 : 0,
@@ -67,7 +69,7 @@ describe("approximateRecoveryCompactCurve", (): void => {
     const fitted: IAutoMovieCompactCurveApproximation.IResult = approximateRecoveryCompactCurve(cubic, options);
     assert.equal(fitted.status, "complete");
     assert.equal(fitted.pieces.length, 1);
-    assert.equal(fitted.certified, false);
+    assert.ok(fitted.errorBoundMm !== null && fitted.errorBoundMm < 1e-9);
     for (let i: number = 0; i <= 137; ++i)
       assert.ok(
         measureRecoveryConicDistance(evaluateRecoveryCompactCurve(fitted.pieces[0]!, i / 137), cubic.evaluate(i / 137)) < 1e-9,
@@ -84,6 +86,79 @@ describe("approximateRecoveryCompactCurve", (): void => {
       "refused",
       "a one-piece cubic cannot meet the tolerance",
     );
+  });
+
+  test("takes the lowest degree of a range that meets the tolerance", (): void => {
+    const fitted: IAutoMovieCompactCurveApproximation.IResult =
+      approximateRecoveryCompactCurve(quintic, { ...options, maximumPieces: 1, degree: { minimum: 3, maximum: 7 } });
+    assert.equal(fitted.pieces.length, 1);
+    const [piece] = fitted.pieces;
+    assert.ok(piece?.kind === "polynomial");
+    assert.equal(piece.degree, 5);
+    for (const degree of [2, 3.5, { minimum: 5, maximum: 4 }])
+      assert.equal(approximateRecoveryCompactCurve(quintic, { ...options, degree }).status, "refused");
+  });
+
+  /** A straight run with one narrow cubic bump, far from any even division. */
+  function bump(degree?: number): IAutoMoviePiecewisePlanarCurveSource {
+    const start: number = 0.3101,
+      half: number = 0.0004;
+    /** The cubic step 3u^2 - 2u^3 up and down again, with its derivatives. */
+    function height(t: number, order: number): number {
+      const rising: boolean = t < start + half;
+      const u: number = rising ? (t - start) / half : (start + 2 * half - t) / half;
+      if (u <= 0) return 0;
+      const jets: number[] = [3 * u * u - 2 * u ** 3, 6 * u - 6 * u * u, 6 - 12 * u, -12, 0, 0];
+      return jets[order]! * ((rising ? 1 : -1) / half) ** order;
+    }
+    return {
+      domain: { start: 0, end: 1 },
+      knots: degree === undefined ? [] : [start, start + half, start + 2 * half],
+      breaks: [],
+      closed: false,
+      degree,
+      evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [1000 * t, height(t, 0)],
+      derivative: (t: number, order: 1 | 2 | 3 | 4 | 5, side?: "left" | "right"): Readonly<AutoMovieVector2Tuple> => [
+        order === 1 ? 1000 : 0,
+        // One-sided values at the ends of the bump and at its top.
+        height(side === "left" ? t - 1e-15 : t, order),
+      ],
+    };
+  }
+
+  test("keeps a bump that no even sampling meets and bounds the error everywhere", (): void => {
+    const toleranceMm: number = 0.05;
+    const source: IAutoMoviePiecewisePlanarCurveSource = bump(3);
+    const fitted: IAutoMovieCompactCurveApproximation.IResult = approximateRecoveryCompactCurve(source, { ...options, toleranceMm, maximumDepth: 20 });
+    assert.equal(fitted.status, "complete");
+    assert.ok(fitted.errorBoundMm !== null && fitted.errorBoundMm <= toleranceMm);
+    let largest: number = 0;
+    for (const piece of fitted.pieces)
+      for (let i: number = 0; i <= 2000; ++i) {
+        const t: number = piece.domain[0] + ((piece.domain[1] - piece.domain[0]) * i) / 2000;
+        largest = Math.max(largest, measureRecoveryConicDistance(source.evaluate(t), evaluateRecoveryCompactCurve(piece, i / 2000)));
+      }
+    assert.ok(largest <= fitted.errorBoundMm + 1e-9, `${largest} above ${fitted.errorBoundMm}`);
+  });
+
+  test("states no proven bound for a source without a degree", (): void => {
+    const wave: IAutoMoviePiecewisePlanarCurveSource = {
+      domain: { start: 0, end: 3 },
+      knots: [],
+      breaks: [],
+      closed: false,
+      evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [40 * t, 10 * Math.sin(t)],
+      derivative: (t: number, order: 1 | 2 | 3 | 4 | 5): Readonly<AutoMovieVector2Tuple> => [
+        order === 1 ? 40 : 0,
+        10 * Math.sin(t + (order * Math.PI) / 2),
+      ],
+    };
+    for (const conics of [false, true]) {
+      const fitted: IAutoMovieCompactCurveApproximation.IResult = approximateRecoveryCompactCurve(wave, { ...options, toleranceMm: 0.01, conics });
+      assert.equal(fitted.status, "complete");
+      assert.equal(fitted.errorBoundMm, null);
+      assert.ok(fitted.maximumSampleErrorMm <= 0.01);
+    }
   });
 
   test("refuses invalid query budgets and boundary knots before sampling", (): void => {

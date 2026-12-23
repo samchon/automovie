@@ -1,7 +1,3 @@
-import {
-  AutoMovieGeometryBernsteinAlgebra64,
-  AutoMovieGeometryMath,
-} from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieCompactCurveApproximation,
@@ -9,44 +5,41 @@ import type {
   IAutoMoviePiecewisePlanarCurveSource,
   IAutoMovieRegisteredPlanarCurvePiece,
   IAutoMovieRegisteredPlanarCurvePieceConic,
-  IAutoMovieSingularDecomposition,
+  IAutoMovieRegisteredPlanarCurvePiecePolynomial,
 } from "@automovie/interface";
 
 import {
   approximateRecoveryConicsAhn,
 } from "../conic-approximation/approximateRecoveryConicsAhn";
-import {
-  crossRecoveryConicDirections,
-} from "../conic-approximation/crossRecoveryConicDirections";
-import {
-  measureRecoveryConicDistance,
-} from "../conic-approximation/measureRecoveryConicDistance";
 import { snapshotRecoveryPlanarPoint } from "../conic-approximation/snapshotRecoveryPlanarPoint";
 import {
   validateRecoveryConicApproximation,
 } from "../conic-approximation/validateRecoveryConicApproximation";
 import { countRecoveryCompactScalars } from "./countRecoveryCompactScalars";
-import { evaluateRecoveryCompactCurve } from "./evaluateRecoveryCompactCurve";
+import { createRecoveryCurveSpans } from "./createRecoveryCurveSpans";
+import type { IRecoveryCurveSpans } from "./createRecoveryCurveSpans";
+import { decideRecoveryConicError } from "./decideRecoveryConicError";
+import { decideRecoveryPolynomialError } from "./decideRecoveryPolynomialError";
+import { fitRecoveryTangentPiece } from "./fitRecoveryTangentPiece";
+import type { IRecoveryCurveSpan } from "./IRecoveryCurveSpan";
+import type { IRecoveryErrorVerdict } from "./IRecoveryErrorVerdict";
 
 /**
  * Fits a chart with tangent-constrained Bernstein pieces.
  *
- * Whole smooth charts are refitted with pieces of degree three to five, chosen
- * by their stored scalar count, and with optional positive bitangent conics.
- * Source knots inform observation coverage but do not force output pieces.
- * Every polynomial fixes its endpoint positions and forward tangent
- * directions. The fit adapts Schneider's endpoint-tangent fitting and adaptive
- * subdivision (Graphics Gems, 1990) to bounded degree and reproduces no global
- * minimum-control theorem; the engine's Jacobi SVD of the original design
- * replaces the two-handle normal equations and extends to the interior
- * controls.
+ * Whole smooth charts are refitted with pieces of the lowest admitted degree
+ * that meets the tolerance, and with optional positive bitangent conics. Source
+ * knots end the source's polynomials but do not force output pieces. Every
+ * polynomial fixes its endpoint positions and forward tangent directions. The
+ * fit adapts Schneider's endpoint-tangent fitting and adaptive subdivision
+ * (Graphics Gems, 1990); it reproduces no global minimum-control theorem.
  *
- * Trapezoid-weighted fitting nodes and distinct held-out quarter nodes inspect
- * every source knot interval. Paired-point distances at those nodes are
- * bidirectional geometric witnesses, not a continuous bound; conics also use
- * independent source-apex radial correspondences in both directions. Finite
- * samples cannot certify missed features, embedding, Hausdorff error or
- * likeness.
+ * A piece is accepted by a bound of its error over the whole interval, never by
+ * a number of samples, so a feature between two samples cannot get lost. The
+ * bound needs the source as a polynomial between its knots. A source that
+ * declares no degree is interpolated, and the measured distance of the
+ * interpolant is added to the bound; the result then states no proven bound.
+ * Topology and likeness are not judged.
  *
  * @param curve The piecewise planar source.
  * @param options The tolerance in millimetres and the piece, depth and query
@@ -54,7 +47,6 @@ import { evaluateRecoveryCompactCurve } from "./evaluateRecoveryCompactCurve";
  * @returns The fitted pieces with their witnesses and diagnostics; no source
  *   observation is kept.
  * @see https://github.com/erich666/GraphicsGems/blob/master/gems/FitCurves.c
- * @see https://www.netlib.org/lapack/lapack_routine/dgesvj.f
  */
 export function approximateRecoveryCompactCurve(
   curve: IAutoMoviePiecewisePlanarCurveSource,
@@ -79,9 +71,30 @@ export function approximateRecoveryCompactCurve(
     diagnostics.push(
       "Source observation knots must lie strictly inside the domain.",
     );
+  const [lowest, highest]: [number, number] =
+    typeof options.degree === "number"
+      ? [options.degree, options.degree]
+      : [options.degree.minimum, options.degree.maximum];
+  if (
+    !Number.isSafeInteger(lowest) ||
+    !Number.isSafeInteger(highest) ||
+    lowest < 3 ||
+    highest < lowest
+  )
+    diagnostics.push(
+      "Fitted degrees must be whole numbers from three upward in increasing order; two fixed tangents need at least a cubic.",
+    );
+  if (
+    curve.degree !== undefined &&
+    (!Number.isSafeInteger(curve.degree) || curve.degree < 0 || curve.degree > 11)
+  )
+    diagnostics.push(
+      "A declared source degree must be a whole number through eleven, which derivatives through order five at both ends determine.",
+    );
   const pieces: IAutoMovieRegisteredPlanarCurvePiece[] = [];
   let queries: number = 0;
   let omitted: number = 0;
+  let errorBound: number = 0;
 
   /**
    * Report sampled coverage; source failure can explicitly clear prior pieces.
@@ -108,17 +121,15 @@ export function approximateRecoveryCompactCurve(
       storedScalars: countRecoveryCompactScalars(retained),
       queries,
       diagnostics,
-      certified: false,
+      errorBoundMm: refused || curve.degree === undefined ? null : errorBound,
     };
   }
   if (diagnostics.length !== 0) return result(true);
   diagnostics.push(
-    "Sampled degree-bounded refitting; no continuous Hausdorff, topology or global minimum-storage certificate.",
+    curve.degree === undefined
+      ? "The source declares no polynomial degree: its interpolation error is measured, not bounded."
+      : "The error is bounded on every retained interval; topology and least storage are not certified.",
   );
-  if (options.degree === "mixed")
-    diagnostics.push(
-      "Mixed candidates include bitangent conics and polynomial degrees 3/4/5; a whole analytic-oval fitter is not implemented.",
-    );
   const observations: Map<number, Readonly<AutoMovieVector2Tuple>> = new Map();
   const queryLimit: Error = new Error(
     "Source query budget exhausted; unprocessed domains remain omitted.",
@@ -147,245 +158,43 @@ export function approximateRecoveryCompactCurve(
     if (order === undefined) observations.set(t, p);
     return p;
   }
-  const support: number[] = [
+  const source: IRecoveryCurveSpans = createRecoveryCurveSpans(observe, [
     ...new Set([
       curve.domain.start,
       ...curve.knots,
       ...curve.breaks,
       curve.domain.end,
     ]),
-  ].sort((a: number, b: number): number => a - b);
+  ].sort((a: number, b: number): number => a - b), curve.degree);
 
-  /**
-   * Find the first source support greater than a, without scanning old knots.
-   */
-  function upper(a: number): number {
-    let lo: number = 0;
-    let hi: number = support.length;
-    while (lo < hi) {
-      const middle: number = (lo + hi) >>> 1;
-      if (support[middle]! <= a) lo = middle + 1;
-      else hi = middle;
-    }
-    return lo;
+  /** The unit direction of the source at one end, or null where it stands still. */
+  function direct(t: number, side: "left" | "right"): Readonly<AutoMovieVector2Tuple> | null {
+    const d: Readonly<AutoMovieVector2Tuple> = observe(t, 1, side);
+    const length: number = Math.hypot(d[0], d[1]);
+    return length === 0 ? null : [d[0] / length, d[1] / length];
   }
 
-  /**
-   * Fitting midpoints and held-out quarters cover every original source piece.
-   */
-  function nodes(
+  /** Fit and judge a piece, reading the source more finely until that decides. */
+  function admit<Piece extends IAutoMovieRegisteredPlanarCurvePiece>(
     a: number,
     b: number,
-  ): IApproximateRecoveryCompactCurvesNodesResult {
-    const partition: number[] = [a];
-    for (let i: number = upper(a); i < support.length && support[i]! < b; ++i)
-      partition.push(support[i]!);
-    partition.push(b);
-    const fitting: Set<number> = new Set(partition);
-    const validation: Set<number> = new Set();
-    for (let i: number = 1; i < partition.length; ++i) {
-      const left: number = partition[i - 1]!;
-      const width: number = partition[i]! - left;
-      fitting.add(left + width / 2);
-      validation.add(left + width / 4);
-      validation.add(left + (3 * width) / 4);
-    }
-    for (let i: number = 0; i <= 16; ++i) fitting.add(a + ((b - a) * i) / 16);
-    for (let i: number = 0; i < 33; ++i)
-      validation.add(a + ((b - a) * (i + 0.5)) / 33);
-    return {
-      fitting: [...fitting].sort((x: number, y: number): number => x - y),
-      validation: [...validation]
-        .filter((t: number): boolean => !fitting.has(t))
-        .sort((x: number, y: number): number => x - y),
-    };
-  }
-
-  /**
-   * Weighted original-design solve with fixed endpoints and forward tangents.
-   */
-  function polynomial(
-    a: number,
-    b: number,
-    degree: 3 | 4 | 5,
-    at: readonly number[],
-  ): IAutoMovieRegisteredPlanarCurvePiece | undefined {
-    const p: Readonly<AutoMovieVector2Tuple> = observe(a);
-    const q: Readonly<AutoMovieVector2Tuple> = observe(b);
-    const left: Readonly<AutoMovieVector2Tuple> = observe(a, 1, "right");
-    const right: Readonly<AutoMovieVector2Tuple> = observe(b, 1, "left");
-    const ln: number = Math.hypot(left[0], left[1]);
-    const rn: number = Math.hypot(right[0], right[1]);
-    if (ln === 0 || rn === 0) return undefined;
-    const u: Readonly<AutoMovieVector2Tuple> = [left[0] / ln, left[1] / ln];
-    const v: Readonly<AutoMovieVector2Tuple> = [right[0] / rn, right[1] / rn];
-    const width: number = 2 + 2 * (degree - 3);
-    const rows: number[][] = [];
-    const values: number[] = [];
-    const basis: Float64Array = new Float64Array(degree + 1);
-    const binom: Float64Array = new Float64Array(degree + 1);
-    for (let k: number = 0; k <= degree; ++k)
-      binom[k] = AutoMovieGeometryBernsteinAlgebra64.choose(degree, k);
-    for (let i: number = 1; i < at.length - 1; ++i) {
-      const t: number = at[i]!;
-      const local: number = (t - a) / (b - a);
-      const omLocal: number = 1 - local;
-      for (let k: number = 0; k <= degree; ++k) {
-        let lp: number = 1;
-        for (let e: number = 0; e < k; ++e) lp *= local;
-        let op: number = 1;
-        for (let e: number = k; e < degree; ++e) op *= omLocal;
-        basis[k] = binom[k]! * lp * op;
+    fit: (spans: readonly IRecoveryCurveSpan[]) => Piece | null,
+    decide: (piece: Piece, spans: readonly IRecoveryCurveSpan[]) => IRecoveryErrorVerdict,
+  ): Piece | null {
+    for (;;) {
+      const spans: IRecoveryCurveSpan[] = source.between(a, b);
+      const piece: Piece | null = fit(spans);
+      if (piece === null) return null;
+      const verdict: IRecoveryErrorVerdict = decide(piece, spans);
+      if (verdict.accepted) {
+        piece.maximumSampleErrorMm = Math.max(piece.maximumSampleErrorMm, verdict.sample);
+        errorBound = Math.max(errorBound, verdict.bound);
+        return piece;
       }
-      const scale: number = Math.sqrt(
-        (at[i + 1]! - at[i - 1]!) / (2 * (b - a)),
-      );
-      const point: Readonly<AutoMovieVector2Tuple> = observe(t);
-      const endWeight: number = basis[degree - 1]! + basis[degree]!;
-      for (let axis: number = 0; axis < 2; ++axis) {
-        const row: number[] = new Array<number>(width).fill(0);
-        row[0] = basis[1]! * u[axis]! * scale;
-        row[1] = -basis[degree - 1]! * v[axis]! * scale;
-        for (let j: number = 2; j <= degree - 2; ++j)
-          row[2 + 2 * (j - 2) + axis] = basis[j]! * scale;
-        rows.push(row);
-        values.push(
-          (point[axis]! -
-            p[axis]! -
-            endWeight * (q[axis]! - p[axis]!)) *
-            scale,
-        );
-      }
+      if (verdict.coarse.length === 0) return null;
+      // Bisect the source where its polynomial is too far away to decide.
+      if (!verdict.coarse.map(source.refine).every(Boolean)) return null;
     }
-    let decomposition: IAutoMovieSingularDecomposition;
-    try {
-      decomposition = AutoMovieGeometryMath.decomposeSingularMatrix(rows, {
-        maxEntries: Math.max(rows.length * width, width * width),
-        maxSweeps: 40,
-        orthogonalityTolerance: 128 * Number.EPSILON,
-      });
-    } catch {
-      return undefined;
-    }
-    if (decomposition.numericalRank !== width) return undefined;
-    const solution: number[] = new Array<number>(width).fill(0);
-    for (let k: number = 0; k < width; ++k) {
-      const leftCol: readonly number[] = decomposition.leftColumns[k]!;
-      let dot: number = 0;
-      for (let i: number = 0; i < leftCol.length; ++i)
-        dot += leftCol[i]! * values[i]!;
-      const projection: number = dot / decomposition.singularValues[k]!;
-      const rightCol: readonly number[] = decomposition.rightColumns[k]!;
-      for (let j: number = 0; j < width; ++j)
-        solution[j] = solution[j]! + projection * rightCol[j]!;
-    }
-    // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-    for (let j: number = 0; j < width; ++j)
-      if (Math.abs(solution[j]!) === Infinity) return undefined;
-    if (solution[0]! <= 0 || solution[1]! <= 0) return undefined;
-    const controls: Readonly<AutoMovieVector2Tuple>[] = [
-      p,
-      [p[0] + solution[0]! * u[0], p[1] + solution[0]! * u[1]],
-    ];
-    for (let j: number = 2; j <= degree - 2; ++j)
-      controls.push([
-        p[0] + solution[2 + 2 * (j - 2)]!,
-        p[1] + solution[3 + 2 * (j - 2)]!,
-      ]);
-    controls.push([q[0] - solution[1]! * v[0], q[1] - solution[1]! * v[1]], q);
-    return {
-      kind: "polynomial",
-      degree,
-      domain: [a, b],
-      controls,
-      maximumSampleErrorMm: 0,
-    };
-  }
-
-  /**
-   * Linear source registration supplies paired witnesses in both directions.
-   */
-  function verifyPolynomial(
-    piece: IAutoMovieRegisteredPlanarCurvePiece,
-    at: readonly number[],
-  ): number {
-    let maximum: number = 0;
-    for (const t of at) {
-      const p: Readonly<AutoMovieVector2Tuple> = observe(t);
-      const q: Readonly<AutoMovieVector2Tuple> = evaluateRecoveryCompactCurve(
-        piece,
-        (t - piece.domain[0]) / (piece.domain[1] - piece.domain[0]),
-      );
-      maximum = Math.max(maximum, measureRecoveryConicDistance(p, q));
-    }
-    return maximum;
-  }
-
-  /**
-   * Independently check the conic's apex-ray chart, including reverse samples.
-   */
-  function verifyConic(
-    piece: IAutoMovieRegisteredPlanarCurvePiece & { kind: "conic" },
-    at: readonly number[],
-  ): number {
-    const p: Readonly<AutoMovieVector2Tuple> = piece.controls[0];
-    const x: Readonly<AutoMovieVector2Tuple> = [
-      piece.controls[1][0] - p[0],
-      piece.controls[1][1] - p[1],
-    ];
-    const y: Readonly<AutoMovieVector2Tuple> = [
-      piece.controls[2][0] - p[0],
-      piece.controls[2][1] - p[1],
-    ];
-    const area: number = crossRecoveryConicDirections(x, y);
-
-    /**
-     * Recover rational u from source barycentric coordinates along an apex ray,
-     * or null outside the triangle or on a degenerate ray.
-     */
-    function radial(t: number): number | null {
-      if (t === piece.domain[0]) return 0;
-      if (t === piece.domain[1]) return 1;
-      const q: Readonly<AutoMovieVector2Tuple> = observe(t);
-      const delta: Readonly<AutoMovieVector2Tuple> = [q[0] - p[0], q[1] - p[1]];
-      if (area === 0) {
-        const length: number = y[0] * y[0] + y[1] * y[1];
-        return length === 0
-          ? null
-          : (delta[0] * y[0] + delta[1] * y[1]) / length;
-      }
-      const b1: number = crossRecoveryConicDirections(delta, y) / area;
-      const b2: number = crossRecoveryConicDirections(x, delta) / area;
-      const b0: number = 1 - b1 - b2;
-      return b0 < 0 || b2 < 0 || b0 + b2 === 0
-        ? null
-        : Math.sqrt(b2) / (Math.sqrt(b0) + Math.sqrt(b2));
-    }
-    let maximum: number = 0;
-    let previous: number = -Infinity;
-    for (const t of at) {
-      const u: number | null = radial(t);
-      if (u === null || u < previous || u < 0 || u > 1) return Infinity;
-      previous = u;
-      maximum =
-        Math.max(maximum, measureRecoveryConicDistance(observe(t), evaluateRecoveryCompactCurve(piece, u)));
-    }
-    for (let i: number = 0; i < 33; ++i) {
-      const u: number = (i + 0.5) / 33;
-      let low: number = piece.domain[0];
-      let high: number = piece.domain[1];
-      for (let j: number = 0; j < 28; ++j) {
-        const middle: number = (low + high) / 2;
-        const value: number | null = radial(middle);
-        if (value !== null && value < u) low = middle;
-        else high = middle;
-      }
-      maximum = Math.max(
-        maximum,
-        measureRecoveryConicDistance(observe((low + high) / 2), evaluateRecoveryCompactCurve(piece, u)),
-      );
-    }
-    return maximum;
   }
 
   /**
@@ -401,11 +210,6 @@ export function approximateRecoveryCompactCurve(
     ...curve.breaks,
     curve.domain.end,
   ]);
-  if (curve.closed)
-    for (let i: number = 1; i < 4; ++i)
-      boundaries.add(
-        curve.domain.start + ((curve.domain.end - curve.domain.start) * i) / 4,
-      );
   const ordered: number[] = [...boundaries].sort(
     (a: number, b: number): number => a - b,
   );
@@ -421,12 +225,8 @@ export function approximateRecoveryCompactCurve(
     while (pending.length !== 0) {
       const interval: Interval = pending.pop()!;
       const { a, b, depth } = interval;
-      const sample: IApproximateRecoveryCompactCurvesSample = nodes(a, b);
-      const validation: number[] = [
-        ...new Set([...sample.fitting, ...sample.validation]),
-      ].sort((x: number, y: number): number => x - y);
-      let accepted: IAutoMovieRegisteredPlanarCurvePiece | undefined;
-      if (options.degree === "mixed") {
+      let accepted: IAutoMovieRegisteredPlanarCurvePiece | null = null;
+      if (options.conics === true) {
         const conic: IAutoMovieConicApproximation.IResult =
           approximateRecoveryConicsAhn(
             {
@@ -456,29 +256,27 @@ export function approximateRecoveryCompactCurve(
             ...conic.value.arcs[0]!,
             kind: "conic",
           };
-          candidate.maximumSampleErrorMm = Math.max(
-            candidate.maximumSampleErrorMm,
-            verifyConic(candidate, validation),
+          accepted = admit(a, b, (): typeof candidate => candidate, (piece: IAutoMovieRegisteredPlanarCurvePieceConic, spans: readonly IRecoveryCurveSpan[]): IRecoveryErrorVerdict =>
+            decideRecoveryConicError(piece, spans, options.toleranceMm),
           );
-          if (candidate.maximumSampleErrorMm <= options.toleranceMm)
-            accepted = candidate;
         }
       }
-      const degrees: readonly (3 | 4 | 5)[] =
-        options.degree === "mixed" ? [3, 4, 5] : [options.degree];
-      for (const degree of degrees) {
-        if (accepted !== undefined) break;
-        const candidate: IAutoMovieRegisteredPlanarCurvePiece | undefined =
-          polynomial(a, b, degree, sample.fitting);
-        if (candidate === undefined) continue;
-        candidate.maximumSampleErrorMm = verifyPolynomial(
-          candidate,
-          validation,
-        );
-        if (candidate.maximumSampleErrorMm <= options.toleranceMm)
-          accepted = candidate;
-      }
-      if (accepted !== undefined) {
+      const forward: Readonly<AutoMovieVector2Tuple> | null = accepted === null ? direct(a, "right") : null,
+        arriving: Readonly<AutoMovieVector2Tuple> | null = accepted === null ? direct(b, "left") : null;
+      if (forward !== null && arriving !== null)
+        for (let degree: number = lowest; accepted === null && degree <= highest; degree++)
+          accepted = admit(
+            a,
+            b,
+            (spans: readonly IRecoveryCurveSpan[]): IAutoMovieRegisteredPlanarCurvePiecePolynomial | null =>
+              fitRecoveryTangentPiece(spans, degree, [
+                { point: observe(a), tangent: forward },
+                { point: observe(b), tangent: arriving },
+              ]),
+            (piece: IAutoMovieRegisteredPlanarCurvePiecePolynomial, spans: readonly IRecoveryCurveSpan[]): IRecoveryErrorVerdict =>
+              decideRecoveryPolynomialError(piece, spans, options.toleranceMm),
+          );
+      if (accepted !== null) {
         pieces.push(accepted);
         continue;
       }
@@ -514,14 +312,4 @@ export function approximateRecoveryCompactCurve(
       `${omitted} source domain(s) omitted after piece, depth, query or numerical admission limits.`,
     );
   return result();
-}
-
-interface IApproximateRecoveryCompactCurvesNodesResult {
-  fitting: number[];
-  validation: number[];
-}
-
-interface IApproximateRecoveryCompactCurvesSample {
-  fitting: number[];
-  validation: number[];
 }

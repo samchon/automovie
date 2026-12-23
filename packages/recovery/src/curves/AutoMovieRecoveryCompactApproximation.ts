@@ -40,11 +40,12 @@ export namespace AutoMovieRecoveryCompactApproximation {
   }
 
   /**
-   * Fits tangent-constrained Bernstein pieces of degrees three to five.
+   * Fits tangent-constrained Bernstein pieces of the caller's degrees.
    *
-   * Options admit conic candidates. Source knots guide coverage and held-out
-   * samples qualify correspondence in millimetres within work limits. Complete
-   * indicates sampled qualification on admitted charts.
+   * Options admit conic candidates. A piece is retained when a bound of its
+   * distance to the source, over the whole interval and in millimetres, is
+   * within the tolerance. Complete means that the pieces cover the domain within
+   * the work limits.
    */
   export function approximate(
     curve: IAutoMoviePiecewisePlanarCurveSource,
