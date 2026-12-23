@@ -33,9 +33,11 @@ export namespace AutoMovieKinematicsBaseLaying {
    * that rate runs out beside the next movement.
    * Where one base takes over from another, both are blended over its ramp with
    * continuous value and rate, turns by the shortest way. Before every base a
-   * coordinate keeps the value with which its body starts, and behind one the value
-   * with which that one ended. One that no base names has no curve, and neither has a
-   * root without a base and without a way.
+   * coordinate keeps the value with which its body starts, and behind one the value at
+   * which it came to rest. One that still moves at the end of a base does so over twice
+   * its rate divided by the greatest acceleration that the rig states, or over the time
+   * of its last piece where the rig states none. One that no base names has no curve,
+   * and neither has a root without a base and without a way.
    *
    * It solves nothing: no relation and no range is looked at. So the result is
    * exact, needs no rounds and changes only where a key, a moment or a way

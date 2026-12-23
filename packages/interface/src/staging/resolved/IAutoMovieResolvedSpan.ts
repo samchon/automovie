@@ -4,7 +4,7 @@ import type { IAutoMovieResolvedPart } from "./IAutoMovieResolvedPart";
 /**
  * A stretch of time that has to be corrected, and what has to hold in it.
  *
- * Spans of one body never overlap. Outside all spans the base is played.
+ * Spans that share an unknown never overlap. Outside all spans the base is played.
  */
 export interface IAutoMovieResolvedSpan {
   /** Seconds of the correction with its growth and its fading. */
@@ -22,27 +22,22 @@ export interface IAutoMovieResolvedSpan {
    */
   readonly statements: Int32Array;
 
-  /** The second at which most is missing. It is solved first. */
+  /** The second at which most is missing. */
   readonly worst: number;
 
   /**
-   * Seconds whose poses are solved, rising, with `worst` among them. The rest is
-   * joined between them.
+   * Seconds whose poses are solved, rising: the targets in it, both ends of each contact
+   * and the bends of a declared way. Where the violated time holds none of them it is
+   * `worst`. The rest is joined between them.
    */
   readonly seconds: Float64Array;
-
-  /**
-   * How often its unknowns were widened, 0 for the first and smallest set that
-   * can mend it.
-   *
-   * @minimum 0
-   * @multipleOf 1
-   */
-  readonly rung: number;
 
   /** Operations of one solve, a whole number that depends on sizes alone. */
   readonly price: number;
 
-  /** The roots and coordinates that may leave the base. */
+  /**
+   * The roots and coordinates that may leave the base. They follow from what is declared
+   * and from no solve, so a small edit of a target leaves them as they are.
+   */
   readonly unknowns: readonly IAutoMovieResolvedPart.IUnknown[];
 }

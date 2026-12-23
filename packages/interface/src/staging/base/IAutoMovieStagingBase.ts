@@ -16,8 +16,8 @@ import type { IAutoMovieStagingBaseRoot } from "./IAutoMovieStagingBaseRoot";
  *
  * A base has no rank. Every wish is stronger, and the base decides all freedom
  * that they leave. A coordinate that no base names there keeps the value that it had:
- * that of the start of its body, or that with which the base before it ended. Without
- * any base a staging is solved from its wishes alone, by the same rules.
+ * that of the start of its body, or that at which it came to rest behind the base before.
+ * Without any base a staging is solved from its wishes alone, by the same rules.
  *
  * Keys stand at declared moments, so a base inside a cycle repeats with it and
  * stretches with its period. Two bases may follow each other or name different
@@ -32,7 +32,10 @@ export interface IAutoMovieStagingBase extends IAutoMovieCompilerNode {
   /** The body. */
   readonly body: string;
 
-  /** When it counts. Before its first key it keeps that key's values. */
+  /**
+   * When it counts. Before its first key it keeps that key's values. A coordinate that
+   * still moves at its end comes to rest behind it, as soon as the rig allows.
+   */
   readonly during: IAutoMovieStagingInterval;
 
   /**

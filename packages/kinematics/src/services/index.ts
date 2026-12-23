@@ -37,7 +37,6 @@ export * from "./AutoMovieKinematicsReportLocating";
 export * from "./AutoMovieKinematicsRigAdmission";
 export * from "./AutoMovieKinematicsRigAsking";
 export * from "./AutoMovieKinematicsSolveOrder";
-export * from "./AutoMovieKinematicsSpanWidening";
 export * from "./AutoMovieKinematicsStagingReading";
 export * from "./AutoMovieKinematicsStagingReporting";
 export * from "./AutoMovieKinematicsStatementMeasuring";

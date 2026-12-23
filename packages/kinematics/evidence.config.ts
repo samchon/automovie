@@ -46,7 +46,6 @@ const config = {
         "services/AutoMovieKinematicsRigAdmission.ts",
         "services/AutoMovieKinematicsRigAsking.ts",
         "services/AutoMovieKinematicsSolveOrder.ts",
-        "services/AutoMovieKinematicsSpanWidening.ts",
         "services/AutoMovieKinematicsStagingReading.ts",
         "services/AutoMovieKinematicsStagingReporting.ts",
         "services/AutoMovieKinematicsStatementMeasuring.ts",

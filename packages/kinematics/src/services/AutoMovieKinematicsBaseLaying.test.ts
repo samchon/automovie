@@ -56,6 +56,24 @@ describe("Curves of a base", (): void => {
     assert.equal(pieces.find((one) => one.body === 1)?.still[2], 70);
   });
 
+  test("a coordinate that still moves at the end of its base comes to rest a little further on", (): void => {
+    const moving: IAutoMovieStaging = {
+      ...lift,
+      statements: lift.statements.map((statement): IAutoMovieStagingStatement =>
+        statement.type === "base"
+          ? { ...statement, keys: statement.keys.map((key, index) => (index === 1 ? { ...key, values: [{ of: "boom", value: -50, rate: -6 }] } : key)) }
+          : statement),
+    };
+    const boom = lay(moving, (staging) => Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? 9)))
+      .find((one) => one.body === 1)?.coordinates[1];
+    assert.ok(boom);
+    const seconds = Array.from({ length: 46 }, (_, index) => 4 + index / 10);
+    const values = seconds.map((second) => evaluate(boom, second));
+    assert.ok(Math.abs((values[0] ?? 0) + 50) < 1e-9);
+    values.slice(1).forEach((value, index) => assert.ok(value <= (values[index] ?? 0) + 1e-9));
+    assert.ok((values.at(-1) ?? 0) < -50 && Math.abs((values.at(-1) ?? 0) - (values.at(-2) ?? 0)) < 1e-9);
+  });
+
   test("a base that begins away from the start is refused, and with a ramp it takes over", (): void => {
     const apart = (ramp?: number): IAutoMovieStaging => ({
       ...lift,

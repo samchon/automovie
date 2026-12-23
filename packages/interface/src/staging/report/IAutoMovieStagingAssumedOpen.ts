@@ -5,11 +5,13 @@
  *   its limits allow.
  * - `costs`: no base states the pose of its body and the rig states no comfort, so all
  *   turns cost the same.
+ * - `rest`: a base ends while a coordinate still moves and the rig states no limit of its
+ *   acceleration, so it comes to rest in the time of the last piece of its movement.
  * - `pose`: its body has no base at that time, so what the wishes leave open takes
  *   the easiest values. Such a pose is possible, and nothing says that it is the one
  *   that such a body takes. A base states it.
  */
 export interface IAutoMovieStagingAssumedOpen {
   /** The variant. */
-  readonly type: "duration" | "costs" | "pose";
+  readonly type: "duration" | "costs" | "rest" | "pose";
 }

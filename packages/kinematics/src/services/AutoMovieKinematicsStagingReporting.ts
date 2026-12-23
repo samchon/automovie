@@ -37,8 +37,8 @@ export namespace AutoMovieKinematicsStagingReporting {
     /**
      * What was decided for the author while times, ways and poses were found. They are
      * decisions and no successes, so they are taken over as they come. `costs`,
-     * `pose`, `place` and `bearing` follow from the staging and the motion, so they are
-     * found here and are not handed over.
+     * `rest`, `pose`, `place` and `bearing` follow from the staging and the motion, so they
+     * are found here and are not handed over.
      */
     readonly assumed: readonly IAssumed[];
   }

@@ -32,9 +32,14 @@ describe("What a movement does not meet", (): void => {
     assert.ok(span && others.length === 0);
     assert.deepEqual(span.unknowns.map((one) => [one.body, one.root, [...one.coordinates]]), [[1, false, [1]]]);
     assert.ok(span.interval.start < span.violated.start && span.interval.end > span.violated.end);
-    assert.equal(span.rung, 0);
     assert.ok(span.seconds.length <= 3 && span.seconds.includes(span.worst));
     assert.ok(Number.isInteger(span.price) && span.price > 0);
+  });
+
+  test("how far a range is left changes the open set in nothing", (): void => {
+    const open = (highest: number): readonly (readonly [number, boolean, readonly number[]])[] =>
+      check(highest).spans.flatMap((span) => span.unknowns.map((one) => [one.body, one.root, [...one.coordinates]] as const));
+    for (const highest of [46, 50, 90]) assert.deepEqual(open(highest), open(60));
   });
 
   test("a fault of a few milliseconds is found", (): void => {

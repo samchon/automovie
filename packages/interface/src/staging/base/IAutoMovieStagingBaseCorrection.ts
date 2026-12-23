@@ -3,9 +3,9 @@ import type { IAutoMovieCoordinateReference } from "../term/IAutoMovieCoordinate
 /** What a correction of a base may move, how dearly and how long. */
 export interface IAutoMovieStagingBaseCorrection {
   /**
-   * Coordinates that may leave the base. Absent, all that change what does not
-   * hold. A miss that these alone cannot mend is reported and moves no other
-   * coordinate.
+   * Coordinates that may leave the base. Absent, all that the statements connect to
+   * what does not hold and that nothing else places. A miss that these alone cannot
+   * mend is reported and moves no other coordinate.
    */
   readonly by?: readonly IAutoMovieCoordinateReference[];
 
@@ -22,9 +22,9 @@ export interface IAutoMovieStagingBaseCorrection {
 
   /**
    * Seconds before and after the moments that do not hold over which a
-   * correction may grow and fade. Absent, from the last moment at which the base rests
-   * or something is held up to the one that does not hold, and the same behind it. It
-   * is never shorter than the speeds and accelerations of the rig allow. A long one
+   * correction may grow and fade. Absent, from the last target, or begin or end of a
+   * contact, that the base meets up to the moment that does not hold, and the same
+   * behind it. A contact that lasts is no such moment. It is never shorter than the speeds and accelerations of the rig allow. A long one
    * changes the look of the base least.
    */
   readonly fade?: IAutoMovieStagingBaseCorrection.IFade;

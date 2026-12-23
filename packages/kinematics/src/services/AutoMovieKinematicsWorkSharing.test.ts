@@ -11,7 +11,7 @@ describe("Work that is the same", (): void => {
     const { staging, pieces } = raiseBoom(60);
     const span: IAutoMovieResolvedSpan = {
       interval: { start: 1, end: 5 }, violated: { start: 2, end: 4 }, violations: Int32Array.of(0), statements: new Int32Array(),
-      unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(1) }], seconds: Float64Array.of(3), worst: 3, rung: 0, price: 1,
+      unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(1) }], seconds: Float64Array.of(3), worst: 3, price: 1,
     };
     const other: IAutoMovieResolvedSpan = { ...span, seconds: Float64Array.of(2.5), worst: 2.5 };
     const sources = acceptStaged(AutoMovieKinematicsWorkSharing.share({ staging, pieces, spans: [span, span, other] }));

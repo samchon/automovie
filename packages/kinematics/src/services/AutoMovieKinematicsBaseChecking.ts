@@ -134,10 +134,11 @@ export namespace AutoMovieKinematicsBaseChecking {
    * cannot decide after its halvings, the time counts as violated.
    *
    * A span holds the violations of one connected group and every statement that
-   * their correction could disturb. Its unknowns are the fewest that can mend them:
-   * those that a violated statement reads, that the base lets go and that carry the
-   * fewest others. Its seconds are the worst one and the ends of what is violated,
-   * and more only when these were not enough. Its time is that of the violations
+   * their correction could disturb. Its unknowns are all that the violated statements
+   * read, that nothing else places and that the base lets go, with all that the other
+   * statements connect to them. No solve and no miss changes them, so a small edit of a
+   * target moves no other joints than before. Its seconds are the targets, both ends of
+   * each contact and the bends of a declared way. Its time is that of the violations
    * with the growth and the fading that the base or the limits of the rig ask for.
    *
    * Without a base every second of a change is violated, so the spans cover the
@@ -152,8 +153,8 @@ export namespace AutoMovieKinematicsBaseChecking {
    */
   export function check(props: IProps): IAutoMovieStagingResult<IChecked> {
     // @todo Bound every requirement over each piece of the curves, halve where the
-    // bound cannot decide, group what is violated and choose its smallest set of
-    // unknowns. It keeps the solves to the seconds that need one.
+    // bound cannot decide, group what is violated and read its unknowns off the
+    // statements. It keeps the solves to the seconds and joints that need one.
     return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsBaseChecking.check", props);
   }
 }
