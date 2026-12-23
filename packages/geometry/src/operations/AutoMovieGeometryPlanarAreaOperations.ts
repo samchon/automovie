@@ -20,7 +20,8 @@ export namespace AutoMovieGeometryPlanarAreaOperations {
 
   /**
    * Cut openings of any outline out of one region. They may cross its edge, touch
-   * and overlap. Returns the parts that stand.
+   * and overlap. Returns the parts that stand, with a warning for each two
+   * openings that share an area, since that is often a slip of the author.
    */
   export const subtractPlanarRegions = internalSubtractPlanarRegions;
 }

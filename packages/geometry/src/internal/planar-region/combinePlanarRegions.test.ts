@@ -53,6 +53,22 @@ describe("combinePlanarRegions", () => {
     assert.deepEqual(shape(result.value), [[5, sides]]);
     assert.ok(Math.abs(area(result.value) - (16 - (sides / 2) * 0.25 * Math.sin((2 * Math.PI) / sides))) <= 1e-12);
   });
+  test("warns of openings that share an area and of none that touch", () => {
+    const wall: IAutoMoviePlanarRegion = box(0, 0, 10, 3);
+    // Two windows side by side, and one across the first.
+    const result = subtractPlanarRegions(wall, [box(4, 1, 1, 1), box(5, 1, 1, 1), box(3.5, 1.5, 1, 1)]);
+    assert.ok(result.success);
+    assert.deepEqual(result.warnings?.map(({ severity, path, value }) => ({ severity, path, value })), [
+      { severity: "warning", path: "$input.openings[2]", value: { overlaps: 0, area: 0.25 } },
+    ]);
+    const apart = subtractPlanarRegions(wall, [box(0.1, 0.2, 0.2, 0.5), box(0.3, 0.2, 0.4, 0.5)]);
+    assert.ok(apart.success && apart.warnings === undefined);
+    // One opening twice, and one inside another.
+    const same = subtractPlanarRegions(wall, [box(1, 1, 1, 1), box(1, 1, 1, 1), box(1.25, 1.25, 0.5, 0.5)]);
+    assert.deepEqual(same.warnings?.map(({ value }) => value), [
+      { overlaps: 0, area: 1 }, { overlaps: 0, area: 0.25 }, { overlaps: 1, area: 0.25 },
+    ]);
+  });
   test("joins edges that meet up to rounding", () => {
     // 0.1 + 0.2 is not 0.3 in binary64; the openings still share their edge.
     const value: IAutoMoviePlanarRegion[] = combine([box(0, 0, 1, 1)], [box(0.1, 0.2, 0.2, 0.5), box(0.3, 0.2, 0.4, 0.5)], "difference");
