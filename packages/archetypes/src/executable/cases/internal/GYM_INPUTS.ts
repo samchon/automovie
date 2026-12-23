@@ -212,6 +212,52 @@ export const GYM_INPUTS = {
     pegs: { length: 0.3, diameter: 0.05, rise: 0.3 },
     holds: { spacing: 0.56, height: 0.45, length: 0.12, diameter: 0.032 },
   },
+  /**
+   * A frame 39 inches high, a seat pad of 22 by 17 by 2 inches and a back pad 15
+   * long and 2 thick. The other figures are authored.
+   *
+   * @reference https://titan.fitness/products/leg-extension-curl-machine,
+   *   specifications, read 2026-12-23.
+   */
+  leverMachine: {
+    extension: {
+      tube: 0.06, mass: 160,
+      seat: { height: 0.55, width: 0.4318, depth: 0.5588, thickness: 0.0508 },
+      back: { length: 0.381, thickness: 0.0508, lean: 15 },
+      holds: { spacing: 0.5, height: 0.58, length: 0.12, diameter: 0.032 },
+      pivot: { height: 0.5, ahead: 0.05 },
+      lever: { arm: 0.35, spacing: 0.52, start: 15, travel: 75, way: "raise" },
+      end: { type: "roller", diameter: 0.11 },
+      stack: { mass: 90, selected: 40, width: 0.3, depth: 0.12, height: 0.5, rise: 0.3, behind: 0.95, top: 0.9906 },
+    },
+    proneCurl: {
+      tube: 0.06, mass: 170,
+      seat: { height: 0.55, width: 0.4318, depth: 1.3, thickness: 0.0508 },
+      pivot: { height: 0.62, ahead: 0.03 },
+      lever: { arm: 0.38, spacing: 0.52, start: 95, travel: 110, way: "raise" },
+      end: { type: "roller", diameter: 0.11 },
+      stack: { mass: 90, selected: 30, width: 0.3, depth: 0.12, height: 0.5, rise: 0.35, behind: 1.6, top: 0.9906 },
+    },
+    seatedCurl: {
+      tube: 0.06, mass: 165,
+      seat: { height: 0.55, width: 0.4318, depth: 0.5588, thickness: 0.0508 },
+      back: { length: 0.381, thickness: 0.0508, lean: 15 },
+      pivot: { height: 0.5, ahead: 0.05 },
+      lever: { arm: 0.35, spacing: 0.56, start: 85, travel: 90, way: "lower" },
+      end: { type: "roller", diameter: 0.11 },
+      lap: { rise: 0.21, behind: 0.15, diameter: 0.11 },
+      stack: { mass: 90, selected: 35, width: 0.3, depth: 0.12, height: 0.5, rise: 0.3, behind: 0.95, top: 0.9906 },
+    },
+    chestPress: {
+      tube: 0.06, mass: 200,
+      seat: { height: 0.5, width: 0.4318, depth: 0.4, thickness: 0.0508 },
+      back: { length: 0.75, thickness: 0.0508, lean: 10 },
+      pivot: { height: 1.9, ahead: -0.2 },
+      lever: { arm: 0.9, spacing: 0.9, start: 5, travel: 30, way: "raise" },
+      end: { type: "handles", length: 0.15, diameter: 0.032 },
+      stack: { mass: 100, selected: 50, width: 0.3, depth: 0.12, height: 0.7, rise: 0.4, behind: 1, top: 1.6 },
+    },
+  },
   dumbbell: { kind: "fixed", handle: 0.13, diameter: 0.03, squat: 0.8, mass: 8 },
   barbell: { grip: 0.6, hand: 0.1, load: 0 },
   /**

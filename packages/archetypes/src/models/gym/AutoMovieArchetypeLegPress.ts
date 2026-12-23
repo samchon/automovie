@@ -6,6 +6,8 @@ import type {
 
 import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
 import { LEG_PRESS_UNITS } from "../../internal/strength-equipment/LEG_PRESS_UNITS";
+import type { MachineSeatAffordance } from "../../internal/strength-equipment/MachineSeatAffordance";
+import type { MachineSeatDimension } from "../../internal/strength-equipment/MachineSeatDimension";
 import { createLegPress } from "../../internal/strength-equipment/createLegPress";
 
 /** A machine whose loaded sled the legs press up two sloped rails. */
@@ -42,20 +44,18 @@ export namespace AutoMovieArchetypeLegPress {
    * - `pegLeft`, `pegRight`: where the `bore` of the next loose plate is set.
    */
   export type Affordance =
-    | "press" | "seat" | "backRest"
-    | "leftFoot" | "rightFoot" | "leftHold" | "rightHold" | "pegLeft" | "pegRight";
+    | MachineSeatAffordance
+    | "press" | "leftFoot" | "rightFoot" | "pegLeft" | "pegRight";
 
   /**
    * Every dimension, described at the parameters. `backRise` follows from the
    * back's length and its lean.
    */
   export type Dimension =
-    | "incline" | "rail" | "gauge" | "low" | "ahead" | "start" | "travel" | "tube" | "mass" | "sledMass"
-    | "seatHeight" | "seatWidth" | "seatDepth" | "seatThickness"
-    | "backLength" | "backThickness" | "lean" | "backRise"
+    | MachineSeatDimension
+    | "incline" | "rail" | "gauge" | "low" | "ahead" | "start" | "travel" | "mass" | "sledMass"
     | "plateWidth" | "plateHeight" | "plateThickness" | "carriage"
-    | "pegLength" | "peg" | "pegRise" | "load" | "stack" | "disc"
-    | "holdSpacing" | "holdHeight" | "holdLength" | "hold";
+    | "pegLength" | "peg" | "pegRise" | "load" | "stack" | "disc";
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<

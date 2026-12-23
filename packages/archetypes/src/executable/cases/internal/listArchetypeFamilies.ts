@@ -92,6 +92,7 @@ const VARIANTS: Readonly<
   AutoMovieArchetypeLandmine: { floor: GYM_INPUTS.landmine },
   AutoMovieArchetypeTrapBar: { raised: GYM_INPUTS.trapBar },
   AutoMovieArchetypeLegPress: { bare: GYM_INPUTS.legPress },
+  AutoMovieArchetypeLeverMachine: GYM_INPUTS.leverMachine,
   AutoMovieArchetypeResistanceBand: GYM_INPUTS.resistanceBand,
   AutoMovieArchetypeWeightPlate: { solid: GYM_INPUTS.weightPlate, openings: GYM_INPUTS.gripPlate },
   AutoMovieArchetypeCareItem: CARE_INPUTS,
