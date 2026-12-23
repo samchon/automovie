@@ -4,12 +4,18 @@ import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanExpressive } from "../../../templates/expression/expressive/AutoMovieMotionHumanExpressive";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { signFeatures } from "./signFeatures";
+
+/** Miming a wall, and signing. */
+export function expressiveFeatures(): readonly IMotionFeatureCase[] {
+  return [...mimedWalls(), ...signFeatures()];
+}
 
 /**
  * Miming a wall. The palm goes to the wall's point, stays there through the
  * hold, and withdraws to where the arm began, so the hand travels out and back.
  */
-export function expressiveFeatures(): readonly IMotionFeatureCase[] {
+function mimedWalls(): readonly IMotionFeatureCase[] {
   return (["left", "right"] as const).map(
     (side): IMotionFeatureCase => {
       const wall = wallOf(side);
