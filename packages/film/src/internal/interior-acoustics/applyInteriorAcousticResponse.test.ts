@@ -19,58 +19,69 @@ function roomRefused(props: Parameters<typeof outcome>[0], reason: string): bool
 }
 
 describe("applyInteriorAcousticResponse", (): void => {
-  test("a longer supplied T60 extends the bounded impulse tail at 100 Hz", (): void => {
+  const RATE: number = 48_000;
+
+  /** The tail of a unit impulse in the first channel, one array for each channel. */
+  function tails(seconds: number, ratio: number, channels: number): Float32Array[] {
     const { response } = createInteriorAcousticTestInputs();
-
-    const reflective = response("same-room", 0.805, 1, null);
-
-    const absorptive = response("same-room", 0.20125, 1, null);
-
-    if (reflective.value.type !== "available" || absorptive.value.type !== "available")
-      throw new Error("positive material twins unexpectedly lacked responses");
-
-    const reflectivePcm: ReturnType<
-      typeof applyInteriorAcousticResponse
-    > = applyInteriorAcousticResponse({
-      samples: Float32Array.from([1, 0]),
-      channels: 1,
-      sampleRate: 100,
-      response: reflective,
+    const samples: Float32Array = new Float32Array(channels);
+    samples[0] = 1;
+    const wet: Float32Array = applyInteriorAcousticResponse({
+      samples, channels, sampleRate: RATE, response: response("same-room", seconds, ratio, null),
     });
+    assert.deepEqual(wet.slice(0, channels), samples);
+    return Array.from({ length: channels }, (_, c): Float32Array =>
+      wet.filter((_sample, i): boolean => i >= channels && i % channels === c));
+  }
 
-    const absorptivePcm: ReturnType<
-      typeof applyInteriorAcousticResponse
-    > = applyInteriorAcousticResponse({
-      samples: Float32Array.from([1, 0]),
-      channels: 1,
-      sampleRate: 100,
-      response: absorptive,
-    });
+  function energy(samples: Float32Array): number {
+    return samples.reduce((sum: number, sample: number): number => sum + sample * sample, 0);
+  }
 
-    function tailEnergy(pcm: Float32Array): number {
-      return pcm
-        .slice(1)
-        .reduce(
-          (sum: number, sample: number): number => sum + Math.abs(sample),
-          0,
-        );
+  test("the sound of a room decays by 60 dB in its reverberation time, however long that is", (): void => {
+    for (const seconds of [0.3, 1, 5]) {
+      const tail: Float32Array = tails(seconds, 1, 1)[0]!;
+      assert.ok(Math.abs(tail.length / RATE - seconds) < 0.1 * seconds);
+      // Schroeder's backward integral between 5 and 35 dB down spans half of the decay.
+      const left: Float64Array = new Float64Array(tail.length + 1);
+      for (let i: number = tail.length - 1; i >= 0; --i) left[i] = left[i + 1]! + tail[i]! * tail[i]!;
+      const start: number = left.findIndex((value): boolean => value < left[0]! * 10 ** -0.5);
+      const end: number = left.findIndex((value): boolean => value < left[0]! * 10 ** -3.5);
+      assert.ok(Math.abs(2 * (end - start) / RATE / seconds - 1) < 0.05, `${2 * (end - start) / RATE} is not ${seconds}`);
     }
+  });
 
-    assert.deepEqual({
-        reflectiveT60: nclose(reflective.value.reverberationTimeSeconds!, 0.805),
-        absorptiveT60: nclose(absorptive.value.reverberationTimeSeconds!, 0.20125),
-        ordered:
-          reflective.value.reverberationTimeSeconds! >
-          absorptive.value.reverberationTimeSeconds!,
-        longerTail: reflectivePcm.length > absorptivePcm.length,
-        greaterTailEnergy: tailEnergy(reflectivePcm) > tailEnergy(absorptivePcm),
-      }, {
-        reflectiveT60: true,
-        absorptiveT60: true,
-        ordered: true,
-        longerTail: true,
-        greaterTailEnergy: true,
-      }, "a longer reverberation time increases the audible tail");
+  test("the diffuse energy is the direct energy over the declared ratio, spread over the channels", (): void => {
+    for (const ratio of [0.1, 1, 8]) {
+      assert.ok(Math.abs(energy(tails(0.8, ratio, 1)[0]!) * ratio - 1) < 0.01);
+      const [left, right] = tails(0.8, ratio, 2);
+      assert.ok(Math.abs((energy(left!) + energy(right!)) * ratio - 1) < 0.01);
+      const common: number = left!.reduce((sum, sample, i): number => sum + sample * right![i]!, 0);
+      assert.ok(Math.abs(common) / Math.sqrt(energy(left!) * energy(right!)) < 0.1);
+    }
+  });
+
+  test("the echoes have no common pitch and keep the silence silent", (): void => {
+    const tail: Float32Array = tails(1, 1, 1)[0]!;
+    function level(frequency: number): number {
+      let re: number = 0;
+      let im: number = 0;
+      for (let i: number = 0; i < tail.length; ++i) {
+        re += tail[i]! * Math.cos(2 * Math.PI * frequency * i / RATE);
+        im += tail[i]! * Math.sin(2 * Math.PI * frequency * i / RATE);
+      }
+      return 10 * Math.log10(re * re + im * im);
+    }
+    // A copy each 20 ms stands out at every multiple of 50 Hz.
+    let above: number = 0;
+    for (let n: number = 1; n <= 40; ++n) above += (level(50 * n) - (level(50 * n - 17) + level(50 * n + 17)) / 2) / 40;
+    assert.ok(above < 3, `${above} dB above the neighbours`);
+    const { response } = createInteriorAcousticTestInputs();
+    const silent: Float32Array = applyInteriorAcousticResponse({
+      samples: new Float32Array(10), channels: 2, sampleRate: RATE, response: response("same-room", 0.3, 1, null),
+    });
+    assert.ok(silent.every((sample): boolean => sample === 0));
+    assert.deepEqual(tails(1, 1, 1)[0], tail);
   });
 
   test("PCM clock, shape and path-specific facts refuse their invalid boundaries while the response basis remains supported", (): void => {

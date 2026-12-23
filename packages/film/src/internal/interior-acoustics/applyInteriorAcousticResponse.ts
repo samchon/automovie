@@ -1,4 +1,3 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type {
   IAutoMovieApplyInteriorAcousticResponse,
   IAutoMovieConstraintError,
@@ -6,14 +5,18 @@ import type {
 } from "@automovie/interface";
 
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
-import { MAX_TAIL_SECONDS } from "./MAX_TAIL_SECONDS";
-import { MAX_TAPS } from "./MAX_TAPS";
-import { TAP_INTERVAL_SECONDS } from "./TAP_INTERVAL_SECONDS";
+import { prepareLateTail } from "./prepareLateTail";
 
-const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
-
+/**
+ * Give a dry sound the response of its room.
+ *
+ * In the listener's room the late reverberation follows the direct sound, with
+ * the direct energy over the declared ratio, until it is 60 dB down. `tail` lets
+ * a caller keep the prepared network of a room for its other sounds.
+ */
 export function applyInteriorAcousticResponse(
   props: IAutoMovieApplyInteriorAcousticResponse.IProps,
+  tail: typeof prepareLateTail = prepareLateTail,
 ): IAutoMovieResult<Float32Array<ArrayBufferLike>, IAutoMovieConstraintError> {
   if (props.channels <= 0)
     throw new Error("acoustic response channels must be positive");
@@ -93,34 +96,15 @@ export function applyInteriorAcousticResponse(
       "directToDiffuseRatio", "A positive energy ratio.",
       "same-room response needs a positive direct-to-diffuse ratio",
     );
-  const interval: number = Math.max(
-    1,
-    Math.round(TAP_INTERVAL_SECONDS * props.sampleRate),
-  );
-  const tail: number = Math.min(MAX_TAIL_SECONDS, reverberation);
-  const taps: number = Math.min(
-    MAX_TAPS,
-    Math.floor((tail * props.sampleRate) / interval),
-  );
   const src: Float32Array<ArrayBufferLike> = props.samples;
-  const sampleCount: number = src.length;
-  const output: Float32Array<ArrayBuffer> = new Float32Array(
-    sampleCount + taps * interval * props.channels,
-  );
+  let first: number = 0;
+  while (first < src.length && src[first] === 0) ++first;
+  let last: number = src.length - 1;
+  while (last > first && src[last] === 0) --last;
+  const { frames, add } = tail(reverberation, props.sampleRate, props.channels);
+  const output: Float32Array<ArrayBuffer> = new Float32Array(src.length + frames * props.channels);
   output.set(src);
-  let firstNonzero: number = 0;
-  while (firstNonzero < sampleCount && src[firstNonzero] === 0) ++firstNonzero;
-  if (firstNonzero === sampleCount) return accept(output);
-  let lastNonzero: number = sampleCount - 1;
-  while (lastNonzero > firstNonzero && src[lastNonzero] === 0) --lastNonzero;
-  const wetGain: number = Math.min(1, 1 / Math.sqrt(ratio));
-  for (let tap: number = 1; tap <= taps; ++tap) {
-    const seconds: number = (tap * interval) / props.sampleRate;
-    const gain: number = wetGain *
-      powBinary64(10, (-3 * seconds) / reverberation);
-    const offset: number = tap * interval * props.channels;
-    for (let index: number = firstNonzero; index <= lastNonzero; ++index)
-      output[index + offset] = output[index + offset]! + src[index]! * gain;
-  }
+  if (first < src.length)
+    add(src, Math.floor(first / props.channels), Math.floor(last / props.channels), output, 1 / Math.sqrt(ratio));
   return accept(output);
 }

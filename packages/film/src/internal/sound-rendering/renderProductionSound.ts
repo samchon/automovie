@@ -10,6 +10,7 @@ import {
 } from "@automovie/interface";
 
 import { applyInteriorAcousticResponse } from "../interior-acoustics/applyInteriorAcousticResponse";
+import { prepareLateTail } from "../interior-acoustics/prepareLateTail";
 import { mixProductionRoomTone } from "../room-tone/mixProductionRoomTone";
 import { analyzeProductionSound } from "../sound-limiting/analyzeProductionSound";
 import { resolveProductionLoudness } from "../sound-limiting/resolveProductionLoudness";
@@ -135,6 +136,12 @@ export function renderProductionSound(
     );
   const pcm: Float32Array<ArrayBuffer> = new Float32Array(sampleFrames * 2);
   let dryScratch: Float32Array<ArrayBuffer> | undefined;
+  const tails: Map<number, ReturnType<typeof prepareLateTail>> = new Map();
+  function tail(...[seconds, rate, channels]: Parameters<typeof prepareLateTail>): ReturnType<typeof prepareLateTail> {
+    const prepared: ReturnType<typeof prepareLateTail> = tails.get(seconds) ?? prepareLateTail(seconds, rate, channels);
+    tails.set(seconds, prepared);
+    return prepared;
+  }
   for (const event of props.plan.events) {
     const room: IAutoMovieProductionAcousticResponse | undefined =
       event.acousticResponse;
@@ -151,7 +158,7 @@ export function renderProductionSound(
           channels: props.plan.channels,
           sampleRate: props.plan.sampleRate,
           response: room,
-        });
+        }, tail);
       if (!responded.success || responded.warnings?.length) {
         const filmTime: number = sampleAtFrame(event.frame) /
           props.plan.sampleRate;
