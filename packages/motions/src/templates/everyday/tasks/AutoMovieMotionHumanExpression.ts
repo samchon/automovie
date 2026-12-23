@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieExpressionRecipe,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanExpressionKey,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
@@ -13,6 +14,10 @@ import type {
 
 import { faceEnvelope } from "../../../internal/facial-expression/faceEnvelope";
 import { facialRecipe } from "../../../internal/facial-expression/facialRecipe";
+import { laidPlace } from "../../../internal/gesture/laidPlace";
+import { eyelid } from "../../../internal/social-act/eyelid";
+import { handGoal } from "../../../internal/social-act/handGoal";
+import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
@@ -143,33 +148,51 @@ export namespace AutoMovieMotionHumanExpression {
 
   /**
    * The hands of a crying phrase: left alone, both on the face, one over its own
-   * cheek, or one wiping its own cheek with the tissue it holds.
+   * cheek, or one wiping the eye of its own side with the tissue it holds, out to the outer
+   * corner on every sob and back to the inner one before the next.
    */
   export type CryHands =
     | { action: "none" | "coverFace" }
     | { action: "coverCheek"; side: AutoMovieHumanSide }
-    | { action: "wipeEyes"; side: AutoMovieHumanSide; tissue: string };
+    | {
+      action: "wipeEyes"; side: AutoMovieHumanSide;
+      /** The held tissue and the site of it that wipes, +Y out of it. */
+      tissue: { prop: string; site: string };
+    };
 
   /** Keep the hands at their work throughout the authored sequence of sobs. */
   export function cry(p: ICry): IAutoMovieMotionHumanPlay {
     const { phases, work } = pulses(p, "cover", "sob", "release");
+    const shown: Operation[] = [
+      ...work, ...faceOver(p.face, "cover", "release"), ...speaking(p.speech, "cover"),
+    ];
+    if (p.hands.action === "wipeEyes") {
+      const { side, tissue } = p.hands;
+      const effector = { type: "held", ...tissue } as const;
+      // Every beat opens at the inner corner and is at the outer one on its sob.
+      const instants: readonly string[] = phases.slice(1).flatMap(({ name }) => name === undefined ? [] : [name]);
+      const wiping = play("cry", { phases }, "cover", "release", [
+        ...shown,
+        AutoMovieMotionHumanReach.arm<string>({
+          side, back: "end",
+          stages: instants.map((time, i) => ({
+            type: "goal", start: time, end: time,
+            goal: { effector, target: eyelid(side, i % 2 === 0 ? -eyelid.CORNER : eyelid.CORNER), align: "contact" },
+          })),
+        }),
+      ], []);
+      return { ...wiping, law: {
+        ...wiping.law, base: AutoMovieMotionHumanBase.entered({ require: { held: [{ side, prop: tissue.prop }] } }),
+      } };
+    }
     const hands: AutoMovieHumanSide[] = "side" in p.hands
       ? [p.hands.side]
       : p.hands.action === "coverFace" ? ["left", "right"] : [];
-    const contact = p.hands.action === "wipeEyes"
-      ? { contact: "wipe", prop: p.hands.tissue } as const
-      : { contact: "cover" } as const;
     return play("cry", { phases }, "cover", "release", [
-      ...work,
-      ...faceOver(p.face, "cover", "release"),
+      ...shown,
       ...hands.map((side) => AutoMovieMotionHumanReach.face<string>({
-        side,
-        region: side === "left" ? "cheekLeft" : "cheekRight",
-        start: "cover",
-        end: "release",
-        ...contact,
+        side, region: sided("cheek", side), contact: "cover", start: "cover", end: "release",
       })),
-      ...speaking(p.speech, "cover"),
     ], hands);
   }
 
@@ -677,28 +700,45 @@ export namespace AutoMovieMotionHumanExpression {
     easeSeconds: number;
   }
 
+  /** Where each hand of a distress state lies, each on its own side of the place. */
+  function clutched(p: IDistress, side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
+    switch (p.state) {
+      // The palms on either flank of the stomach, the fingers over it toward each other.
+      case "stomachClutch":
+        return laidPlace(side, {
+          region: side === "left" ? "spleen" : "liver", link: "chest",
+          normal: { x: 0, y: 0, z: 1 }, fingers: { x: -1, y: -0.1, z: 0 },
+        });
+      // The palms on either side of the throat, the fingers round the neck.
+      case "choking":
+        return laidPlace(side, {
+          region: sided("neck", side), link: "chest",
+          normal: { x: 0.8, y: 0, z: 0.6 }, fingers: { x: 0, y: 0.5, z: -0.87 },
+        });
+      case "kneeInjury":
+      case "ankleInjury": {
+        const knee: boolean = p.state === "kneeInjury";
+        return {
+          type: "place", name: "segmentSkin",
+          bone: `${p.side}${knee ? "UpperLeg" : "LowerLeg"}`, child: `${p.side}${knee ? "LowerLeg" : "Foot"}`,
+          outward: { x: side === "left" ? 1 : -1, y: 0, z: 0 }, inset: knee ? 0.1 : 0.25,
+        };
+      }
+      case "coughingFit":
+        return { type: "site", site: "mouth" };
+      case "nauseaRetch":
+        return { type: "site", site: sided("knee", side) };
+    }
+  }
+
   /**
-   * Both hands on the hurt place over a guarding posture: the abdomen, the
-   * throat, an injured knee or shin, or the knees of a person retching. A
-   * coughing fit raises a hand before the mouth and jolts the trunk on every
-   * bout, and so does retching.
+   * Both hands on the hurt place over a guarding posture, one on either side of it: the
+   * stomach, the throat, an injured knee or ankle. A person who retches has a hand on each
+   * knee. A coughing fit raises a hand before the mouth and jolts the trunk on every bout,
+   * and so does retching.
    */
   export function painAndDistressStates(p: IDistress): IAutoMovieMotionHumanPlay {
-    const both: AutoMovieHumanSide[] = ["left", "right"];
-    const places: readonly IHandAt[] = p.state === "stomachClutch"
-      ? both.map((side) => ({ side, region: "abdomen" }))
-      : p.state === "choking"
-        ? both.map((side) => ({ side, region: "throat" }))
-        : p.state === "kneeInjury" || p.state === "ankleInjury"
-          ? both.map((side) => ({
-            side,
-            region: p.state === "kneeInjury"
-              ? (p.side === "left" ? "kneeLeft" : "kneeRight")
-              : (p.side === "left" ? "shinLeft" : "shinRight"),
-          }))
-          : p.state === "coughingFit"
-            ? [{ side: p.side, region: "mouth" }]
-            : both.map((side) => ({ side, region: side === "left" ? "kneeLeft" : "kneeRight" }));
+    const hands: readonly AutoMovieHumanSide[] = p.state === "coughingFit" ? [p.side] : ["left", "right"];
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [{ name: "approach", length: p.approach }];
     const work: Operation[] = [];
     if (p.state === "coughingFit" || p.state === "nauseaRetch") {
@@ -718,10 +758,10 @@ export namespace AutoMovieMotionHumanExpression {
       pose(p.guard, "start", "grip", "release", "end"),
       ...work,
       faceEnvelope(p.face, 1, "start", "grip", "release", "end"),
-      ...places.map((hand) => AutoMovieMotionHumanReach.face<string>({
-        side: hand.side, region: hand.region, contact: "touch", start: "grip", end: "release",
+      ...hands.map((side) => handGoal({
+        side, surface: "palm", target: clutched(p, side), align: "contact", touch: true, start: "grip", end: "release",
       })),
-    ], places.map(({ side }) => side));
+    ], hands);
   }
 
   /** Faces of voiced and breathing acts. The weights are authored choices. */

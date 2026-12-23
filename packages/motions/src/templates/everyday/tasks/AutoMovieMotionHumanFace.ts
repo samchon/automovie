@@ -23,6 +23,9 @@ import { handPhrase } from "../../../internal/gesture/handPhrase";
 import { handPlace } from "../../../internal/gesture/handPlace";
 import { SMOKE_PUFF } from "../../../internal/habit/SMOKE_PUFF";
 import { shakenOut } from "../../../internal/habit/shakenOut";
+import { toolRounds } from "../../../internal/play/toolRounds";
+import { eyelid } from "../../../internal/social-act/eyelid";
+import { faceShown } from "../../../internal/social-act/faceShown";
 import { sided } from "../../../internal/social-act/sided";
 import { handledBeat } from "../../../internal/work/handledBeat";
 import { padTap } from "../../../internal/work/padTap";
@@ -75,7 +78,7 @@ export namespace AutoMovieMotionHumanFace {
   type Sweep = IStrokes & { to: Target };
 
   function play(
-    name: string, p: IVisit, arrival: string, stroke: number,
+    name: string, p: IVisit, arrival: string, stroke: number | toolRounds.ICourse["phases"],
     require: IAutoMovieMotionHumanBase.IEntryRequirement, work: readonly Operation[],
   ): IAutoMovieMotionHumanPlay {
     const cut = [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 }] as const;
@@ -94,7 +97,7 @@ export namespace AutoMovieMotionHumanFace {
         timing: {
           phases: [
             { name: "approach", length: p.approach, fixed: true, event: false },
-            { name: "ready", length: stroke, fixed: true },
+            ...(typeof stroke === "number" ? [{ name: "ready", length: stroke, fixed: true }] : stroke),
             { name: "strokeEnd", length: p.hold, still: true, fixed: true },
             { name: "relax", length: p.recover, fixed: true },
           ],
@@ -121,13 +124,13 @@ export namespace AutoMovieMotionHumanFace {
 
   function reach(
     side: AutoMovieHumanSide, effector: IAutoMovieMotionHumanEffector,
-    target: Target, align: "frame" | "contact", sweep?: { to: Target; count: number },
+    target: Target, align: "frame" | "contact", sweep?: { to: Target; count: number; touch?: true },
   ): Operation {
     const goal = { effector, target, align };
     const stages: IAutoMovieMotionHumanReach.IStage<string>[] = [];
     if (sweep !== undefined) {
       stages.push(
-        { type: "goal", start: "ready", goal },
+        { type: "goal", start: "ready", goal, ...(sweep.touch ? { touch: true as const } : {}) },
         {
           type: "stroke", start: "strokeStart", end: "strokeEnd", count: sweep.count,
           stroke: { type: "between", from: goal, to: { ...goal, target: sweep.to } },
@@ -138,16 +141,48 @@ export namespace AutoMovieMotionHumanFace {
     return AutoMovieMotionHumanReach.arm<string>({ side, back: "end", stages });
   }
 
+  /** A hand strokes the skin by itself; a held tool goes round between the two places. */
+  function swept(
+    name: string, arrival: string, p: Tool & Sweep, surface: IAutoMovieMotionHumanHand.Surface,
+    target: Target, align: "frame" | "contact", more: readonly Operation[],
+  ): IAutoMovieMotionHumanPlay {
+    const { hand, to, strokes, strokeSeconds } = p;
+    if (p.prop === undefined)
+      return play(name, p, arrival, strokeSeconds, entry(hand), [
+        reach(hand, tool(p, surface), target, align, { to, count: strokes }), ...more,
+      ]);
+    const effector = tool(p, surface);
+    const { phases, stages } = toolRounds({
+      name: "ready", after: "strokeEnd", count: strokes, seconds: strokeSeconds,
+      places: [{ effector, target, align }, { effector, target: to, align }],
+    });
+    return play(name, p, arrival, phases, entry(hand, p.prop), [
+      AutoMovieMotionHumanReach.arm<string>({
+        side: hand, back: "end",
+        // The last round closes where the tool then stays.
+        stages: [...stages.slice(0, -1), { type: "goal", start: "strokeEnd", end: "relax", goal: { effector, target, align } }],
+      }),
+    ]);
+  }
+
   function tool(p: Tool, surface: IAutoMovieMotionHumanHand.Surface): IAutoMovieMotionHumanEffector {
     return p.prop === undefined
       ? { type: "hand", side: p.hand, surface }
       : { type: "held", prop: p.prop, site: p.point };
   }
 
-  function contact(subject: string, side: AutoMovieHumanSide, region: AutoMovieHumanoidRegion): Operation {
+  /**
+   * The hand rests on one place of the skin from `from` until it leaves.
+   *
+   * @todo Waits for a contact whose place runs along a surface. Then the strokes before
+   *   `strokeEnd` are a contact too; now they are only the way of the hand.
+   */
+  function contact(
+    subject: string, side: AutoMovieHumanSide, region: AutoMovieHumanoidRegion, from: "ready" | "strokeEnd",
+  ): Operation {
     return AutoMovieMotionHumanContact.hold<string>({
       part: side === "left" ? "leftHand" : "rightHand", kind: "grip",
-      support: { kind: "person", subject, type: "region", region }, start: "ready", end: "relax",
+      support: { kind: "person", subject, type: "region", region }, start: from, end: "relax",
     });
   }
 
@@ -276,13 +311,29 @@ export namespace AutoMovieMotionHumanFace {
     },
   } as const satisfies Record<string, Pick<IReadWatch, "shown" | "hold" | "reaction">>;
 
-  /** Rub from the bridge of the nose with the index tip. */
-  export function rubEyes(p: Hand & Sweep & { subject: string }): IAutoMovieMotionHumanPlay {
-    return play("rubEyes", p, "atEyes", p.strokeSeconds, entry(p.hand), [
-      reach(p.hand, { type: "hand", side: p.hand, surface: "indexTip" },
-        { type: "site", site: "noseBridge" }, "contact", { to: p.to, count: p.strokes }),
-      contact(p.subject, p.hand, "noseBridge"),
+  /**
+   * Rub an eye with the pad of the index, along the lid from the inner corner to the outer
+   * one and back, with the eye shut.
+   *
+   * The finger is on the lid at `atEyes`, and again from `taskEnd` until `release`.
+   */
+  export function rubEyes(p: IRubEyes): IAutoMovieMotionHumanPlay {
+    const { hand, eye = hand, strokes, strokeSeconds } = p;
+    return play("rubEyes", p, "atEyes", strokeSeconds, entry(hand), [
+      reach(hand, { type: "hand", side: hand, surface: "indexPad" }, eyelid(eye, -eyelid.CORNER), "contact",
+        { to: eyelid(eye, eyelid.CORNER), count: strokes, touch: true }),
+      // The lid is down before the finger comes to it.
+      faceShown("rubbedEye", { [sided("eyeBlink", eye)]: 1 }, { onset: "start", hold: "ready", offset: "relax", end: "end" }),
     ]);
+  }
+
+  /** The parameters of {@link rubEyes}. */
+  export interface IRubEyes extends IVisit, IStrokes {
+    /** The hand that rubs. */
+    hand: AutoMovieHumanSide;
+
+    /** The eye that is rubbed; the one on the hand's own side when absent. */
+    eye?: AutoMovieHumanSide;
   }
 
   /** A held screen or the hand frame for a mimed display. */
@@ -990,9 +1041,8 @@ export namespace AutoMovieMotionHumanFace {
 
   /** Sweep the working tip across the lips and back. */
   export function applyLipstick(p: Tool & Sweep & { subject: string }): IAutoMovieMotionHumanPlay {
-    return play("applyLipstick", p, "atMouth", p.strokeSeconds, entry(p.hand, p.prop), [
-      reach(p.hand, tool(p, "indexTip"), { type: "site", site: "mouth" }, "contact", { to: p.to, count: p.strokes }),
-      ...(p.prop === undefined ? [contact(p.subject, p.hand, "mouth")] : []),
+    return swept("applyLipstick", "atMouth", p, "indexTip", { type: "site", site: "mouth" }, "contact", [
+      contact(p.subject, p.hand, "mouth", "strokeEnd"),
     ]);
   }
 
@@ -1007,7 +1057,7 @@ export namespace AutoMovieMotionHumanFace {
         AutoMovieMotionHumanHand.shape<string>({ side, shape: "flat", start: "start", end: "end" }),
         reach(side, { type: "hand", side, surface: "palm" }, { type: "site", site }, "contact",
           { to: p[side], count: p.strokes }),
-        contact(p.subject, side, site),
+        contact(p.subject, side, site, "strokeEnd"),
       ];
     }));
   }
@@ -1017,14 +1067,12 @@ export namespace AutoMovieMotionHumanFace {
     return play("blowNose", p, "atNose", 0, entry(p.hand, p.prop), [
       bow(p.head),
       reach(p.hand, tool(p, "palm"), { type: "site", site: "nose" }, "contact"),
-      ...(p.prop === undefined ? [contact(p.subject, p.hand, "nose")] : []),
+      ...(p.prop === undefined ? [contact(p.subject, p.hand, "nose", "ready")] : []),
     ]);
   }
 
   /** Fan beside the face with a free palm or a held fan. */
   export function fanSelf(p: Tool & Sweep & { target: Target }): IAutoMovieMotionHumanPlay {
-    return play("fanSelf", p, "atFace", p.strokeSeconds, entry(p.hand, p.prop), [
-      reach(p.hand, tool(p, "palm"), p.target, "frame", { to: p.to, count: p.strokes }),
-    ]);
+    return swept("fanSelf", "atFace", p, "palm", p.target, "frame", []);
   }
 }

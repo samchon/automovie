@@ -535,15 +535,8 @@ export const SCENES_DAILY: readonly IScene[] = [
           hold: 0.3,
           recover: 0.45,
           hand: "right",
-          subject: "dee",
           strokes: 2,
           strokeSeconds: 0.7,
-          to: {
-            type: "proportional",
-            of: { type: "site", site: "noseBridge" },
-            axes: "heading",
-            x: { metres: -0.025 },
-          },
         }),
         // The thinker's pose is a standing rest, so she gets up first.
         act("rise", SCENE_GESTURES.rise),
@@ -630,15 +623,8 @@ export const SCENES_DAILY: readonly IScene[] = [
           hold: 0.3,
           recover: 0.45,
           hand: "right",
-          subject: "fay",
           strokes: 2,
           strokeSeconds: 0.7,
-          to: {
-            type: "proportional",
-            of: { type: "site", site: "noseBridge" },
-            axes: "heading",
-            x: { metres: -0.025 },
-          },
         }),
         act("touch", {
           approach: 0.35,

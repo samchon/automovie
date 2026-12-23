@@ -1,19 +1,25 @@
+import { AutoMovieArchetypeCigarette, AutoMovieArchetypeMakeupItem, AutoMovieArchetypeTissue } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanRest,
+  IAutoMovieMotionPerformance,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanFace } from "../../../templates/everyday/tasks/AutoMovieMotionHumanFace";
 import { AutoMovieMotionHumanRest } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRest";
+import { socialActCase } from "../internal/socialActCase";
+import { actingDuring, actingEvent } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 interface IFaceStage {
-  rubEyes?: Omit<Parameters<typeof AutoMovieMotionHumanFace.rubEyes>[0], "subject" | "hand" | "prop" | "point">;
+  rubEyes?: Omit<AutoMovieMotionHumanFace.IRubEyes, "hand" | "eye">;
   applyCream?: Omit<Parameters<typeof AutoMovieMotionHumanFace.applyCream>[0], "subject" | "hand" | "prop" | "point">;
   blowNose?: Omit<Parameters<typeof AutoMovieMotionHumanFace.blowNose>[0], "subject" | "head" | "hand" | "prop" | "point">;
   applyLipstick?: Omit<Parameters<typeof AutoMovieMotionHumanFace.applyLipstick>[0], "subject" | "hand" | "prop" | "point">;
@@ -36,12 +42,18 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
     habit(
       "face-rub-eyes",
       () => AutoMovieMotionHumanFace.rubEyes({
-        ...(stage.rubEyes ?? DEFAULT_RUB_EYES), subject: "a", hand: "right",
+        ...(stage.rubEyes ?? DEFAULT_RUB_EYES), hand: "right",
       }),
       "atEyes",
-      [
-        meets("indexTipRight", "noseBridge", "atEyes"),
-      ],
+      rubbed("rightEye", { x: -1, y: 0, z: 0 }),
+    ),
+    habit(
+      "face-rub-other-eye",
+      () => AutoMovieMotionHumanFace.rubEyes({
+        ...(stage.rubEyes ?? DEFAULT_RUB_EYES), hand: "right", eye: "left",
+      }),
+      "atEyes",
+      rubbed("leftEye", { x: 1, y: 0, z: 0 }),
     ),
     habit(
       "face-apply-cream",
@@ -52,6 +64,11 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
       [
         meets("palmRight", "cheekRight", "atFace"),
         meets("palmLeft", "cheekLeft", "atFace"),
+        swung("palmRight", { x: 0, y: 1, z: 0 }, DEFAULT_APPLY_CREAM.strokes, 0.02),
+        swung("palmLeft", { x: 0, y: 1, z: 0 }, DEFAULT_APPLY_CREAM.strokes, 0.02),
+        // They come back to the cheeks and rest there.
+        meets("palmRight", "cheekRight", "taskEnd"),
+        meets("palmLeft", "cheekLeft", "taskEnd"),
       ],
     ),
     habit(
@@ -60,7 +77,12 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
         ...(stage.blowNose ?? DEFAULT_BLOW_NOSE), subject: "a", hand: "right", head: 20,
       }),
       "atNose",
-      [meets("palmRight", "nose", "atNose")],
+      [
+        meets("palmRight", "nose", "atNose"),
+        {
+          type: "bend", bone: "head", axis: "flexion", minimum: 15, during: { type: "at", instants: ["atNose"] },
+        },
+      ],
     ),
     habit(
       "face-apply-lipstick",
@@ -68,7 +90,62 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
         ...(stage.applyLipstick ?? DEFAULT_APPLY_LIPSTICK), subject: "a", hand: "right",
       }),
       "atMouth",
-      [meets("indexTipRight", "mouth", "atMouth")],
+      [
+        meets("indexTipRight", "mouth", "atMouth"),
+        swung("indexTipRight", { x: 1, y: 0, z: 0 }, DEFAULT_APPLY_LIPSTICK.strokes, 0.02),
+      ],
+    ),
+    held(
+      "face-lip-brush",
+      socialActCase.inHand("brush", AutoMovieArchetypeMakeupItem.create({
+        location: here(), kind: "makeupBrush", ...AutoMovieArchetypeMakeupItem.REFERENCE.makeupBrush,
+      }), "right", "grip"),
+      () => AutoMovieMotionHumanFace.applyLipstick({
+        ...(stage.applyLipstick ?? DEFAULT_APPLY_LIPSTICK), subject: "a", hand: "right", prop: "brush", point: "tip",
+      }),
+      "atMouth",
+      [
+        ...["atMouth", "taskEnd"].map((instant): IMotionFeaturePromise => ({
+          type: "meet", a: { type: "site", prop: "brush", site: "tip" }, b: { type: "region", region: "mouth" },
+          during: { type: "at", instants: [actingEvent(instant)] },
+        })),
+        {
+          type: "swings", point: { type: "site", prop: "brush", site: "tip" }, along: { x: 1, y: 0, z: 0 },
+          count: DEFAULT_APPLY_LIPSTICK.strokes, least: 0.02, during: actingDuring("atMouth", "taskEnd"),
+        },
+      ],
+    ),
+    held(
+      "face-blow-nose-tissue",
+      socialActCase.inHand("tissue", AutoMovieArchetypeTissue.create({
+        location: here(), id: "tissue", length: 0.2, width: 0.2, thickness: 0.0004, mass: 0.0016,
+      }), "right", "grip"),
+      () => AutoMovieMotionHumanFace.blowNose({
+        ...(stage.blowNose ?? DEFAULT_BLOW_NOSE), subject: "a", hand: "right", head: 20, prop: "tissue", point: "face",
+      }),
+      "atNose",
+      [{
+        type: "meet", a: { type: "site", prop: "tissue", site: "face" }, b: { type: "region", region: "nose" },
+        during: actingDuring("atNose", "release"),
+      }],
+    ),
+    held(
+      "face-smoke",
+      socialActCase.inHand("cigarette", AutoMovieArchetypeCigarette.create({
+        location: here(), id: "cigarette", length: 0.084, diameter: 0.0079, filter: 0.025, mass: 0.0009,
+      }, 1), "right", "grip"),
+      () => AutoMovieMotionHumanFace.smoke({
+        approach: 0.6, recover: 0.6, hand: "right", prop: "cigarette", point: "mouth",
+      }),
+      "atMouth",
+      [
+        {
+          type: "meet", a: { type: "site", prop: "cigarette", site: "mouth" }, b: { type: "region", region: "mouth" },
+          during: actingDuring("atMouth", "release"),
+        },
+        // The puff lasts as long as the measured ones.
+        { type: "last", from: actingEvent("atMouth"), to: actingEvent("release"), minimum: 1.6, maximum: 2.1 },
+      ],
     ),
     habit(
       "face-light-cigarette",
@@ -140,6 +217,29 @@ export function faceRestFeatures(stage: IFaceStage = {}): readonly IMotionFeatur
     rest("rest-claspedBehind", { left: "claspedBehind", right: "claspedBehind" }),
     rest("rest-behindHead", { left: "behindHead", right: "behindHead" }),
   ];
+}
+
+/** A place on a hand goes out and comes back once for each stroke. */
+function swung(
+  region: AutoMovieHumanoidRegion, along: IAutoMovieVector3, count: number, least: number,
+): IMotionFeaturePromise {
+  return {
+    type: "swings", point: { type: "region", region }, along, count, least,
+    during: { type: "between", from: "ready", to: "taskEnd" },
+  };
+}
+
+/** One face habit with a tool that the hand has from the first second. */
+function held(
+  name: string,
+  tool: IAutoMovieMotionPerformance.IProp,
+  play: () => IAutoMovieMotionHumanPlay,
+  arrival: string,
+  seen: readonly IMotionFeaturePromise[],
+): IMotionFeatureCase {
+  return socialActCase({
+    name, performers: socialActCase.ONE, props: [tool], order: [arrival, "release", "end"], tracks: [["a", "act", play]], seen,
+  });
 }
 
 /** One face habit from quiet standing, its arm coming back to where it was. */
@@ -227,6 +327,18 @@ function meets(
   };
 }
 
+/** The index pad stays before the eye through the strokes and goes out along the lid once for each. */
+function rubbed(bone: "leftEye" | "rightEye", out: IAutoMovieVector3): IMotionFeaturePromise[] {
+  const pad: IMotionFeaturePoint = { type: "region", region: "indexPadRight" };
+  const during: IMotionFeatureCase.IBetween = { type: "between", from: "atEyes", to: "taskEnd" };
+  return [
+    { type: "show", channel: bone === "leftEye" ? "eyeBlinkLeft" : "eyeBlinkRight", minimum: 0.9, during },
+    // The lid is 12 mm before the middle of the eye and 12 mm long to either side.
+    { type: "apart", a: pad, b: { type: "joint", bone }, during, maximum: 0.025 },
+    { type: "swings", point: pad, along: out, count: DEFAULT_RUB_EYES.strokes, least: 0.015, during },
+  ];
+}
+
 /** A hand is higher at an instant than it started. */
 function raised(
   bone: "leftHand" | "rightHand",
@@ -254,12 +366,6 @@ const DEFAULT_RUB_EYES: NonNullable<IFaceStage["rubEyes"]> = {
   ...VISIT,
   strokes: 2,
   strokeSeconds: 0.5,
-  to: {
-    type: "proportional",
-    of: { type: "site", site: "noseBridge" },
-    axes: "heading",
-    x: { metres: -0.025 },
-  },
 };
 
 const DEFAULT_APPLY_CREAM: NonNullable<IFaceStage["applyCream"]> = {

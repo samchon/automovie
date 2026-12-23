@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { eyelid } from "../../../internal/social-act/eyelid";
 import { faceShown } from "../../../internal/social-act/faceShown";
 import { handGoal } from "../../../internal/social-act/handGoal";
 import { place } from "../../../internal/social-act/place";
@@ -16,6 +17,7 @@ import { sided } from "../../../internal/social-act/sided";
 import { contactPlay } from "../../../internal/play/contactPlay";
 import { materialGrip } from "../../../internal/play/materialGrip";
 import { strokeStages } from "../../../internal/play/strokeStages";
+import { toolRounds } from "../../../internal/play/toolRounds";
 import { visits } from "../../../internal/play/visits";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanGrooming as Grooming } from "../../../primitives/human/authoring/grooming/AutoMovieMotionHumanGrooming";
@@ -97,17 +99,13 @@ export namespace AutoMovieMotionHumanGroomingTasks {
   }): IAutoMovieMotionHumanPlay {
     const { toothbrush, tip, hand, quadrants, strokes, rinseAndSpit } = props;
     const effector = { type: "held" as const, prop: toothbrush, site: tip };
-    const { phases, spans } = visits(
-      quadrants.map((_, i) => ({ name: `quadrant${i}`, seconds: strokes.seconds })),
-      props.travelSeconds, "brushed",
-    );
+    const rows = quadrants.map((quadrant, i) => toolRounds({
+      name: `quadrant${i}`, after: i === quadrants.length - 1 ? "brushed" : `quadrant${i}Left`, ...strokes,
+      places: [on(effector, place("mouth"), quadrant.from), on(effector, place("mouth"), quadrant.to)],
+    }));
     const parts: Operand[] = [
       carried(toothbrush, hand),
-      arm(hand, spans.flatMap((span, i) => strokeStages({
-        ...span, count: strokes.count,
-        from: on(effector, place("mouth"), quadrants[i]!.from),
-        to: on(effector, place("mouth"), quadrants[i]!.to),
-      }))),
+      arm(hand, rows.flatMap(({ stages }) => stages)),
       faceShown("brushingJaw", { jawOpen: props.jawOpen }, {
         onset: "start", hold: "quadrant0", offset: "brushed", end: "end",
       }),
@@ -123,7 +121,9 @@ export namespace AutoMovieMotionHumanGroomingTasks {
       }));
     return contactPlay.sequence("brushTeeth", { phases: [
       { name: "approach", length: props.approach, fixed: true, event: false },
-      ...phases,
+      ...rows.flatMap(({ phases }, i) => [
+        ...(i === 0 ? [] : [{ name: `quadrant${i - 1}Left`, length: props.travelSeconds, fixed: true, event: false }]), ...phases,
+      ]),
       { name: "brushed", length: props.withdraw, fixed: true },
       ...(rinseAndSpit === undefined ? [] : [
         { name: "rinse", length: rinseAndSpit.leanSeconds, fixed: true },
@@ -189,8 +189,12 @@ export namespace AutoMovieMotionHumanGroomingTasks {
               return strokeStages({
                 ...span, count, touch: true, from: on(effector, cheek), to: on(effector, cheek, along),
               });
+            // The rubbing palm lies on the other one, wherever that is held.
             return side === hand
-              ? strokeStages({ ...span, count, from: water, to: { ...water, offset: at(along) } })
+              ? strokeStages({
+                ...span, count, touch: true, from: on(effector, place(sided("palm", other(hand)))),
+                to: on(effector, place(sided("palm", other(hand))), along),
+              })
               : [{ type: "goal", ...span, goal: water }];
           case "splashed":
             return [{ type: "goal", ...span, touch: true, goal: on(effector, cheek) }];
@@ -250,17 +254,22 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     })), "drying");
   }
 
-  /** The head regions each combing stroke runs between. */
+  /** The regions of the head each combing stroke goes over in order. */
   export const COMB_PATHS = {
-    topBack: { from: "forehead", to: "headBack" },
-    sideLeft: { from: "templeLeft", to: "earLeft" },
-    sideRight: { from: "templeRight", to: "earRight" },
-    longSweep: { from: "crown", to: "nape" },
-  } as const satisfies Record<
-    string, { from: AutoMovieHumanoidRegion; to: AutoMovieHumanoidRegion }
-  >;
+    topBack: ["forehead", "crown", "headBack"],
+    sideLeft: ["templeLeft", "earLeft"],
+    sideRight: ["templeRight", "earRight"],
+    longSweep: ["crown", "headBack", "nape"],
+  } as const satisfies Record<string, readonly [AutoMovieHumanoidRegion, ...AutoMovieHumanoidRegion[]]>;
 
-  /** Draw a comb or brush along the head, optionally steadying with the other hand. */
+  /** Metres a comb or a razor is off the skin on its way back to the next stroke. An authored choice. */
+  export const TOOL_LIFT: number = 0.03;
+
+  /**
+   * Draw a comb or brush over the head, optionally steadying with the other hand.
+   *
+   * It goes through the hair one way and comes back off it.
+   */
   export function combOrBrushHair(props: ITiming & {
     prop: string;
     /** The teeth or bristle site. */
@@ -274,23 +283,24 @@ export namespace AutoMovieMotionHumanGroomingTasks {
   }): IAutoMovieMotionHumanPlay {
     const { prop, hand, strokes } = props;
     const effector = { type: "held" as const, prop, site: props.site };
-    const { from, to } = COMB_PATHS[props.path];
-    const parts: Operand[] = [
-      carried(prop, hand),
-      arm(hand, strokeStages({
-        start: "combing", end: "relax", count: strokes.count,
-        from: on(effector, place(from)), to: on(effector, place(to)),
-      })),
-    ];
+    const [root, ...along] = COMB_PATHS[props.path];
+    // Back over the last place but one, off the hair.
+    const over: AutoMovieHumanoidRegion = along.at(-2) ?? root;
+    const { phases, stages } = toolRounds({
+      name: "combing", after: "relax", ...strokes,
+      places: [
+        on(effector, place(root)), ...along.map((region) => on(effector, place(region))),
+        on(effector, place(over), { x: 0, y: TOOL_LIFT, z: 0 }),
+      ],
+    });
+    const parts: Operand[] = [carried(prop, hand), arm(hand, stages)];
     if (props.steadyWithOtherHand)
       parts.push(handGoal({
         side: other(hand), surface: "palm", align: "contact", touch: true,
         target: place(sided("temple", other(hand))), start: "combing", end: "relax",
       }));
     if (props.mirror !== undefined) parts.push(watching(props.mirror));
-    return contactPlay("combOrBrushHair", {
-      approach: props.approach, hold: strokes.seconds, withdraw: props.withdraw,
-    }, parts, "combing", "relax");
+    return stroked("combOrBrushHair", props, phases, parts, "combing");
   }
 
   /** The face region of each shaving zone. */
@@ -318,37 +328,40 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     /** Dip the blade in the basin's `bowl` after every zone but the last; none when absent. */
     rinse?: { washbasin: string; seconds: number };
   }): IAutoMovieMotionHumanPlay {
-    const { razor, hand, zones, strokes, rinse } = props;
+    const { razor, hand, zones, strokes, rinse, strokeMetres } = props;
     const effector = { type: "held" as const, prop: razor, site: props.blade };
-    const down: IAutoMovieVector3 = { x: 0, y: 0, z: -props.strokeMetres };
-    const places = zones.flatMap((zone, i): readonly (visits.IVisit & {
-      stages(span: visits.ISpan): readonly strokeStages.Stage[];
-    })[] => {
+    const courses = zones.flatMap((zone, i): readonly toolRounds.ICourse[] => {
       const skin = place(SHAVE_ZONES[zone]);
-      const shaved = {
-        name: `zone${i}`, seconds: strokes.seconds,
-        stages: (span: visits.ISpan) => strokeStages({
-          ...span, count: strokes.count, from: on(effector, skin), to: on(effector, skin, down),
-        }),
-      };
-      return rinse === undefined || i === zones.length - 1 ? [shaved] : [shaved, {
-        name: `rinse${i}`, seconds: rinse.seconds,
-        stages: (span) => [{ type: "goal", ...span, goal: on(effector, place("bowl", rinse.washbasin)) }],
+      const last: boolean = i === zones.length - 1;
+      const left = `zone${i}Left`;
+      const shaved = toolRounds({
+        name: `zone${i}`, after: last ? "relax" : left, ...strokes,
+        // Down with the blade on the skin, and up again off it.
+        places: [
+          on(effector, skin), on(effector, skin, { x: 0, y: 0, z: -strokeMetres }),
+          on(effector, skin, { x: 0, y: TOOL_LIFT, z: -strokeMetres / 2 }),
+        ],
+      });
+      if (last) return [shaved];
+      const go = (name: string) => ({ name, length: props.travelSeconds, fixed: true });
+      return [shaved, rinse === undefined ? { phases: [go(left)], stages: [] } : {
+        phases: [go(left), { name: `rinse${i}`, length: rinse.seconds, fixed: true }, go(`rinse${i}Left`)],
+        stages: [{
+          type: "goal", start: `rinse${i}`, end: `rinse${i}Left`, goal: on(effector, place("bowl", rinse.washbasin)),
+        }],
       }];
     });
-    const { phases, spans } = visits(places, props.travelSeconds, "relax");
-    return contactPlay.sequence("shaveFace", { phases: [
-      { name: "approach", length: props.approach, fixed: true, event: false },
-      ...phases,
-      { name: "relax", length: props.withdraw, fixed: true },
-    ] }, [
+    return stroked("shaveFace", props, courses.flatMap(({ phases }) => phases), [
       carried(razor, hand),
       watching(props.mirror),
-      arm(hand, places.flatMap(({ stages }, i) => stages(spans[i]!))),
+      arm(hand, courses.flatMap(({ stages }) => stages)),
     ], "zone0");
   }
 
-  /** Bring a powder brush or mascara wand to one side of the face before a compact. */
+  /**
+   * Stroke a powder brush up one cheek, or a mascara wand up the lashes of one eye, before a
+   * compact. The tip is on its place at `applying`.
+   */
   export function applyMakeup(props: ITiming & {
     kind: "brushPowder" | "mascara";
     applicator: string;
@@ -367,18 +380,16 @@ export namespace AutoMovieMotionHumanGroomingTasks {
   }): IAutoMovieMotionHumanPlay {
     const { applicator, hand, compact, strokes } = props;
     const effector = { type: "held" as const, prop: applicator, site: props.tip };
-    const skin = place(sided(props.kind === "mascara" ? "temple" : "cheek", props.targetSide));
-    return contactPlay("applyMakeup", {
-      approach: props.approach, hold: strokes.seconds, withdraw: props.withdraw,
-    }, [
+    const skin = props.kind === "mascara" ? eyelid(props.targetSide) : place(sided("cheek", props.targetSide));
+    const { phases, stages } = toolRounds({
+      name: "applying", after: "relax", ...strokes,
+      places: [on(effector, skin), on(effector, skin, { x: 0, y: 0, z: props.strokeMetres })],
+    });
+    return stroked("applyMakeup", props, phases, [
       carried(applicator, hand),
       ...showingCompact(compact, props.mirror, other(hand), props.view),
-      arm(hand, strokeStages({
-        start: "applying", end: "relax", count: strokes.count,
-        from: on(effector, skin),
-        to: on(effector, skin, { x: 0, y: 0, z: props.strokeMetres }),
-      })),
-    ], "applying", "relax");
+      arm(hand, stages),
+    ], "applying");
   }
 
   /** Hold an open compact up and look into it. */
@@ -477,6 +488,17 @@ export namespace AutoMovieMotionHumanGroomingTasks {
         type: "goal", ...span, goal: on(effector, place(regions[i]!)),
       }))),
     ], "wash0");
+  }
+
+  /** An act whose tool works between its approach and its withdrawal. */
+  function stroked(
+    name: string, { approach, withdraw }: ITiming, phases: toolRounds.ICourse["phases"], parts: readonly Operand[], decisive: string,
+  ): IAutoMovieMotionHumanPlay {
+    return contactPlay.sequence(name, { phases: [
+      { name: "approach", length: approach, fixed: true, event: false },
+      ...phases,
+      { name: "relax", length: withdraw, fixed: true },
+    ] }, parts, decisive);
   }
 
   function showingCompact(

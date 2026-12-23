@@ -1,3 +1,6 @@
+import type { AutoMovieHumanoidRegion, AutoMovieHumanSide } from "@automovie/interface";
+
+import { sided } from "../../../internal/social-act/sided";
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -5,6 +8,7 @@ import { AutoMovieMotionHumanExpression } from "../../../templates/everyday/task
 import { AutoMovieMotionHumanRitual } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRitual";
 import { AutoMovieMotionHumanStandingTransitions } from "../../../templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Pain = AutoMovieMotionHumanExpression.IPainClutch;
 interface IMannerStage {
@@ -126,19 +130,32 @@ export function mannerFeatures(stage: IMannerStage = {}): readonly IMotionFeatur
             ? { ...(stage.pain?.back ?? DEFAULT_PAIN_BACK), site }
             : { ...(stage.pain?.[site] ?? DEFAULT_PAIN), site }),
         }),
-        [...order("grip", "release"), { type: "end", base: "standing" }],
+        [
+          ...order("grip", "release"), { type: "end", base: "standing" },
+          sore(site, (site === "back" ? stage.pain?.back ?? DEFAULT_PAIN_BACK : stage.pain?.[site] ?? DEFAULT_PAIN).hand),
+        ],
       ),
     ),
   ];
 }
 
-/** One act by one standing performer. */
+/** The hand is on the sore place all the while, its back at the loins and its palm elsewhere. */
+function sore(site: Pain["site"], side: AutoMovieHumanSide): IMotionFeaturePromise {
+  const place: AutoMovieHumanoidRegion = site === "back" ? "lowerBack"
+    : site === "chest" ? "sternum" : sided(site === "head" ? "temple" : "neck", side);
+  return {
+    type: "meet", a: { type: "region", region: sided(site === "back" ? "handBack" : "palm", side) }, b: { type: "region", region: place },
+    during: { type: "between", from: "grip", to: "release" },
+  };
+}
+
 /** The middle finger lies on each place of the rite at the instant that bears its name. */
 const TOUCHES: IMotionFeatureCase["promises"] = (["forehead", "sternum", "shoulderLeft", "shoulderRight"] as const).map((place) => ({
   type: "meet", a: { type: "region", region: "middlePadRight" }, b: { type: "region", region: place },
   during: { type: "at", instants: [place] },
 }));
 
+/** One act by one standing performer. */
 function play(
   name: string,
   chain: () => AutoMovieMotionHumanChainCore,

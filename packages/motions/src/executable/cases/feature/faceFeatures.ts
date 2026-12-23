@@ -1,5 +1,5 @@
 import {
-  AutoMovieArchetypeAshtray, AutoMovieArchetypeCamera, AutoMovieArchetypeCigarette, AutoMovieArchetypeLighter,
+  AutoMovieArchetypeAshtray, AutoMovieArchetypeCamera, AutoMovieArchetypeCigarette, AutoMovieArchetypeHandFan, AutoMovieArchetypeLighter,
   AutoMovieArchetypePhone, AutoMovieArchetypeTabletopSocialProps,
 } from "@automovie/archetypes";
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
@@ -23,7 +23,7 @@ const { at, inHand, loose, siteOf } = socialActCase;
 
 /** The time read off the wrist, a phone read and filmed with, and the acts of smoking. */
 export function faceFeatures(): readonly IMotionFeatureCase[] {
-  return [...watches(), ...phones(), ...films(), photographing(), ...smoking()];
+  return [...watches(), ...phones(), ...films(), photographing(), selfie(), fanning(), ...smoking()];
 }
 
 const DOWN = { x: 0, y: -1, z: 0 } as const;
@@ -39,6 +39,8 @@ function watches(): readonly IMotionFeatureCase[] {
       actingRises(wrist, "start", "atWatch", { minimum: 0.15 }), actingPast(wrist, "ahead", "sternum", actingAt("atWatch"), 0.15),
       ...(["leftEye", "rightEye"] as const).map((bone): IMotionFeaturePromise =>
         ({ type: "aim", bone, at: region(wrist), during: actingAt("atWatch"), maximum: 5 })),
+      // The dial is on the back of the wrist, turned up and to the eyes.
+      { type: "faces", point: region(sided("handBack", wears)), toward: { x: 0, y: 0.8, z: -0.6 }, during: actingAt("atWatch"), maximum: 30 },
       ...(mood !== "neutral" ? [actingShows(mood === "relieved" ? "mouthSmileLeft" : "jawOpen", "reacted", 0.35)] : [
         actingApart(finger, wrist, actingAt("atWatch"), { maximum: 0.08 }),
         // The sleeve goes toward the elbow.
@@ -211,13 +213,66 @@ function photographing(): IMotionFeatureCase {
       { type: "meet", a: siteAt("camera", "screen"), b: region("noseBridge"), during: actingAt("atCamera", "release") },
       // The camera points ahead, so its front is past its screen.
       { type: "past", point: siteAt("camera", "lens"), of: siteAt("camera", "screen"), along: AHEAD, during: actingAt("atCamera"), minimum: 0.02 },
+      // From the eyes at about 1.63 m to 1.4 m over 2.85 m, so a little below the level.
+      { type: "faces", point: siteAt("camera", "lens"), toward: { x: 0, y: -0.0804426, z: 0.9967593 }, during: actingDuring("atCamera", "release"), maximum: 4 },
       touches("left", "camera", true, actingDuring("atCamera", "release")), touches("left", "camera", false, actingAt("end")),
       owns("camera", actingAt("end")),
     ],
   });
 }
 
-function smoking():readonly IMotionFeatureCase[] {
+/** The phone at arm's length above the eyes, its screen back at them. */
+function selfie(): IMotionFeatureCase {
+  return workCase({
+    name: "face-selfie-phone",
+    props: [inHand("phone", phone(), "right", "grip")],
+    play: Face.selfie({
+      hand: "right", prop: "phone", approach: 0.7, hold: 0.8, recover: 0.6,
+      target: {
+        type: "proportional", of: { type: "site", site: "noseBridge" }, axes: "heading", x: { metres: -0.1 }, y: { metres: 0.06 }, z: { shares: { upperArm: 0.9, forearm: 0.6 } },
+        facing: { y: { x: 0, y: -0.12, z: -0.99 }, z: DOWN },
+      },
+    }),
+    promises: [
+      actingOrder("atCamera", "release"),
+      { type: "past", point: siteAt("phone", "screen"), of: region("noseBridge"), along: AHEAD, during: actingDuring("atCamera", "release"), minimum: 0.35 },
+      { type: "past", point: siteAt("phone", "screen"), of: region("noseBridge"), along: UP, during: actingAt("atCamera"), minimum: 0.04, maximum: 0.08 },
+      { type: "faces", point: siteAt("phone", "screen"), toward: { x: 0, y: -0.1203, z: -0.9927 }, during: actingDuring("atCamera", "release"), maximum: 4 },
+      // The top of the phone is up.
+      { type: "past", point: siteAt("phone", "topEdge"), of: siteAt("phone", "microphone"), along: UP, minimum: 0.14, during: actingAt("atCamera") },
+      owns("phone", actingAt("end")),
+    ],
+  });
+}
+
+/** A paddle fan before the face, its blade to the face and its handle down, goes away and back. */
+function fanning(): IMotionFeatureCase {
+  const before = (ahead: number): IAutoMovieMotionFrameTarget => ({
+    type: "proportional", of: { type: "site", site: "cheekRight" }, axes: "heading", x: { metres: -0.02 }, y: { metres: -0.04 }, z: { metres: ahead },
+    facing: { y: { x: 0, y: 0, z: -1 }, z: DOWN },
+  });
+  const during = actingDuring("atFace", "taskEnd");
+  return workCase({
+    name: "face-fan-held",
+    props: [inHand("fan", AutoMovieArchetypeHandFan.create({
+      location: LOCATION, id: "fan", kind: "paddle", ...AutoMovieArchetypeHandFan.REFERENCE.paddle,
+    }), "right", "grip")],
+    play: Face.fanSelf({
+      hand: "right", prop: "fan", point: "face", target: before(0.2), to: before(0.3), strokes: 5, strokeSeconds: 2, approach: 0.6, hold: 0.3, recover: 0.6,
+    }),
+    promises: [
+      actingOrder("atFace", "release"),
+      { type: "swings", point: siteAt("fan", "face"), along: AHEAD, count: 5, least: 0.08, during },
+      // The blade looks at the face, never comes nearer than 12 cm, and the hand stays below it.
+      { type: "faces", point: siteAt("fan", "face"), toward: { x: 0, y: 0, z: -1 }, during, maximum: 5 },
+      { type: "apart", a: siteAt("fan", "face"), b: region("nose"), during, minimum: 0.12, maximum: 0.36 },
+      { type: "past", point: siteAt("fan", "grip"), of: siteAt("fan", "face"), along: DOWN, during, minimum: 0.1 },
+      owns("fan", actingAt("end")),
+    ],
+  });
+}
+
+function smoking(): readonly IMotionFeatureCase[] {
   return [...matches(), lighting(), breathing(), ashes()];
 }
 

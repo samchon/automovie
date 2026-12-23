@@ -181,15 +181,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.3,
           recover: 0.45,
           hand: "right",
-          subject: "eli",
           strokes: 2,
           strokeSeconds: 0.7,
-          to: {
-            type: "proportional",
-            of: { type: "site", site: "noseBridge" },
-            axes: "heading",
-            x: { metres: -0.025 },
-          },
         }),
         act("touch", {
           approach: 0.4,

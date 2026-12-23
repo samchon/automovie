@@ -22,7 +22,11 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanGroomingTasks as Tasks } from "../../../templates/everyday/tasks/AutoMovieMotionHumanGroomingTasks";
 import { SOFT_SOLVER } from "../internal/SOFT_SOLVER";
 import { socialActCase } from "../internal/socialActCase";
+import { actingAt, actingDuring } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { AHEAD, siteAt, touches, UP, X } from "./workCase";
 
 const { ONE, at, fixture, inHand, siteOf, world } = socialActCase;
 
@@ -47,14 +51,32 @@ export function groomingTasksFeatures(): readonly IMotionFeatureCase[] {
         location: LOCATION, length: 0.185, width: 0.011, mass: 0.021, headLength: 0.028, headHeight: 0.017,
       }), "right", "grip"),
       basin(),
+    ], [
+      ...(["quadrant0", "quadrant1", "quadrant2"] as const).map((quadrant): IMotionFeaturePromise => ({
+        type: "meet", a: BRISTLES, b: { type: "region", region: "mouth" }, during: actingAt(quadrant), within: 0.035,
+      })),
+      // Across the front teeth to the performer's right and back.
+      {
+        type: "swings", point: BRISTLES, along: { x: -1, y: 0, z: 0 }, count: Tasks.BRUSHING.strokes.count, least: 0.008,
+        during: actingDuring("quadrant1", "quadrant2"),
+      },
+      { type: "past", point: { type: "region", region: "mouth" }, of: siteAt("basin", "bowl"), along: UP, during: actingAt("spat"), minimum: 0.12, maximum: 0.18 },
     ]),
     one("grooming-wash-hands", () => Tasks.washFaceAndHands({
       ...TIMING, ...WASHING, mode: "hands", leanDegrees: Tasks.WASH_LEANS.hands,
       lever: { at: siteOf("basin", "tap"), openSeconds: 0.4, closeSeconds: 0.4 },
-    }), ["opened", "lather", "closed"], () => [basin()]),
+    }), ["opened", "lather", "closed"], () => [basin()], [
+      // One palm lies on the other as the lather begins and each time it comes back.
+      { type: "meet", a: palm("Right"), b: palm("Left"), during: actingAt("lather") },
+      { type: "swings", point: palm("Right"), along: AHEAD, count: WASHING.strokes.count, least: 0.03, during: actingDuring("lather", "rinsed") },
+      { type: "meet", a: palm("Left"), b: { type: "site", prop: "basin", site: "spout" }, during: actingAt("rinsed"), within: 0.12 },
+    ]),
     one("grooming-wash-face", () => Tasks.washFaceAndHands({
       ...TIMING, ...WASHING, mode: "face", splashSeconds: 0.5, leanDegrees: Tasks.WASH_LEANS.face,
-    }), ["wet", "lather", "rinsed"], () => [basin()]),
+    }), ["wet", "lather", "rinsed"], () => [basin()], [
+      ...(["Left", "Right"] as const).map((side): IMotionFeaturePromise =>
+        ({ type: "meet", a: palm(side), b: { type: "region", region: `cheek${side}` }, during: actingAt("lather", "splashed") })),
+    ]),
     one("grooming-towel-hair", () => Tasks.towelDry({
       ...TIMING, towel: "towel",
       grasp: {
@@ -66,7 +88,15 @@ export function groomingTasksFeatures(): readonly IMotionFeatureCase[] {
         { left: world(0.14, 1.66, 0.04), right: world(-0.22, 1.72, 0.04) },
       ],
       draws: 5, drawSeconds: 0.5, raiseSeconds: 0.9, lowerSeconds: 0.9,
-    }), ["drying", "relax"], () => [towel(), towelTable()]),
+    }), ["drying", "relax"], () => [towel(), towelTable()], [
+      // One hand to either side of the top of the head, to and fro across it, the towel in both.
+      ...(["Left", "Right"] as const).flatMap((side): readonly IMotionFeaturePromise[] => [
+        { type: "apart", a: palm(side), b: { type: "region", region: "crown" }, during: actingDuring("drying", "dried"), maximum: 0.32 },
+        { type: "swings", point: palm(side), along: { x: -1, y: 0, z: 0 }, count: 2, least: 0.06, during: actingDuring("drying", "draw4") },
+        touches(side === "Left" ? "left" : "right", "towel", true, actingDuring("gripped", "relax")),
+      ]),
+      { type: "past", point: palm("Left"), of: palm("Right"), along: X, during: actingDuring("drying", "dried"), minimum: 0.25 },
+    ]),
     one("grooming-comb", () => Tasks.combOrBrushHair({
       ...TIMING, prop: "comb", site: "face", hand: "right", path: "topBack",
       strokes: { count: 4, seconds: 3.2 }, steadyWithOtherHand: true, mirror: GLASS,
@@ -75,6 +105,13 @@ export function groomingTasksFeatures(): readonly IMotionFeatureCase[] {
         location: LOCATION, length: 0.133, width: 0.026, thickness: 0.0035, mass: 0.015,
       }), "right", "grip"),
       mirror(),
+    ], [
+      ...(["forehead", "crown", "headBack"] as const).map((over, i): IMotionFeaturePromise => ({
+        type: "meet", a: siteAt("comb", "face"), b: { type: "region", region: over },
+        during: actingAt(i === 0 ? "combing" : `combingLeg${i}`),
+      })),
+      { type: "swings", point: siteAt("comb", "face"), along: { x: 0, y: 0, z: -1 }, count: 4, least: 0.1, during: actingDuring("combing", "relax") },
+      { type: "meet", a: palm("Left"), b: { type: "region", region: "templeLeft" }, during: actingDuring("combing", "relax") },
     ]),
     one("grooming-shave", () => Tasks.shaveFace({
       ...TIMING, razor: "razor", blade: "face", hand: "right",
@@ -87,6 +124,15 @@ export function groomingTasksFeatures(): readonly IMotionFeatureCase[] {
         width: 0.014, headWidth: 0.04, headHeight: 0.0224, headLength: 0.015,
       }), "right", "grip"),
       basin(), mirror(),
+    ], [
+      ...(["cheekRight", "chin", "mouth"] as const).map((zone, i): IMotionFeaturePromise => ({
+        type: "meet", a: siteAt("razor", "face"), b: { type: "region", region: zone }, during: actingAt(`zone${i}`),
+      })),
+      {
+        type: "swings", point: siteAt("razor", "face"), along: { x: 0, y: -1, z: 0 }, count: 3, least: 0.03,
+        during: actingDuring("zone0", "zone0Left"),
+      },
+      { type: "meet", a: siteAt("razor", "face"), b: siteAt("basin", "bowl"), during: actingAt("rinse0") },
     ]),
     one("grooming-makeup", () => Tasks.applyMakeup({
       ...TIMING, kind: "brushPowder", applicator: "brush", tip: "tip", hand: "right",
@@ -96,9 +142,27 @@ export function groomingTasksFeatures(): readonly IMotionFeatureCase[] {
       inHand("brush", AutoMovieArchetypeMakeupItem.create({
         location: LOCATION, kind: "makeupBrush", ...AutoMovieArchetypeMakeupItem.REFERENCE.makeupBrush,
       }), "right", "grip"),
-      inHand("compact", AutoMovieArchetypeMakeupItem.create({
-        location: LOCATION, kind: "compactMirror", ...AutoMovieArchetypeMakeupItem.REFERENCE.compactMirror,
-      }), "left", "grip", { lid: LID_OPEN }),
+      makeupCompact(),
+    ], [
+      { type: "meet", a: { type: "site", prop: "brush", site: "tip" }, b: { type: "region", region: "cheekRight" }, during: actingAt("applying") },
+      stroked("brush", "tip", 5, 0.02),
+    ]),
+    one("grooming-mascara", () => Tasks.applyMakeup({
+      ...TIMING, kind: "mascara", applicator: "wand", tip: "wandTip", hand: "right",
+      compact: "compact", mirror: "mirrorFace", view: VIEW, targetSide: "right",
+      strokes: { count: 4, seconds: 2.4 }, strokeMetres: 0.015,
+    }), ["applying", "relax"], () => [
+      inHand("wand", AutoMovieArchetypeMakeupItem.create({
+        location: LOCATION, kind: "mascaraWand", ...AutoMovieArchetypeMakeupItem.REFERENCE.mascaraWand,
+      }), "right", "capGrip"),
+      makeupCompact(),
+    ], [
+      // At the lashes of the right eye, 12 mm before its middle, and up from there.
+      {
+        type: "apart", a: { type: "site", prop: "wand", site: "wandTip" }, b: { type: "joint", bone: "rightEye" },
+        during: actingDuring("applying", "relax"), maximum: 0.025,
+      },
+      stroked("wand", "wandTip", 4, 0.01),
     ]),
     one("grooming-compact-mirror", () => Tasks.checkCompactMirror({
       ...TIMING, compact: "compact", mirror: "face", hand: "left", view: VIEW, holdSeconds: 1.5,
@@ -107,13 +171,26 @@ export function groomingTasksFeatures(): readonly IMotionFeatureCase[] {
         location: LOCATION, kind: "clamshellCompact",
         ...AutoMovieArchetypeCompactMirror.REFERENCE.clamshellCompact,
       }), "left", "baseGrip", { lidHinge: LID_OPEN }),
+    ], [
+      { type: "apart", a: siteAt("compact", "face"), b: { type: "region", region: "noseBridge" }, during: actingDuring("applying", "relax"), minimum: 0.15, maximum: 0.45 },
+      { type: "faces", point: siteAt("compact", "face"), toward: { x: 0, y: 0, z: -1 }, during: actingDuring("applying", "relax"), maximum: 5 },
+      ...(["leftEye", "rightEye"] as const).map((bone): IMotionFeaturePromise =>
+        ({ type: "aim", bone, at: siteAt("compact", "face"), during: actingAt("applying"), maximum: 5 })),
     ]),
     one("grooming-shower-operatecontrol", () => Tasks.showerWash({
       ...TIMING, stage: "operateControl", shower: "shower", control: "control", hand: "right", seconds: 4,
-    }), ["working", "relax"], () => [shower()]),
+    }), ["working", "relax"], () => [shower()], [
+      { type: "meet", a: { type: "socket", socket: "gripRight" }, b: siteAt("shower", "control"), during: actingDuring("working", "relax") },
+    ]),
     one("grooming-shower-shampoohair", () => Tasks.showerWash({
       ...TIMING, stage: "shampooHair", strokes: { count: 4, seconds: 4 },
-    }), ["working", "relax"], () => [shower()]),
+    }), ["working", "relax"], () => [shower()], [
+      ...(["Left", "Right"] as const).flatMap((side): readonly IMotionFeaturePromise[] => [
+        { type: "meet", a: palm(side), b: { type: "region", region: `temple${side}` }, during: actingAt("working") },
+        // Back along the head to the ear.
+        { type: "swings", point: palm(side), along: { x: 0, y: 0, z: -1 }, count: 4, least: 0.03, during: actingDuring("working", "relax") },
+      ]),
+    ]),
     one("grooming-shower-washbody", () => Tasks.showerWash({
       ...TIMING, stage: "washBody", sponge: { prop: "sponge", site: "face" }, hand: "right",
       regions: Tasks.WASH_REGIONS, secondsPerRegion: 1, travelSeconds: 0.5,
@@ -122,11 +199,37 @@ export function groomingTasksFeatures(): readonly IMotionFeatureCase[] {
       inHand("sponge", AutoMovieArchetypeCleaning.create({
         location: LOCATION, kind: "sponge", mass: 0.02,
       }, 1), "right", "grip"),
-    ]),
+    ], Tasks.WASH_REGIONS.map((washed, i) => (
+      { type: "meet", a: siteAt("sponge", "face"), b: { type: "region", region: washed }, during: actingAt(`wash${i}`) }
+    ))),
     one("grooming-shower-rinseface", () => Tasks.showerWash({
       ...TIMING, stage: "rinseFace", seconds: 4, tipDegrees: 15,
-    }), ["working", "relax"], () => [shower()]),
+    }), ["working", "relax"], () => [shower()], [
+      ...(["Left", "Right"] as const).map((side): IMotionFeaturePromise => ({
+        type: "apart", a: palm(side), b: { type: "region", region: `cheek${side}` }, during: actingDuring("working", "relax"), maximum: 0.06,
+      })),
+      { type: "bend", bone: "head", axis: "flexion", maximum: -10, during: actingAt("relax") },
+    ]),
   ];
+}
+
+const BRISTLES: IMotionFeaturePoint = siteAt("brush", "face");
+
+function palm(side: "Left" | "Right"): IMotionFeaturePoint {
+  return { type: "region", region: `palm${side}` };
+}
+
+/** The tip goes up the skin once for each stroke. */
+function stroked(prop: string, site: string, count: number, least: number): IMotionFeaturePromise {
+  return {
+    type: "swings", point: { type: "site", prop, site }, along: UP, count, least, during: actingDuring("applying", "relax"),
+  };
+}
+
+function makeupCompact(): IAutoMovieMotionPerformance.IProp {
+  return inHand("compact", AutoMovieArchetypeMakeupItem.create({
+    location: LOCATION, kind: "compactMirror", ...AutoMovieArchetypeMakeupItem.REFERENCE.compactMirror,
+  }), "left", "grip", { lid: LID_OPEN });
 }
 
 /** Degrees either compact's lid stands open, its hinge's whole travel. */
@@ -199,6 +302,7 @@ function one(
   play: () => IAutoMovieMotionHumanPlay,
   order: readonly string[],
   props: () => IAutoMovieMotionPerformance.IProp[],
+  seen: readonly IMotionFeaturePromise[] = [],
 ): IMotionFeatureCase {
-  return socialActCase({ name, performers: ONE, order, props: props(), tracks: [["a", "act", play]] });
+  return socialActCase({ name, performers: ONE, order, props: props(), tracks: [["a", "act", play]], seen });
 }
