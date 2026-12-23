@@ -196,8 +196,9 @@ export function prepareGarmentContacts(props: {
         positions,
         steps,
         activation,
-        enumerate: (accept, low, high): void =>
-          search({ position: low, predicted: high, inverseMass }, accept, noopShorten),
+        count,
+        enumerate: (accept, low, high, strays): void =>
+          search({ position: low, predicted: high, inverseMass }, accept, noopShorten, undefined, strays),
       })
     : undefined;
 
@@ -208,6 +209,10 @@ export function prepareGarmentContacts(props: {
   let skinFaceTree: RefitIndexedClothSweptTree | undefined;
   let skinEdgeTree: RefitIndexedClothSweptTree | undefined;
   let skinPointTree: RefitIndexedClothSweptTree | undefined;
+  /** The skin's trees as the last search refitted them. */
+  let nearFaces: IndexedClothSweptQuery;
+  let nearEdges: IndexedClothSweptQuery;
+  let nearPoints: IndexedClothSweptQuery;
 
   if (!useStationaryShell) {
     const collectedFaces: IndexedClothFeature[] = [];
@@ -558,26 +563,37 @@ export function prepareGarmentContacts(props: {
     search(moments[sweep ? "swept" : "still"], accept, shorten, sweep ? onSkinChunk : undefined);
   }
 
-  /** Visit every pair whose features' boxes meet, each around both ends of its vertices' ways. */
+  /**
+   * Visit every pair whose features' boxes meet, each around both ends of its vertices'
+   * ways. With `strays`, the skin's boxes stay as the last search left them, and only the
+   * pairs of cloth features with a marked vertex are sought there.
+   */
   function search(
     moment: Parameters<RefitIndexedClothSweptTree>[0],
     accept: GarmentPairVisitor,
     shorten: (feature: IndexedClothFeature) => void,
     onChunk?: () => number,
+    strays?: Uint8Array,
   ): void {
     curAccept = accept;
+    const stays = (feature: IndexedClothFeature): boolean =>
+      strays !== undefined && !feature.some((v) => strays[v] === 1);
     if (stationaryIndex === undefined) {
-      const nearFaces: IndexedClothSweptQuery = skinFaceTree!(moment);
-      const nearEdges: IndexedClothSweptQuery = skinEdgeTree!(moment);
-      const nearPoints: IndexedClothSweptQuery = skinPointTree!(moment);
+      if (strays === undefined) {
+        nearFaces = skinFaceTree!(moment);
+        nearEdges = skinEdgeTree!(moment);
+        nearPoints = skinPointTree!(moment);
+      }
       for (let idx: number = 0; idx < freePoints.length; ++idx) {
         const point: IndexedClothFeature = freePoints[idx]!;
+        if (stays(point)) continue;
         curP = point[0]!;
         shorten(point);
         nearFaces(point, 0, visitFreePointFace);
       }
       for (let idx: number = 0; idx < freeFaces.length; ++idx) {
         const face: IndexedClothFeature = freeFaces[idx]!;
+        if (stays(face)) continue;
         curF0 = face[0]!;
         curF1 = face[1]!;
         curF2 = face[2]!;
@@ -587,6 +603,7 @@ export function prepareGarmentContacts(props: {
       for (let i: number = 0; i < clothEdges.length; ++i) {
         if (clothEdgeFree[i] === 0) continue;
         const edge: IndexedClothFeature = clothEdges[i]!;
+        if (stays(edge)) continue;
         curA = edge[0]!;
         curB = edge[1]!;
         curLenScale = 1e-3 * lengths[i]!;

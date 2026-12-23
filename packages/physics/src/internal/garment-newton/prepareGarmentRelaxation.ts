@@ -13,22 +13,36 @@ import type { prepareGarmentSystem } from "./prepareGarmentSystem";
 /**
  * Rounds on one factor before the tangent is worth another. The next solve goes on from
  * the loads they reached, and no step ends on unfinished ones, so this bounds cost only.
+ * Measured on trousers in a squat, a new solve costs about as much as these rounds, and
+ * half of them left four layers between the thighs unbalanced for a thousand solves.
  */
-const ROUNDS: number = 50;
+const ROUNDS: number = 100;
 
 /**
  * Tolerance of an open pair's distance, relative to its way and to the contact range, which is
- * the scale of the distances. Boyd et al. (2011), section 3.3.1, name it as a reasonable value.
+ * the scale of the distances.
+ *
+ * @reference Boyd, Parikh, Chu, Peleato and Eckstein, "Distributed Optimization and
+ *   Statistical Learning via the Alternating Direction Method of Multipliers" (2011),
+ *   section 3.3.1: a reasonable relative tolerance.
  */
 const RELATIVE: number = 1e-3;
 
 /**
- * Relative error of a computed energy, and the share of the first slope that a way may end
- * with against it: `eps` and `delta` of CG_DESCENT, Hager and Zhang, "A New Conjugate Gradient
- * Method with Guaranteed Descent and an Efficient Line Search" (2005), section 4. Near the
- * minimum a way gains less energy than the sum rounds away, while its slope still tells.
+ * Relative error of a computed energy. Near the minimum a way gains less energy than the
+ * sum rounds away, while its slope still tells.
+ *
+ * @reference Hager and Zhang, "A New Conjugate Gradient Method with Guaranteed Descent and
+ *   an Efficient Line Search" (2005), section 4: `eps` of CG_DESCENT.
  */
 const ENERGY_ERROR: number = 1e-6;
+
+/**
+ * Share of the first slope that a way may end with against it.
+ *
+ * @reference Hager and Zhang, "A New Conjugate Gradient Method with Guaranteed Descent and
+ *   an Efficient Line Search" (2005), section 4: `delta` of CG_DESCENT.
+ */
 const FLATNESS: number = 0.1;
 
 /** One pair held apart by a linear constraint on its distance to contact range. */
@@ -68,9 +82,6 @@ interface IConstraint extends IGarmentLoad {
 /**
  * Let a cloth travel far through one implicit Euler step while contacts stop it.
  *
- * libuipc 60ff5bae (Apache-2.0), `src/backends/cuda/engine/advance_al.cu`, with
- * `active_set_system/global_active_set_manager.cu`, `al_active_set_math.h` and
- * `engine/al_progress.h`, tested by `apps/tests/backends/cuda/al_active_set_math.cu`.
  * A barrier cuts the step of the whole cloth at its first contact. Here the solved
  * pose may cross a surface. A second pose follows it only as far as the continuous
  * check admits, and each pair that stops it joins the solve as a linear constraint
@@ -78,31 +89,43 @@ interface IConstraint extends IGarmentLoad {
  *
  * Surfaces that move have a goal. The solved pose meets them there, and they travel
  * beside the second pose by the same share. The pairs and their forces outlive a
- * step, as the source's active set does, so the next one starts from them.
+ * step, so the next one starts from them.
  *
- * Differences from the source:
+ * Differences from the active set that it follows:
  *
  * - The linear system is solved directly, and one factor serves all pairs of a solve:
- *   the alternating direction method of multipliers of Boyd et al., "Distributed
- *   Optimization and Statistical Learning via the Alternating Direction Method of
- *   Multipliers" (2011), section 3, moves the loads between them.
+ *   the alternating direction method of multipliers moves the loads between them.
  * - A pair that presses is as stiff as the cloth itself against opening it, read from the
  *   tangent's diagonal blocks. The source weighs every pair by a chosen multiple of its
  *   mass. A pair that lies apart is weighed by its mass here too: its aim follows the
  *   distance only as fast as the penalty lets the vertices go, and the stiffness of the
- *   cloth would hold two free pieces together. Boyd et al., section 3.4.2, give each
- *   constraint its own penalty. By section 3.4.1 the penalties have to become fixed after
- *   finitely many changes, so a pair that lost its load and presses again keeps the
- *   cloth's stiffness until the step ends. A step does not end on the solve in which a
- *   pressing pair first opens, which had it held by the stiffer penalty.
+ *   cloth would hold two free pieces together. That method converges only once the
+ *   penalties stay fixed after finitely many changes, so a pair that lost its load and presses again keeps the
+ *   cloth's stiffness until the step ends. The stiffer penalty holds a pair back that
+ *   opens under it, so such a pair has to settle as an open one does.
+ * - The change of one round understates how far the rounds still go when they converge
+ *   slowly. When each change is `rate` times the last, the changes to come add up as a
+ *   geometric series to `rate / (1 - rate)` times it, and the tolerance holds for that.
  * - The caller says how exact a step has to be. The source ends once the clear pose has
  *   left a chosen share of all ways, or bounds a speed. A buckled cloth has many folds
  *   of nearly the same energy and creeps between them for hundreds of solves, which a
  *   bound on the speed waits for. No solve raises the energy, so the implicit step stays
  *   stable wherever it ends, and the fold goes on in the next one.
+ * - The surfaces need no solve for the last of their way. Once it is shorter than the
+ *   contact range, they take it beside the resting clear pose where the continuous check
+ *   lets them. Otherwise a step would last until nothing at all stops the cloth.
  * - A pair without load leaves once it is farther away than the last solve moved its
  *   vertices beside each other. One that comes back stays, so the pairs cannot take
  *   turns.
+ *
+ * @reference libuipc 60ff5bae (Apache-2.0), `src/backends/cuda/engine/advance_al.cu`, with
+ *   `active_set_system/global_active_set_manager.cu`, `al_active_set_math.h` and
+ *   `engine/al_progress.h`, tested by `apps/tests/backends/cuda/al_active_set_math.cu`:
+ *   the solved pose, the clear pose and the active set.
+ * @reference Boyd, Parikh, Chu, Peleato and Eckstein, "Distributed Optimization and
+ *   Statistical Learning via the Alternating Direction Method of Multipliers" (2011):
+ *   section 3 for the rounds, 3.4.1 for penalties that become fixed and 3.4.2 for one
+ *   penalty per constraint.
  */
 export function prepareGarmentRelaxation(props: {
   increment: ReturnType<typeof prepareGarmentIncrement>;
@@ -295,6 +318,9 @@ export function prepareGarmentRelaxation(props: {
       one.next = Math.max(one.start, one.multiplier / one.stiffness);
       one.slack = one.next - one.multiplier / one.stiffness;
     }
+    /** Length of the last round's changes, and how many times as far the rounds still go. */
+    let last: number = Infinity;
+    let rest: number = 1;
     for (let round: number = 0; round < ROUNDS; ++round) {
       direction.set(force);
       for (const one of active) {
@@ -306,6 +332,7 @@ export function prepareGarmentRelaxation(props: {
         if (linear === null) return { linear, balanced: false };
       } else system.reuseSolve(direction);
       let balanced: boolean = true;
+      let changed: number = 0;
       for (const one of active) {
         if (!one.steady) continue;
         const { stiffness, slack } = one;
@@ -315,10 +342,15 @@ export function prepareGarmentRelaxation(props: {
         one.slack = Math.max(0, one.value - load);
         one.next = one.slack + one.multiplier / stiffness;
         const more: number = Math.abs(one.slack - slack);
+        changed += more * more;
         if (balanced && (one.firm / 2 * ((one.value - one.slack) ** 2 + (one.open ? 0 : more * more)) >
-            square * finest(one) || (one.open && more > RELATIVE * (activation + Math.abs(one.value - one.start))))) balanced = false;
+            square * finest(one) || ((one.open || one.multiplier === 0) && more * rest > RELATIVE * (activation + Math.abs(one.value - one.start))))) balanced = false;
       }
       if (balanced) return { linear, balanced };
+      changed = Math.sqrt(changed);
+      const rate: number = changed / last;
+      rest = rate < 1 ? Math.max(1, rate / (1 - rate)) : Infinity;
+      last = changed;
     }
     return { linear, balanced: false };
   }
@@ -370,15 +402,10 @@ export function prepareGarmentRelaxation(props: {
       }
     return most;
   }
-  /** Mark each pressing pair that the last solve opened. Return whether one of them never had before. */
-  function ease(): boolean {
-    let first: boolean = false;
-    for (const one of active) {
-      if (one.open || one.eased || !one.steady || one.multiplier > 0 || one.slack === 0) continue;
-      one.eased = true;
-      first = true;
-    }
-    return first;
+  /** Mark each pressing pair that the last solve opened. */
+  function ease(): void {
+    for (const one of active)
+      if (!one.open && one.steady && one.multiplier === 0 && one.slack > 0) one.eased = true;
   }
   /** Let each pair leave that carries nothing and lies beyond its vertices' way. */
   function release(): void {
@@ -415,6 +442,24 @@ export function prepareGarmentRelaxation(props: {
     for (const one of active) linearize(one);
     cloth.set(solution);
     return share;
+  }
+  /** Bring the surfaces to their goal beside the resting clear pose. Return whether they stand there. */
+  function arrive(): boolean {
+    let far: number = 0;
+    for (let i: number = 0; i < goal.length; ++i) {
+      solidTravel[i] = goal[i]! - solid[i]!;
+      far = Math.max(far, Math.abs(solidTravel[i]!));
+    }
+    if (far >= activation) return false;
+    travel.fill(0);
+    cloth.set(clear);
+    const free: boolean = contacts.impacts(() => true).share === 1;
+    if (free) {
+      solid.set(goal);
+      for (const one of active) linearize(one);
+    }
+    cloth.set(solution);
+    return free;
   }
   type Solve = ReturnType<typeof prepareGarmentRelaxation>["solve"];
   const solve: Solve = (terms, settles, steps) => {
@@ -477,11 +522,11 @@ export function prepareGarmentRelaxation(props: {
         for (const one of active) one.multiplier = one.prior;
         continue;
       }
-      const opened: boolean = ease();
+      ease();
       release();
       progress.share = follow();
-      if (progress.share === 1) arrived = true;
-      if (arrived && !opened && settles(pose, solution, balanced) &&
+      arrived ||= progress.share === 1 || arrive();
+      if (arrived && settles(pose, solution, balanced) &&
           (progress.share === 1 || settles(solution, clear, balanced))) return finish(true);
     }
     return finish(false);
