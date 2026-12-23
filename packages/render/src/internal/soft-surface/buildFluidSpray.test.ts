@@ -28,43 +28,55 @@ describe("buildFluidSpray", (): void => {
     };
   }
 
-  /** The box the drawn drops fill in the scene. */
-  function drawn(spray: IAutoMovieRenderFluidSprayObject): THREE.Box3 {
-    return new THREE.Box3().setFromObject(spray.object);
-  }
-
-  function assertBox(
-    actual: THREE.Box3,
-    min: readonly number[],
-    max: readonly number[],
+  /** Every corner of every drawn drop lies half a diameter from its place. */
+  function assertDrops(
+    spray: IAutoMovieRenderFluidSprayObject,
+    drops: IAutoMovieFluidSpraySample,
   ): void {
-    [...actual.min.toArray(), ...actual.max.toArray()].forEach(
-      (value: number, index: number): void =>
-        assert.ok(Math.abs(value - [...min, ...max][index]!) < 1e-5),
-    );
+    assert.equal(spray.count(), drops.particles.length);
+    const corners: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+      spray.object.geometry.getAttribute("position");
+    const placement: THREE.Matrix4 = new THREE.Matrix4();
+    const corner: THREE.Vector3 = new THREE.Vector3();
+    drops.particles.forEach((particle, index: number): void => {
+      spray.object.getMatrixAt(index, placement);
+      const place: THREE.Vector3 = new THREE.Vector3().copy(particle.position);
+      for (let i: number = 0; i < corners.count; ++i) {
+        const radius: number = corner
+          .fromBufferAttribute(corners, i)
+          .applyMatrix4(placement)
+          .distanceTo(place);
+        assert.ok(Math.abs(radius - particle.size / 2) < 1e-6, `${index}: ${radius}`);
+      }
+    });
   }
 
   test("draws each drop at its place with its declared diameter", (): void => {
+    const first: IAutoMovieFluidSpraySample = sample(2, 0.02, [
+      { x: 1, y: 2, z: 3 },
+    ]);
     const spray: IAutoMovieRenderFluidSprayObject = buildFluidSpray({
-      sample: sample(2, 0.02, [{ x: 1, y: 2, z: 3 }]),
+      sample: first,
     });
-    assertBox(drawn(spray), [0.99, 1.99, 2.99], [1.01, 2.01, 3.01]);
+    assertDrops(spray, first);
 
     // More drops than the storage held, then fewer, then none.
-    spray.update(
-      sample(3, 0.1, [
-        { x: -4, y: 0, z: 0 },
-        { x: 6, y: 1, z: 0 },
-        { x: 0, y: 8, z: -7 },
-      ]),
-    );
-    assert.equal(spray.count(), 3);
-    assertBox(drawn(spray), [-4.05, -0.05, -7.05], [6.05, 8.05, 0.05]);
+    const more: IAutoMovieFluidSpraySample = sample(3, 0.1, [
+      { x: -4, y: 0, z: 0 },
+      { x: 6, y: 1, z: 0 },
+      { x: 0, y: 8, z: -7 },
+    ]);
+    spray.update(more);
+    assertDrops(spray, more);
     const sphere: THREE.Sphere = spray.object.boundingSphere!;
-    assert.ok(sphere.containsPoint(new THREE.Vector3(6, 1, 0)));
+    for (const { position } of more.particles)
+      assert.ok(sphere.containsPoint(new THREE.Vector3().copy(position)));
 
-    spray.update(sample(4, 0.1, [{ x: 0, y: 1, z: 0 }]));
-    assertBox(drawn(spray), [-0.05, 0.95, -0.05], [0.05, 1.05, 0.05]);
+    const fewer: IAutoMovieFluidSpraySample = sample(4, 0.1, [
+      { x: 0, y: 1, z: 0 },
+    ]);
+    spray.update(fewer);
+    assertDrops(spray, fewer);
     spray.update(sample(5, 0.1, []));
     assert.deepEqual([spray.count(), spray.object.visible], [0, false]);
     spray.dispose();

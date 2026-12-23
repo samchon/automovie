@@ -416,7 +416,9 @@ describe("selectFilmSubject", (): void => {
         const values: number[] = [];
         if (object instanceof THREE.InstancedMesh) {
           values.push(...object.instanceMatrix.array.slice(0, object.count * 16));
-          values.push(...object.geometry.getAttribute("automovieOpacity").array.slice(0, object.count));
+          // Only an effect's particles carry an opacity; a water drop does not.
+          if (object.geometry.hasAttribute("automovieOpacity"))
+            values.push(...object.geometry.getAttribute("automovieOpacity").array.slice(0, object.count));
         } else if (object instanceof THREE.Mesh || object instanceof THREE.Points)
           values.push(...object.geometry.getAttribute("position").array);
         return { name: object.name, visible: object.visible, values };
