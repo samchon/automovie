@@ -11,7 +11,7 @@ description: Selects, builds and verifies models for a production.
 | [Archetypes](archetypes.md) | Choose and stage an installed model |
 | [Write a model](custom-models.md) | Write a family or a garment when no installed one fits, or report a missing capability |
 | [Coarse forms](coarse-forms.md) | Choose the parts and sizes a simple form keeps |
-| [Environments](environments.md) | Furnish a room or build terrain or an outdoor set |
+| [Environments](environments.md) | Build any place, indoors or outdoors |
 | [Modularization](modularization.md) | Define parts, groups, placements or shared boundaries |
 | [Crafting](crafting/SKILL.md) | Choose how a form is represented, lofted or recovered from a mesh |
 | [Diffusion](diffusion/SKILL.md) | Generate the form with a diffusion model |

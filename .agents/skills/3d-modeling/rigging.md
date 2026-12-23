@@ -29,7 +29,7 @@ Keep rest construction separate from deformation. Apply each pose to the accepte
 
 <!-- @reference The [glTF skinning tutorial](https://github.com/KhronosGroup/glTF-Tutorials/blob/main/gltfTutorial/gltfTutorial_020_Skins.md) and [specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#skins) distinguish the scene hierarchy, joint palette, inverse binds and current transforms. -->
 
-Bind in rest pose with limbs apart. Map each deforming vertex to the joint palette and bind interpretation in use. Validate influence indices, admitted sums and influence counts, parent relationships and coordinate conversion through the supported APIs.
+Bind in rest pose with moving parts apart. Map each deforming vertex to the joint palette and bind interpretation in use. Validate influence indices, admitted sums and influence counts, parent relationships and coordinate conversion through the supported APIs.
 
 Keep unknown joints and extra influences. A deliberate reduction is a new derivative whose error is measured and rendered at the required poses.
 
@@ -49,7 +49,7 @@ Join loose deforming pieces or make them rigid attachments. Use the first applic
 
 ### Rig carried by the source
 
-Reuse a source rig when its joints map to the target. Request the nearest standard skeleton from a service. Check joint names, rest pose, extra joints and units.
+Reuse a source rig when its joints map to the target. When a service rigs the mesh, request the target skeleton or one whose joints map to it. If it offers neither, use the next weight source. Check joint names, rest pose, extra joints and units.
 
 ### Transfer from a rigged body
 
@@ -63,7 +63,7 @@ Compute the weights from the skeleton and the surface when the surface is one cl
 
 ### Learned rigging model
 
-Use learned rigging when no existing skeleton fits. Choose a model that supports the required anatomy, such as [UniRig](https://github.com/VAST-AI-Research/UniRig), [Puppeteer](https://github.com/Seed3D/Puppeteer) or [RigAnything](https://arxiv.org/abs/2502.09615). Check licenses for code, weights and data before adopting a model.
+Use learned rigging when no existing skeleton fits. Choose a model that supports the required anatomy under [3D models](diffusion/models.md#rigging-models). Check licenses for code, weights and data before adopting a model.
 
 When the model predicts joints before binding, correct the joints before adopting the skin. Hand the joint map to the motion owner under [handoff](#handoff).
 
@@ -78,13 +78,13 @@ Choose coverage from the asset's anatomy, promised use, silhouettes, junctions a
 | Seen | Common cause |
 | --- | --- |
 | Rest mesh displaced or scattered | Wrong bind or doubled unit or axis map |
-| One limb drags another or the trunk follows a limb | Crossed bind weights |
+| A part moves with a joint that is not its own | Crossed bind weights |
 | Joint pinches when twisting or bending | Linear blending's limit |
 | A piece left behind or torn off | A loose piece with no weights |
 
 For a joint that pinches flat, add a twist joint or compare the other skinning method.
 
-Look also for clothing or accessories passing through the body, and for normals or materials that change with the pose.
+Look also for attached or layered surfaces passing through what carries them, and for normals or materials that change with the pose.
 
 ### Skinning method and variants
 

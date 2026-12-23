@@ -36,13 +36,11 @@ When the source is a reference for a new form, judge the result by its flow and 
 
 <!-- @reference AutoMovieRecoveryObservation.observeMetaballs, AutoMovieRecoveryObservation.metaballComponent, AutoMovieRecoveryReconstruction.reconstructMetaballs and AutoMovieRecoveryReconstruction.compareMetaballs. -->
 
-Fit [metaballs](construction.md#metaballs) with `AutoMovieRecoveryObservation.observeMetaballs` when a closed prop needs local volume edits. Supply one consistently oriented shell per component ID in the same registered millimetre frame. Treat the fitted balls as one possible decomposition. Their IDs do not identify functional controls.
+Fit [metaballs](construction.md#metaballs) when a closed form needs local volume edits. Supply one consistently oriented shell per component in the units and frame the recovery package declares. Treat the fitted balls as one possible decomposition. Their IDs do not identify functional controls.
 
-Inspect fit termination and unresolved IDs before saving the artifact as JSON. Replay it with `AutoMovieRecoveryReconstruction.reconstructMetaballs` at the requested spacing in metres. After editing a centre or radius, replay the updated JSON. Report errors on refusal. Inspect each part's extraction diagnostics and name any missing parts in a partial replay.
+Inspect the fit's termination and unresolved components before saving it. After each edit, regenerate the surface from the saved fit and compare it with the retained source. Report each refusal and each missing part.
 
-Call `AutoMovieRecoveryReconstruction.compareMetaballs` against the retained source for each replay.
-
-For a separate curve deliverable, pass each regenerated surface through `AutoMovieRecoveryObservation.metaballComponent` to obtain registered millimetre triples, then `AutoMovieRecoveryObservation.prepareInput` and `AutoMovieRecoveryObservation.observeMesh`. Recompute loop correspondence from the new cuts after every edit. Preserve concavity and report missing domains, holes and unresolved splits. Keep the editable field separately from the curve bundle.
+For a separate curve deliverable, observe the regenerated surface as a new source and recompute the loop correspondence after every edit. Preserve concavity and report missing domains, holes and unresolved splits. Keep the editable field separately from the curve bundle.
 
 ## Independent generation
 

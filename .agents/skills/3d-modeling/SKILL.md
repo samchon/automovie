@@ -11,7 +11,7 @@ The scaffold ships every page here except this portal and `diffusion/SKILL.md` t
 
 | Read | For |
 | --- | --- |
-| [Environments](environments.md) | Build furnished rooms, terrain or outdoor sets |
+| [Environments](environments.md) | Build any place, indoors or outdoors |
 | [Crafting](crafting/SKILL.md) | Build a form in code, by lofting or from a fixed mesh |
 | [Diffusion](diffusion/SKILL.md) | Generate a form with a diffusion model |
 | [Sources](sources.md) | Find meshes, materials, environment maps or motion clips |

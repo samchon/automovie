@@ -27,6 +27,8 @@ Check fit throughout approach, engagement, travel and release. Compare relative 
 
 For static support under gravity on a level plane, project the assembly's centre of mass onto that plane. Measure its signed margin inside the convex hull of the actual contact patches. A projection on the boundary leaves no margin against tipping.
 
+This test decides nothing on a slope, against a wall or under a sideways load. There, the contacts must together balance gravity and every applied load, each pushing only outward and within its friction. Report support there as unverified until a check of those forces covers it.
+
 Test coverage, layer order and retention separately. A lid can clear the rim yet leave the opening exposed. Remove temporary supports before claiming that an item stays in place.
 
 ## Coverage

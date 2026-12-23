@@ -2,8 +2,8 @@
 
 Run each mission in three steps. Finish each step over the whole scope before starting the next.
 
-1. Research the whole scope, including the uses and collisions of each export.
-2. Develop the whole scope, changing each export with its readers.
+1. Research the whole scope, including every use of what will change and every conflict with what exists.
+2. Develop the whole scope, changing each part together with everything that uses it.
 3. Verify the whole scope in each round.
 
 An early failure hides the failures after it. A fix to one failure can move the failure to a neighbor. Fixing issues one at a time therefore surfaces one failure per round.
@@ -22,4 +22,4 @@ Implement a prescribed method first and verify the whole affected scope under it
 
 ## No waiting
 
-Never stop or wait before the mission is complete, unless a protected target or a pending user decision blocks every remaining task. While a test, background job, type check, user decision, viewing or another subagent's result is pending, develop, review or research.
+Never stop or wait before the mission is complete, unless a pending user decision or a missing authorization blocks every remaining task. While a test, background job, type check, user decision, viewing or another subagent's result is pending, develop, review or research.

@@ -6,13 +6,15 @@ Give each section one purpose. Give each rule one owner, the page for the work i
 
 When an existing rule covers a failure, fix the work that broke the rule. When a rule is missing or conflicts, the correction belongs at its owner and in its inbound links.
 
-Place a lesson from a production or campaign at the owner of the rule it adds or changes. Keep no separate list of lessons.
+Place each lesson from finished work at the owner of the rule it adds or changes. Keep no separate list of lessons.
 
 When shortening instructions, keep every rule. Delete a sentence only after its rule lives at its owner or in an executable check.
 
-A repeat of a rule outside its owner is not a rule. Delete it, and content that [omission](documentation.md#omission) excludes, without moving it first. The exceptions are a restatement in an [entry file](#entry-files) and one on a [page that works alone](#shared-skills).
+A repeat of a rule outside its owner is not a rule. Delete it, and content that [omission](documentation.md#omission) excludes, without moving it first. The exceptions are a restatement in an [entry file](#entry-files) and one on a page whose readers cannot open the owner.
 
 ## Entry files
+
+<!-- @reference [Claude Code memory](https://code.claude.com/docs/en/memory) advises a target under 200 lines for an instruction file, because longer files consume more context and reduce adherence. -->
 
 Use `AGENTS.md` as the sole entry file for agent instructions. Keep the root file under 200 lines. Include there the rules a reader needs across sessions or to start, and give each top-level skill a verb-led trigger.
 
@@ -28,7 +30,9 @@ Keep rules for agents out of READMEs, which introduce the project to people. Cit
 
 ## Skill files
 
-Give each distinct skill a top-level `.agents/skills/<name>/SKILL.md`. Match `name` to its directory using at most 64 lowercase letters, digits and hyphens. Give the skill a short, specific third-person description.
+<!-- @reference [Agent Skills specification](https://agentskills.io/specification) defines the name field. -->
+
+Give each distinct skill a top-level `.agents/skills/<name>/SKILL.md`. Match `name` to its directory using at most 64 lowercase letters, digits and hyphens, with no hyphen at either end. Give the skill a short, specific third-person description.
 
 ## Headings
 
@@ -53,9 +57,3 @@ Link from a portal to its children and from a consumer to the rule it uses. A ch
 Keep the link graph acyclic: no page links, directly or through other pages, back to a page that leads to it. Keep every skill page reachable from its entry `AGENTS.md`.
 
 A folder's `AGENTS.md` links to the skills it applies. A skill never links to a folder's `AGENTS.md`.
-
-## Shared skills
-
-Share only rules valid for every receiving project. Name tools, owners and records by role. A page whose closing note forbids editing its text keeps the tool and runtime names it uses. Leave project decisions and paths to the project's own instructions.
-
-A page read outside its source repository works alone: a shared skill, a scaffold page, or a package's published `AGENTS.md` and `.agents/`. Keep every link on such a page inside the tree that ships with it. It may keep one brief restatement of a rule it cannot link to. Every other page except an entry file links to the rule's one owner instead of restating it.

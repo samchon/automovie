@@ -70,7 +70,7 @@ Keep dimensions and feature locations independent of tessellation. Allocate prim
 
 When simplifying the generating law, compare at the same mesh resolution. Choose subdivision, cards, instances or detail levels according to the required views and contacts.
 
-On a subdivision surface, place extraordinary vertices where curvature is low and keep them at valence 3 or 5 where the layout allows. Higher valences and clustered poles leave visible pinches on the limit surface.
+On a subdivision surface, place extraordinary vertices where curvature is low. Where the layout allows, keep their valence within one of the scheme's regular valence, such as 3 or 5 around the 4 of Catmull-Clark. Higher valences and clustered poles leave visible pinches on the limit surface.
 
 ### Form tiers
 
@@ -99,6 +99,8 @@ When the part spans several depths, use the depth of its nearest point visible i
 ### Segment budget
 
 <!-- @reference Humanoit 6612ede, [accessory admission](https://github.com/azakhary/humanoit/blob/6612ede220f1366add3ab441c0e4e19cf3812ffe/src/content/accessories.js#L39-L50). -->
+
+Where a declaration lets you omit the segment count, omit it and the compiler chooses one. Give a count only for a declaration that requires it or where the count is part of the design, such as the six sides of a nut.
 
 For a circle of radius $r>0$, let $e>0$ be the smallest of one pixel footprint $1/p$ and the applicable contact and clearance tolerances, all in metres. Bound the chord error of a full circle with $n$ equal segments by choosing
 

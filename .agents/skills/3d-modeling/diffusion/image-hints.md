@@ -21,13 +21,13 @@ Each image given to the model shows:
 
 If the model crops or removes backgrounds, provide a square image with a real alpha channel to protect the silhouette.
 
-Glass, mirrors, hair and thin wires reconstruct poorly, so give such a subject an opaque reference or build its thin parts in code.
+A transparent or mirroring surface and a part thinner than the model resolves, such as glass or hair, reconstruct poorly. Give such a subject an opaque reference or build those parts in code.
 
 ## Pose
 
 <!-- @reference [Meshy's character guide](https://help.meshy.ai/en/articles/16102152-fix-character-pose-face-and-hand-issues-in-meshy) explains how pose and hand visibility affect reconstruction and rigging. -->
 
-Keep the limbs apart and remove props that occlude the body or fuse with the limbs before rigging. Use the target skeleton's rest pose.
+Keep moving parts apart and remove objects that occlude the body or fuse with it before rigging. Use the target skeleton's rest pose.
 
 ## Several views
 
