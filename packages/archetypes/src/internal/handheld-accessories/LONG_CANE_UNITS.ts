@@ -11,4 +11,5 @@ export const LONG_CANE_UNITS: Readonly<
   mass: "kg",
   gripLength: "m",
   gripDiameter: "m",
+  foot: "m",
 };

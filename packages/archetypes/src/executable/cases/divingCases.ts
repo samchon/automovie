@@ -64,6 +64,48 @@ function onFace(
   };
 }
 
+/** A wide snorkel of an author's sizes. */
+function ownSnorkel(change: Partial<AutoMovieArchetypeSnorkel.IParams>) {
+  return AutoMovieArchetypeSnorkel.create({
+    location: { file: "src/executable/cases/divingCases.ts", line: 60, column: 10 },
+    length: 0.42,
+    mass: 0.2,
+    diameter: 0.028,
+    bore: 0.024,
+    reach: 0.07,
+    ...change,
+  });
+}
+
+/**
+ * Air passes from the mouth along the mouthpiece into the chamber under the
+ * barrel, and from there up and out. The turn lies 2 mm past the barrel's axis,
+ * so no line runs along a seam of the walls.
+ */
+function breathes(reach: number): readonly IArchetypePromise[] {
+  const turn = {
+    x: 0.768 * (reach + 0.002),
+    y: -0.28 * (reach + 0.002),
+    z: -0.576 * (reach + 0.002),
+  };
+  return [
+    {
+      name: "nothing stops the breath from the mouth to the chamber",
+      read: { type: "crossings", from: { at: {} }, to: { at: turn } },
+      equals: 0,
+    },
+    {
+      name: "nothing stops the breath from the chamber to the open air",
+      read: {
+        type: "crossings",
+        from: { at: turn },
+        to: { site: "top", offset: { y: 0.02 } },
+      },
+      equals: 0,
+    },
+  ];
+}
+
 /** What follows `;` in a name whose bound stands in for an authored size. */
 const ESTIMATE: string = "is authored";
 
@@ -142,6 +184,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       onFace("the top stands plumb over the barrel", "top", "barrel", "x", "center"),
+      ...breathes(0.05),
       {
         name: `the barrel stands clear beside the mouth; how far ${ESTIMATE}`,
         read: {
@@ -154,6 +197,34 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "gear-snorkel-of-an-own-size": {
+    create: () => ownSnorkel({}),
+    promises: [
+      spans("x", "diameter", ["barrel"]),
+      spans("y", "length", ["barrel"]),
+      ...breathes(0.07),
+      {
+        name: "the chamber lies fast under the tube",
+        read: { type: "gap", from: ["chamber"], to: ["barrel"] },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  ...refusalCases(ownSnorkel, {
+    "gear-snorkel-without-a-wall-refused": [
+      { bore: 0.028 },
+      "Value outside The passage lies inside the tube's wall.",
+    ],
+    "gear-snorkel-with-a-short-mouthpiece-refused": [
+      { reach: 0.02 },
+      "Value outside The mouthpiece reaches past the tube's side.",
+    ],
+    "gear-snorkel-without-a-rise-refused": [
+      { length: 0 },
+      "Value outside Measured snorkel barrel rise",
+    ],
+  }),
   "gear-swim-fin": {
     create: () =>
       AutoMovieArchetypeSwimFin.create({

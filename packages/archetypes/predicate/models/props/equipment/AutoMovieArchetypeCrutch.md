@@ -8,12 +8,12 @@ A tip, a shaft, a leaning post, a handle and a half cuff are joined rigidly, and
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Handle, cuff opening, cuff height and weight are the product's published figures in named constants. The cuff's section is placed by the middles of its four faces, which leaves the published inside diameter.
+Handle, cuff opening, cuff height and weight are the cited product's unless the author states them; the height stays in that product's range. The cuff's section is placed by the middles of its four faces, which leaves the stated inside diameter.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests put the handle at the height with the cuff 9 inches above it, close the half cuff behind the arm, and refuse a height past the product's 38 inches.
+Tests put the handle at the height with the cuff 9 inches above it, close the half cuff behind the arm, and refuse a height past the product's 38 inches. Cases measure a child's crutch and refuse one without a cuff; they have not run.
 
-- satisfied: true
+- satisfied: false

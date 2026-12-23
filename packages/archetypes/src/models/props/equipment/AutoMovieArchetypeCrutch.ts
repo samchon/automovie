@@ -33,8 +33,8 @@ export namespace AutoMovieArchetypeCrutch {
    * The affordance ids. The crutch stands on its base at the origin with its
    * handle reaching along `+Z`:
    *
-   * - `grip`: the handle at the floor-to-grip `height`, 4.25 in long, a handle
-   *   one hand bears on in a power grip round its 1.5 in. Its frame sits at the
+   * - `grip`: the handle at the floor-to-grip `height`, `handleLength` long, a
+   *   handle one hand bears on in a power grip round it. Its frame sits at the
    *   handle's middle with `+Y` up and `+X` along `+Z`; any turn about it is
    *   the same grasp.
    * - `tip`: the base's bottom face at the origin, the floor contact, a surface
@@ -44,8 +44,22 @@ export namespace AutoMovieArchetypeCrutch {
    */
   export type Affordance = "grip" | "tip" | "cuff";
 
-  /** Vertical distance from the floor to the handle axis, in metres. */
-  export type Dimension = "height" | "shaft" | "baseHeight" | "baseRadius" | "cuffSection" | "topSetback";
+  /**
+   * `height` is the distance from the floor to the handle axis and `rise` from
+   * there to the cuff. Metres, and kilograms for the mass.
+   */
+  export type Dimension =
+    | "height"
+    | "shaft"
+    | "baseHeight"
+    | "baseRadius"
+    | "cuffSection"
+    | "topSetback"
+    | "rise"
+    | "handleLength"
+    | "handleDiameter"
+    | "cuffDiameter"
+    | "mass";
 
   /** Source and independent measurements. */
   export interface IParams {
@@ -57,6 +71,19 @@ export namespace AutoMovieArchetypeCrutch {
     baseRadius: number;
     cuffSection: number;
     topSetback: number;
+
+    /** Height of the cuff over the handle; 9 in when absent. */
+    rise?: number;
+
+    /** The handle's length and diameter; 4.25 in and 1.5 in when absent. */
+    handleLength?: number;
+    handleDiameter?: number;
+
+    /** Inside diameter of the cuff; 3.5 in when absent. */
+    cuffDiameter?: number;
+
+    /** Mass of the whole crutch, kilograms; the cited one's when absent. */
+    mass?: number;
   }
 
   /** Manufacturer envelope. */

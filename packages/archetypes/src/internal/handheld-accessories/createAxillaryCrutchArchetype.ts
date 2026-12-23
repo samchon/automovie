@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeAxillaryCrutch } from "../../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
+import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { AXILLARY_CRUTCH_BANDS } from "./AXILLARY_CRUTCH_BANDS";
 import { AXILLARY_CRUTCH_UNITS } from "./AXILLARY_CRUTCH_UNITS";
 
@@ -18,6 +19,9 @@ export function createAxillaryCrutchArchetype(
     required: true, minimum: 0, maximum: null, open: "minimum",
     unit: "m", source: "Measured support component.",
   } as const;
+  const published = statedOrPublished<AutoMovieArchetypeAxillaryCrutch.Dimension>(
+    AXILLARY_CRUTCH_BANDS, AXILLARY_CRUTCH_UNITS, params,
+  );
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;
   const mass = { dimension: "mass" } as const;
@@ -40,13 +44,17 @@ export function createAxillaryCrutchArchetype(
     name: "axillary crutch",
     draw: {
       family: "axillaryCrutch", units: AXILLARY_CRUTCH_UNITS, seed, fixed: params,
-      bands: AXILLARY_CRUTCH_BANDS,
+      bands: published.bands,
       limits: {
+        ...published.limits,
         mass: { ...span, unit: "kg", source: "Weighed crutch." },
         diameter: span, gripLength: span, gripHeight: span, padHeight: span, padWidth: span,
         padDepth: { ...span, minimum: "diameter", open: undefined },
         splitHeight: span, railHeight: { ...span, minimum: "splitHeight" },
       },
+      // @todo Waits for geometry's relation between named parts and sites of a
+      //   model: keep apart, lie inside, rest on. Then that relation replaces
+      //   these rows.
       constraints: [
         { terms: { padWidth: 1, gripLength: -1, diameter: -2 }, minimum: 0, reason: "Both rails land under the pad." },
         { terms: { gripHeight: 1, railHeight: -1, diameter: -0.5 }, minimum: 0, reason: "The handgrip clears the fork." },

@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeLongCane } from "../../models/props/equipment/Au
 import { LONG_CANE_BANDS } from "./LONG_CANE_BANDS";
 import { LONG_CANE_UNITS } from "./LONG_CANE_UNITS";
 
-/** The red foot's length, metres. */
+/** An authored length of the red foot, metres. */
 const FOOT: number = 0.25;
 
 /**
@@ -27,21 +27,25 @@ export function createLongCaneArchetype(
   const gripLength = { dimension: "gripLength" } as const;
   const gripDiameter = { dimension: "gripDiameter" } as const;
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  const foot = { dimension: "foot" } as const;
   return {
     type: "model", id: params.id ?? "longCane", location: params.location,
     name: "long cane",
     draw: {
-      family: "longCane", units: LONG_CANE_UNITS, seed, fixed: params,
+      family: "longCane", units: LONG_CANE_UNITS, seed, fixed: { foot: FOOT, ...params },
       limits: {
         length: { required: true, unit: "m", minimum: LONG_CANE_BANDS.length.minimum,
           maximum: LONG_CANE_BANDS.length.maximum, source: LONG_CANE_BANDS.length.source },
         mass: { ...span, unit: "kg", source: "Weighed cane." },
         diameter: span,
         gripDiameter: { ...span, minimum: "diameter", open: undefined },
-        gripLength: span,
+        gripLength: span, foot: span,
       },
+      // @todo Waits for geometry's relation between named parts and sites of a
+      //   model: keep apart, lie inside, rest on. Then that relation replaces
+      //   this row.
       constraints: [
-        { terms: { length: 1, gripLength: -1 }, minimum: FOOT, reason: "The grip clears the red foot." },
+        { terms: { length: 1, gripLength: -1, foot: -1 }, minimum: 0, reason: "The grip clears the red foot." },
       ],
     },
     parts: [
@@ -51,7 +55,7 @@ export function createLongCaneArchetype(
           type: "strut",
           radius,
           from: { part: null },
-          to: { part: null, offset: { y: FOOT } },
+          to: { part: null, offset: { y: foot } },
         },
         color: "#c0262d",
       },

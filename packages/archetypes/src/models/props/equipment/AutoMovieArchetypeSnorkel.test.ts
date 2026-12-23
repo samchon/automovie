@@ -79,4 +79,17 @@ describe("AutoMovieArchetypeSnorkel", (): void => {
       "the mouthpiece reaches the barrel's foot",
     );
   });
+
+  test("names both missing measures in one refusal", (): void => {
+    const unmeasured = { location: LOCATION } as AutoMovieArchetypeSnorkel.IParams;
+    const result = compiler.model.compile(
+      AutoMovieArchetypeSnorkel.create(unmeasured),
+    );
+    assert.ok(!result.success);
+    for (const name of ["length", "mass"])
+      assert.ok(
+        result.errors.some(({ segments }) => segments.includes(name)),
+        `${name}: ${JSON.stringify(result.errors)}`,
+      );
+  });
 });

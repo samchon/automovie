@@ -48,7 +48,13 @@ export namespace AutoMovieArchetypeLongCane {
   export type Affordance = "grip" | "tip";
 
   /** The dimensions the author may fix inside their bands. */
-  export type Dimension = "length" | "diameter" | "mass" | "gripLength" | "gripDiameter";
+  export type Dimension =
+    | "length"
+    | "diameter"
+    | "mass"
+    | "gripLength"
+    | "gripDiameter"
+    | "foot";
 
   /** Source and independent measurements. */
   export interface IParams {
@@ -59,6 +65,8 @@ export namespace AutoMovieArchetypeLongCane {
     mass: number;
     gripLength: number;
     gripDiameter: number;
+    /** Length of the red foot, metres; a quarter metre when absent. */
+    foot?: number;
   }
 
   /** Manufacturer envelope. */

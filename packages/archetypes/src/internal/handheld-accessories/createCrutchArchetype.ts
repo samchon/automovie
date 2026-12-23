@@ -3,20 +3,18 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
 import { CRUTCH_BANDS } from "./CRUTCH_BANDS";
 
-/** The cuff's height above the handle. */
-const RISE: number = 9 * AutoMovieArchetypeUnits.INCH;
-
-/** The handle's length. */
-const HANDLE: number = 4.25 * AutoMovieArchetypeUnits.INCH;
-
-/** The handle's diameter. */
-const DIAMETER: number = 1.5 * AutoMovieArchetypeUnits.INCH;
-
-/** The cuff's published inner diameter. */
-const CUFF: number = 3.5 * AutoMovieArchetypeUnits.INCH;
-
-/** The whole crutch's mass, kilograms. */
-const MASS: number = 0.5528;
+/**
+ * The published sizes of `CRUTCH_SOURCE`, for an author who measured no other
+ * crutch: the cuff's height above the handle, the handle, the cuff's inside
+ * diameter and the whole mass, metres and kilograms.
+ */
+const PUBLISHED = {
+  rise: 9 * AutoMovieArchetypeUnits.INCH,
+  handleLength: 4.25 * AutoMovieArchetypeUnits.INCH,
+  handleDiameter: 1.5 * AutoMovieArchetypeUnits.INCH,
+  cuffDiameter: 3.5 * AutoMovieArchetypeUnits.INCH,
+  mass: 0.5528,
+} as const;
 
 /**
  * A single digital forearm crutch with an open half cuff, a handle along `+Z`
@@ -41,15 +39,26 @@ export function createCrutchArchetype(
   const cuffSection = { dimension: "cuffSection" } as const;
   const topSetback = { dimension: "topSetback" } as const;
   const junction = { part: null, offset: { y: height } } as const;
-  const section = { operator: "+", left: 0.5 * CUFF, right: cuffSection } as const;
-  const top = { operator: "+", left: height, right: RISE } as const;
+  const handleLength = { dimension: "handleLength" } as const;
+  const handleDiameter = { dimension: "handleDiameter" } as const;
+  const section = {
+    operator: "+",
+    left: { operator: "*", left: 0.5, right: { dimension: "cuffDiameter" } },
+    right: cuffSection,
+  } as const;
+  const top = { operator: "+", left: height, right: { dimension: "rise" } } as const;
   return {
     type: "model", id: params.id ?? "crutch", location: params.location,
     name: "forearm crutch",
     draw: {
-      family: "crutch", seed, fixed: params, bands: CRUTCH_BANDS,
-      units: { height: "m", shaft: "m", baseHeight: "m", baseRadius: "m", cuffSection: "m", topSetback: "m" },
+      family: "crutch", seed, fixed: { ...PUBLISHED, ...params }, bands: CRUTCH_BANDS,
+      units: {
+        height: "m", shaft: "m", baseHeight: "m", baseRadius: "m", cuffSection: "m", topSetback: "m",
+        rise: "m", handleLength: "m", handleDiameter: "m", cuffDiameter: "m", mass: "kg",
+      },
       limits: {
+        rise: span, handleLength: span, handleDiameter: span, cuffDiameter: span,
+        mass: { ...span, unit: "kg", source: "Weighed crutch." },
         shaft: span, topSetback: span, cuffSection: span,
         baseHeight: { ...span, maximum: "height", open: "both" },
         baseRadius: { ...span, minimum: "shaft", open: undefined },
@@ -90,9 +99,9 @@ export function createCrutchArchetype(
         id: "handle",
         shape: {
           type: "strut",
-          radius: 0.5 * DIAMETER,
+          radius: { operator: "*", left: 0.5, right: handleDiameter },
           from: junction,
-          to: { part: null, offset: { y: height, z: HANDLE } },
+          to: { part: null, offset: { y: height, z: handleLength } },
         },
         color: "#33363a",
       },
@@ -138,8 +147,8 @@ export function createCrutchArchetype(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
-        aperture: DIAMETER,
-        length: HANDLE,
+        aperture: handleDiameter,
+        length: handleLength,
       },
       {
         id: "tip",
@@ -157,6 +166,6 @@ export function createCrutchArchetype(
         },
       },
     ],
-    physics: { mass: MASS, material: "composite", acoustic: "metal" },
+    physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "metal" },
   };
 }
