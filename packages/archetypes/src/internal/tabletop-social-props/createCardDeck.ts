@@ -63,6 +63,7 @@ export function createCardDeck(
     name: "leftHalf" | "rightHalf",
     from: number,
     count: number,
+    rides: "cut" | null,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
     kind: "handle",
@@ -73,6 +74,8 @@ export function createCardDeck(
       axes: "model",
       facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
     },
+    // A packet moves as one; the fan turns its cards singly.
+    rides,
     grip: "precision",
     aperture: cardWidth,
     length: cardLength,
@@ -123,8 +126,8 @@ export function createCardDeck(
       ...fan,
     ],
     sites: [
-      packet("leftHalf", 0, lower),
-      packet("rightHalf", lower, cards - lower),
+      packet("leftHalf", 0, lower, null),
+      packet("rightHalf", lower, cards - lower, "cut"),
       {
         id: "topCard",
         kind: "surface",

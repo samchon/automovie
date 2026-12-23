@@ -167,6 +167,16 @@ export const tabletopSocialPropsCases: Readonly<
     promises: [
       travelPromise("fanPivot"),
       {
+        name: "the fan leaves the upper packet's place over the lower one's",
+        read: {
+          type: "distance",
+          from: { site: "leftHalf" },
+          to: { site: "rightHalf" },
+          along: "x",
+        },
+        equals: 0,
+      },
+      {
         name: "the second card turns by its share of the fan",
         read: { type: "travel", joint: "card1" },
         equals: cardDeck.fanAngle / TOP,
