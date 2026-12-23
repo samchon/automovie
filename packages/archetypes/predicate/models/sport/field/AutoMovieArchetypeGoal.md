@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-What a ball is sent into or over is found here by kind: field goals, the basketball hoop, the volleyball net and the tennis net. The kind's own family writes the model and this function passes it back.
+What a ball is sent into or over is found here by kind: field goals, the basketball hoop, the volleyball net and the tennis net. The kind's own family writes the model and this function passes it back. Behind the goals and under the hoop hangs a net that is only drawn, as those families state.
 
 - satisfied: false
 
@@ -10,7 +10,7 @@ What a ball is sent into or over is found here by kind: field goals, the basketb
 
 Choosing a family is all it does. A size, a limit or a default that seems to belong to a goal is that family's.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -22,7 +22,7 @@ Its unit test builds every kind both ways from one seed and compares them, then 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Football's goal comes from the field goal's function, which reads the sport from the kind in its parameters. No net hangs behind it.
+Football's goal comes from the field goal's function, which reads the sport from the kind in its parameters. The net behind it is drawn and stops no ball.
 
 - satisfied: false
 
@@ -34,7 +34,7 @@ The key holds that function and does not write the kind for the author.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The goal test compares the football goal of the field goal's family with the saved one, and a case measures its mouth.
+The goal test compares the football goal of the field goal's family with the saved one, and a case measures its mouth. It also calls each listed producer; that has not run in CI.
 
 - satisfied: false
 
@@ -42,7 +42,7 @@ The goal test compares the football goal of the field goal's family with the sav
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Five keys of this table share one function, and field hockey's is one of them. Posts and bar are square there.
+Five keys of this table share one function, and field hockey's is one of them. Posts and bar are square there, and the drawn net stops no ball.
 
 - satisfied: false
 
@@ -62,7 +62,7 @@ For the seeds it tries, the goal test sees the field hockey goal come out the sa
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The ice hockey goal, two round pipes and a crossbar, is declared by the shared field goal's function.
+The ice hockey goal, two round pipes and a crossbar, is declared by the shared field goal's function with a net that is only drawn.
 
 - satisfied: false
 
@@ -82,7 +82,7 @@ A case refuses this goal with pipes of no thickness. The goal test equates the d
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This gives an author the function for a lacrosse goal of round pipes, open behind like its four relatives.
+This gives an author the function for a lacrosse goal of round pipes, whose net is drawn and gives way to nothing yet.
 
 - satisfied: false
 
@@ -102,7 +102,7 @@ The lacrosse goal is built directly and through the selector in the goal test, w
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Handball's goal is a field goal by construction, and the field goal's function is what this key names.
+Handball's goal is a field goal by construction, and the field goal's function is what this key names. Its net is drawn only.
 
 - satisfied: false
 
@@ -122,7 +122,7 @@ The goal test asks the family for a handball goal and the selector for another a
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The hoop with its backboard belongs to the court models, and its own function is listed here. It brings neither net nor pole.
+The hoop with its backboard belongs to the court models, and its own function is listed here. It brings a drawn net and, when asked for, a pole.
 
 - satisfied: false
 
@@ -142,7 +142,7 @@ The hoop needs no kind in its own family, and the goal test finds that build equ
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This function declares the volleyball net with its antennas and posts for the competition an author names or the seed draws.
+This function declares the volleyball net with its antennas and posts for the competition an author names or the seed draws. An undrawn panel stops the ball behind the meshes, because the compiler's `net` has no collider.
 
 - satisfied: false
 
@@ -162,7 +162,7 @@ The volleyball net passes the goal test's comparison of the direct with the sele
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The tennis net's function closes the table. It hangs a net from two posts and lowers it to the centre strap.
+The tennis net's function closes the table. It hangs a net from two posts and lowers it to the centre strap. An undrawn panel under the cord stops the ball, because the compiler's `net` has no collider.
 
 - satisfied: false
 

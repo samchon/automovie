@@ -45,6 +45,20 @@ describe("AutoMovieArchetypeWaterPoloGoal", (): void => {
     assert.ok(pocket <= -POCKET, `pocket ${pocket} reaches the 0.30 m minimum`);
   });
 
+  test("takes a smaller pool's own goal, its rear, floats and meshes included", (): void => {
+    const goal = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeWaterPoloGoal.create({
+      location: { file: "src/models/sport/field/AutoMovieArchetypeWaterPoloGoal.test.ts", line: 48, column: 67 },
+      sizes: "specimen", width: 2.16, height: 0.75, bar: 0.06, depth: 0.4, mass: 18,
+      build: { rows: 5, columns: 12, rear: 0.5, float: { width: 0.12, height: 0.1, out: 0.07, sink: 0.02 } },
+    }, 1)));
+    const reader = requireArchetypeFixture(compiler.model.prepare(goal, { tables: ["extent"], sites: [] }));
+    near(goal.model.affordances.find((site) => site.id === "mouth")!.width!, 2.16, "mouth");
+    near(archetypeExtent(reader, "y", ["float-left"]).size, 0.1, "float");
+    near(archetypeExtent(reader, "y", ["net-back-0"]).high, 0.5, "rear");
+    assert.ok(goal.model.parts.some(({ id }) => id === "net-back-12"));
+    assert.ok(!goal.model.parts.some(({ id }) => id === "net-back-13"));
+  });
+
   test("floats each post on a float through the water line", (): void => {
     const goal = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeWaterPoloGoal.create({ ...SPORT_INPUTS.waterPoloGoal, location: { file: "src/models/sport/field/AutoMovieArchetypeWaterPoloGoal.test.ts", line: 49, column: 137 } }, 1)));
     const reader = requireArchetypeFixture(compiler.model.prepare(goal, { tables: ["extent"], sites: [] }));

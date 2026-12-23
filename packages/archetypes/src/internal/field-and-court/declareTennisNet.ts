@@ -8,18 +8,15 @@ import type {
 
 import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
-import { TENNIS_NET_PITCH } from "../racquet-geometry/TENNIS_NET_PITCH";
-import { TENNIS_NET_TAPE } from "../racquet-geometry/TENNIS_NET_TAPE";
-import { TENNIS_NET_TWINE } from "../racquet-geometry/TENNIS_NET_TWINE";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
-import { TENNIS_NET_CORD } from "./TENNIS_NET_CORD";
-import { TENNIS_NET_POST_ABOVE } from "./TENNIS_NET_POST_ABOVE";
-import { TENNIS_NET_STRAP } from "./TENNIS_NET_STRAP";
-import { TENNIS_NET_THICKNESS } from "./TENNIS_NET_THICKNESS";
+import { TENNIS_NET_BUILD } from "./TENNIS_NET_BUILD";
 
 /**
  * Square posts outside the court with a cord that falls from them to the centre
  * strap, and the taped net under it.
+ *
+ * @todo The compiler's `net` has no collider and no mass. One that has both
+ *   replaces the undrawn panel behind each half.
  */
 export function declareTennisNet(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
@@ -28,27 +25,30 @@ export function declareTennisNet(
   AutoMovieArchetypeTennisNet.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
+  const { cord, strap, above, tape: band, pitch, twine, panel } = {
+    ...TENNIS_NET_BUILD,
+    ...params.build,
+  };
   const height = { dimension: "height" } as const;
   const post = { dimension: "post" } as const;
   const bar = { dimension: "bar" } as const;
   const mass = { dimension: "mass" } as const;
   const across = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "offset" }, right: side } } as const);
-  const span = across(1);
-  const tall = ({ operator: "+", left: { dimension: "post" }, right: TENNIS_NET_POST_ABOVE } as const);
+  const tall = ({ operator: "+", left: { dimension: "post" }, right: above } as const);
   // The tape hangs from the cord's top, and the netting ends behind it.
   /** A measure of the cord, tape and twine, metres. */
-  const fold: number = (TENNIS_NET_CORD - TENNIS_NET_TAPE) / 2;
-  const hem: number = TENNIS_NET_CORD / 2 - TENNIS_NET_TAPE + TENNIS_NET_TWINE;
-  const foot: number = TENNIS_NET_TWINE / 2;
-  const binding: number = TENNIS_NET_CORD + TENNIS_NET_TWINE;
+  const fold: number = (cord - band) / 2;
+  const hem: number = cord / 2 - band + twine;
+  const foot: number = twine / 2;
+  const binding: number = cord + twine;
   const bound: number = binding / 2;
   const postHem = ({ operator: "+", left: { dimension: "post" }, right: hem } as const);
   const centreHem = ({ operator: "+", left: { dimension: "height" }, right: hem } as const);
   const postFold = ({ operator: "+", left: { dimension: "post" }, right: fold } as const);
   const centreFold = ({ operator: "+", left: { dimension: "height" }, right: fold } as const);
   const sides = [
-    { name: "left", site: "leftPost", x: span, inner: "min" },
-    { name: "right", site: "rightPost", x: across(-1), inner: "max" },
+    { name: "left", site: "leftPost", x: across(1) },
+    { name: "right", site: "rightPost", x: across(-1) },
   ] as const;
   function tape(
     part: string,
@@ -108,22 +108,27 @@ export function declareTennisNet(
           color: "#f7f7f7",
           shape: {
             type: "strut",
-            radius: TENNIS_NET_CORD / 2,
+            radius: cord / 2,
             from: { part: null, offset: { x, y: post } },
             to: { part: null, offset: { y: height } },
           },
         },
         {
-          // An undrawn panel that stops the ball and weighs behind the netting.
+          // An undrawn panel that stops the ball and weighs behind the netting,
+          // from the court up to the cord.
           id: `net-${name}`,
           color: "#1d1d1d",
           density: params.netDensity,
           opacity: 0,
           shape: {
-            type: "box",
-            width: span,
-            height,
-            depth: TENNIS_NET_THICKNESS,
+            type: "extrusion",
+            outer: [
+              { x: 0, y: 0 },
+              { x, y: 0 },
+              { x, y: post },
+              { x: 0, y: height },
+            ],
+            depth: panel,
           },
         },
         {
@@ -137,15 +142,15 @@ export function declareTennisNet(
               { x, y: postHem },
               { x: 0, y: centreHem },
             ],
-            pitch: TENNIS_NET_PITCH,
-            width: TENNIS_NET_TWINE,
-            depth: TENNIS_NET_TWINE,
-            lap: (2 * TENNIS_NET_TWINE) / 3,
+            pitch,
+            width: twine,
+            depth: twine,
+            lap: (2 * twine) / 3,
           },
         },
         tape(
           `net-tape-${name}`,
-          TENNIS_NET_TAPE,
+          band,
           { x, y: postFold },
           { x: 0, y: centreFold },
           { x: 0, y: 1, z: 0 },
@@ -153,32 +158,22 @@ export function declareTennisNet(
       ]),
       tape(
         "net-strap",
-        TENNIS_NET_STRAP,
+        strap,
         { x: 0, y: 0 },
         { x: 0, y: centreFold },
         { x: 1, y: 0, z: 0 },
       ),
     ],
-    connections: sides.flatMap(({ name, x, inner }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension>[] => [
-      {
-        parent: { part: null, offset: { x } },
-        child: { part: `post-${name}`, align: { y: "min" } },
-      },
-      {
-        // The panel runs from the middle out to its post.
-        parent: { part: null },
-        child: {
-          part: `net-${name}`,
-          align: { x: inner, y: "min" },
-        },
-      },
-    ]),
+    connections: sides.map(({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension> => ({
+      parent: { part: null, offset: { x } },
+      child: { part: `post-${name}`, align: { y: "min" } },
+    })),
     sites: [
       {
         id: "top",
         kind: "ledge",
         at: { part: null, offset: { y: height } },
-        length: TENNIS_NET_STRAP,
+        length: strap,
       },
       ...sides.map(
         ({

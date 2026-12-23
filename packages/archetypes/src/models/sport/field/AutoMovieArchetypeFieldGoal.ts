@@ -9,7 +9,8 @@ export namespace AutoMovieArchetypeFieldGoal {
    * A rectangular field, court or ice goal with a scoring opening.
    *
    * Two posts and a crossbar stand in the XY plane. The field faces +Z, and
-   * mouth marks the scoring aperture.
+   * mouth marks the scoring aperture. Behind it a net hangs on stays, unless
+   * `pocket` is `null`. The net is drawn and stops no ball yet.
    *
    * @param params The sport, the goal's mass and any size the author fixes
    *   within the sport's band.
@@ -30,7 +31,7 @@ export namespace AutoMovieArchetypeFieldGoal {
    * The dimensions this producer draws or derives, in metres unless the draw
    * records kilograms.
    */
-  export type Dimension = "bar" | "height" | "mass" | "width";
+  export type Dimension = "bar" | "height" | "lean" | "mass" | "slope" | "width";
 
   /**
    * The affordance ids:
@@ -69,8 +70,30 @@ export namespace AutoMovieArchetypeFieldGoal {
     | "lacrosseGoal"
     | "handballGoal";
 
+  /** The net behind a goal and the stays it hangs on, metres. */
+  export interface IPocket {
+    /** How far behind the mouth the net stands on the ground, at least `crest`. */
+    base: number;
+
+    /** How far behind the crossbar the net's top reaches. */
+    crest: number;
+
+    /** The width of a mesh and of its twine. */
+    pitch: number;
+    twine: number;
+
+    /** The stays' radius. */
+    stay: number;
+  }
+
+  /** What this family takes beside the dimensions every goal shares. */
+  export interface IOwn {
+    /** Sizes in place of the sport's authored net, or `null` for no net. */
+    pocket?: Partial<IPocket> | null;
+  }
+
   /** The author states the mass; the sport's bands hold the sizes left out. */
-  export interface IParams extends Pick<
+  export interface IParams extends IOwn, Pick<
     AutoMovieArchetypeGoal.IParams,
     "id" | "width" | "height" | "bar" | "mass"
   > {
@@ -81,5 +104,12 @@ export namespace AutoMovieArchetypeFieldGoal {
 
     /** The sport profile. */
     kind: Kind;
+
+    /**
+     * `published`, the rules' mouth and posts, when absent; a `specimen` is a
+     * street or a children's goal whose `width`, `height` and `bar` the author
+     * states.
+     */
+    sizes?: "published" | "specimen";
   }
 }

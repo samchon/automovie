@@ -89,6 +89,9 @@ export namespace AutoMovieArchetypePoolEdge {
     /** Which segment. */
     kind: Kind;
 
+    /** Thickness of a starting platform's top, metres; an authored 0.04 when absent. */
+    slab?: number;
+
     /** The model's id, unique in a scene; `poolEdge` when absent. */
     id?: string;
   }

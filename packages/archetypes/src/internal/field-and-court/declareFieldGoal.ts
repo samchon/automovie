@@ -10,15 +10,19 @@ import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoM
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { FIELD_GOAL_FRAMES } from "./FIELD_GOAL_FRAMES";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
+import { declareGoalPocket } from "./declareGoalPocket";
 
 /**
  * Two posts and a crossbar around the mouth, round pipes or square bars as the
- * kind's frame says.
+ * kind's frame says, and the net on its stays behind them.
+ *
+ * @param pocket The net's sizes, or `null` for a goal open behind.
  */
 export function declareFieldGoal(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
   params: AutoMovieArchetypeFieldGoal.IParams,
   kind: AutoMovieArchetypeFieldGoal.Kind,
+  pocket: AutoMovieArchetypeFieldGoal.IPocket | null,
 ):IAutoMovieModelDeclaration<
   AutoMovieArchetypeFieldGoal.Affordance,
   AutoMovieArchetypeGoal.Dimension
@@ -40,75 +44,79 @@ export function declareFieldGoal(
     { name: "post-left", site: "leftPost", x: x(1) },
     { name: "post-right", site: "rightPost", x: x(-1) },
   ] as const;
+  const behind =
+    pocket === null ? { parts: [], connections: [] } : declareGoalPocket(pocket, x);
+  const frame: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension>[] = round
+    ? [
+        ...posts.map(
+          (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+            id: post.name,
+            color,
+            shape: {
+              type: "strut",
+              radius,
+              from: { part: null, offset: { x: post.x } },
+              to: { part: null, offset: { x: post.x, y } },
+            },
+          }),
+        ),
+        {
+          id: "crossbar",
+          color,
+          shape: {
+            type: "strut",
+            radius,
+            from: { part: "post-right", align: { y: "max" } },
+            to: { part: "post-left", align: { y: "max" } },
+          },
+        },
+      ]
+    : [
+        ...posts.map(
+          (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+            id: post.name,
+            color,
+            shape: {
+              type: "box",
+              width: bar,
+              height: tall,
+              depth: bar,
+            },
+          }),
+        ),
+        {
+          id: "crossbar",
+          color,
+          shape: {
+            type: "box",
+            width: span,
+            height: bar,
+            depth: bar,
+          },
+        },
+      ];
+  const joined: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension>[] = round
+    ? []
+    : [
+        ...posts.map(
+          (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension> => ({
+            parent: { part: null, offset: { x: post.x } },
+            child: { part: post.name, align: { y: "min" } },
+          }),
+        ),
+        {
+          parent: { part: null, offset: { y: height } },
+          child: { part: "crossbar", align: { y: "min" } },
+        },
+      ];
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "fieldGoal",
     name: GOAL_BUILD_NAMES[kind],
     draw,
-    parts: round
-      ? [
-          ...posts.map(
-            (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
-              id: post.name,
-              color,
-              shape: {
-                type: "strut",
-                radius,
-                from: { part: null, offset: { x: post.x } },
-                to: { part: null, offset: { x: post.x, y } },
-              },
-            }),
-          ),
-          {
-            id: "crossbar",
-            color,
-            shape: {
-              type: "strut",
-              radius,
-              from: { part: "post-right", align: { y: "max" } },
-              to: { part: "post-left", align: { y: "max" } },
-            },
-          },
-        ]
-      : [
-          ...posts.map(
-            (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
-              id: post.name,
-              color,
-              shape: {
-                type: "box",
-                width: bar,
-                height: tall,
-                depth: bar,
-              },
-            }),
-          ),
-          {
-            id: "crossbar",
-            color,
-            shape: {
-              type: "box",
-              width: span,
-              height: bar,
-              depth: bar,
-            },
-          },
-        ],
-    connections: round
-      ? []
-      : [
-          ...posts.map(
-            (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension> => ({
-              parent: { part: null, offset: { x: post.x } },
-              child: { part: post.name, align: { y: "min" } },
-            }),
-          ),
-          {
-            parent: { part: null, offset: { y: height } },
-            child: { part: "crossbar", align: { y: "min" } },
-          },
-        ],
+    parts: [...frame, ...behind.parts],
+    connections: [...joined, ...behind.connections],
     sites: [
       {
         id: "crossbar",

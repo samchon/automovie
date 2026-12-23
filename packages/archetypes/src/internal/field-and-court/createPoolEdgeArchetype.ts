@@ -4,7 +4,6 @@ import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMo
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { POOL_EDGE_BANDS } from "./POOL_EDGE_BANDS";
 import { POOL_EDGE_FR_SOURCE } from "./POOL_EDGE_FR_SOURCE";
-import { POOL_EDGE_SLAB } from "./POOL_EDGE_SLAB";
 import { POOL_EDGE_UNITS } from "./POOL_EDGE_UNITS";
 import { declarePoolEdge } from "./declarePoolEdge";
 
@@ -16,6 +15,7 @@ export function createPoolEdgeArchetype(
   AutoMovieArchetypePoolEdge.Affordance,
   AutoMovieArchetypePoolEdge.Dimension
 > {
+  const { slab: _slab, kind: _kind, ...fixed } = params;
   return declarePoolEdge({
     family: "poolEdge",
     units: POOL_EDGE_UNITS,
@@ -27,7 +27,7 @@ export function createPoolEdgeArchetype(
       }),
       mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
     },
-    fixed: params,
+    fixed,
     choices: {
       kind: {
         value: params.kind,
@@ -54,11 +54,10 @@ export function createPoolEdgeArchetype(
       },
     },
     constraints: params.kind === "deckEdge" ? [] : [
-      // @todo The compiler cannot refuse sizes at which declared parts meet.
-      // A relation that keeps the bar clear of the platform replaces this sum.
       {
-        terms: { platformHeight: 1, fall: -0.5, gripHeight: -1, grip: -0.5 },
-        minimum: POOL_EDGE_SLAB,
+        // Which of the two is the higher; the declared parts keep them apart.
+        terms: { platformHeight: 1, gripHeight: -1 },
+        minimum: 0,
         reason: "The backstroke grip hangs under the platform's front.",
       },
     ],

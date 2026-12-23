@@ -144,7 +144,7 @@ export function declarePoolEdge(
         shape: {
           type: "box",
           width: platformSize,
-          height: POOL_EDGE_SLAB,
+          height: params.slab ?? POOL_EDGE_SLAB,
           depth: platformSize,
         },
       },
@@ -178,6 +178,7 @@ export function declarePoolEdge(
         child: { part: "top", align: { y: "max" } },
       },
     ],
+    relations: [{ type: "apart", things: ["backstroke-grip"], from: ["top"] }],
     sites: [
       ...(edge.sites ?? []),
       {

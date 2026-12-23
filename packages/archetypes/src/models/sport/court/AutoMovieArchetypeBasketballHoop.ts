@@ -8,7 +8,8 @@ export namespace AutoMovieArchetypeBasketballHoop {
    * A basketball hoop with a rim bar and backboard surface.
    *
    * The backboard faces +Z at the goal plane and the rim projects toward the
-   * court. Mount the board on a wall or stand in the scene.
+   * court, a net hanging under it. Mount the board on a wall in the scene, or ask
+   * for its `pole`. The net is drawn and slows no ball yet.
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
@@ -67,17 +68,58 @@ export namespace AutoMovieArchetypeBasketballHoop {
     | "rimRight"
     | "rimOpening";
 
-  /** The identifier and overrides that apply to this profile. */
-  export type IParams = {
-    location: IAutoMovieCompilerLocation;
-    mass: number;
+  /** The net under the ring. */
+  export interface IBasket {
+    /** How many loops hold it round the ring, at least three. */
+    loops: number;
 
+    /** Its length down its side and the width of its lower mouth, metres. */
+    length: number;
+    mouth: number;
+
+    /** The width of a mesh and of its twine, metres. */
+    pitch: number;
+    twine: number;
+  }
+
+  /** The pole a board stands on. */
+  export interface IPole {
+    /** Its radius and that of the arm to the board, metres. */
+    radius: number;
+
+    /** From the board's face back to the pole's middle, metres. */
+    behind: number;
+  }
+
+  /** What this family takes beside the dimensions every goal shares. */
+  export interface IOwn {
     /**
      * How far round the ring from its front `rimLeft` and `rimRight` lie,
      * degrees; 45 when absent. The ring is sixteen straight rods, so a multiple of 22.5
      * takes one at its middle.
      */
     hold?: number;
+
+    /** The board's lower edge below the ring's top, metres; the rules' 0.15 when absent. */
+    drop?: number;
+
+    /** Sizes in place of the authored net, or `null` for a bare ring. */
+    basket?: Partial<IBasket> | null;
+
+    /** The pole behind the board; none when absent. */
+    pole?: IPole;
+  }
+
+  /** The identifier and overrides that apply to this profile. */
+  export type IParams = IOwn & {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+
+    /**
+     * `published`, the rules' board and ring, when absent; a `specimen` is a hoop
+     * for a yard or for children, whose sizes the author states.
+     */
+    sizes?: "published" | "specimen";
   } & Pick<
     AutoMovieArchetypeGoal.IParams,
     | "id"

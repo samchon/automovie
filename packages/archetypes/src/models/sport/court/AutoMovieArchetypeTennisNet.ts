@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import { TENNIS_NET_BUILD } from "../../../internal/field-and-court/TENNIS_NET_BUILD";
 import { createTennisNetArchetype } from "../../../internal/field-and-court/createTennisNetArchetype";
 import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
 
@@ -42,19 +43,55 @@ export namespace AutoMovieArchetypeTennisNet {
    *
    * - `leftPost`, `rightPost`: the square posts on `+X` and `-X`, `offset`
    *   outside the doubles court, each a bar gripped in a power grip over its
-   *   whole height, the cord's height at the posts (`post`) plus 2.5 cm. Each
+   *   whole height, the cord's height at the posts (`post`) plus `above`. Each
    *   frame sits on the post's axis halfway up it, with `+X` up the post and
    *   `+Y` along `+Z`; the hand wraps the post's side (`bar`).
    * - `top`: the net's lowest point at the centre strap, `height` above the
-   *   court, a ledge 5 cm long, the strap's width. Its `+Y` points up and its
+   *   court, a ledge as long as the strap is wide. Its `+Y` points up and its
    *   `+X` along the net.
    */
   export type Affordance = "leftPost" | "rightPost" | "top";
 
+  /** What the net is made of, metres. */
+  export interface IBuild {
+    /** The cord's diameter. */
+    cord: number;
+
+    /** The centre strap's width. */
+    strap: number;
+
+    /** How far a post stands above the cord. */
+    above: number;
+
+    /** The visible width of the band over the cord. */
+    tape: number;
+
+    /** The width of a mesh and of its twine. */
+    pitch: number;
+    twine: number;
+
+    /** Thickness of the undrawn panel that stops the ball. */
+    panel: number;
+  }
+
+  /** The stock net: the rules' limits and a maker's mesh. */
+  export const BUILD: Readonly<IBuild> = TENNIS_NET_BUILD;
+
+  /** What this family takes beside the dimensions every goal shares. */
+  export interface IOwn {
+    /** Sizes in place of those of `BUILD`. */
+    build?: Partial<IBuild>;
+  }
+
   /** The identifier and overrides that apply to this profile. */
-  export type IParams = { location: IAutoMovieCompilerLocation;
+  export type IParams = IOwn & { location: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
-    netDensity: number; mass: number; } & Pick<
+    netDensity: number; mass: number;
+    /**
+     * `published`, the rules' court and heights, when absent; a `specimen` is a
+     * net for a short court, whose sizes the author states.
+     */
+    sizes?: "published" | "specimen"; } & Pick<
     AutoMovieArchetypeGoal.IParams,
     "id" | "width" | "height" | "post" | "offset" | "bar" | "mass"
   >;

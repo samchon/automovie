@@ -1,5 +1,6 @@
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
+import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
@@ -163,6 +164,74 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "field-football-goal-net": {
+    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, location: { file: "src/executable/cases/fieldCases.ts", line: 166, column: 47 }, kind: "footballGoal" }, 1),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("net-rear", "z", "min", -2, 0.003),
+      partReaches("net-rear", "z", "max", -0.9, 0.003),
+      partReaches("net-rear", "y", "min", 0, 0.003),
+      partReaches("net-rear", "y", "max", 2.44, 0.003),
+      partReaches("net-top", "z", "min", -0.9, 0.003),
+      partReaches("net-top", "y", "center", 2.44, 0.003),
+      partReaches("net-left", "x", "center", 3.72, 0.003),
+      partReaches("net-left", "z", "min", -2, 0.003),
+      partReaches("net-right", "x", "center", -3.72, 0.003),
+      partReaches("stay-foot-rear", "y", "min", 0),
+    ],
+  },
+  "field-street-goal": {
+    create: () => AutoMovieArchetypeFieldGoal.create({
+      location: { file: "src/executable/cases/fieldCases.ts", line: 183, column: 47 },
+      kind: "footballGoal", sizes: "specimen", width: 1.8, height: 1.2, bar: 0.05, mass: 9,
+      pocket: { base: 0.7, crest: 0.7, pitch: 0.1, stay: 0.012 },
+    }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("net-rear", "y", "max", 1.2, 0.005),
+      partReaches("post-left", "x", "min", 0.9),
+      partReaches("crossbar", "y", "min", 1.2),
+      partReaches("net-rear", "z", "center", -0.7, 0.003),
+    ],
+  },
+  "field-goal-without-a-net": {
+    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.iceHockeyGoal, location: { file: "src/executable/cases/fieldCases.ts", line: 199, column: 47 }, kind: "iceHockeyGoal", pocket: null }, 1),
+    promises: [partReaches("post-left", "z", "min", -0.025), MASS_PROMISE],
+  },
+  "field-goal-net-that-leans-forward": {
+    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, location: { file: "src/executable/cases/fieldCases.ts", line: 203, column: 47 }, kind: "footballGoal", pocket: { base: 0.5, crest: 0.9 } }, 1),
+    refused: "Value outside The rear net comes no farther forward at the ground than at the crossbar.",
+  },
+  "field-yard-hoop-on-its-pole": {
+    create: () => AutoMovieArchetypeBasketballHoop.create({
+      location: { file: "src/executable/cases/fieldCases.ts", line: 207, column: 52 },
+      sizes: "specimen", width: 1.1, board: 0.7, thickness: 0.03, height: 2.4, ring: 0.42, bar: 0.016,
+      offset: 0.12, mass: 32, drop: 0.12, pole: { radius: 0.045, behind: 0.5 },
+      basket: { loops: 8, length: 0.4, mouth: 0.3 },
+    }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("backboard", "y", "min", 2.28),
+      partReaches("ring", "y", "max", 2.4),
+      partReaches("pole", "y", "max", 2.63),
+      partReaches("pole", "z", "center", -0.5),
+      // The net starts at the ring's underside and narrows below it.
+      partReaches("net-0", "y", "max", 2.384, 0.004),
+      partReaches("net-0", "z", "max", 0.33 + 0.218 * Math.cos(Math.PI / 8), 0.004),
+      partReaches("net-4", "z", "min", 0.33 - 0.218 * Math.cos(Math.PI / 8), 0.004),
+    ],
+  },
+  "field-hoop-with-a-bare-ring": {
+    create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, location: { file: "src/executable/cases/fieldCases.ts", line: 229, column: 52 }, basket: null }, 1),
+    promises: [partReaches("ring", "y", "max", 3.05), MASS_PROMISE],
+  },
+  "field-hoop-pole-in-the-board": {
+    create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, location: { file: "src/executable/cases/fieldCases.ts", line: 233, column: 52 }, pole: { radius: 0.06, behind: 0.05 } }, 1),
+    refused: true,
+  },
   "field-pool-edge-deck": {
     create: () => AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge, location: { file: "src/executable/cases/fieldCases.ts", line: 71, column: 81 }, kind: "deckEdge" }, 1),
     promises: [
@@ -212,6 +281,18 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "field-miniature-golf-hole": {
+    create: () => AutoMovieArchetypePuttingGreen.create({
+      location: { file: "src/executable/cases/fieldCases.ts", line: 290, column: 50 },
+      side: 2, mass: 60, hole: { diameter: 0.14, depth: 0.08, floor: 0.01 },
+    }),
+    promises: [
+      partReaches("cupBottom", "y", "max", -0.08),
+      partReaches("cupBottom", "x", "max", 0.07),
+      partReaches("turf", "y", "min", -0.09),
+      MASS_PROMISE,
+    ],
+  },
   "field-tennis-net": {
     create: () => AutoMovieArchetypeTennisNet.create({ ...SPORT_INPUTS.tennisNet, location: { file: "src/executable/cases/fieldCases.ts", line: 120, column: 83 } }, 1),
     promises: [
@@ -222,17 +303,57 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the panels' top is the 0.914 m centre height",
-        read: {
-          type: "distance",
-          from: { at: {} },
-          to: { parts: ["net-left"], align: { y: "max" } },
-          along: "y",
-        },
+        name: "the net's lowest point is the 0.914 m centre height",
+        read: { type: "distance", from: { at: {} }, to: { site: "top" }, along: "y" },
         equals: 0.914,
         within: 1e-9,
       },
+      // What stops the ball rises with the cord to the posts.
+      partReaches("net-left", "y", "max", 1.07),
+      partReaches("net-right", "y", "max", 1.07),
+      partReaches("net-left", "y", "min", 0),
     ],
+  },
+  "field-short-court-net": {
+    create: () => AutoMovieArchetypeTennisNet.create({
+      location: { file: "src/executable/cases/fieldCases.ts", line: 325, column: 47 },
+      sizes: "specimen", width: 6, height: 0.8, post: 0.9, offset: 0.3, bar: 0.08, mass: 12, netDensity: 0.05,
+      build: { cord: 0.006, strap: 0.04, above: 0.01, tape: 0.05 },
+    }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("net-left", "x", "max", 3.3),
+      partReaches("net-left", "y", "max", 0.9),
+      partReaches("post-left", "y", "max", 0.91),
+      partReaches("net-strap", "x", "max", 0.02, 1e-6),
+    ],
+  },
+  "field-children-volleyball-net": {
+    create: () => AutoMovieArchetypeVolleyballNet.create({
+      location: { file: "src/executable/cases/fieldCases.ts", line: 341, column: 51 },
+      sizes: "specimen", width: 6.4, height: 2, board: 0.8, offset: 0.4, post: 2.1, mass: 22,
+      netDensity: 0.05, postDiameter: 0.08, meshDepth: 0.004, antennaRadius: 0.005,
+      build: { side: 2.8, antenna: 0.6, band: 0.05 },
+    }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("net", "y", "min", 1.2),
+      partReaches("net", "y", "max", 2),
+      partReaches("net-twine", "x", "max", 3.2, 0.003),
+      partReaches("net-band", "y", "min", 1.95),
+      partReaches("antenna-left", "y", "max", 2.6),
+      partReaches("post-left", "x", "min", 3.16, 1e-3),
+    ],
+  },
+  "field-volleyball-net-of-a-class-and-own-sizes": {
+    create: () => AutoMovieArchetypeVolleyballNet.create({
+      ...SPORT_INPUTS.volleyballNet,
+      location: { file: "src/executable/cases/fieldCases.ts", line: 360, column: 51 },
+      sizes: "specimen", net: "men", width: 6.4, height: 2, board: 0.8, offset: 0.4, post: 2.1,
+    }),
+    refused: true,
   },
   "field-volleyball-net-men": {
     create: () => AutoMovieArchetypeGoal.create({ ...SPORT_INPUTS.volleyballNet, location: { file: "src/executable/cases/fieldCases.ts", line: 142, column: 82 }, kind: "volleyballNet", net: "men" }, 1),

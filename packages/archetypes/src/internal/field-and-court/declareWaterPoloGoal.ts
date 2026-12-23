@@ -14,6 +14,9 @@ import { WATER_POLO_GOAL_NET } from "./WATER_POLO_GOAL_NET";
 /**
  * A square frame standing at the water's surface between two floats, with stays
  * and a cord net that closes the pocket behind it.
+ *
+ * @todo The net's cords are stiff struts. The compiler's cloth cannot yet hang from
+ *   a frame and give under a ball; such a cloth replaces them.
  */
 export function declareWaterPoloGoal(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeWaterPoloGoal.Dimension>,
@@ -26,8 +29,10 @@ export function declareWaterPoloGoal(
   const height = { dimension: "height" } as const;
   const bar = { dimension: "bar" } as const;
   const mass = { dimension: "mass" } as const;
-  const { rows, columns, rear, float: buoy, stay, cord: line } =
-    WATER_POLO_GOAL_BUILD;
+  const { rows, columns, rear, float: buoy, stay, cord: line } = {
+    ...WATER_POLO_GOAL_BUILD,
+    ...params.build,
+  };
   // A post's middle stands half a bar outside the mouth.
   const post = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "bar" }, right: side * 0.5 } } as const);
   const crown = ({ operator: "+", left: { dimension: "height" }, right: { operator: "*", left: { dimension: "bar" }, right: 0.5 } } as const);

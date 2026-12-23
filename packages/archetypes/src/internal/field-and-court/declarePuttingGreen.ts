@@ -4,8 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
-import { PUTTING_GREEN_CUP_DEPTH } from "./PUTTING_GREEN_CUP_DEPTH";
-import { PUTTING_GREEN_CUP_DIAMETER } from "./PUTTING_GREEN_CUP_DIAMETER";
+import { PUTTING_GREEN_HOLE } from "./PUTTING_GREEN_HOLE";
 import { PUTTING_GREEN_SECTORS } from "./PUTTING_GREEN_SECTORS";
 
 /** A square slab of turf, its top at Y = 0, with a cup sunk in its middle. */
@@ -14,12 +13,12 @@ export function declarePuttingGreen(
   params: AutoMovieArchetypePuttingGreen.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePuttingGreen.Affordance, "side"> {
   const side = { dimension: "side" } as const;
-  const base: number = 0.02;
+  const { diameter, depth: sunk, floor: base } = { ...PUTTING_GREEN_HOLE, ...params.hole };
   // The slab's edges, half its drawn side to either way.
   const edge = (toward: number) => ({ operator: "*", left: side, right: toward * 0.5 } as const);
   const low = edge(-1);
   const high = edge(1);
-  const cup: number = PUTTING_GREEN_CUP_DIAMETER / 2;
+  const cup: number = diameter / 2;
   return {
     type: "model",
     location: params.location,
@@ -49,7 +48,7 @@ export function declarePuttingGreen(
               },
             ],
           ],
-          depth: PUTTING_GREEN_CUP_DEPTH + base,
+          depth: sunk + base,
         },
       },
       {
@@ -57,9 +56,9 @@ export function declarePuttingGreen(
         color: "#e9e9e4",
         shape: {
           type: "box",
-          width: PUTTING_GREEN_CUP_DIAMETER,
+          width: diameter,
           height: base,
-          depth: PUTTING_GREEN_CUP_DIAMETER,
+          depth: diameter,
         },
       },
     ],
@@ -69,7 +68,7 @@ export function declarePuttingGreen(
         child: { part: "turf", align: { z: "max" } },
       },
       {
-        parent: { part: null, offset: { y: -PUTTING_GREEN_CUP_DEPTH } },
+        parent: { part: null, offset: { y: -sunk } },
         child: { part: "cupBottom", align: { y: "max" } },
       },
     ],

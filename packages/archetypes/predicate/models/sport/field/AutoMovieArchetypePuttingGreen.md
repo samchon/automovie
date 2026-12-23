@@ -8,12 +8,12 @@ A square of turf has a round hole cut through it, so a ball really drops, onto a
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Hole width and depth are the rules', the side and weight the author's. The compiler extrudes the turf round the hole.
+The hole's width, depth and floor are the rules' or the author's, and the side and weight are the author's. The compiler extrudes the turf round the hole.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A unit test lays the turf level and square at its side. A case measures the cup's bottom four inches down and four and a quarter across.
+A unit test lays the turf level and square at its side. A case measures the cup's bottom four inches down and four and a quarter across. A miniature course's own hole has not run in CI.
 
-- satisfied: true
+- satisfied: false
