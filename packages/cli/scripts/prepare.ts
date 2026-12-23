@@ -128,7 +128,7 @@ for (const layer of ["production", "workspace"]) {
 // The range of a third-party package is the one repository catalog entry
 // naming it.
 const defaults: Record<string, string> = {};
-for (const name of [...needed].sort()) {
+for (const name of [...needed].sort(compare)) {
   const ranges: Set<string> = new Set(
     Object.values(workspace.catalogs).flatMap(
       (catalog: Record<string, string>): string[] =>
@@ -151,7 +151,7 @@ writeFileSync(
   resolve(GENERATED, "pnpm-workspace.json"),
   JSON.stringify(
     {
-      automovie: [...automovie].sort(),
+      automovie: [...automovie].sort(compare),
       catalogs: { default: defaults },
       allowBuilds: Object.fromEntries(
         Object.entries(workspace.allowBuilds).filter(
@@ -163,3 +163,8 @@ writeFileSync(
     2,
   ),
 );
+
+/** Code-unit order, the same on every machine. */
+function compare(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
