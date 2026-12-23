@@ -14,6 +14,7 @@ export function prepareFlameRendering(
 ): IAutoMovieRenderFlamesObject {
   type Mesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   const meshes: Mesh[] = [];
+  const mounted: Pick<typeof props.view.flames[number], "node" | "id">[] = [];
   const shot: string = props.view.shotId;
   let disposed: boolean = false;
   function dispose(): void {
@@ -31,7 +32,8 @@ export function prepareFlameRendering(
       throw new Error("The flame mount does not belong to this shot.");
     for (const [index, cue] of view.flames.entries()) {
       const mesh: Mesh = meshes[index]!;
-      if (mesh.name !== AutoMovieFilmRenderNode.autoMovieFlameNodeName(cue.node, cue.id))
+      const { node, id } = mounted[index]!;
+      if (node !== cue.node || id !== cue.id)
         throw new Error("The flame placement changed within the shot.");
       const { position, rotation } = cue.frame;
       mesh.position.copy(position);
@@ -67,6 +69,7 @@ export function prepareFlameRendering(
         createFlameMaterial(cue.emission.color, cue.emission.luminance),
       );
       meshes.push(mesh);
+      mounted.push({ node: cue.node, id: cue.id });
       mesh.name = name;
       mesh.renderOrder = -1;
       object.object.add(mesh);

@@ -26,7 +26,13 @@ export function planCaptionSidecar(
   schedule.frames.forEach((sample: IAutoMovieCompilerFilm.IFrame): void => {
     const frame: number = sample.index;
     const source: IAutoMovieCompilerFilm.ISource | null = shownSource(sample);
-    const beat: string | null = source === null ? null : shotBeat(source.shotId);
+    // A beat may itself be called like a computed shot, so its own id wins.
+    const beat: string | null =
+      source === null
+        ? null
+        : captions.has(source.shotId)
+          ? source.shotId
+          : shotBeat(source.shotId);
     const last: IAutoMovieCaptionEntry | undefined =
       entries[entries.length - 1];
     if (last !== undefined && last.beat === beat) {

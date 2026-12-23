@@ -1,6 +1,6 @@
 /**
- * Authored subject categories used by the inspection identity parser; these
- * categories carry no shot or delivery identity.
+ * What a subject of an inspection is. Any name is a kind; those written out are
+ * the ones a built scene uses. A kind carries no shot or delivery identity.
  */
 export type AutoMovieRenderViewerSubjectKind =
   | "built-environment"
@@ -16,4 +16,5 @@ export type AutoMovieRenderViewerSubjectKind =
   | "formation"
   | "slot"
   | "instance-set"
-  | "instance";
+  | "instance"
+  | (string & {});

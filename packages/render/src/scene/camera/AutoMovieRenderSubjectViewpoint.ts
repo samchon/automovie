@@ -42,9 +42,9 @@ export namespace AutoMovieRenderSubjectViewpoint {
   }
 
   /**
-   * Format a caller-supplied subject as kind:id or kind:id@revision without
-   * escaping. Round-trip requires a nonempty id, a nonempty revision without @
-   * when present, and an id without @ when revision is null.
+   * Format a subject as `kind:id` or `kind:id@revision`. A character that would
+   * end a part early is written as its percent code, so
+   * `parseAutoMovieViewerSubjectKey` reads every key back to the same subject.
    */
   export function autoMovieViewerSubjectKey(
     subject: IAutoMovieRenderViewerSubject,
@@ -53,10 +53,10 @@ export namespace AutoMovieRenderSubjectViewpoint {
   }
 
   /**
-   * Parse the first colon as category boundary and last @ as revision boundary.
-   * Unknown category, missing id and empty explicit revision refuse; this
-   * grammar does not resolve source existence or unambiguously represent a
-   * revision containing @.
+   * Parse a key at its first colon, which ends the kind, and its last `@`,
+   * which starts the revision. A percent code is the character it stands for. A
+   * key without a kind, an id or a stated revision is refused. Whether the
+   * subject exists is not read here.
    */
   export function parseAutoMovieViewerSubjectKey(
     key: string,
