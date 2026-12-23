@@ -207,7 +207,8 @@ export function prepareRebindableApplyPose(
     workers?: IAutoMovieRenderSkinWorkers,
   ): ReturnType<IRebindableApplyPose["prepare"]> {
     let stop: () => void = (): void => undefined;
-    if (contacts.length === 0) return { play, done: Promise.resolve(), stop };
+    if (contacts.length === 0)
+      return { play, done: Promise.resolve(), ready: (): Promise<void> => Promise.resolve(), stop };
     const steps: number = Math.max(1, Math.ceil((end - start) / POSE_STEP));
     const secondOf = (pose: number): number =>
       pose === steps ? end : start + (pose * (end - start)) / steps;
@@ -219,12 +220,15 @@ export function prepareRebindableApplyPose(
     );
     const poses: readonly Float64Array[] = listMotionPoses(samples);
     // A mouth needs keys at every syllable that the body around it does not.
-    const tracks: (readonly ISkinKey[] | undefined)[] = contacts.map(() => undefined);
+    const tracks: ISkinTrack[] = contacts.map((): ISkinTrack => ({ keys: [], whole: false }));
+    /** The seconds that someone waits for. */
+    const waiting: Map<() => void, number> = new Map();
     const stopped: Promise<void> = new Promise((resolve): void => {
       stop = resolve;
     });
     const solving: Promise<void>[] = [];
     contacts.forEach((contact: IContactPoser, index: number): void => {
+      const track: ISkinTrack = tracks[index]!;
       const source: AutoMovieGeometrySkinKeys.ISource = contact.source();
       const requestOf = (pose: number): AutoMovieGeometrySkinKeys.IRequest =>
         keyRequestOf(contact, samples[pose] ?? sampleOf(pose));
@@ -234,22 +238,26 @@ export function prepareRebindableApplyPose(
       );
       if (workers === undefined || !source.portable) {
         const solver: AutoMovieGeometrySkinKeys.ISolver = keySolverOf(source, index);
-        tracks[index] = AutoMovieGeometryMotionKeys.select(
+        for (const { pose, value } of AutoMovieGeometryMotionKeys.select(
           poses,
-          (pose: number): AutoMovieGeometrySkinKeys.ISurface => solver.solve(requestOf(pose)),
+          (at: number): AutoMovieGeometrySkinKeys.ISurface => solver.solve(requestOf(at)),
           miss,
           SURFACE_TOLERANCE,
-        ).map(({ pose, value }): ISkinKey => ({
-          second: secondOf(pose),
-          value: {
-            ...value,
-            shading: solver.shade(requestOf(pose), value.offsets),
-            offsets: null,
-          },
-        }));
+        ))
+          track.keys.push({
+            second: secondOf(pose),
+            value: {
+              ...value,
+              shading: solver.shade(requestOf(pose), value.offsets),
+              offsets: null,
+            },
+          });
+        track.whole = true;
         return;
       }
       const lanes: ISkinKeyLanes = (workers as ISkinKeyWorkers).bind(source);
+      /** The keys found so far, in their order, each with its normals. */
+      let shaded: Promise<void> = Promise.resolve();
       solving.push(
         AutoMovieGeometryMotionKeys.solve(
           poses,
@@ -257,33 +265,52 @@ export function prepareRebindableApplyPose(
           miss,
           SURFACE_TOLERANCE,
           lanes.count,
+          ({ pose, value }): void => {
+            shaded = Promise.all([lanes.shade(requestOf(pose), value.offsets), shaded]).then(
+              ([shading]): void => {
+                track.keys.push({ second: secondOf(pose), value: { ...value, shading, offsets: null } });
+                tell();
+              },
+            );
+            // The whole track fails with it below.
+            shaded.catch((): void => undefined);
+          },
         )
-          .then((keys) =>
-            Promise.all(
-              keys.map(async ({ pose, value }): Promise<ISkinKey> => ({
-                second: secondOf(pose),
-                value: {
-                  ...value,
-                  shading: await lanes.shade(requestOf(pose), value.offsets),
-                  offsets: null,
-                },
-              })),
-            ),
-          )
-          .then((keys: readonly ISkinKey[]): void => {
-            tracks[index] = keys;
+          .then((): Promise<void> => shaded)
+          .then((): void => {
+            track.whole = true;
+            tell();
           })
           .finally(lanes.close),
       );
     });
-    return {
-      play: replay,
-      done: Promise.race([
-        stopped,
-        Promise.all(solving).then((): void => undefined),
-      ]),
-      stop,
-    };
+    const done: Promise<void> = Promise.race([
+      stopped,
+      Promise.all(solving).then((): void => undefined),
+    ]);
+    return { play: replay, done, ready, stop };
+
+    /** Whether no later key can change what is drawn at a second. */
+    function holds({ keys, whole }: ISkinTrack, second: number): boolean {
+      return whole || (keys.length !== 0 && second < keys.at(-1)!.second);
+    }
+
+    function ready(second: number): Promise<void> {
+      if (second < start || second > end || tracks.every((track): boolean => holds(track, second)))
+        return Promise.resolve();
+      return Promise.race([
+        done,
+        new Promise<void>((resolve): void => void waiting.set(resolve, second)),
+      ]);
+    }
+
+    function tell(): void {
+      for (const [resolve, second] of waiting)
+        if (tracks.every((track): boolean => holds(track, second))) {
+          waiting.delete(resolve);
+          resolve();
+        }
+    }
 
     function replay(input: IAutoMovieCompilerMotion.IRigPose, second: number): void {
       if (second < start || second > end) {
@@ -293,8 +320,9 @@ export function prepareRebindableApplyPose(
       const sample: IAutoMovieCompilerMotion.IRigSample = readRenderRig(reader, input);
       writeExpressionWeights(target, expressionMeshes, sample.weights);
       write(sample, undefined, (contact: IContactPoser, index: number): void => {
-        const keys: readonly ISkinKey[] | undefined = tracks[index];
-        if (keys === undefined) {
+        const track: ISkinTrack = tracks[index]!;
+        const { keys }: ISkinTrack = track;
+        if (!holds(track, second)) {
           contact(sample.pose, sample.bones);
           return;
         }
@@ -439,6 +467,14 @@ export function prepareRebindableApplyPose(
   }
 
   return { apply, play, prepare, rebind };
+}
+
+/** The keys of one skin, from the motion's start on. */
+interface ISkinTrack {
+  readonly keys: ISkinKey[];
+
+  /** Whether the keys reach the motion's end. */
+  whole: boolean;
 }
 
 /** A solved surface at a second of a motion. */

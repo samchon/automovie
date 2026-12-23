@@ -1,5 +1,6 @@
-import { chooseMotionKeys } from "./chooseMotionKeys";
+import type { IMotionKey } from "./IMotionKey";
 import type { IMotionKeyAsk } from "./IMotionKeyAsk";
+import { chooseMotionKeys } from "./chooseMotionKeys";
 
 /**
  * Select a motion's keys while several values are solved at once.
@@ -15,7 +16,7 @@ import type { IMotionKeyAsk } from "./IMotionKeyAsk";
  * @param tolerance The largest miss that needs no key.
  * @param lanes How many values are solved at once, at least one. The asked value
  * never waits for a lane, so there is one more at times.
- * @returns The poses that hold keys, increasing, and their values.
+ * @param found Receives each key once nothing can change it, in their order.
  */
 export async function solveMotionKeys<T>(
   poses: readonly Float64Array[],
@@ -23,11 +24,17 @@ export async function solveMotionKeys<T>(
   miss: (from: T, to: T, share: number, solved: T) => number,
   tolerance: number,
   lanes: number,
-): Promise<{ readonly pose: number; readonly value: T }[]> {
+  found: (key: IMotionKey<T>) => void,
+): Promise<void> {
   const choice: ReturnType<typeof chooseMotionKeys<T>> = chooseMotionKeys(
     poses,
     miss,
     tolerance,
+    (key: IMotionKey<T>): void => {
+      // Nothing asks for a pose before a key any more.
+      for (const pose of early.keys()) if (pose < key.pose) early.delete(pose);
+      found(key);
+    },
   );
   /** The values that are solved or being solved and not asked for yet. */
   const early: Map<number, Promise<T>> = new Map();
@@ -48,7 +55,6 @@ export async function solveMotionKeys<T>(
   } finally {
     asked = undefined;
   }
-  return step.value;
 
   function start(pose: number): Promise<T> {
     ++busy;

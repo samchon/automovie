@@ -115,6 +115,33 @@ describe("selectFilmSubject", (): void => {
     assert.deepEqual(record.optics, [0]);
   });
 
+  test("waits until a second is ready before it places the film there", async (): Promise<void> => {
+    const waits: number[] = [];
+    let open: () => void = (): void => undefined;
+    const { film: source, record } = film({
+      ready: (seconds: number): Promise<void> => {
+        waits.push(seconds);
+        return new Promise((resolve): void => {
+          open = resolve;
+        });
+      },
+    });
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", source).create();
+    const placed: Promise<void> = mounted.seek(9);
+    await Promise.resolve();
+    assert.deepEqual([waits, record.seeks], [[4], []]);
+    open();
+    await placed;
+    assert.deepEqual(record.seeks, [4]);
+    const shot: Promise<void> | undefined = mounted.seekShot?.("s", 7, 2);
+    open();
+    await shot;
+    assert.deepEqual([waits, record.shotSeeks], [[4, 2], [["s", 7, 2]]]);
+    // Between two pictures the host places without waiting.
+    mounted.place?.(1);
+    assert.deepEqual([waits.length, record.seeks], [2, [4, 1]]);
+  });
+
   test("mounts the film's timing, a 1280x720 default raster and only the hooks the production supplies", async (): Promise<void> => {
     const bare: IAutoMovieRenderDrawScene = await selectFilmSubject("f", film().film).create();
     assert.deepEqual(

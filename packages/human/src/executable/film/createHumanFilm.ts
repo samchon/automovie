@@ -77,17 +77,23 @@ function mount(
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
   let stand: IAutoMovieRigidTransform["position"] = { x: 0, y: 0, z: 0 };
 
-  function seek(seconds: number): void {
+  function filmSecondOf(seconds: number): number {
     const clock: ReturnType<typeof production.layerClock> = production.layerClock(entry, seconds);
+    if (!clock.success) throw new Error(`The film has no picture at ${seconds} s.`);
+    return clock.value.filmSecond;
+  }
+
+  function seek(seconds: number): void {
+    const filmSecond: number = filmSecondOf(seconds);
     const view: ReturnType<typeof production.layerCamera> = production.layerCamera(entry, seconds);
-    if (!clock.success || !view.success) throw new Error(`The film has no picture at ${seconds} s.`);
+    if (!view.success) throw new Error(`The film has no picture at ${seconds} s.`);
     aim(camera, view.value);
-    const sample: ReturnType<typeof played.read> = played.read({ filmSecond: clock.value.filmSecond });
+    const sample: ReturnType<typeof played.read> = played.read({ filmSecond });
     if (!sample.success) throw new Error(sample.errors[0]!.reason, { cause: sample.errors });
     const performer: IAutoMoviePerformanceReader.ISubject = sample.value.performers[0]!;
     const moved: IAutoMovieVector3 = performer.motion?.pose.root?.translation ?? { x: 0, y: 0, z: 0 };
     stand = { x: performer.root.position.x + moved.x, y: 0, z: performer.root.position.z + moved.z };
-    figure.place(performer, clock.value.filmSecond);
+    figure.place(performer, filmSecond);
     scene.updateMatrixWorld(true);
   }
 
@@ -127,6 +133,7 @@ function mount(
       side: follow(0.9, { x: 3, y: 0, z: 0 }),
       back: follow(0.9, { x: 0, y: 0, z: -3 }),
     },
+    ready: (seconds: number): Promise<void> => figure.ready(filmSecondOf(seconds)),
     seek,
     dispose: (): void => {
       figure.dispose();

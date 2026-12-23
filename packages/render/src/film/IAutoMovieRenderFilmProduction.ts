@@ -53,6 +53,15 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   /** Camera the Viewer renders through; camera entities move it in `seek`. */
   camera: THREE.PerspectiveCamera;
 
+  /**
+   * Wait until the film can be placed at an output second as it will always be.
+   *
+   * The host waits before each `seek` and `seekShot`, with the output second,
+   * so a film can draw its first pictures while it still prepares later ones.
+   * Between two pictures the host places earlier seconds without waiting.
+   */
+  ready?(seconds: number): Promise<void>;
+
   /** Supply soft prop surfaces after the placement, using its output second. */
   softPropsAt?: (seconds: number) => readonly IAutoMovieRenderSoftPropFrame[];
 
@@ -90,6 +99,12 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
 
   /** Supply diagnostics before inspection masks or review cameras are applied. */
   inspectPlaced?: IAutoMovieRenderDrawScene["inspectPlaced"];
+
+  /**
+   * Run further observations and drawing work on each placed scene, in this
+   * order, after the film's own diagnostics and before `beforeDraw`.
+   */
+  placedSteps?: IAutoMovieRenderDrawScene["placedSteps"];
 
   /**
    * Supply source layers, allowances and motion cells for the placed shot.

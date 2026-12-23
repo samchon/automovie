@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IMotionKey } from "./IMotionKey";
 import { selectMotionKeys } from "./selectMotionKeys";
 import { solveMotionKeys } from "./solveMotionKeys";
 
@@ -30,12 +31,16 @@ async function solve(
   lanes: number,
   seed: number,
 ): Promise<{
-  readonly keys: Awaited<ReturnType<typeof solveMotionKeys<number>>>;
+  readonly keys: IMotionKey<number>[];
+  /** How many poses had been solved when each key was found. */
+  readonly found: number[];
   readonly solved: number[];
   readonly most: number;
 }> {
   const waiting: (() => void)[] = [];
   const solved: number[] = [];
+  const keys: IMotionKey<number>[] = [];
+  const found: number[] = [];
   let most: number = 0;
   let state: number = seed;
   let done: boolean = false;
@@ -50,6 +55,10 @@ async function solve(
     miss,
     0.05,
     lanes,
+    (key: IMotionKey<number>): void => {
+      keys.push(key);
+      found.push(solved.length);
+    },
   ).finally((): void => {
     done = true;
   });
@@ -58,7 +67,8 @@ async function solve(
     waiting.splice(state % Math.max(1, waiting.length), 1)[0]?.();
     await new Promise((resolve): void => void setImmediate(resolve));
   }
-  return { keys: await run, solved, most };
+  await run;
+  return { keys, found, solved, most };
 }
 
 describe("solveMotionKeys", (): void => {
@@ -93,6 +103,13 @@ describe("solveMotionKeys", (): void => {
     assert.deepEqual((await solve(1, 5)).solved, serial);
   });
 
+  test("gives the early keys out while the later ones are unknown", async (): Promise<void> => {
+    const { found, solved } = await solve(1, 5);
+    assert.equal(found[0], 1);
+    // Half of the keys need no more than half of the poses, and a few that look far ahead.
+    assert.ok(found[Math.floor(found.length / 2)]! < 0.7 * solved.length, found.join(" "));
+  });
+
   test("solves nothing early for a motion that one line follows", async (): Promise<void> => {
     const solved: number[] = [];
     const line = (pose: number): number => {
@@ -102,13 +119,14 @@ describe("solveMotionKeys", (): void => {
     const poses: Float64Array[] = Array.from({ length: 400 }, (_: unknown, i: number) => Float64Array.of(i));
     selectMotionKeys(poses, line, miss, 0.05);
     const alone: number[] = solved.splice(0).sort((a: number, b: number): number => a - b);
-    await solveMotionKeys(poses, async (pose: number): Promise<number> => line(pose), miss, 0.05, 16);
+    await solveMotionKeys(poses, async (pose: number): Promise<number> => line(pose), miss, 0.05, 16, (): void => undefined);
     assert.deepEqual(solved.sort((a: number, b: number): number => a - b), alone);
   });
 
   test("fails with the asked value and ignores a failure that nothing asks for", async (): Promise<void> => {
-    const fail = (bad: (pose: number) => boolean): Promise<unknown> =>
-      solveMotionKeys(
+    const fail = async (bad: (pose: number) => boolean): Promise<IMotionKey<number>[]> => {
+      const keys: IMotionKey<number>[] = [];
+      await solveMotionKeys(
         POSES,
         async (pose: number): Promise<number> => {
           if (bad(pose)) throw new Error(`pose ${pose}`);
@@ -117,7 +135,10 @@ describe("solveMotionKeys", (): void => {
         miss,
         0.05,
         8,
+        (key: IMotionKey<number>): void => void keys.push(key),
       );
+      return keys;
+    };
     await assert.rejects(fail((pose: number): boolean => pose === 100), /pose 100/u);
     assert.deepEqual(await fail((pose: number): boolean => !serial.includes(pose)), expected);
   });

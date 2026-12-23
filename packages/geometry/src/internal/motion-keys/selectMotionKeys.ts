@@ -1,3 +1,4 @@
+import type { IMotionKey } from "./IMotionKey";
 import { chooseMotionKeys } from "./chooseMotionKeys";
 
 /**
@@ -17,13 +18,15 @@ export function selectMotionKeys<T>(
   solve: (pose: number) => T,
   miss: (from: T, to: T, share: number, solved: T) => number,
   tolerance: number,
-): { readonly pose: number; readonly value: T }[] {
+): IMotionKey<T>[] {
+  const keys: IMotionKey<T>[] = [];
   const choice: ReturnType<typeof chooseMotionKeys<T>> = chooseMotionKeys(
     poses,
     miss,
     tolerance,
+    (key: IMotionKey<T>): void => void keys.push(key),
   );
   let step: ReturnType<typeof choice.next> = choice.next();
   while (step.done !== true) step = choice.next(solve(step.value.pose));
-  return step.value;
+  return keys;
 }

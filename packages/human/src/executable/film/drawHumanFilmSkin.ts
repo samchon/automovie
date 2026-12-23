@@ -30,7 +30,7 @@ import { seatHumanTeeth } from "./seatHumanTeeth";
  *
  * @param person Who is drawn, as the capture subjects name them, whose skin archive is theirs too.
  * @param humanoid The skeleton that the performance turns.
- * @param played The performance, whose skin is solved before it plays.
+ * @param played The performance, whose skin is solved from its start on while it plays.
  */
 export async function drawHumanFilmSkin(
   { shape, parameters, drawn }: IHumanCapturePerson,
@@ -63,11 +63,8 @@ export async function drawHumanFilmSkin(
       return sampleOf(sample.value.performers[0]!);
     },
   }, workers);
-  try {
-    await play.done;
-  } finally {
-    workers.close();
-  }
+  // A failure reaches the film where it waits for a second.
+  play.done.then(workers.close, workers.close);
 
   // The performance's body faces +Z and the skin's own frame faces +X.
   const facing: THREE.Group = new THREE.Group();
@@ -81,6 +78,7 @@ export async function drawHumanFilmSkin(
   object.add(body);
   return {
     object,
+    ready: play.ready,
     place: (performer: IAutoMoviePerformanceReader.ISubject, second: number): void => {
       const { root, motion } = performer;
       object.position.copy(root.position);

@@ -660,6 +660,7 @@ export function prepareSceneModel(
               done: prepared.done.finally((): void => {
                 preparing.delete(prepared.stop);
               }),
+              ready: prepared.ready,
             },
           );
         },

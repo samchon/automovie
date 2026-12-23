@@ -51,6 +51,7 @@ export function drawHumanFilmPolygon(
 
   return {
     object,
+    ready: (): Promise<void> => Promise.resolve(),
     place: ({ id, polygon, motion }: IAutoMoviePerformanceReader.ISubject): void => {
       if (polygon === null || motion === null) throw new Error(`Performer "${id}" has no polygon placements.`);
       figure.place(

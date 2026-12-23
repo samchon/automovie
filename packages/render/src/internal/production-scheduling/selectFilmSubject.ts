@@ -300,6 +300,24 @@ export function selectFilmSubject<VerdictSource>(
                 seconds: number,
               ): void => beforeDraw(renderer, clamp(seconds)),
             }),
+        ...(production.placedSteps === undefined
+          ? {}
+          : {
+              placedSteps: production.placedSteps.map(
+                (
+                  step: IAutoMovieRenderDrawScene.IPlacedStep,
+                ): IAutoMovieRenderDrawScene.IPlacedStep =>
+                  step.phase === "observe"
+                    ? step
+                    : {
+                        ...step,
+                        run: (
+                          renderer: THREE.WebGLRenderer,
+                          seconds: number,
+                        ): void => step.run(renderer, clamp(seconds)),
+                      },
+              ),
+            }),
         ...(readPerformance === undefined && inspection === undefined ? {} : {
           prepareInspection(mode: "preflight" | "draw"): void {
             if (readPerformance !== undefined) source(readPerformance);
@@ -313,8 +331,10 @@ export function selectFilmSubject<VerdictSource>(
         marks: (seconds: number): readonly IAutoMovieMark[] =>
           (allMarks ??= prepareMarks((): boolean => true))(seconds),
         prepareMarks,
-        seek: async (seconds: number): Promise<void> =>
-          production.seek(clamp(seconds)),
+        seek: async (seconds: number): Promise<void> => {
+          await production.ready?.(clamp(seconds));
+          production.seek(clamp(seconds));
+        },
         place: (seconds: number): void => production.seek(clamp(seconds)),
         ...(seekShot === undefined
           ? {}
@@ -323,7 +343,10 @@ export function selectFilmSubject<VerdictSource>(
                 shot: string,
                 time: number,
                 seconds: number,
-              ): Promise<void> => seekShot(shot, time, clamp(seconds)),
+              ): Promise<void> => {
+                await production.ready?.(clamp(seconds));
+                seekShot(shot, time, clamp(seconds));
+              },
             }),
         dispose: (): void => production.dispose(),
       };

@@ -1,3 +1,4 @@
+import type { IMotionKey } from "./IMotionKey";
 import type { IMotionKeyAsk } from "./IMotionKeyAsk";
 
 /**
@@ -22,22 +23,26 @@ import type { IMotionKeyAsk } from "./IMotionKeyAsk";
  * exceeds the tolerance, down to `FINEST` of a step. An event that begins and
  * ends inside one gap bends nothing and stays unseen.
  *
- * Every solved value is known at the end, so each key then reaches over as many
- * spans as stay within the same tolerance.
+ * A key then reaches over as many settled spans as stay within the same
+ * tolerance. The earliest spans settle first, and a span's settled neighbour
+ * decides how the value bends at their common end, so the keys up to there are
+ * final long before the last ones.
  *
  * A span whose poses never change is not solved.
  *
  * @param poses One list of numbers per pose, all of one length, in even steps.
  * @param miss How far a value lies from the line between two others.
  * @param tolerance The largest miss that needs no key.
+ * @param found Receives each key once nothing can change it, in their order.
  * @returns Asks for the value at a pose, or at a fraction of the way to the
- * next, and ends with the poses that hold keys, increasing, and their values.
+ * next, and ends once every key is found.
  */
 export function* chooseMotionKeys<T>(
   poses: readonly Float64Array[],
   miss: (from: T, to: T, share: number, solved: T) => number,
   tolerance: number,
-): Generator<IMotionKeyAsk, { readonly pose: number; readonly value: T }[], T> {
+  found: (key: IMotionKey<T>) => void,
+): Generator<IMotionKeyAsk, void, T> {
   const last: number = poses.length - 1;
   const values: Map<number, T> = new Map();
   /** The solved poses, increasing. */
@@ -51,25 +56,47 @@ export function* chooseMotionKeys<T>(
   const leaps: Map<number, readonly [to: number, distance: number]> = new Map();
   /** The starts of the gaps whose poses never change. */
   const held: Set<number> = new Set();
-  const ends: Set<number> = new Set([0, last]);
+  let split: boolean = false;
   /** The spans still to be judged, the earliest last. */
   const open: [number, number][] = last === 0 ? [] : [[0, last]];
+  /** The ends of the settled spans that no key is decided at yet, increasing. */
+  const settled: number[] = [];
+  /** The last key. */
+  let key: number = 0;
   yield* look(0);
+  give(0);
   yield* look(last);
   for (let span = open.at(-1); span !== undefined; span = open.at(-1)) {
     const [from, to] = span;
     const at: number | null = yield* settle(from, to);
     open.pop();
-    if (at === null) continue;
-    ends.add(at);
+    if (at === null) {
+      settled.push(to);
+      reach();
+      continue;
+    }
+    split = true;
     open.push([at, to], [from, at]);
   }
-  const spans: number[] = [...ends].sort((a: number, b: number): number => a - b);
-  const keys: number[] = [0];
-  for (let i: number = 1; i < spans.length; ++i)
-    if (i + 1 === spans.length || judge(keys.at(-1)!, spans[i + 1]!) !== null)
-      keys.push(spans[i]!);
-  return keys.map((pose: number) => ({ pose, value: values.get(pose)! }));
+  if (last !== 0) give(last);
+
+  function give(pose: number): void {
+    key = pose;
+    found({ pose, value: values.get(pose)! });
+    // Nothing looks behind the key but its own bend, which needs one value more.
+    for (const passed of solved.splice(0, Math.max(0, solved.indexOf(pose) - 1)))
+      values.delete(passed);
+  }
+
+  /** Let the last key reach over the settled spans, and give those where it cannot. */
+  function reach(): void {
+    // The value's bend at the end of a reach needs the span after it.
+    while (settled.length > 2 || (settled.length === 2 && settled[1] === last)) {
+      const [end, next]: number[] = settled;
+      if (judge(key, next!) !== null) give(end!);
+      settled.shift();
+    }
+  }
 
   /** Solve what a span's line needs, and find the pose that splits the span. */
   function* settle(from: number, to: number): Generator<IMotionKeyAsk, number | null, T> {
@@ -111,7 +138,7 @@ export function* chooseMotionKeys<T>(
     for (let i: number = open.length - 1; i >= 0; --i)
       for (const pose of firstLooks(...open[i]!) ?? [])
         if (!values.has(pose)) yield pose;
-    if (ends.size === 2) return;
+    if (!split) return;
     for (let i: number = open.length - 1; i >= 0; --i) {
       const [from, to] = open[i]!;
       if (firstLooks(from, to) === null) continue;

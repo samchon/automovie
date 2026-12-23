@@ -76,14 +76,18 @@ function record(
   return Array.from({ length: 9 }, (_: unknown, i: number): number[] => {
     const second: number = i / 4;
     play(read(second), second);
-    const values: number[] = [];
-    instance.model.object.traverse((piece: THREE.Object3D): void => {
-      if (isAutoMovieSkinnedMesh(piece))
-        for (const name of ["position", "normal"])
-          values.push(...piece.geometry.getAttribute(name).array);
-    });
-    return values;
+    return draw(instance);
   });
+}
+
+function draw(instance: IAutoMovieRenderModelInstance): number[] {
+  const values: number[] = [];
+  instance.model.object.traverse((piece: THREE.Object3D): void => {
+    if (isAutoMovieSkinnedMesh(piece))
+      for (const name of ["position", "normal"])
+        values.push(...piece.geometry.getAttribute(name).array);
+  });
+  return values;
 }
 
 /** Threads in name only: their messages are cloned, and moved buffers leave the sender. */
@@ -146,7 +150,18 @@ describe("a motion prepared in several threads", (): void => {
       const solving: number[][] = record(instance, motion, play);
       const live: number[][] = record(alone, motion, (sample): void => alone.applySample(sample));
       assert.deepEqual(solving, live);
-      await play.done;
+      let whole: boolean = false;
+      const done: Promise<void> = play.done.then((): void => {
+        whole = true;
+      });
+      for (const [i, values] of expected.entries()) {
+        await play.ready(i / 4);
+        // The part that is ready is final.
+        if (i === 0) assert.ok(!whole);
+        play(motion.read(i / 4), i / 4);
+        assert.deepEqual(draw(instance), values);
+      }
+      await done;
       assert.deepEqual(record(instance, motion, play), expected);
       assert.ok(solved.every((keys: number): boolean => keys > 0));
       workers.close();
@@ -175,6 +190,7 @@ describe("a motion prepared in several threads", (): void => {
     const { workers } = open(2);
     const play = instance.prepareMotion(motion, workers);
     workers.close();
+    await assert.rejects(play.ready(1), /closed/u);
     await assert.rejects(play.done, /closed/u);
     await assert.rejects(instance.prepareMotion(motion, workers).done, /closed/u);
     instance.dispose();
@@ -185,8 +201,10 @@ describe("a motion prepared in several threads", (): void => {
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     const { workers } = open(2, (): number => 0);
     const play = instance.prepareMotion(motion, workers);
+    const ready: Promise<void> = play.ready(1);
     instance.dispose();
     await play.done;
+    await ready;
   });
 
   test("an edited shape is prepared on its own thread", (): void => {
