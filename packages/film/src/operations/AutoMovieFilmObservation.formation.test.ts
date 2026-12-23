@@ -25,40 +25,41 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
 
   /**
    * A formation query reads a unit where its compiled runtime places it, and
-   * checks its representative members against the ground under each of them.
+   * checks every present member against the ground under it.
    *
    * This pins the defect the query carried while it lived in the production
-   * oracle: a representative member was placed from the formation design, which
+   * oracle: a member was placed from the formation design, which
    * has no terrain, so every member stood at its anchor's height and a unit
    * standing correctly on a rise was reported off its ground. The expected heights
    * come from the rise itself, `(z + 10) / 2`: the front rank at z = 0 stands on
-   * 5 m and the rear rank at z = 3 on 6.5 m. The representative members of the one
-   * chunk are slots 0, 2 and 5, and slot 5 is in the rear rank.
+   * 5 m and the rear rank at z = 3 on 6.5 m. All six members are measured, slot 5
+   * in the rear rank among them.
    *
    * Scenarios:
    *
    * 1. The unit staged on its ground compiles its rear rank at 6.5 m and reports no
    *    ground violation. Placed from the design instead, slot 5 would stand at 5 m
    *    under ground at 6.5 m and be reported.
-   * 2. The same unit staged one metre above its ground reports all three
-   *    representative members, one staged over ground nobody may stand on reports
-   *    all three for walkability alone, and a representative member the shot has
-   *    removed is not measured. A shared cue prepares once for two of three
-   *    raised representatives, and removes both only at its exact endpoint.
+   * 2. The same unit staged one metre above its ground reports all six
+   *    members and the metre, one staged over ground nobody may stand on reports
+   *    all six for walkability alone, and a member the shot has removed is not
+   *    measured. A shared cue prepares once for its two members and removes both
+   *    only at its exact endpoint.
    * 3. The unit's counts, extent, centroid, heading, identity motion, route
    *    clearance and digest are reported; from in front its five anonymous members
    *    are drawn near and its banner is visible, and from behind all five are
    *    culled and the banner is not.
-   * 4. A world without routes reports no clearance, a missing world reports no
-   *    clearance and all three representative members over no ground, a shot
+   * 4. A world without routes has no clearance to report, a missing world neither
+   *    that nor ground under any of the six members, a shot
    *    without the banner's node counts no visible hero, and a second
    *    participating shot whose banner performs a root offset is selectable by
    *    name at an asked time.
-   * 5. A missing formation, a unit no current shot fully materializes, a shot the
+   * 5. A missing formation, a unit in several shots without a named one, a unit no
+   *    current shot fully materializes, a shot the
    *    unit is not in, a time outside the shot, a missing camera, and a missing
    *    production frame format each refuse.
    */
-  test("A formation query reads a unit where its compiled runtime places it, and checks its representative members against the ground under each of them", (): void => {
+  test("A formation query reads a unit where its compiled runtime places it, and checks every present member against the ground under it", (): void => {
     const grounded: ReturnType<typeof AutoMovieGeometryPopulationRuntime.materializeCompiledFormation> =
       AutoMovieGeometryPopulationRuntime.materializeCompiledFormation({
         formation: unit(),
@@ -78,7 +79,7 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
           "rearRankHeight",
           (): boolean => nclose(grounded.bounds.max.y, groundAt(3), 1e-12),
         ],
-        ["representatives", (): boolean => onGround.representativeSlots === 3],
+        ["representatives", (): boolean => onGround.representativeSlots === 6],
         ["noViolation", (): boolean => onGround.groundViolations === 0],
       ]), {
         frontRankHeight: true,
@@ -106,13 +107,18 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
     assert.deepEqual(namedFacts([
         [
           "raised",
-          (): boolean =>
-            measure({
+          (): boolean => {
+            const values: ReturnType<typeof measure> = measure({
               compiled: new Map([
                 ["march", compiledShot({ id: "march", runtime: raised })],
               ]),
               design: raisedDesign,
-            }).groundViolations === 3,
+            });
+            return (
+              values.groundViolations === 6 &&
+              nclose(values.largestGroundGap as number, 1, 1e-12)
+            );
+          },
         ],
         [
           "notWalkable",
@@ -122,7 +128,7 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
                 ["march", compiledShot({ id: "march", runtime: bogged })],
               ]),
               design: boggedDesign,
-            }).groundViolations === 3,
+            }).groundViolations === 6,
         ],
         [
           "removedNotMeasured",
@@ -139,7 +145,7 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
                 ],
               ]),
               design: raisedDesign,
-            }).groundViolations === 2,
+            }).groundViolations === 5,
         ],
       ]), { raised: true, notWalkable: true, removedNotMeasured: true }, "a unit off its ground is reported and a removed member is not");
 
@@ -192,11 +198,11 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
       return [groundViolations, slotsRead, sharedEasingRead, unselectedEasingRead];
     });
     assert.deepEqual(queries, [
-        [1, 1, 1, 0],
-        [3, 1, 1, 0],
-        [3, 1, 1, 0],
-        [1, 1, 1, 0],
-      ], "shared cue prepares once for two measured members");
+        [3, 1, 1, 1],
+        [5, 1, 1, 1],
+        [5, 1, 1, 1],
+        [3, 1, 1, 1],
+      ], "every cue prepares once for the members it moves");
 
     const fromBehind: ReturnType<typeof measure> = measure({
       compiled: new Map([
@@ -326,13 +332,13 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
     assert.deepEqual(namedFacts([
         [
           "noRoutes",
-          (): boolean =>
-            nclose(
-              measure({ compiled: march, world: { ...WORLD, routes: [] } })
-                .routeClearance as number,
-              0,
-              0,
-            ),
+          (): boolean => {
+            const values: ReturnType<typeof measure> = measure({
+              compiled: march,
+              world: { ...WORLD, routes: [] },
+            });
+            return values.routeCount === 0 && "routeClearance" in values === false;
+          },
         ],
         [
           "noWorld",
@@ -342,8 +348,10 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
               world: null,
             });
             return (
-              nclose(measured.routeClearance as number, 0, 0) &&
-              measured.groundViolations === 3
+              measured.routeCount === 0 &&
+              "routeClearance" in measured === false &&
+              "largestGroundGap" in measured === false &&
+              measured.groundViolations === 6
             );
           },
         ],
@@ -405,6 +413,24 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
               }),
               "$input.request.formation",
               unmaterialized,
+            ),
+        ],
+        [
+          "severalShots",
+          (): boolean =>
+            isMeasurementRefusal(
+              query({
+                compiled: new Map([
+                  ["march", compiledShot({ id: "march", runtime: grounded })],
+                  ["parade", parade],
+                ]),
+                contracts: new Map([
+                  ["march", contract(true)],
+                  ["parade", contract(true)],
+                ]),
+              }),
+              "$input.request.shot",
+              'Formation "unit" appears in several shots (march, parade)',
             ),
         ],
         [
@@ -534,6 +560,7 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
       ]), {
         missing: true,
         noParticipant: true,
+        severalShots: true,
         noRuntime: true,
         noCompiledShot: true,
         digestsDisagree: true,

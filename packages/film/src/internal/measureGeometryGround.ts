@@ -23,6 +23,10 @@ export function measureGeometryGround(
     request.point,
   );
 
+  // @todo `IAutoMovieGeometryResultGround` has one surface and a height that
+  // cannot be absent. Once it lists every surface at the point, answer the list,
+  // so that a bridge and the road under it both appear and a point over nothing
+  // has no height. Until then `surface: null` is what marks absent ground.
   return {
     success: true,
     value: {
