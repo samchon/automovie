@@ -4,6 +4,7 @@ import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMo
 
 import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import { DrawingContextDouble } from "../test/viewer/DrawingContextDouble";
+import type { IInspectorLive } from "./IInspectorLive";
 import { followInspectorSize } from "./followInspectorSize";
 
 describe("followInspectorSize", (): void => {
@@ -13,6 +14,7 @@ describe("followInspectorSize", (): void => {
     compositor: { getContext(): WebGL2RenderingContext } | null;
     size: IAutoMovieViewerInspectorSceneHost.ISize | undefined;
     drawing: AutoMovieViewerDisplay.IDrawingSize | undefined;
+    raster: IInspectorLive["raster"];
     dirty: boolean;
   }
 
@@ -32,6 +34,7 @@ describe("followInspectorSize", (): void => {
       compositor: null,
       size,
       drawing: undefined,
+      raster: undefined,
       dirty: false,
     };
   }
@@ -44,6 +47,7 @@ describe("followInspectorSize", (): void => {
     assert.deepEqual(calls, ["ratio 2", "size 640x360 false"]);
     assert.equal(now.size, size);
     assert.deepEqual(now.drawing?.device, { width: 1280, height: 720 });
+    assert.deepEqual(now.raster, { asked: 1, side: 1, width: 1280, height: 720 });
     assert.equal(now.dirty, true);
   });
 

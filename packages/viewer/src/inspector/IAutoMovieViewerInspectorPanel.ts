@@ -72,5 +72,11 @@ export namespace IAutoMovieViewerInspectorPanel {
 
     /** Draw or hide the witnesses. */
     readonly showWitnesses: (show: boolean) => void;
+
+    /** Whether a paused picture is drawn with the samples of the delivery. */
+    readonly refines: boolean;
+
+    /** Draw a paused picture with the samples of the delivery, or with one. */
+    readonly refine: (on: boolean) => void;
   }
 }

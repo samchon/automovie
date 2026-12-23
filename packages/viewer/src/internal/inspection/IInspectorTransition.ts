@@ -32,9 +32,9 @@ import type { IInspectorTransitionDisplays } from "./IInspectorTransitionDisplay
  * composite at full strength. Any other picture is painted by the mount as one
  * shot, which `alone` names, and `finishInspectorTransition` does nothing.
  *
- * The Viewer paints one sample of each layer through `drawInspectorPass`, as it
- * does outside transitions, so a subject whose optics set `samples` differs from
- * delivery by its shutter and lens, not by its transitions.
+ * The Viewer paints each layer through `drawInspectorPass`, as it does outside
+ * transitions: as one sample while playing, and from every sample of its shutter
+ * and lens once a paused picture is drawn as delivered.
  *
  * @template TRenderer The compositor's renderer, the page's
  *   `THREE.WebGLRenderer` unless a caller composites with another, as

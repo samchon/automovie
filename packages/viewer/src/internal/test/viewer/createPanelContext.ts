@@ -20,5 +20,7 @@ export function createPanelContext(
     captureOffers: [],
     witnesses: true,
     showWitnesses: (): void => {},
+    refines: true,
+    refine: (): void => {},
   };
 }

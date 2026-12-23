@@ -60,6 +60,9 @@ export namespace IAutoMovieViewerInspectorReports {
     /** The size the picture is drawn with, or null before the first. */
     readonly drawing: IKind<AutoMovieViewerDisplay.IDrawingSize | null>;
 
+    /** With how many samples it is drawn, or null before the first. */
+    readonly precision: IKind<IAutoMovieViewerInspectorScene.IPrecision | null>;
+
     /**
      * The shot that stands for the whole transition in a picture that does not
      * mix its shots, or null.

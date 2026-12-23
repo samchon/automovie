@@ -1,3 +1,4 @@
+import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import {
   AutoMovieRenderPass,
   type IAutoMovieRenderDrawScene,
@@ -15,9 +16,9 @@ import type { IInspectorStages } from "./IInspectorStages";
  * averages samples too, that stage runs inside the indirect stage, which admits
  * the subject's `shading` at the second against its optics, bakes probes when
  * their revision changed and measures the occlusion of indirect light for the
- * drawn camera first, so a shaded subject's paused frame shows what a delivered
- * single-sample frame of that second shows. A shutter or lens is drawn as its
- * one sample: the interactive page does not accumulate sub-frame samples.
+ * drawn camera first. Without optics it draws into the multisampled frame the
+ * draw page uses. A second whose samples were drawn before, by
+ * `sampleInspectorFrame`, shows their average, and any other one sample.
  *
  * Any other pass is drawn by its own drawer, or as a plain render of the scene
  * without a WebGL renderer.
@@ -48,16 +49,20 @@ export function drawInspectorPass(
       });
     return;
   }
-  const optics:
-    | ReturnType<NonNullable<IAutoMovieRenderDrawScene["optics"]>>
-    | undefined = instance.optics?.(seconds);
+  const optics: IAutoMovieFilmOptics | undefined =
+    props.sampled ?? instance.optics?.(seconds);
   function respond(): void {
     stages.response.draw({
       ...{ renderer, scene, camera, optics, seconds, width, height },
+      ...(props.supersample === undefined
+        ? {}
+        : { supersample: props.supersample }),
+      ...(props.sampled === undefined ? {} : { accumulated: true }),
       ...(traits.samples ? {} : { alpha: "coverage" as const }),
     });
   }
-  if (!traits.samples) {
+  // The samples of an average were drawn inside the indirect stage already.
+  if (!traits.samples || props.sampled !== undefined) {
     respond();
     return;
   }
@@ -66,8 +71,12 @@ export function drawInspectorPass(
       ...{ renderer, scene, camera, seconds, width, height },
       shading: instance.shading?.(seconds),
       optics: optics !== undefined,
+      // The first and only sample of its layer.
       sample: 0,
     },
-    respond,
+    optics === undefined && props.compositor !== null
+      ? (): void =>
+          stages.display.draw({ renderer, width, height }, respond)
+      : respond,
   );
 }

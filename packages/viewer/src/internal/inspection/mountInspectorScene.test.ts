@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieCapturePlanRequest,
+  IAutoMovieFilmOptics,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionPick,
@@ -26,6 +27,7 @@ import {
 import * as THREE from "three";
 
 import { createCutRecording } from "../test/viewer/createCutRecording";
+import { createPageRecording } from "../test/viewer/createPageRecording";
 import { filmResponseRendererFields } from "../test/viewer/filmResponseRendererFields";
 import { InspectorMountRecording } from "../test/viewer/InspectorMountRecording";
 
@@ -240,6 +242,124 @@ describe("scene mount lifecycle", () => {
     assert.ok(invalid.errors[0]!.includes("duration"), invalid.errors[0]);
     assert.equal(empty.disposed, 1);
     assert.equal(alive(host), 0);
+  });
+});
+
+describe("scene mount samples of a paused picture", () => {
+  /** Mount a subject, with 3 moments of a shutter or none, on a page. */
+  async function mountPaused(averaged: boolean, address: string = "at=1") {
+    const { host, clock, opened, placed }: createPageRecording.IRecording =
+      createPageRecording();
+    const instance = Object.assign(
+      new InspectorMountRecording.Instance(4, new InspectorMountRecording.Subject(4)),
+      averaged
+        ? {
+            optics: (): IAutoMovieFilmOptics => ({
+              ev100: 9,
+              toneMapping: "none",
+              shutter: { angle: 180 },
+              samples: 3,
+            }),
+          }
+        : {},
+    );
+    const told: string[] = [];
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const report = Object.assign(new InspectorMountRecording.Report(), {
+      precision: ({
+        status,
+        side,
+        moments,
+      }: IAutoMovieViewerInspectorScene.IPrecision): void => {
+        told.push(
+          `${status} ${side.drawn}${moments === null ? "" : ` ${moments.drawn}/${moments.of}`}`,
+        );
+      },
+    });
+    const mounted: IAutoMovieViewerInspectorScene = mountInspectorScene({
+      ...{ name: "recorded", subject: { create: async () => instance } },
+      ...{ request: readInspectorAddress(address), playhead, host, report },
+    });
+    await clock.run(0);
+    instance.seeks.length = 0;
+    return { mounted, clock, opened, placed, instance, told, playhead, report };
+  }
+
+  test("shows one sample at once and the delivery's pixels a side on the next frame", async (): Promise<void> => {
+    const { mounted, clock, opened, placed, told, playhead, report } = await mountPaused(false);
+    try {
+      await clock.run(16);
+      const area = { x: 0, y: 0, width: 640, height: 360 };
+      assert.deepEqual(placed, [{ ...area, canvas: "640x360" }]);
+      await clock.run(32);
+      await clock.run(48);
+      assert.deepEqual(placed, [
+        { ...area, canvas: "640x360" },
+        { ...area, canvas: "1280x720" },
+      ]);
+      assert.equal(opened.length, 1);
+      assert.deepEqual(told, ["preview 1", "delivery 2"]);
+
+      // Playback goes back to one sample.
+      playhead.play();
+      await clock.run(64);
+      assert.equal(placed.at(-1)!.canvas, "640x360");
+      playhead.pause();
+      mounted.refine(false);
+      for (const nowMs of [80, 96, 112]) await clock.run(nowMs);
+      assert.equal(placed.at(-1)!.canvas, "640x360");
+      assert.deepEqual(report.errors, []);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("leaves a pass that averages nothing as it is drawn first", async (): Promise<void> => {
+    const { mounted, clock, placed, told } = await mountPaused(false, "at=1&shade=depth");
+    try {
+      for (const nowMs of [16, 32, 48]) await clock.run(nowMs);
+      assert.deepEqual(placed.map(({ canvas }) => canvas), ["640x360"]);
+      assert.deepEqual(told, ["delivery 1"]);
+    } finally {
+      mounted.dispose();
+    }
+  });
+
+  test("draws one moment a frame, keeps the first picture until the last and drops them for a newer second", async (): Promise<void> => {
+    const { mounted, clock, placed, instance, told, playhead, report } = await mountPaused(true);
+    try {
+      let frames: number = 0;
+      while (placed.length < 2 && frames < 20) await clock.run(16 * ++frames);
+      // The second itself, its three moments within the open shutter, itself.
+      const [plain, first, ...rest] = instance.seeks;
+      assert.deepEqual([plain, first, rest.at(-1)], [1, 1, 1]);
+      const moments: number[] = rest.slice(0, -1);
+      assert.equal(moments.length, 3);
+      moments.forEach((at: number, index: number): void => {
+        assert.ok(at < 1 && at > 1 - 0.5 / 30, `${at}`);
+        if (index > 0) assert.ok(at > moments[index - 1]!);
+      });
+      assert.ok(frames >= 6);
+      assert.deepEqual(told, [
+        "preview 1",
+        ...["drawing 2 1/3", "drawing 2 2/3", "drawing 2 3/3"],
+        "delivery 2",
+      ]);
+
+      playhead.seek(2);
+      await clock.run(400);
+      await clock.run(416);
+      await clock.run(432);
+      const before: number = placed.length;
+      instance.seeks.length = 0;
+      playhead.seek(3);
+      for (const nowMs of [448, 464]) await clock.run(nowMs);
+      assert.equal(instance.seeks.at(-1), 3);
+      assert.equal(placed.length, before + 1);
+      assert.deepEqual(report.errors, []);
+    } finally {
+      mounted.dispose();
+    }
   });
 });
 

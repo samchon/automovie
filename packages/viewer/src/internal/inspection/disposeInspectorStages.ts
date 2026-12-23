@@ -8,6 +8,7 @@ import { releaseInspectorSteps } from "./releaseInspectorSteps";
 export function disposeInspectorStages(stages: IInspectorStages): void {
   releaseInspectorSteps([
     (): void => stages.response.dispose(),
+    (): void => stages.display.dispose(),
     (): void => stages.indirect.dispose(),
     (): void => stages.shade.dispose(),
   ]);

@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/viewer/IAutoMovieRenderFramebufferRenderer";
 import { copyDisplayToTexture } from "../film-compositing/copyDisplayToTexture";
+import { DISPLAY_AVERAGE } from "../raster-processing/DISPLAY_AVERAGE";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import { createScreenPlane } from "../raster-processing/createScreenPlane";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
@@ -170,37 +171,17 @@ void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
 
-// The rule of `packDrawPixels` in 32-bit floats: one sample keeps its bytes,
-// more are averaged as light, weighted by their alpha.
+// The rows go down, because the bytes are read back from the top.
 const FRAGMENT_SHADER: string = `precision highp float;
 precision highp int;
 uniform highp sampler2D source;
 uniform int sourceHeight;
 uniform int factor;
 out vec4 fragColor;
-vec3 decode(vec3 c) {
-  return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, vec3(lessThanEqual(c, vec3(0.04045))));
-}
-vec3 encode(vec3 c) {
-  return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, 12.92 * c, vec3(lessThanEqual(c, vec3(0.0031308))));
-}
+${DISPLAY_AVERAGE}
 void main() {
   ivec2 corner = ivec2(gl_FragCoord.xy) * factor;
-  if (factor == 1) {
-    vec4 one = texelFetch(source, ivec2(corner.x, sourceHeight - 1 - corner.y), 0);
-    fragColor = one.a > 0.0 ? vec4(min(vec3(1.0), one.rgb / one.a), one.a) : vec4(0.0);
-    return;
-  }
-  vec3 light = vec3(0.0);
-  float alpha = 0.0;
-  for (int y = 0; y < factor; ++y)
-    for (int x = 0; x < factor; ++x) {
-      vec4 texel = texelFetch(source, ivec2(corner.x + x, sourceHeight - 1 - corner.y - y), 0);
-      if (texel.a <= 0.0) continue;
-      light += texel.a * decode(min(vec3(1.0), texel.rgb / texel.a));
-      alpha += texel.a;
-    }
-  fragColor = alpha > 0.0 ? vec4(encode(light / alpha), alpha / float(factor * factor)) : vec4(0.0);
+  fragColor = averageDisplay(source, ivec2(corner.x, sourceHeight - 1 - corner.y), -1, factor);
 }`;
 
 type IDownsampleRenderer = IAutoMovieRenderFramebufferRenderer &

@@ -2,15 +2,18 @@ import type {
   IAutoMovieCaptureAdmissionError,
   IAutoMovieCapturePlanRequest,
   IAutoMovieConstraintError,
+  IAutoMovieFilmOptics,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionTrail,
+  IAutoMoviePlaybackLayer,
   IAutoMovieResult,
 } from "@automovie/interface";
 import {
   AutoMovieRenderCapture,
   AutoMovieRenderDraw,
+  AutoMovieRenderFilmDisplay,
   AutoMovieRenderInspection,
   AutoMovieRenderInspectionCamera,
   AutoMovieRenderInspectionEffect,
@@ -65,6 +68,8 @@ import { readInspectorFacts } from "./readInspectorFacts";
 import { releaseInspectorSteps } from "./releaseInspectorSteps";
 import { reportInspectorLabels } from "./reportInspectorLabels";
 import { resolveInspectorCamera } from "./resolveInspectorCamera";
+import { sampleInspectorFrame } from "./sampleInspectorFrame";
+import { sizeInspectorRaster } from "./sizeInspectorRaster";
 import { writeInspectorInspection } from "./writeInspectorInspection";
 
 /**
@@ -91,7 +96,17 @@ import { writeInspectorInspection } from "./writeInspectorInspection";
  * same frame, whatever the subject does on its placed scene, and a scene that
  * refuses it is refused then. Every picture draws through `drawInspectorPass`, by
  * what its pass states: with the subject's optics and indirect shading for the
- * film's own picture, as delivery draws one sample.
+ * film's own picture.
+ *
+ * On a host that copies finished pictures to its page, a paused picture is first
+ * drawn with one sample of each pixel and one moment, as playback is. When the
+ * next frame finds nothing newer to draw, it draws the same second as delivery
+ * does: with the delivery's pixels a side, and with every moment of the shutter
+ * and point of the lens the optics average, one of them in each frame. The first
+ * picture stays on the page until the finished one replaces it, and any change
+ * ends the drawing. `refine(false)` leaves the first picture standing, and the
+ * report's `precision` tells which one is shown.
+ *
  * While a seek is pending no other starts, and the next frame seeks the newest
  * second, so a slow subject drops intermediate seconds. A request with a trail
  * is painted without it first, since only the trail needs the subject at other
@@ -153,7 +168,12 @@ export function mountInspectorScene(
   > = AutoMovieRenderInspectionOverlay.createDiagnosticOverlay();
   let disposed: boolean = false;
   let witnesses: boolean = true;
+  let refining: boolean = true;
   let audible: boolean = false;
+  const supersample: number =
+    props.supersample ?? AutoMovieRenderFilmDisplay.SUPERSAMPLE;
+  // Resumes a paused picture that waits for the next frame to draw a sample.
+  let wake: (() => void) | undefined;
   let sound: IInspectorSound | undefined;
   let wanted: IAutoMovieCapturePlanRequest = props.request;
   let live: IInspectorLive | undefined;
@@ -168,6 +188,7 @@ export function mountInspectorScene(
   let reportedUnprepared: readonly string[] = [];
   let reportedAlone: string | null = null;
   let reportedSampling: boolean = false;
+  let reportedPrecision: string | undefined;
 
   // The instance arrives later; one that arrives after dispose is released at once.
   props.subject
@@ -189,6 +210,10 @@ export function mountInspectorScene(
     try {
       assertInspectorRaster(props.name, instance);
       assertInspectorReports(props.name, instance.reports);
+      if (supersample < 1 || supersample % 1 !== 0)
+        throw new RangeError(
+          `A pixel has a whole number of samples a side, 1 or more, but got ${supersample}`,
+        );
       playhead.setDuration(instance.durationSeconds);
       // Playback shows the frames delivery draws; a rate no encoder can carry
       // has no such frames, and its subject plays every instant.
@@ -241,6 +266,7 @@ export function mountInspectorScene(
       const {
         renderer,
         compositor,
+        page,
       }: IAutoMovieViewerInspectorSceneHost.ICreated = host.createRenderer();
       held.push((): void => renderer.dispose());
       const stages: IInspectorStages = createInspectorStages();
@@ -276,6 +302,8 @@ export function mountInspectorScene(
         instance,
         renderer,
         compositor,
+        page: page ?? null,
+        opened: undefined,
         stages,
         transition,
         resolveView: AutoMovieRenderInspectionCamera.createViewResolver(),
@@ -293,6 +321,9 @@ export function mountInspectorScene(
         viewed: undefined,
         size: undefined,
         drawing: undefined,
+        raster: undefined,
+        refined: false,
+        traced: undefined,
         dirty: true,
         seeking: false,
         lifted: false,
@@ -325,7 +356,7 @@ export function mountInspectorScene(
 
   /**
    * One animation frame: advance, follow the size, redraw when something
-   * changed, schedule the next.
+   * changed or draw a standing picture as delivery does, schedule the next.
    */
   function frame(nowMs: number): void {
     const now: IInspectorLive | undefined = live;
@@ -340,9 +371,49 @@ export function mountInspectorScene(
     const snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot =
       playhead.getSnapshot();
     const drawable: boolean = follow(now, snapshot);
-    if (drawable && !now.seeking && (now.dirty || snapshot !== now.drawn))
-      draw(now, snapshot);
+    if (drawable && !now.seeking) {
+      if (now.dirty || snapshot !== now.drawn) draw(now, snapshot, false);
+      else if (
+        refining &&
+        !now.refined &&
+        !snapshot.playing &&
+        now.error === null &&
+        refinable(now)
+      )
+        draw(now, snapshot, true);
+    }
     now.frame = host.requestFrame(frame);
+    resume();
+  }
+
+  /** Let a picture that waits for a frame go on. */
+  function resume(): void {
+    const waiting: typeof wake = wake;
+    wake = undefined;
+    waiting?.();
+  }
+
+  /** Whether delivery draws the standing picture with more than one sample. */
+  function refinable(now: IInspectorLive): boolean {
+    return (
+      now.page !== null &&
+      now.compositor !== null &&
+      !now.transition.filler &&
+      averages(now, now.applied) &&
+      (supersample > 1 || now.instance.optics !== undefined)
+    );
+  }
+
+  /** Whether the pass of a request averages the samples of a pixel. */
+  function averages(
+    now: IInspectorLive,
+    request: IAutoMovieCapturePlanRequest,
+  ): boolean {
+    const pass: IAutoMovieRenderPass | undefined = findInspectorPass(
+      now.instance,
+      request.inspection.shade,
+    );
+    return pass !== undefined && AutoMovieRenderPass.traits(pass).samples;
   }
 
   /** Follow the host's size, and tell whether there is something to draw on. */
@@ -364,18 +435,25 @@ export function mountInspectorScene(
 
   /**
    * Place one second and draw it once the subject is ready there; frames skip
-   * drawing while a placement is pending.
+   * drawing while a placement is pending. A fine picture is a standing one drawn
+   * again with the delivery's samples.
    */
   function draw(
     now: IInspectorLive,
     snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot,
+    fine: boolean,
   ): void {
     now.dirty = false;
     now.drawn = snapshot;
     now.seeking = true;
+    now.refined = fine;
     const request: IAutoMovieCapturePlanRequest = wanted;
+    // The trails of a standing picture were sampled for it.
+    const kept: IInspectorLive["traced"] = fine ? now.traced : undefined;
+    if (!fine) now.traced = undefined;
     // Trails are sampled once the rest of their request is on the canvas.
     const sampling: boolean =
+      kept === undefined &&
       request.inspection.trail.length !== 0 &&
       (now.ahead === request ||
         (now.viewed !== undefined &&
@@ -387,22 +465,72 @@ export function mountInspectorScene(
         live === now &&
         wanted === request &&
         wantedPosition.jump === snapshot.jump &&
-        wantedPosition.playing === snapshot.playing
+        wantedPosition.playing === snapshot.playing &&
+        !(fine && now.dirty)
       );
     }
+    // The optics of the samples the layer placed last was drawn with.
+    let sampled: IAutoMovieFilmOptics | undefined;
     placePicture()
       .then((trails): void => {
         now.seeking = false;
         tellSampling(false);
-        if (live !== now || trails === null || (sampling && !current())) return;
-        paint(now, snapshot, sampling ? { request, trails } : undefined);
+        if (
+          live !== now ||
+          trails === null ||
+          ((sampling || fine) && !current())
+        )
+          return;
+        paint(now, snapshot, sampling ? { request, trails } : kept, sampled);
       })
       .catch((error: unknown): void => {
         now.seeking = false;
         tellSampling(false);
-        if (live === now && (!sampling || current()))
+        if (live === now && (!(sampling || fine) || current()))
           fail(now, snapshot, error);
       });
+
+    /** Wait for the next frame, and end a picture that is no longer wanted. */
+    async function turn(): Promise<void> {
+      await new Promise<undefined>(
+        (resolve: (value: undefined) => void): void => {
+          wake = (): void => resolve(undefined);
+        },
+      );
+      if (!current())
+        throw new Error("A newer picture replaced the one being sampled.");
+    }
+
+    /** Place a layer and draw the samples its optics average, one a frame. */
+    async function sampleLayer(
+      layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
+    ): Promise<void> {
+      sampled = await sampleInspectorFrame(now.stages, {
+        renderer: now.renderer,
+        instance: now.instance,
+        seconds: snapshot.seconds,
+        width: now.raster!.width,
+        height: now.raster!.height,
+        seek: async (at: number): Promise<void> => {
+          await turn();
+          await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
+            props.name,
+            now.instance,
+            layer,
+            at,
+          );
+          AutoMovieRenderDraw.preparePlacedScene(
+            now.instance,
+            now.compositor,
+            at,
+          );
+        },
+        camera: (at: number): THREE.Camera =>
+          viewCamera(now, at, request, now.resolveHeldView).camera,
+        taken: (drawn: number, of: number): void =>
+          tellPrecision(now, "drawing", { drawn, of }),
+      });
+    }
 
     /** Sample the trails, or refuse them alone and give null. */
     async function sampleTrails(): Promise<IAutoMovieInspectionTrail[] | null> {
@@ -421,9 +549,14 @@ export function mountInspectorScene(
     }
 
     async function placePicture(): Promise<IAutoMovieInspectionTrail[] | null> {
+      sizeInspectorRaster(
+        now,
+        fine && averages(now, request) ? supersample : 1,
+      );
       // The subject is sampled, and another request's layers are painted, without the inspection in force.
       if (
         sampling ||
+        fine ||
         (request !== now.applied &&
           writeInspectorInspection(request) !==
             writeInspectorInspection(now.applied)) ||
@@ -455,8 +588,19 @@ export function mountInspectorScene(
                 .camera,
               snapshot.seconds,
               request,
+              sampled,
             );
         },
+        // Moments are averaged in the film's own picture only, as a capture does.
+        ...(fine &&
+        now.instance.optics !== undefined &&
+        averages(now, request) &&
+        AutoMovieRenderDraw.blendsTransition(
+          request.inspection,
+          now.instance.passes,
+        )
+          ? { sample: sampleLayer }
+          : {}),
       });
       return trails;
     }
@@ -464,12 +608,13 @@ export function mountInspectorScene(
 
   /**
    * Draw the second the subject is now at through the applied request's first
-   * view.
+   * view, from the samples of `sampled` when it is given, and show it.
    */
   function paint(
     now: IInspectorLive,
     snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot,
-    traced?: IMountInspectorScenePaintTraced,
+    traced?: IInspectorLive["traced"],
+    sampled?: IAutoMovieFilmOptics,
   ): void {
     const { instance } = now;
     markFindings = [];
@@ -486,6 +631,8 @@ export function mountInspectorScene(
               ? now.transition.filler
               : { r: 0, g: 0, b: 0, a: 1, hex: null },
           );
+        present(now);
+        tellPrecision(now, "delivery");
         tellAlone(null);
         if (reportedPicks) report.picks?.([], snapshot.seconds);
         reportedPicks = false;
@@ -549,6 +696,7 @@ export function mountInspectorScene(
           installInspection(now, traced.request, snapshot.seconds, trailMarks)
         ) {
           now.applied = traced.request;
+          now.traced = traced;
           if (report.motionTrails !== undefined)
             paintedTrails = traced.trails.filter(
               (trail) => trail.samples !== undefined,
@@ -598,7 +746,7 @@ export function mountInspectorScene(
         now.applied.inspection.shade,
       )!;
       function shown(): void {
-        drawPicture(now, camera, snapshot.seconds, now.applied);
+        drawPicture(now, camera, snapshot.seconds, now.applied, sampled);
       }
       // A composited transition takes its witness cubes over the composite, at full strength.
       const composited: boolean = finishInspectorTransition(
@@ -621,6 +769,11 @@ export function mountInspectorScene(
           height: now.size!.height,
           stroke: now.applied.inspection.stroke,
         });
+      present(now);
+      tellPrecision(
+        now,
+        now.refined || !averages(now, now.applied) ? "delivery" : "preview",
+      );
       now.viewed = viewed.record;
       tellAlone(now.transition.alone);
       for (const value of values) report.value?.(value);
@@ -671,25 +824,48 @@ export function mountInspectorScene(
 
   /**
    * Draw the placed scene, with the request's pass applied to it, through the
-   * stages delivery draws one sample with.
+   * stages delivery draws with.
    */
   function drawPicture(
     now: IInspectorLive,
     camera: THREE.Camera,
     seconds: number,
     request: IAutoMovieCapturePlanRequest,
+    sampled: IAutoMovieFilmOptics | undefined,
   ): void {
     const { shade, settings } = request.inspection;
+    const { side, width, height } = now.raster!;
     drawInspectorPass(now.stages, {
       renderer: now.renderer,
       compositor: now.compositor,
       instance: now.instance,
       pass: findInspectorPass(now.instance, shade)!,
       settings: settings[shade],
-      camera,
-      seconds,
-      ...now.drawing!.device,
+      ...{ camera, seconds, width, height },
+      ...(side === 1 ? {} : { supersample: side }),
+      ...(sampled === undefined ? {} : { sampled }),
     });
+  }
+
+  /**
+   * Copy the finished picture from the canvas drawn on to the page, with one
+   * pixel for the block of pixels each was drawn with.
+   */
+  function present(now: IInspectorLive): void {
+    const { page, compositor } = now;
+    if (page === null) return;
+    const { device } = now.drawing!;
+    if (now.raster!.side > 1 && compositor !== null)
+      now.stages.display.reduce({
+        renderer: compositor,
+        factor: now.raster!.side,
+        ...device,
+      });
+    if (now.opened !== device) {
+      page.open(device);
+      now.opened = device;
+    }
+    page.place({ x: 0, y: 0, ...device });
   }
 
   /** Paint a transition's held layer, placed without any inspection, in the request's pass. */
@@ -698,6 +874,7 @@ export function mountInspectorScene(
     camera: THREE.Camera,
     seconds: number,
     request: IAutoMovieCapturePlanRequest,
+    sampled: IAutoMovieFilmOptics | undefined,
   ): void {
     const { shade, settings } = request.inspection;
     const applied: AutoMovieRenderInspection.IApplyShadeResult =
@@ -708,7 +885,7 @@ export function mountInspectorScene(
         passes: now.instance.passes,
       });
     try {
-      drawPicture(now, camera, seconds, request);
+      drawPicture(now, camera, seconds, request, sampled);
     } finally {
       applied.restore();
     }
@@ -772,6 +949,19 @@ export function mountInspectorScene(
     if (active === reportedSampling) return;
     reportedSampling = active;
     report.sampling?.(active);
+  }
+
+  /** Tell with how many samples the picture is drawn, once per change. */
+  function tellPrecision(
+    now: IInspectorLive,
+    status: IAutoMovieViewerInspectorScene.IPrecision["status"],
+    moments: IAutoMovieViewerInspectorScene.IPrecision["moments"] = null,
+  ): void {
+    const { side, asked } = now.raster!;
+    const text: string = `${status} ${side}/${asked} ${moments?.drawn}/${moments?.of}`;
+    if (text === reportedPrecision) return;
+    reportedPrecision = text;
+    report.precision?.({ status, side: { drawn: side, asked }, moments });
   }
 
   /** Go on without a request's trails, and tell why they are missing. */
@@ -923,6 +1113,11 @@ export function mountInspectorScene(
       witnesses = show;
       if (live !== undefined) live.dirty = true;
     },
+    refine: (on: boolean): void => {
+      if (disposed || on === refining) return;
+      refining = on;
+      if (live !== undefined) live.dirty = true;
+    },
     sound: (on: boolean): void => {
       if (disposed) return;
       audible = on;
@@ -938,6 +1133,7 @@ export function mountInspectorScene(
       const now: IInspectorLive | undefined = live;
       live = undefined;
       if (now === undefined) return;
+      resume();
       releaseInspectorSteps([
         (): void => clearTrails(playhead.getSnapshot().seconds),
         (): void => {
@@ -955,9 +1151,4 @@ export function mountInspectorScene(
       ]);
     },
   };
-}
-
-interface IMountInspectorScenePaintTraced {
-  request: IAutoMovieCapturePlanRequest;
-  trails: readonly IAutoMovieInspectionTrail[];
 }

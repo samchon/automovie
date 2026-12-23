@@ -12,6 +12,7 @@ export const INSPECTOR_REPORTS: IAutoMovieViewerInspectorReports.IOwn = {
   sampling: { id: "automovie.sampling", initial: false },
   picks: { id: "automovie.picks", initial: [] },
   drawing: { id: "automovie.drawing", initial: null },
+  precision: { id: "automovie.precision", initial: null },
   alone: { id: "automovie.alone", initial: null },
   unprepared: { id: "automovie.unprepared", initial: [] },
   sound: { id: "automovie.sound", initial: { status: "off", message: null } },

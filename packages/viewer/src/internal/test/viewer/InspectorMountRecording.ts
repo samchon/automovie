@@ -70,7 +70,7 @@ export namespace InspectorMountRecording {
     }
 
     /** Ignore the pixel ratio. */
-    public setPixelRatio(): void {}
+    public setPixelRatio(_ratio: number): void {}
 
     /** Keep the size. */
     public setSize(width: number, height: number): void {

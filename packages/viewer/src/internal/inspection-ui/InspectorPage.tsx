@@ -70,9 +70,15 @@ export function InspectorPage(
   const facts: IAutoMovieViewerInspectorScene.IFacts | null =
     useInspectorReport(reports, INSPECTOR_REPORTS.facts);
   const [witnesses, showWitnesses] = useState<boolean>(true);
+  const [refines, refine] = useState<boolean>(true);
   // The wish outlives the subject; what the sound does belongs to the mount.
   const [audible, setAudible] = useState<boolean>(false);
-  const { readSound, captureCommand, onRequestChange }: typeof props = props;
+  const {
+    readSound,
+    supersample,
+    captureCommand,
+    onRequestChange,
+  }: typeof props = props;
   const captureOffers: readonly AutoMovieViewerInspector.ICaptureCommandOffer[] =
     useMemo(
       (): readonly AutoMovieViewerInspector.ICaptureCommandOffer[] =>
@@ -124,6 +130,7 @@ export function InspectorPage(
       playhead,
       host: createInspectorCanvasHost(canvas.current),
       readSound,
+      supersample,
       report: createInspectorReport({
         store: reports,
         // A sound that failed is off, and turning it on tries again.
@@ -142,18 +149,22 @@ export function InspectorPage(
       // Nothing the ended mount reported describes the next subject.
       reports.clear();
     };
-  }, [subject, name, playhead, reports, readSound]);
+  }, [subject, name, playhead, reports, readSound, supersample]);
 
   // Witness visibility is a display choice the mount reads on its next frame.
   useEffect((): void => {
     scene.current?.overlay(witnesses);
-  }, [witnesses, subject]);
+  }, [witnesses, subject, readSound, supersample]);
+
+  useEffect((): void => {
+    scene.current?.refine(refines);
+  }, [refines, subject, readSound, supersample]);
 
   // The first turn opens the audio device, which a browser allows once the
   // person has used the page, as the switch does.
   useEffect((): void => {
     scene.current?.sound(audible);
-  }, [audible, subject, readSound]);
+  }, [audible, subject, readSound, supersample]);
 
   // Every request reaches the scene and the page's address.
   useEffect((): void => {
@@ -183,8 +194,19 @@ export function InspectorPage(
       captureOffers,
       witnesses,
       showWitnesses,
+      refines,
+      refine,
     }),
-    [playhead, facts, request, reports, commands, captureOffers, witnesses],
+    [
+      playhead,
+      facts,
+      request,
+      reports,
+      commands,
+      captureOffers,
+      witnesses,
+      refines,
+    ],
   );
 
   // The commands' keys, while focus is in the inspector; a press that a

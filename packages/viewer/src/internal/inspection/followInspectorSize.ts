@@ -39,6 +39,7 @@ export function followInspectorSize(
   if (drawing === null) return false;
   now.size = size;
   now.drawing = drawing;
+  now.raster = { asked: 1, side: 1, ...drawing.device };
   now.dirty = true;
   return true;
 }
@@ -46,7 +47,7 @@ export function followInspectorSize(
 /** The part of a mount `followInspectorSize` reads and keeps. */
 interface IFollowInspectorSizeMount extends Pick<
   IInspectorLive,
-  "size" | "drawing" | "dirty"
+  "size" | "drawing" | "raster" | "dirty"
 > {
   /** The renderer whose drawing buffer follows the size. */
   readonly renderer: Pick<

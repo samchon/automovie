@@ -42,6 +42,13 @@ export interface IAutoMovieViewerInspectorProps {
    */
   readSound?: (path: string) => Promise<Uint8Array>;
 
+  /**
+   * Pixels a paused picture is drawn with per side of a pixel shown, for a
+   * production delivered with another number than the draw page's own; a whole
+   * number of 1 or more. Read at each mount of a subject.
+   */
+  supersample?: number;
+
   /** Address query text the inspector opens with, such as `location.search`; read once, at mount, by `AutoMovieViewerInspector.readAddress`. A text the grammar refuses, such as one with an unknown key, opens the request that asks for nothing, with the refusal shown. */
   initialText: string;
 

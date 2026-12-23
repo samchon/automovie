@@ -1,4 +1,7 @@
-import type { IAutoMovieInspectionRequest } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionRequest,
+  IAutoMoviePlaybackLayer,
+} from "@automovie/interface";
 import {
   AutoMovieRenderDraw,
   type AutoMovieRenderDrawFilm,
@@ -11,6 +14,10 @@ import type { IInspectorTransition } from "./IInspectorTransition";
  * Plan the picture at `seconds`, place, paint and hold every other layer of a
  * composited transition, and place the shown layer last. Resolves once the
  * shown layer is ready; a refused plan throws at once.
+ *
+ * With `sample` every layer of weight is placed and sampled by it, the shown one
+ * on its own entry's clock too, so a moment before a hard cut shows the shot
+ * after it.
  */
 export async function placeInspectorTransition<
   TRenderer extends AutoMovieRenderDrawFilm.IRenderer,
@@ -18,7 +25,7 @@ export async function placeInspectorTransition<
   transition: IInspectorTransition<TRenderer>,
   props: IPlaceInspectorTransitionProps<TRenderer>,
 ): Promise<void> {
-  const { instance, seconds, compositor }: typeof props = props;
+  const { instance, seconds, compositor, sample }: typeof props = props;
   const plan: ReturnType<typeof AutoMovieRenderDraw.planPicture> =
     AutoMovieRenderDraw.planPicture(props.name, instance, seconds);
   transition.filler = plan.filler;
@@ -44,28 +51,38 @@ export async function placeInspectorTransition<
     // Every held layer is painted under the pass alone.
     if (before.length !== 0) props.lift();
     for (const drawing of before) {
-      await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
-        props.name,
-        instance,
-        drawing.layer,
-        seconds,
-      );
+      if (sample !== undefined) await sample(drawing.layer);
+      else
+        await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
+          props.name,
+          instance,
+          drawing.layer,
+          seconds,
+        );
 
       // A mount disposed during the placement paints and holds nothing; the
       // subject's render-target work runs after the placement, as the draw
       // page runs it.
       if (transition.disposed) return;
-      AutoMovieRenderDraw.preparePlacedScene(instance, compositor, seconds);
+      if (sample === undefined)
+        AutoMovieRenderDraw.preparePlacedScene(instance, compositor, seconds);
       props.paint();
       transition.displays.hold(compositor, drawing.slot);
     }
   }
-  await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
-    props.name,
-    instance,
-    transition.shown,
-    seconds,
-  );
+  // A shown layer without weight is placed for the records of the picture only.
+  if (
+    sample !== undefined &&
+    (transition.composition === null || transition.composition.shown !== null)
+  )
+    await sample(plan.placed);
+  else
+    await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
+      props.name,
+      instance,
+      transition.shown,
+      seconds,
+    );
 }
 
 /** What `placeInspectorTransition` places and paints. */
@@ -104,4 +121,13 @@ interface IPlaceInspectorTransitionProps<TRenderer> {
    * Paint the placed scene onto the canvas in the request's pass.
    */
   paint: () => void;
+
+  /**
+   * Place a layer at `seconds`, run the subject's drawing work and draw the
+   * samples its optics average, in place of a placement alone; null is a
+   * subject without a cut.
+   */
+  sample?: (
+    layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
+  ) => Promise<void>;
 }

@@ -189,6 +189,11 @@ export namespace AutoMovieViewerInspector {
     report: IAutoMovieViewerInspectorScene.IReport;
     /** Read one production-relative sound file. */
     readSound?: ((path: string) => Promise<Uint8Array>) | undefined;
+    /**
+     * Pixels a paused picture is drawn with per side of a pixel shown, a whole
+     * number; the delivery's own by default.
+     */
+    supersample?: number | undefined;
   }
 
   /** A shell the package writes commands for. */

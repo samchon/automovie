@@ -1,7 +1,15 @@
 import * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
+import { createInspectorDrawingPage } from "./createInspectorDrawingPage";
 
+/**
+ * Give the scene mount a canvas of a page: pictures are drawn on a canvas beside
+ * the page and copied to this one when they are finished.
+ *
+ * The canvas drawn on is not smoothed, as the draw page's is not. The stages of a
+ * picture have the samples of the delivery, so an edge looks the same in both.
+ */
 export function createInspectorCanvasHost(
   canvas: HTMLCanvasElement,
 ): IAutoMovieViewerInspectorSceneHost {
@@ -9,11 +17,16 @@ export function createInspectorCanvasHost(
     canvas.ownerDocument.defaultView ?? window;
   return {
     createRenderer: (): IAutoMovieViewerInspectorSceneHost.ICreated => {
+      const drawn: HTMLCanvasElement =
+        DRAWN.get(canvas) ?? canvas.ownerDocument.createElement("canvas");
+      DRAWN.set(canvas, drawn);
+      const page: IAutoMovieViewerInspectorSceneHost.IPage =
+        createInspectorDrawingPage(canvas, drawn);
       const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
-        canvas,
-        antialias: true,
+        canvas: drawn,
+        antialias: false,
       });
-      return { renderer, compositor: renderer };
+      return { renderer, compositor: renderer, page };
     },
     requestFrame: (callback: (nowMs: number) => void): number =>
       view.requestAnimationFrame(callback),
@@ -26,3 +39,10 @@ export function createInspectorCanvasHost(
     }),
   };
 }
+
+/**
+ * The canvas drawn on for each canvas of a page. A page mounts one subject after
+ * another on its canvas, and a browser keeps only a few graphics contexts, so
+ * the next mount takes the context of the one before.
+ */
+const DRAWN: WeakMap<HTMLCanvasElement, HTMLCanvasElement> = new WeakMap();

@@ -1,3 +1,4 @@
+import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawScene,
   IAutoMovieRenderPass,
@@ -52,4 +53,15 @@ export interface IInspectorPassDrawProps {
    * Drawn raster height in device pixels.
    */
   height: number;
+
+  /**
+   * Drawn pixels per side of a pixel of the picture; one when absent.
+   */
+  supersample?: number;
+
+  /**
+   * The optics the second's samples were just drawn with, whose average the
+   * picture then shows; absent draws the placed second as one sample.
+   */
+  sampled?: IAutoMovieFilmOptics;
 }

@@ -7,8 +7,8 @@ import { messageOfInspectorError } from "../../inspection/messageOfInspectorErro
 import { InspectorPassSetting } from "./InspectorPassSetting";
 
 /**
- * Shade and surface: the pass the picture is drawn in, its settings, and
- * whether surfaces are drawn.
+ * Shade and surface: the pass the picture is drawn in, its settings, whether
+ * surfaces are drawn, and whether a paused picture has the delivery's samples.
  *
  * The passes and their settings are the subject's own descriptions, or the
  * built-in ones until a subject is ready. The page draws the request's first
@@ -16,7 +16,13 @@ import { InspectorPassSetting } from "./InspectorPassSetting";
  * with it. A pass the subject lacks stays listed while the request names it.
  */
 export function InspectorShadePanel(props: IProps): JSX.Element {
-  const { request, facts, dispatch }: typeof props.context = props.context;
+  const {
+    request,
+    facts,
+    dispatch,
+    refines,
+    refine,
+  }: typeof props.context = props.context;
   const passes: readonly IAutoMovieInspectionPass[] =
     facts?.passes ?? AutoMovieRenderPass.describe();
   const id: string = request.passes[0]!;
@@ -83,6 +89,19 @@ export function InspectorShadePanel(props: IProps): JSX.Element {
           }
         />{" "}
         surface
+      </label>
+      <label
+        className="am-line"
+        title="Average the pixels, the moments of the shutter and the points of the lens the delivery averages. Playback shows one of each."
+      >
+        <input
+          type="checkbox"
+          checked={refines}
+          onChange={(event: ChangeEvent<HTMLInputElement>): void =>
+            refine(event.target.checked)
+          }
+        />{" "}
+        draw a paused picture as delivered
       </label>
       {pass?.parameters
         .filter((parameter: IAutoMovieInspectionPass.IParameter): boolean =>

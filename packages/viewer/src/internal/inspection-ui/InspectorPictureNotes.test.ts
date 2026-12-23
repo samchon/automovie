@@ -8,6 +8,30 @@ import type { IInspectorReportStore } from "../inspection/IInspectorReportStore"
 import { createInspectorReportStore } from "../inspection/createInspectorReportStore";
 import { InspectorPictureNotes } from "./InspectorPictureNotes";
 
+test("counts the samples of a paused picture and says when the device gives fewer", (): void => {
+  const reports: IInspectorReportStore = createInspectorReportStore();
+  function notes(): string {
+    return renderToStaticMarkup(
+      createElement(InspectorPictureNotes, { reports }),
+    ).replaceAll("<!-- -->", "");
+  }
+  const side = { drawn: 2, asked: 2 };
+  reports.publish(INSPECTOR_REPORTS.precision, {
+    ...{ status: "drawing", side, moments: { drawn: 12, of: 32 } },
+  });
+  assert.match(notes(), /sample 12 of 32/u);
+  reports.publish(INSPECTOR_REPORTS.precision, {
+    ...{ status: "delivery", side, moments: null },
+  });
+  assert.equal(notes(), "");
+  reports.publish(INSPECTOR_REPORTS.precision, {
+    status: "delivery",
+    side: { drawn: 1, asked: 2 },
+    moments: null,
+  });
+  assert.match(notes(), /1 of 2 samples per\s+side/u);
+});
+
 test("says which shot of a transition stands alone in the picture, and nothing outside one", (): void => {
   const reports: IInspectorReportStore = createInspectorReportStore();
   function notes(): string {

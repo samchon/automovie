@@ -137,6 +137,42 @@ describe("placeInspectorTransition", (): void => {
     ]);
   });
 
+  test("samples each layer of weight in place of its placement", async (): Promise<void> => {
+    const steps: string[] = [];
+    for (const [kind, seconds] of [
+      ["crossDissolve", 1.25],
+      ["fade", 1.5],
+      ["crossDissolve", 0.5],
+    ] as const) {
+      const cut: createCutRecording.IRecording = film(kind);
+      const transition: IInspectorTransition<AutoMovieRenderDrawFilm.IRenderer> =
+        recorded(steps);
+      await placeInspectorTransition(transition, {
+        name: "film",
+        instance: cut.subject,
+        request: readInspectorAddress(`at=${seconds}`).inspection,
+        compositor: compositor(steps),
+        seconds,
+        lift: (): void => {},
+        paint: (): void => {
+          steps.push("paint");
+        },
+        sample: async (layer): Promise<void> => {
+          steps.push(`sample ${layer?.entry}`);
+        },
+      });
+      steps.push(`placed ${cut.calls.length}`);
+    }
+    assert.deepEqual(steps, [
+      // Inside a dissolve the live shot is held and the outgoing one shown.
+      ...["sample 1", "paint", "hold 1", "sample 0", "placed 0"],
+      // The middle of a fade shows no shot, and only its records need one.
+      "placed 1",
+      // Outside a transition the one shot is sampled as its own entry.
+      ...["sample 0", "placed 0"],
+    ]);
+  });
+
   test("composites nothing without a compositor and places the live shot by the film clock", async (): Promise<void> => {
     const dissolve: createCutRecording.IRecording = film("crossDissolve");
     const steps: string[] = [];

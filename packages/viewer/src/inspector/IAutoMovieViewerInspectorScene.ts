@@ -36,6 +36,12 @@ export interface IAutoMovieViewerInspectorScene {
   overlay(show: boolean): void;
 
   /**
+   * Draw a paused picture with the samples the delivery has, on at first, or
+   * leave the picture of one sample standing, as on a small device.
+   */
+  refine(on: boolean): void;
+
+  /**
    * Turn the subject's sound on or off, off at first.
    *
    * The soundtrack is mixed when it is first turned on, and playback then
@@ -236,6 +242,25 @@ export namespace IAutoMovieViewerInspectorScene {
     readonly message: string | null;
   }
 
+  /** With how many samples a picture is drawn. */
+  export interface IPrecision {
+    /**
+     * `delivery` for a picture drawn as the delivery draws it, `drawing` while
+     * the samples of one are drawn and the picture before it still stands, and
+     * `preview` for one sample of each pixel and one moment, as while playing.
+     */
+    readonly status: "preview" | "drawing" | "delivery";
+
+    /** Pixels drawn per side of a pixel shown, and how many were asked for. */
+    readonly side: { readonly drawn: number; readonly asked: number };
+
+    /**
+     * How many moments of the shutter and points of the lens are drawn, of how
+     * many; null when none are being drawn.
+     */
+    readonly moments: { readonly drawn: number; readonly of: number } | null;
+  }
+
   /** The labels of one paused picture, placed for the canvas as laid out. */
   export interface ILabels {
     /** Each kept label with the box it is painted in. */
@@ -325,6 +350,9 @@ export namespace IAutoMovieViewerInspectorScene {
      * each change.
      */
     drawing?(size: AutoMovieViewerDisplay.IDrawingSize): void;
+
+    /** Hear on each change with how many samples the picture is drawn. */
+    precision?(state: IPrecision): void;
 
     /**
      * Hear on each change which shot a picture inside a transition shows alone,

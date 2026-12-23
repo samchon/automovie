@@ -28,6 +28,11 @@ describe("drawInspectorPass", (): void => {
     shade: AutoMovieRenderInspection.IDrawShadeProps[];
   }
 
+  /** A WebGL renderer that the doubles never call. */
+  function webgl(): THREE.WebGLRenderer {
+    return Object.create(THREE.WebGLRenderer.prototype) as THREE.WebGLRenderer;
+  }
+
   function stage(): IStaged {
     const steps: string[] = [];
     const indirect: AutoMovieRenderFilmIndirectStage.IDrawProps[] = [];
@@ -56,8 +61,23 @@ describe("drawInspectorPass", (): void => {
             response.push(props);
             steps.push("response");
           },
+          accumulate: (): void => {
+            steps.push("accumulate");
+          },
           dispose: (): void => {},
         },
+        display: {
+          draw: (_props, draw: () => void): void => {
+            steps.push("display:open");
+            draw();
+            steps.push("display:close");
+          },
+          reduce: (): void => {
+            steps.push("reduce");
+          },
+          dispose: (): void => {},
+        },
+        lens: new THREE.PerspectiveCamera(),
         shade: {
           draw: (props: AutoMovieRenderInspection.IDrawShadeProps): void => {
             shade.push(props);
@@ -127,9 +147,7 @@ describe("drawInspectorPass", (): void => {
 
   test("draws any other pass by its own drawer with the request's settings", (): void => {
     const staged: IStaged = stage();
-    const compositor: THREE.WebGLRenderer = Object.create(
-      THREE.WebGLRenderer.prototype,
-    ) as THREE.WebGLRenderer;
+    const compositor: THREE.WebGLRenderer = webgl();
     drawInspectorPass(
       staged.stages,
       props({ compositor, pass: pass("depth"), settings: "relative" }),
@@ -198,6 +216,45 @@ describe("drawInspectorPass", (): void => {
       [response.seconds, response.width, response.height],
       [1.25, 64, 32],
     );
+  });
+
+  test("draws a subject without optics into the multisampled frame, and one with them past it", (): void => {
+    const plain: IStaged = stage();
+    drawInspectorPass(plain.stages, props({ compositor: webgl(), supersample: 2 }));
+    assert.deepEqual(plain.steps, [
+      "indirect:open",
+      "display:open",
+      "response",
+      "display:close",
+      "indirect:close",
+    ]);
+    assert.equal(plain.response[0]!.supersample, 2);
+
+    const lit: IStaged = stage();
+    drawInspectorPass(
+      lit.stages,
+      props({
+        compositor: webgl(),
+        instance: subject({
+          optics: (): IAutoMovieFilmOptics => ({ ev100: 9, toneMapping: "none" }),
+        }),
+      }),
+    );
+    assert.deepEqual(lit.steps, ["indirect:open", "response", "indirect:close"]);
+  });
+
+  test("shows the average of samples drawn before without drawing the scene again", (): void => {
+    const staged: IStaged = stage();
+    const sampled: IAutoMovieFilmOptics = {
+      ev100: 9,
+      toneMapping: "none",
+      shutter: { angle: 180 },
+      samples: 8,
+    };
+    drawInspectorPass(staged.stages, props({ compositor: webgl(), sampled }));
+    assert.deepEqual(staged.steps, ["response"]);
+    assert.equal(staged.response[0]!.accumulated, true);
+    assert.equal(staged.response[0]!.optics, sampled);
   });
 
   test("tells the indirect stage there are no optics when the subject has none", (): void => {

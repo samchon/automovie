@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import * as THREE from "three";
 import { test } from "vitest";
 
 import { disposeInspectorStages } from "./disposeInspectorStages";
@@ -9,11 +10,20 @@ test("releases every later stage when the response stage fails to release", (): 
   assert.throws(
     (): void =>
       disposeInspectorStages({
+        lens: new THREE.PerspectiveCamera(),
         response: {
           draw: (): void => {},
+          accumulate: (): void => {},
           dispose: (): void => {
             released.push("response");
             throw failure;
+          },
+        },
+        display: {
+          draw: (): void => {},
+          reduce: (): void => {},
+          dispose: (): void => {
+            released.push("display");
           },
         },
         indirect: {
@@ -31,5 +41,5 @@ test("releases every later stage when the response stage fails to release", (): 
       }),
     (error: unknown): boolean => error === failure,
   );
-  assert.deepEqual(released, ["response", "indirect", "shade"]);
+  assert.deepEqual(released, ["response", "display", "indirect", "shade"]);
 });

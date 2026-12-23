@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionCamera,
+  IAutoMovieInspectionTrail,
 } from "@automovie/interface";
 import type {
   AutoMovieRenderInspectionCamera,
@@ -34,6 +35,12 @@ export interface IInspectorLive {
    * The host's renderer as a WebGL one, or null when it is not.
    */
   compositor: THREE.WebGLRenderer | null;
+
+  /** Where finished pictures are shown, or null for the renderer's own canvas. */
+  page: IAutoMovieViewerInspectorSceneHost.IPage | null;
+
+  /** The size the page was opened with. */
+  opened: AutoMovieViewerDisplay.IDrawingExtent | undefined;
 
   /**
    * What the pictures are drawn through.
@@ -90,9 +97,18 @@ export interface IInspectorLive {
   size: IAutoMovieViewerInspectorSceneHost.ISize | undefined;
 
   /**
-   * The size every picture is drawn with, computed once per change of `size`.
+   * The size every picture is shown with, computed once per change of `size`.
    */
   drawing: AutoMovieViewerDisplay.IDrawingSize | undefined;
+
+  /** The canvas drawn on, in device pixels. */
+  raster: IInspectorRaster | undefined;
+
+  /** Whether the standing picture has the delivery's samples or is getting them. */
+  refined: boolean;
+
+  /** The trails of the standing picture with their request, once sampled. */
+  traced: IInspectorTraced | undefined;
 
   /**
    * Whether the next frame must redraw though the snapshot did not change.
@@ -125,4 +141,22 @@ export interface IInspectorLive {
    * Whether labels of a paused picture are on screen.
    */
   labelled: boolean;
+}
+
+/** The canvas drawn on. */
+interface IInspectorRaster extends AutoMovieViewerDisplay.IDrawingExtent {
+  /** Pixels per side of a pixel of the picture that were asked for. */
+  readonly asked: number;
+
+  /** Pixels per side of a pixel of the picture that were given. */
+  readonly side: number;
+}
+
+/** A request with a trail and the trails sampled for it. */
+interface IInspectorTraced {
+  /** The request. */
+  readonly request: IAutoMovieCapturePlanRequest;
+
+  /** Its trails at the picture's second. */
+  readonly trails: readonly IAutoMovieInspectionTrail[];
 }
