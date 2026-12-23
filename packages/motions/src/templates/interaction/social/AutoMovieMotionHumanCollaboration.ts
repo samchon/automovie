@@ -102,14 +102,14 @@ export namespace AutoMovieMotionHumanCollaboration {
     doorway?: IDoorway;
     /** What the leader looks round for while going backward; none when absent. */
     glance?: IAutoMovieMotionFrameTarget;
-    /** Metres the hips sink and degrees the trunk tips to the grips, both ways. */
-    squat: { metres: number; pitchDegrees: number };
+    /** Degrees the knees bend and the trunk tips to the grips, both ways. */
+    squat: { kneeDegrees: number; pitchDegrees: number };
     /** Seconds down to the grips, up with the piece, on the first leg, down with it and up free. */
     seconds: Record<"approach" | "lift" | "carry" | "lower" | "rise", number>;
   }
 
   /** Authored squat of a two-person lift. */
-  export const FURNITURE_SQUAT = { metres: 0.32, pitchDegrees: 25 } as const;
+  export const FURNITURE_SQUAT = { kneeDegrees: 100, pitchDegrees: 25 } as const;
 
   /**
    * Two people squat, lift one piece together, walk it to its place, turning it
@@ -131,7 +131,7 @@ export namespace AutoMovieMotionHumanCollaboration {
     })));
     function dip(start: string, deepest: string, end: string): Operand {
       return AutoMovieMotionHumanTrunk.crouch({
-        depth: squat.metres, pitch: squat.pitchDegrees, start, end,
+        depth: { type: "knee", degrees: squat.kneeDegrees }, pitch: squat.pitchDegrees, start, end,
         rise: { start, end: deepest }, fall: { start: deepest, end },
       });
     }
@@ -167,8 +167,6 @@ export namespace AutoMovieMotionHumanCollaboration {
     performer: string;
     /** The hand that takes and gives. */
     hand: AutoMovieHumanSide;
-    /** The side of the next person down the line. */
-    downstream: AutoMovieHumanSide;
   }
 
   /** One carried item, from its source to its place on the target pile. */
@@ -189,7 +187,10 @@ export namespace AutoMovieMotionHumanCollaboration {
     /** The two hands on one item: the seconds both hold it and the width between them, metres. */
     joint: { dwell: number; width: number };
     placement: IAutoMovieMotionHumanMeeting.ISharePlacement;
-    /** How far the trunk turns to a neighbour, degrees, and the hips shift over the near foot, metres. */
+    /**
+     * The most the trunk turns toward a neighbour, degrees, and the shift of the hips toward
+     * them, metres. The way of both is read from where the neighbour stands.
+     */
     reach: { turnDegrees: number; shiftMetres: number };
     /** Clearances and opening of the last hand, as in a single set-down. */
     putDown: Record<"setback" | "retreat" | "releaseSeconds", number>;
@@ -232,8 +233,8 @@ export namespace AutoMovieMotionHumanCollaboration {
           giverHand: giver.hand, receiverHand: receiver.hand,
           prop, handle: handles[(i + 1) % 2]!, outcome: "transfer",
           body: {
-            giver: reaching(giver.downstream, props.reach),
-            receiver: reaching(other(receiver.downstream), props.reach),
+            giver: reaching(receiver.performer, props.reach),
+            receiver: reaching(giver.performer, props.reach),
           },
           meeting: Meeting.share({
             kind: "handover", prop, ...props.joint, placement: props.placement,
@@ -287,8 +288,8 @@ export namespace AutoMovieMotionHumanCollaboration {
 
   /** The body of someone who pulls backward. */
   export interface IPullingStance {
-    /** Metres the hips sink and degrees the trunk tips forward over them. */
-    crouch: { metres: number; pitchDegrees: number };
+    /** Degrees the knees bend and the trunk tips forward over them. */
+    crouch: { kneeDegrees: number; pitchDegrees: number };
     /** The lean away from the pull, degrees, or the force it answers. */
     lean: number | IAutoMovieMotionHumanTrunk.IForceAngle;
     /** Degrees the back straightens in each heave. */
@@ -297,8 +298,8 @@ export namespace AutoMovieMotionHumanCollaboration {
 
   /** Authored stances: digging in on a rope and hauling someone over an edge. */
   export const PULLING_STANCES = {
-    tugOfWar: { crouch: { metres: 0.18, pitchDegrees: 5 }, lean: 30, heaveDegrees: 10 },
-    haulUp: { crouch: { metres: 0.25, pitchDegrees: 20 }, lean: 18, heaveDegrees: 15 },
+    tugOfWar: { crouch: { kneeDegrees: 75, pitchDegrees: 5 }, lean: 30, heaveDegrees: 10 },
+    haulUp: { crouch: { kneeDegrees: 90, pitchDegrees: 20 }, lean: 18, heaveDegrees: 15 },
   } as const satisfies Record<string, IPullingStance>;
 
   /** Two teams on one rope, everyone heaving on one clock. */
@@ -328,7 +329,8 @@ export namespace AutoMovieMotionHumanCollaboration {
     lunge: { side: AutoMovieHumanSide; to: IAutoMovieMotionFrameTarget; back: IAutoMovieMotionFrameTarget };
     /** The partner's stumble backward. */
     stumble: IAutoMovieMotionHumanBase.IRoute;
-    crouch: { metres: number; pitchDegrees: number };
+    /** Degrees the rescuer's knees bend and the trunk tips forward in the lunge. */
+    crouch: { kneeDegrees: number; pitchDegrees: number };
     leanDegrees: number;
     seconds: Record<"lunge" | "grasp" | "yank" | "hold" | "release", number>;
   }
@@ -442,7 +444,8 @@ export namespace AutoMovieMotionHumanCollaboration {
         }),
         work: [
           AutoMovieMotionHumanTrunk.crouch({
-            depth: crouch.metres, pitch: crouch.pitchDegrees, start: "start", end: "end",
+            depth: { type: "knee", degrees: crouch.kneeDegrees }, pitch: crouch.pitchDegrees,
+            start: "start", end: "end",
             rise: { start: "start", end: "grasped" }, fall: { start: "relax", end: "end" },
           }),
           AutoMovieMotionHumanTrunk.lean({
@@ -527,15 +530,16 @@ export namespace AutoMovieMotionHumanCollaboration {
   /** How fast a guard goes up and how it is braced. */
   export interface IGuard {
     stepSeconds: number;
-    crouchMetres: number;
+    /** Degrees the knees bend. */
+    kneeDegrees: number;
     /** Degrees the trunk leans into the threat. */
     leanDegrees: number;
   }
 
   /** Authored guards: a calm step between and an urgent one. */
   export const BLOCK_INTENSITIES = {
-    calm: { stepSeconds: 1.2, crouchMetres: 0.03, leanDegrees: 0 },
-    urgent: { stepSeconds: 0.55, crouchMetres: 0.1, leanDegrees: 8 },
+    calm: { stepSeconds: 1.2, kneeDegrees: 30, leanDegrees: 0 },
+    urgent: { stepSeconds: 0.55, kneeDegrees: 55, leanDegrees: 8 },
   } as const satisfies Record<string, IGuard>;
 
   export interface IBlockAndShield extends IAutoMovieMotionHumanTemplateParams, IGuard {
@@ -583,7 +587,7 @@ export namespace AutoMovieMotionHumanCollaboration {
         }),
         work: [
           AutoMovieMotionHumanTrunk.crouch({
-            depth: props.crouchMetres, pitch: 0, start: "start", end: "end",
+            depth: { type: "knee", degrees: props.kneeDegrees }, pitch: 0, start: "start", end: "end",
             rise: { start: "start", end: "ready" }, fall: { start: "relax", end: "end" },
           }),
           AutoMovieMotionHumanTrunk.lean({
@@ -618,38 +622,44 @@ export namespace AutoMovieMotionHumanCollaboration {
   }
 }
 
-/** Sit back against a pull. */
+/**
+ * Sit back against a pull.
+ *
+ * @todo The compiler lacks the load of a grip on a cord or on another body. It then replaces
+ *   the authored lean and depth, and the pull moves the other side of the cord by the same
+ *   force.
+ */
 function pulling(
   { crouch, lean }: AutoMovieMotionHumanCollaboration.IPullingStance,
   start: string, ease: string, end: string,
 ): Operand[] {
   const window = { start, end, fall: { start: ease, end } };
   return [
-    AutoMovieMotionHumanTrunk.crouch({ depth: crouch.metres, pitch: crouch.pitchDegrees, ...window }),
+    AutoMovieMotionHumanTrunk.crouch({
+      depth: { type: "knee", degrees: crouch.kneeDegrees }, pitch: crouch.pitchDegrees, ...window,
+    }),
     AutoMovieMotionHumanTrunk.lean({
       toward: { type: "heading", azimuth: 180 }, angle: lean, share: "ankles", ...window,
     }),
   ];
 }
 
-/** Turn toward a neighbour through a hand-over, the hips going over that foot. */
+/** Turn toward a neighbour through a hand-over, the hips going over the near foot. */
 function reaching(
-  toward: AutoMovieHumanSide,
+  neighbour: string,
   reach: AutoMovieMotionHumanCollaboration.IBucketBrigade["reach"],
 ): Operand[] {
-  const left = toward === "left";
+  const target = { type: "root", entity: neighbour } as const;
   const window = {
     start: "start", end: "end",
     rise: { start: "start", end: "contact" }, fall: { start: "release", end: "end" },
   };
   return [
     AutoMovieMotionHumanTrunk.lean({
-      toward: { type: "heading", azimuth: left ? 90 : -90 }, shift: reach.shiftMetres,
-      share: "hips", ...window,
+      toward: { type: "target", target }, shift: reach.shiftMetres, share: "hips", ...window,
     }),
     AutoMovieMotionHumanTrunk.turn({
-      by: { type: "yaw", degrees: left ? reach.turnDegrees : -reach.turnDegrees },
-      share: "hips", ...window,
+      by: { type: "target", target, most: reach.turnDegrees }, share: "hips", ...window,
     }),
   ];
 }
