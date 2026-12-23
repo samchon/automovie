@@ -137,7 +137,26 @@ export function createMatchbox(
       choices: {
         kind: { value: "matchbox", options: TABLETOP_SOCIAL_PROPS_OPTIONS },
       },
+      // @todo The compiler has no check that a part stays inside another over
+      // a joint's travel. Once it has, the matches are declared inside the
+      // tray and the tray inside the sleeve, and the sums over the box's
+      // length, height, width and travel go.
       constraints: [
+        {
+          terms: { length: 1, wall: -2, stickLength: -1 },
+          minimum: 0,
+          reason: "The matches lie inside the tray's ends.",
+        },
+        {
+          terms: { height: 1, wall: -3 - PLAY, headDiameter: -1 },
+          minimum: 0,
+          reason: "The match heads fit under the sleeve.",
+        },
+        {
+          terms: { width: 1, wall: -4 - 2 * PLAY, headDiameter: -matches },
+          minimum: 0,
+          reason: "The match heads fit side by side in the tray.",
+        },
         {
           terms: { stickLength: 1, headLength: -2 },
           minimum: 0,
@@ -147,6 +166,11 @@ export function createMatchbox(
           terms: { headDiameter: 1, stickWidth: -1 },
           minimum: 0,
           reason: "The head is dipped round the end of the stick.",
+        },
+        {
+          terms: { length: 1, trayTravel: -1 },
+          minimum: 0,
+          reason: "The tray stays in the sleeve when drawn.",
         },
       ],
     },

@@ -6,7 +6,9 @@ Seven vessels share a floor and a hollow wall, to which the kind adds a loop, a 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The filled mass is a declared sum of the vessel and its contents times the fill. Neck, stem and loop take their parts off the total height, and five limits keep walls, neck and stem inside the body. Nothing in `createDrinkwareArchetype.ts` states that the mug's loop meets the body at both ends, so a loop taller than the mug is accepted. The repair is a declared relation that keeps parts on their support, which the SDK does not have yet.
+The filled mass is a declared sum of the vessel and its contents times the fill. Neck, stem and loop take their parts off the total height, and five limits keep walls, neck and stem inside the body.
+
+A sixth in `drawDrinkware` refuses a loop whose two mounts do not fit on the body's height. It is a sum particular to this loop, which stands upright and level with the middle of the body. The repair is a general check in the compiler that a mount rests wholly on its carrier; the sum stays until it refuses the same sizes.
 
 - satisfied: false
 

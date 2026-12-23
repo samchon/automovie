@@ -32,6 +32,16 @@ export function createKayakPaddleArchetype(
         source: "Measure between the middles of the paddler's two hands.",
       },
     },
+    // @todo The compiler has no check that a grip's extent lies wholly on its
+    // carrier. Once it has, each grip is declared on the shaft and this sum
+    // goes.
+    constraints: [
+      {
+        terms: { length: 1, bladeLength: -2, gripSpacing: -1 },
+        minimum: HOLD,
+        reason: "Both hands hold the shaft between the blades.",
+      },
+    ],
   };
   const length = { dimension: "length" } as const;
   const bladeLength = { dimension: "bladeLength" } as const;

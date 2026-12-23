@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { CURTAIN_SPACINGS } from "./CURTAIN_SPACINGS";
 import { WINDOW_COVERING_UNITS } from "./WINDOW_COVERING_UNITS";
 
 type Dimension = AutoMovieArchetypeWindowCovering.Dimension;
@@ -67,14 +68,132 @@ const BLINDS_LIMITS: ReturnType<typeof authoredLimits<Dimension>> = {
   },
 };
 
-/** What the blind's cord and tassel need to exist. */
-const BLINDS_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
+/**
+ * What keeps the parts of a curtain apart.
+ *
+ * @todo The compiler has no check that named parts keep clear of each other,
+ * of the wall and of the floor over their joints' travel. Once it has, the
+ * curtain names those pairs and these sums over its own sizes go.
+ */
+const CURTAIN_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   {
-    terms: { tasselDiameter: 1, cordDiameter: -1 },
+    terms: { width: 1, panelWidth: -2, rodDiameter: -2 },
     minimum: 0,
-    reason: "The tassel holds the end of the cord.",
+    reason: "Both closed sides hang between the ends of the rod.",
+  },
+  {
+    terms: { mountHeight: 1, drop: -1, rodDiameter: -1.5 },
+    minimum: 0,
+    reason: "The leading hems hang clear of the floor.",
+  },
+  {
+    // A ring is a fifth of the rod's diameter thick along the rod.
+    terms: {
+      panelWidth: 1,
+      hemWidth: -1,
+      drawTravel: -1,
+      rodDiameter: -0.2 * CURTAIN_SPACINGS,
+    },
+    minimum: 0,
+    reason: "The gathered rings stand beside one another.",
+  },
+  {
+    // A ring reaches 1.1 rod diameters behind the rod's axis.
+    terms: { wallGap: 1, rodDiameter: -1.1 },
+    minimum: 0,
+    reason: "The rings slide clear of the wall.",
+  },
+  {
+    terms: { drop: 1, wandLength: -1 },
+    minimum: 0,
+    reason: "The wand ends above the bottom of the hem.",
+  },
+  {
+    terms: { hemWidth: 1, wandDiameter: -1 },
+    minimum: 0,
+    reason: "The wand hangs in front of the leading hem.",
   },
 ];
+
+/**
+ * What keeps the parts of a blind of this many slats apart.
+ *
+ * @todo The compiler has no check that named parts keep clear of each other
+ * and of the floor over their joints' travel. Once it has, the blind names
+ * those pairs and these sums over its own sizes go, except the cord's fit in
+ * its tassel.
+ */
+function blindsConstraints(
+  slatCount: number,
+): readonly IAutoMovieModelConstraint<Dimension>[] {
+  return [
+    {
+      terms: { mountHeight: 1, drop: -1 },
+      minimum: 0,
+      reason: "The lowered bar hangs above the floor.",
+    },
+    {
+      terms: {
+        drop: 1,
+        headHeight: -1,
+        bottomHeight: -1,
+        stackPitch: -slatCount - 2,
+      },
+      minimum: 0,
+      reason: "The lowered slats hang farther apart than in the stack.",
+    },
+    {
+      terms: { stackPitch: 1, slatThickness: -1 },
+      minimum: 0,
+      reason: "The stacked slats lie on one another.",
+    },
+    {
+      terms: { headDepth: 1, slatDepth: -1 },
+      minimum: 0,
+      reason: "The slats stack below the head rail.",
+    },
+    {
+      terms: { drop: 1, headHeight: -1, wandLength: -1 },
+      minimum: 0,
+      reason: "The tilt wand ends above the bottom of the blind.",
+    },
+    {
+      terms: { headHeight: 1, wandDiameter: -2 },
+      minimum: 0,
+      reason: "The tilt wand hangs in front of the slats.",
+    },
+    {
+      terms: { headHeight: 1, tasselDiameter: -2 },
+      minimum: 0,
+      reason: "The tassel hangs in front of the slats.",
+    },
+    {
+      terms: { tasselDiameter: 1, cordDiameter: -1 },
+      minimum: 0,
+      reason: "The tassel holds the end of the cord.",
+    },
+    {
+      terms: {
+        mountHeight: 1,
+        cordLength: -1,
+        tasselLength: -1,
+        drop: -1,
+        bottomHeight: 1,
+        stackPitch: slatCount + 1,
+      },
+      minimum: 0,
+      reason: "The tassel stays above the floor when the blind is raised.",
+    },
+  ];
+}
+
+/** What keeps the parts of the chosen kind apart; the cloth has one part. */
+function constraintsOf(
+  params: AutoMovieArchetypeWindowCovering.IParams,
+): readonly IAutoMovieModelConstraint<Dimension>[] {
+  if (params.kind === "curtain") return CURTAIN_CONSTRAINTS;
+  return params.kind === "blinds" ? blindsConstraints(params.slatCount) : [];
+}
 
 /** The dimensions of the window covering family. */
 export function drawWindowCovering(
@@ -89,7 +208,7 @@ export function drawWindowCovering(
     units: WINDOW_COVERING_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed,
-    constraints: params.kind === "blinds" ? BLINDS_CONSTRAINTS : [],
+    constraints: constraintsOf(params),
     choices: {
       kind: {
         value: kind,

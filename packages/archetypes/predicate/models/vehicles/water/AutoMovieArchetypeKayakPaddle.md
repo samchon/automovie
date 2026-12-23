@@ -6,7 +6,9 @@ Two blades in one plane end a straight shaft that both hands hold. It has no fer
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Length runs through the range one touring paddle is sold in, with its blade fixed. Hand spacing is the author's. Nothing in `createKayakPaddleArchetype.ts` states that both hands stay on the bare shaft, so a spacing that puts them on the blades is accepted. The repair is to leave the hands' places to the motion and declare only the shaft that can be gripped.
+Length runs through the range one touring paddle is sold in, with its blade fixed. Hand spacing is the author's.
+
+`createKayakPaddleArchetype.ts` refuses a spacing that puts a hand on a blade, by a sum over the shaft and both blades that is particular to this paddle. The repair is a general check in the compiler that a grip lies wholly on its carrier; the sum stays until it refuses the same spacing.
 
 - satisfied: false
 

@@ -6,7 +6,9 @@ The kind declares a rod with sliding rings, the cloth that hangs from them, or a
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Rings share the curtain's width and travel evenly by arithmetic on the dimensions. Each slat names the one below that picks it up and the pitch of the stack, and only the highest states where it stops, below the head rail; the compiler works out when each slat starts and how far the bar rises. Nothing in `drawWindowCovering.ts` states that rings, hems, wands and slats keep clear of one another, the wall and the floor, so a curtain longer than its mounting height is accepted. The repair is a declared relation that keeps parts clear of one another, which the SDK does not have yet.
+Rings share the curtain's width and travel evenly by arithmetic on the dimensions. Each slat names the one below that picks it up and the pitch of the stack, and only the highest states where it stops, below the head rail; the compiler works out when each slat starts and how far the bar rises.
+
+`drawWindowCovering.ts` refuses a curtain or blind whose rings, hems, wands, slats, wall and floor would collide, by fourteen sums over its own sizes. Each sum holds the form of this rod, ring or slat, so it is particular to the model and says nothing for another. The repair is a general check in the compiler that named parts keep clear over their joints' travel; the sums stay until it refuses the same sizes.
 
 - satisfied: false
 

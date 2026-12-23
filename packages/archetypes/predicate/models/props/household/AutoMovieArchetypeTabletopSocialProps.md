@@ -6,7 +6,9 @@ Cards are declared one by one, so a deck can be cut on a slider and fanned by hi
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The number of cards or matches only sets how often a part is written and what share each follows. Card faces are blank, the clock's displays show a drawn 5:00 that never runs, and pressing one button does not raise the other. Nothing in `createMatchbox.ts` states that the matches lie inside the tray and the drawn tray stays in its sleeve, so a match longer than the box is accepted. The repair is a declared relation that keeps parts clear of one another, which the SDK does not have yet.
+The number of cards or matches only sets how often a part is written and what share each follows. Card faces are blank, the clock's displays show a drawn 5:00 that never runs, and pressing one button does not raise the other.
+
+`createMatchbox.ts` refuses matches that do not lie inside the tray and a tray drawn out of its sleeve, by four sums over its own walls and gaps. They are particular to this box. The repair is a general check in the compiler that a part stays inside another over a joint's travel; the sums stay until it refuses the same sizes.
 
 - satisfied: false
 

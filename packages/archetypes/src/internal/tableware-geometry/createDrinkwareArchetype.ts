@@ -300,7 +300,7 @@ function declareNeck(color: string, outer: Length, wall: Length): IFittings {
   };
 }
 
-/** Resolve kind-scoped bands, limits, stock bottle models and walls that fit. */
+/** Resolve kind-scoped bands, limits, stock bottle models and fit constraints. */
 function drawDrinkware(
   params: AutoMovieArchetypeDrinkware.IParams,
   seed: number | undefined,
@@ -450,6 +450,14 @@ function drawDrinkware(
         terms: { stemLength: 1, wall: 1, height: -1 },
         maximum: 0,
         reason: "Wine glass stem and bowl floor must fit inside the total height.",
+      },
+      {
+        // @todo The compiler has no check that a mount rests wholly on the
+        // part that carries it. Once it has, the loop's two mounts are
+        // declared on the body and this sum goes.
+        terms: { handleLoop: 1, handleDiameter: 2, height: -1 },
+        maximum: 0,
+        reason: "Both handle mounts must fit on the body.",
       },
     ],
   };
