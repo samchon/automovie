@@ -20,6 +20,8 @@ import { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMov
 import { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
 import { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
 import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
+import { refusalCases } from "./internal/refusalCases";
+import { travelEndState } from "./internal/travelEndState";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -67,6 +69,43 @@ function meets(
     equals: 0,
     within: 1e-9,
   };
+}
+
+/** A clip lies on its board between its cheeks, ready for a thumb. */
+const CLIP_ON_BOARD: readonly IArchetypePromise[] = [
+  meets("board", "clip"),
+  meets("board", "cheekLeft"),
+  meets("board", "cheekRight"),
+  {
+    name: "the clip's tail ends over the far edge",
+    read: {
+      type: "distance",
+      from: { parts: ["board"], align: { z: "min" } },
+      to: { site: "clipLever" },
+      along: "z",
+    },
+    equals: 0,
+    within: 1e-9,
+  },
+  {
+    name: "the thumb presses the clip above its hinge",
+    read: {
+      type: "distance",
+      from: { site: "clip" },
+      to: { site: "clipLever" },
+      along: "y",
+    },
+    least: 0.001,
+  },
+];
+
+/** A small board with an author's own sizes. */
+function ownClipboard(change: Partial<AutoMovieArchetypeClipboard.IParams>) {
+  return AutoMovieArchetypeClipboard.create({
+    location: { file: "src/executable/cases/personalCases.ts", line: 105, column: 10 },
+    size: { width: 0.17, length: 0.23, thickness: 0.004, mass: 0.12 },
+    ...change,
+  });
 }
 
 /** The facts that make each worn or carried personal thing right. */
@@ -155,8 +194,9 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING,
       spans("x", "width"),
-      spans("y", "thickness"),
+      spans("y", "thickness", ["board"]),
       spans("z", "length"),
+      ...CLIP_ON_BOARD,
       {
         name: "the grip is at the near edge",
         read: {
@@ -170,6 +210,50 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "personal-clipboard-of-an-own-size-opened": {
+    create: () => ownClipboard({}),
+    state: travelEndState("clip"),
+    promises: [
+      spans("x", "width"),
+      spans("z", "length"),
+      spans("x", "clipWidth", ["clip"]),
+      {
+        name: "the pressed tail lies on the board",
+        read: {
+          type: "distance",
+          from: { site: "face" },
+          to: { parts: ["clip"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the jaw opens for a stack of paper",
+        read: {
+          type: "distance",
+          from: { site: "face" },
+          to: { site: "clipJaw" },
+          along: "y",
+        },
+        least: 0.02,
+      },
+    ],
+  },
+  ...refusalCases(ownClipboard, {
+    "personal-clipboard-with-a-wide-clip-refused": [
+      { clip: { clipWidth: 0.2 } },
+      "Value outside The clip is narrower than its board.",
+    ],
+    "personal-clipboard-with-a-long-jaw-refused": [
+      { clip: { clipLength: 0.3 } },
+      "Value outside The clip's jaw lies on the board.",
+    ],
+    "personal-clipboard-with-a-short-tail-refused": [
+      { clip: { clipTail: 0.005 } },
+      "Value outside The clip's tail reaches down to the board.",
+    ],
+  }),
   "personal-lipstick": {
     create: () => AutoMovieArchetypeLipstick.create({ location: { file: "src/executable/cases/personalCases.ts", line: 163, column: 19 }, ...CARE_INPUTS.lipstick }, 1),
     promises: [RESTING, spans("x", "width"), spans("z", "length")],

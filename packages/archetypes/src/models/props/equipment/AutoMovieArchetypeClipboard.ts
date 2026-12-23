@@ -4,15 +4,17 @@ import type { StationeryDrawModel } from "../../../internal/handheld-accessories
 import { createClipboardArchetype } from "../../../internal/handheld-accessories/createClipboardArchetype";
 
 /**
- * Constructs an Esselte clipboard proxy with a writing face and near-edge
- * pinch.
+ * Constructs a clipboard with a writing face, a near-edge pinch and a lever clip
+ * across its far edge.
  */
 export namespace AutoMovieArchetypeClipboard {
   /**
    * Build a level A4 clipboard with its near edge at model `+Z`.
    *
    * Both catalogue entries use a 232 by 349 millimetre board, 3 millimetres
-   * thick. The upper writing frame uses model `-Z` as its head direction.
+   * thick; `size` states another board. The upper writing frame uses model `-Z`
+   * as its head direction. The joint `clip` starts closed on the board and turns
+   * until the clip's tail lies on it.
    *
    * @param params The source, variant and physical measurements.
    * @param seed Selects unspecified catalogue values.
@@ -29,21 +31,55 @@ export namespace AutoMovieArchetypeClipboard {
   }
 
   /* The contacts and dimensions of {@link AutoMovieArchetypeClipboard}. */
-  /** Optional scene ID and a recorded Esselte clipboard model. */
+  /** Optional scene ID and a recorded Esselte clipboard model or an own size. */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `stationery`. */
     id?: string;
     /** Selects `56055` or `604037`. Supply a seed when omitting the model. */
     model?: StationeryDrawModel;
+    /** An author's own board, in place of `model`. */
+    size?: Readonly<ISize>;
+    /** Sizes of the clip that differ from the authored one. */
+    clip?: Readonly<Partial<IClip>>;
   }
 
-  /** Upward writing `face` and a precision `grip` at the `+Z` edge. */
-  export type Affordance = "face" | "grip";
+  /** A clipboard's board in metres and the whole clipboard's mass in kilograms. */
+  export interface ISize {
+    /** Across, along X. */
+    width: number;
+    /** From the near to the far edge, along Z. */
+    length: number;
+    /** The board alone, without the clip. */
+    thickness: number;
+    /** Board and clip together. */
+    mass: number;
+  }
+
+  /** The clip's sizes, metres. */
+  export interface IClip {
+    /** Along the board's far edge. */
+    clipWidth: number;
+    /** From the hinge to the jaw's edge. */
+    clipLength: number;
+    /** The hinge's height over the board. */
+    clipRise: number;
+    /** From the hinge to the thumb's end; at least the rise. */
+    clipTail: number;
+    /** The sheet the clip is bent from. */
+    clipThickness: number;
+  }
 
   /**
-   * Board width in X, length in Z and thickness in Y, in metres. Model mass is
-   * in kilograms.
+   * Upward writing `face` and a precision `grip` at the `+Z` edge; the `clip`
+   * hinge, the `clipLever` a thumb presses down and the `clipJaw` that lies on
+   * the paper.
    */
-  export type Dimension = "length" | "mass" | "thickness" | "width";
+  export type Affordance = "clip" | "clipJaw" | "clipLever" | "face" | "grip";
+
+  /**
+   * Board width in X, length in Z and thickness in Y and the clip's sizes, in
+   * metres. Model mass is in kilograms.
+   */
+  export type Dimension = keyof IClip | keyof ISize;
 }

@@ -1,10 +1,17 @@
-import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { CLIPBOARD_CLIP } from "./CLIPBOARD_CLIP";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
+import type { StationeryDrawDimension } from "./StationeryDrawDimension";
+import { declareClipboardClip } from "./declareClipboardClip";
 import { drawStationery } from "./drawStationery";
 
-/** A level A4 clipboard, held at its near edge at `+Z`. */
+/**
+ * A level clipboard, held at its near edge at `+Z`, with a lever clip across
+ * its far one.
+ */
 export function createClipboardArchetype(
   params: AutoMovieArchetypeClipboard.IParams,
   seed?: number,
@@ -15,23 +22,33 @@ export function createClipboardArchetype(
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const thickness = { dimension: "thickness" } as const;
-  const mass = { dimension: "mass" } as const;
   const { location, id, model } = params;
-  const draw = drawStationery("clipboard", {}, seed, model);
+  const clip = declareClipboardClip();
   return {
-    type: "model", location, id: id ?? "stationery",
+    type: "model",
+    location,
+    id: id ?? "stationery",
     name: STATIONERY_DRAW_NAMES.clipboard,
-    draw,
+    draw: drawStationery(
+      "clipboard",
+      { ...CLIPBOARD_CLIP, ...params.clip, ...params.size },
+      seed,
+      model,
+    ),
     parts: [
       {
         id: "board",
         shape: { type: "box", width, height: thickness, depth: length },
         color: "#8a6a4a",
+        density: MATERIAL_DENSITIES.cardboard,
       },
+      ...clip.parts,
     ],
     connections: [
       { parent: { part: null }, child: { part: "board", align: { y: "min" } } },
+      ...clip.connections,
     ],
+    joints: clip.joints,
     sites: [
       {
         id: "grip",
@@ -50,7 +67,12 @@ export function createClipboardArchetype(
         width,
         depth: length,
       },
+      ...clip.sites,
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

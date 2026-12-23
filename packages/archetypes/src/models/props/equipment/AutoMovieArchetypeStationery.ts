@@ -64,6 +64,8 @@ export namespace AutoMovieArchetypeStationery {
    *   moving panel riding `fold`.
    * - `clickButton`: a retractable pen's button at its `-Z` end, pressed toward
    *   `+Z`; `clickButtonPad` is its end face, which moves with it.
+   * - `clip`: a clipboard's clip on its hinge, opened by a thumb on `clipLever`;
+   *   `clipJaw` is the edge that lies on the paper.
    * - `hinge`: a book cover's hinge along the spine on `-X`, opening 180 degrees.
    * - `edge`: the book cover's free edge on `+X`, pinched to open it, riding
    *   `hinge`.
@@ -82,7 +84,8 @@ export namespace AutoMovieArchetypeStationery {
   /**
    * Panel width along X, length along Z and thickness along Y in metres. A pen
    * uses length and barrel diameter as `thickness`, and a click pen adds the
-   * length, diameter and travel of its button. Mass is in kilograms.
+   * length, diameter and travel of its button. A clipboard adds the sizes of its
+   * clip. Mass is in kilograms.
    */
   export type Dimension = StationeryDrawDimension;
 

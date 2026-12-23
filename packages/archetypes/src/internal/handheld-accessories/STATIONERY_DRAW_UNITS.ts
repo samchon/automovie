@@ -14,4 +14,9 @@ export const STATIONERY_DRAW_UNITS: Readonly<
   clickLength: "m",
   clickDiameter: "m",
   clickTravel: "m",
+  clipWidth: "m",
+  clipLength: "m",
+  clipRise: "m",
+  clipTail: "m",
+  clipThickness: "m",
 };
