@@ -33,18 +33,20 @@ export interface IAutoMovieModelShapeOval extends IAutoMovieModelOvalSection {
   end?: number | IAutoMovieModelLengthShare;
 
   /**
-   * Corners round each section.
+   * Corners round each section. Absent, the fewest whose sides stay within a
+   * millimetre of the surface and turn at most 20 degrees from one to the next.
    *
    * @type uint32
    * @minimum 3
    */
-  sides: number;
+  sides?: number;
 
   /**
-   * Bands of each dome from its section to its pole.
+   * Bands of each dome from its section to its pole; chosen as `sides` are when
+   * absent.
    *
    * @type uint32
    * @minimum 1
    */
-  latitudes: number;
+  latitudes?: number;
 }

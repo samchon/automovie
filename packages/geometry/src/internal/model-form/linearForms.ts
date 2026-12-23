@@ -7,6 +7,7 @@ import { facing } from "../rigid-transforms/transform/facing";
 import { add, cross, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
 import { betweenForm } from "./betweenForm";
+import { barSegments } from "./barSegments";
 import { ellipsePoints } from "./ellipsePoints";
 import { primitiveForm } from "./primitiveForm";
 
@@ -30,13 +31,14 @@ export function linearForms(
     // MuJoCo 8de9b4e4e3 src/user/user_composite.cc:247-313,318-447.
     const bend: number = shape.bend ?? 0;
     const span: number = Math.sqrt((shape.length - bend) * (shape.length + bend));
-    if (span <= 0 || (shape.taper ?? 1) <= 0 || !Number.isSafeInteger(shape.segments)
-      || shape.segments <= 0 || shape.segments >= 0xffffffff) throw new RangeError("Invalid bar dimensions");
+    const segments: number = shape.segments ?? barSegments(shape, span);
+    if (span <= 0 || (shape.taper ?? 1) <= 0 || !Number.isSafeInteger(segments)
+      || segments <= 0 || segments >= 0xffffffff) throw new RangeError("Invalid bar dimensions");
     let a: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (let i: number = 1; i <= shape.segments; ++i) {
-      const t: number = i / shape.segments;
+    for (let i: number = 1; i <= segments; ++i) {
+      const t: number = i / segments;
       const b: IAutoMovieVector3 = { x: 0, y: t * span, z: -bend * t * t };
-      const factor: number = 1 + ((shape.taper ?? 1) - 1) * (i - 0.5) / shape.segments;
+      const factor: number = 1 + ((shape.taper ?? 1) - 1) * (i - 0.5) / segments;
       forms.push(betweenForm(a, b, { width: shape.width * factor, depth: shape.depth * factor }, false, across));
       a = b;
     }

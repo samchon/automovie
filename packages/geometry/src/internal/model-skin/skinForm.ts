@@ -34,7 +34,7 @@ export function skinForm(
       skinCover(target, tube, part);
       continue;
     }
-    if (tube.sides < 4 || tube.sides % 4 !== 0)
+    if (tube.sides !== undefined && (tube.sides < 4 || tube.sides % 4 !== 0))
       throw new RangeError("Use a positive multiple of four sides for a skin section");
     let rows: ISkinSection[];
     if (tube.type === "chain") rows = chainSections(tube, part);

@@ -1,5 +1,7 @@
 import type { IAutoMovieModelShapeTube, IAutoMovieVector2 } from "@automovie/interface";
 
+import { roundSegments } from "./roundSegments";
+
 type Station = Omit<IAutoMovieModelShapeTube.IStation, "round">;
 
 /**
@@ -18,7 +20,7 @@ export function roundTube(stations: readonly IAutoMovieModelShapeTube.IStation[]
   const end = (i: number): IAutoMovieVector2 => ({ x: stations[i]!.inner ?? 0, y: stations[i]!.y });
   const corners = stations.map(({ round }, i) => {
     if (!round) return null;
-    if (round.radius <= 0 || !Number.isInteger(round.segments) || round.segments < 1)
+    if (round.radius <= 0 || (round.segments !== undefined && (!Number.isInteger(round.segments) || round.segments < 1)))
       throw new RangeError("A rounded edge needs a positive radius and at least one row");
     const at: IAutoMovieVector2 = outer(i);
     const back: IAutoMovieVector2 = toward(at, i === 0 ? end(0) : outer(i - 1));
@@ -47,8 +49,9 @@ export function roundTube(stations: readonly IAutoMovieModelShapeTube.IStation[]
     const start: IAutoMovieVector2 = { x: at.x + reach * back.x, y: at.y + reach * back.y };
     const off: IAutoMovieVector2 = { x: (on.x - cosine * back.x) / sine, y: (on.y - cosine * back.y) / sine };
     push(start.x, start.y, i);
-    for (let k: number = 1; k < round.segments; ++k) {
-      const angle: number = turn * k / round.segments;
+    const count: number = round.segments ?? roundSegments(round.radius, turn * (180 / Math.PI));
+    for (let k: number = 1; k < count; ++k) {
+      const angle: number = turn * k / count;
       const along: number = -round.radius * Math.sin(angle);
       const rise: number = round.radius * (1 - Math.cos(angle));
       push(start.x + along * back.x + rise * off.x, start.y + along * back.y + rise * off.y, i);

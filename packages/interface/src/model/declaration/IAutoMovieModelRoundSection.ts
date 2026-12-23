@@ -20,12 +20,14 @@ export interface IAutoMovieModelRoundSection {
   radius: number | Readonly<Record<"x" | "z", number>>;
 
   /**
-   * Sides over `arc`.
+   * Sides over `arc`. Absent, as many as the loft's other sections have; where
+   * none of them states a number, the fewest that stay within a millimetre of the
+   * widest section and turn at most 20 degrees from one to the next.
    *
    * @type uint32
    * @minimum 1
    */
-  segments: number;
+  segments?: number;
 
   /** Part of the circle the corners cover; the whole circle from `+X` when absent. */
   arc?: IAutoMovieModelShapeTube.IArc;

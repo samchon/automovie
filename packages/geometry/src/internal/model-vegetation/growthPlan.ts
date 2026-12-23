@@ -5,7 +5,7 @@ import { FormFailure } from "../model-form/FormFailure";
 import { length } from "../vectors/vector3/length";
 
 /** Count the complete generation tree before queuing or sampling its first branch. */
-export function growthPlan(shape: IAutoMovieModelShapeGrowth): void {
+export function growthPlan(shape: IAutoMovieModelShapeGrowth, rings: readonly number[]): void {
   const { seed, levels, habit, height, width, radius, pull } = shape;
   const pullLen: number = pull ? length(pull.direction) : 1;
   // Own pull direction norm can overflow binary64 on huge components.
@@ -18,7 +18,8 @@ export function growthPlan(shape: IAutoMovieModelShapeGrowth): void {
   let vertices: number = 0;
   let indices: number = 0;
   for (const [i, level] of levels.entries()) {
-    const { length, radius, taper, sections, sides, bears } = level;
+    const { length, radius, taper, sections, bears } = level;
+    const sides: number = rings[i]!;
     if (length <= 0 || radius <= 0 ||
       taper < 0 || taper > 1 || sections <= 0 || !Number.isSafeInteger(sections) ||
       sides < 3 || !Number.isSafeInteger(sides))

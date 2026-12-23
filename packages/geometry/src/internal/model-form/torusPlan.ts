@@ -1,8 +1,8 @@
 import type { IAutoMovieModelShapeTorus } from "@automovie/interface";
 
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { roundSegments } from "./roundSegments";
 
-/** Invert the sagitta 2r sin²(step / 4), avoiding subtraction near a straight chord. */
+/** The straight bars of a coil and what length of rope they take. */
 export function torusPlan(shape: IAutoMovieModelShapeTorus): {
   count: number; turns: number; chord: number; length: number;
 } {
@@ -14,12 +14,7 @@ export function torusPlan(shape: IAutoMovieModelShapeTorus): {
     (sides !== undefined && (round || !Number.isSafeInteger(sides) || sides < 3)))
     throw new RangeError("A coil takes whole circles and a round or polygonal bar");
   const angle = degrees * (Math.PI / 180);
-  // For a tangent polygon the corresponding corner error is r(sec(step / 2) - 1).
-  const base = shape.radii === "face" ? radius + FILM_REFINEMENT : radius;
-  const step = 4 * Math.asin(Math.sqrt(Math.min(0.5, FILM_REFINEMENT / (2 * base))));
-  const multiple = degrees === 360 ? 4 : 1;
-  const count = shape.segments ?? multiple * Math.max(1, Math.ceil(angle / (multiple * step)),
-    Math.floor(angle / (multiple * Math.PI)) + 1);
+  const count = shape.segments ?? roundSegments(radius, degrees, { touch: shape.radii });
   if (count <= 0 || !Number.isSafeInteger(count) || turns < 1 || !Number.isSafeInteger(turns) ||
     count * turns > 0xffffffff || degrees / count >= 180) throw new RangeError("Invalid ring resolution or turns");
   // Two n-gon caps and n quadrilaterals emit 4n - 4 flat triangles with three XYZ corners each.

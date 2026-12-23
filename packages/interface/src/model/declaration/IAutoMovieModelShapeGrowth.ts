@@ -99,12 +99,13 @@ export namespace IAutoMovieModelShapeGrowth {
     sections: number;
 
     /**
-     * Flat sides around it.
+     * Flat sides around it. Absent, the fewest within a millimetre of the level's
+     * thickest limb, with a multiple of four, so a thin twig gets four.
      *
      * @type uint32
      * @minimum 3
      */
-    sides: number;
+    sides?: number;
 
     /** The next level's limbs on each of these. The last level bears none. */
     bears?: IBearing;

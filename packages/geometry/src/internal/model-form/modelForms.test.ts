@@ -126,6 +126,30 @@ test("a refined hoop uses the first quarter-turn split meeting the chord error",
   assert.ok(1 - Math.cos(Math.PI / (count - 4)) > 0.001);
 });
 
+test("a round shape that states no count follows its surface within a millimetre", (): void => {
+  const volume = (shape: IAutoMovieModelShape): number => build(shape).reduce((sum: number, form: IModelForm): number => sum + form.volume, 0);
+  const third: number = 4 / 3 * Math.PI;
+  // What a millimetre off the whole surface would take from each volume bounds it below.
+  for (const [shape, exact, thinner] of [
+    [{ type: "tube", stations: [{ y: 0, outer: 0.25 }, { y: 1, outer: 0.25 }] }, Math.PI * 0.25 ** 2, Math.PI * 0.249 ** 2],
+    [{ type: "ellipsoid", radii: { x: 0.14, y: 0.095, z: 0.095 } }, third * 0.14 * 0.095 ** 2, third * 0.139 * 0.094 ** 2],
+    [{ type: "oval", across: 0.1, along: 0.06, from: { part: null }, to: { part: null, offset: { y: 0.4 } } },
+      Math.PI * 0.1 * 0.06 * 0.4, Math.PI * 0.099 * 0.059 * 0.4],
+    [{ type: "extrusion", depth: 1, outer: [{ center: { x: 0, y: 0 }, radii: { x: 0.3, y: 0.1 }, from: 0, to: 360 }] },
+      Math.PI * 0.3 * 0.1, Math.PI * 0.299 * 0.099],
+  ] satisfies [IAutoMovieModelShape, number, number][]) {
+    const found: number = volume(shape);
+    assert.ok(found < exact && found > thinner, `${shape.type} encloses ${found}`);
+  }
+  // A square edge of 20 mm radius turns 90 degrees in five rows, and a bar that tapers by half shrinks in steps of a millimetre.
+  assert.equal(build({ type: "tube", stations: [{ y: 0, outer: 0.25, round: { radius: 0.02 } }, { y: 1, outer: 0.25 }] }).length, 6);
+  assert.equal(build({ type: "bar", length: 1, width: 0.1, depth: 0.02, taper: 0.5 }).length, 13);
+  assert.equal(build({ type: "bar", length: 1, width: 0.1, depth: 0.02 }).length, 1);
+  // Sections of one loft agree, whichever of them states the count.
+  const [loft] = build({ type: "loft", outer: [{ y: 0, radius: 0.1 }, { y: 0.5, radius: 0.3, segments: 12 }] });
+  assert.deepEqual(loft!.sections!.map(({ points }) => points.length), [12, 12]);
+});
+
 test("coil preflight accounts for the flat triangles of every polygonal turn", (): void => {
   const shape = { type: "torus", radius: 1, tube: 0.02, segments: 4096, sides: 1024,
     winds: { turns: 32, length: 400 } } as const;

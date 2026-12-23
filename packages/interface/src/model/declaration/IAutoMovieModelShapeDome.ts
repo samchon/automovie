@@ -32,20 +32,21 @@ export interface IAutoMovieModelShapeDome {
   latitude: IAutoMovieModelShapeTube.IArc;
 
   /**
-   * Equal bands over `latitude`.
+   * Equal bands over `latitude`. Absent, the fewest that stay within a millimetre
+   * of the surface and turn at most 20 degrees from one to the next.
    *
    * @type uint32
    * @minimum 1
    */
-  latitudes: number;
+  latitudes?: number;
 
   /**
-   * Flat sectors around Y, over `arc`.
+   * Flat sectors around Y, over `arc`; chosen as `latitudes` are when absent.
    *
    * @type uint32
    * @minimum 1
    */
-  longitudes: number;
+  longitudes?: number;
 
   /** Part of the circle it covers; the whole circle from `+X` when absent. */
   arc?: IAutoMovieModelShapeTube.IArc;

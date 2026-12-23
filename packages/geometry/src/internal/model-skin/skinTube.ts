@@ -3,6 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import { radialDirections } from "../model-form/radialDirections";
+import { roundSegments } from "../model-form/roundSegments";
 import { perpendicularFrame } from "../planting-growth/perpendicularFrame";
 import { rotateVector } from "../rotation/quaternion";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
@@ -19,7 +20,8 @@ export function skinTube(
   tube: IAutoMovieModelShapeSkin.ITube,
   rows: readonly ISkinSection[],
 ): void {
-  const { sides, latitudes = 4 } = tube;
+  const { latitudes = 4 } = tube;
+  const sides: number = tube.sides ?? roundSegments(Math.max(...rows.flatMap(({ across, along }) => [across, along])), 360);
   if (rows.length < 2 || latitudes < 1 || !Number.isSafeInteger(latitudes))
     throw new RangeError("A skin tube needs two sections and a positive latitude count");
   const last: number = rows.length - 1;

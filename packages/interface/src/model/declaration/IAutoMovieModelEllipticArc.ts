@@ -30,12 +30,13 @@ export interface IAutoMovieModelEllipticArc {
   to: number;
 
   /**
-   * Straight edges the arc is drawn with.
+   * Straight edges the arc is drawn with. Absent, the fewest that stay within a
+   * millimetre of it and turn at most 20 degrees from one to the next.
    *
    * @type uint32
    * @minimum 1
    */
-  segments: number;
+  segments?: number;
 
   /**
    * What lies on the ellipse: the corners, or the middles of the edges, as a

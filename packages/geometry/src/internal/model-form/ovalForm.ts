@@ -3,27 +3,33 @@ import type { IAutoMovieModelShapeOval, IAutoMovieVector3 } from "@automovie/int
 import { facing } from "../rigid-transforms/transform/facing";
 import { add, length, scale, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { convexForm } from "./convexForm";
 import { ovalSection } from "./ovalSection";
 import { radialDirections } from "./radialDirections";
+import { roundSegments } from "./roundSegments";
 
 /** Keep both equators in the single convex body. Each non-flat end terminates at one pole. */
 export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
-  const { from, to, sides, latitudes } = shape;
+  const { from, to } = shape;
   const a = { x: 0, y: 0, z: 0, ...from.offset };
   const b = { x: 0, y: 0, z: 0, ...to.offset };
   const direction = subtract(b, a);
   const span = length(direction);
+  const { across, along } = ovalSection(shape);
+  const depths = [shape.start, shape.end].map((end): number => typeof end === "object" ? end.share * span : end ?? 0);
+  // A dome curves both ways, so its facets share the error between the two.
+  const within: number = depths.some(Boolean) ? FILM_REFINEMENT / 2 : FILM_REFINEMENT;
+  const sides: number = shape.sides ?? roundSegments(Math.max(across, along), 360, { within });
+  const latitudes: number = shape.latitudes ?? roundSegments(Math.max(across, along, ...depths), 90, { within });
   if (from.part !== null || to.part !== null || !Math.hypot(direction.y, direction.z) ||
     sides < 3 || !Number.isSafeInteger(latitudes) || latitudes < 1 || sides * latitudes * 6 > 0xffffffff)
     throw new RangeError("An oval needs resolved ends, a transverse X axis and a representable angular resolution");
-  const { across, along } = ovalSection(shape);
   const ring = radialDirections(sides);
   const points: IAutoMovieVector3[] = [];
   for (const sign of [-1, 1]) {
-    const spec = sign < 0 ? shape.start : shape.end;
-    const depth = typeof spec === "object" ? spec.share * span : spec ?? 0;
-    // Own dome depth product `spec.share * span` can overflow binary64.
+    const depth: number = depths[sign < 0 ? 0 : 1]!;
+    // Own dome depth product `share * span` can overflow binary64.
     if (depth < 0 || depth === Infinity) throw new RangeError("Invalid dome length");
     for (let k: number = 0; k < (depth ? latitudes : 1); ++k) {
       const angle = (Math.PI / 2) * (k / latitudes);

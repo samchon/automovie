@@ -27,10 +27,12 @@ export interface IAutoMovieModelShapeTrack {
   section: readonly IAutoMovieVector2[];
 
   /**
-   * Straight lengths of equal run from each point of the path to the next.
+   * Straight lengths of equal run from each point of the path to the next. Absent,
+   * the fewest that keep every corner of the section within a millimetre of its
+   * course and turn at most 20 degrees from one to the next.
    *
    * @type uint32
    * @minimum 1
    */
-  segments: number;
+  segments?: number;
 }

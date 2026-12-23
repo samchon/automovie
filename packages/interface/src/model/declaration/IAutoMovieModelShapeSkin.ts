@@ -32,13 +32,15 @@ export namespace IAutoMovieModelShapeSkin {
   /** The closure and sampling both kinds of tube share. */
   export interface ITube {
     /**
-     * Vertices round each section.
+     * Vertices round each section. Absent, the fewest whose edges stay within a
+     * millimetre of the widest section and turn at most 20 degrees from one to the
+     * next.
      *
      * @type uint32
      * @multipleOf 4
      * @minimum 4
      */
-    sides: number;
+    sides?: number;
 
     /**
      * Depth of the dome beyond the first section, metres or a share of the tube's
