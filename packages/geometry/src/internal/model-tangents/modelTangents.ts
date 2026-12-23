@@ -1,18 +1,34 @@
 import type { IAutoMovieCompilerModel, IAutoMovieCompilerRegistry, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
-import { cross, dot, normalize, scale, subtract } from "../vectors/vector3";
+import { cross, dot, length, scale, subtract } from "../vectors/vector3";
 
-// Three r187 7e89746a687b src/core/BufferGeometry.js:837-984,
-// src/renderers/shaders/ShaderChunk/normalmap_pars_fragment.glsl.js:20-40.
-// Preserve the packed derivative test before any averaging of tangent rows.
+/**
+ * Tangents of a mapped mesh by the method that tools bake normal maps with, one
+ * XYZW row per vertex. The bitangent is `w cross(normal, tangent)`.
+ *
+ * Corners with equal position, normal and texture coordinate are one point.
+ * Around a point, triangles that share an edge and turn the same way in the
+ * texture form a group, and a group averages the directions in which the first
+ * texture coordinate grows, projected to the plane of the normal and weighted by
+ * the triangle's angle there. A triangle without area in the texture has no
+ * direction of its own and joins a neighbour's group.
+ *
+ * @returns Refused where the groups at one vertex differ, since a row holds one
+ *   tangent: the vertex must be split there first.
+ * @reference Mikkelsen, "Simulation of Wrinkled Surfaces Revisited", ACM
+ *   Transactions on Graphics 29 (2010), and the tangent space it defines, which
+ *   the glTF 2.0 specification names as the default (3.7.2.1). Written from the
+ *   description; no code was ported.
+ */
 export function modelTangents(
   { positions, normals, uvs: uv, indices }: IAutoMovieCompilerModel.ITangents,
 ): IAutoMovieResult<Float32Array, IAutoMovieCompilerRegistry.IRelative<"range">, null> {
   const count: number = positions.length / 3;
   if (!Number.isInteger(count) || count < 3 || normals.length !== positions.length || uv.length !== count * 2)
     return refuse("positions", 0, "The position, normal and texture rows do not describe the same triangle mesh.");
-  if (!(indices?.length ?? count) || (indices?.length ?? count) % 3)
+  const corners: number = indices?.length ?? count;
+  if (!corners || corners % 3)
     return refuse("indices", 0, "Specify complete triangles.");
   for (let v: number = 0; v < count; ++v) {
     const len: number = Math.hypot(normals[3 * v]!, normals[3 * v + 1]!, normals[3 * v + 2]!);
@@ -23,80 +39,107 @@ export function modelTangents(
   for (const [i, index] of (indices ?? []).entries())
     if (!Number.isInteger(index) || index < 0 || index >= count)
       return refuse("indices", i, "A triangle references a missing vertex.");
-  const tangents: Float32Array = new Float32Array(4 * (positions.length / 3));
-  const elements: number = indices?.length ?? positions.length / 3;
-  for (let i: number = 0; i < elements; i += 3) {
-    const a: number = indices?.[i] ?? i;
-    const b: number = indices?.[i + 1] ?? i + 1;
-    const c: number = indices?.[i + 2] ?? i + 2;
-    const origin: IAutoMovieVector3 = read(positions, a);
-    const ab: IAutoMovieVector3 = subtract(read(positions, b), origin);
-    const ac: IAutoMovieVector3 = subtract(read(positions, c), origin);
-    const u: number = uv[2 * b]! - uv[2 * a]!;
-    const v: number = uv[2 * b + 1]! - uv[2 * a + 1]!;
-    const s: number = uv[2 * c]! - uv[2 * a]!;
-    const t: number = uv[2 * c + 1]! - uv[2 * a + 1]!;
-    const det: number = u * t - v * s;
-    if (det === 0) return refuse("uvs", a * 2, "The UV Jacobian is singular.");
-    const tangent: IAutoMovieVector3 = subtract(scale(ab, t), scale(ac, v));
-    const bitangent: IAutoMovieVector3 = subtract(scale(ac, u), scale(ab, s));
-    const length: number = Math.sqrt(dot(tangent, tangent));
-    const opposite: number = Math.sqrt(dot(bitangent, bitangent));
-    // Compare the encoded chart scales. A 30-degree rotation has columns
-    // (sqrt(3)/2, 0, 1/2) and (0, 1, 0) with unequal binary64 squared
-    // lengths after packing positions, yet identical binary32 lengths.
-    const froundLength: number = Math.fround(length);
-    // Own tangent length can overflow binary32.
-    if (
-      froundLength <= 0 ||
-      froundLength === Infinity ||
-      froundLength !== Math.fround(opposite)
-    )
-      return refuse("uvs", a * 2, "The chart scales disagree at binary32 precision.");
-    const unit: IAutoMovieVector3 = scale(tangent, Math.sign(det) / length);
-    const x: number = Math.fround(unit.x);
-    const y: number = Math.fround(unit.y);
-    const z: number = Math.fround(unit.z);
-    const w: number = Math.sign(det);
-    const face: IAutoMovieVector3 = normalize(
-      cross(ab, ac),
-    );
-    const bx: number = Math.fround(bitangent.x / opposite);
-    const by: number = Math.fround(bitangent.y / opposite);
-    const bz: number = Math.fround(bitangent.z / opposite);
-    // Compare the actual signed bitangent reconstructed by the recipient
-    // with dP/dv. The determinant signs cancel on both sides.
-    for (let j: number = i; j < i + 3; ++j) {
-      const vertex: number = indices?.[j] ?? j;
-      const nx: number = normals[3 * vertex]!;
-      const ny: number = normals[3 * vertex + 1]!;
-      const nz: number = normals[3 * vertex + 2]!;
-      if (nx !== Math.fround(face.x) || ny !== Math.fround(face.y) || nz !== Math.fround(face.z)
-        || Math.fround(ny * z - nz * y) !== bx || Math.fround(nz * x - nx * z) !== by
-        || Math.fround(nx * y - ny * x) !== bz)
-        return refuse("normals", vertex * 3, "The signed bitangent disagrees with the UV derivative.");
-      const k: number = 4 * vertex;
-      if (tangents[k + 3] !== 0 && (tangents[k] !== x || tangents[k + 1] !== y
-        || tangents[k + 2] !== z || tangents[k + 3] !== w)) return refuse("uvs", vertex * 2, "Shared frames disagree. Split the vertex at this seam.");
-      tangents[k] = x;
-      tangents[k + 1] = y;
-      tangents[k + 2] = z;
-      tangents[k + 3] = w;
+
+  // Equal rows are one point, whatever index they have.
+  const known: Map<string, number> = new Map();
+  const point: number[] = Array.from({ length: count }, (_, v) => {
+    const key: string = [
+      ...positions.subarray(3 * v, 3 * v + 3), ...normals.subarray(3 * v, 3 * v + 3), ...uv.subarray(2 * v, 2 * v + 2),
+    ].join();
+    const first: number | undefined = known.get(key);
+    if (first === undefined) known.set(key, v);
+    return first ?? v;
+  });
+  const at = (corner: number): number => point[indices?.[corner] ?? corner]!;
+
+  // Direction of the first texture coordinate in each triangle, and the turn of
+  // its texture: 0 without area.
+  const triangles: number = corners / 3;
+  const along: (IAutoMovieVector3 | null)[] = [];
+  const turn: number[] = [];
+  const flat: boolean[] = [];
+  for (let t: number = 0; t < triangles; ++t) {
+    const [a, b, c]: number[] = [at(3 * t), at(3 * t + 1), at(3 * t + 2)];
+    const ab: IAutoMovieVector3 = subtract(read(positions, b!), read(positions, a!));
+    const ac: IAutoMovieVector3 = subtract(read(positions, c!), read(positions, a!));
+    const v: number = uv[2 * b! + 1]! - uv[2 * a! + 1]!;
+    const s: number = uv[2 * c! + 1]! - uv[2 * a! + 1]!;
+    const area: number =
+      (uv[2 * b!]! - uv[2 * a!]!) * s - (uv[2 * c!]! - uv[2 * a!]!) * v;
+    turn.push(Math.sign(area));
+    along.push(area === 0 ? null : scale(subtract(scale(ab, s), scale(ac, v)), Math.sign(area)));
+    flat.push(length(cross(ab, ac)) === 0);
+  }
+
+  // Corners about one point, joined over shared edges.
+  const around: Map<number, number[]> = new Map();
+  for (let corner: number = 0; corner < corners; ++corner) {
+    if (flat[Math.floor(corner / 3)]) continue;
+    const list: number[] | undefined = around.get(at(corner));
+    if (list === undefined) around.set(at(corner), [corner]);
+    else list.push(corner);
+  }
+  const next = (corner: number): number => corner % 3 === 2 ? corner - 2 : corner + 1;
+  const last = (corner: number): number => corner % 3 === 0 ? corner + 2 : corner - 1;
+  const tangents: Float32Array = new Float32Array(4 * count);
+  for (const [p, list] of around) {
+    const edges: Map<number, number[]> = new Map();
+    for (const corner of list)
+      for (const end of [at(next(corner)), at(last(corner))]) {
+        const shared: number[] | undefined = edges.get(end);
+        if (shared === undefined) edges.set(end, [corner]);
+        else shared.push(corner);
+      }
+    const normal: IAutoMovieVector3 = read(normals, p);
+    const grouped: Set<number> = new Set();
+    // Triangles with a turn found the groups. What none of them reaches has no
+    // direction at all.
+    for (const start of [...list].sort((a, b) =>
+      Math.abs(turn[Math.floor(b / 3)]!) - Math.abs(turn[Math.floor(a / 3)]!) || a - b)) {
+      if (grouped.has(start)) continue;
+      const side: number = turn[Math.floor(start / 3)]!;
+      const group: number[] = [start];
+      grouped.add(start);
+      for (const corner of group)
+        for (const end of [at(next(corner)), at(last(corner))])
+          for (const other of edges.get(end)!) {
+            const its: number = turn[Math.floor(other / 3)]!;
+            if (grouped.has(other) || (its !== 0 && its !== side)) continue;
+            grouped.add(other);
+            group.push(other);
+          }
+      let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (const corner of group) {
+        const direction: IAutoMovieVector3 | null = along[Math.floor(corner / 3)]!;
+        const unit: IAutoMovieVector3 | null = direction && within(direction, normal);
+        if (unit === null) continue;
+        const from: IAutoMovieVector3 = read(positions, p);
+        const one: IAutoMovieVector3 | null = within(subtract(read(positions, at(next(corner))), from), normal);
+        const two: IAutoMovieVector3 | null = within(subtract(read(positions, at(last(corner))), from), normal);
+        if (one === null || two === null) continue;
+        const angle: number = Math.atan2(length(cross(one, two)), dot(one, two));
+        sum = { x: sum.x + angle * unit.x, y: sum.y + angle * unit.y, z: sum.z + angle * unit.z };
+      }
+      const tangent: IAutoMovieVector3 = within(sum, normal) ?? across(normal);
+      const row: number[] = [tangent.x, tangent.y, tangent.z, side === 0 ? 1 : side].map(Math.fround);
+      for (const corner of group) {
+        const vertex: number = indices?.[corner] ?? corner;
+        const k: number = 4 * vertex;
+        if (tangents[k + 3] !== 0 && row.some((value, d) => value !== tangents[k + d]))
+          return refuse("uvs", vertex * 2, "Shared frames disagree. Split the vertex at this seam.");
+        tangents.set(row, k);
+      }
     }
   }
-  for (let i: number = 0; i < tangents.length; i += 4)
-    if (tangents[i + 3] === 0) {
-      const normal: IAutoMovieVector3 = read(normals, i / 4);
-      const axis: IAutoMovieVector3 = Math.abs(normal.x) < Math.abs(normal.y)
-        ? { x: 1, y: 0, z: 0 }
-        : { x: 0, y: 1, z: 0 };
-      const unit: IAutoMovieVector3 = normalize(
-        cross(normal, axis),
-      );
-      tangents[i] = unit.x;
-      tangents[i + 1] = unit.y;
-      tangents[i + 2] = unit.z;
-      tangents[i + 3] = 1;
+  // A vertex of flat triangles only takes its twin's row, and an unused one any.
+  for (let v: number = 0; v < count; ++v)
+    if (tangents[4 * v + 3] === 0) {
+      const twin: number = 4 * point[v]!;
+      if (tangents[twin + 3] !== 0) tangents.copyWithin(4 * v, twin, twin + 4);
+      else {
+        const { x, y, z } = across(read(normals, v));
+        tangents.set([x, y, z, 1], 4 * v);
+      }
     }
   return { success: true, value: tangents };
 
@@ -105,7 +148,7 @@ export function modelTangents(
   > {
     return { success: false, value: null, errors: [
       familyFinding("model.tangents", "range", [field, i], null, reason,
-        "Supply aligned, nondegenerate triangles with conformal UV coordinates and separate rows at seams."),
+        "Supply complete triangles with unit normals and separate rows where the texture is mirrored or cut."),
     ] };
   }
 
@@ -113,4 +156,19 @@ export function modelTangents(
     const i: number = 3 * vertex;
     return { x: values[i]!, y: values[i + 1]!, z: values[i + 2]! };
   }
+}
+
+/** Unit part of a vector in the plane of a normal, or null where none is left. */
+function within(vector: IAutoMovieVector3, normal: IAutoMovieVector3): IAutoMovieVector3 | null {
+  const flat: IAutoMovieVector3 = subtract(vector, scale(normal, dot(vector, normal)));
+  const size: number = length(flat);
+  return size > 0 ? scale(flat, 1 / size) : null;
+}
+
+/** Any unit direction in the plane of a normal. */
+function across(normal: IAutoMovieVector3): IAutoMovieVector3 {
+  const axis: IAutoMovieVector3 = Math.abs(normal.x) < Math.abs(normal.y)
+    ? { x: 1, y: 0, z: 0 }
+    : { x: 0, y: 1, z: 0 };
+  return within(axis, normal)!;
 }
