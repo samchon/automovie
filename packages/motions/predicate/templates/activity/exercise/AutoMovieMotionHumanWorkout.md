@@ -98,7 +98,7 @@ The tables state what the exercise is made of: level thighs, square knees, the l
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The eleven `exercise-*` cases give no shape. They ask for hips that sink by a depth of the squat's own and thighs that come level, a front thigh level over a step with both knees square, hands on the side of the leg ahead in the twist, feet that keep their places in the split squat, a raised thigh or a folded knee with the other foot bearing, and both feet in the air twice in every jumping jack with the soles apart and the hands over the head between.
+The eleven `exercise-*` cases give no shape. They ask for hips that sink by a depth of the squat's own and thighs that come level, a front thigh level over a step with both knees square, hands on the side of the leg ahead in the twist, feet that keep their places in the split squat, a raised thigh or a folded knee with the other foot bearing, the leg up at `top<n>` and down at `bottom<n>`, and both feet in the air twice in every jumping jack with the soles apart and the hands over the head between.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
@@ -108,19 +108,19 @@ Unproven: the cases are written, not run. Repair: run them when the engine is fi
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A row repeats its effort and its start position over the feet it stands on, with the hands reached to their places and, when a load is given, a weight carried in one hand. The kind chooses the movement from `WORKOUT_MOVES`; the arm circles are a circle that each fingertip traces beside its shoulder. The wall sit adds the back's contact with a named surface while it is held.
+A row repeats its effort and its start position over the feet it stands on, with empty hands reached to their places. The kind chooses the movement from `WORKOUT_MOVES`; the arm circles are a circle that each fingertip traces beside its shoulder. A clean and a snatch are one support with a flight, whose taught positions `FLOOR_LIFTS` holds. A weight in one hand, or one in each, is a custody carry. A weight in both hands is a custody move from place to place where the exercise gives it a way of its own, such as from the thighs to the floor, and a carry by both grips in the rows whose arms swing it. The wall sit adds the back's contact with a named surface while it is held.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-A movement states the trunk, the knees and the arms, folds and stretches as shares of each joint's own range, and hands at body regions in shares of the shoulders and the forearm. Hips and ankles over planted feet are left to the compiler, and so is the arm behind a placed hand. The degrees are authored form and no measurement. A shape of the author's own replaces the row's shape together with its hand places.
+A movement states the trunk, the knees and the arms, folds and stretches as shares of each joint's own range, and hands at body regions in shares of the shoulders and the forearm. Hips and ankles over planted feet are left to the compiler, and so is the arm behind a placed hand. A weight's places are the feet, the thighs, the shoulders and the breastbone with shares of the arm, so that it hangs or stands plumb for any body, and only a disc's radius is in metres. The start of the deadlift and of both floor lifts is the mean of experienced lifters in a published table; the other degrees, and the shares of a lift's seconds that its phases take, are authored form. The seconds down last from `eccentricStart<n>` to `bottom<n>` in every row, whether it lifts first or lowers first. A shape of the author's own replaces the row's shape together with its hand places.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Each of the 28 rows has a case that gives no shape, on both sides where one side works. It asks for what the row's name says, such as level thighs with the hands at the yoke, the hands at the shins on straight arms, the elbow past the back, a leg that swings from behind to ahead without a landing, a circle through its four quarters or a wrist over the forehead with the other at the hip. Six more cases keep a dumbbell in the hand, and one slides down a wall and stays on it.
+Each of the 28 rows has a case that gives no shape, on both sides where one side works. It asks for what the row's name says, such as level thighs with the hands at the yoke, the hands at the shins on straight arms, the elbow past the back, a leg that swings from behind to ahead without a landing, a circle through its four quarters or a wrist over the forehead with the other at the hip. It also asks that the way down lasts the seconds of the lowering and the way up those of the lift, with unequal seconds in the rows that lift. The clean and the snatch are judged by the height of the bar at each phase, knees that bend again under it, heels that rise, both feet in the air and a landing a little wider. Seven cases keep a dumbbell in one hand and seven a pair. Fifteen take a barbell or a kettlebell in both hands, whose grips must stay on its sites, and the discs of the deadlift, the clean and the snatch come to the floor. One slides down a wall and stays on it.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 

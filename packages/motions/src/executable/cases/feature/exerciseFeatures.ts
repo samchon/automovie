@@ -1,4 +1,9 @@
-import { AutoMovieArchetypeDumbbell, AutoMovieArchetypeWall } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeBarbell,
+  AutoMovieArchetypeDumbbell,
+  AutoMovieArchetypeKettlebell,
+  AutoMovieArchetypeWall,
+} from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
@@ -6,6 +11,7 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanExercise,
   IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -14,6 +20,7 @@ import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
+import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { socialActCase } from "../internal/socialActCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
@@ -38,8 +45,14 @@ export function exerciseFeatures(stage: IExerciseStage = {}): readonly IMotionFe
   return [
     ...exercises(),
     ...rows(),
-    // A weight keeps to the hand through the set.
-    ...loads(),
+    ...FLOOR_LIFTS.map((kind) => ({
+      ...play(`exercise-row-${kind}`, AutoMovieMotionHumanWorkout.workout({ ...FLOOR_LIFT, kind }), [
+        ...liftedFromFloor(kind, (side) => spot(sided("palm", side)), "exercise"),
+        { type: "end", base: "standing" },
+      ]),
+    })),
+    // A weight keeps to the hands through the set.
+    ...oneHand(), ...eachHand(), ...bothHands(),
     wallSit(),
     ...(
       [
@@ -165,7 +178,7 @@ function exercises(): readonly IMotionFeatureCase[] {
     ]),
     ...SIDES.map((side) =>
       play(`exercise-high-knees-${side}`, AutoMovieMotionHumanWorkout.exercise({ ...set, tempo: leg, pause: 0.1, kind: "highKnees", side }), [
-        ...BOTTOMS,
+        ...TOPS,
         ...alternating(side).flatMap(([raised, bottom]) => [
           level(raised, bottom),
           { type: "height", bones: [`${raised}Foot`], during: at(bottom), minimum: 0.15 } as const,
@@ -176,7 +189,7 @@ function exercises(): readonly IMotionFeatureCase[] {
       ])),
     ...SIDES.map((side) =>
       play(`exercise-butt-kicks-${side}`, AutoMovieMotionHumanWorkout.exercise({ ...set, tempo: leg, pause: 0.1, kind: "buttKicks", side }), [
-        ...BOTTOMS,
+        ...TOPS,
         ...alternating(side).flatMap(([raised, bottom]) => [
           bent(`${raised}LowerLeg`, "flexion", [bottom], 130 - DEGREES, 130 + DEGREES),
           ahead(sided("knee", raised), sided("heel", raised), AHEAD, [bottom], 0.15),
@@ -205,7 +218,7 @@ function exercises(): readonly IMotionFeatureCase[] {
 
 /** What one row of the standing workout shows on its working side. */
 interface IRow {
-  /** Seconds out, held and back; the row's own pace. */
+  /** Seconds to the effort, held in it and back; the row's own pace. */
   tempo: readonly [number, number, number];
 
   /** Seconds between repetitions; 0.3 when absent. */
@@ -215,23 +228,62 @@ interface IRow {
   shows(side: AutoMovieHumanSide): readonly IMotionFeaturePromise[];
 }
 
-/** The rows on both sides where one side works, and once where both do. */
-function rows(): readonly IMotionFeatureCase[] {
-  return (Object.keys(ROWS) as AutoMovieMotionHumanWorkout.Standing[]).flatMap((kind) => {
-    const { tempo: [out, held, back], pause = 0.3, shows }: IRow = ROWS[kind];
-    return (ONE_SIDED.has(kind) ? SIDES : ["right" as const]).map((side) =>
-      play(`exercise-row-${kind}${ONE_SIDED.has(kind) ? `-${side}` : ""}`, AutoMovieMotionHumanWorkout.workout({
-        kind, side, count: 2, pause, enter: 0.8, release: 0.8,
-        tempo: { eccentricDuration: out, bottomPauseDuration: held, concentricDuration: back },
-      }), [
-        { type: "order", instants: ["eccentricStart1", "bottom1", "top1", "bottom2", "top2", "release"] },
-        ...shows(side),
-        { type: "end", base: "standing" },
-      ]));
-  });
+/** The rows that start from the stand or from a hinge. */
+type Row = Exclude<AutoMovieMotionHumanWorkout.Standing, AutoMovieMotionHumanWorkout.FloorLift>;
+
+/** Rows whose effort is a lift, so that they go up first. */
+const LIFTING: ReadonlySet<Row> = new Set([
+  "bentOverRow", "calfRaise", "curl", "frontRaise", "kettlebellSwing", "lateralRaise", "overheadPress", "shrug",
+  "tricepsExtension",
+] as const);
+
+/** Two repetitions of a row at its own pace, each way in its own seconds. */
+function repeated(kind: Row) {
+  const { tempo: [out, held, back], pause = 0.3 }: IRow = ROWS[kind];
+  return {
+    count: 2, enter: 0.8, release: 0.8,
+    ...(LIFTING.has(kind)
+      ? { pause: held, tempo: { concentricDuration: out, eccentricDuration: back, bottomPauseDuration: pause } }
+      : { pause, tempo: { eccentricDuration: out, bottomPauseDuration: held, concentricDuration: back } }),
+  } as const;
 }
 
-const ONE_SIDED: ReadonlySet<AutoMovieMotionHumanWorkout.Standing> = new Set([
+/** The way down and the way up come in the exercise's own order, each in its own seconds. */
+function clocked(kind: Row, action: string): readonly IMotionFeaturePromise[] {
+  const { tempo } = repeated(kind);
+  const on = (event: string): IMotionFeatureCase.Instant => ({ type: "event", subject: "a", action, event });
+  return [
+    {
+      type: "order",
+      instants: (LIFTING.has(kind)
+        ? ["concentricStart1", "top1", "eccentricStart1", "bottom1", "concentricStart2", "top2", "bottom2", "release"]
+        : ["eccentricStart1", "bottom1", "concentricStart1", "top1", "eccentricStart2", "bottom2", "top2", "release"]
+      ).map(on),
+    },
+    lasts(on("eccentricStart1"), on("bottom1"), tempo.eccentricDuration),
+    lasts(on("concentricStart1"), on("top1"), tempo.concentricDuration),
+  ];
+}
+
+function lasts(from: IMotionFeatureCase.Instant, to: IMotionFeatureCase.Instant, seconds: number): IMotionFeaturePromise {
+  return { type: "last", from, to, minimum: seconds - FRAME, maximum: seconds + FRAME };
+}
+
+/** One frame of a film at 24 a second. */
+const FRAME: number = 1 / 24;
+
+/** The rows on both sides where one side works, and once where both do. */
+function rows(): readonly IMotionFeatureCase[] {
+  return (Object.keys(ROWS) as Row[]).flatMap((kind) =>
+    (ONE_SIDED.has(kind) ? SIDES : ["right" as const]).map((side) =>
+      play(
+        `exercise-row-${kind}${ONE_SIDED.has(kind) ? `-${side}` : ""}`,
+        AutoMovieMotionHumanWorkout.workout({ ...repeated(kind), kind, side }),
+        [...clocked(kind, "exercise"), ...ROWS[kind].shows(side), { type: "end", base: "standing" }],
+      )));
+}
+
+const ONE_SIDED: ReadonlySet<Row> = new Set([
   "arabesque", "closedHold", "legSwings", "lowBlock", "risingBlock", "thighTrap", "tricepsStretch",
 ] as const);
 
@@ -264,7 +316,7 @@ const HINGE: readonly IMotionFeaturePromise[] = [
   ...(["left", "right"] as const).map((side) => bent(`${side}LowerLeg`, "flexion", ["bottom1", "bottom2"], 5, 30)),
 ];
 
-const ROWS: Readonly<Record<AutoMovieMotionHumanWorkout.Standing, IRow>> = {
+const ROWS: Readonly<Record<Row, IRow>> = {
   arabesque: {
     tempo: [1, 0.5, 1],
     shows: (side) => [
@@ -295,19 +347,19 @@ const ROWS: Readonly<Record<AutoMovieMotionHumanWorkout.Standing, IRow>> = {
   bentOverRow: {
     tempo: [0.9, 0.2, 1.1],
     shows: () => [
-      { type: "travel", point: { type: "joint", bone: "neck" }, from: "bottom1", to: "top1", maximum: 0.05 },
+      { type: "travel", point: { type: "joint", bone: "neck" }, from: "top1", to: "bottom1", maximum: 0.05 },
       ...SIDES.flatMap((side) => [
-        rises(sided("palm", side), "eccentricStart1", "bottom1", 0.25), rises(sided("palm", side), "bottom1", "top1", -1, -0.25),
+        rises(sided("palm", side), "concentricStart1", "top1", 0.25), rises(sided("palm", side), "top1", "bottom1", -1, -0.25),
         // The elbow passes the back.
-        above(sided("elbow", side), "lowerBack", ["bottom1"], -0.05),
+        above(sided("elbow", side), "lowerBack", ["top1"], -0.05),
       ]),
     ],
   },
   calfRaise: {
     tempo: [0.8, 0.3, 1],
     shows: () => SIDES.flatMap((side) => [
-      rises(sided("heel", side), "eccentricStart1", "bottom1", 0.05), rises(sided("heel", side), "bottom1", "top1", -0.3, -0.05),
-      foot(side, true, ["bottom1", "bottom2"]), bent(`${side}LowerLeg`, "flexion", ["bottom1"], -5, 10),
+      rises(sided("heel", side), "concentricStart1", "top1", 0.05), rises(sided("heel", side), "top1", "bottom1", -0.3, -0.05),
+      foot(side, true, ["top1", "top2"]), bent(`${side}LowerLeg`, "flexion", ["top1"], -5, 10),
     ]),
   },
   chestStretch: {
@@ -342,8 +394,8 @@ const ROWS: Readonly<Record<AutoMovieMotionHumanWorkout.Standing, IRow>> = {
   curl: {
     tempo: [1, 0.2, 1.2],
     shows: () => SIDES.flatMap((side) => [
-      { type: "apart", a: spot(sided("palm", side)), b: spot(sided("shoulder", side)), during: at("bottom1", "bottom2"), maximum: 0.25 } as const,
-      still(sided("elbow", side), "eccentricStart1", "bottom1", 0.08), rises(sided("palm", side), "bottom1", "top1", -1, -0.35),
+      { type: "apart", a: spot(sided("palm", side)), b: spot(sided("shoulder", side)), during: at("top1", "top2"), maximum: 0.25 } as const,
+      still(sided("elbow", side), "concentricStart1", "top1", 0.08), rises(sided("palm", side), "top1", "bottom1", -1, -0.35),
     ]),
   },
   deadlift: {
@@ -371,12 +423,13 @@ const ROWS: Readonly<Record<AutoMovieMotionHumanWorkout.Standing, IRow>> = {
   kettlebellSwing: {
     tempo: [0.7, 0, 0.7], pause: 0,
     shows: () => [
-      ...planted("eccentricStart1", "release"), hips("eccentricStart1", "bottom1", 0.05),
+      ...planted("concentricStart1", "release"), hips("concentricStart1", "top1", 0.05),
       ...SIDES.flatMap((side) => [
         // From behind the knees to the height of the chest on straight arms.
-        ahead(sided("knee", side), sided("palm", side), AHEAD, ["eccentricStart1", "top1"], 0),
-        above(sided("palm", side), "sternum", ["bottom1", "bottom2"], -0.15),
-        bent(`${side}LowerArm`, "flexion", ["eccentricStart1", "bottom1", "top1"], -5, 15),
+        ahead(sided("knee", side), sided("palm", side), AHEAD, ["concentricStart1", "bottom1"], 0),
+        above(sided("palm", side), "sternum", ["top1", "top2"], -0.15),
+        bent(`${side}LowerArm`, "flexion", ["concentricStart1", "top1", "bottom1"], -5, 15),
+        rises(sided("palm", side), "top1", "bottom1", -1.5, -0.4),
       ]),
     ],
   },
@@ -411,22 +464,9 @@ const ROWS: Readonly<Record<AutoMovieMotionHumanWorkout.Standing, IRow>> = {
   overheadPress: {
     tempo: [1, 0.2, 1.2],
     shows: () => SIDES.flatMap((side) => [
-      { type: "apart", a: spot(sided("palm", side)), b: spot(sided("shoulder", side)), during: at("eccentricStart1", "top1"), maximum: 0.3 } as const,
-      ...stretchedUp(side, ["bottom1", "bottom2"]),
+      { type: "apart", a: spot(sided("palm", side)), b: spot(sided("shoulder", side)), during: at("concentricStart1", "bottom1"), maximum: 0.3 } as const,
+      ...stretchedUp(side, ["top1", "top2"]), rises(sided("palm", side), "top1", "bottom1", -1, -0.35),
     ]),
-  },
-  powerClean: {
-    tempo: [1.1, 0.4, 1.6],
-    shows: () => [
-      ...planted("eccentricStart1", "release"),
-      // Up through a full extension that stands taller than the catch.
-      hips("eccentricStart1", "rising1Passed1", 0.15), hips("bottom1", "rising1Passed1", 0.02),
-      ...SIDES.flatMap((side) => [
-        above(sided("knee", side), sided("palm", side), ["eccentricStart1", "top1"], 0.02),
-        { type: "apart", a: spot(sided("palm", side)), b: spot(sided("shoulder", side)), during: at("bottom1", "bottom2"), maximum: 0.3 } as const,
-        ahead(sided("elbow", side), sided("shoulder", side), AHEAD, ["bottom1"], 0.1),
-      ]),
-    ],
   },
   risingBlock: {
     tempo: [0.4, 0.4, 0.5],
@@ -451,18 +491,9 @@ const ROWS: Readonly<Record<AutoMovieMotionHumanWorkout.Standing, IRow>> = {
   shrug: {
     tempo: [0.5, 0.3, 0.6],
     shows: () => SIDES.flatMap((side) => [
-      rises(sided("shoulder", side), "eccentricStart1", "bottom1", 0.02), rises(sided("shoulder", side), "bottom1", "top1", -0.2, -0.02),
-      bent(`${side}LowerArm`, "flexion", ["bottom1", "top1"], -5, 10),
+      rises(sided("shoulder", side), "concentricStart1", "top1", 0.02), rises(sided("shoulder", side), "top1", "bottom1", -0.2, -0.02),
+      bent(`${side}LowerArm`, "flexion", ["top1", "bottom1"], -5, 10),
     ]),
-  },
-  snatch: {
-    tempo: [1.2, 0.5, 2],
-    shows: () => [
-      ...planted("eccentricStart1", "release"), hips("eccentricStart1", "rising1Passed1", 0.15), hips("rising1Passed1", "bottom1", -1, -0.2),
-      ...SIDES.flatMap((side) => [
-        above(sided("knee", side), sided("palm", side), ["eccentricStart1", "top1"], 0.02), ...stretchedUp(side, ["bottom1", "bottom2"]),
-      ]),
-    ],
   },
   streetRock: {
     tempo: [0.4, 0, 0.4], pause: 0,
@@ -483,9 +514,9 @@ const ROWS: Readonly<Record<AutoMovieMotionHumanWorkout.Standing, IRow>> = {
     tempo: [1, 0.2, 1.2],
     shows: () => SIDES.flatMap((side) => [
       // The forearm folds behind the head under an upper arm that stays up.
-      ahead("headBack", sided("palm", side), AHEAD, ["eccentricStart1", "top1"], 0),
-      above(sided("elbow", side), "crown", ["eccentricStart1", "bottom1", "top1"], -0.1),
-      ...stretchedUp(side, ["bottom1", "bottom2"]),
+      ahead("headBack", sided("palm", side), AHEAD, ["concentricStart1", "bottom1"], 0),
+      above(sided("elbow", side), "crown", ["concentricStart1", "top1", "bottom1"], -0.1),
+      ...stretchedUp(side, ["top1", "top2"]), rises(sided("palm", side), "top1", "bottom1", -0.8, -0.2),
     ]),
   },
   tricepsStretch: {
@@ -498,32 +529,220 @@ const ROWS: Readonly<Record<AutoMovieMotionHumanWorkout.Standing, IRow>> = {
   },
 };
 
-/** A dumbbell held from the first second stays in the hand and goes where the row takes it. */
-function loads(): readonly IMotionFeatureCase[] {
-  const kinds: readonly AutoMovieMotionHumanWorkout.SingleHandLoad[] = [
-    "bentOverRow", "curl", "frontRaise", "lateralRaise", "shrug", "tricepsExtension",
+/** The two lifts that start with the weight on the floor. */
+const FLOOR_LIFTS: readonly AutoMovieMotionHumanWorkout.FloorLift[] = ["powerClean", "snatch"];
+
+const FLOOR_LIFT = {
+  count: 1, pause: 0.6, enter: 1.2, release: 1,
+  tempo: { concentricDuration: 2.4, eccentricDuration: 1.8, bottomPauseDuration: 0.3 },
+} as const;
+
+/** Metres from the floor to a bar between full discs. */
+const ON_FLOOR = 0.225;
+
+/**
+ * The phases of a clean or a snatch, judged by the height of what the hands hold.
+ *
+ * The trunk keeps its slope from the floor to the knees, the knees come back under the bar,
+ * the whole body stretches, both feet are off the floor as it drops under the bar, they land
+ * a little wider, and it stands up and lowers the bar over the thighs.
+ *
+ * @param kind The lift.
+ * @param held What each hand holds, or the palm itself.
+ * @param action The action whose instants are read.
+ */
+function liftedFromFloor(
+  kind: AutoMovieMotionHumanWorkout.FloorLift, held: (side: AutoMovieHumanSide) => IMotionFeaturePoint, action: string,
+): readonly IMotionFeaturePromise[] {
+  const on = (event: string): IMotionFeatureCase.Instant => ({ type: "event", subject: "a", action, event });
+  const over = (
+    of: (side: AutoMovieHumanSide) => IMotionFeaturePoint, instants: readonly string[], minimum: number, maximum: number,
+  ): readonly IMotionFeaturePromise[] => SIDES.map((side) => ({
+    type: "past", point: held(side), of: of(side), along: UP, during: at(...instants.map(on)), minimum, maximum,
+  }));
+  const region = (name: "knee" | "hip" | "shoulder") => (side: AutoMovieHumanSide) => spot(sided(name, side));
+  const sloped = (instant: string, minimum: number, maximum: number): IMotionFeaturePromise => ({
+    type: "past", as: "share", point: { type: "joint", bone: "neck" }, of: { type: "joint", bone: "hips" },
+    along: AHEAD, during: at(on(instant)), minimum, maximum,
+  });
+  const sole = (side: AutoMovieHumanSide): IMotionFeaturePoint => ({ type: "socket", socket: sided("sole", side) });
+  return [
+    {
+      type: "order",
+      instants: [
+        "concentricStart1", "pulled1", "power1", "extended1", "received1", "caught1", "top1", "eccentricStart1", "lowered1",
+        "bottom1", "release",
+      ].map(on),
+    },
+    lasts(on("eccentricStart1"), on("bottom1"), FLOOR_LIFT.tempo.eccentricDuration),
+    // From under the knees, past them, up the thighs, and there again on the way down.
+    ...over(region("knee"), ["concentricStart1", "bottom1"], -0.5, -0.1),
+    ...over(region("knee"), ["pulled1"], -0.15, 0.2),
+    ...over(region("hip"), ["power1", "lowered1"], -0.4, 0.1),
+    ...(kind === "powerClean"
+      ? over(region("shoulder"), ["caught1", "top1"], -0.15, 0.15)
+      : [
+        ...over(() => spot("crown"), ["caught1", "top1"], 0.15, 0.8),
+        ...SIDES.map((side) => bent(`${side}LowerArm`, "flexion", [on("caught1"), on("top1")], -5, 15)),
+      ]),
+    // The trunk stays over the bar until the knees are passed, then comes upright.
+    sloped("concentricStart1", 0.8, 1), sloped("pulled1", 0.8, 1), sloped("extended1", -0.3, 0.2),
+    ...SIDES.flatMap((side): IMotionFeaturePromise[] => [
+      { type: "bend", bone: `${side}LowerLeg`, axis: "flexion", since: on("pulled1"), during: at(on("power1")), minimum: 10 },
+      bent(`${side}LowerLeg`, "flexion", [on("extended1")], -5, 15),
+      { type: "travel", measure: "height", point: spot(sided("heel", side)), from: on("pulled1"), to: on("extended1"), minimum: 0.03 },
+      foot(side, true, ["concentricStart1", "pulled1", "caught1", "top1", "bottom1"].map(on)),
+      { type: "travel", point: sole(side), from: on("pulled1"), to: on("caught1"), along: side === "left" ? LEFT : RIGHT, minimum: 0.01, maximum: 0.25 },
+    ]),
+    {
+      type: "height", bones: ["leftFoot", "rightFoot"], minimum: 0,
+      during: at({ type: "share", from: on("extended1"), to: on("received1"), share: 0.5 }),
+    },
+    hips(on("concentricStart1"), on("extended1"), 0.15), hips(on("extended1"), on("caught1"), -1, -0.03),
+    // A clean is caught in a quarter squat, a snatch taken down into a full one.
+    ...(kind === "powerClean" ? [hips(on("caught1"), on("top1"), 0.03, 0.25)] : [hips(on("caught1"), on("top1"), 0.25)]),
   ];
+}
+
+function dumbbell(id: string, hand: AutoMovieHumanSide): IAutoMovieMotionPerformance.IProp {
+  return socialActCase.inHand(id, AutoMovieArchetypeDumbbell.create({
+    location: here(), id, kind: "fixed", handle: 0.13, diameter: 0.034, squat: 0.9, mass: 4,
+  }, 1), hand, "grip");
+}
+
+/** A hand's grip stays on a site of the weight. */
+function gripped(hand: AutoMovieHumanSide, prop: string, site: string, during: IMotionFeatureCase.Span): IMotionFeaturePromise {
+  return { type: "meet", a: { type: "socket", socket: sided("grip", hand) }, b: { type: "site", prop, site }, during };
+}
+
+const THROUGH: IMotionFeatureCase.Span = {
+  type: "between", from: { type: "film", bound: "start" }, to: { type: "film", bound: "end" },
+};
+
+/** A dumbbell held from the first second stays in the hand and goes where the row takes it. */
+function oneHand(): readonly IMotionFeatureCase[] {
+  const kinds = ["bentOverRow", "curl", "frontRaise", "lateralRaise", "shrug", "tricepsExtension", "kettlebellSwing"] as const;
   return kinds.map((kind, i) => {
     const hand: AutoMovieHumanSide = i % 2 === 0 ? "right" : "left";
-    const { tempo: [out, held, back], shows }: IRow = ROWS[kind];
     return {
       ...play(`exercise-load-${kind}`, AutoMovieMotionHumanWorkout.workout({
-        kind, count: 2, pause: 0.3, enter: 0.8, release: 0.8, load: { prop: "dumbbell", hand },
-        tempo: { eccentricDuration: out, bottomPauseDuration: held, concentricDuration: back },
+        ...repeated(kind), kind, load: { prop: "dumbbell", hand },
       }), [
-        {
-          type: "meet", a: { type: "socket", socket: hand === "left" ? "gripLeft" : "gripRight" },
-          b: { type: "site", prop: "dumbbell", site: "grip" },
-          during: { type: "between", from: "eccentricStart1", to: "release" },
-        },
-        ...shows(hand),
+        gripped(hand, "dumbbell", "grip", THROUGH),
+        ...clocked(kind, "exercise"), ...ROWS[kind].shows(hand),
         { type: "end", base: "standing" },
       ]),
-      props: [socialActCase.inHand("dumbbell", AutoMovieArchetypeDumbbell.create({
-        location: here(), id: "dumbbell", kind: "fixed", handle: 0.13, diameter: 0.034, squat: 0.9, mass: 4,
-      }, 1), hand, "grip")],
+      props: [dumbbell("dumbbell", hand)],
     };
   });
+}
+
+/** A pair of dumbbells, one held in each hand from the first second. */
+function eachHand(): readonly IMotionFeatureCase[] {
+  const kinds = [
+    "calfRaise", "curl", "deadlift", "lateralRaise", "overheadPress", "romanianDeadlift", "shrug",
+  ] as const;
+  return kinds.map((kind) => ({
+    ...play(`exercise-pair-${kind}`, AutoMovieMotionHumanWorkout.workout({
+      ...repeated(kind), kind, load: { props: { left: "dumbbellLeft", right: "dumbbellRight" } },
+    }), [
+      ...SIDES.map((side) => gripped(side, side === "left" ? "dumbbellLeft" : "dumbbellRight", "grip", THROUGH)),
+      ...clocked(kind, "exercise"), ...ROWS[kind].shows("right"),
+      { type: "end", base: "standing" },
+    ]),
+    props: [dumbbell("dumbbellLeft", "left"), dumbbell("dumbbellRight", "right")],
+  }));
+}
+
+/** One weight in both hands: a barbell, or a kettlebell by its bar or its horns. */
+function bothHands(): readonly IMotionFeatureCase[] {
+  const bar = AutoMovieArchetypeBarbell.create({
+    location: here(), id: "weight", kind: "mens", grip: 0.6, hand: 0.1, load: 20, disc: 0.45, stack: 0.065,
+  }, 1);
+  const bell = AutoMovieArchetypeKettlebell.create({
+    location: here(), id: "weight", kind: "competition", diameter: 0.21, window: 0.2,
+  }, 1);
+  const by = { left: "gripLeft", right: "gripRight" } as const;
+  const horns = { left: "hornLeft", right: "hornRight" } as const;
+  const barbells = [
+    "backSquat", "bentOverRow", "curl", "deadlift", "frontRaise", "frontSquat", "goodMorning", "overheadPress",
+    "romanianDeadlift", "shrug", "tricepsExtension",
+  ] as const;
+  const rest = (side: AutoMovieHumanSide): IMotionFeaturePoint => ({ type: "site", prop: "weight", site: by[side] });
+  const level: IMotionFeaturePromise = {
+    type: "past", point: rest("left"), of: rest("right"), along: UP, during: PLAYED, minimum: -0.02, maximum: 0.02,
+  };
+  return [
+    ...barbells.map((kind) => taken(
+      `exercise-bar-${kind}`, bar, 0.9, by,
+      AutoMovieMotionHumanWorkout.workout({ ...repeated(kind), kind, load: { prop: "weight", grips: by } }),
+      [
+        level, ...clocked(kind, "exercise"), ...ROWS[kind].shows("right"),
+        // The discs of a deadlift come down to the floor and leave it.
+        ...(kind === "deadlift" ? onFloor(rest, ["bottom1", "concentricStart1", "bottom2"]) : []),
+      ],
+    )),
+    ...FLOOR_LIFTS.map((kind) => taken(
+      `exercise-bar-${kind}`, bar, 0.9, by,
+      AutoMovieMotionHumanWorkout.workout({ ...FLOOR_LIFT, kind, load: { prop: "weight", grips: by } }),
+      [level, ...liftedFromFloor(kind, rest, "exercise"), ...onFloor(rest, ["concentricStart1", "bottom1", "release"])],
+    )),
+    taken(
+      "exercise-bell-kettlebellSwing", bell, 0.65, by,
+      AutoMovieMotionHumanWorkout.workout({ ...repeated("kettlebellSwing"), kind: "kettlebellSwing", load: { prop: "weight", grips: by } }),
+      [...clocked("kettlebellSwing", "exercise"), ...ROWS.kettlebellSwing.shows("right")],
+    ),
+    taken(
+      "exercise-bell-gobletSquat", bell, 0.65, horns,
+      AutoMovieMotionHumanWorkout.workout({ ...repeated("gobletSquat"), kind: "gobletSquat", load: { prop: "weight", grips: horns } }),
+      [...clocked("gobletSquat", "exercise"), ...ROWS.gobletSquat.shows("right")],
+    ),
+  ];
+}
+
+/** The grips are as high as a full disc holds them. */
+function onFloor(
+  grip: (side: AutoMovieHumanSide) => IMotionFeaturePoint, instants: readonly string[],
+): readonly IMotionFeaturePromise[] {
+  return SIDES.map((side) => ({
+    type: "past", point: grip(side), of: { type: "world", point: { x: 0, y: ON_FLOOR, z: 0 } }, along: UP,
+    during: at(...instants), minimum: -0.03, maximum: 0.03,
+  }));
+}
+
+/** From the first to the last second of the exercise itself. */
+const PLAYED: IMotionFeatureCase.Span = {
+  type: "between",
+  from: { type: "event", subject: "a", action: "exercise", event: "start" },
+  to: { type: "event", subject: "a", action: "exercise", event: "end" },
+};
+
+/**
+ * The performer takes the weight with one hand and then the other before the exercise, and
+ * keeps both hands on it.
+ *
+ * @param height Metres from the floor to the weight's own origin, before the hands.
+ */
+function taken(
+  name: string, weight: Parameters<typeof socialActCase.loose>[1], height: number,
+  grips: Readonly<Record<AutoMovieHumanSide, string>>,
+  action: IAutoMovieMotionHumanPlay, promises: readonly IMotionFeaturePromise[],
+): IMotionFeatureCase {
+  const take = (hand: AutoMovieHumanSide): IAutoMovieMotionHumanPlay =>
+    AutoMovieMotionHumanHandling.pickUp({ prop: "weight", handle: grips[hand], hand, lift: 0, reach: 0.45 });
+  return {
+    name, location: here(), performers: [PERFORMER],
+    props: [socialActCase.loose("weight", weight, socialActCase.at(0, height, 0.28))],
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({ id: "takeLeft", location: here(), ...take("left") })
+      .play({ id: "takeRight", location: here(), ...take("right") })
+      .play({ id: "exercise", location: here(), ...action }),
+    promises: [
+      ...SIDES.map((side) => gripped(side, "weight", grips[side], PLAYED)),
+      ...promises,
+      { type: "end", base: "standing" },
+    ],
+  };
 }
 
 /** The back slides down a wall to square knees, stays on it and comes up again. */
@@ -549,11 +768,11 @@ function wallSit(): IMotionFeatureCase {
 /** An arm comes level, straight, on its way out along a direction, and sinks again. */
 function raised(side: AutoMovieHumanSide, along: IAutoMovieVector3): readonly IMotionFeaturePromise[] {
   return [
-    above(sided("palm", side), sided("shoulder", side), ["bottom1", "bottom2"], -0.12),
-    above(sided("shoulder", side), sided("palm", side), ["bottom1", "bottom2"], -0.12),
-    ahead(sided("palm", side), sided("shoulder", side), along, ["bottom1", "bottom2"], 0.4),
-    bent(`${side}LowerArm`, "flexion", ["bottom1"], 0, 20),
-    rises(sided("palm", side), "bottom1", "top1", -1.2, -0.4),
+    above(sided("palm", side), sided("shoulder", side), ["top1", "top2"], -0.12),
+    above(sided("shoulder", side), sided("palm", side), ["top1", "top2"], -0.12),
+    ahead(sided("palm", side), sided("shoulder", side), along, ["top1", "top2"], 0.4),
+    bent(`${side}LowerArm`, "flexion", ["top1"], 0, 20),
+    rises(sided("palm", side), "top1", "bottom1", -1.2, -0.4),
   ];
 }
 
@@ -580,7 +799,7 @@ function play(
 
 /** The legs in the order they rise, each with the instant it is highest. */
 function alternating(side: AutoMovieHumanSide): readonly (readonly [AutoMovieHumanSide, string])[] {
-  return [[side, "bottom1"], [AutoMovieMotionHumanSide.other(side), "bottom2"], [side, "bottom3"]];
+  return [[side, "top1"], [AutoMovieMotionHumanSide.other(side), "top2"], [side, "top3"]];
 }
 
 function spot(region: AutoMovieHumanoidRegion): IMotionFeaturePoint {
@@ -592,7 +811,7 @@ function at(...instants: readonly IMotionFeatureCase.Instant[]): IMotionFeatureC
 }
 
 function bent(
-  bone: AutoMovieHumanoidBone, axis: IMotionFeaturePromise.IBend["axis"], instants: readonly string[],
+  bone: AutoMovieHumanoidBone, axis: IMotionFeaturePromise.IBend["axis"], instants: readonly IMotionFeatureCase.Instant[],
   minimum: number, maximum: number,
 ): IMotionFeaturePromise {
   return { type: "bend", bone, axis, during: at(...instants), minimum, maximum };
@@ -666,6 +885,12 @@ const DEGREES: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT
 /** The three repetitions come in turn, and the set ends standing. */
 const BOTTOMS: readonly IMotionFeaturePromise[] = [
   { type: "order", instants: ["bottom1", "bottom2", "bottom3"] },
+  { type: "end", base: "standing" },
+];
+
+/** The same three where a leg rises first and is up at the top. */
+const TOPS: readonly IMotionFeaturePromise[] = [
+  { type: "order", instants: ["top1", "bottom1", "top2", "bottom2", "top3"] },
   { type: "end", base: "standing" },
 ];
 

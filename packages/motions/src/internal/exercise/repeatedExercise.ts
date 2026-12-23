@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanExercise,
   IAutoMovieMotionHumanPhases,
@@ -7,10 +8,12 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { exerciseArms } from "./exerciseArms";
+import { exerciseLoad } from "./exerciseLoad";
+import type { IExerciseLoad } from "./IExerciseLoad";
 import type { IExerciseMove } from "./IExerciseMove";
+import { barOnFloor, BETWEEN_SHOULDERS } from "./weightPlaces";
 
 type Key = IAutoMovieMotionHumanBase.ISupportKey<string>;
 type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
@@ -22,23 +25,47 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  * Repeat one movement over the feet that bear it.
  *
  * @param props The movement, the side that works, the count and the seconds.
- * @returns The play. Repetition `n` leaves its start at `eccentricStart<n>`, stands in the
- *   effort from `bottom<n>` to `concentricStart<n>` and is back at `top<n>`.
+ * @returns The play. Repetition `n` goes down from `eccentricStart<n>` to `bottom<n>` and up
+ *   from `concentricStart<n>` to `top<n>`. A movement that lifts first goes up first.
  */
 export function repeatedExercise(props: repeatedExercise.IProps): IAutoMovieMotionHumanPlay {
   const { name, move, side, count, tempo, pause, enter, release, load, manner } = props;
   const mirror = side === "left" ? { mirrored: true as const } : {};
+  const lifting: boolean = move.lowers === "back";
+  const down = { leaves: "eccentricStart", arrives: "bottom", seconds: tempo.eccentricDuration, passed: "falling", held: tempo.bottomPauseDuration } as const;
+  const up = { leaves: "concentricStart", arrives: "top", seconds: tempo.concentricDuration, passed: "rising", held: pause } as const;
+  const [go, come] = lifting ? [up, down] : [down, up];
   /** The start position is taken here, and left for the stand here. */
-  const opens: string = enter === undefined ? "start" : "eccentricStart1";
+  const opens: string = enter === undefined ? "start" : `${go.leaves}1`;
   const closes: string = release === undefined ? "end" : "release";
-  const out = passed("rising", move.out);
-  const back = passed("falling", move.back);
+  const out = passed(go.passed, move.out);
+  const back = passed(come.passed, move.back);
   const rest = { posture: move.rest, ...mirror, stop: true } as const;
   const effort = { posture: move.effort, ...mirror, stop: true } as const;
   const waypoint = ({ time, shape }: IWaypoint): Key => ({ time, posture: shape, ...mirror, stop: false });
   const cut = [{
     window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["stanceFoot"],
   }] as const;
+  const inBoth: boolean = load !== undefined && "grips" in load;
+  const place = (at: IExerciseMove.Place): IAutoMovieMotionFrameTarget =>
+    at === "floor" ? barOnFloor(load !== undefined && "grips" in load ? load.rests : undefined) : at;
+  const weightAt = ({ time, weight }: IWaypoint): exerciseLoad.IKey[] =>
+    weight === undefined ? [] : [{ time, at: place(weight) }];
+  const held = exerciseLoad(load, inBoth && move.weight !== undefined ? {
+    frame: move.weight.frame ?? BETWEEN_SHOULDERS,
+    keys: [
+      { time: come.held === 0 ? opens : go.leaves, at: place(move.weight.rest) },
+      ...out.flatMap(weightAt),
+      { time: go.arrives, at: place(move.weight.effort) },
+      ...(go.held === 0 ? [] : [{ time: come.leaves, at: place(move.weight.effort) }]),
+      ...back.flatMap(weightAt),
+      { time: come.arrives, at: place(move.weight.rest) },
+      ...(release === undefined ? [] : [
+        ...(come.held === 0 ? [] : [{ time: "release", at: place(move.weight.rest) }]),
+        { time: "end", at: "entered" as const },
+      ]),
+    ],
+  } : undefined);
   return {
     name,
     law: {
@@ -46,24 +73,22 @@ export function repeatedExercise(props: repeatedExercise.IProps): IAutoMovieMoti
       base: { type: "input", name: "stance", operation: "support" },
       parts: [
         { type: "inputs", name: "arms", over: ["base"], chained: true },
-        ...(load === undefined ? [] : [
-          { type: "input" as const, name: "weight", operation: "custodyCarry" as const, over: ["base"] },
-        ]),
+        ...held.parts,
       ],
       policy: {
-        decisive: `bottom${count}`,
+        decisive: `${go.arrives}${count}`,
         interrupts: { stand: cut, walk: cut, workout: cut, exercise: cut },
       },
     },
     binding: {
-      cycle: { count, first: "eccentricStart", last: "top", boundary: "next" },
+      cycle: { count, first: go.leaves, last: come.arrives, boundary: "next" },
       timing: {
         phases: [
           ...(enter === undefined ? [] : [{ name: "prepare", length: enter }]),
-          ...split("eccentricStart", tempo.eccentricDuration, out),
-          { name: "bottom", length: tempo.bottomPauseDuration, still: true },
-          ...split("concentricStart", tempo.concentricDuration, back),
-          { name: "top", length: pause, still: true },
+          ...split(go.leaves, go.seconds, out),
+          { name: go.arrives, length: go.held, still: true },
+          ...split(come.leaves, come.seconds, back),
+          { name: come.arrives, length: come.held, still: true },
           ...(release === undefined ? [] : [{ name: "release", length: release }]),
         ],
         names: { start: "enter", eccentricStart: "lower", concentricStart: "rise", end: "relax" },
@@ -72,34 +97,33 @@ export function repeatedExercise(props: repeatedExercise.IProps): IAutoMovieMoti
       operands: {
         stance: AutoMovieMotionHumanBase.support<string>({
           contacts: SIDES.flatMap((leg) =>
-            contacts(leg, leg === side ? move.lifts : undefined, move.bears ?? "sole", props)),
+            contacts(leg, leg === side ? move.lifts : undefined, move.bears ?? "sole", {
+              enter, release, opens, come: come.arrives, pause: come.held,
+            })),
           keys: [
             ...(enter === undefined ? [] : [{ time: "start", posture: "entered" as const, stop: true }]),
-            { time: pause === 0 ? opens : "eccentricStart", ...rest },
+            { time: come.held === 0 ? opens : go.leaves, ...rest },
             ...out.map(waypoint),
-            { time: "bottom", ...effort },
-            ...(tempo.bottomPauseDuration === 0 ? [] : [{ time: "concentricStart", ...effort }]),
+            { time: go.arrives, ...effort },
+            ...(go.held === 0 ? [] : [{ time: come.leaves, ...effort }]),
             ...back.map(waypoint),
-            { time: "top", ...rest },
+            { time: come.arrives, ...rest },
             ...(release === undefined ? [] : [
-              ...(pause === 0 ? [] : [{ time: "release", ...rest }]),
+              ...(come.held === 0 ? [] : [{ time: "release", ...rest }]),
               { time: "end", posture: "entered" as const, stop: true },
             ]),
           ],
           ends: "standing",
         }),
-        ...(load === undefined ? {} : {
-          weight: AutoMovieMotionHumanCustody.prepareCarry({
-            prop: load.prop, sides: [load.hand], start: "start", end: "end",
-          }),
-        }),
+        ...held.operands,
       },
       groups: {
-        arms: move.hands === undefined ? [] : exerciseArms(move.hands, side, {
+        // Hands that share a weight are where it is.
+        arms: move.hands === undefined || inBoth ? [] : exerciseArms(move.hands, side, {
           opens, closes,
-          start: "eccentricStart", reached: "bottom",
-          leave: tempo.bottomPauseDuration === 0 ? "bottom" : "concentricStart",
-          back: "top", next: pause === 0 ? "top" : "next",
+          start: go.leaves, reached: go.arrives,
+          leave: go.held === 0 ? go.arrives : come.leaves,
+          back: come.arrives, next: come.held === 0 ? come.arrives : "next",
         }),
       },
     },
@@ -118,11 +142,11 @@ export namespace repeatedExercise {
      */
     count: number;
 
-    /** Seconds to the effort, in it and back. */
+    /** Seconds of the way down, at the lowest position and of the way up. */
     tempo: IAutoMovieMotionHumanExercise.ITempo;
 
     /**
-     * Seconds in the start position after each repetition.
+     * Seconds at the highest position of each repetition.
      *
      * @minimum 0
      */
@@ -158,8 +182,11 @@ export namespace repeatedExercise {
     /** The side that works. */
     side: AutoMovieHumanSide;
 
-    /** A weight already in one hand; none when absent. */
-    load?: { prop: string; hand: AutoMovieHumanSide };
+    /**
+     * A weight the performer already holds; none when absent. A weight in both hands with a
+     * way of its own is taken to its first place over `enter`.
+     */
+    load?: IExerciseLoad;
   }
 }
 
@@ -187,13 +214,16 @@ function contacts(
   leg: AutoMovieHumanSide,
   lifts: IExerciseMove["lifts"],
   point: "sole" | "ball",
-  { enter, release, pause }: Pick<repeatedExercise.IProps, "enter" | "release" | "pause">,
+  { enter, release, opens, come, pause }: Pick<repeatedExercise.IProps, "enter" | "release" | "pause"> & {
+    opens: string;
+    come: string;
+  },
 ): readonly Contact[] {
   const effector: Contact["effector"] = { type: "foot", side: leg, point };
   if (lifts === undefined) return [{ effector }];
   return [
-    ...(enter === undefined ? [] : [{ effector, start: "start", end: "eccentricStart1" }]),
-    ...(lifts === "lands" && pause > 0 ? [{ effector, start: "top", end: "next" }] : []),
+    ...(enter === undefined ? [] : [{ effector, start: "start", end: opens }]),
+    ...(lifts === "lands" && pause > 0 ? [{ effector, start: come, end: "next" }] : []),
     ...(release === undefined ? [] : [{ effector, start: lifts === "lands" ? "release" : "end" }]),
   ];
 }

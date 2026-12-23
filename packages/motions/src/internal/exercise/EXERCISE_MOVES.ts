@@ -34,16 +34,17 @@ const CLOSED = bothArms({ flexion: 0, abduction: 20 }, 10);
  * shank leans ahead by what the knee folds beyond that.
  */
 export const SQUATS = {
-  quarter: { rest: STOOD, effort: { pitch: 15, joints: { ...bothKnees(50), ...AHEAD } } },
-  half: { rest: STOOD, effort: { pitch: 25, joints: { ...bothKnees(70), ...AHEAD } } },
-  parallel: { rest: STOOD, effort: { pitch: 40, joints: { ...bothKnees(125), ...AHEAD } } },
+  quarter: { lowers: "out", rest: STOOD, effort: { pitch: 15, joints: { ...bothKnees(50), ...AHEAD } } },
+  half: { lowers: "out", rest: STOOD, effort: { pitch: 25, joints: { ...bothKnees(70), ...AHEAD } } },
+  parallel: { lowers: "out", rest: STOOD, effort: { pitch: 40, joints: { ...bothKnees(125), ...AHEAD } } },
 } as const satisfies Readonly<Record<IAutoMovieMotionHumanExercise.Depth, IExerciseMove>>;
 
 /** The stepping and jumping exercises, stated for the right side. */
 export const EXERCISE_MOVES = {
-  lunge: { rest: "entered", effort: LUNGED },
+  lunge: { lowers: "out", rest: "entered", effort: LUNGED },
   /** Over the right leg the trunk turns right with both arms reaching ahead. */
   lungeTwist: {
+    lowers: "out",
     rest: "entered",
     effort: {
       ...LUNGED,
@@ -53,9 +54,10 @@ export const EXERCISE_MOVES = {
       },
     },
   },
-  splitSquat: { rest: "entered", effort: LUNGED },
+  splitSquat: { lowers: "out", rest: "entered", effort: LUNGED },
   /** The thigh comes level with the shank hanging from it. */
   highKnees: {
+    lowers: "back",
     rest: "entered",
     effort: {
       pitch: 0,
@@ -67,6 +69,7 @@ export const EXERCISE_MOVES = {
    * the swing of running (Novacheck 1998, Gait and Posture 7(1), 77-95).
    */
   buttKicks: {
+    lowers: "back",
     rest: "entered",
     effort: {
       pitch: 0,

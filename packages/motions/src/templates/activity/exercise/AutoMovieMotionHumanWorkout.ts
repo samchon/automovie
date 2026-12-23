@@ -14,7 +14,6 @@ import type {
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanStand,
-  IAutoMovieMotionHumanWorkoutLoad,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
@@ -26,6 +25,9 @@ import {
   SQUATS,
   WALL_SEATED,
 } from "../../../internal/exercise/EXERCISE_MOVES";
+import { FLOOR_LIFTS } from "../../../internal/exercise/FLOOR_LIFTS";
+import { floorLift } from "../../../internal/exercise/floorLift";
+import type { IExerciseLoad } from "../../../internal/exercise/IExerciseLoad";
 import type { IExerciseMove } from "../../../internal/exercise/IExerciseMove";
 import { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { WORKOUT_MOVES } from "../../../internal/exercise/WORKOUT_MOVES";
@@ -283,15 +285,15 @@ export namespace AutoMovieMotionHumanWorkout {
   }
 
   /**
-   * The standing rows, done with empty hands or with one weight in a hand.
+   * The standing rows, done with empty hands or with a weight in one hand, in each or in both.
    *
    * | Row | Repeated movement |
    * | --- | --- |
    * | `arabesque` | A straight leg rises behind, one arm ahead and one aside |
    * | `armCircles` | Both arms, held out to the sides, draw a circle up in front and down behind |
    * | `backSquat`, `frontSquat`, `gobletSquat` | A squat to level thighs, the hands at a bar on the back or the front of the shoulders or round a weight at the chest |
-   * | `deadlift`, `romanianDeadlift`, `goodMorning` | A hinge from the stand: to the shins, over nearly straight knees, or with the hands at a bar on the back |
-   * | `powerClean`, `snatch` | A pull from the floor to the shoulders, or to straight arms overhead in a squat |
+   * | `deadlift`, `romanianDeadlift`, `goodMorning` | A hinge from the stand: until the weight is on the floor, over nearly straight knees, or with the hands at a bar on the back |
+   * | `powerClean`, `snatch` | From the floor in one pull, dropped under and stood up with: on the shoulders, or on straight arms overhead out of a full squat |
    * | `kettlebellSwing` | From a hinge to a tall stand with level arms |
    * | `bentOverRow`, `curl`, `frontRaise`, `lateralRaise`, `shrug` | The named lift of the arms or the shoulders |
    * | `overheadPress`, `tricepsExtension` | From the shoulders, or from behind the head, to straight arms overhead |
@@ -303,14 +305,39 @@ export namespace AutoMovieMotionHumanWorkout {
    * | `closedHold` | The arms of a couple's hold, one round a back and one offered out |
    * | `streetRock` | The knees give as the ribs turn, and rise as they turn back |
    */
-  export type Standing = "armCircles" | keyof typeof WORKOUT_MOVES;
+  export type Standing = "armCircles" | keyof typeof WORKOUT_MOVES | FloorLift;
 
-  /** Rows whose arms can carry a prop from one existing hand grip. */
+  /** Rows that begin with the weight on the floor. */
+  export type FloorLift = keyof typeof FLOOR_LIFTS;
+
+  /** Rows whose arms can carry a weight in one hand or one in each. */
   export type SingleHandLoad =
     | "bentOverRow"
+    | "calfRaise"
     | "curl"
+    | "deadlift"
     | "frontRaise"
+    | "kettlebellSwing"
     | "lateralRaise"
+    | "overheadPress"
+    | "romanianDeadlift"
+    | "shrug"
+    | "tricepsExtension";
+
+  /** Rows that are done with one weight in both hands, such as a barbell. */
+  export type BothHandsLoad =
+    | FloorLift
+    | "backSquat"
+    | "bentOverRow"
+    | "curl"
+    | "deadlift"
+    | "frontRaise"
+    | "frontSquat"
+    | "gobletSquat"
+    | "goodMorning"
+    | "kettlebellSwing"
+    | "overheadPress"
+    | "romanianDeadlift"
     | "shrug"
     | "tricepsExtension";
 
@@ -336,9 +363,35 @@ export namespace AutoMovieMotionHumanWorkout {
     load?: never;
   }
 
+  /** A row done with a weight the performer already holds in one hand, or one in each. */
   export interface ILoaded extends Omit<IStanding, "kind" | "load"> {
     kind: SingleHandLoad;
-    load: Required<Pick<IAutoMovieMotionHumanWorkoutLoad.IParams, "prop" | "hand">>;
+
+    /** What the hands hold. */
+    load: IExerciseLoad.IOneHand | IExerciseLoad.IEachHand;
+  }
+
+  /**
+   * A row done with one weight that both hands already hold.
+   *
+   * A bar lies on the back in `backSquat` and `goodMorning` and on the front of the
+   * shoulders in `frontSquat` and at the start of `overheadPress`. A weight stands between
+   * the hands before the breastbone in `gobletSquat`, held by grips that run down its
+   * sides. `powerClean` and `snatch` begin and end with it on the floor, where `deadlift`
+   * has its lowest point. In the other rows it hangs from both arms.
+   */
+  export interface IBothHands extends Omit<IStanding, "kind" | "load" | "enter"> {
+    kind: BothHandsLoad;
+
+    /** The weight and the site each hand holds. */
+    load: IExerciseLoad.IBothHands;
+
+    /**
+     * Seconds in which the weight comes to its place and the body to the start position.
+     *
+     * @exclusiveMinimum 0
+     */
+    enter: number;
   }
 
   /** A seated hold against a named upright surface. */
@@ -601,11 +654,12 @@ export namespace AutoMovieMotionHumanWorkout {
   /**
    * Lower over planted feet, step into a lunge, alternate raised legs or jump apart and back.
    *
-   * Each kind plays its own movement on any body. Repetition `n` is at its lowest, highest
-   * or widest at `bottom<n>` and back at `top<n>`.
+   * Each kind plays its own movement on any body. Repetition `n` is at its lowest or widest
+   * at `bottom<n>` and back at `top<n>`. In `highKnees` and `buttKicks` the leg rises first:
+   * it is up at `top<n>` and down again at `bottom<n>`.
    *
    * @param input The exercise, its count, its seconds and its side.
-   * @returns The set, decided at the last `bottom<n>`. It ends standing.
+   * @returns The set, decided at the last effort. It ends standing.
    */
   export function exercise(input: IExercise): IAutoMovieMotionHumanPlay {
     if (input.kind === "squat")
@@ -716,37 +770,37 @@ export namespace AutoMovieMotionHumanWorkout {
     } else if (props.kind === "highKnees" || props.kind === "buttKicks") {
       phases.push({ name: "prepare", length: props.pause, event: false });
       contacts.push(
-        { effector: { type: "foot", side: "left" }, start: "start", end: "eccentricStart1" },
-        { effector: { type: "foot", side: "right" }, start: "start", end: "eccentricStart1" },
+        { effector: { type: "foot", side: "left" }, start: "start", end: "concentricStart1" },
+        { effector: { type: "foot", side: "right" }, start: "start", end: "concentricStart1" },
       );
       keys.push({ time: "start", posture: "entered", stop: true });
       for (let i = 1; i <= props.count; ++i) {
         const active: AutoMovieHumanSide = i % 2 === 1 ? props.side : AutoMovieMotionHumanSide.other(props.side);
         const stance: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(active);
         const mirrored: boolean = active !== props.side;
-        const ecc = `eccentricStart${i}`;
-        const bot = `bottom${i}`;
-        const con = `concentricStart${i}`;
+        const lift = `concentricStart${i}`;
         const top = `top${i}`;
-        const next: string = i < props.count ? `eccentricStart${i + 1}` : "end";
+        const lower = `eccentricStart${i}`;
+        const bottom = `bottom${i}`;
+        const next: string = i < props.count ? `concentricStart${i + 1}` : "end";
         phases.push(
-          { name: ecc, length: props.tempo.eccentricDuration },
-          { name: bot, length: props.tempo.bottomPauseDuration, still: true },
-          { name: con, length: props.tempo.concentricDuration },
+          { name: lift, length: props.tempo.concentricDuration },
           { name: top, length: props.pause, still: true },
+          { name: lower, length: props.tempo.eccentricDuration },
+          { name: bottom, length: props.tempo.bottomPauseDuration, still: true },
         );
         contacts.push(
-          { effector: { type: "foot", side: stance }, start: ecc, end: next },
-          { effector: { type: "foot", side: active }, start: top, end: next },
+          { effector: { type: "foot", side: stance }, start: lift, end: next },
+          { effector: { type: "foot", side: active }, start: bottom, end: next },
         );
         const mirror = mirrored ? { mirrored: true as const } : {};
         keys.push(
-          { time: ecc, posture: props.rest, stop: true },
-          { time: bot, posture: props.effort, ...mirror, stop: true },
-          ...(props.tempo.bottomPauseDuration === 0 ? [] : [
-            { time: con, posture: props.effort, ...mirror, stop: true },
+          { time: lift, posture: props.rest, stop: true },
+          { time: top, posture: props.effort, ...mirror, stop: true },
+          ...(props.pause === 0 ? [] : [
+            { time: lower, posture: props.effort, ...mirror, stop: true },
           ]),
-          { time: top, posture: props.rest, stop: true },
+          { time: bottom, posture: props.rest, stop: true },
         );
       }
       keys.push({ time: "end", posture: "entered", stop: true });
@@ -805,7 +859,7 @@ export namespace AutoMovieMotionHumanWorkout {
         base: { type: "input", name: "stance", operation: "support" },
         parts: [],
         policy: {
-          decisive: `bottom${props.count}`,
+          decisive: `${props.kind === "highKnees" || props.kind === "buttKicks" ? "top" : "bottom"}${props.count}`,
           interrupts: { stand: cut, walk: cut, workout: cut, exercise: cut },
         },
       },
@@ -827,23 +881,38 @@ export namespace AutoMovieMotionHumanWorkout {
   /**
    * Repeat a standing row, or hold a wall sit with both soles planted.
    *
-   * Every row plays its own movement on any body. Repetition `n` leaves its start position
-   * at `eccentricStart<n>`, stands in the effort from `bottom<n>` to `concentricStart<n>`
-   * and is back at `top<n>`. A row whose start position is not the stand, such as a bar on
-   * the back, takes it over `enter` and leaves it over `release`.
+   * Every row plays its own movement on any body. Repetition `n` goes down from
+   * `eccentricStart<n>` to `bottom<n>` and up from `concentricStart<n>` to `top<n>`. A row
+   * whose effort is a lift, such as a curl or a press, goes up first. A row that neither
+   * lowers nor lifts has its effort at `bottom<n>`. A row whose start position is not the
+   * stand, such as a bar on the back, takes it over `enter` and leaves it over `release`.
+   *
+   * A clean or a snatch also passes `pulled<n>` with the bar at the knees, `power<n>` with
+   * it at the thighs, `extended<n>` at full stretch, `received<n>` as the feet land and
+   * `caught<n>` at its lowest under the bar.
    *
    * @param props The row, its count and seconds, the side that works and any weight; or
    *   the wall, the seconds down, held and up.
-   * @returns The set, decided at the last `bottom<n>`, or the wall sit, decided at `seated`.
+   * @returns The set, decided at the last effort, or the wall sit, decided at `seated`.
    */
-  export function workout(props: IStanding | ILoaded | IWallSit): IAutoMovieMotionHumanPlay {
+  export function workout(
+    props: IStanding | ILoaded | IBothHands | IWallSit,
+  ): IAutoMovieMotionHumanPlay {
     if (props.kind !== "wallSit") {
       const { side = "right" } = props;
-      return props.kind === "armCircles" && props.effort === undefined && props.rest === undefined
+      const own: boolean = props.effort === undefined && props.rest === undefined;
+      if (props.kind === "powerClean" || props.kind === "snatch") {
+        const lift = FLOOR_LIFTS[props.kind];
+        return own ? floorLift({ ...props, name: "workout", lift }) : repeatedExercise({
+          ...props, name: "workout", side,
+          move: authored({ lowers: "back", rest: lift.start, effort: lift.stood }, props),
+        });
+      }
+      return props.kind === "armCircles" && own
         ? circledArms({ ...props, name: "workout" })
         : repeatedExercise({
           ...props, name: "workout", side,
-          move: authored(props.kind === "armCircles" ? undefined : WORKOUT_MOVES[props.kind], props),
+          move: authored(props.kind === "armCircles" ? RAISED_ARMS : WORKOUT_MOVES[props.kind], props),
         });
     }
     const { seated = WALL_SEATED } = props;
@@ -886,18 +955,22 @@ export namespace AutoMovieMotionHumanWorkout {
   /**
    * The movement of an exercise with the shapes the author states in its place.
    *
-   * An authored shape states the whole position, so the hands' places and the positions
-   * passed on the way leave with the shape they belonged to.
+   * An authored shape states the whole position, so the hands' places, the positions passed
+   * on the way and the place of a weight leave with the shape they belonged to.
    */
-  function authored(move: IExerciseMove | undefined, { rest, effort }: IRepetition): IExerciseMove {
-    if (move !== undefined && rest === undefined && effort === undefined) return move;
+  function authored(move: IExerciseMove, { rest, effort }: IRepetition): IExerciseMove {
+    if (rest === undefined && effort === undefined) return move;
     return {
-      rest: rest ?? move?.rest ?? "entered",
-      effort: effort ?? move?.effort ?? { joints: {} },
-      ...(move?.bears === undefined ? {} : { bears: move.bears }),
-      ...(move?.lifts === undefined ? {} : { lifts: move.lifts }),
+      lowers: move.lowers,
+      rest: rest ?? move.rest,
+      effort: effort ?? move.effort,
+      ...(move.bears === undefined ? {} : { bears: move.bears }),
+      ...(move.lifts === undefined ? {} : { lifts: move.lifts }),
     };
   }
+
+  /** Arm circles between two shapes of the author's own. */
+  const RAISED_ARMS: IExerciseMove = { lowers: "out", rest: "entered", effort: { joints: {} } };
 
   /** A sole a thigh and a shank ahead of where it stands: both knees bend square between the feet. */
   function longStep(side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {

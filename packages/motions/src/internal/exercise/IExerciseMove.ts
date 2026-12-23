@@ -18,6 +18,12 @@ export interface IExerciseMove {
   /** The position each repetition reaches. */
   readonly effort: IAutoMovieMotionHumanPose.IBodyShape;
 
+  /**
+   * The way that lowers the body or the weight: `out` to the effort, as in a squat, or
+   * `back` from it, as in a press. A movement that does neither says `out`.
+   */
+  readonly lowers: "out" | "back";
+
   /** Positions passed on the way to the effort, in order; none when absent. */
   readonly out?: readonly IExerciseMove.IPassed[];
 
@@ -35,6 +41,12 @@ export interface IExerciseMove {
    * or swings through all of them. Both feet stay down when absent.
    */
   readonly lifts?: "lands" | "swings";
+
+  /**
+   * Where a weight held in both hands is. Without it the weight rides the hands, whose
+   * places are then the arms' own.
+   */
+  readonly weight?: IExerciseMove.IWeight;
 }
 
 export namespace IExerciseMove {
@@ -45,7 +57,28 @@ export namespace IExerciseMove {
 
     /** The position. */
     readonly shape: IAutoMovieMotionHumanPose.IBodyShape;
+
+    /** The place of a weight in both hands here; its path runs on when absent. */
+    readonly weight?: Place;
   }
+
+  /** The way of a weight held in both hands. */
+  export interface IWeight {
+    /** What it rides on between the places; the shoulders, level, when absent. */
+    readonly frame?: IAutoMovieMotionFrameTarget;
+
+    /** Its place at the start of a repetition. */
+    readonly rest: Place;
+
+    /** Its place at the effort. */
+    readonly effort: Place;
+  }
+
+  /**
+   * The place of the middle between the two grips, +X along the handle to the performer's
+   * left and +Y toward the palms, or `floor`: where the weight stands before the feet.
+   */
+  export type Place = IAutoMovieMotionFrameTarget | "floor";
 
   /** The hands' places at both positions, for the side that works. */
   export interface IHands {

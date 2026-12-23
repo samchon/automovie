@@ -39,3 +39,12 @@ export function hanging(pitch: number, spread: number = 5): Shape["joints"] {
 export function overhead(elbow: Angle, spread: number = 0): Shape["joints"] {
   return bothArms({ flexion: 172, abduction: spread, twist: rangeShare(-0.7) }, elbow);
 }
+
+/**
+ * Both forearms turned: a positive share brings the palms ahead on hanging arms and up on
+ * level forearms, a negative one brings them back and down.
+ */
+export function turned(share: number, elbow: Angle): Shape["joints"] {
+  const forearm: Joint = { flexion: elbow, twist: rangeShare(share) };
+  return { leftLowerArm: forearm, rightLowerArm: forearm };
+}

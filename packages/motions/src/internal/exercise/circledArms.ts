@@ -30,7 +30,7 @@ export function circledArms(
   const { count, pause, enter, release } = props;
   const play = repeatedExercise({
     ...props, side: "right",
-    move: { rest: "entered", effort: { pitch: 0, joints: {} } },
+    move: { lowers: "out", rest: "entered", effort: { pitch: 0, joints: {} } },
   });
   const arm = (side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<string>["props"] => {
     const frame = circleFrame(side);

@@ -38,6 +38,7 @@ export const DRILL_MOVES = {
   squat: SQUATS.parallel,
   /** The thigh comes level with the shank hanging from it. */
   kneeRaise: {
+    lowers: "back",
     rest: "entered",
     effort: {
       pitch: 0,
@@ -46,6 +47,7 @@ export const DRILL_MOVES = {
   },
   /** The heel is drawn up to the buttock under a thigh that stays beside the other. */
   quadStretch: {
+    lowers: "out",
     rest: "entered",
     effort: {
       pitch: 0,
@@ -59,6 +61,7 @@ export const DRILL_MOVES = {
   },
   /** The working arm goes over the head and the trunk bends away from it. */
   sideStretch: {
+    lowers: "out",
     rest: "entered",
     effort: {
       pitch: 0,
@@ -70,6 +73,7 @@ export const DRILL_MOVES = {
   },
   /** The straight working arm lies across the chest. */
   shoulderStretch: {
+    lowers: "out",
     rest: "entered",
     effort: {
       pitch: 0,
@@ -79,6 +83,7 @@ export const DRILL_MOVES = {
   },
   /** The ear goes toward the working shoulder while both shoulders stay down. */
   neckStretch: {
+    lowers: "out",
     rest: "entered",
     effort: {
       pitch: 0,
@@ -87,6 +92,7 @@ export const DRILL_MOVES = {
   },
   /** The sole stands on the inner thigh of the bearing leg, the arms overhead. */
   treePose: {
+    lowers: "out",
     rest: "entered",
     effort: {
       pitch: 0,

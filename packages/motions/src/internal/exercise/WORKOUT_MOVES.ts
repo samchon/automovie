@@ -9,17 +9,40 @@ import {
   RISING_BLOCK,
   RISING_BLOCK_GATHERED,
 } from "./exerciseHands";
-import { bothArms, bothKnees, hanging, overhead, rangeShare } from "./exerciseShapes";
+import { bothArms, bothKnees, hanging, overhead, rangeShare, turned } from "./exerciseShapes";
 import type { IExerciseMove } from "./IExerciseMove";
-
-/** Standing with straight arms at the sides. */
-const STOOD: IExerciseMove["rest"] = { pitch: 0, joints: { ...bothKnees(0), ...hanging(0) } };
+import {
+  BAR_AT_THIGHS,
+  BAR_ON_SHOULDERS,
+  BAR_ON_YOKE,
+  BAR_OVER_FEET,
+  BAR_OVERHEAD,
+  BEFORE_CHEST,
+  CHEST,
+  YOKE,
+} from "./weightPlaces";
 
 /** A hinge over nearly straight knees, the arms plumb under the shoulders. */
 const HINGED = { pitch: 65, joints: { ...bothKnees(15), ...hanging(65) } } as const;
 
-/** The hips low behind the feet and the arms plumb, the hands at the shins. */
-const FLOOR_START = { pitch: 60, joints: { ...bothKnees(75), ...hanging(60) } } as const;
+/**
+ * The start of a deadlift with the bar over the navicular bone: the mean trunk of 77.56
+ * degrees and knee of 51.29 degrees of experienced lifters at a bar 0.224 m up (Edington
+ * et al. 2018, Sports 6(3):90, table 2, close bar).
+ */
+const DEADLIFT_START = { pitch: 78, joints: { ...bothKnees(51), ...hanging(78) } } as const;
+
+/** Standing with a load at long arms before the thighs, the palms toward them. */
+const HELD_LOW = { pitch: 0, joints: { ...bothKnees(0), ...hanging(0), ...turned(-0.5, 0) } } as const;
+
+/** Standing with the palms ahead, as a curl starts. */
+const PALMS_AHEAD = { pitch: 0, joints: { ...bothKnees(0), ...hanging(0), ...turned(0.8, 0) } } as const;
+
+/** Straight arms turned in until the hands meet before the middle of the body. */
+const TOGETHER = -16;
+
+/** Raised arms turned in until the hands share one handle. */
+const OVERHEAD_TOGETHER = -8;
 
 /** A row's trunk, held through the set. */
 const ROW_PITCH = 60;
@@ -29,21 +52,6 @@ const FOLDED = rangeShare(0.93);
 
 /** A bar on the front of the shoulders, the elbows ahead of it. */
 const RACKED = bothArms({ flexion: 75, abduction: 10 }, FOLDED);
-
-/** The top of a pull from the floor: straight legs, long arms, the shoulders up. */
-const EXTENDED = {
-  pitch: -3,
-  joints: {
-    ...bothKnees(0), ...hanging(0, 10),
-    leftShoulder: { abduction: rangeShare(0.8) }, rightShoulder: { abduction: rangeShare(0.8) },
-  },
-} as const;
-
-/** The bar carried on upward: the elbows high and out over the hands. */
-const HIGH_PULL = {
-  pitch: 0,
-  joints: { ...bothKnees(15), ...bothArms({ flexion: 20, abduction: 80, twist: rangeShare(-0.7) }, 110) },
-} as const;
 
 /**
  * The two positions of every standing row, as the exercise is taught.
@@ -56,6 +64,7 @@ const HIGH_PULL = {
 export const WORKOUT_MOVES = {
   /** On a straight leg, the other straight behind and the back arched against its rise. */
   arabesque: {
+    lowers: "out",
     rest: "entered",
     effort: {
       pitch: 40,
@@ -71,16 +80,20 @@ export const WORKOUT_MOVES = {
     lifts: "lands",
   },
   backSquat: {
+    lowers: "out",
     rest: { pitch: 0, joints: bothKnees(0) },
     effort: { pitch: 40, joints: bothKnees(125) },
     hands: { rest: ON_YOKE, effort: ON_YOKE },
+    weight: { frame: YOKE, rest: BAR_ON_YOKE, effort: BAR_ON_YOKE },
   },
   /** The elbows pass the back while the trunk keeps its hinge. */
   bentOverRow: {
-    rest: { pitch: ROW_PITCH, joints: { ...bothKnees(20), ...hanging(ROW_PITCH) } },
-    effort: { pitch: ROW_PITCH, joints: { ...bothKnees(20), ...bothArms({ flexion: -20, abduction: 15 }, 80) } },
+    lowers: "back",
+    rest: { pitch: ROW_PITCH, joints: { ...bothKnees(20), ...hanging(ROW_PITCH), ...turned(-0.5, 0) } },
+    effort: { pitch: ROW_PITCH, joints: { ...bothKnees(20), ...bothArms({ flexion: -20, abduction: 15 }, 80), ...turned(-0.5, 80) } },
   },
   calfRaise: {
+    lowers: "back",
     rest: "entered",
     effort: {
       pitch: 0,
@@ -93,6 +106,7 @@ export const WORKOUT_MOVES = {
   },
   /** The arms drawn back and apart, the breastbone lifted. */
   chestStretch: {
+    lowers: "out",
     rest: "entered",
     effort: {
       pitch: 0,
@@ -104,48 +118,65 @@ export const WORKOUT_MOVES = {
   },
   /** The breast takes a dropping ball: leant back over bent knees, the arms wide. */
   chestTrap: {
+    lowers: "out",
     rest: "entered",
     effort: {
       pitch: -15,
       joints: { ...bothKnees(35), chest: { flexion: rangeShare(-0.5) }, ...bothArms({ flexion: 10, abduction: 60 }, 50) },
     },
   },
-  closedHold: { rest: "entered", effort: { pitch: 0, joints: {} }, hands: { effort: CLOSED_HOLD } },
+  closedHold: { lowers: "out", rest: "entered", effort: { pitch: 0, joints: {} }, hands: { effort: CLOSED_HOLD } },
   curl: {
-    rest: STOOD,
-    effort: { pitch: 0, joints: { ...bothKnees(0), ...bothArms({ flexion: 5, abduction: 5 }, FOLDED) } },
+    lowers: "back",
+    rest: PALMS_AHEAD,
+    effort: { pitch: 0, joints: { ...bothKnees(0), ...bothArms({ flexion: 5, abduction: 5 }, FOLDED), ...turned(0.8, FOLDED) } },
   },
-  deadlift: { rest: STOOD, effort: FLOOR_START },
+  /** From the stand down to the floor, where the weight stands, and up again. */
+  deadlift: {
+    lowers: "out",
+    rest: HELD_LOW, effort: DEADLIFT_START,
+    weight: { rest: BAR_AT_THIGHS, effort: "floor" },
+  },
   frontRaise: {
-    rest: STOOD,
-    effort: { pitch: 0, joints: { ...bothKnees(0), ...bothArms({ flexion: 90, abduction: 0 }, 5) } },
+    lowers: "back",
+    rest: HELD_LOW,
+    effort: { pitch: 0, joints: { ...bothKnees(0), ...bothArms({ flexion: 90, abduction: 0 }, 5), ...turned(-0.8, 5) } },
   },
   frontSquat: {
+    lowers: "out",
     rest: { pitch: 0, joints: bothKnees(0) },
     effort: { pitch: 20, joints: bothKnees(125) },
     hands: { rest: ON_COLLAR, effort: ON_COLLAR },
+    weight: { rest: BAR_ON_SHOULDERS, effort: BAR_ON_SHOULDERS },
   },
   gobletSquat: {
+    lowers: "out",
     rest: { pitch: 0, joints: bothKnees(0) },
     effort: { pitch: 25, joints: bothKnees(125) },
     hands: { rest: AT_CHEST, effort: AT_CHEST },
+    weight: { frame: CHEST, rest: BEFORE_CHEST, effort: BEFORE_CHEST },
   },
   goodMorning: {
+    lowers: "out",
     rest: { pitch: 0, joints: bothKnees(0) },
     effort: { pitch: 65, joints: bothKnees(15) },
     hands: { rest: ON_YOKE, effort: ON_YOKE },
+    weight: { frame: YOKE, rest: BAR_ON_YOKE, effort: BAR_ON_YOKE },
   },
   /** From a hinge with the hands back between the thighs to a tall stand with level arms. */
   kettlebellSwing: {
-    rest: { pitch: 50, joints: { ...bothKnees(30), ...bothArms({ flexion: 25, abduction: 0 }, 0) } },
-    effort: { pitch: 0, joints: { ...bothKnees(0), ...bothArms({ flexion: 90, abduction: 0 }, 5) } },
+    lowers: "back",
+    rest: { pitch: 50, joints: { ...bothKnees(30), ...bothArms({ flexion: 25, abduction: TOGETHER }, 0), ...turned(-0.6, 0) } },
+    effort: { pitch: 0, joints: { ...bothKnees(0), ...bothArms({ flexion: 90, abduction: TOGETHER }, 5), ...turned(-0.8, 5) } },
   },
   lateralRaise: {
-    rest: STOOD,
+    lowers: "back",
+    rest: HELD_LOW,
     effort: { pitch: 0, joints: { ...bothKnees(0), ...bothArms({ flexion: 0, abduction: 90 }, 10) } },
   },
   /** A straight leg swung from behind the body to ahead of it. */
   legSwings: {
+    lowers: "out",
     rest: {
       pitch: 0,
       joints: {
@@ -160,27 +191,29 @@ export const WORKOUT_MOVES = {
     lifts: "swings",
   },
   lowBlock: {
+    lowers: "out",
     rest: { pitch: 0, joints: {} }, effort: { pitch: 0, joints: {} },
     hands: { rest: LOW_BLOCK_GATHERED, effort: LOW_BLOCK },
   },
   overheadPress: {
+    lowers: "back",
     rest: { pitch: 0, joints: { ...bothKnees(0), ...RACKED } },
     effort: { pitch: 0, joints: { ...bothKnees(0), ...overhead(0) } },
-  },
-  /** From the floor through the full extension to the bar caught on the shoulders. */
-  powerClean: {
-    rest: FLOOR_START,
-    effort: { pitch: 10, joints: { ...bothKnees(55), ...RACKED } },
-    out: [{ at: 0.55, shape: EXTENDED }, { at: 0.75, shape: HIGH_PULL }],
-    back: [{ at: 0.4, shape: { pitch: 0, joints: { ...bothKnees(10), ...hanging(0) } } }],
+    weight: { rest: BAR_ON_SHOULDERS, effort: BAR_OVERHEAD },
   },
   risingBlock: {
+    lowers: "out",
     rest: { pitch: 0, joints: {} }, effort: { pitch: 0, joints: {} },
     hands: { rest: RISING_BLOCK_GATHERED, effort: RISING_BLOCK },
   },
-  romanianDeadlift: { rest: STOOD, effort: HINGED },
+  romanianDeadlift: {
+    lowers: "out",
+    rest: HELD_LOW, effort: HINGED,
+    weight: { rest: BAR_AT_THIGHS, effort: BAR_OVER_FEET },
+  },
   shrug: {
-    rest: STOOD,
+    lowers: "back",
+    rest: HELD_LOW,
     effort: {
       pitch: 0,
       joints: {
@@ -189,18 +222,9 @@ export const WORKOUT_MOVES = {
       },
     },
   },
-  /** From the floor in one pull to a squat under straight arms, then stood back down. */
-  snatch: {
-    rest: { pitch: 60, joints: { ...bothKnees(80), ...hanging(60, 35) } },
-    effort: { pitch: 25, joints: { ...bothKnees(115), ...overhead(0, 30) } },
-    out: [{ at: 0.5, shape: EXTENDED }, { at: 0.7, shape: HIGH_PULL }],
-    back: [
-      { at: 0.35, shape: { pitch: 0, joints: { ...bothKnees(0), ...overhead(0, 30) } } },
-      { at: 0.65, shape: { pitch: 0, joints: { ...bothKnees(10), ...hanging(0, 35) } } },
-    ],
-  },
   /** The weight drops into the knees as the ribs turn one way and rises as they turn back. */
   streetRock: {
+    lowers: "out",
     rest: {
       pitch: 5,
       joints: { ...bothKnees(28), spine: { flexion: 5, twist: 5 }, chest: { flexion: 5, twist: 15 }, neck: { flexion: 10 } },
@@ -212,6 +236,7 @@ export const WORKOUT_MOVES = {
   },
   /** One thigh comes level under a dropping ball. */
   thighTrap: {
+    lowers: "out",
     rest: "entered",
     effort: {
       pitch: 0,
@@ -225,8 +250,9 @@ export const WORKOUT_MOVES = {
   },
   /** The upper arms stay up beside the head while the forearms unfold from behind it. */
   tricepsExtension: {
-    rest: { pitch: 0, joints: { ...bothKnees(0), ...overhead(rangeShare(0.9)) } },
-    effort: { pitch: 0, joints: { ...bothKnees(0), ...overhead(0) } },
+    lowers: "back",
+    rest: { pitch: 0, joints: { ...bothKnees(0), ...overhead(rangeShare(0.9), OVERHEAD_TOGETHER) } },
+    effort: { pitch: 0, joints: { ...bothKnees(0), ...overhead(0, OVERHEAD_TOGETHER) } },
   },
-  tricepsStretch: { rest: "entered", effort: { pitch: 0, joints: {} }, hands: { effort: BEHIND_NECK } },
+  tricepsStretch: { lowers: "out", rest: "entered", effort: { pitch: 0, joints: {} }, hands: { effort: BEHIND_NECK } },
 } as const satisfies Readonly<Record<string, IExerciseMove>>;
