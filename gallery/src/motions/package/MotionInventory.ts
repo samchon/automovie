@@ -457,6 +457,7 @@ export namespace MotionInventory {
       restrain: "restrain",
       grab: "grab",
       hairPull: "hairPull",
+      hairPulled: "hairPulled",
     },
     AutoMovieMotionHumanGroup: {
       reactToCue: "reactToCue",
