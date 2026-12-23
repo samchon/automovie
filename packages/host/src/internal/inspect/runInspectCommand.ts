@@ -8,6 +8,7 @@ import type { IInspectCommandOptions } from "./IInspectCommandOptions";
 import { planInspectCaptureCommand } from "./planInspectCaptureCommand";
 import { readInspectHostOptions } from "./readInspectHostOptions";
 import { readInspectProps } from "./readInspectProps";
+import { readTerminalShell } from "./readTerminalShell";
 
 /** Serve an inspector session until the process is interrupted. */
 export async function runInspectCommand(
@@ -38,6 +39,7 @@ export async function runInspectCommand(
         module: options.module,
         props: options.props,
       }),
+      captureShell: readTerminalShell(process.env, process.platform),
     });
   const address: string =
     render.AutoMovieRenderCapture.formatPlanAddress(request);

@@ -20,6 +20,7 @@ import { readInspectorAddress } from "../internal/inspection/readInspectorAddres
 import { reduceInspectorState } from "../internal/inspection/reduceInspectorState";
 import { showInspectorFinding } from "../internal/inspection/showInspectorFinding";
 import { stopInspectorTime } from "../internal/inspection/stopInspectorTime";
+import { offerShellCommand } from "../internal/shell/offerShellCommand";
 import type { AutoMovieViewerInspectorPlayhead } from "./AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorAction } from "./IAutoMovieViewerInspectorAction";
 import type { IAutoMovieViewerInspectorPathNode } from "./IAutoMovieViewerInspectorPathNode";
@@ -187,12 +188,33 @@ export namespace AutoMovieViewerInspector {
     readSound?: ((path: string) => Promise<Uint8Array>) | undefined;
   }
 
+  /** A shell the package writes commands for. */
+  export type CommandShell = "posix" | "fish" | "powershell" | "cmd";
+
+  /** A command as a person pastes it. */
+  export interface ICommandText {
+    /** The command, or null when the shell cannot pass one of its arguments. */
+    readonly text: string | null;
+    /** Why there is none, or what may be read wrongly; otherwise null. */
+    readonly note: string | null;
+  }
+
+  /** One way to write the page's capture command. */
+  export interface ICaptureCommandOffer {
+    /** Names the offer among the others. */
+    readonly id: string;
+    /** Its text in the list. */
+    readonly label: string;
+    /** Write the command with the request's options, one argument each. */
+    readonly format: (options: readonly string[]) => ICommandText;
+  }
+
   /** Shell and host arguments for formatting a capture command. */
   export interface IFormatCommandProps {
     /** Executable and fixed arguments supplied by the capture host. */
     command?: readonly [string, ...string[]];
     /** Shell syntax for the copied text. Defaults to POSIX. */
-    shell?: "posix" | "powershell";
+    shell?: CommandShell;
   }
 
   /** Request options and shell-ready command text. */
@@ -305,6 +327,17 @@ export namespace AutoMovieViewerInspector {
     props: IFormatCommandProps | undefined = undefined,
   ): IFormatCommandResult {
     return formatInspectorCommand(request, props);
+  }
+
+  /**
+   * Offer a capture command in the syntax of every shell the package knows,
+   * the given one first.
+   */
+  export function offerCommand(
+    command: readonly [string, ...string[]],
+    first?: CommandShell,
+  ): ICaptureCommandOffer[] {
+    return offerShellCommand(command, first);
   }
 
   /** Mount the inspector with one React root. */

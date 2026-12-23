@@ -22,6 +22,12 @@ export namespace AutoMovieHostInspect {
 
     /** Optional executable and fixed arguments for capture from `root`. */
     captureCommand?: readonly [string, ...string[]];
+
+    /**
+     * The shell whose syntax the page offers the command in first, by the
+     * inspector's name for it; POSIX by default.
+     */
+    captureShell?: "posix" | "fish" | "powershell" | "cmd";
   }
 
   /** A running inspector page and its cleanup operation. */

@@ -26,6 +26,8 @@ AutoMovieViewerInspector.mountPage({
 
 The page keeps its address equal to what it shows, so a link reopens the same frame.
 
+`captureCommand` is the program that captures the subjects, and the page writes it with the options of the shown picture for POSIX shells, fish, PowerShell and the Command Prompt. Pass `AutoMovieViewerInspector.offerCommand(["pnpm", "run", "capture"], "powershell")` to offer one shell first, or your own list of offers for another shell.
+
 ## Learn more
 
 [Watching and notes](https://automovie.dev/docs/film/watching/) explains watching a film in the inspector. The [API documents](https://automovie.dev/api/modules/_automovie_viewer.html) list every export.
