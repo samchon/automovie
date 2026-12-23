@@ -7,6 +7,10 @@ import type { IAutoMovieStagingAim } from "./IAutoMovieStagingAim";
 /**
  * A wish that gives way to stronger ones.
  *
+ * A target on another body is where that body is at that second, so its author
+ * names the target and never the place. When the other body moves otherwise, the
+ * place follows.
+ *
  * What is missing is part of the report, at the moment where it is greatest. A
  * goal that is missed is never reported as met.
  */
@@ -22,10 +26,17 @@ export interface IAutoMovieStagingGoal
   readonly aim: IAutoMovieStagingAim;
 
   /**
-   * Coordinates that may move for it. Absent, all that lie between the frames
-   * and what bears them.
+   * Coordinates that may move for it. Absent, all that move the wanted frame. The
+   * body that carries a target does not come along for it. For a wish on a
+   * measure, all that change the measure.
    */
   readonly by?: readonly IAutoMovieCoordinateReference[];
+
+  /**
+   * Ids of bodies whose root may move for it. Absent, those whose root moves the
+   * wanted frame and that nothing else places.
+   */
+  readonly roots?: readonly string[];
 
   /**
    * Whether the wish is a demand. A demand that is missed makes the compilation

@@ -21,9 +21,30 @@ export interface IAutoMovieStagedCurve {
   /** Number of components: 1, 3 or 4. */
   readonly width: 1 | 3 | 4;
 
-  /** Seconds, strictly rising, one more than there are pieces. */
+  /**
+   * Seconds, strictly rising, one more than there are pieces. There is at least
+   * one piece. Several curves may share one array.
+   */
   readonly times: Float64Array;
 
   /** Four coefficients for each component of each piece. */
   readonly coefficients: Float64Array;
+
+  /** How the pieces come again after their last second. Absent, they do not. */
+  readonly repeats?: IAutoMovieStagedCurve.IRepeat;
+}
+export namespace IAutoMovieStagedCurve {
+  /** Passes of a curve that follow each other without a gap. */
+  export interface IRepeat {
+    /**
+     * Number of passes with the first one.
+     *
+     * @minimum 2
+     * @multipleOf 1
+     */
+    readonly count: number;
+
+    /** What each component gains from one pass to the next. */
+    readonly rise: Float64Array;
+  }
 }

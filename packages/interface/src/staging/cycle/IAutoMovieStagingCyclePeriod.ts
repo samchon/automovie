@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieStagingScalar } from "../term/IAutoMovieStagingScalar";
 
 /**
@@ -12,14 +13,14 @@ export interface IAutoMovieStagingCyclePeriod {
    *
    * @exclusiveMinimum 0
    */
-  readonly least?: number;
+  readonly least?: IAutoMovieStagingNumber;
 
   /**
    * Greatest seconds. Absent, no upper bound.
    *
    * @exclusiveMinimum 0
    */
-  readonly most?: number;
+  readonly most?: IAutoMovieStagingNumber;
 
   /** Seconds wanted within the bounds, which may change from pass to pass. */
   readonly prefers?: IAutoMovieStagingScalar;

@@ -9,10 +9,14 @@ import type { AutoMovieCompilerFindingKind } from "../../compiler/AutoMovieCompi
  * - `conflict`: conditions that cannot hold together, all of them named.
  * - `missed`: something that the author required was not reached.
  * - `ambiguous`: a name or a leader has several meanings here.
+ * - `budget`: the answer would be larger than the caller allows.
+ * - `damaged`: stored bytes were cut or changed.
  */
 export type AutoMovieStagingFindingKind =
   | AutoMovieCompilerFindingKind
   | "missing"
   | "conflict"
   | "missed"
-  | "ambiguous";
+  | "ambiguous"
+  | "budget"
+  | "damaged";

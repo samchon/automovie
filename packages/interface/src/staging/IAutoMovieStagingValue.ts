@@ -1,3 +1,5 @@
+import type { IAutoMovieStagingNumber } from "./number/IAutoMovieStagingNumber";
+
 /** One coordinate of a named body with its value. */
 export interface IAutoMovieStagingValue {
   /** Joint, share or channel of the body's rig. */
@@ -7,11 +9,11 @@ export interface IAutoMovieStagingValue {
   readonly axis?: string;
 
   /** Its value, in its own unit. */
-  readonly value: number;
+  readonly value: IAutoMovieStagingNumber;
 
   /**
    * Its rate per second at that moment. Absent, the rate follows from the
    * neighbouring values.
    */
-  readonly rate?: number;
+  readonly rate?: IAutoMovieStagingNumber;
 }

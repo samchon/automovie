@@ -42,6 +42,14 @@ export interface IAutoMovieRigSite {
    * @exclusiveMinimum 0
    */
   readonly load?: number;
+
+  /**
+   * Corners of the part of the surface on which the body presses by habit, in
+   * the site's frame, metres. Absent, the whole surface counts alike.
+   *
+   * @minItems 1
+   */
+  readonly habit?: readonly IAutoMovieVector3[];
 }
 export namespace IAutoMovieRigSite {
   /** The part that carries the site. */

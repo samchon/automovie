@@ -1,5 +1,7 @@
 import type { IAutoMovieStagingAddress } from "../report/IAutoMovieStagingAddress";
 import type { IAutoMovieStagingOpponentLimit } from "../report/IAutoMovieStagingOpponentLimit";
+import type { IAutoMovieStagingCurve } from "../term/IAutoMovieStagingCurve";
+import type { AutoMovieResolvedNumbers } from "./AutoMovieResolvedNumbers";
 
 /** A bound between two moments. */
 export interface IAutoMovieResolvedDuration {
@@ -15,8 +17,11 @@ export interface IAutoMovieResolvedDuration {
   /** Greatest seconds, or infinity. */
   readonly most: number;
 
-  /** Seconds that are wanted, or `null` for the least. */
-  readonly prefers: number | null;
+  /**
+   * Seconds that are wanted, or `null` for the least. A curve is read at the
+   * second of `from`.
+   */
+  readonly prefers: number | AutoMovieResolvedNumbers<IAutoMovieStagingCurve> | null;
 
   /** The statement that asks for it, or `null` when a limit of a rig does. */
   readonly statement: IAutoMovieStagingAddress | null;

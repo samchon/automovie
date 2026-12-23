@@ -22,6 +22,27 @@ export interface IAutoMovieResolvedSpan {
    */
   readonly statements: Int32Array;
 
+  /** The second at which most is missing. It is solved first. */
+  readonly worst: number;
+
+  /**
+   * Seconds whose poses are solved, rising, with `worst` among them. The rest is
+   * joined between them.
+   */
+  readonly seconds: Float64Array;
+
+  /**
+   * How often its unknowns were widened, 0 for the first and smallest set that
+   * can mend it.
+   *
+   * @minimum 0
+   * @multipleOf 1
+   */
+  readonly rung: number;
+
+  /** Operations of one solve, a whole number that depends on sizes alone. */
+  readonly price: number;
+
   /** The roots and coordinates that may leave the base. */
   readonly unknowns: readonly IAutoMovieResolvedPart.IUnknown[];
 }

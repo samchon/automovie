@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieInstantReference } from "./IAutoMovieInstantReference";
 
 /**
@@ -21,12 +22,12 @@ export namespace IAutoMovieStagingCurve {
     readonly at: IAutoMovieInstantReference;
 
     /** The value, in the unit of the field that holds the curve. */
-    readonly value: number;
+    readonly value: IAutoMovieStagingNumber;
 
     /**
      * Its rate, per second. Absent, the rate that neither overshoots nor
      * undershoots the neighbouring values.
      */
-    readonly rate?: number;
+    readonly rate?: IAutoMovieStagingNumber;
   }
 }

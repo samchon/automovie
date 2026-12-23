@@ -17,6 +17,12 @@ export interface IAutoMovieStagedRelation {
   readonly b: IAutoMovieResolvedFrame;
 
   /**
+   * Number of the curve of the share of the place of `b` that `a` gives, 0 to 1,
+   * or -1 when it gives the whole.
+   */
+  readonly lead: number;
+
+  /**
    * Number of the curve of the point of touch in the world, or -1 when the
    * frames themselves meet.
    */

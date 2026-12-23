@@ -10,6 +10,7 @@ export type * from "./IAutoMovieDirectionOpen";
 export type * from "./IAutoMovieDirectionRested";
 export type * from "./IAutoMovieDirections";
 export type * from "./IAutoMovieFrameAimed";
+export type * from "./IAutoMovieFrameBase";
 export type * from "./IAutoMovieFrameBetween";
 export type * from "./IAutoMovieFrameBody";
 export type * from "./IAutoMovieFrameHeld";

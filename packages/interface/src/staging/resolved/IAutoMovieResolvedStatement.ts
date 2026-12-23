@@ -2,16 +2,19 @@ import type { IAutoMovieCompilerLocation } from "../../compiler/IAutoMovieCompil
 import type { IAutoMovieStagingStatement } from "../IAutoMovieStagingStatement";
 import type { IAutoMovieStagingChoice } from "../choice/IAutoMovieStagingChoice";
 import type { IAutoMovieStagingCycle } from "../cycle/IAutoMovieStagingCycle";
+import type { IAutoMovieStagingGroup } from "../group/IAutoMovieStagingGroup";
 import type { IAutoMovieStagingAddress } from "../report/IAutoMovieStagingAddress";
 import type { AutoMovieStagingRank } from "../term/AutoMovieStagingRank";
+import type { AutoMovieResolvedNumbers } from "./AutoMovieResolvedNumbers";
 import type { IAutoMovieResolvedCoordinateUse } from "./IAutoMovieResolvedCoordinateUse";
 import type { IAutoMovieResolvedFrame } from "./IAutoMovieResolvedFrame";
+import type { IAutoMovieResolvedSet } from "./IAutoMovieResolvedSet";
 
 /**
  * One occurrence of a statement with everything it names already found.
  *
- * Cycles are unrolled and symmetries applied. The declared statement keeps the
- * numbers that need no lookup.
+ * Groups are opened, cycles unrolled and symmetries applied. The declared
+ * statement keeps the numbers that need no lookup.
  */
 export interface IAutoMovieResolvedStatement {
   /** The occurrence. */
@@ -20,10 +23,12 @@ export interface IAutoMovieResolvedStatement {
   /** Where the author wrote it. */
   readonly location: IAutoMovieCompilerLocation;
 
-  /** The statement after its symmetries. */
-  readonly statement: Exclude<
-    IAutoMovieStagingStatement,
-    IAutoMovieStagingCycle | IAutoMovieStagingChoice
+  /** The statement after its symmetries, with every number as a plain one. */
+  readonly statement: AutoMovieResolvedNumbers<
+    Exclude<
+      IAutoMovieStagingStatement,
+      IAutoMovieStagingGroup | IAutoMovieStagingCycle | IAutoMovieStagingChoice
+    >
   >;
 
   /** Number of its first moment, -1 when it has none. */
@@ -34,6 +39,15 @@ export interface IAutoMovieResolvedStatement {
 
   /** Every frame that it names, in the order of its fields. */
   readonly frames: readonly IAutoMovieResolvedFrame[];
+
+  /** Every body that it names outside a frame, in the order of its fields. */
+  readonly bodies: Int32Array;
+
+  /** Every group of solids that it names, in the order of its fields. */
+  readonly sets: readonly IAutoMovieResolvedSet[];
+
+  /** Every other statement that it names, by number, in the order of its fields. */
+  readonly statements: Int32Array;
 
   /** Every moment that it names, in the order of its fields. */
   readonly moments: Int32Array;

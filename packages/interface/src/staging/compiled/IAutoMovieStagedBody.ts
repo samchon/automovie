@@ -15,16 +15,13 @@ export interface IAutoMovieStagedBody {
   readonly exists: readonly IAutoMovieMotionInterval[];
 
   /**
-   * The curve of each coordinate, by its number in the rig. -1 keeps the rest
-   * value for the whole motion.
+   * The curve of each coordinate, by its number in the rig. -1 does not move and
+   * keeps its number in `still`.
    */
   readonly coordinates: Int32Array;
 
-  /**
-   * The curve that is added to each coordinate where it leaves its base, by its
-   * number in the rig. -1 adds nothing.
-   */
-  readonly corrections: Int32Array;
+  /** The value of each coordinate without a curve, by its number in the rig. */
+  readonly still: Float64Array;
 
   /**
    * What places its root, by interval. The intervals follow each other without

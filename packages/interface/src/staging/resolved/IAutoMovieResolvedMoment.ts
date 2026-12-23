@@ -10,4 +10,20 @@ export interface IAutoMovieResolvedMoment {
 
   /** Its second when the author fixed it, else `null`. */
   readonly second: number | null;
+
+  /** The two moments between which it lies at a fixed share, else `null`. */
+  readonly between: IAutoMovieResolvedMoment.IBetween | null;
+}
+export namespace IAutoMovieResolvedMoment {
+  /** Its second is `(1 - share)` times that of `from` plus `share` times that of `to`. */
+  export interface IBetween {
+    /** Number of one moment. */
+    readonly from: number;
+
+    /** Number of the other moment. */
+    readonly to: number;
+
+    /** The share. */
+    readonly share: number;
+  }
 }

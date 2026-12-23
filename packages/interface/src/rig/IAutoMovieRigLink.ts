@@ -17,4 +17,13 @@ export interface IAutoMovieRigLink {
    * so nothing can meet it.
    */
   readonly solids: readonly IAutoMovieRigSolid[];
+
+  /**
+   * Greatest distance by which the drawn surface stands outside the solids,
+   * metres. A distance between solids is only known up to it. Absent, it is not
+   * known, and no statement about what is drawn follows from the solids.
+   *
+   * @minimum 0
+   */
+  readonly drawn?: number;
 }

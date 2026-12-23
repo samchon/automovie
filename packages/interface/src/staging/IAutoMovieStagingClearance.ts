@@ -1,7 +1,11 @@
 import type { AutoMovieStagingRank } from "./term/AutoMovieStagingRank";
-import type { IAutoMovieBodySet } from "./term/IAutoMovieBodySet";
 
-/** The distance that every pair of bodies keeps unless a relation joins it. */
+/**
+ * The distance that every pair of solids keeps unless something else is stated.
+ *
+ * A pair whose surfaces a relation joins may touch where it joins them. What a
+ * certain pair does instead is an `IAutoMovieStagingMeeting`.
+ */
 export interface IAutoMovieStagingClearance {
   /**
    * Metres between two surfaces.
@@ -11,21 +15,12 @@ export interface IAutoMovieStagingClearance {
   readonly margin: number;
 
   /**
-   * Pairs that may meet. A pair whose surfaces a relation joins may touch where
-   * it joins them and needs no entry.
+   * Greatest error of the distance, metres. Absent, the staging's.
+   *
+   * @exclusiveMinimum 0
    */
-  readonly except: readonly IAutoMovieStagingClearance.IPair[];
+  readonly tolerance?: number;
 
   /** Its rank. Absent, that of a clearance. */
   readonly rank?: AutoMovieStagingRank;
-}
-export namespace IAutoMovieStagingClearance {
-  /** Two groups of solids. */
-  export interface IPair {
-    /** One group. */
-    readonly a: IAutoMovieBodySet;
-
-    /** The other group. */
-    readonly b: IAutoMovieBodySet;
-  }
 }

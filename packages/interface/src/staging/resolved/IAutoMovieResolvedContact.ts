@@ -13,6 +13,13 @@ export interface IAutoMovieResolvedContact {
    */
   readonly corners: readonly IAutoMovieVector3[];
 
+  /**
+   * Corners of the part of it on which the body presses by habit, metres. The
+   * mass is moved over this part where that is possible, and never beyond
+   * `corners`. `null` when the rig states none.
+   */
+  readonly habit: readonly IAutoMovieVector3[] | null;
+
   /** Unit direction in which it can push. `null` can push and pull any way. */
   readonly normal: IAutoMovieVector3 | null;
 

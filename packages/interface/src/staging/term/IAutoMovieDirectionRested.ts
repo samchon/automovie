@@ -1,3 +1,5 @@
+import type { IAutoMovieInstantReference } from "./IAutoMovieInstantReference";
+
 /**
  * Held at a value that the solver chooses once for the interval.
  *
@@ -7,4 +9,11 @@
 export interface IAutoMovieDirectionRested {
   /** The variant. */
   readonly type: "rested";
+
+  /**
+   * The moment at which the rest place is compared. Absent, the middle of the
+   * interval. Several contacts that follow each other on one place name the same
+   * moment.
+   */
+  readonly at?: IAutoMovieInstantReference;
 }

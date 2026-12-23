@@ -25,6 +25,14 @@ export interface IAutoMovieStagingCourseRoute {
   readonly pieces: readonly IAutoMovieMotionTrajectory.ILeg[];
 
   /**
+   * Metres by which the way may leave the pieces where their bend changes at
+   * once. A small value makes a sudden turn. Absent, the tolerance of distance.
+   *
+   * @minimum 0
+   */
+  readonly round?: number;
+
+  /**
    * Bodies whose surface the way follows in height. Absent, the pieces' own rise
    * decides.
    */

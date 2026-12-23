@@ -1,6 +1,7 @@
 import type { IAutoMovieStaging } from "../IAutoMovieStaging";
 import type { IAutoMovieResolvedBody } from "./IAutoMovieResolvedBody";
 import type { IAutoMovieResolvedChoice } from "./IAutoMovieResolvedChoice";
+import type { IAutoMovieResolvedCycle } from "./IAutoMovieResolvedCycle";
 import type { IAutoMovieResolvedDuration } from "./IAutoMovieResolvedDuration";
 import type { IAutoMovieResolvedMoment } from "./IAutoMovieResolvedMoment";
 import type { IAutoMovieResolvedStatement } from "./IAutoMovieResolvedStatement";
@@ -30,4 +31,7 @@ export interface IAutoMovieResolvedStaging {
    * of choice has its second.
    */
   readonly choices: readonly IAutoMovieResolvedChoice[];
+
+  /** Cycles whose passes are open until the times are known. */
+  readonly cycles: readonly IAutoMovieResolvedCycle[];
 }

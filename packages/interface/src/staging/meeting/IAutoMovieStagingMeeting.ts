@@ -1,0 +1,35 @@
+import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
+import type { IAutoMovieBodySet } from "../term/IAutoMovieBodySet";
+import type { IAutoMovieStagingInterval } from "../term/IAutoMovieStagingInterval";
+import type { IAutoMovieStagingMeetingLaw } from "./IAutoMovieStagingMeetingLaw";
+
+/**
+ * What two groups of solids do to each other where they meet.
+ *
+ * The author chooses it, and what happens in nature is one choice beside others.
+ * Every part of the engine takes it from here: the movement of loose things, the
+ * push of an impact, the search for a way, the proof of the distances and the
+ * judgement. So a passage that is stated is nowhere refused or mended, and one
+ * that nobody stated is a finding.
+ *
+ * It moves nothing by itself. Where two of these statements name the same two
+ * solids at the same time, the later one in the staging counts. Without any, a
+ * pair keeps the shared clearance, a loose thing meets others as `solid`, and
+ * surfaces that a relation joins may touch where it joins them.
+ */
+export interface IAutoMovieStagingMeeting extends IAutoMovieCompilerNode {
+  /** The variant. */
+  readonly type: "meeting";
+
+  /** When it counts. */
+  readonly during: IAutoMovieStagingInterval;
+
+  /** One group. */
+  readonly a: IAutoMovieBodySet;
+
+  /** The other group. */
+  readonly b: IAutoMovieBodySet;
+
+  /** What happens. */
+  readonly law: IAutoMovieStagingMeetingLaw;
+}

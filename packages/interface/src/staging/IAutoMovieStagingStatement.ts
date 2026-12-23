@@ -5,10 +5,12 @@ import type { IAutoMovieStagingChoice } from "./choice/IAutoMovieStagingChoice";
 import type { IAutoMovieStagingCondition } from "./condition/IAutoMovieStagingCondition";
 import type { IAutoMovieStagingCycle } from "./cycle/IAutoMovieStagingCycle";
 import type { IAutoMovieStagingGoal } from "./goal/IAutoMovieStagingGoal";
+import type { IAutoMovieStagingGroup } from "./group/IAutoMovieStagingGroup";
 import type { IAutoMovieStagingInfluence } from "./influence/IAutoMovieStagingInfluence";
 import type { IAutoMovieStagingInstant } from "./instant/IAutoMovieStagingInstant";
 import type { IAutoMovieStagingKeys } from "./keys/IAutoMovieStagingKeys";
 import type { IAutoMovieStagingManner } from "./manner/IAutoMovieStagingManner";
+import type { IAutoMovieStagingMeeting } from "./meeting/IAutoMovieStagingMeeting";
 import type { IAutoMovieStagingPath } from "./path/IAutoMovieStagingPath";
 import type { IAutoMovieStagingRelation } from "./relation/IAutoMovieStagingRelation";
 import type { AutoMovieStagingRank } from "./term/AutoMovieStagingRank";
@@ -26,10 +28,12 @@ export type IAutoMovieStagingStatement =
   | IAutoMovieStagingGoal
   | IAutoMovieStagingPath
   | IAutoMovieStagingKeys
+  | IAutoMovieStagingGroup
   | IAutoMovieStagingCycle
   | IAutoMovieStagingInfluence
   | IAutoMovieStagingAddition
   | IAutoMovieStagingManner
+  | IAutoMovieStagingMeeting
   | IAutoMovieStagingChange
   | IAutoMovieStagingCondition
   | IAutoMovieStagingChoice;

@@ -4,7 +4,8 @@ import type { IAutoMovieMotionInterval } from "../../motion/schedule/IAutoMovieM
  * The movement of the common mass of bodies that move together over one phase.
  *
  * Each number is `k0 + k1 u + k2 u^2 + k3 u^3 + k4 exp(w u) + k5 exp(-w u)`,
- * where `u` is the seconds since the begin of the phase and `w` is `rate`. Free
+ * where `u` is the seconds since the begin of `interval` and `w` is `rate`. A phase
+ * may have several of these records after each other. Free
  * flight and height use the powers alone. A mass over a contact uses the
  * exponentials.
  */

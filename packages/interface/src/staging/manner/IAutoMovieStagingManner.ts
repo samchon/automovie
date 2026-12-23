@@ -3,11 +3,17 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieStagingInterval } from "../term/IAutoMovieStagingInterval";
 
 /**
- * How well a body does what some statements ask, and with which chance.
+ * How a body does what some statements ask, and with which chance.
  *
- * It is a parameter of any statements and names no act. It adds no wish. A
- * demand and a relation still hold, and the report compares what is reached with
- * the statements as they were declared.
+ * It is a parameter of any statements and names no act. The engine gives the
+ * named values no meaning: a statement reads one through a table
+ * (`IAutoMovieNumberTable`), and whoever writes the table says what the value
+ * does and where that was measured. So skill, age, tiredness or haste are values
+ * like any other, and none of them has a fixed form.
+ *
+ * It adds no wish. A demand and a relation still hold, and the report compares
+ * what is reached with the statements as they were declared. This form is open to
+ * change until the research on it is finished.
  */
 export interface IAutoMovieStagingManner extends IAutoMovieCompilerNode {
   /** The variant. */
@@ -25,16 +31,8 @@ export interface IAutoMovieStagingManner extends IAutoMovieCompilerNode {
    */
   readonly of?: readonly string[];
 
-  /**
-   * From 0 to 1. At 1 the body takes the easiest and most direct form that its
-   * rig allows. Less departs from it in a systematic way: joints held stiffer,
-   * a longer way, parts that start in a poorer order, corrections near the end.
-   * Absent, 1.
-   *
-   * @minimum 0
-   * @maximum 1
-   */
-  readonly skill?: number;
+  /** The values that statements can read by name. Absent, none. */
+  readonly values?: readonly IAutoMovieStagingManner.INamed[];
 
   /** By how much ends and contacts lie beside what is stated. Absent, nothing. */
   readonly shift?: IAutoMovieStagingManner.IShift;
@@ -49,6 +47,15 @@ export interface IAutoMovieStagingManner extends IAutoMovieCompilerNode {
   readonly seed?: number;
 }
 export namespace IAutoMovieStagingManner {
+  /** One named value. */
+  export interface INamed {
+    /** Its name. */
+    readonly name: string;
+
+    /** The value. */
+    readonly value: number;
+  }
+
   /** A shift that is the same at every occurrence. */
   export interface IShift {
     /** Seconds later, negative for earlier. Absent, 0. */

@@ -1,4 +1,5 @@
 import type { IAutoMovieFrameAimed } from "./IAutoMovieFrameAimed";
+import type { IAutoMovieFrameBase } from "./IAutoMovieFrameBase";
 import type { IAutoMovieFrameBetween } from "./IAutoMovieFrameBetween";
 import type { IAutoMovieFrameBody } from "./IAutoMovieFrameBody";
 import type { IAutoMovieFrameHeld } from "./IAutoMovieFrameHeld";
@@ -23,4 +24,5 @@ export type IAutoMovieFrameReference =
   | IAutoMovieFrameBetween
   | IAutoMovieFrameAimed
   | IAutoMovieFrameProjected
-  | IAutoMovieFrameHeld;
+  | IAutoMovieFrameHeld
+  | IAutoMovieFrameBase;

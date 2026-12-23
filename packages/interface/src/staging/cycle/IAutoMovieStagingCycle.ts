@@ -33,8 +33,9 @@ export interface IAutoMovieStagingCycle extends IAutoMovieCompilerNode {
   readonly members: readonly IAutoMovieStagingCycle.IMember[];
 
   /**
-   * Where the next pass lies: all frames that `of` places move by this
-   * transform from pass to pass. Absent, every pass is at the same place.
+   * Where the next pass lies: every place that a member states in the world or in
+   * the frame `in` moves by this step from pass to pass. Absent, every pass is at
+   * the same place.
    */
   readonly shift?: IAutoMovieStagingCycle.IShift;
 }
@@ -50,8 +51,9 @@ export namespace IAutoMovieStagingCycle {
     readonly phase: number;
 
     /**
-     * The statements. The moments `begin` and `end` of the group are those of
-     * the instant statements that it declares, bounded by the period.
+     * The statements. An edge on the id of this cycle is the begin or the end of
+     * the present pass, moved by `phase`. The other moments of the group are the
+     * instants that it declares.
      */
     readonly statements: readonly IAutoMovieStagingStatement[];
 

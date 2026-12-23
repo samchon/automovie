@@ -20,6 +20,13 @@ export interface IAutoMovieRigEnd {
   readonly rest: IAutoMovieRigidTransform;
 
   /**
+   * Whether `rest` hangs from `from` along the weight. It then turns with
+   * `from` about the vertical alone. Absent or false, it turns with `from` in
+   * every way.
+   */
+  readonly hangs?: boolean;
+
+  /**
    * What decides the freedom that a held site leaves in the chain. Absent, the
    * rest values of the joints decide.
    */

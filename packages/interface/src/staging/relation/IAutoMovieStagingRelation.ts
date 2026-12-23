@@ -17,6 +17,8 @@ import type { IAutoMovieStagingRelationEdge } from "./IAutoMovieStagingRelationE
  * every moment of its interval, and it exists at no other moment. Neither body
  * is the holder. `lead` tells which one gives the motion.
  *
+ * Both frames may belong to one body, which then holds itself.
+ *
  * Several relations may join one body at the same time. When one ends while
  * another goes on, their intervals overlap or share a moment. A gap leaves the
  * body to its weight.
@@ -38,9 +40,11 @@ export interface IAutoMovieStagingRelation
   /**
    * What meets.
    *
-   * - `frames`: the two frames themselves.
-   * - `surfaces`: the nearest points of the two sites' surfaces. The point of
-   *   touch may wander over both. A held `x` or `z` then means that the surfaces
+   * - `frames`: the two frames themselves, axis by axis. Two sites whose
+   *   outward normals face each other are half a turn apart.
+   * - `surfaces`: the nearest points of the two sites' surfaces. `b` is read after
+   *   half a turn about its `+X`, so at 0 both surfaces lie on each other and
+   *   face each other. The point of touch may wander over both. A held `x` or `z` then means that the surfaces
    *   do not slip, so a round one rolls. An open one lets them slide.
    */
   readonly meet: "frames" | "surfaces";
@@ -65,9 +69,11 @@ export interface IAutoMovieStagingRelation
    * `a`, at 0 `a` follows `b`. The shares of all relations that give one body
    * its place sum to 1 at every moment.
    *
-   * Absent, a body with a path of its own leads the others, a body that is
-   * fixed leads, and a change from one leader to the next runs smoothly over
-   * the overlap. When this leaves the leader open, the relation is refused.
+   * Absent, a body that is fixed leads, then one with a path of its own, then the
+   * one that is nearer to what bears both. A change from one leader to the next
+   * runs smoothly over the overlap. When none of these decides, neither leads:
+   * both give way as it costs least, and several relations that place one body
+   * have equal shares.
    */
   readonly lead?: IAutoMovieStagingScalar;
 

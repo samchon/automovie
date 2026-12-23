@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
 
 /**
@@ -11,14 +12,14 @@ export interface IAutoMovieStagingInstantBound {
   readonly after: IAutoMovieInstantReference;
 
   /** Least seconds after it, negative for before. Absent, no lower bound. */
-  readonly least?: number;
+  readonly least?: IAutoMovieStagingNumber;
 
   /** Greatest seconds after it. Absent, no upper bound. */
-  readonly most?: number;
+  readonly most?: IAutoMovieStagingNumber;
 
   /**
    * Seconds that are wanted within the bounds. Absent, the least time that the
    * limits allow.
    */
-  readonly prefers?: number;
+  readonly prefers?: IAutoMovieStagingNumber;
 }
