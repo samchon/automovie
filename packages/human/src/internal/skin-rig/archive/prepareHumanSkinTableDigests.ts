@@ -30,6 +30,7 @@ import { HUMAN_MOUTH_PITCH } from "../../head/mouth/HUMAN_MOUTH_PITCH";
 import { HUMAN_MOUTH_SAMPLES } from "../../head/mouth/HUMAN_MOUTH_SAMPLES";
 import { HUMAN_CONDYLE_LAW } from "../HUMAN_CONDYLE_LAW";
 import { HUMAN_JAW_LAW } from "../HUMAN_JAW_LAW";
+import { HUMAN_LIP_CLOSURE } from "../HUMAN_LIP_CLOSURE";
 import { HUMAN_LIP_OPENING } from "../HUMAN_LIP_OPENING";
 import { HUMAN_MOUTH_FLOOR } from "../HUMAN_MOUTH_FLOOR";
 import { HUMAN_MOUTH_LINING_OWNERS } from "../HUMAN_MOUTH_LINING_OWNERS";
@@ -111,6 +112,7 @@ export function prepareHumanSkinTableDigests(): (
       HUMAN_FACE_UNITS_HM08,
       HUMAN_JAW_LAW,
       HUMAN_CONDYLE_LAW,
+      HUMAN_LIP_CLOSURE,
       HUMAN_LIP_OPENING,
       HUMAN_MOUTH_FLOOR,
       HUMAN_TONGUE_LAW,
