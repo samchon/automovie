@@ -36,13 +36,16 @@ import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
+import { HUMAN_CONJUNCTIVA_RATIO } from "./HUMAN_CONJUNCTIVA_RATIO";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
+import { HUMAN_SCLERA_WHITE } from "./HUMAN_SCLERA_WHITE";
 import { HUMAN_SKIN_DIFFUSION } from "./HUMAN_SKIN_DIFFUSION";
 import { bakeHumanEyeGloss } from "./bakeHumanEyeGloss";
 import { bakeHumanIris } from "./bakeHumanIris";
 import { bakeHumanNailGloss } from "./bakeHumanNailGloss";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
+import { findHumanConjunctiva } from "./findHumanConjunctiva";
 import { prepareHumanLipTexels } from "./prepareHumanLipTexels";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
@@ -60,7 +63,8 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  * the gloss of nails and corneas as multipliers over the reflection. Those of
  * the skin are laid out by one unwrapping of the rest surface, where the face takes
  * the finer texel. They follow the skin through every pose and under every
- * light. An omitted finish draws no image and splits no vertex, and omitted
+ * light. The wall behind the lids has charts of its own and continues the corners
+ * of the eyeball as conjunctiva. An omitted finish draws no image and splits no vertex, and omitted
  * pigmentation keeps the prepared tone and globes.
  *
  * The prepared skin is not written. Only the body's vertices change number, and
@@ -85,7 +89,12 @@ export function prepareHumanTexturedSkin(
   const paint: IHumanSkinPaint | undefined =
     prepareHumanSkinAppearance(prepared, undefined, finish !== undefined)(author.pigmentation, finish);
   const { bodyMesh, model }: typeof prepared = prepared;
-  const tone: ITone = layTone(bodyMesh, material(model, "human.skin"), paint);
+  // The conjunctiva goes on from the eyeball and takes the colour of its corners.
+  const conjunctiva: number[] | null = finish === undefined || author.pigmentation === undefined
+    ? null
+    : rgb(material(model, "human.eye")).map((eye: number, c: number): number =>
+        eye * HUMAN_SCLERA_WHITE[c]! * HUMAN_CONJUNCTIVA_RATIO[c]!);
+  const tone: ITone = layTone(bodyMesh, material(model, "human.skin"), paint, conjunctiva);
   const images: IAutoMovieImage[] = [...(model.images ?? [])];
 
   /**
@@ -133,7 +142,7 @@ export function prepareHumanTexturedSkin(
         skin: {},
       }
     : drawSkin(
-        prepared, finish, author.pigmentation !== undefined, tone, paint?.roughness ?? material(model, "human.skin").roughness, size, carry,
+        prepared, finish, author.pigmentation !== undefined, conjunctiva, tone, paint?.roughness ?? material(model, "human.skin").roughness, size, carry,
       );
   let iris: IAutoMovieTextureReference | null = null;
   let film: IAutoMovieTextureReference | null = null;
@@ -265,12 +274,14 @@ function layGlobe(eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh {
 
 /**
  * Put the resolved tone on a base that no vertex exceeds. A mesh colour may not
- * pass one, while a palm is lighter than the ordinary skin.
+ * pass one, while a palm is lighter than the ordinary skin and the conjunctiva
+ * lighter still.
  */
 function layTone(
   mesh: IAutoMovieMesh,
   skin: IAutoMovieMaterial,
   paint: IHumanSkinPaint | undefined,
+  conjunctiva: readonly number[] | null,
 ): ITone {
   const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
     mesh,
@@ -293,7 +304,7 @@ function layTone(
   }
   const base: [number, number, number] = [...(paint?.base ?? rgb(skin))];
   for (let c: number = 0; c < 3; ++c) {
-    let most: number = 0;
+    let most: number = conjunctiva === null ? 0 : conjunctiva[c]! / base[c]!;
     for (let i: number = c; i < length; i += 3)
       most = Math.max(most, factors[i]!);
     if (most <= 1) continue;
@@ -309,6 +320,7 @@ function drawSkin(
   prepared: Parameters<typeof prepareHumanTexturedSkin>[0],
   finish: IAutoMovieHumanSkinAppearance,
   pigmented: boolean,
+  conjunctiva: readonly number[] | null,
   tone: ITone,
   roughness: number,
   size: number,
@@ -336,6 +348,7 @@ function drawSkin(
   const active: Uint8Array = new Uint8Array(corners.length / 3);
   for (let i: number = 0; i < corners.length; ++i)
     if (sites.face[corners[i]!]! > 0) active[(i / 3) | 0] = 1;
+  const wall: Uint8Array = findHumanConjunctiva(prepared, positions, corners);
   const texel: number = (UMA_TEXEL * UMA_SIZE) / size;
   const unwrap: IHumanSkinUnwrap = unwrapHumanSkin(
     positions,
@@ -343,7 +356,7 @@ function drawSkin(
     AutoMovieGeometryMath.resolveMeshPhysicalVertices({
       positions, physicalVertices: mesh.physicalVertices,
     }).vertices,
-    active,
+    active.map((fine: number, t: number): number => wall[t] === 1 ? 2 : fine),
     size,
     texel,
   );
@@ -382,12 +395,12 @@ function drawSkin(
   }
 
   if (face !== null) {
-    const height: ReturnType<typeof prepareHumanSkinRelief> =
-      prepareHumanSkinRelief(face, finish.wrinkles, seed);
     // Attenuate young-skin normal scale smoothly by wrinkle depth so 0.1 mm
-    // primary lines stay delicate while old skin keeps full relief. The grain is
-    // the same at every age.
+    // primary lines stay delicate while old skin keeps full relief. The grain and
+    // the pores are the same at every age.
     const scale: number = 0.42 + 0.58 * finish.wrinkles;
+    const height: ReturnType<typeof prepareHumanSkinRelief> =
+      prepareHumanSkinRelief(face, finish.wrinkles, seed, scale);
     const micro: ReturnType<typeof prepareHumanMicroRelief> =
       prepareHumanMicroRelief(texel);
     const grain: number = MICRO_SCALE / scale;
@@ -439,8 +452,16 @@ function drawSkin(
           : `a:${finish.acne.density}:${finish.acne.diameterMm}:${finish.acne.severity}`,
       ],
     );
+  const split: IAutoMovieMesh = splitHumanSkinMesh(mesh, unwrap, tone.factors);
+  const colors: number[] | Float32Array = readPreparedMeshBuffers(split)!.colors!;
+  // No chart spans the edge of the wall, so its vertices belong to it alone.
+  if (conjunctiva !== null)
+    for (let i: number = 0; i < unwrap.indices.length; ++i)
+      if (wall[(i / 3) | 0] === 1)
+        for (let c: number = 0; c < 3; ++c)
+          colors[3 * unwrap.indices[i]! + c] = conjunctiva[c]! / tone.base[c]!;
   return {
-    mesh: splitHumanSkinMesh(mesh, unwrap, tone.factors),
+    mesh: split,
     sources: unwrap.sources,
     skin,
   };
