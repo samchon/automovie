@@ -1,8 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { checkReplant } from "./checkKickboxingRound";
+import { checkReplant, supportOf } from "./checkKickboxingRound";
 
 const kick = {
   id: "round",
@@ -24,6 +24,20 @@ function planted(t: number) {
   const height = raised ? 0.4 : 0;
   return { left: foot(0, 0, raised ? 0.05 : 0), right: foot(0.3, height, height) };
 }
+
+test("the support is the foot declared to bear, whichever foot is lower", () => {
+  const contact = (part: "leftFoot" | "rightFoot", start: number, end: number): IAutoMoviePerformanceReader.IContact => ({
+    performer: "red", action: "kick", counterpart: null, part, kind: "plant", start, end,
+    support: { kind: "ground", height: 0 },
+  });
+  const contacts: readonly IAutoMoviePerformanceReader.IContact[] = [
+    contact("rightFoot", 0, 1), contact("leftFoot", 0, 0.2), contact("leftFoot", 0.8, 1),
+    { ...contact("leftFoot", 0, 1), performer: "blu" },
+  ];
+  assert.equal(supportOf({ contacts }, "red", 0.5), "right");
+  assert.throws(() => supportOf({ contacts }, "red", 0.1), /bears on rightFoot and leftFoot/);
+  assert.throws(() => supportOf({ contacts: [] }, "red", 0.5), /bears on no foot/);
+});
 
 test("pivoting raises the heel but keeps the support ball in place", () => {
   checkReplant(kick, planted);

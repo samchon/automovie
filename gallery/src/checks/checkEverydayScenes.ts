@@ -12,6 +12,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
+  type AutoMovieMotionHumanGrappling,
   AutoMovieMotionHumanHandFrame,
 } from "@automovie/motions";
 import assert from "node:assert/strict";
@@ -117,32 +118,69 @@ export namespace checkEverydayScenes {
   }
 }
 
-/** The rehearsed reactions share a clock and keep the actors on separate marks. */
-function checkGrappling({ performance }: checkSceneTakes.IPlayed): void {
-  const first = readPerformance.actions(performance, "ari", false).filter(({ program }) => program === "grapple");
-  const second = readPerformance.actions(performance, "bez", false).filter(({ program }) => program === "grapple");
-  assert.equal(first.length, 2);
-  assert.equal(second.length, first.length);
-  const actors = ["ari", "bez"].map((subject) => readPerformance.bones(performance, subject));
-  const hips = AutoMovieGeometryBoneIndex.hips;
-  for (const [index, action] of first.entries()) {
-    const other = second[index]!;
-    for (const event of ["accent", "settled"]) {
-      const time = cue(action, event);
-      assert(Math.abs(time - cue(other, event)) <= 1e-9);
-      const [a, b] = actors.map((read) => read(time)[hips]!.worldPosition);
-      assert(AutoMovieGeometryVector3.distance(a!, b!) > 1, "the reactions stay on each actor's own mark");
+/**
+ * The rehearsed reactions share a clock, and each actor shows the reaction the
+ * rehearsal declares for them: a turn of the trunk by its degrees, a dip by its
+ * depth, or none.
+ *
+ * @todo The scene waits for a grapple whose partners bear on one another.
+ *   Once the compiler prepares a link that carries both bodies through a
+ *   throw, judge the holds of that act here in place of the marks.
+ */
+function checkGrappling({ composition, performance }: checkSceneTakes.IPlayed): void {
+  const rounds = composition.mutuals.filter(({ name }) => name === "grappling");
+  assert(rounds.length > 0, "the rehearsal declares its rounds");
+  for (const [role, key] of [["initiator", "initiator"], ["receiver", "responder"]] as const)
+    for (const [index, round] of rounds.entries()) {
+      const subject: string | undefined = round.cast[role];
+      const partner: string | undefined = round.cast[role === "initiator" ? "receiver" : "initiator"];
+      assert(subject !== undefined && partner !== undefined, `round ${index + 1} casts both roles`);
+      const action = grapples(performance, subject)[index];
+      const other = grapples(performance, partner)[index];
+      assert(action && other, `both actors play round ${index + 1}`);
+      for (const event of ["accent", "settled"])
+        assert(Math.abs(cue(action, event) - cue(other, event)) <= 1e-9, `round ${index + 1} shares its ${event}`);
+      const { blocking } = (round.params as {
+        blocking: Record<"initiator" | "responder", Pick<AutoMovieMotionHumanGrappling.ICue, "blocking">>;
+      }).blocking[key];
+      checkReaction(performance, action, blocking);
     }
-    const contacts = performance.contacts.filter(
-      (contact) =>
-        (contact.performer === "ari" && contact.action === action.action) ||
-        (contact.performer === "bez" && contact.action === other.action),
-    );
-    assert(
-      contacts.every(({ support }) => support.kind !== "person"),
-      "both actors perform the scripted response independently",
-    );
-  }
+}
+
+/** The rehearsed rounds one actor plays, in film order. */
+function grapples(performance: checkSceneTakes.IPlayed["performance"], subject: string) {
+  return readPerformance.actions(performance, subject, false).filter(({ program }) => program === "grapple");
+}
+
+/** Compare one actor's trunk and hips at the accent with the declared reaction. */
+function checkReaction(
+  performance: checkSceneTakes.IPlayed["performance"],
+  action: ReturnType<typeof grapples>[number],
+  blocking: AutoMovieMotionHumanGrappling.Blocking,
+): void {
+  const read = readPerformance.bones(performance, action.performer);
+  const entry: IAutoMovieResolvedBones = read(action.entry);
+  const accent: IAutoMovieResolvedBones = read(cue(action, "accent"));
+  const label: string = `${action.performer}'s ${blocking.type} reaction`;
+  const chest: number = AutoMovieGeometryBoneIndex.chest;
+  const hips: number = AutoMovieGeometryBoneIndex.hips;
+  const heading = (bones: IAutoMovieResolvedBones): number => {
+    const forward = AutoMovieGeometryQuaternion.rotateVector(bones[chest]!.worldRotation, { x: 0, y: 0, z: 1 });
+    return Math.atan2(forward.x, forward.z) / AutoMovieGeometryQuaternion.DEG2RAD;
+  };
+  const turned: number = Math.abs(((heading(accent) - heading(entry) + 540) % 360) - 180);
+  const sunk: number = entry[hips]!.worldPosition.y - accent[hips]!.worldPosition.y;
+  const degrees: number = blocking.type === "turn" ? Math.abs(blocking.degrees) : 0;
+  const depth: number = blocking.type === "dip" ? blocking.depth : 0;
+  assert(
+    Math.abs(turned - degrees) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
+    `${label} turns the trunk by ${turned.toFixed(1)} degrees, not by ${degrees}`,
+  );
+  // An actor who only turns or stands may sway as a standing person does, but does not sink.
+  assert(
+    Math.abs(sunk - depth) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+    `${label} lowers the hips by ${sunk.toFixed(3)} m, not by ${depth}`,
+  );
 }
 
 /** Both elbows bear while the displayed clasp travels with the theatrical pin. */

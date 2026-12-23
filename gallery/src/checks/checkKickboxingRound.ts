@@ -3,7 +3,12 @@ import {
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMoviePerformanceReader,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { readPerformance } from "../takes/package/readPerformance";
@@ -47,8 +52,7 @@ export const checkKickboxingRound: checkSceneTakes.IReader = {
       for (const kick of kicks) {
         const cue = (name: string): number => readPerformance.eventTime(kick, name);
         const next = actions[actions.indexOf(kick) + 1];
-        const landed = bones(cue("impact"));
-        const support = left(landed)[1]!.point.y < right(landed)[1]!.point.y ? "left" : "right";
+        const support = supportOf(performance, subject, cue("impact"));
         const side = support === "left" ? "right" : "left";
         const hits = performance.interactions.filter(
           (item) =>
@@ -78,16 +82,35 @@ export const checkKickboxingRound: checkSceneTakes.IReader = {
         }
         if (kick.program !== "teep") {
           const hit = hits[0];
-          if (hit?.point) {
-            const time = hit.filmSecond;
-            checkShin(`performance ${window.id} at ${time} s`, side, bones(time), hit.point);
-            checkShin(`decoded ${window.id} at ${time} s`, side, displayed(time), hit.point);
-          }
+          assert(hit?.point, `${window.id} meets nothing between ${kick.interval.start} and ${kick.interval.end} s`);
+          const time = hit.filmSecond;
+          checkShin(`performance ${window.id} at ${time} s`, side, bones(time), hit.point);
+          checkShin(`decoded ${window.id} at ${time} s`, side, displayed(time), hit.point);
         }
       }
     }
   },
 };
+
+/**
+ * The foot a performer declares to bear at an instant of a kick.
+ *
+ * @throws AssertionError Unless exactly one foot bears.
+ */
+export function supportOf(
+  performance: Pick<IAutoMoviePerformanceReader, "contacts">,
+  performer: string,
+  time: number,
+): AutoMovieHumanSide {
+  const feet: ReadonlySet<string> = new Set(performance.contacts
+    .filter((contact: IAutoMoviePerformanceReader.IContact): boolean =>
+      contact.performer === performer && (contact.kind === "plant" || contact.kind === "pivot") &&
+      (contact.part === "leftFoot" || contact.part === "rightFoot") &&
+      contact.start <= time && time <= contact.end)
+    .map(({ part }: IAutoMoviePerformanceReader.IContact): string => part));
+  assert.equal(feet.size, 1, `${performer} bears on ${[...feet].join(" and ") || "no foot"} at ${time} s`);
+  return feet.has("leftFoot") ? "left" : "right";
+}
 
 /** The round kick specifies the lower shin, 70% from knee to ankle. */
 function shinPoint(knee: IAutoMovieVector3, ankle: IAutoMovieVector3): IAutoMovieVector3 {

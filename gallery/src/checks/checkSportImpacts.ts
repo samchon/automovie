@@ -1,16 +1,19 @@
 import { AutoMovieArchetypePuttingGreen } from "@automovie/archetypes";
 import {
+  AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMoviePerformanceReader,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
+import { FILM_FPS } from "../takes/FILM_FPS";
 import { readPerformance } from "../takes/package/readPerformance";
 import { checkBallYard } from "./checkBallYard";
 import type { checkSceneTakes } from "./checkSceneTakes";
@@ -67,7 +70,10 @@ function atBat(played: checkSceneTakes.IPlayed): void {
   contact(bat, baseball, "baseball", hit.filmSecond, "bat", "strike");
   const pitchVelocity = launchVelocity(played.performance, pitch, "baseball");
   const hitVelocity = launchVelocity(played.performance, hit, "baseball");
-  assert(pitchVelocity.z < 0 && hitVelocity.z > 0, "the bat sends the ball back into the field");
+  assert(
+    pitchVelocity.x * hitVelocity.x + pitchVelocity.z * hitVelocity.z < 0,
+    "the bat sends the ball back against the pitch",
+  );
   const caught = played.performance.custody.find(
     (row) => row.prop === "baseball" && row.interval.start > hit.filmSecond,
   );
@@ -130,16 +136,44 @@ function hammer(played: checkSceneTakes.IPlayed): void {
   assert.equal(flight.filmSecond, readPerformance.instant(played.performance, "hammer-release", "release"));
   const end = played.performance.interval.end;
   assert(end > flight.filmSecond, "the released hammer has an independent flight");
-  const velocity = launchVelocity(played.performance, flight, "hammer");
-  assert(AutoMovieGeometryVector3.length(velocity) > 0, "the held implement gives the release a tangent");
-  const propAt = readPerformance.prop(played.performance, "hammer");
-  const step = Math.min(0.05, (end - flight.filmSecond) / 2);
-  assert(step > 0, "the released hammer flies for a positive interval");
-  const spin = AutoMovieGeometryQuaternion.angle(
-    propAt(flight.filmSecond).rotation,
-    propAt(flight.filmSecond + step).rotation,
+  checkRelease(readPerformance.prop(played.performance, "hammer"), flight.filmSecond);
+}
+
+/** Seconds on either side of a release over which a rate is read. */
+const RATE_STEP: number = 1e-4;
+
+/**
+ * Check that a released body leaves with the motion it had in the hand: its
+ * velocity and its turning just before and just after the release differ by no
+ * more than a contact site may stray over one film frame.
+ *
+ * @param at The body's world frame at a film second.
+ * @param release The film second it leaves the hand.
+ * @throws AssertionError When it was still, or its motion breaks at the release.
+ */
+export function checkRelease(at: (time: number) => IAutoMovieRigidTransform, release: number): void {
+  const [before, held, after] = [release - RATE_STEP, release, release + RATE_STEP].map(at) as [
+    IAutoMovieRigidTransform, IAutoMovieRigidTransform, IAutoMovieRigidTransform,
+  ];
+  const rate = (from: IAutoMovieRigidTransform, to: IAutoMovieRigidTransform): IAutoMovieVector3 =>
+    AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(to.position, from.position), 1 / RATE_STEP);
+  const turn = (from: IAutoMovieRigidTransform, to: IAutoMovieRigidTransform): IAutoMovieRigidTransform["rotation"] =>
+    AutoMovieGeometryQuaternion.multiply(to.rotation, AutoMovieGeometryQuaternion.inverse(from.rotation));
+  const swung: IAutoMovieVector3 = rate(before, held);
+  const spun: IAutoMovieRigidTransform["rotation"] = turn(before, held);
+  const travel: number = AutoMovieGeometryVector3.length(swung) / FILM_FPS;
+  assert(travel > AutoMovieGeometryFilmToleranceOperations.FILM_SITE, "the hands swing the implement up to its release");
+  const jump: number = AutoMovieGeometryVector3.distance(swung, rate(held, after)) / FILM_FPS;
+  assert(
+    jump <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+    `the released implement leaves the hand's motion by ${jump} m a frame`,
   );
-  assert(spin > 0, "the released implement carries its spin into flight");
+  const twist: number = AutoMovieGeometryQuaternion.angle(spun, turn(held, after)) /
+    AutoMovieGeometryQuaternion.DEG2RAD / RATE_STEP / FILM_FPS;
+  assert(
+    twist <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
+    `the released implement leaves the hand's turning by ${twist} degrees a frame`,
+  );
 }
 
 type PropAffordances = (seconds: number) => sceneAffordanceFrame.AtTime;

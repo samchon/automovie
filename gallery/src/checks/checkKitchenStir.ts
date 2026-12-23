@@ -58,20 +58,20 @@ function read(played: checkSceneTakes.IPlayed): void {
   const face = readPerformance.site(performance, "spoon", "face");
   const spoon: (t: number) => IAutoMovieRigidTransform = readPerformance.prop(performance, "spoon");
 
-  // The holding hand is the one nearer the grip when the pickup ends.
-  const hand: "leftHand" | "rightHand" = (["leftHand", "rightHand"] as const).reduce((a, b) =>
-    distanceToGrip(a, pickUp.interval.end) <= distanceToGrip(b, pickUp.interval.end) ? a : b);
+  // The holding hand is the one whose grip carries the spoon as the pickup ends.
+  const held: readonly IAutoMoviePerformanceReader.IContact[] = performance.contacts.filter(
+    ({ performer, kind, support, start, end }: IAutoMoviePerformanceReader.IContact): boolean =>
+      performer === "cook" && kind === "grip" && support.kind === "prop" && support.subject === "spoon" &&
+      support.carries !== false && start <= pickUp.interval.end && pickUp.interval.end <= end,
+  );
+  const [hand] = new Set(held.map(({ part }: IAutoMoviePerformanceReader.IContact) => part));
+  assert(hand === "leftHand" || hand === "rightHand", `${label}: no hand of the cook carries the spoon after the pickup`);
+  const carrier: number = AutoMovieGeometryBoneIndex[hand];
   function local(time: number): IAutoMovieVector3 {
-    const bone = bones(time)[AutoMovieGeometryBoneIndex[hand]]!;
+    const bone = bones(time)[carrier]!;
     return AutoMovieGeometryQuaternion.rotateVector(
       AutoMovieGeometryQuaternion.inverse(bone.worldRotation),
       AutoMovieGeometryVector3.subtract(requireSceneResult(grip(time)).position, bone.worldPosition),
-    );
-  }
-  function distanceToGrip(bone: "leftHand" | "rightHand", time: number): number {
-    return AutoMovieGeometryVector3.distance(
-      bones(time)[AutoMovieGeometryBoneIndex[bone]]!.worldPosition,
-      requireSceneResult(grip(time)).position,
     );
   }
 

@@ -174,12 +174,11 @@ function checkTake(
       verdicts.value.findings.find(
       (finding) =>
         finding.check === "partner" &&
-        (finding.subject === pairKey || finding.subject === reverseKey) &&
-        finding.value > AutoMovieGeometryFilmToleranceOperations.FILM_SELF,
+        (finding.subject === pairKey || finding.subject === reverseKey),
     );
     if (hit !== undefined)
       assert.fail(
-        `${hit.where} penetrates by ${hit.value} m at ${hit.time} s. ` +
+        `${hit.where} penetrates by ${hit.value} m, over ${hit.limit} m, at ${hit.time} s. ` +
           [a, b].map((subject: string): string =>
             describeSupport(film, subject, hit.time),
           ).join(". "),
@@ -371,7 +370,11 @@ function prepareHand(
   return (seconds: number): IAutoMovieVector3 => site.at(bones(seconds)).point;
 }
 
-/** No landmark jumps across a segment boundary inside the film. */
+/**
+ * No landmark jumps across a segment boundary inside the film: the step over
+ * the boundary is no longer than the equal steps beside it, but for a change of
+ * speed that a hand held to a site could not show over one film frame.
+ */
 function continuous(
   film: IAutoMoviePerformanceReader,
   subject: string,
@@ -379,18 +382,23 @@ function continuous(
   exit: number,
 ): void {
   const read = readPerformance.bones(film, subject);
+  const allowed: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE * 2 * STEP * FILM_FPS;
   for (const seconds of [entry, exit]) {
-    if (seconds <= 0 || seconds >= film.interval.end) continue;
-    const prior: IAutoMovieResolvedBones = read(seconds - STEP);
-    const next: IAutoMovieResolvedBones = read(seconds + STEP);
+    if (seconds <= 3 * STEP || seconds >= film.interval.end - 3 * STEP) continue;
+    const poses: readonly IAutoMovieResolvedBones[] = [-3, -1, 1, 3].map(
+      (steps: number): IAutoMovieResolvedBones => read(seconds + steps * STEP),
+    );
     for (const site of LANDMARKS) {
-      const distance: number = AutoMovieGeometryVector3.distance(
-        prior[AutoMovieGeometryBoneIndex[site]]!.worldPosition,
-        next[AutoMovieGeometryBoneIndex[site]]!.worldPosition,
-      );
+      const index: number = AutoMovieGeometryBoneIndex[site];
+      const [before, across, after] = [0, 1, 2].map((at: number): number =>
+        AutoMovieGeometryVector3.distance(
+          poses[at]![index]!.worldPosition,
+          poses[at + 1]![index]!.worldPosition,
+        )) as [number, number, number];
+      const jump: number = across - Math.max(before, after);
       assert(
-        distance <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-        subject + " " + site + " jumps " + distance + " m",
+        jump <= allowed,
+        subject + " " + site + " jumps " + jump + " m beyond its own motion at " + seconds + " s",
       );
     }
   }
