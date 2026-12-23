@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieProductionPngProfile,
   IAutoMovieRasterComparison,
   IAutoMovieRasterImage,
   IAutoMovieRasterPoint,
@@ -7,6 +8,7 @@ import type {
 import { compareRasters as compareRastersInternal } from "../internal/raster-processing/compareRasters";
 import { decodeRasterPng as decodeRasterPngInternal } from "../internal/raster-processing/decodeRasterPng";
 import { encodeRasterPng as encodeRasterPngInternal } from "../internal/raster-processing/encodeRasterPng";
+import { encodeSamplePng as encodeSamplePngInternal } from "../internal/raster-processing/encodeSamplePng";
 import { hashRasterImage as hashRasterImageInternal } from "../internal/raster-processing/hashRasterImage";
 import { readRasterLabelBox } from "../internal/raster-processing/readRasterLabelBox";
 import { stampRasterLabel as stampRasterLabelInternal } from "../internal/raster-processing/stampRasterLabel";
@@ -70,6 +72,16 @@ export namespace AutoMovieRenderPicture {
     return encodeRasterPngInternal(raster, options);
   }
 
+  /**
+   * Encode samples from zero to one as a grey, RGB or alpha PNG of 8 or 16 bits
+   * that states what its values mean, such as a depth picture in 16 bits.
+   */
+  export function encodeSamplePng(
+    picture: ISamplePicture,
+  ): Promise<Uint8Array> {
+    return encodeSamplePngInternal(picture);
+  }
+
   /** Hash the size and RGB bytes of a picture as `sha256:` plus lowercase hex. */
   export function hashRasterImage(
     image: IAutoMovieRasterImage,
@@ -109,5 +121,17 @@ export namespace AutoMovieRenderPicture {
   export interface IPngOptions {
     /** Encode straight-alpha RGBA when true; RGB otherwise. */
     alpha?: boolean;
+  }
+
+  /** Samples for `encodeSamplePng` with the facts of the file they become. */
+  export interface ISamplePicture extends Pick<
+    IAutoMovieProductionPngProfile,
+    "width" | "height" | "bitDepth" | "color" | "colorSpace"
+  > {
+    /**
+     * The channels of each pixel in turn, rows from the top, each from zero to
+     * one. Alpha is straight, and `srgb` samples are already encoded.
+     */
+    samples: ArrayLike<number>;
   }
 }

@@ -21,7 +21,13 @@ export interface IAutoMovieProductionPngPicture {
   interlace: "none" | "adam7";
 
   /** Color meaning explicitly carried by the datastream. */
-  colorSpace: "srgb" | "icc" | "gamma" | "unidentified";
+  colorSpace: "srgb" | "icc" | "cicp" | "gamma" | "unidentified";
+
+  /**
+   * The encoding gamma the datastream states: 1 for linear light, about 0.45455
+   * beside sRGB. Absent when it states none.
+   */
+  gamma?: number;
 
   /** Implicit or explicit pixel aspect carried by the datastream. */
   pixelAspect:

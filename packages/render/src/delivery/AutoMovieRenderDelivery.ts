@@ -8,6 +8,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionAudioProbe,
   IAutoMovieProductionFrameRate,
+  IAutoMovieProductionPngPicture,
   IAutoMovieProductionPngProfile,
   IAutoMovieProductionVideoProfile,
   IAutoMovieResolveProductionPngProfileProps,
@@ -23,6 +24,7 @@ import { isUnresolvedRequiredCoverage } from "../internal/delivery-verification/
 import { assertProductionAacProfile } from "../internal/encoded-media/assertProductionAacProfile";
 import { assertProductionPngPicture } from "../internal/encoded-media/assertProductionPngPicture";
 import { assertProductionVideoProfile } from "../internal/encoded-media/assertProductionVideoProfile";
+import { readPngPicture } from "../internal/encoded-media/readPngPicture";
 import { resolveProductionPngProfile } from "../internal/encoded-media/resolveProductionPngProfile";
 import { resolveProductionVideoProfile } from "../internal/encoded-media/resolveProductionVideoProfile";
 
@@ -134,7 +136,17 @@ export class AutoMovieRenderDelivery {
     assertProductionPngPicture(props);
   }
 
-  /** Resolve the PNG profile one output role must emit. */
+  /**
+   * Decode a PNG file and read the facts {@link assertPngPicture} compares. A
+   * file that is cut, damaged or no PNG is refused with the reason.
+   */
+  public static readPngPicture(
+    bytes: Uint8Array,
+  ): Promise<IAutoMovieProductionPngPicture> {
+    return readPngPicture(bytes);
+  }
+
+  /** Resolve the PNG profile the writer of one picture must emit. */
   public static resolvePngProfile(
     props: IAutoMovieResolveProductionPngProfileProps,
   ): IAutoMovieProductionPngProfile {

@@ -1,11 +1,12 @@
 import type { IPngColourType } from "./IPngColourType";
 import type { IPngChunkWalk } from "./IPngChunkWalk";
 import type { IPngTexels } from "./IPngTexels";
-import { PNG_COLOUR_TYPES } from "./PNG_COLOUR_TYPES";
+import type { IPngHeader } from "./IPngHeader";
 import { PNG_INTERLACE_PASSES } from "./PNG_INTERLACE_PASSES";
 import { SIGNATURE } from "./SIGNATURE";
 import { crcPngChunk } from "./crcPngChunk";
 import { inflatePngData } from "./inflatePngData";
+import { readPngHeader } from "./readPngHeader";
 import { unfilterPngScanlines } from "./unfilterPngScanlines";
 import { walkPngChunks } from "./walkPngChunks";
 
@@ -54,30 +55,9 @@ export async function decodePng(
     else if (chunk.type === "IDAT") data.push(chunk.data);
   }
   if (walk.rest !== 0) throw new Error("A PNG chunk is truncated");
-  if (header === null || header.length !== 13)
-    throw new Error("The PNG has no valid IHDR chunk");
+  const { width, height, depth, colour, form, interlaced }: IPngHeader =
+    readPngHeader(header);
   if (data.length === 0) throw new Error("The PNG has no image data");
-
-  // Header fields.
-  const fields: DataView = new DataView(
-    header.buffer,
-    header.byteOffset,
-    header.byteLength,
-  );
-  const width: number = fields.getUint32(0);
-  const height: number = fields.getUint32(4);
-  const depth: number = header[8]!;
-  const colour: number = header[9]!;
-  const form: IPngColourType | undefined = PNG_COLOUR_TYPES[colour];
-  if (width === 0 || height === 0)
-    throw new Error(`The PNG's size ${width}x${height} is empty`);
-  if (form === undefined)
-    throw new Error(`PNG colour type ${colour} is unknown`);
-  if (!form.depths.includes(depth))
-    throw new Error(`PNG colour type ${colour} has no bit depth ${depth}`);
-  if (header[10] !== 0 || header[11] !== 0)
-    throw new Error("The PNG's compression or filter method is unknown");
-  if (header[12]! > 1) throw new Error("The PNG's interlace method is unknown");
   if (colour === 3 && (palette === null || palette.length % 3 !== 0))
     throw new Error("The palette PNG has no valid PLTE chunk");
   const { channels }: IPngColourType = form;
@@ -93,7 +73,7 @@ export async function decodePng(
 
   // The passes, each a smaller picture with its own rows.
   const passes: IPass[] = (
-    header[12] === 1 ? PNG_INTERLACE_PASSES : [[0, 0, 1, 1] as const]
+    interlaced ? PNG_INTERLACE_PASSES : [[0, 0, 1, 1] as const]
   ).flatMap(([x, y, dx, dy]): IPass[] => {
     const columns: number = Math.ceil((width - x) / dx);
     const rows: number = Math.ceil((height - y) / dy);

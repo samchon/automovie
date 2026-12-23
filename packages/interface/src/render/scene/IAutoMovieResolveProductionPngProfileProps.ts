@@ -1,7 +1,8 @@
+import type { IAutoMovieProductionPngProfile } from "./IAutoMovieProductionPngProfile";
 import type { AutoMovieProductionPngRole } from "./AutoMovieProductionPngRole";
 
 /**
- * What a PNG is for and the size it is drawn at. A picture of a frame takes the
+ * What a PNG is for, the size it is drawn at and how its values are stored. A picture of a frame takes the
  * raster of the film; a picture of a sound takes the size its writer was asked
  * to draw.
  */
@@ -24,4 +25,13 @@ export interface IAutoMovieResolveProductionPngProfileProps {
    * @minimum 1
    */
   height: number;
+
+  /** Bits per channel. Default 8. */
+  bitDepth?: IAutoMovieProductionPngProfile["bitDepth"];
+
+  /** Channel layout. Default `rgba`. */
+  color?: IAutoMovieProductionPngProfile["color"];
+
+  /** What the color channels mean. Default `srgb`. */
+  colorSpace?: IAutoMovieProductionPngProfile["colorSpace"];
 }

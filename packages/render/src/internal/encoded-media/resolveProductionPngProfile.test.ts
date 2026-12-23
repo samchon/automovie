@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import { resolveProductionPngProfile } from "./resolveProductionPngProfile";
 
 describe("resolveProductionPngProfile", (): void => {
-  test("fixes an authored raster's PNG to 8-bit straight-alpha sRGB RGBA", (): void => {
+  test("gives an authored raster's PNG 8-bit straight-alpha sRGB RGBA when nothing else is stated", (): void => {
     assert.deepEqual(resolveProductionPngProfile({ role: "preview", width: 640, height: 360 }), {
       version: 1,
       role: "preview",
@@ -25,6 +25,12 @@ describe("resolveProductionPngProfile", (): void => {
       const profile = resolveProductionPngProfile({ role, width: 1200, height: 90 });
       assert.deepEqual([profile.role, profile.width, profile.height], [role, 1200, 90]);
     }
+  });
+
+  test("takes bits, channels and colour meaning from the maker", (): void => {
+    const profile = resolveProductionPngProfile({ role: "depth", width: 4, height: 4, bitDepth: 16, color: "gray", colorSpace: "data" });
+    assert.deepEqual([profile.bitDepth, profile.color, profile.alpha, profile.colorSpace], [16, "gray", "none", "data"]);
+    assert.equal(resolveProductionPngProfile({ role: "matte", width: 4, height: 4, color: "gray-alpha" }).alpha, "straight");
   });
 
   test("refuses a size without a positive edge", (): void => {
