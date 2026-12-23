@@ -15,7 +15,8 @@ import { pathValue } from "../path-tree/pathValue";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
-import { rotateVector } from "../rotation/quaternion";
+import { inverse, rotateVector } from "../rotation/quaternion";
+import { length as norm, normalize } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
@@ -161,20 +162,25 @@ export function assembleModel(
   const aligned: Map<string, IAutoMovieTransform> = new Map();
   for (const [index, line] of input.lines.entries()) {
     try {
-      const { id, radius, length, from, to, ...appearance } = line;
-      if (radius <= 0 || (length ?? 0) < 0 || (line.density ?? 1) <= 0 || (line.share ?? 0) < 0)
+      const { id, radius = null, section = null, length, from, to, ...appearance } = line;
+      if ((radius === null) === (section === null)) throw new RangeError(`Line ${id} needs a radius or a section`);
+      if (radius !== null && radius <= 0 || section && Math.min(section.width, section.thickness, norm(section.across)) <= 0 || (length ?? 0) < 0 || (line.density ?? 1) <= 0 || (line.share ?? 0) < 0)
         throw new RangeError(`Invalid line dimensions or mass basis on ${id}`);
-      const spec = { id, radius, length: length ?? null, from: endpoint(from), to: endpoint(to) };
-      const { span, frames } = resolveLine(spec, parts, affordances);
+      const spec = { id, radius, section: section && { ...section, across: across(from, section.across) },
+        length: length ?? null, from: endpoint(from), to: endpoint(to) };
+      const { span, frames, across: width } = resolveLine(spec, parts, affordances);
       for (const [site, frame] of frames) {
         if (aligned.has(site)) throw new RangeError(`Several lines orient ${site}`);
         aligned.set(site, frame);
       }
       // A straight chord draws the line, including its tails. Only its rest
       // volume contributes to the assembly mass. No rigid collision is implied.
-      const form = betweenForm(span.from, span.to, radius);
-      const element: IAutoMovieModelElement = { id, ...appearance,
-        shape: { type: "cylinder", height: span.length, radius } };
+      const form = section
+        ? betweenForm(span.from, span.to, { width: section.width, depth: section.thickness }, false, width!)
+        : betweenForm(span.from, span.to, radius!);
+      const element: IAutoMovieModelElement = { id, ...appearance, shape: section
+        ? { type: "box", width: section.width, height: span.length, depth: section.thickness }
+        : { type: "cylinder", height: span.length, radius: radius! } };
       const material = modelMaterial(element, materials, assets.materialIds);
       const part: IAutoMovieModelPart = { id, name: id, geometry: form.geometry,
         transform: form.frame, material, attachedBone: null };
@@ -268,6 +274,16 @@ export function assembleModel(
     if (group.some(({ part }) => (owners.get(part.id) ?? owners.get(name)) !== owner))
       throw new RangeError(`Select one moving carrier on ${name}`);
     return group[0]!;
+  }
+
+  /** A direction at a line's end, in the frame of what carries that end. */
+  function across(end: IAutoMovieModelLine.IEnd, way: IAutoMovieVector3): IAutoMovieVector3 {
+    const unit: IAutoMovieVector3 = normalize(way);
+    if (end.contact) return unit;
+    const piece = support(end.part, layout.anchor(end).translation);
+    const rest: IAutoMovieVector3 = end.axes === "model" ? unit
+      : rotateVector(layout.anchor({ part: end.part }).rotation, unit);
+    return piece ? rotateVector(inverse(piece.frame.rotation), rest) : rest;
   }
 
   function endpoint(end: IAutoMovieModelLine.IEnd): IAutoMovieCompiledModel.ILineEnd {

@@ -4,9 +4,9 @@ import type {
 
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { axis } from "../rigid-transforms/transform/axis";
-import { multiply, normalize as unitRotation } from "../rotation/quaternion";
+import { multiply, normalize as unitRotation, rotateVector } from "../rotation/quaternion";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
-import { addScaled, distance, equals, length, normalize, scale, subtract } from "../vectors/vector3";
+import { addScaled, cross, distance, equals, length, normalize, scale, subtract } from "../vectors/vector3";
 import { normalizationScale } from "../vectors/vector3/normalizationScale";
 import type { IResolvedLine } from "./IResolvedLine";
 
@@ -27,6 +27,10 @@ export function measureLine(
   if (gap <= 0 || gap === Infinity)
     throw new RangeError(`Line ${line.id} needs distinct anchors at a representable distance`);
   const direction: IAutoMovieVector3 = normalizationScale(delta) ? normalize(delta) : scale(delta, 1 / gap);
+  const across: IAutoMovieVector3 | null = line.section && carried(line.from, line.section.across);
+  // Two unit directions in one line keep a cross product of their rounding alone.
+  if (across && length(cross(direction, across)) < 1e-9)
+    throw new RangeError(`The width of line ${line.id} lies along the line`);
   const from: IAutoMovieVector3 = extend(line.from, a, -1);
   const to: IAutoMovieVector3 = extend(line.to, b, 1);
   const metres: number = from === a && to === b ? gap : distance(from, to);
@@ -34,7 +38,13 @@ export function measureLine(
   if (metres <= 0 || metres === Infinity)
     throw new RangeError(`Line ${line.id} overhang exceeds the representable span`);
   const slack: boolean = line.length !== null && metres < line.length;
-  return { span: { from, to, length: metres, slack }, direction, frames };
+  return { span: { from, to, length: metres, slack }, direction, across, frames };
+
+  function carried(end: IAutoMovieCompiledModel.ILineEnd, way: IAutoMovieVector3): IAutoMovieVector3 {
+    const frame: IAutoMovieTransform | null | undefined = end.type === "affordance" ? site(end.affordance)
+      : end.part === null ? null : part(end.part);
+    return frame ? rotateVector(frame.rotation, way) : way;
+  }
 
   function anchor(end: IAutoMovieCompiledModel.ILineEnd): IAutoMovieVector3 {
     if (end.type === "affordance") {

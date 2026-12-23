@@ -14,6 +14,7 @@ import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
 import type { AutoMovieModelUnit } from "./declaration/AutoMovieModelUnit";
 import type { IAutoMovieModelBand } from "./declaration/IAutoMovieModelBand";
 import type { IAutoMovieModelFriction } from "./declaration/IAutoMovieModelFriction";
+import type { IAutoMovieModelLine } from "./declaration/IAutoMovieModelLine";
 import type { IAutoMovieModelSubstance } from "./declaration/IAutoMovieModelSubstance";
 import type { IAutoMovieModelYield } from "./declaration/IAutoMovieModelYield";
 
@@ -280,8 +281,15 @@ export namespace IAutoMovieCompiledModel {
     /** The other end. */
     to: ILineEnd;
 
-    /** Radius, metres. */
-    radius: number;
+    /** Radius, metres, or `null` for a flat line. */
+    radius: number | null;
+
+    /**
+     * The rectangle across a flat line, or `null` for a round one. `across` is a
+     * unit direction in the frame of what `from` is fixed to: its part, its
+     * affordance or the model itself.
+     */
+    section: IAutoMovieModelLine.ISection | null;
 
     /** Rest length, metres, or `null` for a line that is never slack. */
     length: number | null;
