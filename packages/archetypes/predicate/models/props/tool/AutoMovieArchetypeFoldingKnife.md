@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The knife declares a handle, a blade and the hinge between them, and leaves every pose from folded to open to the compiler.
+Two scales on a spacer leave a slot, and a ground blade with a stud through its spine turns in it about a pin. The declaration states one hinge of half a turn, and the compiler makes every pose from folded to open and shares the mass by volume and density.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-There is one size, kept as a named row of authored dimensions, and nothing for the author to vary. The handle is a solid block without a slot, so the folded blade lies inside its material; the thumb stud is a place to push and moves only with the blade.
+Blade, handle, pivot, stud and mass are the author's to state, and a three-inch pocket knife of authored sizes stands in for what is left out. The slot, the pin, the spacer and the blade's outline follow the handle's width and the blade's thickness by fixed shares. The scales step down beside the stud, so that it passes over them and before the handle's end. The knife is locked by the end of the hinge's travel, and no lock is drawn.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The folded blade stays within the handle's outline, half a turn swings its point the blade's length beyond the pivot, and the hand closes on the handle from below.
+The folded blade stays within the handle's outline, half a turn swings its point the blade's length beyond the pivot, and the hand closes on the handle from below. `AutoMovieArchetypeFoldingKnife.test.ts` measures the slot at two sets of sizes, follows the stud round in seven steps and refuses four misfits. It is written and not run.
 
-- satisfied: true
+- satisfied: false

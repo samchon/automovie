@@ -14,15 +14,15 @@ export namespace AutoMovieArchetypeCraftTool {
    * tool.
    *
    * The tool runs along `+Z` from its butt at the origin to its tip at its
-   * length. `grip` is where the hand holds it, a power grip round a baton's
-   * bulb at the butt, a precision grip elsewhere; `tip` is its working point, a
-   * brush's bristles, a baton's point, a needle's point, touching over the
-   * rod's end of the shaft's radius (`radius`), or the far side of a loop tool's
-   * wire loop, which lies level; `stitch` is the flat just
-   * behind a knitting needle's tip where a stitch sits, the surface the other
-   * needle's tip enters, facing `+Y`.
+   * length. `grip` is where the hand holds it, a power grip round a baton's butt
+   * or its bulb, a precision grip elsewhere; `tip` is its working point, the end
+   * of a brush's hairs, a baton's point, a needle's point, touching over its
+   * `tipRadius`, or the far side of a loop tool's wire loop, which lies level;
+   * `stitch` is the place just behind a knitting needle's point where a stitch
+   * sits, the surface the other needle's tip enters, facing `+Y`; `eye` is where
+   * a sewing needle's thread passes.
    *
-   * @param params The kind and the optional scene id.
+   * @param params The kind, the optional scene id and the author's own sizes.
    * @returns The tool and its contacts in metres.
    */
   export function create(
@@ -58,24 +58,58 @@ export namespace AutoMovieArchetypeCraftTool {
    * its tip at its `length`:
    *
    * - `grip`: the held run from the butt, framed at its middle with `+Y` down and
-   *   `+X` along `+Z`: a power grip round a baton's bulb, 4 cm long, or a
-   *   precision grip on a paintbrush or a loop tool (12 cm), a needle (1 cm) or a
-   *   knitting needle (10 cm). The hand closes round the shaft's diameter.
-   * - `tip`: the working point at the shaft's end, an unrotated socket that
-   *   touches over a disc of the shaft's `radius`: a brush's bristles, a
-   *   baton's point or a needle's point. On a loop tool it is the loop's far
-   *   side, with the wire's radius.
-   * - `stitch`: a knitting needle's flat 2 cm behind its tip, on the shaft's `+Y`
+   *   `+X` along `+Z`: a power grip on a baton or a precision grip on the others,
+   *   `grip` long. The hand closes round the shaft's diameter, or a bulb's.
+   * - `tip`: the working point at the tool's end, an unrotated socket that
+   *   touches over a disc of the `tipRadius`: a brush's hairs, a baton's point or
+   *   a needle's point. On a loop tool it is the loop's far side, with the
+   *   wire's radius.
+   * - `stitch`: `stitch` behind a knitting needle's tip, on the shaft's `+Y`
    *   side, where a stitch sits and the other needle's tip enters, an unrotated
-   *   surface 1 cm along `X` by 3 cm along `Z`. Only a knitting needle has it.
+   *   surface as wide as the needle that ends where its point begins. Only a
+   *   knitting needle has it.
+   * - `eye`: the middle of a sewing needle's eye, an unrotated socket whose
+   *   thread passes along `Y`. Only a sewing needle has it.
    */
-  export type Affordance = "grip" | "tip" | "stitch";
+  export type Affordance = "grip" | "tip" | "stitch" | "eye";
 
-  /** The length, the radius and the mass. */
-  export type Dimension = "length" | "radius" | "mass";
+  /**
+   * The author's sizes, `mass` in kilograms and the rest in metres:
+   *
+   * - `length`, `radius`: the tool from butt to tip, and its shaft.
+   * - `grip`: the held run from the butt.
+   * - `tipLength`, `tipRadius`: a brush's hairs or the run over which a point
+   *   narrows, and how thick it ends.
+   * - `ferrule`: a brush's metal sleeve.
+   * - `knob`, `knobLength`: the radius and length of a baton's bulb or a knitting
+   *   needle's stop.
+   * - `eye`: the length of a sewing needle's eye.
+   * - `stitch`: how far behind a knitting needle's tip a stitch sits.
+   * - `loop`, `wire`: the circle a loop tool's wire follows, and the wire, both by
+   *   their radius.
+   */
+  export type Dimension =
+    | "length"
+    | "radius"
+    | "grip"
+    | "mass"
+    | "tipLength"
+    | "tipRadius"
+    | "ferrule"
+    | "knob"
+    | "knobLength"
+    | "eye"
+    | "stitch"
+    | "loop"
+    | "wire";
 
-  /** Source location, kind and optional scene id. */
-  export interface IParams {
+  /**
+   * Source location, kind, optional scene id and the author's own sizes. A size
+   * left out is the kind's authored one, and a size another kind has is refused.
+   * A baton is a plain stick unless `knob` gives it a bulb, as long as the grip
+   * where `knobLength` is absent.
+   */
+  export interface IParams extends ISize {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 
@@ -86,30 +120,6 @@ export namespace AutoMovieArchetypeCraftTool {
     id?: string;
   }
 
-  /** A tool's size, metres and kilograms. */
-  export interface ISize {
-    /** The tool's length from butt to tip along `Z`, metres. */
-    length: number;
-
-    /** The shaft's radius, metres, which also sizes the tip's contact disc. */
-    radius: number;
-
-    /** The length of the held run from the butt, metres. */
-    grip: number;
-
-    /** The tool's mass, kilograms. */
-    mass: number;
-
-    /** The wire loop at the shaft's end; none when absent. */
-    loop?: ILoop;
-  }
-
-  /** A loop tool's wire. */
-  export interface ILoop {
-    /** Radius of the circle the wire's centre follows, metres. */
-    radius: number;
-
-    /** The wire's own radius, metres. */
-    wire: number;
-  }
+  /** A tool's sizes, metres and kilograms. */
+  export interface ISize extends Partial<Record<Dimension, number>> {}
 }

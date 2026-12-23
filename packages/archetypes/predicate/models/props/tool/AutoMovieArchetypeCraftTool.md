@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An artist's brush, a conductor's baton, a sewing needle and a knitting needle are each one straight rod with a hold and a tip, and a sculptor's loop tool adds a ring of wire at the rod's end. What a tool weighs along its length and how it balances is worked out by the compiler.
+A round shaft carries what each kind works with: a brush's ferrule and tuft of hairs, a baton's long taper, a sewing needle's pierced eye and point, a knitting needle's stop and point, or a sculptor's loop of wire. The compiler opens the eye, shares the mass by volume and density, and derives the balance.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each kind has one fixed row of sizes to read in its constants, and the author picks only the kind. The brush has no hairs, the needle no eye, and no point is drawn: the rod ends flat, with a socket where the tip works.
+Every size is the author's to state, down to the wire and the eye, and each kind has one authored row to fall back on. A baton is a plain stick until its author gives it a bulb. A brush's hairs are one stiff tuft that does not bend on the canvas: the compiler has no part that bends sideways under a contact's load, and the source marks the place.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Every rod is as thick and heavy as its row says and starts at its butt, and every tool reaches its whole length along +Z, the wire loop included. Only the baton is held in the whole hand, only the knitting needle offers a place for its stitches, and only the loop tool touches with less than its shaft's radius.
+Every tool starts at its butt, is as thick and heavy as stated and reaches its whole length along +Z. Only the baton is held in the whole hand, and only the knitting needle offers a place for its stitches. `AutoMovieArchetypeCraftTool.test.ts` measures each kind's ends at two sets of sizes, passes a line through the eye and beside it, and refuses sizes that leave nothing to hold. It is written and not run.
 
-- satisfied: true
+- satisfied: false

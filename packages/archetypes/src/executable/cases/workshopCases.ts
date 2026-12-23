@@ -2,11 +2,13 @@ import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
+import { OWN_CRAFT_TOOL_INPUTS } from "./internal/OWN_CRAFT_TOOL_INPUTS";
 import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
 import { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
 import { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
+import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
 import { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
 import { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
 import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
@@ -94,6 +96,74 @@ function ownHoe(change: Partial<AutoMovieArchetypeRake.IParams>) {
 }
 function ownAxe(change: Partial<AutoMovieArchetypeForestAxe.IParams>) {
   return AutoMovieArchetypeForestAxe.create({ ...OWN_LONG_TOOL_INPUTS.forestAxe, ...change });
+}
+
+/** A craft tool of an author's own sizes throughout. */
+function ownCraftTool(
+  change: Pick<AutoMovieArchetypeCraftTool.IParams, "kind"> & AutoMovieArchetypeCraftTool.ISize,
+) {
+  return AutoMovieArchetypeCraftTool.create({
+    location: { file: "src/executable/cases/workshopCases.ts", line: 105, column: 10 },
+    ...OWN_CRAFT_TOOL_INPUTS[change.kind],
+    ...change,
+  });
+}
+
+/** Such a tool reaches its length, and what makes its kind stands at its place. */
+function craftTool(
+  kind: AutoMovieArchetypeCraftTool.Kind,
+  own: IArchetypePromise,
+): IArchetypeCase {
+  return {
+    create: () => ownCraftTool({ kind }),
+    promises: [
+      spans("z", "length"),
+      {
+        name: "the hand closes round the held run's middle",
+        read: { type: "distance", from: { at: {} }, to: { site: "grip" }, along: "z" },
+        equals: { read: { type: "size", site: "grip", of: "length" }, times: 0.5 },
+        within: 1e-9,
+      },
+      own,
+    ],
+  };
+}
+
+/** A long narrow folding knife of an author's own sizes throughout. */
+function ownKnife(change: Partial<AutoMovieArchetypeFoldingKnife.IParams>) {
+  return AutoMovieArchetypeFoldingKnife.create({
+    location: { file: "src/executable/cases/workshopCases.ts", line: 106, column: 10 },
+    blade: 0.095,
+    handle: 0.12,
+    width: 0.026,
+    thickness: 0.014,
+    bladeThickness: 0.003,
+    setback: 0.01,
+    stud: 0.016,
+    studRadius: 0.0025,
+    mass: 0.13,
+    ...change,
+  });
+}
+
+/** The blade and its stud meet no part of the handle at one angle. */
+function clearBlade(degrees: number): IArchetypeCase {
+  return {
+    create: () => ownKnife({}),
+    state: { blade: degrees },
+    promises: [
+      {
+        name: "the blade clears the scales and the spacer",
+        read: { type: "gap", from: ["blade"], to: ["scaleLeft", "scaleRight", "spacer"] },
+        least: 0.0002,
+      },
+      {
+        name: "the stud clears the scales",
+        read: { type: "gap", from: ["stud"], to: ["scaleLeft", "scaleRight"] },
+        least: 0.0002,
+      },
+    ],
+  };
 }
 
 /** A larger infant whose head falls back past its nape. */
@@ -684,11 +754,75 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the power grip closes across the handle from below",
         read: { type: "size", site: "grip", of: "aperture" },
-        equals: { read: { type: "extent", parts: ["handle"], along: "y" } },
+        equals: { read: { type: "extent", parts: ["scaleLeft"], along: "y" } },
         within: 1e-9,
       },
     ],
   },
+  "workshop-craft-paintbrush-of-its-author": craftTool("paintbrush", spans("z", "tipLength", ["hairs"])),
+  "workshop-craft-baton-of-its-author": craftTool("baton", {
+    name: "the hand closes round the bulb",
+    read: { type: "size", site: "grip", of: "aperture" },
+    equals: { read: { type: "extent", along: "x", parts: ["knob"] } },
+    within: 1e-9,
+  }),
+  "workshop-craft-needle-of-its-author": craftTool("needle", {
+    name: "the eye is behind the butt's web",
+    read: { type: "distance", from: { at: {} }, to: { site: "eye" }, along: "z" },
+    equals: 0.0026,
+    within: 1e-9,
+  }),
+  "workshop-craft-knitting-needle-of-its-author": craftTool("knittingNeedle", {
+    name: "the stitch sits its place behind the tip",
+    read: { type: "distance", from: { site: "stitch" }, to: { site: "tip" }, along: "z" },
+    equals: { read: { type: "dimension", id: "stitch" } },
+    within: 1e-9,
+  }),
+  "workshop-craft-loop-tool-of-its-author": craftTool("loopTool", {
+    name: "the loop is as wide as stated",
+    read: { type: "extent", along: "x", parts: ["loop"] },
+    equals: 0.043,
+    within: 1e-9,
+  }),
+  ...refusalCases(ownCraftTool, {
+    "workshop-craft-paintbrush-without-a-shaft-to-hold-refused": [
+      { kind: "paintbrush", ferrule: 0.13 },
+      "The hand holds the shaft behind its ferrule.",
+    ],
+    "workshop-craft-baton-thicker-at-its-tip-refused": [
+      { kind: "baton", tipRadius: 0.004 },
+      "The tip is no thicker than its shaft.",
+    ],
+    "workshop-craft-needle-of-eye-alone-refused": [
+      { kind: "needle", eye: 0.05 },
+      "The needle has a shaft between its eye and its point.",
+    ],
+    "workshop-craft-knitting-needle-with-its-stitch-on-the-point-refused": [
+      { kind: "knittingNeedle", stitch: 0.01 },
+      "A stitch sits behind the point.",
+    ],
+    "workshop-craft-loop-tool-with-a-closed-loop-refused": [
+      { kind: "loopTool", wire: 0.03 },
+      "The wire stands round an open loop.",
+    ],
+  }),
+  "workshop-folding-knife-of-its-author-folded": clearBlade(0),
+  "workshop-folding-knife-of-its-author-half-open": clearBlade(90),
+  "workshop-folding-knife-of-its-author-open": clearBlade(180),
+  ...refusalCases(ownKnife, {
+    "workshop-folding-knife-with-a-blade-past-its-butt-refused": [
+      { blade: 0.112 },
+      "The folded blade lies within the handle.",
+    ],
+    "workshop-folding-knife-with-a-blade-as-thick-as-its-handle-refused": [
+      { bladeThickness: 0.012 },
+      "Two scales close round the blade.",
+    ],
+    "workshop-folding-knife-with-its-stud-in-the-handle-refused": [
+      { stud: 0.011 },
+      "The open blade's stud stands before the handle.",
+    ],
+  }),
   "workshop-forest-axe": {
     create: () => AutoMovieArchetypeForestAxe.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 242, column: 19 },  pollInset: 0.02 }, 2),
     promises: [
