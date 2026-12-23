@@ -7,12 +7,14 @@ export { PHOTO_FIT_VIEWS } from "../../internal/photo-runtime/photo-fit/PHOTO_FI
 export type { IPhotoHairReading } from "../../internal/photo-runtime/photo-hair/IPhotoHairReading";
 export { projectedHairSpan } from "../../internal/photo-runtime/photo-hair/projectedHairSpan";
 export type { IPhotoMaskExtent } from "../../internal/photo-runtime/photo-mask/IPhotoMaskExtent";
+export type { IPhotoMaskPlane } from "../../internal/photo-runtime/photo-mask/IPhotoMaskPlane";
 export type { IPhotoMaskReading } from "../../internal/photo-runtime/photo-mask/IPhotoMaskReading";
 export type { IPhotoModelFile } from "../../internal/photo-runtime/photo-model/IPhotoModelFile";
 export type { IPhotoModelGraph } from "../../internal/photo-runtime/photo-model/IPhotoModelGraph";
 export { PHOTO_MODEL_SET } from "../../internal/photo-runtime/photo-model/PHOTO_MODEL_SET";
 export { readPhotoModelSet } from "../../internal/photo-runtime/photo-model/readPhotoModelSet";
 export { measurePhotoMask } from "../../internal/photo-runtime/photo-mask/measurePhotoMask";
+export { measurePhotoMaskInPlane } from "../../internal/photo-runtime/photo-mask/measurePhotoMaskInPlane";
 export { readPhotoMask } from "../../internal/photo-runtime/photo-mask/readPhotoMask";
 export { PhotoDetector } from "./PhotoDetector";
 export { PhotoSilhouette } from "./PhotoSilhouette";
