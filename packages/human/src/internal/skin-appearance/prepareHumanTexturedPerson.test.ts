@@ -131,11 +131,12 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       const inside: number[] = texels(uvs, t);
       const mean: [number, number] = [0, 0];
       for (const at of inside) {
-        // Pigment alone darkens red, so red separates the two fields.
-        const freckle: number = (1 - decode(pixels[at]!)) / (1 - 0.1588);
+        // Pigment alone darkens red, so red separates the two fields. The pores
+        // take 0.0054 of the red and 0.0070 of the green on the mean of their tile.
+        const freckle: number = (1 - decode(pixels[at]!) / (1 - 0.0054)) / (1 - 0.1588);
         mean[0] += freckle / inside.length;
         mean[1] +=
-          (1 - decode(pixels[at + 1]!) / (1 - freckle * (1 - 0.1183))) / (1 - 0.2381) / inside.length;
+          (1 - decode(pixels[at + 1]!) / (1 - 0.0070) / (1 - freckle * (1 - 0.1183))) / (1 - 0.2381) / inside.length;
       }
       total += areas[t]!;
       covered[0] += areas[t]! * mean[0];

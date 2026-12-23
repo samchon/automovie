@@ -1,22 +1,26 @@
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import type { IHumanSkinMarks } from "../skin-marks/IHumanSkinMarks";
 import type { IHumanLipTexels } from "./IHumanLipTexels";
+import type { IHumanPoreTexels } from "./IHumanPoreTexels";
 import { HUMAN_LIP_REFLECTANCE } from "./HUMAN_LIP_REFLECTANCE";
+import { HUMAN_SKIN_HOLLOW_EXTINCTION } from "./HUMAN_SKIN_HOLLOW_EXTINCTION";
 import { HUMAN_SKIN_MARK_COLOR } from "./HUMAN_SKIN_MARK_COLOR";
 import { encodeHumanSrgb } from "./encodeHumanSrgb";
 
 /**
- * Bake the vermilion and the seeded marks into an image that multiplies the skin's
+ * Bake the vermilion, the seeded marks and the shade of the pores into an image that multiplies the skin's
  * own colour.
  *
  * Bare skin is white. A mark lerps from white to its ratio by its filtered
  * coverage in linear light, the vermilion by its share, and overlapping fields
- * multiply. Bytes are sRGB.
+ * multiply. Pores darken it by their depth, and skin between them that would
+ * turn lighter than its own colour keeps it. Bytes are sRGB.
  *
  * @param unwrap The image layout.
  * @param owners Triangle per texel.
  * @param marks Marks prepared on the same triangles.
  * @param lip The vermilion on the same triangles, or null for none.
+ * @param pores The hollows on the same triangles, or null for none.
  * @returns RGB bytes in row order.
  */
 export function bakeHumanSkinMarks(
@@ -24,6 +28,7 @@ export function bakeHumanSkinMarks(
   owners: Int32Array,
   marks: Pick<IHumanSkinMarks, "sample" | "hasMarks">,
   lip: IHumanLipTexels | null = null,
+  pores: IHumanPoreTexels | null = null,
 ): Uint8Array {
   const { size, indices, uvs }: IHumanSkinUnwrap = unwrap;
   const pixels: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
@@ -40,6 +45,8 @@ export function bakeHumanSkinMarks(
   let lastT: number = -1;
   let lastMarked: boolean = false;
   let lastLipped: boolean = false;
+  let lastPored: boolean = false;
+  const [hollow0, hollow1, hollow2]: readonly number[] = HUMAN_SKIN_HOLLOW_EXTINCTION;
   let u0: number = 0;
   let v0: number = 0;
   let ux: number = 0;
@@ -56,7 +63,8 @@ export function bakeHumanSkinMarks(
         lastT = t;
         lastMarked = hasMarks === undefined || hasMarks(t);
         lastLipped = lip !== null && lip.triangles[t] === 1;
-        if (lastMarked || lastLipped) {
+        lastPored = pores !== null && pores.triangles[t] === 1;
+        if (lastMarked || lastLipped || lastPored) {
           const tri: number = 3 * t;
           const a: number = 2 * indices[tri]!;
           const b: number = 2 * indices[tri + 1]!;
@@ -70,7 +78,7 @@ export function bakeHumanSkinMarks(
           area = ux * vy - uy * vx;
         }
       }
-      if (!lastMarked && !lastLipped) continue;
+      if (!lastMarked && !lastLipped && !lastPored) continue;
       const px: number = (x + 0.5) / size - u0;
       const py: number = vTex - v0;
       const w1: number = (px * vy - py * vx) / area;
@@ -81,23 +89,21 @@ export function bakeHumanSkinMarks(
       const c0: number = cover[0];
       const c1: number = cover[1];
       const c2: number = cover[2];
-      let red: number = 0;
-      if (lastLipped) {
-        weights[0] = w0;
-        weights[1] = w1;
-        weights[2] = w2;
-        red = lip!.weigh(t, weights);
-      }
-      if (c0 === 0 && c1 === 0 && c2 === 0 && red === 0) continue;
+      weights[0] = w0;
+      weights[1] = w1;
+      weights[2] = w2;
+      const red: number = lastLipped ? lip!.weigh(t, weights) : 0;
+      const deep: number = lastPored ? pores!.depth(t, weights, red) : 0;
+      if (c0 === 0 && c1 === 0 && c2 === 0 && red === 0 && deep <= 0) continue;
       const base: number = 3 * i;
       pixels[base] = encodeHumanSrgb(
-        (1 - c0 * pigment0) * (1 - c1 * pigment0) * (1 - c2 * inflamed0) * (1 - red * lip0!),
+        (1 - c0 * pigment0) * (1 - c1 * pigment0) * (1 - c2 * inflamed0) * (1 - red * lip0!) * Math.exp(-deep * hollow0!),
       );
       pixels[base + 1] = encodeHumanSrgb(
-        (1 - c0 * pigment1) * (1 - c1 * pigment1) * (1 - c2 * inflamed1) * (1 - red * lip1!),
+        (1 - c0 * pigment1) * (1 - c1 * pigment1) * (1 - c2 * inflamed1) * (1 - red * lip1!) * Math.exp(-deep * hollow1!),
       );
       pixels[base + 2] = encodeHumanSrgb(
-        (1 - c0 * pigment2) * (1 - c1 * pigment2) * (1 - c2 * inflamed2) * (1 - red * lip2!),
+        (1 - c0 * pigment2) * (1 - c1 * pigment2) * (1 - c2 * inflamed2) * (1 - red * lip2!) * Math.exp(-deep * hollow2!),
       );
     }
   }

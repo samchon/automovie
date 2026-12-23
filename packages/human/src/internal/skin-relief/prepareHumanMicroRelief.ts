@@ -1,6 +1,8 @@
+import type { IHumanMicroRelief } from "./IHumanMicroRelief";
+
 /**
- * Lay the fine furrows and grain of skin over a rest surface as one height,
- * metres.
+ * Lay the fine furrows and grain of skin over a rest surface as a height
+ * and the depth of its hollows.
  *
  * Port of `scripts/skin/micro.mjs` and of `skinNormals` in src/skin/micro.js of
  * Humanoit at ab8ca9cf (MIT). The first draws a seamless tile without any scan or
@@ -11,48 +13,71 @@
  * value and the order of the random draws are the source's.
  *
  * The source stores slopes, cavity and variance and filters them in the
- * renderer. Here the height is kept, since the skin bakes one normal image, and
- * is averaged over `texel` so that a coarse image takes no slope it cannot hold.
+ * renderer. Here the height is kept, since the skin bakes one normal image. Both
+ * fields are averaged over `texel` so that a coarse image takes nothing it cannot
+ * hold.
  *
  * @param texel Texel of the image it is baked into, metres.
  */
 export function prepareHumanMicroRelief(
   texel: number,
-): (point: readonly number[], normal: readonly number[]) => number {
-  const height: Float32Array = average(
-    drawTile(), Math.max(1, Math.round(texel / PIXEL)),
+): IHumanMicroRelief {
+  const tile: ITile = drawTile();
+  const width: number = Math.max(1, Math.round(texel / PIXEL));
+  const height: Float32Array = average(tile.height, width);
+  // The source stores the cavity in one byte.
+  const cavity: Float32Array = average(
+    tile.cavity.map((value: number): number => Math.min(1, Math.max(0, value))), width,
   );
+  return {
+    height: (point: readonly number[], normal: readonly number[]): number =>
+      PIXEL * project(height, point, normal),
+    cavity: (point: readonly number[], normal: readonly number[]): number =>
+      project(cavity, point, normal) - HOLLOW,
+  };
+}
+
+/** Read a field of the tile along the three axes at a rest point. */
+function project(field: Float32Array, point: readonly number[], normal: readonly number[]): number {
   function read(u: number, v: number): number {
     const x: number = u / PIXEL;
     const y: number = v / PIXEL;
     const i: number = Math.floor(x);
     const j: number = Math.floor(y);
     return mix(
-      mix(height[at(i, j)]!, height[at(i + 1, j)]!, x - i),
-      mix(height[at(i, j + 1)]!, height[at(i + 1, j + 1)]!, x - i),
+      mix(field[at(i, j)]!, field[at(i + 1, j)]!, x - i),
+      mix(field[at(i, j + 1)]!, field[at(i + 1, j + 1)]!, x - i),
       y - j,
     );
   }
-  return (point: readonly number[], normal: readonly number[]): number => {
-    const [x, y, z]: readonly number[] = point;
-    const forward: number = square(square(normal[0]!));
-    const up: number = square(square(normal[1]!));
-    const right: number = square(square(normal[2]!));
-    // The source faces forward along its third axis, this package along its first.
-    const sum: number =
-      forward * read(z!, y!) +
-      up * read(z! - 0.084 * EDGE, x! - 0.084 * EDGE) +
-      right * read(x! + 0.321 * EDGE, y! + 0.321 * EDGE);
-    return (PIXEL * sum) / (forward + up + right);
-  };
+  const [x, y, z]: readonly number[] = point;
+  const forward: number = square(square(normal[0]!));
+  const up: number = square(square(normal[1]!));
+  const right: number = square(square(normal[2]!));
+  // The source faces forward along its third axis, this package along its first.
+  const sum: number =
+    forward * read(z!, y!) +
+    up * read(z! - 0.084 * EDGE, x! - 0.084 * EDGE) +
+    right * read(x! + 0.321 * EDGE, y! + 0.321 * EDGE);
+  return sum / (forward + up + right);
 }
 
-/** Heights of the tile in row order, in units of its pixel. */
-function drawTile(): Float32Array {
+/** Fields of the tile in row order. */
+interface ITile {
+  /** In units of its pixel. */
+  readonly height: Float32Array;
+
+  /** From about zero to about one. */
+  readonly cavity: Float32Array;
+}
+
+function drawTile(): ITile {
   const random: () => number = createRandom(912811);
   const height: Float32Array = new Float32Array(N * N);
-  cutFurrows(height, random, 66, 98, 2.8, 0.165);
-  cutFurrows(height, random, 141, 117, 1.65, 0.068);
+  const cavity: Float32Array = new Float32Array(N * N);
+  const tile: ITile = { height, cavity };
+  cutFurrows(tile, random, 66, 98, 2.8, 0.165);
+  cutFurrows(tile, random, 141, 117, 1.65, 0.068);
   const field: INoise = createNoise(random, 46);
   const coarse: INoise = createNoise(random, 19);
   const fine: INoise = createNoise(random, 208);
@@ -61,9 +86,12 @@ function drawTile(): Float32Array {
     for (let x: number = 0; x < N; ++x, ++k)
       height[k] = height[k]! + 0.19 * field(x, y) + 0.155 * bands(x, y) +
         0.09 * fine(x, y) + 0.027 * (random() - 0.5);
-  pressPits(height, random, field, coarse);
-  return height;
+  pressPits(tile, random, field, coarse);
+  return tile;
 }
+
+/** Mean cavity of the tile, `skinNormals`' own. */
+const HOLLOW: number = 0.12783;
 
 /** Mean over a square of `width` pixels around every pixel. */
 function average(height: Float32Array, width: number): Float32Array {
@@ -148,7 +176,7 @@ function curve(t: number): number {
 
 /** Cut one net of broken furrows between irregular islands. */
 function cutFurrows(
-  height: Float32Array,
+  { height, cavity }: ITile,
   random: () => number,
   columns: number,
   rows: number,
@@ -189,13 +217,15 @@ function cutFurrows(
           } else if (d < next) next = d;
         }
       const edge: number = (Math.sqrt(next) - Math.sqrt(near)) / width;
-      height[k] = height[k]! - depth * weight * Math.exp(-edge * edge);
+      const cut: number = depth * weight * Math.exp(-edge * edge);
+      height[k] = height[k]! - cut;
+      cavity[k] = cavity[k]! + 0.93 * cut;
     }
 }
 
 /** Press offset pits with an uneven raised lip into a soft basin. */
 function pressPits(
-  height: Float32Array,
+  { height, cavity }: ITile,
   random: () => number,
   field: INoise,
   coarse: INoise,
@@ -223,9 +253,12 @@ function pressPits(
         const d2: number = u * u + v * v;
         const lip: number = (Math.sqrt(d2) - 1.13) * 2.3;
         const k: number = at(x, y);
+        const rim: number = Math.exp(-lip * lip);
+        const pit: number = Math.exp(-1.75 * d2);
         height[k] = height[k]! + depth *
-          (Math.exp(-lip * lip) * (0.13 + 0.055 * v) - Math.exp(-1.75 * d2) -
-            0.077 * Math.exp(-0.41 * d2));
+          (rim * (0.13 + 0.055 * v) - pit - 0.077 * Math.exp(-0.41 * d2));
+        cavity[k] = cavity[k]! + depth *
+          (1.79 * pit + 0.17 * Math.exp(-0.36 * d2) - 0.12 * rim);
       }
   }
 }

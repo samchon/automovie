@@ -32,6 +32,7 @@ import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuff
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanLipTexels } from "./IHumanLipTexels";
+import type { IHumanPoreTexels } from "./IHumanPoreTexels";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
@@ -59,7 +60,8 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  *
  * Pigment and regional tone stay vertex colours, so later colour layers still
  * read them there. Images carry only what is finer than a vertex: the relief of
- * pores and wrinkles as a normal map, marks as a multiplier over the tone, and
+ * pores and wrinkles as a normal map, marks and the shade of the pores as a
+ * multiplier over the tone, and
  * the gloss of nails and corneas as multipliers over the reflection. Those of
  * the skin are laid out by one unwrapping of the rest surface, where the face takes
  * the finer texel. They follow the skin through every pose and under every
@@ -394,6 +396,7 @@ function drawSkin(
     );
   }
 
+  let pores: IHumanPoreTexels | null = null;
   if (face !== null) {
     // Attenuate young-skin normal scale smoothly by wrinkle depth so 0.1 mm
     // primary lines stay delicate while old skin keeps full relief. The grain and
@@ -410,10 +413,29 @@ function drawSkin(
         const vermilion: number = lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0;
         return height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +
           grain * (1 - vermilion) *
-            weighHumanFaceSkin(face, 1000 * point[1]!, normal[0]!) * micro(point, normal);
+            weighHumanFaceSkin(face, 1000 * point[1]!, normal[0]!) * micro.height(point, normal);
       },
     ), size, "linear", [String(seed), String(finish.wrinkles)]);
     skin.normalScale = scale;
+    pores = {
+      triangles: active,
+      depth(triangle, weights, vermilion): number {
+        const point: [number, number, number] = [0, 0, 0];
+        const normal: [number, number, number] = [0, 0, 0];
+        for (let k: number = 0; k < 3; ++k) {
+          const at: number = 3 * corners[3 * triangle + k]!;
+          for (let d: number = 0; d < 3; ++d) {
+            point[d]! += weights[k]! * positions[at + d]!;
+            normal[d]! += Math.max(0, weights[k]!) * normals[at + d]!;
+          }
+        }
+        const length: number = Math.hypot(...normal);
+        if (length === 0) return 0;
+        for (let d: number = 0; d < 3; ++d) normal[d]! /= length;
+        return MICRO_SCALE * (1 - vermilion) *
+          weighHumanFaceSkin(face, 1000 * point[1], normal[0]) * micro.cavity(point, normal);
+      },
+    };
   }
 
   const marks: IHumanSkinMarks = prepareHumanSkinMarks({
@@ -435,12 +457,13 @@ function drawSkin(
   });
   // Without an authored pigment the lips keep the prepared colour.
   const red: IHumanLipTexels | null = pigmented ? lips : null;
-  if (marks.freckles.count + marks.moles.count + marks.acne.count > 0 || red !== null)
+  if (marks.freckles.count + marks.moles.count + marks.acne.count > 0 || red !== null || pores !== null)
     skin.baseColorTexture = carry(
-      "marks", bakeHumanSkinMarks(unwrap, owners, marks, red), size, "srgb",
+      "marks", bakeHumanSkinMarks(unwrap, owners, marks, red, pores), size, "srgb",
       [
         String(seed),
         red === null ? "none" : "lip",
+        pores === null ? "none" : "pores",
         finish.freckles === undefined
           ? "none"
           : `f:${finish.freckles.density}:${finish.freckles.diameterMm}:${finish.freckles.contrast}`,

@@ -309,7 +309,10 @@ test("a split skin keeps every prepared attribute and the surface itself", (): v
 test("each finish control changes only its own output", (): void => {
   const skin: ISkin = fixture(true);
   const plain: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish(), SIZE);
-  assert.equal(material(plain).baseColorTexture, null);
+  // Without marks the image holds the pores alone, and a full hollow leaves 0.86 of the blue light, 237 of 255.
+  const pores: Uint8Array = read(plain, material(plain).baseColorTexture);
+  assert.ok(pores.some((value: number): boolean => value < 255) && pores.every((value: number): boolean => value >= 237));
+  for (let i: number = 0; i < pores.length; i += 3) assert.ok(pores[i]! >= pores[i + 1]! && pores[i + 1]! >= pores[i + 2]!);
   assert.ok(nclose(material(plain).roughness ** 2, 0.35, 1e-12));
   assert.equal(material(plain).ior, 1.4);
   assert.equal(material(plain).specularIntensity, 0.4);

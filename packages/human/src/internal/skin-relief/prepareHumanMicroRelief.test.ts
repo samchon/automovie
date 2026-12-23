@@ -2,9 +2,10 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { beforeAll, test } from "vitest";
 
+import type { IHumanMicroRelief } from "./IHumanMicroRelief";
 import { prepareHumanMicroRelief } from "./prepareHumanMicroRelief";
 
-type IRelief = ReturnType<typeof prepareHumanMicroRelief>;
+type IRelief = IHumanMicroRelief["height"];
 
 /** Heights along a 4 mm line of a surface that faces forward. */
 function line(relief: IRelief, step: number): number[] {
@@ -25,10 +26,12 @@ function slope(relief: IRelief): number {
 
 let fine: IRelief;
 let coarse: IRelief;
+let hollow: IRelief;
+let blurred: IRelief;
 
 beforeAll((): void => {
-  fine = prepareHumanMicroRelief(0.00005);
-  coarse = prepareHumanMicroRelief(0.00016);
+  ({ height: fine, cavity: hollow } = prepareHumanMicroRelief(0.00005));
+  ({ height: coarse, cavity: blurred } = prepareHumanMicroRelief(0.00016));
 });
 
 test("the grain stays within tens of microns and repeats after 51.2 mm", (): void => {
@@ -45,6 +48,35 @@ test("a coarser image takes a gentler slope", (): void => {
   // The source's tile holds a mean square slope of about 0.0087 in two axes.
   assert.ok(slope(fine) > 0.02 && slope(fine) < 0.2, String(slope(fine)));
   assert.ok(slope(coarse) < slope(fine) && slope(coarse) > 0.005, String(slope(coarse)));
+});
+
+test("hollows lie where the skin is low and take nothing on the mean", (): void => {
+  let sum: number = 0;
+  let low: number = 0;
+  let count: number = 0;
+  let deepest: number = 0;
+  let spread: number = 0;
+  let soft: number = 0;
+  // Every fourth pixel of the whole tile, off the pixels' own phase.
+  for (let up: number = 0; up < 1024; up += 4)
+    for (let across: number = 0; across < 1024; across += 4) {
+      const point: number[] = [0.1, 0.00005 * up, 0.00005 * across];
+      const value: number = hollow(point, [1, 0, 0]);
+      sum += value;
+      deepest = Math.max(deepest, value);
+      spread += value * value;
+      const mean: number = blurred(point, [1, 0, 0]);
+      soft += mean * mean;
+      if (value < 0.3) continue;
+      low += fine(point, [1, 0, 0]);
+      ++count;
+    }
+  // The source's mean over all its pixels, whose spread of 0.13 leaves 0.0005 to these 65,536.
+  assert.ok(Math.abs(sum / 65536) < 0.0025, String(sum / 65536));
+  assert.ok(deepest > 0.8 && deepest <= 1 - 0.12783, String(deepest));
+  // A coarser image holds less of it, and still the wide pits.
+  assert.ok(soft < 0.95 * spread && soft > 0.3 * spread, String(soft / spread));
+  assert.ok(count > 500 && low / count < -0.00001, `${count} ${low / count}`);
 });
 
 test("turning the surface blends the projections without a jump", (): void => {
