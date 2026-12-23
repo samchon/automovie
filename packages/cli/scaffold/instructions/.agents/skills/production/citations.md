@@ -1,22 +1,25 @@
 # Citations
 
-<!-- @reference `@wrtnlabs/evidence` 0.12.1, README sections 1.3, 3.1, 3.3 and 4: claims, coverage, states and configuration. The starter's `evidence.config.ts` was run with that version on a film with parts and episodes and on a short. -->
+<!-- @reference `@wrtnlabs/evidence` 0.12.1, README sections 1.3, 3.1, 3.3 and 4: claims, coverage, states and configuration. The starter's table was run with that version's checker on a film with parts and episodes, on a short and on a new production. -->
 
 A citation check finds a subject no event uses, an event no scene plays and a screenplay scene no code stages. It proves that a citation exists. A reader judges whether its reason is true.
 
 ## The table of relations
 
-`evidence.config.ts` belongs to the production. Each claim in it names the files that cite and the files they must cite.
+`evidence.config.ts` belongs to the production and passes its table to `AutoMovieEvidenceConfig.create` from `@automovie/evidence`. `layers` names each part of the story and the parts it must cite. `sources` does the same for code.
 
-- Write folders as patterns. `**` covers any depth, so a scene is found below a film, a part and an episode alike.
+- A layer lies in `docs/body/<name>/` unless `root` names another folder. Its files are found at any depth, so a scene is found below a film, a part and an episode alike.
 - A new subject folder under `docs/body/settings/` or `docs/body/brief/` needs no change.
-- Add a claim for a layer the starter does not know, such as a storyboard.
-- Narrow a pattern to check a pilot, for example to `docs/body/screenplay/<film>/001-part/**/*.md`.
-- Delete a claim whose relation the production does not keep.
+- Add an entry for a layer the starter does not know, such as a storyboard, and list the layers it must cite in `cites`.
+- Set `exclusion: false` on a citation when nothing of the cited layer may be left out.
+- Narrow `files` to check a pilot, for example the screenplay's to `["<film>/001-part/**/*.md"]`.
+- Set `stage: "disabled"` on a layer that is still a draft.
+- Delete an entry whose relation the production does not keep.
+- Add checklists the layers answer under `docs/contracts/story/principles/`, in `common.md` for all layers or in a file with the layer's name.
 
-A production whose `evidence.config.ts` calls `AutoMovieEvidenceConfig.create` from `@automovie/evidence` keeps that call. Its `claims` option takes further relations. Writing an own table instead is a choice, never a step an update needs.
+A config written for the `long` or `short` route, or with native claims, stays valid. No update needs a rewrite.
 
-A claim whose citing files do not exist is inactive and reports nothing. After changing folders or patterns, compare the active claims the report counts with those you expect.
+A relation whose citing or cited files do not exist yet is inactive and reports nothing. After changing folders, compare the active claims the report counts with those you expect.
 
 ## Writing a citation
 
@@ -41,7 +44,7 @@ In code, put it in the doc comment of the exported declaration.
 ```
 
 - Citing a file covers every heading in it.
-- When a fact deliberately has no use, write `@evidenceExclude` with the reason instead.
+- When a fact deliberately has no use, write `@evidenceExclude` with the reason instead, unless the table forbids it.
 - Give each anchor a text that no other heading of its file produces, or the citation is ambiguous.
 
 ## Running the check

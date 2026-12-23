@@ -1,4 +1,9 @@
-import { EvidenceChecker, type IEvidenceCheckAnalysis } from "@wrtnlabs/evidence";
+import { AutoMovieEvidenceConfig } from "@automovie/evidence";
+import {
+  EvidenceChecker,
+  type IEvidenceCheckAnalysis,
+  type IEvidenceConfig,
+} from "@wrtnlabs/evidence";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -75,36 +80,38 @@ interface IOutcome {
   missing: string[];
 }
 
+/** Build the configuration the starter's own table gives at a folder. */
+function readTable(location: string): IEvidenceConfig {
+  const text: string = AutoMovieCliScaffold.create({
+    kind: "production",
+    name: "citations",
+    title: "citations",
+  })["evidence.config.ts"]!;
+  const body: string = text
+    .replace('import { AutoMovieEvidenceConfig } from "@automovie/evidence";', "")
+    .replace("export default ", "return ")
+    .replace("import.meta.dirname", "location");
+  return new Function("AutoMovieEvidenceConfig", "location", body)(
+    AutoMovieEvidenceConfig,
+    location,
+  );
+}
+
 /** Run the checker with the starter's own table over a production's files. */
 async function check(files: Readonly<Record<string, string>>): Promise<IOutcome> {
   const root: string = fs.realpathSync.native(
     fs.mkdtempSync(path.join(os.tmpdir(), "automovie-citations-")),
   );
-  const modules: string = path.join(root, "node_modules");
   try {
-    fs.symlinkSync(
-      path.resolve(__dirname, "../../../../node_modules"),
-      modules,
-      "junction",
-    );
-    const starter: Record<string, string> = AutoMovieCliScaffold.create({
-      kind: "production",
-      name: "citations",
-      title: "citations",
-    });
-    const written: Readonly<Record<string, string>> = {
-      ...files,
-      "evidence.config.ts": starter["evidence.config.ts"]!,
-      "package.json": starter["package.json"]!,
-    };
-    for (const [file, text] of Object.entries(written)) {
+    for (const [file, text] of Object.entries(files)) {
       const location: string = path.join(root, file);
       fs.mkdirSync(path.dirname(location), { recursive: true });
       fs.writeFileSync(location, text);
     }
-    const analysis: IEvidenceCheckAnalysis = await EvidenceChecker.analyze(
-      path.join(root, "evidence.config.ts"),
-    );
+    const config: string = path.join(root, "evidence.config.json");
+    fs.writeFileSync(config, JSON.stringify(readTable(root)));
+    const analysis: IEvidenceCheckAnalysis =
+      await EvidenceChecker.analyze(config);
     const text: string = JSON.stringify(analysis.report);
     assert.ok(analysis.report.exitCode < 2, text);
     return {
@@ -121,7 +128,6 @@ async function check(files: Readonly<Record<string, string>>): Promise<IOutcome>
       ],
     };
   } finally {
-    if (fs.existsSync(modules)) fs.unlinkSync(modules);
     fs.rmSync(root, { recursive: true, force: true });
   }
 }
