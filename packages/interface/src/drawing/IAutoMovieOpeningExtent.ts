@@ -4,11 +4,8 @@ export namespace IAutoMovieOpeningExtent {
    * The width and height of an opening's void, in its host face's metres, on
    * the drawing grid.
    *
-   * Taken from the engine's own bounding hull of the outline rather than a
-   * second arithmetic: `AutoMovieCoreBuiltEnvironment.boundaryWallCut` hands
-   * that hull to the mesh kernel as the rectangle it cuts, and validation holds
-   * the void inside its face by the same hull, so the schedule prints the size
-   * of the hole the building has. The hull is tight for an arc on a chord
+   * Taken from the bounding hull of the outline that is cut, so the schedule
+   * prints the size of the hole the building has. The hull is tight for an arc on a chord
    * parallel to a face axis, such as an arched head or a round oculus written
    * as two half turns, and larger than the arc for a tilted chord.
    *

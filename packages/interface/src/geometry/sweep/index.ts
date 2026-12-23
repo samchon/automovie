@@ -1,4 +1,3 @@
-export type * from "./IAutoMovieExtrudeProfile";
 export type * from "./IAutoMovieLocateSweepPoint";
 export type * from "./IAutoMovieMeshSweep";
 export type * from "./IAutoMovieParameterizeSweepSection";

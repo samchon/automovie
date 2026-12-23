@@ -379,33 +379,28 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
     assert.deepEqual(deformed.colors, rgb);
   });
 
-  test("extrudes a convex profile into its closed centred prism and refuses other profiles", (): void => {
+  test("extrudes any simple outline into its closed centred prism and refuses other outlines", (): void => {
     const square = [
       { x: -1, y: -1 },
       { x: 1, y: -1 },
       { x: 1, y: 1 },
       { x: -1, y: 1 },
     ];
-    const prism: IAutoMovieMesh = AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile: square, depth: 0.5 });
-    const z: number[] = prism.positions.filter((_: number, i: number): boolean => i % 3 === 2);
-    // Two end quads and four side quads on eight corners.
-    assert.deepEqual([prism.positions.length, prism.indices!.length], [8 * 3, 12 * 3]);
-    assert.deepEqual([Math.min(...z), Math.max(...z)], [-0.25, 0.25]);
-    const topology = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(prism);
-    // 2 m by 2 m by 0.5 m.
-    assert.ok(topology.watertight && Math.abs(topology.volume - 2) <= 1e-12);
-    assert.deepEqual(AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile: square, depth: 0.5 }), prism);
-    // The same corners in bow-tie order have the same hull.
-    const bowTie = [square[0]!, square[2]!, square[1]!, square[3]!];
-    assert.deepEqual(AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile: bowTie, depth: 0.5 }), prism);
-    const box = AutoMovieGeometryPrimitiveMeshingOperations.tessellate({ type: "box", width: 2, height: 2, depth: 0.2 });
-    assert.deepEqual([box.positions.length, box.indices.length], [24 * 3, 12 * 3]);
-
-    for (const depth of [-Infinity, -1, 0])
-      assert.throws(() => AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile: square, depth }), /extrusion depth must be > 0/);
-    const line = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }];
-    assert.throws(() => AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile: line, depth: 1 }), /three non-collinear points/);
-    const concave = [
+    const extrude = AutoMovieGeometryMeshBuildingOperations.extrudePlanarRegion;
+    const volume = (outer: typeof square, depth: number): number => {
+      const result = extrude({ outer, depth });
+      assert.ok(result.success);
+      const z: number[] = result.value.positions.filter((_: number, i: number): boolean => i % 3 === 2);
+      assert.deepEqual([Math.min(...z), Math.max(...z)], [-depth / 2, depth / 2]);
+      const topology = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(result.value);
+      assert.ok(topology.watertight);
+      return topology.volume;
+    };
+    // 2 m by 2 m by 0.5 m, from either winding.
+    assert.ok(Math.abs(volume(square, 0.5) - 2) <= 1e-12);
+    assert.ok(Math.abs(volume([...square].reverse(), 0.5) - 2) <= 1e-12);
+    // An L of 3 m by 1 m and 1 m by 2 m.
+    const corner = [
       { x: 0, y: 0 },
       { x: 3, y: 0 },
       { x: 3, y: 1 },
@@ -413,11 +408,17 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
       { x: 1, y: 3 },
       { x: 0, y: 3 },
     ];
-    for (const profile of [[...square, { x: 0, y: 0 }], concave])
-      assert.throws(() => AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile, depth: 1 }), /convex and contain no interior points/);
+    assert.ok(Math.abs(volume(corner, 1) - 5) <= 1e-12);
+    const box = AutoMovieGeometryPrimitiveMeshingOperations.tessellate({ type: "box", width: 2, height: 2, depth: 0.2 });
+    assert.deepEqual([box.positions.length, box.indices.length], [24 * 3, 12 * 3]);
+
+    for (const depth of [-Infinity, -1, 0]) assert.equal(extrude({ outer: square, depth }).success, false);
+    const line = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }];
+    const bowTie = [square[0]!, square[2]!, square[1]!, square[3]!];
+    for (const outer of [line, bowTie]) assert.equal(extrude({ outer, depth: 1 }).success, false);
   });
 
-  test("emits metric UVs from a polyhedron face and a revolution and none from extrusions, walls and boxes", (): void => {
+  test("emits metric UVs from a polyhedron face and a revolution and none from a box", (): void => {
     const face: IAutoMovieMesh = AutoMovieGeometryMeshBuildingOperations.buildPolyhedron([
       [
         { x: 0, y: 0, z: 0 },
@@ -442,22 +443,7 @@ describe("AutoMovieGeometryPrimitiveMeshingOperations", (): void => {
       const u: number[] = mesh.uvs!.filter((_: number, i: number): boolean => i % 2 === 0);
       assert.ok(Math.abs(Math.max(...u) - span) <= 1e-9);
     }
-    const square = [
-      { x: -0.5, y: -0.5 },
-      { x: 0.5, y: -0.5 },
-      { x: 0.5, y: 0.5 },
-      { x: -0.5, y: 0.5 },
-    ];
-    const wall = AutoMovieGeometryMeshBuildingOperations.buildWall({ width: 1, height: 1, depth: 0.1, openings: [] });
-    assert.ok(wall.success);
-    assert.deepEqual(
-      [
-        AutoMovieGeometryMeshBuildingOperations.extrudeProfile({ profile: square, depth: 1 }).uvs,
-        wall.value.uvs,
-        AutoMovieGeometryPrimitiveMeshingOperations.tessellateToMesh({ type: "box", width: 1, height: 1, depth: 1 }).uvs,
-      ],
-      [null, null, null],
-    );
+    assert.equal(AutoMovieGeometryPrimitiveMeshingOperations.tessellateToMesh({ type: "box", width: 1, height: 1, depth: 1 }).uvs, null);
   });
 
   test("measures the one reflex crease of an L prism and the distance to the nearest crease of each kind", (): void => {
