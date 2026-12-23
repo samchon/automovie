@@ -56,7 +56,8 @@ export function prepareSelectInstancePrototype<
       );
     const sample: number =
       seededValue(instanceSet.seed, slot, 0x70726f74) * total;
-    return (shares.find(({ end }): boolean => sample < end) ?? shares.at(-1)!)
-      .choice;
+    // The last share ends at the total, which rounding can bring the sample to.
+    const drawn: number = shares.findIndex(({ end }): boolean => sample < end);
+    return shares.at(drawn)!.choice;
   };
 }

@@ -42,7 +42,8 @@ export function createSignedMeshQuery(
   const indices: number[] = triangleIndicesOf(mesh, "Signed mesh queries");
   if (indices.length === 0)
     throw new Error("Signed mesh queries need a nonempty surface.");
-  const positions: number[] = mesh.positions;
+  // Read each input coordinate once, whatever is measured from it below.
+  const positions: number[] = mesh.positions.slice();
   const vertCount: number = positions.length / 3;
   const near: number = meshWeldDistance(positions);
   const vertices: Int32Array = new Int32Array(vertCount);
@@ -54,7 +55,7 @@ export function createSignedMeshQuery(
   const hashU32: Uint32Array = new Uint32Array(hashF64.buffer);
   let uniqueVerts: number = 0;
 
-  // Read each input coordinate once and weld exact binary64 triples (-0 === +0).
+  // Weld exact binary64 triples (-0 === +0).
   for (let v: number = 0; v < vertCount; ++v) {
     const at: number = 3 * v;
     const x: number = positions[at]!;

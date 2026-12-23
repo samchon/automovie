@@ -86,7 +86,7 @@ export function validateModelImages(
         `${at}.data`,
         facts[edge],
         1,
-        2 ** 31 - 1,
+        0x7fffffff,
         `image ${edge}`,
       );
   });

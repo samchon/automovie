@@ -77,7 +77,11 @@ export function validateProceduralPattern(
       );
       validateProceduralPattern(pattern.of, `${path}.of`, collector);
       return;
-    default:
+    case "length":
+    case "maximum":
+    case "minimum":
+    case "product":
+    case "sum":
       if (pattern.of.length === 0)
         collector.push(
           "range",

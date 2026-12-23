@@ -22,7 +22,9 @@ export function selectRegionEdges(
 ): IRegionEdge[] {
   const groups: Map<string, IRegionEdge[]> = new Map();
   for (const edge of edges) {
-    const key: string = [edge.from.key, edge.to.key].sort().join(" ");
+    const { from, to } = edge;
+    const key: string =
+      from.key < to.key ? `${from.key} ${to.key}` : `${to.key} ${from.key}`;
     const group: IRegionEdge[] | undefined = groups.get(key);
     if (group === undefined) groups.set(key, [edge]);
     else group.push(edge);

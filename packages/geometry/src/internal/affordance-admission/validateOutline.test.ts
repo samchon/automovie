@@ -54,8 +54,8 @@ describe("validateOutline", (): void => {
     assert.equal(items[0]![3], 2);
   });
 
-  test("reports every axis outside the rectangle beyond the 1e-9 tolerance", (): void => {
-    const items = run(table, xz([[0, 0], [1 + 1e-10, 0], [1.5, 0.75]]));
+  test("reports every axis outside the rectangle beyond its rounding", (): void => {
+    const items = run(table, xz([[0, 0], [1 + 2 ** -50, 0], [1.5, 0.75]]));
     assert.deepEqual(
       items.map((item) => item.slice(0, 2)),
       [

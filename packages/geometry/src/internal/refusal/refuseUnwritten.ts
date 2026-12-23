@@ -5,7 +5,9 @@ export function refuseUnwritten(
   service: string,
   request: object,
 ): IAutoMovieResult.IFailure<null, IAutoMovieCompilerRegistry.IRelative<"unsupported">> {
-  const given: string[] = Object.keys(request).sort();
+  const given: string[] = Object.keys(request).sort((a, b) =>
+    a < b ? -1 : a > b ? 1 : 0,
+  );
   return {
     success: false,
     value: null,
