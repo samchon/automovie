@@ -1,9 +1,11 @@
 # Geometry
 
-`@automovie/geometry` owns AutoMovie's deterministic math, certified binary64 numerics, curve, solid and garment-cut construction, static spatial queries such as narrowphase separation and penetration, chain and joint-range solvers, mass and centre-of-mass evaluators, dependency planning, and model and environment queries. Continuous clearance, contact mechanics and physical integration belong to `@automovie/physics`. Sessions, stores and database state belong to `@automovie/compiler`.
+`@automovie/geometry` owns AutoMovie's deterministic math, certified binary64 numerics, curve, solid and garment-cut construction, static spatial queries such as narrowphase separation and penetration, chain and joint-range solvers, mass and centre-of-mass evaluators, dependency planning, and model and environment queries. The anatomical skeleton and body measurements belong to `@automovie/human`. Continuous clearance, contact mechanics and physical integration belong to `@automovie/physics`. Sessions, stores and database state belong to `@automovie/compiler`.
 
 Apply these rules to every change in the package.
 
+- Write each operation for every hierarchy or shape its input can describe.
+- Read what differs between bodies, such as lengths, axes, limits and masses, from the input. A branch on the name of a body part or an action, or a constant measured from one body, does not belong in this package.
 - Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
 - In shipped source, import no workspace package other than `@automovie/interface`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 - Choose and stage each calculation under [optimization](../../.agents/skills/optimization/SKILL.md).
