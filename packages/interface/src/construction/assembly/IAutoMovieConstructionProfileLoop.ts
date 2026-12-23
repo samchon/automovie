@@ -32,6 +32,12 @@ export interface IAutoMovieConstructionProfileLoop {
    */
   pole?: "bottom" | "top" | "both";
 
+  /**
+   * Physical stations in metres that keep their own mesh row, such as the
+   * authored sections of a loft. Omission leaves every row to refinement.
+   */
+  stations?: number[];
+
   /** Ordered original curve intervals that form the complete contour. */
   pieces: IAutoMovieConstructionProfilePiece[];
 }

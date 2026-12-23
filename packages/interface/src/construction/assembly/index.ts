@@ -27,6 +27,7 @@ export type * from "./IAutoMovieConstructionParallelOrigin";
 export type * from "./IAutoMovieConstructionParameter";
 export type * from "./IAutoMovieConstructionPhaseParameter";
 export type * from "./IAutoMovieConstructionPointSeed";
+export type * from "./IAutoMovieConstructionLoft";
 export type * from "./IAutoMovieConstructionProfile";
 export type * from "./IAutoMovieConstructionProfileGuide";
 export type * from "./IAutoMovieConstructionProfileLoop";

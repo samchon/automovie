@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { createConstructionLoft } from "../construction-profile/createConstructionLoft";
 import type { IAdmitConstructionNames } from "./IAdmitConstructionNames";
 import type { IConstructionSourceSlot } from "./IConstructionSourceSlot";
 import { admitConstructionUnion } from "./admitConstructionUnion";
@@ -61,6 +62,21 @@ export function admitConstruction(
         if (errors.length !== start) return null;
         if (slot !== undefined) slot.declared = true;
         return { views: new Set([name]), faces: new Set([name]) };
+      }
+      case "loft": {
+        const source: ReturnType<typeof createConstructionLoft> =
+          createConstructionLoft(node);
+        if (!source.success) {
+          errors.push(...source.errors);
+          return null;
+        }
+        const faces: Set<string> = new Set();
+        for (const id of source.value.curves.keys()) {
+          const face: string = name + "/" + id;
+          seen.add(face);
+          faces.add(face);
+        }
+        return { views: new Set(), faces };
       }
       case "profile": {
         const faces: Set<string> = new Set();

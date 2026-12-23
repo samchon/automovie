@@ -25,6 +25,8 @@ import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieG
 import { AutoMovieGeometrySolidTrim } from "../../geometry/solid/AutoMovieGeometrySolidTrim";
 import { constructionPortRealize } from "../construction-port/constructionPortRealize";
 import { constructionProfileRealize } from "../construction-profile/constructionProfileRealize";
+import { createConstructionLoft } from "../construction-profile/createConstructionLoft";
+import { realizeProfileSource } from "../construction-profile/realizeProfileSource";
 import { constructionProfileSkin } from "../construction-profile/constructionProfileSkin";
 import { closeConstructionSkin } from "../construction-skin/closeConstructionSkin";
 import { meshConstructionSkin } from "../construction-skin/meshConstructionSkin";
@@ -994,6 +996,26 @@ export function realizeConstruction(
         case "source":
         case "join":
           return prepareBranch(node)();
+        case "loft": {
+          const draw = (): void => {
+            const source: ReturnType<typeof createConstructionLoft> =
+              createConstructionLoft(node);
+            if (source.success)
+              realizeProfileSource(
+                source.value,
+                "loft",
+                body,
+                state,
+                chordOf(node.name),
+              );
+            else
+              for (const error of source.errors)
+                report(node.name, "loft", error.reason, [error]);
+          };
+          if (profiler === undefined) return draw();
+          profiler.record.counters.profiles += 1;
+          return profiler.measure("profile", node.name, "profile", draw);
+        }
         case "profile":
           if (profiler === undefined)
           return constructionProfileRealize(

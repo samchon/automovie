@@ -46,6 +46,14 @@ export function createConstructionProfileGridGrid(
     if (!subdivisions.success) return subdivisions;
     stations = subdivisions.value;
   }
+  stations = [
+    ...new Set([
+      ...stations,
+      ...(loop.stations ?? [])
+        .map((station: number): number => 1000 * station)
+        .filter((station: number): boolean => station > first && station < last),
+    ]),
+  ].sort((a: number, b: number): number => a - b);
   const phases: Map<string, number[]> = new Map();
   for (const piece of loop.pieces) {
     const start: number = piece.direction === 1
@@ -60,7 +68,12 @@ export function createConstructionProfileGridGrid(
         : [0, 0.25, 0.5, 0.75, 1],
     );
     for (const guide of prepared.definition.guides)
-      if (guide.piece === piece.id) marks.add((guide.clock - start) / scale);
+      if (guide.piece === piece.id) {
+        const phase: number = (guide.clock - start) / scale;
+        // A guide on a line that is there already differs by its rounding.
+        if ([...marks].every((mark) => Math.abs(mark - phase) > 64 * Number.EPSILON))
+          marks.add(phase);
+      }
     phases.set(
       piece.id,
       [...marks].sort((a: number, b: number): number => a - b),

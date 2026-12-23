@@ -1,19 +1,10 @@
-import { AutoMovieGeometryConstructionProfileOperations } from "../../operations/AutoMovieGeometryConstructionProfileOperations";
-import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
-
 import type { IAutoMovieConstructionNodeProfile } from "@automovie/interface";
 
-import { appendConstructionProfileBody } from "./appendConstructionProfileBody";
-import { constructionProfileRealizeEqual } from "./constructionProfileRealizeEqual";
+import type { IAutoMovieConstructionProfileSource } from "../../geometry/construction/IAutoMovieConstructionProfileSource";
 import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
-import type {
-  IAutoMovieConstructionProfileSource,
-} from "../../geometry/construction/IAutoMovieConstructionProfileSource";
-
-const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;
-const snapConstructionState = AutoMovieGeometrySolidConstructionOperations.snapConstructionState;
-const createConstructionProfile = AutoMovieGeometryConstructionProfileOperations.createConstructionProfile;
+import { constructionProfileRealizeEqual } from "./constructionProfileRealizeEqual";
+import { realizeProfileSource } from "./realizeProfileSource";
 
 export function constructionProfileRealize(
   node: IAutoMovieConstructionNodeProfile,
@@ -36,28 +27,5 @@ export function constructionProfileRealize(
     });
     return;
   }
-  const prepared = createConstructionProfile(source);
-  if (!prepared.success) {
-    for (const error of prepared.errors)
-      state.diagnostics.push({ node: node.name, contract: "profile source", detail: error.reason, findings: [error] });
-    return;
-  }
-  const snapshot: IAutoMovieConstructionState.ISnapshot =
-    snapConstructionState(body, state);
-  try {
-    const ends = appendConstructionProfileBody(body, prepared.value, tolerance);
-    if (!ends.success) {
-      restoreConstructionState(body, state, snapshot);
-      for (const error of ends.errors)
-        state.diagnostics.push({ node: node.name, contract: "profile source", detail: error.reason, findings: [error] });
-      return;
-    }
-    for (let index: number = snapshot.faces; index < body.faces.length; index++)
-      state.faces.set(body.faces[index]!.surface.name, index);
-    (state.profiles ??= []).push(prepared.value);
-    (state.profileEnds ??= []).push(...ends.value);
-  } catch (error: unknown) {
-    restoreConstructionState(body, state, snapshot);
-    throw error;
-  }
+  realizeProfileSource(source, "profile source", body, state, tolerance);
 }

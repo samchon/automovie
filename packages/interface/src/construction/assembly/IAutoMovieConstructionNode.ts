@@ -3,13 +3,15 @@ import type { IAutoMovieConstructionContinuation } from "../join/IAutoMovieConst
 import type { IAutoMovieConstructionJoin } from "../join/IAutoMovieConstructionJoin";
 import type { IAutoMovieConstructionPort } from "../port/IAutoMovieConstructionPort";
 import type { IAutoMovieConstructionSplit } from "../split/IAutoMovieConstructionSplit";
+import type { IAutoMovieConstructionLoft } from "./IAutoMovieConstructionLoft";
 import type { IAutoMovieConstructionNodeProfile } from "./IAutoMovieConstructionNodeProfile";
 import type { IAutoMovieConstructionSource } from "./IAutoMovieConstructionSource";
 import type { IAutoMovieConstructionTrim } from "./IAutoMovieConstructionTrim";
 
 /**
  * One node of a construction tree, discriminated on `type`: a declared view
- * part (`view`), an invocation-supplied complete view source (`source`), an
+ * part (`view`), a surface through any closed outlines (`loft`), an
+ * invocation-supplied complete view source (`source`), an
  * invocation-owned original piecewise family (`profile`), a merge or diff
  * (`join`), an end continuation (`continue`), an open end split into two
  * children (`split`), a part attached at a known port (`port`), or a
@@ -23,6 +25,7 @@ import type { IAutoMovieConstructionTrim } from "./IAutoMovieConstructionTrim";
  * onto the tube).
  */
 export type IAutoMovieConstructionNode =
+  | IAutoMovieConstructionLoft
   | IAutoMovieConstructionNodeProfile
   | IAutoMovieConstructionView
   | IAutoMovieConstructionSource
