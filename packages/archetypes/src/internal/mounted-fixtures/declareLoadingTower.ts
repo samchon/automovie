@@ -13,8 +13,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { LOADING_TOWER_BOARDING } from "./LOADING_TOWER_BOARDING";
-import { LOADING_TOWER_THICKNESS } from "./LOADING_TOWER_THICKNESS";
+
+
 
 type Dimension = AutoMovieArchetypeLoadingTower.Dimension;
 type Quantity =
@@ -26,9 +26,8 @@ const dim = quantity<Dimension>;
 
 /**
  * A timber box on fixed wheels with an open rear at boarding height, an upper
- * floor and a front doorway onto a level gangway.
- *
- * Every size written here as a number or a share is authored.
+ * floor and a front doorway onto a level gangway. The hubs are drawn at
+ * authored shares of their wheels.
  */
 export function declareLoadingTower(
   location: IAutoMovieCompilerLocation,
@@ -45,22 +44,23 @@ export function declareLoadingTower(
   const timber: string = "#71503a";
   const floor: string = "#906b4a";
   const trim: string = "#4b3930";
-  const thickness: number = LOADING_TOWER_THICKNESS;
-  const boarding: number = LOADING_TOWER_BOARDING;
-  const opening = { width: scaled(0.56, width), height: 2.05 } as const;
-  const jamb: Quantity = scaled(0.22, width);
+  const thickness: Quantity = dim("thickness");
+  const boarding: Quantity = dim("boardingHeight");
+  const opening = { width: dim("doorWidth"), height: dim("doorHeight") } as const;
+  const jamb: Quantity = scaled(0.5, difference(width, opening.width));
   const lower: Quantity = difference(platformHeight, boarding);
-  const inside: Quantity = difference(width, 2 * thickness);
+  const inside: Quantity = difference(width, scaled(2, thickness));
   const rear: Quantity = scaled(-0.5, depth);
   const front: Quantity = scaled(0.5, depth);
-  const wheel: number = 0.44;
+  const wheel: Quantity = dim("wheelRadius");
+  const tread: Quantity = dim("wheelWidth");
 
   const slabs = [
     {
       id: "boarding",
       width: opening.width,
-      depth: 0.85 as Quantity,
-      top: boarding as Quantity,
+      depth: dim("boardingDepth") as Quantity,
+      top: boarding,
       at: rear,
       from: "max",
     },
@@ -185,7 +185,7 @@ export function declareLoadingTower(
         shape: {
           type: "box",
           width: jamb,
-          height: opening.height + thickness,
+          height: sum(opening.height, thickness),
           depth: thickness,
         },
       },
@@ -195,7 +195,7 @@ export function declareLoadingTower(
         shape: {
           type: "box",
           width: thickness,
-          height: 0.46 * opening.height,
+          height: dim("parapetHeight"),
           depth,
         },
       },
@@ -227,11 +227,11 @@ export function declareLoadingTower(
     ] as const) {
       // Shallow scenic wheel faces stand on the ground outside the side walls.
       const axle = (
-        reach: number,
+        reach: Quantity,
       ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension> => ({
         part: null,
         offset: {
-          x: sum(scaled(out * 0.5, width), out * reach),
+          x: sum(scaled(out * 0.5, width), scaled(out, reach)),
           y: wheel,
           z,
         },
@@ -244,7 +244,7 @@ export function declareLoadingTower(
             type: "strut",
             radius: wheel,
             from: axle(0),
-            to: axle(0.16),
+            to: axle(tread),
           },
         },
         {
@@ -252,9 +252,9 @@ export function declareLoadingTower(
           color: "#353130",
           shape: {
             type: "strut",
-            radius: 0.24 * wheel,
-            from: axle(0.16),
-            to: axle(0.21),
+            radius: scaled(0.24, wheel),
+            from: axle(tread),
+            to: axle(scaled(1.3, tread)),
           },
         },
       );

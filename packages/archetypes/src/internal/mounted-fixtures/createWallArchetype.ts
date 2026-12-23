@@ -55,6 +55,11 @@ export function createWallArchetype(
                   width: WALL_MASONRY_MODULE.length,
                   height: WALL_MASONRY_MODULE.height,
                 },
+                // @todo Waits for joints between a part's repeated copies that
+                // break at a stated strength. Then the wall declares its blocks,
+                // its bond and its mortar, a blow decides which blocks fall, and
+                // those joints replace `breach`, `fractureEnergy` and this
+                // rectangle.
                 loose: {
                   x: breach.centre,
                   bottom: breach.bottom,
@@ -89,13 +94,6 @@ export function createWallArchetype(
         ? [
             {
               id: "seat" as const,
-              kind: "seat" as const,
-              at: { part: null, offset: { y: height, z: front } },
-              width: length,
-              depth: thickness,
-            },
-            {
-              id: "perchEdge" as const,
               kind: "seat" as const,
               at: { part: null, offset: { y: height, z: front } },
               width: length,

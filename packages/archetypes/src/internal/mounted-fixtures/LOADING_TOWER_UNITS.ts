@@ -10,5 +10,13 @@ export const LOADING_TOWER_UNITS: Readonly<
   depth: "m",
   platformHeight: "m",
   gangwayDepth: "m",
+  boardingHeight: "m",
+  boardingDepth: "m",
+  thickness: "m",
+  doorWidth: "m",
+  doorHeight: "m",
+  parapetHeight: "m",
+  wheelRadius: "m",
+  wheelWidth: "m",
   mass: "kg",
 };

@@ -16,8 +16,10 @@ export namespace AutoMovieArchetypeMirror {
    * A mirror: a framed mirror on a wall, or a standing (cheval) mirror on the
    * floor.
    *
-   * A wall mirror is one of Bobrick's standard sizes, given or drawn from the
-   * seed; it hangs in the `XY` plane with the wall at `z = 0` behind it and its
+   * A mirror takes one maker's published sizes or the author's own as a
+   * `specimen`. A published wall mirror is one of Bobrick's standard sizes, given
+   * or drawn from the seed. A wall mirror hangs in the `XY` plane with the wall
+   * at `z = 0` behind it and its
    * face toward `+Z`, the bottom of its reflecting surface at the authored
    * height. A standing mirror stands on the floor at the origin, its panel
    * upright facing `+Z` on two feet running front to back. `face` is the
@@ -90,6 +92,8 @@ export namespace AutoMovieArchetypeMirror {
    * - `frame`: a wall mirror's frame around the glass; `offset`: its face off the
    *   wall.
    * - `depth`: a standing mirror's feet front to back.
+   * - `panel`: a standing mirror's thickness, which its feet are wide; `foot`:
+   *   the height of its feet.
    * - `mass`: kilograms.
    */
   export type Dimension =
@@ -109,8 +113,14 @@ export namespace AutoMovieArchetypeMirror {
   > = MIRROR_UNITS;
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * Where a mirror takes its sizes from: `published` is one maker's product and
+   * `specimen` the author's own.
+   */
+  export type Source = "published" | "specimen";
+
+  /**
+   * The parameters: the kind, and any free dimension the author states. A
+   * published mirror refuses other sizes than its maker's.
    */
   export type IParams = {
     [K in Kind]: IKindParams<K>;
@@ -123,6 +133,9 @@ export namespace AutoMovieArchetypeMirror {
     /** Which mirror. */
     kind: K;
 
+    /** Whose sizes the mirror has, `published` when absent. */
+    source?: Source;
+
     /**
      * A wall mirror's standard size; drawn from the seed when absent. A
      * standing mirror has none.
@@ -133,7 +146,7 @@ export namespace AutoMovieArchetypeMirror {
     id?: string;
   } & (K extends "wall" ? { bottom: number } : { panel: number; foot: number });
 
-  /** The band of each free dimension, by kind. */
+  /** The published figure of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = MIRROR_BANDS;

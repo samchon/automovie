@@ -53,11 +53,9 @@ export namespace AutoMovieArchetypeWall {
    *
    * - `face`: the `+Z` face.
    * - `top`: the front edge of the top, facing `+Z`.
-   * - `seat`: a low wall's top as a seat facing `+Z`.
-   * - `perchEdge`: a low wall's front edge to perch on, the same place as
-   *   `seat`.
+   * - `seat`: a low wall's top as a seat facing `+Z`, to sit or perch on.
    */
-  export type Affordance = "face" | "top" | "seat" | "perchEdge";
+  export type Affordance = "face" | "top" | "seat";
 
   /**
    * The measured dimensions, metres unless stated:
@@ -126,5 +124,4 @@ export namespace AutoMovieArchetypeWall {
    */
   export const MODULE: Readonly<{ length: number; height: number }> =
     WALL_MASONRY_MODULE;
-
 }

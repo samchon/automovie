@@ -23,8 +23,8 @@ export const MOUNTED_FIXTURE_INPUTS = {
   },
   board: {
     whiteboard: { kind: "whiteboard", mass: 18 },
-    blackboard: { kind: "blackboard", mass: 24 },
-    noticeBoard: { kind: "noticeBoard", mass: 8 },
+    blackboard: { kind: "blackboard", mount: 0.8, mass: 24 },
+    noticeBoard: { kind: "noticeBoard", mount: 1.2, mass: 8 },
   },
   cellFront: {
     mass: 7.5,
@@ -40,6 +40,14 @@ export const MOUNTED_FIXTURE_INPUTS = {
     depth: 2.3,
     platformHeight: 2.7,
     gangwayDepth: 0.95,
+    boardingHeight: 0.35,
+    boardingDepth: 0.85,
+    thickness: 0.12,
+    doorWidth: 1.23,
+    doorHeight: 2.05,
+    parapetHeight: 0.94,
+    wheelRadius: 0.44,
+    wheelWidth: 0.16,
     mass: 200,
   },
   switch: {

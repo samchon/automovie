@@ -1,102 +1,166 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { MIRROR_BANDS } from "./MIRROR_BANDS";
 import { MIRROR_SIZES } from "./MIRROR_SIZES";
 import { MIRROR_UNITS } from "./MIRROR_UNITS";
+
+type Dimension = AutoMovieArchetypeMirror.Dimension;
 
 /** Declare a wall mirror or a standing one. */
 export function createMirrorArchetype(
   params: AutoMovieArchetypeMirror.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeMirror.Affordance,
-  AutoMovieArchetypeMirror.Dimension
-> {
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const bottom = { dimension: "bottom" } as const;
-  const frame = { dimension: "frame" } as const;
-  const offset = { dimension: "offset" } as const;
-  const depth = { dimension: "depth" } as const;
-  const mass = { dimension: "mass" } as const;
-  const panel = { dimension: "panel" } as const;
-  const foot = { dimension: "foot" } as const;
-  const measure = {
-    unit: "m", minimum: 0, maximum: null, open: "minimum", required: true,
-    source: "Measure the installed mirror in metres.",
-  } as const;
-  const identity = {
-    type: "model", id: params.id ?? "mirror", location: params.location,
-    draw: {
-      family: "mirror", units: MIRROR_UNITS, seed, fixed: { ...params },
-      limits: {
-        mass: { ...measure, unit: "kg", source: "Weigh the complete assembly." },
-      },
-      choices: {
-        kind: {
-          value: params.kind,
-          options: {
-            wall: {
-              bands: MIRROR_BANDS.wall,
-              limits: { bottom: { ...measure, minimum: "frame", open: undefined } },
-              choices: { size: {
-                value: params.size,
-                options: Object.fromEntries(Object.entries(MIRROR_SIZES.wall!).map(
-                  ([name, figures]) => [name, { figures }],
-                )),
-              } },
+): IAutoMovieModelDeclaration<AutoMovieArchetypeMirror.Affordance, Dimension> {
+  const { kind, location, id, size, source, ...fixed } = params;
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const bottom = quantity<Dimension>("bottom");
+  const frame = quantity<Dimension>("frame");
+  const offset = quantity<Dimension>("offset");
+  const depth = quantity<Dimension>("depth");
+  const panel = quantity<Dimension>("panel");
+  const foot = quantity<Dimension>("foot");
+  const draw: IAutoMovieModelDraw<Dimension> = {
+    family: "mirror",
+    units: MIRROR_UNITS,
+    seed,
+    fixed,
+    limits: { mass: authoredLimit("kg", "The complete mirror has a weight.") },
+    choices: {
+      kind: {
+        value: kind,
+        options: {
+          wall: {
+            limits: { bottom: BOTTOM },
+            choices: {
+              source: specimenChoice<Dimension>(
+                source,
+                MIRROR_BANDS.wall,
+                MIRROR_UNITS,
+                undefined,
+                {
+                  fixes: ["width", "height"],
+                  choices: {
+                    size: {
+                      value: size,
+                      options: Object.fromEntries(
+                        Object.entries(MIRROR_SIZES.wall!).map(
+                          ([name, figures]) => [name, { figures }],
+                        ),
+                      ),
+                    },
+                  },
+                },
+              ),
             },
-            cheval: {
-              bands: MIRROR_BANDS.cheval,
-              limits: {
-                panel: { ...measure, maximum: "depth", open: "both" },
-                foot: { ...measure, maximum: "height", open: "both" },
-              },
+          },
+          cheval: {
+            limits: {
+              panel: authoredLimit("m", "The panel and its feet have a thickness."),
+              foot: authoredLimit("m", "The feet have a height."),
+            },
+            choices: {
+              source: specimenChoice<Dimension>(
+                source,
+                MIRROR_BANDS.cheval,
+                MIRROR_UNITS,
+              ),
             },
           },
         },
       },
-      ...(params.kind === "cheval" ? { constraints: [{
-        terms: { panel: 2, width: -1 }, maximum: 0,
-        reason: "Both feet must fit within the panel width.",
-      }] } : {}),
     },
-  } as const;
+    constraints:
+      kind === "wall"
+        ? [
+            {
+              terms: { width: 1, frame: -2 },
+              minimum: 0.001,
+              reason: "The frame leaves a glass to look into.",
+            },
+            {
+              terms: { height: 1, frame: -2 },
+              minimum: 0.001,
+              reason: "The frame leaves a glass to look into.",
+            },
+            {
+              terms: { bottom: 1, frame: -1 },
+              minimum: 0,
+              reason: "The frame hangs above the floor.",
+            },
+          ]
+        : [
+            {
+              terms: { width: 1, panel: -2 },
+              minimum: 0,
+              reason: "Both feet stand within the panel's width.",
+            },
+            {
+              terms: { depth: 1, panel: -1 },
+              minimum: 0,
+              reason: "The feet reach before and behind the panel.",
+            },
+            {
+              terms: { height: 1, foot: -1 },
+              minimum: 0.001,
+              reason: "The panel stands on its feet.",
+            },
+          ],
+  };
+  const mass = quantity<Dimension>("mass");
   const physics = { mass, material: "composite", acoustic: "glass" } as const;
   const out = { x: 0, y: 0, z: 1 } as const;
-  if (params.kind === "wall") {
-    const border = { operator: "*", left: 2, right: frame } as const;
+  if (kind === "wall") {
+    const border = scaled(2, frame);
     return {
-      ...identity,
+      type: "model",
+      id: id ?? "mirror",
+      location,
+      draw,
       name: "wall mirror",
-      parts: [{
-        id: "frame", color: "#b9bec4",
-        shape: { type: "box", width, height, depth: offset },
-      }],
-      connections: [{
-        parent: { part: null, offset: { y: bottom } },
-        child: { part: "frame", align: { y: "min", z: "min" }, offset: { y: frame } },
-      }],
-      sites: [{
-        id: "face", kind: "surface",
-        at: { part: "frame", align: { z: "max" }, facing: { out } },
-        width: { operator: "-", left: width, right: border },
-        depth: { operator: "-", left: height, right: border },
-      }],
+      parts: [
+        {
+          id: "frame",
+          color: "#b9bec4",
+          shape: { type: "box", width, height, depth: offset },
+        },
+      ],
+      connections: [
+        {
+          parent: { part: null, offset: { y: difference(bottom, frame) } },
+          child: { part: "frame", align: { y: "min", z: "min" } },
+        },
+      ],
+      sites: [
+        {
+          id: "face",
+          kind: "surface",
+          at: { part: "frame", align: { z: "max" }, facing: { out } },
+          width: difference(width, border),
+          depth: difference(height, border),
+        },
+      ],
       physics,
     };
   }
   const wood: string = "#a9825a";
-  const footing = {
-    type: "box",
-    width: panel,
-    height: foot,
-    depth,
-  } as const;
-  const glass = { operator: "-", left: height, right: foot } as const;
+  const footing = { type: "box", width: panel, height: foot, depth } as const;
+  const glass = difference(height, foot);
   return {
-    ...identity,
+    type: "model",
+    id: id ?? "mirror",
+    location,
+    draw,
     name: "standing mirror",
     parts: [
       {
@@ -133,3 +197,8 @@ export function createMirrorArchetype(
     physics,
   };
 }
+
+const BOTTOM: IAutoMovieModelLimit<Dimension> = authoredLimit(
+  "m",
+  "The glass hangs above the floor.",
+);

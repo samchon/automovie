@@ -18,8 +18,9 @@ export namespace AutoMovieArchetypeCellFront {
    * horizontal flat bars at the maker's spacing.
    *
    * The width is the cell's, a site dimension as a wall's run is, so the author
-   * gives it; the bars are as many as fit inside it at the maker's centres,
-   * centred on it, so no gap is wider than the centres allow.
+   * gives it; the bars are as many as fit inside it at their centres, centred on
+   * it, so no gap is wider than the centres allow. The other sizes are the read
+   * rules' and maker's, or the author's own as a `specimen`.
    * `AutoMovieArchetypeCellFront.REFERENCE` is the narrowest front the read
    * code admits, for a caller that needs one without a cell.
    *
@@ -55,20 +56,24 @@ export namespace AutoMovieArchetypeCellFront {
   /**
    * The free dimensions, metres unless stated:
    *
+   * - `width`: the cell's width the front closes.
    * - `height`: the grille from the floor.
    * - `diameter`: a bar's round section.
    * - `spacing`: from one bar's centre to the next.
    * - `brace`: from one horizontal flat bar to the next, the first one spacing
    *   up.
-   * - `flat`: a flat bar's thickness.
+   * - `flat`: a flat bar's thickness; `flatWidth`: its width across the grille,
+   *   0.05 when absent.
    * - `mass`: kilograms per bar with its share of the flat bars.
    */
   export type Dimension =
+    | "width"
     | "height"
     | "diameter"
     | "spacing"
     | "brace"
     | "flat"
+    | "flatWidth"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -77,8 +82,14 @@ export namespace AutoMovieArchetypeCellFront {
   > = CELL_FRONT_UNITS;
 
   /**
-   * The parameters: the cell's width, and any free dimension fixed to a value
-   * inside its band.
+   * Where the grille takes its sizes from: `published` is the read rules' and
+   * maker's figures and `specimen` the author's own.
+   */
+  export type Source = "published" | "specimen";
+
+  /**
+   * The parameters: the cell's width, and any free dimension the author states.
+   * A published front refuses other sizes than the read ones.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
@@ -89,6 +100,9 @@ export namespace AutoMovieArchetypeCellFront {
      * as many as fit inside it.
      */
     width: number;
+
+    /** Whose sizes the grille has, `published` when absent. */
+    source?: Source;
 
     /** The model's id, unique in a scene; `cellFront` when absent. */
     id?: string;
@@ -104,7 +118,7 @@ export namespace AutoMovieArchetypeCellFront {
     width: 2 * AutoMovieArchetypeUnits.FOOT + 4 * AutoMovieArchetypeUnits.INCH,
   };
 
-  /** The cited band of each free dimension. */
+  /** The published figure of each free dimension. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand>>
   > = CELL_FRONT_BANDS;

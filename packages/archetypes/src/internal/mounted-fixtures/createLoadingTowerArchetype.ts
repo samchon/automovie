@@ -1,9 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
-import { authoredLimit } from "../authored-measures/authoredLimit";
-import { LOADING_TOWER_BOARDING } from "./LOADING_TOWER_BOARDING";
-import { LOADING_TOWER_THICKNESS } from "./LOADING_TOWER_THICKNESS";
+import { authoredDraw } from "../device-parts/authoredDraw";
 import { LOADING_TOWER_UNITS } from "./LOADING_TOWER_UNITS";
 import { declareLoadingTower } from "./declareLoadingTower";
 
@@ -17,37 +15,31 @@ export function createLoadingTowerArchetype(
   AutoMovieArchetypeLoadingTower.Affordance,
   Dimension
 > {
-  const fixed: Partial<Record<Dimension, number>> = {};
-  if (params.width !== undefined) fixed.width = params.width;
-  if (params.depth !== undefined) fixed.depth = params.depth;
-  if (params.platformHeight !== undefined)
-    fixed.platformHeight = params.platformHeight;
-  if (params.gangwayDepth !== undefined)
-    fixed.gangwayDepth = params.gangwayDepth;
-  if (params.mass !== undefined) fixed.mass = params.mass;
-  return declareLoadingTower(params.location, params.id, {
-    family: "loading tower",
-    units: LOADING_TOWER_UNITS,
-    seed,
-    fixed,
-    limits: {
-      width: {
-        ...authoredLimit("m", "Author-supplied loading tower width"),
-        minimum: 2 * LOADING_TOWER_THICKNESS,
+  const { location, id, ...fixed } = params;
+  return declareLoadingTower(
+    location,
+    id,
+    authoredDraw<Dimension>("loading tower", LOADING_TOWER_UNITS, fixed, seed, [
+      {
+        terms: { width: 1, thickness: -2, doorWidth: -1 },
+        minimum: 0,
+        reason: "The doorway opens between the side walls.",
       },
-      depth: authoredLimit("m", "Author-supplied loading tower depth"),
-      platformHeight: {
-        ...authoredLimit(
-          "m",
-          "Author-supplied loading tower platform height above boarding",
-        ),
-        minimum: LOADING_TOWER_BOARDING,
+      {
+        terms: { platformHeight: 1, boardingHeight: -1, thickness: -1 },
+        minimum: 0,
+        reason: "The platform lies over the boarding floor.",
       },
-      gangwayDepth: authoredLimit(
-        "m",
-        "Author-supplied loading tower gangway depth",
-      ),
-      mass: authoredLimit("kg", "Author-supplied loading tower mass"),
-    },
-  });
+      {
+        terms: { boardingHeight: 1, thickness: -1 },
+        minimum: 0,
+        reason: "The boarding floor lies above the ground.",
+      },
+      {
+        terms: { depth: 0.5, wheelRadius: -2 },
+        minimum: 0,
+        reason: "The wheels of one side stand apart.",
+      },
+    ]),
+  );
 }

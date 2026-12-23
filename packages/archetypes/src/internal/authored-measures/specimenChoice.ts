@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelChoice,
   IAutoMovieModelLimit,
+  IAutoMovieModelOption,
 } from "@automovie/interface";
 
 import { authoredLimit } from "./authoredLimit";
@@ -15,6 +16,8 @@ import { authoredLimit } from "./authoredLimit";
  * @param published The maker's figures as bands.
  * @param units The family's units.
  * @param limits Limits of the specimen that are more than "above zero".
+ * @param catalogue The maker's own choices, such as its standard sizes, and the
+ *   dimensions they fix, which a specimen states too.
  * @returns The choice, for an axis of the family's draw.
  */
 export function specimenChoice<D extends string>(
@@ -22,15 +25,22 @@ export function specimenChoice<D extends string>(
   published: Readonly<Partial<Record<D, IAutoMovieModelBand>>>,
   units: Readonly<Record<D, AutoMovieModelUnit>>,
   limits?: Readonly<Partial<Record<D, IAutoMovieModelLimit<D>>>>,
+  catalogue?: {
+    choices: NonNullable<IAutoMovieModelOption<D>["choices"]>;
+    fixes: readonly D[];
+  },
 ): IAutoMovieModelChoice<D, "published" | "specimen"> {
   const authored: Partial<Record<D, IAutoMovieModelLimit<D>>> = {};
-  for (const key of Object.keys(published) as D[])
+  for (const key of [
+    ...(Object.keys(published) as D[]),
+    ...(catalogue?.fixes ?? []),
+  ])
     authored[key] =
       limits?.[key] ?? authoredLimit(units[key], `The specimen has a ${key}.`);
   return {
     value: value ?? "published",
     options: {
-      published: { bands: published },
+      published: { bands: published, choices: catalogue?.choices },
       specimen: { limits: authored },
     },
   };

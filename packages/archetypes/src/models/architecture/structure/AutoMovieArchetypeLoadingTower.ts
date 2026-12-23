@@ -37,33 +37,46 @@ export namespace AutoMovieArchetypeLoadingTower {
   /**
    * The affordance ids, each an unrotated frame with `+Y` up:
    *
-   * - `boarding`: the rear boarding slab's top behind the tower, 0.35 m above the
-   *   floor, a surface 0.85 m deep along `-Z` and the doorway's width (56% of
-   *   the tower's `width`) across, where performers wait to climb in.
+   * - `boarding`: the rear boarding slab's top behind the tower at
+   *   `boardingHeight`, a surface `boardingDepth` deep along `-Z` and the
+   *   doorway's width across, where performers wait to climb in.
    * - `platform`: the upper floor's top inside the tower at `platformHeight`, a
    *   surface the inside width across and the tower's `depth` deep.
    * - `gangway`: the level gangway's top in front of the doorway at
    *   `platformHeight`, a surface the doorway's width across and `gangwayDepth`
    *   long along `+Z`, where performers cross out.
    * - `door`: the front doorway between the platform and the gangway, an aperture
-   *   at the platform's height in the tower's front plane, the doorway's width
-   *   across and 2.05 m tall.
+   *   at the platform's height in the tower's front plane, `doorWidth` across
+   *   and `doorHeight` tall.
    */
   export type Affordance = "boarding" | "platform" | "gangway" | "door";
 
   /**
-   * Shell width along X, shell depth along Z, upper floor above grade, gangway
-   * projection from the front, and scenic mass.
+   * Shell `width` along X and `depth` along Z, the upper floor's top above grade
+   * (`platformHeight`), the gangway's projection from the front
+   * (`gangwayDepth`), the lower floor's top (`boardingHeight`) and the boarding
+   * slab's projection from the rear (`boardingDepth`), the `thickness` of every
+   * floor and wall, the front doorway's `doorWidth` and `doorHeight`, the side
+   * walls' height above the platform (`parapetHeight`), a wheel's `wheelRadius`
+   * and `wheelWidth`, metres, and the scenic `mass`, kilograms.
    */
   export type Dimension =
     | "width"
     | "depth"
     | "platformHeight"
     | "gangwayDepth"
+    | "boardingHeight"
+    | "boardingDepth"
+    | "thickness"
+    | "doorWidth"
+    | "doorHeight"
+    | "parapetHeight"
+    | "wheelRadius"
+    | "wheelWidth"
     | "mass";
 
   /** Source location, author-supplied dimensions and an optional model id. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Record<Dimension, number> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

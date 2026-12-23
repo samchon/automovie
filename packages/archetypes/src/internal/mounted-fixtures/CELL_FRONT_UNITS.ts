@@ -6,10 +6,12 @@ import type { AutoMovieArchetypeCellFront } from "../../models/architecture/buil
 export const CELL_FRONT_UNITS: Readonly<
   Record<AutoMovieArchetypeCellFront.Dimension, AutoMovieModelUnit>
 > = {
+  width: "m",
   height: "m",
   diameter: "m",
   spacing: "m",
   brace: "m",
   flat: "m",
+  flatWidth: "m",
   mass: "kg",
 };

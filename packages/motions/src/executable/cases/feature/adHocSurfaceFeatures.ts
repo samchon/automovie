@@ -63,7 +63,7 @@ export function adHocSurfaceFeatures(): readonly IMotionFeatureCase[] {
         location: LOCATION, kind: "low", height: LEDGE, length: 2, thickness: 0.3, mass: 600,
       }), at(0, 0, -0.3))],
       tracks: [["a", "act", () => AdHoc.perchAndPropOnSurface({
-        ...hands, style: "edgePerch", seat: siteOf("ledge", "perchEdge"),
+        ...hands, style: "edgePerch", seat: siteOf("ledge", "seat"),
         lowerSeconds: 0.5, settleSeconds: 0.3, holdSeconds: 2, dismountSeconds: 1,
       })]],
     })),

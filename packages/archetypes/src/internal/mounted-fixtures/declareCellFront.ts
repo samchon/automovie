@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
-import { CELL_FRONT_SIZES } from "./CELL_FRONT_SIZES";
+
 
 type Dimension = AutoMovieArchetypeCellFront.Dimension;
 type Quantity =
@@ -21,10 +21,10 @@ type Quantity =
  */
 export function declareCellFront(
   location: IAutoMovieCompilerLocation,
-  width: number,
   id: string | undefined,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCellFront.Affordance, Dimension> {
+  const width: Quantity = { dimension: "width" };
   const height: Quantity = { dimension: "height" };
   const diameter: Quantity = { dimension: "diameter" };
   const spacing: Quantity = { dimension: "spacing" };
@@ -69,7 +69,7 @@ export function declareCellFront(
     surface: "steel",
     shape: {
       type: "plate",
-      width: CELL_FRONT_SIZES.flat,
+      width: { dimension: "flatWidth" },
       thickness: flat,
       from: face("first", "min", -1),
       to: face("last", "max", 1),

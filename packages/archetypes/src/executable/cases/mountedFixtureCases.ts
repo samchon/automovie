@@ -48,6 +48,38 @@ function bellFrame(
   });
 }
 
+/** A whiteboard its author measured, with some of its measures changed. */
+function specimenBoard(
+  change: Partial<AutoMovieArchetypeBoard.IKindParams<"whiteboard">> = {},
+) {
+  return AutoMovieArchetypeBoard.create({
+    location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 55, column: 10 },
+    kind: "whiteboard",
+    source: "specimen",
+    width: 1.1,
+    height: 0.9,
+    depth: 0.02,
+    tray: 0.06,
+    trayHeight: 0.035,
+    mount: 0.7,
+    mass: 9,
+    ...change,
+  });
+}
+
+/** The loading tower with some of its measures changed. */
+function tower(
+  change: Partial<
+    Record<AutoMovieArchetypeLoadingTower.Dimension, number>
+  > = {},
+) {
+  return AutoMovieArchetypeLoadingTower.create({
+    location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 75, column: 10 },
+    ...MOUNTED_FIXTURE_INPUTS.loadingTower,
+    ...change,
+  });
+}
+
 /** The swing's seat, taken from a swing of these dimensions. */
 function seat() {
   return AutoMovieArchetypeSwing.seat({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 33, column: 10 },  ...SWING_INPUTS });
@@ -655,17 +687,58 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       ),
     promises: [
       {
-        name: "a blackboard's base stands on the floor line",
+        name: "a blackboard's base hangs where it is mounted",
         read: {
           type: "distance",
           from: { at: {} },
           to: { parts: ["board"], align: { y: "min" } },
           along: "y",
         },
-        equals: 0,
+        equals: MOUNTED_FIXTURE_INPUTS.board.blackboard.mount,
         within: MM,
       },
     ],
+  },
+  "board-specimen": {
+    create: () => specimenBoard(),
+    promises: [
+      {
+        name: "a measured board is as wide as its author says",
+        read: { type: "extent", parts: ["board"], along: "x" },
+        equals: 1.1,
+        within: MM,
+      },
+      {
+        name: "a measured board's tray has its author's front",
+        read: { type: "extent", parts: ["tray"], along: "y" },
+        equals: 0.035,
+        within: MM,
+      },
+      {
+        name: "a measured board hangs where its author says",
+        read: { type: "distance", from: { at: {} }, to: { site: "face" }, along: "y" },
+        equals: 0.7 + 0.9 / 2,
+        within: MM,
+      },
+    ],
+  },
+  "board-specimen-of-a-catalogue-size": {
+    create: () => specimenBoard({ size: "48-15/32x72-1/2" }),
+    refused: true,
+  },
+  "board-specimen-without-its-width": {
+    create: () => specimenBoard({ width: undefined }),
+    refused: true,
+  },
+  "board-published-of-another-width": {
+    create: () =>
+      AutoMovieArchetypeBoard.create({
+        location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 700, column: 7 },
+        ...MOUNTED_FIXTURE_INPUTS.board.whiteboard,
+        size: "48-15/32x72-1/2",
+        width: 1.1,
+      }),
+    refused: true,
   },
   "control-lever-80": {
     // DIN 6337 80 mm lever: hub b 14.5 mm along the bore, ball d5 20 mm, 53 g,
@@ -776,6 +849,61 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         equals: 0.75 * INCH,
+        within: MM,
+      },
+    ],
+  },
+  "mirror-wall-specimen": {
+    create: () =>
+      AutoMovieArchetypeMirror.create({
+        ...MIRROR_INPUTS.wall,
+        source: "specimen",
+        width: 0.5,
+        height: 1.2,
+        frame: 0.04,
+        offset: 0.03,
+      }),
+    promises: [
+      {
+        name: "a measured mirror's glass lies inside its frame",
+        read: { type: "size", site: "face", of: "width" },
+        equals: 0.42,
+        within: MM,
+      },
+      {
+        name: "a measured mirror stands off the wall by its author's depth",
+        read: { type: "extent", along: "z" },
+        equals: 0.03,
+        within: MM,
+      },
+    ],
+  },
+  "mirror-wall-all-frame": {
+    create: () =>
+      AutoMovieArchetypeMirror.create({
+        ...MIRROR_INPUTS.wall,
+        source: "specimen",
+        width: 0.5,
+        height: 1.2,
+        frame: 0.25,
+        offset: 0.03,
+      }),
+    refused: "The frame leaves a glass to look into.",
+  },
+  "mirror-cheval-specimen": {
+    create: () =>
+      AutoMovieArchetypeMirror.create({
+        ...MIRROR_INPUTS.cheval,
+        source: "specimen",
+        width: 0.4,
+        height: 1.5,
+        depth: 0.45,
+      }),
+    promises: [
+      {
+        name: "a measured cheval mirror stands as high as its author says",
+        read: { type: "extent", along: "y" },
+        equals: 1.5,
         within: MM,
       },
     ],
@@ -1078,6 +1206,31 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       facing("door", "z", "z", 0),
       {
+        name: "the door is as wide as its author says",
+        read: { type: "size", site: "door", of: "width" },
+        equals: MOUNTED_FIXTURE_INPUTS.loadingTower.doorWidth,
+        within: 1e-9,
+      },
+      {
+        name: "the tower's walls stand flush with its width",
+        read: {
+          type: "extent",
+          parts: ["lower-side-left", "lower-side-right"],
+          along: "x",
+        },
+        equals: MOUNTED_FIXTURE_INPUTS.loadingTower.width,
+        within: 1e-9,
+      },
+      {
+        name: "the wheels of one side stand apart",
+        read: {
+          type: "gap",
+          from: ["wheel-left-rear"],
+          to: ["wheel-left-front"],
+        },
+        least: 0.01,
+      },
+      {
         name: "the wheels stand on the ground",
         read: {
           type: "distance",
@@ -1090,4 +1243,20 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  ...refusalCases<
+    Partial<Record<AutoMovieArchetypeLoadingTower.Dimension, number>>
+  >(tower, {
+    "loading-tower-door-wider-than-its-front": [
+      { doorWidth: 2.1 },
+      "The doorway opens between the side walls.",
+    ],
+    "loading-tower-platform-at-its-boarding": [
+      { platformHeight: 0.4 },
+      "The platform lies over the boarding floor.",
+    ],
+    "loading-tower-wheels-that-meet": [
+      { depth: 1.5 },
+      "The wheels of one side stand apart.",
+    ],
+  }),
 };
