@@ -47,9 +47,9 @@ export namespace AutoMovieArchetypeSeesaw {
    * The beam's affordance ids, in the beam's own frame, whose origin is the
    * pivot. Each rider sits facing the pivot:
    *
-   * - `frontSeat`, `rearSeat`: the seats near the `+Z` and `-Z` ends, 8 cm above
-   *   the beam's axis, each 0.3 m wide and 0.3 m deep. Each frame sits at the
-   *   seat's inboard front edge, 0.3 m from its end, with `+Y` up and `+Z`
+   * - `frontSeat`, `rearSeat`: the seats at the `+Z` and `-Z` ends, on top of the
+   *   beam and as wide and deep as the author states. Each frame sits at the
+   *   seat's inboard front edge, with `+Y` up and `+Z`
    *   pointing back toward the end.
    * - `frontLeftHandle`, `frontRightHandle`, `rearLeftHandle`, `rearRightHandle`:
    *   the two grip segments of each bar, named for the rider's left and right.

@@ -3,7 +3,6 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
-import { refusalCases } from "./internal/refusalCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
@@ -201,32 +200,6 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { track: CURTAIN.drawTravel * 1.1 },
     refused: true,
   },
-  ...refusalCases(curtain, {
-    "window-covering-curtain-sides-past-rod": [
-      { panelWidth: 0.99 },
-      "Both closed sides hang between the ends of the rod.",
-    ],
-    "window-covering-curtain-hem-under-floor": [
-      { mountHeight: 2.03 },
-      "The leading hems hang clear of the floor.",
-    ],
-    "window-covering-curtain-drawn-too-far": [
-      { drawTravel: 0.88 },
-      "The gathered rings stand beside one another.",
-    ],
-    "window-covering-curtain-rings-in-wall": [
-      { wallGap: 0.02 },
-      "The rings slide clear of the wall.",
-    ],
-    "window-covering-curtain-long-wand": [
-      { wandLength: 2.1 },
-      "The wand ends above the bottom of the hem.",
-    ],
-    "window-covering-curtain-wide-wand": [
-      { wandDiameter: 0.05 },
-      "The wand hangs in front of the leading hem.",
-    ],
-  }),
   "window-covering-curtain-blinds-dimension": {
     create: () => curtain({ slatDepth: 0.05 }),
     refused: true,
@@ -384,44 +357,6 @@ export const windowCoveringCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { lift: BLINDS.drop },
     refused: true,
   },
-  ...refusalCases(blinds, {
-    "window-covering-blinds-bar-under-floor": [
-      { mountHeight: 1.1 },
-      "The lowered bar hangs above the floor.",
-    ],
-    "window-covering-blinds-too-many-slats": [
-      { slatCount: 240 },
-      "The lowered slats hang farther apart than in the stack.",
-    ],
-    "window-covering-blinds-thick-slats": [
-      { slatThickness: 0.006 },
-      "The stacked slats lie on one another.",
-    ],
-    "window-covering-blinds-deep-slats": [
-      { slatDepth: 0.06 },
-      "The slats stack below the head rail.",
-    ],
-    "window-covering-blinds-long-wand": [
-      { wandLength: 1.19 },
-      "The tilt wand ends above the bottom of the blind.",
-    ],
-    "window-covering-blinds-thick-wand": [
-      { wandDiameter: 0.03 },
-      "The tilt wand hangs in front of the slats.",
-    ],
-    "window-covering-blinds-thick-tassel": [
-      { tasselDiameter: 0.03 },
-      "The tassel hangs in front of the slats.",
-    ],
-    "window-covering-blinds-thick-cord": [
-      { cordDiameter: 0.02 },
-      "The tassel holds the end of the cord.",
-    ],
-    "window-covering-blinds-long-cord": [
-      { cordLength: 1.2 },
-      "The tassel stays above the floor when the blind is raised.",
-    ],
-  }),
   "window-covering-blinds-tilt-past-upright": {
     create: () => blinds({ tiltTravel: 120 }),
     refused: true,

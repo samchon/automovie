@@ -10,4 +10,4 @@ The roll's ratio is the two diameters divided in the open, and the tape's path i
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The retracted blade ends at the nose and comes out by the slider's travel, lying free in its channel. One turn of the roller draws its own girth off the roll. Blades that outgrow the body, an empty roll and a cutter inside the roller are among the refused sizes. The thumb's place lies in the slider's hollow and goes forward with it.
+The retracted blade ends at the nose and comes out by the slider's travel, lying free in its channel. One turn of the roller draws its own girth off the roll. A blade that outgrows its body and a size of the other tool are refused. The thumb's place lies in the slider's hollow and goes forward with it.

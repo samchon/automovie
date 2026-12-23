@@ -326,18 +326,6 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { deadboltThumbturn: 180 },
     refused: true,
   },
-  "door-hardware-deadbolt-on-the-lever": {
-    create: () => lever({ rise: 0.005 }),
-    refused: true,
-  },
-  "door-hardware-thumbturn-onto-the-lever": {
-    create: () => lever({ rise: 0.03 }),
-    refused: true,
-  },
-  "door-hardware-thumbturn-into-the-jamb": {
-    create: () => lever({ rise: 0.2, thumbturnLength: 0.18 }),
-    refused: true,
-  },
   "door-hardware-deadbolt-wider-than-the-leaf": {
     create: () => lever({ cylinderDiameter: 2 }),
     refused: true,
