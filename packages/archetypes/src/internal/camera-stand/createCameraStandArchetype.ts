@@ -102,12 +102,7 @@ export function createCameraStandArchetype(
       seed,
       [
         {
-          terms: {
-            columnHeight: 1,
-            overlap: -2,
-            switchDiameter: -1.5,
-            hubHeight: -1,
-          },
+          terms: { columnHeight: 1, overlap: -2, switchDiameter: -1.5, hubHeight: -1 },
           minimum: 0,
           reason: "The sleeve has room above the hub for its grip and switch.",
         },
@@ -122,13 +117,7 @@ export function createCameraStandArchetype(
           reason: "The pressed switch stays proud of the sleeve.",
         },
         {
-          terms: {
-            ringDiameter: 1,
-            ringThickness: -1,
-            clampHeight: -1,
-            clampTravel: -2,
-            plateThickness: -2,
-          },
+          terms: { ringDiameter: 1, ringThickness: -1, clampHeight: -1, clampTravel: -2, plateThickness: -2 },
           minimum: 0,
           reason: "The open clamp stands inside the ring.",
         },

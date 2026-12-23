@@ -96,6 +96,16 @@ export const deskMonitorCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "gap", from: ["panel"], to: ["sleeve"] },
         least: 0.005,
       },
+      {
+        name: "the panel tipped forward and its button clear the base",
+        read: { type: "gap", from: ["panel", "powerCap"], to: ["base"] },
+        least: 0.05,
+      },
+      {
+        name: "the tipped head clears the sleeve",
+        read: { type: "gap", from: ["tiltHead"], to: ["sleeve"] },
+        least: 0.005,
+      },
     ],
   },
   "deskMonitor-tipped-back": {

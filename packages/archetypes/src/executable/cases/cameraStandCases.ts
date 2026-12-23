@@ -155,4 +155,19 @@ export const cameraStandCases: Readonly<Record<string, IArchetypeCase>> = {
     { clampTravel: 0.12 },
     "The open clamp stands inside the ring.",
   ),
+  "cameraStand-ring-clamp-open": {
+    create: () => stand("ringLightStand"),
+    state: travelEndState("clampOpening"),
+    promises: [
+      {
+        name: "the open clamp stands inside the ring",
+        read: {
+          type: "gap",
+          from: ["upperJaw", "lowerJaw", "clampBack"],
+          to: ["ring"],
+        },
+        least: 0.03,
+      },
+    ],
+  },
 };

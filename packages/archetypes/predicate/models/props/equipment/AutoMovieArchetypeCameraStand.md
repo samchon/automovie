@@ -4,10 +4,16 @@
 
 Three legs repeated round a sleeve, a column, a sprung clamp and, on one kind, a ring light stand from authored measures. The column's slider, the pan knob, the tilt hinge, the clamp and the switch are declared joints whose poses the compiler works out.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Heights up the column are sums of the measures that make them. How deep the column must stay in its sleeve and how far the clamp may open in the ring are constraints beside the draw, checked by the solver and not worked out here.
+Heights up the column are sums of the measures that make them. Four constraints state by sums of sizes that the grip and switch have room on the sleeve, that the raised column stays in it, that the pressed switch stays proud and that the open clamp stays inside the ring, because a declaration cannot yet state that parts stay clear of or inside one another. The sum for the clamp sees only its height: a clamp as wide as the ring is accepted and passes through it.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The column keeps its overlap at rest and loses only its travel when raised, the jaws hold a phone's width and widen by theirs, and the lens looks through the ring's middle. A column pulled out of its sleeve, a clamp opened through the ring and a ring on the plain tripod are each refused.
+The column keeps its overlap at rest and loses only its travel when raised, the jaws hold a phone's width and widen by theirs, and the lens looks through the ring's middle. The reference clamp stays 3 cm inside the ring when open. A sleeve without room for its switch, a column pulled out of its sleeve, a clamp opened through the ring and a ring on the plain tripod are each refused.
+
+- satisfied: true
