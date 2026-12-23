@@ -110,7 +110,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
   });
   assert.equal(contact, null);
   assert.ok(targets.length > 0);
-  // The tubes each cover less than 24 sampling cells.
+  // As many centres as preparation asks for. A sparser fit is another surface.
   const regions: IAutoMovieImplicitRegion[] = [0, 1].map(
     (r: number): IAutoMovieImplicitRegion => {
       const field: IAutoMovieImplicitRegion | null =
@@ -123,7 +123,7 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
           ),
           [0, r * length, 0, 0, (r + 1) * length, 0],
           [r === 1, r === 0],
-          24,
+          150,
         );
       assert.ok(field);
       return field;
