@@ -8,7 +8,14 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
+import {
+  prepareStationery,
+  stationerySite,
+} from "../../../internal/test/archetypes/prepareStationery";
+import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
 import { AutoMovieArchetypeRake } from "./AutoMovieArchetypeRake";
 
 const location = {
@@ -151,6 +158,70 @@ describe("AutoMovieArchetypeRake", (): void => {
     assert.ok(
       Math.abs(blade.high - head.high) <= 1e-12,
       "the blade tops out with the head",
+    );
+  });
+
+  test("parts a rake's tines with open gaps, as many as stated", (): void => {
+    for (const [params, tines] of [
+      [{ location, kind: "rake", ...SPEC }, 14],
+      [OWN_LONG_TOOL_INPUTS.rake, 20],
+    ] as const) {
+      const rake = AutoMovieArchetypeRake.create(params);
+      const { width, headSize, reach, thickness } = prepareStationery(rake).model.dimensions;
+      const crossed = crossedFaces(rake);
+      /** Straight down through the comb, a number of tine widths from its left. */
+      const down = (from: number): number => {
+        const at = {
+          x: (from / (tines + 3 * (tines - 1)) - 0.5) * width!,
+          z: 0.5 * headSize! + 0.5 * reach!,
+        };
+        return crossed(["tines"], { ...at, y: 2 * thickness! }, { ...at, y: -thickness! });
+      };
+      for (let tine = 0; tine < tines; ++tine) {
+        assert.equal(down(4 * tine + 0.5), 2, `tine ${tine}`);
+        if (tine + 1 < tines) assert.equal(down(4 * tine + 2.5), 0, `gap ${tine}`);
+      }
+    }
+  });
+
+  test("builds each tool at its author's sizes, steel ahead of an ash handle, the edge its reach before the head", (): void => {
+    for (const params of [OWN_LONG_TOOL_INPUTS.rake, OWN_LONG_TOOL_INPUTS.hoe]) {
+      const { model, reader } = prepareStationery(AutoMovieArchetypeRake.create(params));
+      const same = (actual: number, expected: number, label: string): void =>
+        assert.ok(Math.abs(actual - expected) <= 1e-9, `${params.kind} ${label}: ${actual}, not ${expected}`);
+      const front: number = 0.5 * params.headSize;
+      const work = archetypeExtent(reader, "z", ["tines"]);
+      const edge = stationerySite(model, "face").frame.translation;
+      same(work.high, front + params.reach, "reach");
+      same(edge.z, front + params.reach, "edge");
+      same(edge.y, params.kind === "hoe" ? 0 : 0.5 * params.thickness, "edge's height");
+      same(archetypeExtent(reader, "y").low, 0, "on the ground");
+      same(archetypeExtent(reader, "y").high, params.length, "length");
+      same(archetypeExtent(reader, "x", ["head"]).size, params.width, "width");
+      same(archetypeExtent(reader, "x", ["handle"]).size, params.handleDiameter, "handle");
+      same(
+        archetypeExtent(reader, "y", ["head"]).high,
+        params.kind === "hoe" ? params.bladeHeight : params.headSize,
+        "the head's top",
+      );
+      const { head, tines, handle } = model.masses;
+      same(head! + tines! + handle!, params.mass, "mass");
+      assert.ok(
+        head! / params.headSize ** 2 / params.width >
+          (5 * handle!) / (params.handleDiameter ** 2 * params.length),
+        "the head is denser than the handle",
+      );
+    }
+  });
+
+  test("refuses tines thicker than their bar and a blade above its head", (): void => {
+    refusedReason(
+      AutoMovieArchetypeRake.create({ ...OWN_LONG_TOOL_INPUTS.rake, thickness: 0.04 }),
+      "The tines are set in the head bar.",
+    );
+    refusedReason(
+      AutoMovieArchetypeRake.create({ ...OWN_LONG_TOOL_INPUTS.hoe, bladeHeight: 0.015 }),
+      "The hoe's blade reaches below its head.",
     );
   });
 });

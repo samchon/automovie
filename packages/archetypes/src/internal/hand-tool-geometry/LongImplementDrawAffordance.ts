@@ -16,6 +16,8 @@
  * - `pouch`: a sling's pouch a stone sits in, facing up.
  * - `spur`: an atlatl's hook, whose groove takes the dart's butt, facing back
  *   along the shaft; its `grip` is the handle at the butt.
+ * - `step`: the tread over a shovel's blade, where a foot drives it, facing up.
+ * - `tilt`, `roll`: the two hinges of a mop's pad, about `X` and about `Z`.
  * - `edge`, `strike`: an axe's edge again, where it cuts and where it strikes.
  * - `point`: the floor point under an axe's head, facing down.
  * - `rammer`, `sponge`: a sponge and rammer's two heads by name, each facing
@@ -26,6 +28,9 @@ export type LongImplementDrawAffordance =
   | "shaft"
   | "grip"
   | "face"
+  | "step"
+  | "tilt"
+  | "roll"
   | "point"
   | "edge"
   | "strike"

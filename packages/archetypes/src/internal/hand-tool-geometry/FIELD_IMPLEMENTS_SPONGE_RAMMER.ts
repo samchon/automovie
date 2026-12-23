@@ -11,6 +11,7 @@ export const FIELD_IMPLEMENTS_SPONGE_RAMMER: Readonly<
     | "staff"
     | "rammer"
     | "rammerDiameter"
+    | "neckDiameter"
     | "sponge"
     | "spongeDiameter"
     | "loops"
@@ -35,9 +36,13 @@ export const FIELD_IMPLEMENTS_SPONGE_RAMMER: Readonly<
    */
   rammer: 4 * AutoMovieArchetypeUnits.INCH,
   /**
-   * The rammer head's body diameter, 3.24 in; its 2.5 in neck is not drawn.
+   * The rammer head's body diameter, 3.24 in.
    */
   rammerDiameter: 3.24 * AutoMovieArchetypeUnits.INCH,
+  /**
+   * The diameter of the rammer head's neck, 2.5 in.
+   */
+  neckDiameter: 2.5 * AutoMovieArchetypeUnits.INCH,
   /**
    * The sponge head's length, 7.5 in.
    */

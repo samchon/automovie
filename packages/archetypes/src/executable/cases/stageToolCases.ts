@@ -1,4 +1,5 @@
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
+import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
 import { AutoMovieArchetypeStagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
@@ -40,6 +41,37 @@ function ownSling(change: Partial<AutoMovieArchetypeStageSling.IParams>) {
     mass: 0.11,
     ...change,
   });
+}
+
+/** A field gun's implements of an author's own sizes throughout. */
+function ownWorm(change: Partial<AutoMovieArchetypeStageWorm.IParams>) {
+  return AutoMovieArchetypeStageWorm.create({ ...OWN_LONG_TOOL_INPUTS.worm, ...change });
+}
+function ownSpongeRammer(change: Partial<AutoMovieArchetypeStageSpongeRammer.IParams>) {
+  return AutoMovieArchetypeStageSpongeRammer.create({
+    ...OWN_LONG_TOOL_INPUTS.spongeRammer,
+    ...change,
+  });
+}
+function ownHandspike(change: Partial<AutoMovieArchetypeStageTrailHandspike.IParams>) {
+  return AutoMovieArchetypeStageTrailHandspike.create({
+    ...OWN_LONG_TOOL_INPUTS.trailHandspike,
+    ...change,
+  });
+}
+
+/** One part spans one of the implement's dimensions along one axis. */
+function partSpans(
+  part: string,
+  along: "x" | "y",
+  dimension: string,
+): IArchetypePromise {
+  return {
+    name: `the ${part} spans the ${dimension} along ${along}`,
+    read: { type: "extent", parts: [part], along },
+    equals: { read: { type: "dimension", id: dimension } },
+    within: 1e-9,
+  };
 }
 
 /** The atlatl's spur stands its setback from the far end, its rise over the face. */
@@ -232,6 +264,86 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeStageTrailHandspike.create(LONG_TOOL_INPUTS.trailHandspike, 1),
     promises: staffPromises(53, 7.25, false),
   },
+  "stage-sponge-rammer-of-an-authors-sizes": {
+    create: () => ownSpongeRammer({}),
+    promises: [
+      partSpans("rammer", "x", "rammerDiameter"),
+      partSpans("neck", "x", "neckDiameter"),
+      partSpans("staff", "x", "shaftDiameter"),
+      partSpans("sponge", "y", "spongeLength"),
+      {
+        name: "it is its stated length",
+        read: { type: "extent", along: "y" },
+        equals: 1.6,
+        within: 1e-9,
+      },
+    ],
+  },
+  "stage-worm-of-an-authors-sizes": {
+    create: () => ownWorm({}),
+    promises: [
+      partSpans("socket", "y", "socketLength"),
+      partSpans("staff", "x", "shaftDiameter"),
+      {
+        name: "it is its stated length",
+        read: { type: "extent", along: "y" },
+        equals: 1.5,
+        within: 1e-9,
+      },
+      {
+        name: "the two points stand apart",
+        read: { type: "gap", from: ["branchLeftPoint"], to: ["branchRightPoint"] },
+        least: 0.03,
+      },
+    ],
+  },
+  "stage-trail-handspike-of-an-authors-sizes": {
+    create: () => ownHandspike({}),
+    promises: [
+      partSpans("foot", "x", "largestDiameter"),
+      partSpans("foot", "y", "footLength"),
+      {
+        name: "it is its stated length",
+        read: { type: "extent", along: "y" },
+        equals: 1.2,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownWorm, {
+    "stage-worm-as-heavy-as-its-iron-refused": [
+      { ironMass: 1.4 },
+      "The staff has a weight of its own.",
+    ],
+    "stage-worm-without-room-for-its-branches-refused": [
+      { socketLength: 0.19 },
+      "The branches stand below the socket.",
+    ],
+    "stage-worm-with-a-closed-middle-refused": [
+      { coilDiameter: 0.02 },
+      "The two branches wind round an open middle.",
+    ],
+  }),
+  ...refusalCases(ownSpongeRammer, {
+    "stage-sponge-rammer-without-a-staff-refused": [
+      { spongeLength: 1.5 },
+      "The two heads leave a staff of the length.",
+    ],
+    "stage-sponge-rammer-with-a-thick-neck-refused": [
+      { neckDiameter: 0.08 },
+      "The rammer head has a neck.",
+    ],
+  }),
+  ...refusalCases(ownHandspike, {
+    "stage-trail-handspike-with-its-stop-above-its-foot-refused": [
+      { stopHeight: 0.21 },
+      "The stop passes through the foot.",
+    ],
+    "stage-trail-handspike-of-foot-alone-refused": [
+      { footLength: 1.3 },
+      "The foot leaves a lever of the length.",
+    ],
+  }),
   "stage-priming-wire": {
     create: () => AutoMovieArchetypeStagePrimingWire.create({ location: { file: "src/executable/cases/stageToolCases.ts", line: 108, column: 19 },  ...TOOL_INPUTS.primingWire }, 1),
     promises: [

@@ -33,16 +33,26 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
    *   that swabs the bore, its `+Y` pointing up out of the end. Both ids name
    *   the same place.
    * - `shaft`: the ash staff between the two heads, a bar both hands hold in a
-   *   two-hand grip round its 1.5 in, framed at its middle with `+X` up the
+   *   two-hand grip round its `shaftDiameter`, framed at its middle with `+X` up the
    *   staff and `+Y` toward `-Z`; any turn about it is the same grasp.
    */
   export type Affordance = "face" | "shaft" | "tip" | "rammer" | "sponge";
 
   /**
-   * The overall `length` and the staff's `shaftDiameter` in metres, and the
-   * `mass` in kilograms.
+   * The overall `length`, the staff's `shaftDiameter` and the two heads' sizes in
+   * metres, and the whole `mass` and the wool's in kilograms.
    */
-  export type Dimension =  "length" | "mass" | "shaftDiameter";
+  export type Dimension =
+    | "length"
+    | "mass"
+    | "shaftDiameter"
+    | "rammerLength"
+    | "rammerDiameter"
+    | "neckDiameter"
+    | "spongeLength"
+    | "spongeDiameter"
+    | "loops"
+    | "woolMass";
 
   /** The scene id and the dimensions to fix. */
 

@@ -2,18 +2,49 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { difference } from "../authored-measures/difference";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { withReference } from "../authored-measures/withReference";
+import { combOutline } from "../device-parts/combOutline";
+import { extrudedPart } from "../device-parts/extrudedPart";
+import { sectionBar } from "../device-parts/sectionBar";
 import { RAKE_UNITS } from "./RAKE_UNITS";
 
 type Dimension = AutoMovieArchetypeRake.Dimension;
 
-const HEAD: number = 0.03;
-const TINES: number = 0.08;
-const RADIUS: number = 0.014;
+const STEEL: string = "#5c6066";
+
+/** Authored sizes of a tool whose author states none, metres. */
+const REFERENCE: Readonly<
+  Record<
+    AutoMovieArchetypeRake.Kind,
+    Readonly<Partial<Record<Dimension, number>>>
+  >
+> = {
+  rake: { headSize: 0.03, reach: 0.08, thickness: 0.01, handleDiameter: 0.028 },
+  hoe: {
+    headSize: 0.03,
+    reach: 0.08,
+    thickness: 0.003,
+    bladeHeight: 0.1,
+    handleDiameter: 0.028,
+  },
+};
+
+/** A rake's tines when its author states none, and a gap as wide as this many of them. */
+const TINES: number = 14;
+const GAP: number = 3;
+
+/** How deep the tines' common root sits in the head bar, a share of the bar. */
+const ROOT: number = 0.25;
 
 /**
  * A garden rake or a hoe: a crosswise head on a long handle, the tines or the
- * blade toward `+Z`. It stands on its tines; a hoe's blade reaches below the
- * head, which therefore stands higher.
+ * blade toward `+Z`. A rake lies level on its tines. A hoe's blade falls from
+ * the head to its edge on the ground, so its head stands higher.
  */
 export function createRakeArchetype(
   params: AutoMovieArchetypeRake.IParams,
@@ -21,72 +52,114 @@ export function createRakeArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeRake.Affordance, Dimension> {
   const kind: AutoMovieArchetypeRake.Kind = params.kind;
   const hoe: boolean = kind === "hoe";
-  // A hoe's 10 cm blade tops out with the head.
-  const blade: number = hoe ? 0.1 : 0.01;
-  const width = { dimension: "width" } as const;
+  const width = quantity<Dimension>("width");
+  const headSize = quantity<Dimension>("headSize");
+  const reach = quantity<Dimension>("reach");
+  const thickness = quantity<Dimension>("thickness");
+  const bladeHeight = quantity<Dimension>("bladeHeight");
+  const handleDiameter = quantity<Dimension>("handleDiameter");
+  const front = scaled<Dimension>(0.5, headSize);
+  const root = scaled<Dimension>(ROOT, headSize);
+  const sheet = scaled<Dimension>(0.5, thickness);
   return {
     type: "model",
     location: params.location,
     id: params.id ?? kind,
     name: hoe ? "a hoe" : "a garden rake",
-    draw: {
-      family: "rake",
-      units: RAKE_UNITS,
-      seed,
-      fixed: params,
-      limits: {
-        length: {
-          ...authoredLimit(
-            "m",
-            "Supply overall tool length above the head in metres.",
-          ),
-          minimum: hoe ? blade : HEAD,
+    draw: withReference<Dimension>(
+      {
+        family: "rake",
+        units: RAKE_UNITS,
+        seed,
+        fixed: params,
+        limits: {
+          length: {
+            ...authoredLimit<Dimension>(
+              "m",
+              "Supply overall tool length above the head in metres.",
+            ),
+            minimum: hoe ? "bladeHeight" : "headSize",
+          },
+          width: authoredLimit("m", "Supply head width in metres."),
+          mass: authoredLimit("kg", "Supply complete tool mass in kilograms."),
         },
-        width: authoredLimit("m", "Supply head width in metres."),
-        mass: authoredLimit("kg", "Supply complete tool mass in kilograms."),
+        // Each row orders sizes of one profile.
+        constraints: hoe
+          ? [
+              {
+                terms: { bladeHeight: 1, headSize: -1 },
+                minimum: 0,
+                reason: "The hoe's blade reaches below its head.",
+              },
+            ]
+          : [
+              {
+                terms: { headSize: 1, thickness: -1 },
+                minimum: 0,
+                reason: "The tines are set in the head bar.",
+              },
+            ],
+        choices: {
+          kind: { value: kind, options: { rake: {}, hoe: {} } },
+        },
       },
-      choices: {
-        kind: { value: kind, options: { rake: {}, hoe: {} } },
-      },
-    },
+      REFERENCE[kind],
+    ),
     parts: [
       {
         id: "head",
-        shape: { type: "box", width, height: HEAD, depth: HEAD },
-        color: "#5c6066",
-        share: 0.35,
+        shape: { type: "box", width, height: headSize, depth: headSize },
+        color: STEEL,
+        density: MATERIAL_DENSITIES.steel,
       },
       {
-        id: "tines",
-        shape: { type: "box", width, height: blade, depth: TINES },
-        color: "#5c6066",
-        share: 0.15,
+        ...(hoe
+          ? sectionBar<Dimension>(
+              "tines",
+              [
+                { y: 0, width, depth: thickness, z: difference(reach, sheet) },
+                { y: bladeHeight, width, depth: thickness, z: sheet },
+              ],
+              STEEL,
+            )
+          : extrudedPart<Dimension>(
+              "tines",
+              combOutline(params.tines ?? TINES, GAP, width, root, sum(root, reach)),
+              thickness,
+              STEEL,
+            )),
+        density: MATERIAL_DENSITIES.steel,
       },
       {
         id: "handle",
         shape: {
           type: "strut",
-          radius: RADIUS,
+          radius: scaled(0.5, handleDiameter),
           from: { part: "head", align: { y: "max" } },
-          to: { part: null, offset: { y: { dimension: "length" } } },
+          to: { part: null, offset: { y: quantity("length") } },
         },
         color: "#b98d5b",
-        share: 0.5,
+        density: MATERIAL_DENSITIES.ash,
       },
     ],
     connections: [
       {
-        // Raised until the blade under the head stands on the origin.
-        parent: { part: null, stands: { part: "tines", align: { y: "min" } } },
+        parent: {
+          part: null,
+          offset: { y: hoe ? difference(bladeHeight, headSize) : 0 },
+        },
         child: { part: "head", align: { y: "min" } },
       },
       {
-        parent: {
-          part: "head",
-          align: { y: "min", z: "max" },
-          offset: { y: hoe ? HEAD : blade },
-        },
-        child: { part: "tines", align: { y: "max", z: "min" } },
+        parent: hoe
+          ? { part: null, offset: { z: front } }
+          : {
+              part: null,
+              offset: { y: sheet, z: difference(front, root) },
+              // The comb's outline runs along its teeth, laid level toward `+Z`.
+              turn: { x: 90 },
+            },
+        child: { part: "tines" },
       },
     ],
     sites: [
@@ -96,7 +169,7 @@ export function createRakeArchetype(
         direction: "normal",
         at: {
           part: null,
-          offset: { y: 0.005, z: TINES + 0.5 * HEAD },
+          offset: { y: hoe ? 0 : sheet, z: sum(front, reach) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         width,
@@ -110,7 +183,7 @@ export function createRakeArchetype(
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "two-hand",
-        aperture: 2 * RADIUS,
+        aperture: handleDiameter,
         // The hands' bar is the handle above the head.
         length: {
           between: [
@@ -120,6 +193,6 @@ export function createRakeArchetype(
         },
       },
     ],
-    physics: { mass: { dimension: "mass" }, material: "steel" },
+    physics: { mass: quantity("mass"), material: "steel" },
   };
 }

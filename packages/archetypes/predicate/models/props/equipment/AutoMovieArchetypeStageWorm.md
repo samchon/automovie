@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An iron working end and its socket sit on an ash staff held in both hands. The two iron parts are declared to share one measured weight, and the compiler divides it between them by volume and leaves the rest to the staff.
+Two pointed iron branches wind up round an open middle to the neck of a socket on an ash staff held in both hands. The iron parts are declared to share one measured weight, and the compiler divides it among them by volume and leaves the rest to the staff.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The double screw that pulls wadding out is a solid cylinder of the coil's outer circle, so nothing catches in it. Its sizes and weight are named drill-manual figures.
+Length, weight, staff, iron, socket, neck, exterior circle and the branches' thickness are named drill-manual figures that an author's own take the place of. Each branch winds one turn and a half in 18 straight pieces and thins to a point, which measures about the thirteen inches the manual gives it. The pitch is authored, since the manual shows it only in a figure.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Six feet long, 3.6 pounds and an inch and a half through the staff is what its case reads.
+Six feet long, 3.6 pounds and an inch and a half through the staff is what its case reads. `AutoMovieArchetypeStageWorm.test.ts` passes a line up the open middle and up through the winding branches at two sets of sizes, weighs the iron, and refuses an iron as heavy as the whole, branches without room and a closed middle. Those parts are written and not run.
 
-- satisfied: true
+- satisfied: false

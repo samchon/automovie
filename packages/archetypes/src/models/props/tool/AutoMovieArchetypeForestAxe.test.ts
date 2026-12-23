@@ -4,8 +4,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 
+import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
 import { archetypeBandSweep } from "../../../internal/test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import { crossedFaces } from "../../../internal/test/archetypes/crossedFaces";
+import { prepareStationery } from "../../../internal/test/archetypes/prepareStationery";
+import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeForestAxe } from "./AutoMovieArchetypeForestAxe";
@@ -86,5 +90,41 @@ describe("AutoMovieArchetypeForestAxe", (): void => {
     const head = archetypeExtent(tool.reader, "z", ["head"]);
     assert.ok(Math.abs(shaft.low - head.low - 0.02) <= 1e-9);
     assert.ok(Math.abs((tool.masses.head ?? Number.NaN) - 0.9) <= 1e-12);
+  });
+
+  test("grinds the head from its cheeks to a thin edge and sizes the handle by the author's wood", (): void => {
+    const params = OWN_LONG_TOOL_INPUTS.forestAxe;
+    const declaration = AutoMovieArchetypeForestAxe.create(params);
+    const { reader } = prepareStationery(declaration);
+    const same = (actual: number, expected: number, label: string): void =>
+      assert.ok(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, not ${expected}`);
+    const head = archetypeExtent(reader, "z", ["head"]);
+    same(head.size, params.headLength, "the head's length");
+    same(archetypeExtent(reader, "x", ["head"]).size, params.headThickness, "its poll");
+    same(archetypeExtent(reader, "y", ["head"]).size, params.edge, "its edge");
+    same(archetypeExtent(reader, "y").high, params.length, "the axe's length");
+    const crossed = crossedFaces(declaration);
+    /** Across the head at half its height, a share of its length from the poll. */
+    const beside = (share: number): number => {
+      const at = { x: 0.4 * params.headThickness, z: head.low + share * params.headLength };
+      return crossed(["head"], { ...at, y: -0.01 }, { ...at, y: params.edge + 0.01 });
+    };
+    assert.equal(beside(0.2), 2, "the cheek is as thick as the poll");
+    assert.equal(beside(0.95), 0, "the bit is ground away");
+    same(
+      archetypeExtent(reader, "x", ["shaft"]).size,
+      Math.sqrt(
+        (4 * (params.mass - params.headMass)) /
+          (Math.PI * params.handleDensity * (params.length - params.edge)),
+      ),
+      "the handle's thickness",
+    );
+  });
+
+  test("refuses a bit thicker than the poll", (): void => {
+    refusedReason(
+      AutoMovieArchetypeForestAxe.create({ ...OWN_LONG_TOOL_INPUTS.forestAxe, bitThickness: 0.04 }),
+      "The bit is ground thinner than the poll.",
+    );
   });
 });

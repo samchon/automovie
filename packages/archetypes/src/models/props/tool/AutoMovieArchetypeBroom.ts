@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeBroom {
    * - `face`: the bristles' underside at the model's origin, the working face
    *   that sweeps the floor. Its `+Y` points down, out of the bristles, and its
    *   `+X` along the measured head.
-   * - `shaft`: the whole shaft above the 8 cm head, a bar both hands hold at
+   * - `shaft`: the whole shaft above the head, a bar both hands hold at
    *   places along it in a two-hand grip round the `shaftDiameter`. Its frame
    *   sits on the axis at the shaft's middle, with `+X` up the shaft and `+Y`
    *   toward `-Z`; any turn about it is the same grasp.
@@ -45,7 +45,10 @@ export namespace AutoMovieArchetypeBroom {
     | "mass"
     | "shaftDiameter"
     | "upperGripHeight"
-    | "lowerGripHeight";
+    | "lowerGripHeight"
+    | "headHeight"
+    | "headDepth"
+    | "bristle";
 
   export type IParams = Omit<Extract<ILongImplementDrawParams, { kind: "broom" }>, "kind">;
 }

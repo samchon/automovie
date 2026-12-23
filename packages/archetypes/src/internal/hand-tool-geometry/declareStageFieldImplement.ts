@@ -10,7 +10,8 @@ import type { IStageImplementRod } from "./IStageImplementRod";
 
 /**
  * A field gun's implement: round rods stacked along `+Y` from its working end at
- * the origin, the last of them or a named one held in both hands.
+ * the origin, the last of them or a named one held in both hands. With `foot`,
+ * something else works below the first rod, which stands at that height.
  */
 export function declareStageFieldImplement(props: {
   id: string | undefined;
@@ -21,7 +22,11 @@ export function declareStageFieldImplement(props: {
   held: IStageImplementRod;
   face: "normal" | "along";
   mass: { readonly dimension: "mass" };
-  shares?: IAutoMovieModelPhysics["shares"];
+  foot?: IAutoMovieModelDeclaration.IBind<number, LongImplementDrawDimension>;
+  shares?: IAutoMovieModelDeclaration.INode<
+    NonNullable<IAutoMovieModelPhysics["shares"]>,
+    LongImplementDrawDimension
+  >;
 }): IAutoMovieModelDeclaration<"face" | "shaft", LongImplementDrawDimension> {
   const { rods, held } = props;
   return {
@@ -47,7 +52,7 @@ export function declareStageFieldImplement(props: {
     connections: rods.map(({ id }, index) => ({
       parent:
         index === 0
-          ? { part: null }
+          ? { part: null, offset: { y: props.foot ?? 0 } }
           : { part: rods[index - 1]!.id, align: { y: "max" } },
       child: { part: id, align: { y: "min" } },
     })),
@@ -57,8 +62,9 @@ export function declareStageFieldImplement(props: {
         kind: "surface",
         direction: props.face,
         at: {
-          part: rods[0].id,
-          align: { y: "min" },
+          ...(props.foot === undefined
+            ? { part: rods[0].id, align: { y: "min" as const } }
+            : { part: null }),
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },

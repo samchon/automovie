@@ -4,9 +4,9 @@ import { FOREST_AXE_BANDS } from "./FOREST_AXE_BANDS";
 import type { LongImplementDrawBands } from "./LongImplementDrawBands";
 
 /**
- * The band of each free dimension, by kind; an axe and a handspike have no
- * drawn shaft diameter, a broom, a mop, a shovel, a fishing rod and a field
- * gun's implements no head of their own sizes.
+ * The published band of each dimension, by kind. A broom, a mop, a shovel and a
+ * fishing rod have none, and the sizes without one are the author's or an
+ * authored reference's.
  */
 export const LONG_IMPLEMENT_DRAW_BANDS: LongImplementDrawBands = {
   sling: THROWERS_BANDS.sling,

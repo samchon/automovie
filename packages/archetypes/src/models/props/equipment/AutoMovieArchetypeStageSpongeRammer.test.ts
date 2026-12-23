@@ -3,6 +3,13 @@ import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/i
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import {
+  prepareStationery,
+  stationerySite,
+} from "../../../internal/test/archetypes/prepareStationery";
+import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeStageSpongeRammer } from "./AutoMovieArchetypeStageSpongeRammer";
 
@@ -15,5 +22,37 @@ describe("AutoMovieArchetypeStageSpongeRammer", (): void => {
     const whole: number = parts.reduce((sum: number, [, mass]: [string, number]): number => sum + mass, 0);
     assert.ok(Math.abs(whole - rammer.properties!.mass) <= 1e-12, `${whole} is not ${rammer.properties!.mass}`);
     assert.equal(rammer.id, "battery/rammer");
+  });
+
+  test("stacks a necked rammer head, the staff and a woollen sponge of the stated sizes", (): void => {
+    for (const params of [LONG_TOOL_INPUTS.spongeRammer, OWN_LONG_TOOL_INPUTS.spongeRammer]) {
+      const { model, reader } = prepareStationery(
+        AutoMovieArchetypeStageSpongeRammer.create(params, 1),
+      );
+      const size = model.dimensions;
+      const same = (actual: number, expected: number, label: string): void =>
+        assert.ok(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, not ${expected}`);
+      same(archetypeExtent(reader, "y", ["rammer", "neck"]).size, size.rammerLength!, "the rammer head");
+      same(archetypeExtent(reader, "x", ["rammer"]).size, size.rammerDiameter!, "its body");
+      same(archetypeExtent(reader, "x", ["neck"]).size, size.neckDiameter!, "its neck");
+      same(archetypeExtent(reader, "x", ["staff"]).size, size.shaftDiameter!, "the staff");
+      same(archetypeExtent(reader, "y", ["sponge"]).size, size.spongeLength!, "the sponge");
+      same(archetypeExtent(reader, "x", ["sponge"]).size, size.spongeDiameter! + 2 * size.loops!, "its loops");
+      same(model.masses.sponge!, size.woolMass!, "the wool");
+      same(archetypeExtent(reader, "y").size, size.length!, "the length");
+      same(stationerySite(model, "rammer").frame.translation.y, 0, "the rammer works at the foot");
+      same(stationerySite(model, "sponge").frame.translation.y, size.length!, "the sponge at the top");
+    }
+  });
+
+  test("refuses heads that leave no staff and a neck thicker than its head", (): void => {
+    for (const [change, reason] of [
+      [{ spongeLength: 1.5 }, "The two heads leave a staff of the length."],
+      [{ neckDiameter: 0.08 }, "The rammer head has a neck."],
+    ] as const)
+      refusedReason(
+        AutoMovieArchetypeStageSpongeRammer.create({ ...OWN_LONG_TOOL_INPUTS.spongeRammer, ...change }),
+        reason,
+      );
   });
 });

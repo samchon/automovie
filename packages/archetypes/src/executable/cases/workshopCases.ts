@@ -2,6 +2,7 @@ import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
+import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
 import { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
@@ -79,6 +80,20 @@ function ownHammer(change: Partial<AutoMovieArchetypeHammer.IParams>) {
     gripLength: 0.14,
     ...change,
   });
+}
+
+/** A mop, a rake, a hoe and an axe of an author's own sizes throughout. */
+function ownMop(change: Partial<AutoMovieArchetypeMop.IParams>) {
+  return AutoMovieArchetypeMop.create({ ...OWN_LONG_TOOL_INPUTS.mop, ...change });
+}
+function ownRake(change: Partial<AutoMovieArchetypeRake.IParams>) {
+  return AutoMovieArchetypeRake.create({ ...OWN_LONG_TOOL_INPUTS.rake, ...change });
+}
+function ownHoe(change: Partial<AutoMovieArchetypeRake.IParams>) {
+  return AutoMovieArchetypeRake.create({ ...OWN_LONG_TOOL_INPUTS.hoe, ...change });
+}
+function ownAxe(change: Partial<AutoMovieArchetypeForestAxe.IParams>) {
+  return AutoMovieArchetypeForestAxe.create({ ...OWN_LONG_TOOL_INPUTS.forestAxe, ...change });
 }
 
 /** A larger infant whose head falls back past its nape. */
@@ -221,6 +236,74 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "workshop-garden-rake-of-its-author": {
+    create: () => ownRake({}),
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      spans("x", "width", ["head"]),
+      spans("y", "thickness", ["tines"]),
+      spans("x", "handleDiameter", ["handle"]),
+    ],
+  },
+  "workshop-hoe-of-its-author": {
+    create: () => ownHoe({}),
+    promises: [
+      RESTING,
+      tops("handle", "length"),
+      tops("head", "bladeHeight"),
+      spans("z", "reach", ["tines"]),
+      spans("x", "handleDiameter", ["handle"]),
+    ],
+  },
+  "workshop-mop-of-its-author-turned-to-its-ends": {
+    create: () => ownMop({}),
+    state: travelEndState({ tilt: "travel", roll: "reverse" }),
+    promises: [
+      travelPromise("tilt"),
+      travelPromise("roll", "reverse"),
+      {
+        name: "the shaft clears the pad",
+        read: { type: "gap", from: ["shaft"], to: ["head", "foot"] },
+        least: 0.001,
+      },
+      tops("shaft", "length"),
+    ],
+  },
+  "workshop-forest-axe-of-its-author": {
+    create: () => ownAxe({}),
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      spans("x", "headThickness", ["head"]),
+      spans("y", "edge", ["head"]),
+      spans("z", "headLength", ["head"]),
+    ],
+  },
+  ...refusalCases(ownRake, {
+    "workshop-garden-rake-of-tines-thicker-than-its-bar-refused": [
+      { thickness: 0.04 },
+      "The tines are set in the head bar.",
+    ],
+  }),
+  ...refusalCases(ownHoe, {
+    "workshop-hoe-with-its-blade-above-its-head-refused": [
+      { bladeHeight: 0.015 },
+      "The hoe's blade reaches below its head.",
+    ],
+  }),
+  ...refusalCases(ownMop, {
+    "workshop-mop-held-by-its-joint-refused": [
+      { lowerGripHeight: 0.07 },
+      "The lower hand holds the shaft above the pad's joint.",
+    ],
+  }),
+  ...refusalCases(ownAxe, {
+    "workshop-forest-axe-with-a-blunt-bit-refused": [
+      { bitThickness: 0.04 },
+      "The bit is ground thinner than the poll.",
+    ],
+  }),
   "workshop-screwdriver": {
     create: () => AutoMovieArchetypeScrewdriver.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 110, column: 19 },  ...TOOL_INPUTS.screwdriver }, 1),
     promises: [

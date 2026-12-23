@@ -1,16 +1,26 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
+
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, LongImplementDrawDimension>;
 
 /** One round rod of a field implement. */
 export interface IStageImplementRod extends Omit<
   IAutoMovieModelElement,
-  "shape"
+  "shape" | "mass"
 > {
   /** Radius in metres, of the lower end where the rod tapers. */
-  radius: IAutoMovieModelDeclaration.IBind<number, "length" | "shaftDiameter">;
+  radius: Bind;
 
   /** Radius of the upper end of a tapering rod in metres; absent on a straight one. */
-  top?: IAutoMovieModelDeclaration.IBind<number, "length" | "shaftDiameter">;
+  top?: Bind;
 
   /** Length along the implement in metres. */
-  height: IAutoMovieModelDeclaration.IBind<number, "length" | "shaftDiameter">;
+  height: Bind;
+
+  /** Measured mass of the rod, kilograms, where it has one of its own. */
+  mass?: Bind;
 }

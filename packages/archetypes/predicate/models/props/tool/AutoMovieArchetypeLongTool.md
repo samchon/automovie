@@ -4,13 +4,13 @@
 
 Ten long implements can be named here by kind, and each is declared by its own family. The choice adds no geometry; the compiler receives exactly the chosen family's declaration.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The type of the parameters follows the kind, so each implement asks for its own measures. Nothing is filled in here for a measure left out.
+Only the selection happens here. Which measures an implement needs, and which of them have a published range or an authored reference, is said by the family behind each kind.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

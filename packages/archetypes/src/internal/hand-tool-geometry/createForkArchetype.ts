@@ -1,20 +1,13 @@
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelOutlinePoint,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
-import { scaled } from "../authored-measures/scaled";
+import { combOutline } from "../device-parts/combOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
 
-type Point = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelOutlinePoint,
-  HandToolDrawDimension
->;
 
 /**
  * A steel fork with its butt at Y zero and its tines toward `+Y`.
@@ -29,29 +22,13 @@ export function createForkArchetype(
   HandToolDrawDimension
 > {
   const blade = quantity<HandToolDrawDimension>("blade");
-  const root = difference<HandToolDrawDimension>(blade, quantity("tineLength"));
-  const tines: number = params.tines ?? 4;
-  const strips: number = 2 * tines - 1;
-  /** The line between two strips, counted from the plate's `-X` side. */
-  const line = (
-    index: number,
-    y: IAutoMovieModelDeclaration.IBind<number, HandToolDrawDimension>,
-  ): Point => ({
-    x: scaled(index / strips - 0.5, quantity("bladeWidth")),
-    y,
-  });
-  const plate: readonly Point[] = [
-    line(0, 0),
-    line(strips, 0),
-    // Down each gap from the tine at `+X` to the one at `-X`.
-    ...Array.from({ length: tines }, (_, back): readonly Point[] => {
-      const left: number = 2 * (tines - 1 - back);
-      const tine: readonly Point[] = [line(left + 1, blade), line(left, blade)];
-      return left === 0
-        ? tine
-        : [...tine, line(left, root), line(left - 1, root)];
-    }).flat(),
-  ];
+  const plate = combOutline<HandToolDrawDimension>(
+    params.tines ?? 4,
+    1,
+    quantity("bladeWidth"),
+    difference(blade, quantity("tineLength")),
+    blade,
+  );
   const handle = declareToolHandle(difference(quantity("length"), blade), {
     steel: true,
     precision: true,

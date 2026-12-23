@@ -1,13 +1,33 @@
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelOutlinePoint,
+} from "@automovie/interface";
 import type { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
-import { SHOVEL_BUILD } from "./SHOVEL_BUILD";
+import { difference } from "../authored-measures/difference";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { extrudedPart } from "../device-parts/extrudedPart";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
 
+type Point = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelOutlinePoint,
+  LongImplementDrawDimension
+>;
+
+const STEEL: string = "#6c7076";
+
+/** Height of the yoke's fork as a share of the yoke, and its arms' thickness as one of the shaft. */
+const FORK: number = 0.3;
+const ARM: number = 0.4;
+
 /**
- * A shovel standing on its blade's edge. A yoke on the shaft's end carries the
- * cross bar of the D grip, which is held from above.
+ * A shovel standing on its blade's edge, the blade dished toward `+Z` with a
+ * tread behind its top. An open yoke on the shaft's end carries the cross bar of
+ * the D grip, which is held from above.
  */
 export function createShovelArchetype(
   params: AutoMovieArchetypeShovel.IParams,
@@ -16,22 +36,40 @@ export function createShovelArchetype(
   AutoMovieArchetypeShovel.Affordance,
   LongImplementDrawDimension
 > {
-  const mass = { dimension: "mass" } as const;
-  const shaftDiameter = { dimension: "shaftDiameter" } as const;
-  const length = { dimension: "length" } as const;
-  const radius = { operator: "*", left: 0.5, right: shaftDiameter } as const;
-  const crossbar = { dimension: "crossbar" } as const;
-  const bar = { operator: "-", left: length, right: radius } as const;
-  const yoke = { operator: "-", left: SHOVEL_BUILD.grip, right: shaftDiameter } as const;
+  const length = quantity<LongImplementDrawDimension>("length");
+  const width = quantity<LongImplementDrawDimension>("width");
+  const crossbar = quantity<LongImplementDrawDimension>("crossbar");
+  const shaftDiameter = quantity<LongImplementDrawDimension>("shaftDiameter");
+  const bladeHeight = quantity<LongImplementDrawDimension>("bladeHeight");
+  const gripHeight = quantity<LongImplementDrawDimension>("gripHeight");
+  const sheet = quantity<LongImplementDrawDimension>("sheet");
+  const dish = quantity<LongImplementDrawDimension>("dish");
+  const step = quantity<LongImplementDrawDimension>("step");
+  const tread = sum<LongImplementDrawDimension>(step, dish);
+  const radius = scaled<LongImplementDrawDimension>(0.5, shaftDiameter);
+  const bar = difference<LongImplementDrawDimension>(length, radius);
+  const yoke = difference<LongImplementDrawDimension>(gripHeight, shaftDiameter);
+  const fork = scaled<LongImplementDrawDimension>(FORK, yoke);
+  /** One side of the yoke from the shaft out and up to the bar and back in. */
+  const arm = (side: 1 | -1): readonly Point[] => {
+    const outside = scaled<LongImplementDrawDimension>(0.5 * side, crossbar);
+    const inside = difference<LongImplementDrawDimension>(
+      outside,
+      scaled(ARM * side, shaftDiameter),
+    );
+    return [
+      { x: scaled(0.5 * side, shaftDiameter), y: 0 },
+      { x: outside, y: fork },
+      { x: outside, y: yoke },
+      { x: inside, y: yoke },
+      { x: inside, y: fork },
+    ];
+  };
   const tool = declareGroundTool(
-    {
-      height: SHOVEL_BUILD.blade,
-      depth: 0.004,
-      color: "#6c7076",
-      // Authored, against the other parts: a steel blade beside a wooden shaft.
-      density: 8,
-    },
-    SHOVEL_BUILD.grip,
+    { part: "head", align: { z: "min" } },
+    bladeHeight,
+    difference(length, gripHeight),
+    MATERIAL_DENSITIES.ash,
   );
   return {
     type: "model",
@@ -40,45 +78,77 @@ export function createShovelArchetype(
     name: "shovel",
     draw: drawLongImplement("shovel", params, seed),
     parts: [
-      ...tool.parts,
+      {
+        // A curved sheet, its outline's `+Y` toward the model's `-Z` and its wall
+        // on the hollow side.
+        id: "head",
+        shape: {
+          type: "extrusion",
+          outer: [1, 0.75, 0.5, 0.25, 0, -0.25, -0.5, -0.75, -1].map(
+            (side): Point => ({
+              x: scaled(0.5 * side, width),
+              y: scaled(-(side ** 2), dish),
+            }),
+          ),
+          wall: { thickness: sheet, open: true },
+          depth: bladeHeight,
+        },
+        color: STEEL,
+        density: MATERIAL_DENSITIES.steel,
+      },
+      {
+        // The blade's top, folded over for a foot.
+        id: "tread",
+        shape: { type: "box", width, height: scaled(2, sheet), depth: tread },
+        color: STEEL,
+        density: MATERIAL_DENSITIES.steel,
+      },
+      tool.part,
       {
         id: "grip",
         shape: {
           type: "strut",
           radius,
-          from: {
-            part: null,
-            offset: { x: { operator: "*", left: -0.5, right: crossbar }, y: bar },
-          },
-          to: {
-            part: null,
-            offset: { x: { operator: "*", left: 0.5, right: crossbar }, y: bar },
-          },
+          from: { part: null, offset: { x: scaled(-0.5, crossbar), y: bar } },
+          to: { part: null, offset: { x: scaled(0.5, crossbar), y: bar } },
         },
         color: "#b98d5b",
+        density: MATERIAL_DENSITIES.ash,
       },
       {
-        id: "yoke",
-        shape: {
-          type: "box",
-          width: crossbar,
-          height: yoke,
-          depth: 0.01,
-        },
-        color: "#b98d5b",
-        // Authored, against the other parts: an open yoke fills a fifth of its box.
-        density: 0.2,
+        ...extrudedPart<LongImplementDrawDimension>(
+          "yoke",
+          [...arm(1), ...[...arm(-1)].reverse()],
+          radius,
+          "#b98d5b",
+        ),
+        density: MATERIAL_DENSITIES.ash,
       },
     ],
     connections: [
-      ...tool.connections,
+      {
+        parent: { part: null, turn: { x: -90 } },
+        child: { part: "head", align: { z: "min" } },
+      },
+      {
+        parent: { part: null, offset: { y: bladeHeight, z: scaled(-1, step) } },
+        child: { part: "tread", align: { y: "max", z: "min" } },
+      },
       {
         parent: { part: "shaft", align: { y: "max" } },
-        child: { part: "yoke", align: { y: "min" } },
+        child: { part: "yoke" },
       },
     ],
     sites: [
       ...tool.sites,
+      {
+        id: "step",
+        kind: "surface",
+        direction: "normal",
+        at: { part: "tread", align: { y: "max" } },
+        width,
+        depth: tread,
+      },
       {
         id: "grip",
         kind: "handle",
@@ -93,6 +163,6 @@ export function createShovelArchetype(
         length: crossbar,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "wood" },
+    physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }

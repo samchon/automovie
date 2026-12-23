@@ -2,6 +2,7 @@ import { JACKET_INPUTS } from "./internal/JACKET_INPUTS";
 import { FIREARM_SIEGE_INPUTS } from "./internal/FIREARM_SIEGE_INPUTS";
 import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
+import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
 import { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
@@ -120,6 +121,14 @@ function sledge(
       apart(null, "face", "z", { equals: out }),
     ],
   };
+}
+
+/** A surf rod of an author's own sizes throughout. */
+function ownFishingRod(change: Partial<AutoMovieArchetypeFishingRod.IParams>) {
+  return AutoMovieArchetypeFishingRod.create({
+    ...OWN_LONG_TOOL_INPUTS.fishingRod,
+    ...change,
+  });
 }
 
 /** The three points of one treble hook. */
@@ -264,6 +273,30 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     ],
   },
+  "implement-fishing-rod-of-its-author": {
+    create: () => ownFishingRod({}),
+    promises: [
+      reaches("y"),
+      apart(null, "tip", "y", { equals: 3 }),
+      apart(null, "grip", "y", { equals: 0.15 }),
+      {
+        name: "the handle is as thick as stated",
+        read: { type: "extent", along: "x", parts: ["handle"] },
+        equals: 0.028,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownFishingRod, {
+    "implement-fishing-rod-of-handle-alone-refused": [
+      { gripLength: 3.1 },
+      "The blank stands out of its handle.",
+    ],
+    "implement-fishing-rod-thicker-than-its-handle-refused": [
+      { blankDiameter: 0.03 },
+      "The handle holds the blank.",
+    ],
+  }),
   "implement-lure": {
     create: () => AutoMovieArchetypeLure.create(FISHING_INPUTS.lure),
     promises: [

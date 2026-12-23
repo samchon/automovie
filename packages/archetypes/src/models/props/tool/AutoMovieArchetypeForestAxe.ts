@@ -43,14 +43,26 @@ export namespace AutoMovieArchetypeForestAxe {
    * records kilograms.
    */
   /** Distance the poll projects behind the back of the shaft, in metres. */
-  export type IParams = Pick<ILongImplementDrawParams,
-    "location" | "id" | "length" | "edge" | "headLength" | "headMass" | "mass"
+  export type IParams = Pick<
+    Extract<ILongImplementDrawParams, { kind: "forestAxe" }>,
+    | "location"
+    | "id"
+    | "length"
+    | "edge"
+    | "headLength"
+    | "headThickness"
+    | "bitThickness"
+    | "headMass"
+    | "handleDensity"
+    | "mass"
   > & { pollInset: number };
 
   export type Dimension =
     | "pollInset"
     | "edge"
     | "headLength"
+    | "headThickness"
+    | "bitThickness"
     | "headMass"
     | "length"
     | "mass";

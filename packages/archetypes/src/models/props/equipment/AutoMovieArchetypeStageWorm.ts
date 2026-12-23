@@ -6,7 +6,7 @@ import { createStageWormArchetype } from "../../../internal/hand-tool-geometry/c
 /** An inert worm of a 6-pdr field gun. */
 export namespace AutoMovieArchetypeStageWorm {
   /**
-   * An iron worm with its socket on a staff.
+   * An iron worm of two pointed branches with its socket on a staff.
    *
    * @param params Location and measured inputs for the selected implement.
    * @param seed Select any omitted catalogue values.
@@ -26,19 +26,29 @@ export namespace AutoMovieArchetypeStageWorm {
    * The affordance ids. The worm stands along `+Y` with its iron coil at the
    * origin:
    *
-   * - `face`: the coil's point at the origin, the working end that draws a charge
-   *   out of the bore, its `+Y` pointing down along the tool.
-   * - `shaft`: the ash staff above the 9 in iron, a bar both hands hold in a
-   *   two-hand grip round its 1.5 in, framed at its middle with `+X` up the
+   * - `face`: the origin between the two branches' points, the working end that
+   *   draws a charge out of the bore, its `+Y` pointing down along the tool.
+   * - `shaft`: the ash staff above the iron, a bar both hands hold in a
+   *   two-hand grip round its `shaftDiameter`, framed at its middle with `+X` up the
    *   staff and `+Y` toward `-Z`; any turn about it is the same grasp.
    */
   export type Affordance = "face" | "shaft";
 
   /**
-   * The overall `length` and the staff's `shaftDiameter` in metres, and the
-   * `mass` in kilograms.
+   * The overall `length`, the staff's `shaftDiameter` and the iron's sizes in
+   * metres, and the whole `mass` and the iron's in kilograms.
    */
-  export type Dimension =  "length" | "mass" | "shaftDiameter";
+  export type Dimension =
+    | "length"
+    | "mass"
+    | "shaftDiameter"
+    | "ironLength"
+    | "socketLength"
+    | "socketDiameter"
+    | "neckDiameter"
+    | "coilDiameter"
+    | "branchDiameter"
+    | "ironMass";
 
   /** The scene id and the dimensions to fix. */
 

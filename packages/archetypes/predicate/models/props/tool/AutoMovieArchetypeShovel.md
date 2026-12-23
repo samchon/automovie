@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Blade, shaft, two yoke arms and a cross bar make one shovel, with stated relative densities for the metal and the handle. The compiler joins them and gives each its weight.
+A dished steel sheet with a tread along its top, an ash shaft, an open yoke and a cross bar make one shovel. The compiler gives the sheet its wall, keeps the yoke open for the fingers and shares the weight by volume and density.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The blade's height and the D grip's height are named design sizes, and the author measures length, width, shaft and bar. The blade is a flat plate: it holds no scoop of soil and has no step for a foot.
+The author measures length, blade width, shaft, bar and mass. The blade is 290 mm high, 2 mm thick and dished 25 mm, the tread stands out 15 mm and the D grip takes 100 mm where the author states nothing else; these are authored sizes. The blade's sides follow a parabola, straight from top to edge. It carries no soil of its own.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The blade stands on the ground, the yoke spans from the shaft's end to the underside of the bar, and one hand closes over the bar while two can hold the shaft. A shaft as thick as the D grip is refused.
+The blade stands on the ground, the yoke spans from the shaft's end to the underside of the bar, and one hand closes over the bar while two can hold the shaft. A negative shaft is refused. `AutoMovieArchetypeShovel.test.ts` measures the hollow, the tread and the open yoke at two sets of sizes, and refuses a shovel without a shaft and a bar within the yoke's foot. It is written and not run.
 
 - satisfied: false

@@ -1,5 +1,6 @@
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
+import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
 import { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
 import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
@@ -50,6 +51,11 @@ function stands(
     equals: at,
     within: 1e-9,
   };
+}
+
+/** A shovel of an author's own sizes throughout. */
+function ownShovel(change: Partial<AutoMovieArchetypeShovel.IParams>) {
+  return AutoMovieArchetypeShovel.create({ ...OWN_LONG_TOOL_INPUTS.shovel, ...change });
 }
 
 /** A bridge card of an author's size. */
@@ -266,6 +272,46 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "handheld-shovel-of-its-author": {
+    create: () => ownShovel({}),
+    promises: [
+      RESTING,
+      spans("the shovel is as long as stated", "y", 1.4),
+      stands("a foot presses the tread over the blade", "step", "y", 0.35),
+      {
+        name: "the blade is as high as stated",
+        read: { type: "extent", along: "y", parts: ["head"] },
+        equals: 0.35,
+        within: 1e-9,
+      },
+      {
+        name: "the blade's sides stand before its middle",
+        read: { type: "extent", along: "z", parts: ["head"] },
+        least: { read: { type: "dimension", id: "dish" } },
+      },
+      {
+        name: "fingers pass under the bar",
+        read: {
+          type: "distance",
+          from: { parts: ["shaft"], align: { y: "max" } },
+          to: { parts: ["grip"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0.09,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownShovel, {
+    "handheld-shovel-without-a-shaft-refused": [
+      { gripHeight: 1.06 },
+      "Blade and D grip leave a shaft of the length.",
+    ],
+    "handheld-shovel-with-a-bar-in-its-yoke-refused": [
+      { crossbar: 0.07 },
+      "A hand's bar spans the yoke.",
+    ],
+  }),
   "handheld-shovel-negative-shaft-refused": {
     create: () => AutoMovieArchetypeShovel.create({ ...LONG_TOOL_INPUTS.shovel, shaftDiameter: -0.03 }),
     refused: "Value outside Measure this implement in metres.",

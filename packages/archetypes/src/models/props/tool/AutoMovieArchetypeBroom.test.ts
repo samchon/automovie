@@ -5,8 +5,15 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { LONG_TOOL_INPUTS } from "../../../executable/cases/internal/LONG_TOOL_INPUTS";
+import { OWN_LONG_TOOL_INPUTS } from "../../../executable/cases/internal/OWN_LONG_TOOL_INPUTS";
+import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
+import {
+  prepareStationery,
+  stationerySite,
+} from "../../../internal/test/archetypes/prepareStationery";
+import { refusedReason } from "../../../internal/test/archetypes/refusedReason";
 import { AutoMovieArchetypeBroom } from "./AutoMovieArchetypeBroom";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
@@ -28,7 +35,7 @@ describe("AutoMovieArchetypeBroom", (): void => {
       }));
       const { length, mass } = broom.dimensions;
       assert.ok(length !== undefined && mass !== undefined, `${seed}`);
-      assert.ok(Math.abs(archetypeExtent(reader, "y", ["head"]).low) <= 1e-12, `${seed} bristles on the ground`);
+      assert.ok(Math.abs(archetypeExtent(reader, "y", ["bristles"]).low) <= 1e-12, `${seed} bristles on the ground`);
       assert.ok(Math.abs(archetypeExtent(reader, "y").high - length) <= 1e-12, `${seed} length`);
       assert.ok(Math.abs(broom.properties!.mass - mass) <= 1e-12, `${seed} mass`);
       const face = broom.affordances.find((site) => site.id === "face")!;
@@ -89,5 +96,68 @@ describe("AutoMovieArchetypeBroom", (): void => {
       assert.ok(!result.success, name);
       assert.ok(result.errors.some(({ segments }) => segments.includes(dimension)), name);
     }
+  });
+
+  test("stands the block on bristles of their own height, tufts from the floor to it over the whole head", (): void => {
+    for (const params of [LONG_TOOL_INPUTS.broom, OWN_LONG_TOOL_INPUTS.broom]) {
+      const { model, reader } = prepareStationery(AutoMovieArchetypeBroom.create(params));
+      const { width, headHeight, headDepth, bristle, shaftDiameter } = model.dimensions;
+      const same = (actual: number, expected: number, label: string): void =>
+        assert.ok(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, not ${expected}`);
+      same(archetypeExtent(reader, "y", ["bristles"]).high, bristle!, "the bristles' height");
+      same(archetypeExtent(reader, "y", ["head"]).low, bristle!, "the block on them");
+      same(archetypeExtent(reader, "y", ["head"]).high, headHeight!, "the head's height");
+      same(archetypeExtent(reader, "z", ["head"]).size, headDepth!, "the head's depth");
+      for (const row of ["tuftA", "tuftB", "tuftC", "tuftD"]) {
+        const tuft = requireArchetypeFixture(
+          reader.read({
+            type: "extent",
+            state: {},
+            parts: [`${row}-0`],
+            along: { x: 0, y: 1, z: 0 },
+          }),
+        );
+        same(tuft.min, 0, `${row} on the floor`);
+        same(tuft.max, bristle!, `${row} up to the block`);
+      }
+      assert.ok(model.masses.bristles! < model.masses.head!, "the bristles are lighter than the wood");
+      same(stationerySite(model, "upperGrip").frame.translation.y, params.upperGripHeight, "upper hand");
+      same(stationerySite(model, "lowerGrip").frame.translation.y, params.lowerGripHeight, "lower hand");
+      same(stationerySite(model, "shaft").aperture!, shaftDiameter!, "round the shaft");
+      same(stationerySite(model, "face").width!, width!, "the whole head sweeps");
+    }
+  });
+
+  test("publishes the stated squeeze of the bristles and keeps them stiff without one", (): void => {
+    // Authored loads and depths: no broom was measured.
+    const squeeze = {
+      type: "squeeze",
+      area: 0.01,
+      readings: [{ load: 30, depth: 0.004 }, { load: 90, depth: 0.012 }],
+      greatest: 0.03,
+      source: "Authored for this test.",
+    } as const;
+    for (const stated of [squeeze, undefined]) {
+      const built = requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypeBroom.create({ ...OWN_LONG_TOOL_INPUTS.broom, squeeze: stated }),
+        ),
+      );
+      assert.deepEqual(
+        requireArchetypeFixture(compiler.model.product(built, { type: "yields" })),
+        stated === undefined
+          ? {}
+          : Object.fromEntries(
+              publishedParts({ compiler, publication: built }, "bristles").map((id) => [id, stated]),
+            ),
+      );
+    }
+  });
+
+  test("refuses bristles without a block over them", (): void => {
+    refusedReason(
+      AutoMovieArchetypeBroom.create({ ...OWN_LONG_TOOL_INPUTS.broom, bristle: 0.11 }),
+      "Value outside The bristles stand in a block.",
+    );
   });
 });

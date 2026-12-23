@@ -1,4 +1,5 @@
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
+import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { MICROPHONE_INPUTS } from "./internal/MICROPHONE_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
@@ -73,6 +74,11 @@ function racketOf(
   }, 7);
 }
 
+/** A broom of an author's own sizes throughout. */
+function ownBroom(change: Partial<AutoMovieArchetypeBroom.IParams>) {
+  return AutoMovieArchetypeBroom.create({ ...OWN_LONG_TOOL_INPUTS.broom, ...change });
+}
+
 /** The facts that make each swung or hand-held implement right. */
 export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
   "swung-broom": {
@@ -117,6 +123,41 @@ export const swungCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "swung-broom-of-its-author": {
+    create: () => ownBroom({}),
+    promises: [
+      ...upright("length"),
+      {
+        name: "the block stands on its bristles",
+        read: { type: "extent", along: "y", parts: ["bristles"] },
+        equals: 0.07,
+        within: 1e-9,
+      },
+      {
+        name: "every tuft reaches from the floor to the block",
+        each: "tuftA-",
+        read: { type: "extent", along: "y", parts: ["$"] },
+        equals: 0.07,
+        within: 1e-9,
+      },
+      {
+        name: "the block is as deep as stated",
+        read: { type: "extent", along: "z", parts: ["head"] },
+        equals: { read: { type: "dimension", id: "headDepth" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownBroom, {
+    "swung-broom-of-bristles-alone-refused": [
+      { bristle: 0.11 },
+      "Value outside The bristles stand in a block.",
+    ],
+    "swung-broom-held-by-its-head-refused": [
+      { lowerGripHeight: 0.1 },
+      "Value outside Measure this implement in metres.",
+    ],
+  }),
   "swung-hammer": {
     create: () => AutoMovieArchetypeHammer.create({ location: { file: "src/executable/cases/swungCases.ts", line: 86, column: 19 },  ...TOOL_INPUTS.hammer }, 1),
     promises: [
