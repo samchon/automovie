@@ -20,5 +20,5 @@ Agreement on a sampled pose establishes neither continuity between samples nor t
 - Check joint limits, contact gap, slip, penetration, clearance intervals and ownership handoffs on the final composed pose and between stored samples, including on both sides of cuts and rate seams.
 - Compare values, rates, contact intervals, event order, warnings, refusal order and usable prefixes separately.
 - Exercise boundary cases, infeasible targets, undecided groups and intended misses. Require located refusals and preserved accepted revisions.
-- Compile declarations written after the code, on rigs with contrasting proportions and joint hierarchies, such as a biped, a quadruped and a machine.
+- Compile declarations written after the code.
 - Exercise a branch whose execution would fail but is never selected.
