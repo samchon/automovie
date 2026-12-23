@@ -16,13 +16,10 @@ import type {
   IAutoMovieRecoveryHumanPhotoMeasurement,
   IAutoMovieRecoveryMapPose,
   IAutoMovieResult,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { assemblePhotoParameters } from "../internal/human-photo/assemblePhotoParameters";
 import { comparePhotoSurface } from "../internal/human-photo/comparePhotoSurface";
-import { composeRecoveryHumanRootPose } from "../internal/human-photo/composeRecoveryHumanRootPose";
 import type { ILandmarkWeightNormalizationInput } from "../internal/human-photo/ILandmarkWeightNormalizationInput";
 import type { ILandmarkWeightNormalizationResult } from "../internal/human-photo/ILandmarkWeightNormalizationResult";
 import type { IRecoveryPhotoSharingSpec } from "../internal/human-photo/IRecoveryPhotoSharingSpec";
@@ -174,19 +171,6 @@ export namespace AutoMovieRecoveryHumanPhoto {
     cols: number,
   ): IRecoveryShapeMetric {
     return prepareRecoveryShapeMetric(basis, rows, cols);
-  }
-
-  /**
-   * Compose an external world transform on the left of an articulated root
-   * pose about its parameter-dependent bind-pose pelvis origin `bindPivot`,
-   * preserving exact vertex coordinates without pivot-offset drift.
-   */
-  export function composeRootPose(
-    root: IAutoMovieRigidTransform,
-    external: IAutoMovieRigidTransform,
-    bindPivot: IAutoMovieVector3,
-  ): IAutoMovieRigidTransform {
-    return composeRecoveryHumanRootPose(root, external, bindPivot);
   }
 
   /**
