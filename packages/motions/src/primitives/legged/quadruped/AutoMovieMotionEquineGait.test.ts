@@ -3,10 +3,11 @@ import { describe, test } from "vitest";
 
 import { playMovement, playMovementRig } from "../../../internal/test/motions/entity/playMovement";
 import { HORSE } from "../../../internal/test/motions/leggedSubject";
+import { readRig } from "../../../internal/test/motions/readRig";
 import { AutoMovieMotionEquineGait } from "./AutoMovieMotionEquineGait";
 import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
 
-function multiGaitTable() {
+function multiGaitTable(gallopHind: number = 0.42) {
   const flat = {
     bob: 0,
     nod: { range: 0, timing: "support" as const },
@@ -18,7 +19,7 @@ function multiGaitTable() {
     scaling: "absolute",
     follow: { fore: 0.3, hind: 0.3 },
     hysteresis: 0.2,
-    gallopHind: 0.42,
+    gallopHind,
     pose: {
       walk: flat,
       trot: { ...flat, fold: AutoMovieMotionEquineGait.MEASURED.trotFold, lift: AutoMovieMotionEquineGait.MEASURED.trotLift },
@@ -105,6 +106,40 @@ describe("AutoMovieMotionEquineGait", () => {
       }),
       HORSE,
     );
-    assert.ok(plan.end > plan.start);
+    assert.ok(Math.abs(plan.end - 2) < 1e-6);
+    assert.ok(Math.abs(plan.pose(1).root.position.z - 8) <= 0.005);
+    const times = readRig.times(0.2, 1.8, 801);
+    const down = (hoof: string, time: number): boolean => readRig.effector(plan, hoof, time).y <= 0.005;
+    const hooves = ["leftFore", "rightFore", "leftHind", "rightHind"];
+    // A gallop is one suspension a stride and never four hooves down.
+    assert.ok(times.some((time) => hooves.every((hoof) => !down(hoof, time))), "no suspension");
+    assert.ok(times.every((time) => hooves.some((hoof) => !down(hoof, time))), "four hooves down");
+    // A planted hoof keeps its place on the ground while the body passes over it.
+    for (const hoof of hooves) for (const [i, time] of times.slice(1).entries())
+      if (down(hoof, time) && down(hoof, times[i]!))
+        assert.ok(readRig.meets(readRig.effector(plan, hoof, time), readRig.effector(plan, hoof, times[i]!), 0.005), hoof);
+  });
+
+  test("the trailing hind lands at the author's share of the gallop stride after the leading fore", () => {
+    for (const gallopHind of [0.42, 0.5]) {
+      const planned = playMovement(AutoMovieMotionLegged.plan({
+        table: { ...multiGaitTable(gallopHind), order: ["gallop"] },
+        body: { withers: 1.6, hip: 0.9, mass: 600 },
+        trajectory: {
+          start: { x: 0, z: 0, heading: 0 }, legs: [{ kind: "straight", length: 16 }],
+          cruise: 8, startSpeed: 8, endSpeed: 8,
+        },
+      }));
+      if (!planned.success) assert.fail(JSON.stringify(planned.errors));
+      const on = (hoof: string, after: number): number =>
+        planned.value.bodies[0]!.instants.find(({ name, time }) => name.startsWith(hoof + "On") && time > after)!.time;
+      const first: number = on("leftFore", 0.5);
+      const stride: number = on("leftFore", first) - first;
+      const share = (hoof: string): number => (on(hoof, first) - first) / stride;
+      assert.ok(Math.abs(stride - 0.393) < 1e-6, `stride ${stride}`);
+      assert.ok(Math.abs(share("rightHind") - gallopHind) < 1e-6);
+      assert.ok(Math.abs(share("leftHind") - gallopHind - AutoMovieMotionEquineGait.GALLOP_PAIRS.hind) < 1e-6);
+      assert.ok(Math.abs(share("rightFore") - AutoMovieMotionEquineGait.GALLOP_PAIRS.fore) < 1e-6);
+    }
   });
 });

@@ -73,6 +73,10 @@ export namespace AutoMovieMotionEquineFace {
   /**
    * Pin the ears and turn the neck and head on the other animal, following it
    * while it moves.
+   *
+   * @todo Waits for an aim shared over a chain that hands on what one joint's
+   *   range cannot take. A horse's head does not turn sideways on its neck, so
+   *   today it faces only half way round; then the neck takes the rest.
    */
   export function threaten(
     props: IThreat,

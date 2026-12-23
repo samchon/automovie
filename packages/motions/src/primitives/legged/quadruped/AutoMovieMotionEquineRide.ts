@@ -264,6 +264,9 @@ export namespace AutoMovieMotionEquineRide {
    * forelegs first ("Making Sense of Movement", Ariel Dynamics). Elite horses
    * also answered the flag's start and stop faster (Clayton 1989, Am J Vet Res
    * 50:1418-1422). No opened source gives the seconds, so the caller states them.
+   *
+   * @todo Waits for an aim shared over a chain that hands on what one joint's
+   *   range cannot take. Then the head faces the cow and not half way to it.
    */
   export function cut(
     props: Omit<IAutoMovieMotionMovementGait, "type" | "trajectory" | "attention"> &

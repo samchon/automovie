@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeHorse, AutoMovieArchetypeOx } from "@automovie/archetypes";
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionLeggedFigure,
   IAutoMovieMotionMovementLegged,
@@ -13,6 +14,7 @@ import { movementModel, playMovementRig } from "../../../internal/test/motions/e
 import { HORSE_INPUTS } from "../../../internal/test/motions/horseInputs";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { walkingTable } from "../../../internal/test/motions/walkingTable";
+import { readRig } from "../../../internal/test/motions/readRig";
 import { AutoMovieMotionEquineRide } from "./AutoMovieMotionEquineRide";
 import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
 
@@ -91,32 +93,71 @@ test("a four-in-hand stands each horse its spacings beside the pole and its rank
 
 const WINDOW = { start: 1, end: 3, entry: 0.2, exit: 0.2 } as const;
 
-function ridden(figure?: IAutoMovieMotionLeggedFigure) {
+/** The film's contact limit in metres, and the match of an authored angle in degrees. */
+const SITE: number = 0.005;
+const EXACT: number = 0.1;
+
+const HOOVES = ["leftFore", "rightFore", "leftHind", "rightHind"] as const;
+
+function ridden(
+  figure?: IAutoMovieMotionLeggedFigure,
+  legs?: IAutoMovieMotionTrajectory.ITrajectory["legs"],
+): readRig.IPlan {
   const horse = walkingHorse("horse");
   const movement = AutoMovieMotionLegged.move({
     ...horse.walk,
-    trajectory: horse.route,
+    trajectory: legs === undefined ? horse.route : { ...horse.route, legs },
     ...(figure === undefined ? {} : { figures: [figure] }),
   });
   return playMovementRig(movement, horse.model);
 }
 
+/** A hoof's place from the trunk's, metres in the world. */
+function under(plan: readRig.IPlan, hoof: string, time: number): IAutoMovieVector3 {
+  return AutoMovieGeometryVector3.subtract(readRig.effector(plan, hoof, time), plan.pose(time).root.position);
+}
+
 /** Leg-yield and shoulder-in turn the body on its two tracks while walking. */
 test("equine ride twoTrack compiles the angled body through its window", (): void => {
-  const plan = ridden(AutoMovieMotionEquineRide.twoTrack({ ...WINDOW, toward: "left", angle: 15 }));
-  assert.ok(plan.end > plan.start);
+  const plain = ridden();
+  for (const [toward, angle] of [["left", 15], ["right", 30]] as const) {
+    const plan = ridden(AutoMovieMotionEquineRide.twoTrack({ ...WINDOW, toward, angle }));
+    // The body faces away from the side it moves toward and keeps its path.
+    assert.ok(readRig.near(readRig.yaw(plan, 2), toward === "left" ? -angle : angle, EXACT), toward);
+    assert.ok(readRig.near(readRig.yaw(plan, 0.9), 0, EXACT) && readRig.near(readRig.yaw(plan, 3.1), 0, EXACT), toward);
+    assert.ok(readRig.meets(plan.pose(2).root.position, plain.pose(2).root.position, SITE), toward);
+    // The far foreleg crosses in front of the near one on the ground.
+    const far = toward === "left" ? "rightFore" : "leftFore";
+    const across = readRig.times(1.3, 2.7, 57).map((time) => under(plan, far, time).x * (toward === "left" ? 1 : -1));
+    assert.ok(Math.max(...across) > Math.max(...readRig.times(1.3, 2.7, 57).map((time) =>
+      under(plain, far, time).x * (toward === "left" ? 1 : -1))) + 0.05, toward);
+  }
 });
 
 /** Shoulder-in brings the forehand in until the inside hind steps in the outside fore's track. */
 test("equine ride shoulderIn compiles the shoulder-in facing figure", (): void => {
-  const plan = ridden(AutoMovieMotionEquineRide.shoulderIn({ ...WINDOW, side: "left" }));
-  assert.ok(plan.end > plan.start);
+  for (const [side, inside, outside] of [["left", "rightHind", "leftFore"], ["right", "leftHind", "rightFore"]] as const) {
+    const plan = ridden(AutoMovieMotionEquineRide.shoulderIn({ ...WINDOW, side }));
+    const angle: number = readRig.yaw(plan, 2);
+    assert.ok(side === "left" ? angle < -5 : angle > 5, `${side}: ${angle}`);
+    // The route runs along +Z, so one track is one place on X.
+    const track = (hoof: string): number => readRig.effector(plan, hoof, 2).x;
+    assert.ok(readRig.near(track(inside), track(outside), SITE), `${side}: ${track(inside)} beside ${track(outside)}`);
+  }
 });
 
 /** A pirouette turns the forehand around the inside hind hoof. */
 test("equine ride pirouette compiles its pivot figure on the gait", (): void => {
-  const plan = ridden(AutoMovieMotionEquineRide.pirouette({ ...WINDOW, side: "left" }));
-  assert.ok(plan.end > plan.start);
+  // The turn leg is about as wide as the horse is long.
+  const plan = ridden(
+    AutoMovieMotionEquineRide.pirouette({ ...WINDOW, side: "left" }),
+    [{ kind: "turn", radius: 1.2, angle: 270 }],
+  );
+  const way = (hoof: string): number => readRig.times(1.2, 2.8, 33).reduce((sum, time, i, all) =>
+    sum + (i ? AutoMovieGeometryVector3.distance(readRig.effector(plan, hoof, time), readRig.effector(plan, hoof, all[i - 1]!)) : 0), 0);
+  const kept = AutoMovieGeometryVector3.distance(readRig.effector(plan, "leftHind", 1.2), readRig.effector(plan, "leftHind", 2.8));
+  assert.ok(kept < 0.1, `the pivot hoof left its place by ${kept} m`);
+  assert.ok(way("rightFore") > 1, `the forehand went ${way("rightFore")} m round it`);
 });
 
 /** A jump folds the forelimbs and shortens the hind legs over the obstacle. */
@@ -127,13 +168,38 @@ test("equine ride jump compiles a leap over the authored obstacle", (): void => 
       distance: 3, height: 0.8, spread: 1, clearance: 0.05, gather: 0.05, landing: 0.05,
     }),
   );
-  assert.ok(plan.end > plan.start);
+  // The obstacle stands from 3 to 4 m along the route and is 0.8 m high.
+  const seen = new Set<string>();
+  for (const time of readRig.times(0, plan.end, 401))
+    for (const hoof of HOOVES) {
+      const { y, z } = readRig.effector(plan, hoof, time);
+      if (z < 3 || z > 4) continue;
+      seen.add(hoof);
+      assert.ok(y >= 0.8, `${hoof} at ${y} m over the obstacle at ${time} s`);
+    }
+  assert.equal(seen.size, 4);
+  // It lands and walks on.
+  assert.ok(HOOVES.some((hoof) => Math.abs(readRig.effector(plan, hoof, plan.end).y) <= SITE));
 });
 
 /** The Spanish walk swings both forelegs straight forward while the walk continues. */
 test("equine ride spanishWalk compiles the straight foreleg swing", (): void => {
+  const plain = ridden();
   const plan = ridden(AutoMovieMotionEquineRide.spanishWalk({ ...WINDOW, turn: -60 }));
-  assert.ok(plan.end > plan.start);
+  const times = readRig.times(1.2, 2.8, 65);
+  for (const hoof of ["leftFore", "rightFore"] as const) {
+    const highest = (played: readRig.IPlan): number => Math.max(...times.map((time) => readRig.effector(played, hoof, time).y));
+    assert.ok(highest(plan) > highest(plain) + 0.3, hoof);
+    // At the height of the swing the limb is one line from the elbow down.
+    const time = times.reduce((a, b) => readRig.effector(plan, hoof, b).y > readRig.effector(plan, hoof, a).y ? b : a);
+    const joints = [hoof + "Radius", hoof + "Cannon", hoof + "Pastern"].map((link) => readRig.link(plan, link, time).position);
+    const line = [...joints, readRig.effector(plan, hoof, time)];
+    const way = line.slice(1).reduce((sum, point, i) => sum + AutoMovieGeometryVector3.distance(point, line[i]!), 0);
+    assert.ok(AutoMovieGeometryVector3.distance(line[0]!, line.at(-1)!) > 0.99 * way, `${hoof} is bent`);
+  }
+  // The hinds walk on as before.
+  for (const hoof of ["leftHind", "rightHind"])
+    assert.ok(times.every((time) => readRig.meets(readRig.effector(plan, hoof, time), readRig.effector(plain, hoof, time), SITE)), hoof);
 });
 
 /** A sliding stop slides both hind hooves under the body to the halt. */
@@ -141,19 +207,40 @@ test("equine ride slideStop compiles the hind hoof slide", (): void => {
   const plan = ridden(
     AutoMovieMotionEquineRide.slideStop({ start: 1, end: 3, entry: 0.2, advance: 0.4 }),
   );
-  assert.ok(plan.end > plan.start);
+  for (const hoof of ["leftHind", "rightHind"]) {
+    const [early, late] = [1.3, 2.9].map((time) => under(plan, hoof, time)) as [IAutoMovieVector3, IAutoMovieVector3];
+    assert.ok(readRig.near(early.z, late.z, SITE), `${hoof} steps under the body`);
+    assert.ok(readRig.times(1.3, 2.9, 17).every((time) => Math.abs(readRig.effector(plan, hoof, time).y) <= SITE), `${hoof} leaves the ground`);
+  }
+  assert.ok(readRig.near(under(plan, "leftHind", 2).z, under(plan, "rightHind", 2).z, SITE), "the hinds slide apart");
+  // Each stands 0.4 m ahead of where it carries the horse in the middle of a stance.
+  const further = ridden(AutoMovieMotionEquineRide.slideStop({ start: 1, end: 3, entry: 0.2, advance: 0.2 }));
+  assert.ok(readRig.near(under(plan, "leftHind", 2).z - under(further, "leftHind", 2).z, 0.2, SITE), "the way under the body");
 });
 
 /** A bank slide sits back and folds the hocks down the steep bank. */
 test("equine ride bankSlide compiles the folded hind slide", (): void => {
   const plan = ridden(AutoMovieMotionEquineRide.bankSlide({ ...WINDOW, advance: { share: 0.25 }, fold: 40, pitch: 20, lift: 1 }));
-  assert.ok(plan.end > plan.start);
+  const plain = ridden();
+  const times = readRig.times(1.3, 2.7, 57);
+  assert.ok(times.every((time) => readRig.near(readRig.pitch(plan, time), 20, EXACT)), "it does not sit back");
+  for (const hoof of ["leftHind", "rightHind"])
+    assert.ok(times.every((time) => Math.abs(readRig.effector(plan, hoof, time).y) <= SITE), `${hoof} leaves the bank`);
+  const highest = (played: readRig.IPlan): number => Math.max(...times.map((time) => readRig.effector(played, "leftFore", time).y));
+  assert.ok(highest(plan) > 1.5 * highest(plain), "the fores do not step higher to steer");
 });
 
 /** A scramble bounds up the bank with the fores reaching before the hinds land. */
 test("equine ride scramble compiles the bounding climb", (): void => {
   const plan = ridden(AutoMovieMotionEquineRide.scramble({ ...WINDOW, bound: 0.8, fold: 40, lifts: { leftFore: 0.3, rightFore: 0.3, leftHind: 0.15, rightHind: 0.15 } }));
-  assert.ok(plan.end > plan.start);
+  const times = readRig.times(1.3, 2.7, 57);
+  const y = (hoof: string, time: number): number => readRig.effector(plan, hoof, time).y;
+  for (const time of times) {
+    assert.ok(readRig.near(y("leftFore", time), y("rightFore", time), SITE), `the fores part at ${time} s`);
+    assert.ok(readRig.near(y("leftHind", time), y("rightHind", time), SITE), `the hinds part at ${time} s`);
+    assert.ok(y("leftFore", time) <= SITE || y("leftHind", time) <= SITE, `no pair bears at ${time} s`);
+  }
+  assert.ok(times.some((time) => y("leftFore", time) > 0.1) && times.some((time) => y("leftHind", time) > 0.05), "it does not bound");
 });
 
 /** Swimming strokes the diagonal limbs in a cycle with the neck raised. */
@@ -182,7 +269,13 @@ test("equine ride swim compiles the diagonal stroke figure", (): void => {
       ],
     }),
   );
-  assert.ok(plan.end > plan.start);
+  // The back lies 0.4 m below the water's surface at 1 m.
+  assert.ok(readRig.near(plan.pose(2).root.position.y, 1 - 0.4 - HORSE_INPUTS.horse.withersHeight, SITE));
+  assert.ok(readRig.near(readRig.degrees(plan, "neck", "x", 2), -20, EXACT));
+  const humerus = (side: "left" | "right", time: number) => readRig.turn(plan, side + "ForeHumerus", time);
+  for (const time of [1.3, 1.6, 1.9])
+    assert.ok(readRig.between(humerus("left", time), humerus("right", time + 0.6)) < EXACT, `half a cycle after ${time} s`);
+  assert.ok(readRig.between(humerus("left", 1.3), humerus("right", 1.3)) > 5, "both forelegs stroke together");
 });
 
 /** Breathing swells the ribcage and breathes with the stride at the canter and gallop. */
@@ -198,7 +291,6 @@ test("equine ride breathe compiles breathing on the horse's skin", (): void => {
       rest: { rate: 12, depth: 0.004 }, depth: 0.012, flare: { rate: 90, widen: 0.6 },
     }),
   }, horse.model);
-  assert.ok(breathing.end > breathing.start);
   assert.equal(sound.skin, undefined);
   assert.ok(breathing.skin !== undefined, "breathing did not attach skin deformation");
   const samples = [0.5, 1, 2, 3].map((t) => breathing.skin!(t).breath);
@@ -232,8 +324,11 @@ test("equine ride follow keeps a foal beside its mare's route", (): void => {
     return { x: f.x - m.x, z: f.z - m.z };
   };
   const offset = at(1);
-  assert.ok(Math.abs(offset.x - 0.8) <= 0.25, `side offset ${offset.x}`);
-  assert.ok(Math.abs(offset.z + 1.5) <= 0.4, `back offset ${offset.z}`);
+  assert.ok(Math.abs(offset.x - 0.8) <= SITE, `side offset ${offset.x}`);
+  assert.ok(Math.abs(offset.z + 1.5) <= SITE, `back offset ${offset.z}`);
+  // The foal steps at its own cadence.
+  const steps = (plan: typeof marePlan): number => plan.instants.filter(({ name }) => name.startsWith("leftForeOn")).length;
+  assert.ok(steps(foalPlan) > steps(marePlan), "the foal keeps the mare's step");
 });
 
 /** A cutting horse stays beside its cow, watching it through the whole work. */
@@ -264,9 +359,14 @@ test("equine ride cut follows the cow at the authored offset", (): void => {
   });
   const cowPlan = playMovementRig(cow, cowWalk.model);
   const cutterPlan = playMovementRig(cutter, cowWalk.model, horseWalk.model);
-  const c = cowPlan.pose(1).root.position;
-  const h = cutterPlan.pose(1).root.position;
-  assert.ok(Math.abs(h.x - c.x - 0.7) <= 0.6, `offset x ${h.x - c.x}`);
+  // It answers the cow 0.2 s late and keeps the authored place from where it was.
+  for (const time of [1, 2, 4]) {
+    const c = cowPlan.pose(time - 0.2).root.position;
+    const h = cutterPlan.pose(time).root.position;
+    assert.ok(Math.abs(h.x - c.x - 0.7) <= SITE, `offset x ${h.x - c.x}`);
+    assert.ok(Math.abs(h.z - c.z - 0.2) <= SITE, `offset z ${h.z - c.z}`);
+  }
+  assert.ok(readRig.aside(cutterPlan, "head", { x: 0, y: 1, z: 4 }, 1) <= 5, "it does not watch");
 });
 
 /** Drawing leans the horse into the collar for the authored force. */
@@ -291,7 +391,14 @@ test("equine ride draw compiles a legged movement leaning into its load", (): vo
     ...AutoMovieMotionLegged.move({ ...horse.walk, trajectory: horse.route }),
     pull,
   }, horse.model);
-  assert.ok(plan.end > plan.start);
+  const free = playMovementRig(AutoMovieMotionLegged.move({ ...horse.walk, trajectory: horse.route }), horse.model);
+  for (const time of [1, 2, 3]) {
+    const [loaded, unloaded] = [plan.pose(time).root.position, free.pose(time).root.position];
+    assert.ok(loaded.z - unloaded.z > SITE, `no lean into the collar at ${time} s`);
+    assert.ok(readRig.link(plan, "head", time).position.y < readRig.link(free, "head", time).position.y - SITE, `no lowered head at ${time} s`);
+    for (const hoof of HOOVES)
+      assert.ok(readRig.meets(readRig.effector(plan, hoof, time), readRig.effector(free, hoof, time), SITE), `${hoof} at ${time} s`);
+  }
 });
 
 /** A limp drops the head or pelvis by the authored degree of lameness. */
@@ -307,44 +414,60 @@ test("equine ride lame compiles a lame movement that differs from a sound walk",
       limb: "leftFore", excursion: 0.024, withers: AutoMovieMotionEquineRide.WITHERS_COMPENSATION,
     }),
   }, horse.model);
-  assert.ok(lame.end > lame.start);
-  let differs: boolean = false;
-  for (const t of [0.5, 1, 1.5, 2, 2.5]) {
-    if (JSON.stringify(sound.pose(t).links) !== JSON.stringify(lame.pose(t).links)) differs = true;
-  }
-  assert.ok(differs, "the lame movement keeps the sound pose");
+  // The head drops on the sound foreleg's stance and stays up on the lame one's,
+  // its two lows 24 mm apart.
+  const low = (plan: readRig.IPlan, hoof: string): number => {
+    const after = (event: string, from: number): number =>
+      plan.instants.find((instant) => instant.name.startsWith(hoof + event) && instant.time > from)!.time;
+    const on: number = after("On", 1);
+    const off: number = after("Off", on);
+    return Math.min(...readRig.times(on, off, 41).map((t) => readRig.link(plan, "head", t).position.y));
+  };
+  assert.ok(readRig.near(low(lame, "leftFore") - low(lame, "rightFore"), 0.024, SITE));
+  assert.ok(readRig.near(low(sound, "leftFore") - low(sound, "rightFore"), 0, SITE));
 });
 
-/** A plough's share cuts the authored furrows at depth and rests on its share and handle. */
-test("equine ride plough declares its furrows as drawn work", (): void => {
-  const zero = { x: 0, y: 0, z: 0 };
-  const site = (id: string) => ({
+/** A plough's share cuts the authored furrow at depth and rides out of it on its share and handle. */
+test("equine ride plough cuts its furrow and rides on its share and handle outside it", (): void => {
+  const site = (id: string, translation: IAutoMovieVector3) => ({
     id,
     link: "base",
     affordance: {
       id,
       kind: "hook" as const,
-      frame: { translation: zero, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+      frame: { translation, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
       extent: null,
     },
   });
-  const plough = movementRig.entity("plough", [
-    movementRig.bone("base", null, zero, { type: "fixed" }),
+  const plough = movementModel(movementRig.entity("plough", [
+    movementRig.bone("base", null, { x: 0, y: 0, z: 0 }, { type: "fixed" }),
   ], {
-    sites: [site("coupling"), site("share"), site("rightHandle")],
-  });
-  const drawn = AutoMovieMotionEquineRide.plough({
-    model: movementModel(plough).reference,
-    leader: AutoMovieMotionLegged.plan({
-      table: walkingTable("horse"),
-      body: { withers: 1.6, hip: 0.9, mass: 600 },
-      trajectory: walkingHorse("lead").route,
-    }),
-    site: "collar",
+    sites: [
+      site("coupling", { x: 0, y: 0.3, z: 0.8 }),
+      site("share", { x: 0, y: 0, z: 0 }),
+      site("rightHandle", { x: -0.4, y: 0.6, z: -1 }),
+    ],
+  }));
+  const horse = walkingHorse("ploughHorse", "harness");
+  const leader = AutoMovieMotionLegged.move({ ...horse.walk, trajectory: horse.route });
+  const plan = playMovementRig(AutoMovieMotionEquineRide.plough({
+    model: plough.reference,
+    leader,
+    site: "leftDraft",
     length: 2,
-    furrows: [{ start: 1, end: 2, depth: 0.15, entry: 0.6 }],
-  });
-  assert.equal(drawn.type, "drawn");
-  assert.equal(drawn.works?.length, 1);
-  assert.equal(drawn.works?.[0]?.entry, 0.6);
+    furrows: [{ start: 1, end: 3, depth: 0.15, entry: 0.6 }],
+  }), horse.model, plough);
+  const height = (id: string, time: number): number => plan.frame("site", id, time)!.position.y;
+  // At 1 m/s the share is half in after 0.3 s and at its depth after 0.6 s.
+  for (const [time, depth] of [[1.3, 0.075], [1.6, 0.15], [2.9, 0.15]] as const)
+    assert.ok(Math.abs(height("share", time) + depth) <= SITE, `share ${height("share", time)} at ${time} s`);
+  for (const time of [0.5, 3.5])
+    for (const id of ["share", "rightHandle"])
+      assert.ok(Math.abs(height(id, time)) <= SITE, `${id} ${height(id, time)} at ${time} s`);
+  // The chain from the horse's trace to the plough stays taut.
+  const pulled = playMovementRig(leader, horse.model);
+  for (const time of [0.5, 2])
+    assert.ok(Math.abs(AutoMovieGeometryVector3.distance(
+      pulled.frame("site", "leftDraft", time)!.position, plan.frame("site", "coupling", time)!.position,
+    ) - 2) <= SITE);
 });

@@ -16,6 +16,7 @@ import { here } from "../../../internal/test/here";
 import {
   type IMovementModel,
   movementModel,
+  playMovement,
   playMovementRig,
 } from "../../../internal/test/motions/entity/playMovement";
 import { walkingTable } from "../../../internal/test/motions/walkingTable";
@@ -174,6 +175,38 @@ test("a camel's walk, with no measured spread, keeps its stride time at any temp
   const usual: number = strideTime("camel", 0);
   assert.equal(strideTime("camel", 1), usual);
   assert.equal(strideTime("camel", -1), usual);
+});
+
+/** Seconds of the first stride of a dog's gait read at a height, one table for both. */
+function sized(table: AutoMovieMotionQuadrupedGait.ITable, withers: number, speed: number): number {
+  const planned = playMovement(AutoMovieMotionLegged.plan({
+    table, body: { withers, hip: 0.6 * withers },
+    trajectory: {
+      start: { x: 0, z: 0, heading: 0 }, legs: [{ kind: "straight", length: 6 }],
+      cruise: speed, startSpeed: speed, endSpeed: speed,
+    },
+  }));
+  if (!planned.success) assert.fail(JSON.stringify(planned.errors));
+  const steps: number[] = planned.value.bodies[0]!.instants
+    .filter(({ name }) => name.startsWith("leftForeOn")).map(({ time }) => time);
+  return steps[1]! - steps[0]!;
+}
+
+test("a dog of another height walks and trots at its own clock when the table scales, and at the table's when it does not", (): void => {
+  const pose = {
+    reference: 0.6, bob: 0, nod: { range: 0, timing: "support" as const },
+    lift: { fore: 0.04, hind: 0.04 }, fold: { fore: 45, hind: 30 }, follow: { fore: 0.3, hind: 0.3 },
+  };
+  const phases = { leftFore: 0, rightFore: 0.5, leftHind: 0.85, rightHind: 0.35 };
+  for (const [scaling, terrier] of [["froude", 0.5], ["absolute", 1]] as const) {
+    const trot = AutoMovieMotionQuadrupedGait.dogTrot({ ...pose, scaling });
+    const walk = AutoMovieMotionQuadrupedGait.walk({ ...pose, scaling, phases, rows: AutoMovieMotionQuadrupedGait.WALK.dog });
+    // A quarter of the height halves both the speed and the stride time.
+    assert.ok(Math.abs(sized(trot, 0.6, 2.69) - 0.57) < 1e-6, scaling);
+    assert.ok(Math.abs(sized(trot, 0.15, 2.69 * terrier) - 0.57 * terrier) < 1e-6, scaling);
+    assert.ok(Math.abs(sized(walk, 0.6, 0.75) - 1.11) < 1e-6, scaling);
+    assert.ok(Math.abs(sized(walk, 0.15, 0.75 * terrier) - 1.11 * terrier) < 1e-6, scaling);
+  }
 });
 
 test("dog trot carries diagonal contact times into the posed export interval", (): void => {
