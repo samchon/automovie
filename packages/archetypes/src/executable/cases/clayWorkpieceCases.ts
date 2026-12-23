@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
@@ -26,6 +27,7 @@ const clay = (
 /** What the hands find at every stage. */
 const WORKED: readonly IArchetypePromise[] = [
   RESTING_PROMISE,
+  MASS_PROMISE,
   spanPromise("x", "bellyDiameter", ["wall"]),
   liesOn("wall", "floor"),
   facingPromise("outerWallLeft", "x", 0),
@@ -85,6 +87,36 @@ export const clayWorkpieceCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: WORKED,
   },
   "clay-workpiece-vessel": { create: () => clay("vessel"), promises: WORKED },
+  "clay-workpiece-own-bowl": {
+    create: () =>
+      AutoMovieArchetypeClayWorkpiece.create({
+        location: { file: FILE, line: 95, column: 7 },
+        kind: "vessel",
+        baseDiameter: 0.12,
+        bellyDiameter: 0.26,
+        rimDiameter: 0.24,
+        floorDiameter: 0.1,
+        hollowDiameter: 0.24,
+        mouthDiameter: 0.225,
+        height: 0.1,
+        floorThickness: 0.01,
+        mass: 1.4,
+        profile: { belly: 0.6 },
+      }),
+    promises: [
+      ...WORKED,
+      {
+        name: "the bowl is widest where its author drew it",
+        read: {
+          type: "distance",
+          from: { site: "innerFloor" },
+          to: { site: "outerWallLeft" },
+          along: "y",
+        },
+        equals: 0.054,
+      },
+    ],
+  },
   "clay-workpiece-floor-beyond-base": {
     create: () => clay("vessel", { floorDiameter: 0.1 }),
     refused: "The clay stands round the floor of its hollow.",

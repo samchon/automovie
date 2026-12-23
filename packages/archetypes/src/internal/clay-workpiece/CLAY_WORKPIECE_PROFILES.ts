@@ -1,28 +1,23 @@
 import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
 
-/** One drawn profile of the wall, in shares of its height above the floor. */
-interface IClayProfile {
-  /** Where the wall is widest. */
-  readonly belly: number;
-
-  /**
-   * The wall above its belly. `up` is the height's share, and `into` how far
-   * the diameters have gone from the belly's to the rim's. Every stage has the
-   * same number of rows, so that one stage can be worked into the next.
-   */
-  readonly shoulder: readonly [IClayRow, IClayRow, IClayRow, IClayRow];
-}
-
-interface IClayRow {
-  readonly up: number;
-  readonly into: number;
-}
+/** The turn of the wall from its foot to its belly, and the lip's rounding. */
+const FOOT = {
+  foot: [
+    { up: 0.3, into: 0.5 },
+    { up: 0.6, into: 0.84 },
+  ],
+  round: 0.25,
+} as const;
 
 /** The authored profile of each stage: a dome, a bowl, a cylinder, a pot. */
 export const CLAY_WORKPIECE_PROFILES: Readonly<
-  Record<AutoMovieArchetypeClayWorkpiece.Kind, IClayProfile>
+  Record<
+    AutoMovieArchetypeClayWorkpiece.Kind,
+    AutoMovieArchetypeClayWorkpiece.IProfile
+  >
 > = {
   mound: {
+    ...FOOT,
     belly: 0.3,
     shoulder: [
       { up: 0.55, into: 0.07 },
@@ -32,6 +27,7 @@ export const CLAY_WORKPIECE_PROFILES: Readonly<
     ],
   },
   opened: {
+    ...FOOT,
     belly: 0.35,
     shoulder: [
       { up: 0.55, into: 0.2 },
@@ -41,6 +37,7 @@ export const CLAY_WORKPIECE_PROFILES: Readonly<
     ],
   },
   cylinder: {
+    ...FOOT,
     belly: 0.4,
     shoulder: [
       { up: 0.55, into: 0.25 },
@@ -50,6 +47,7 @@ export const CLAY_WORKPIECE_PROFILES: Readonly<
     ],
   },
   vessel: {
+    ...FOOT,
     belly: 0.42,
     shoulder: [
       { up: 0.6, into: 0.18 },

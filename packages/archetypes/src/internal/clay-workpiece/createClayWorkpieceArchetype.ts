@@ -18,15 +18,6 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 const CLAY: string = "#9c6b4a";
 
-/** Authored turn of the wall between its foot and its belly. */
-const FOOT = [
-  { of: 0.3, into: 0.5 },
-  { of: 0.6, into: 0.84 },
-] as const;
-
-/** How far the lip is rounded on each side, as a share of the wall. */
-const ROUND: number = 0.25;
-
 /**
  * One lump of clay at one stage of throwing.
  *
@@ -38,8 +29,11 @@ export function createClayWorkpieceArchetype(
   params: AutoMovieArchetypeClayWorkpiece.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind, location, id, ...fixed } = params;
-  const { belly, shoulder } = CLAY_WORKPIECE_PROFILES[kind];
+  const { kind, location, id, profile, ...fixed } = params;
+  const { belly, shoulder, foot, round } = {
+    ...CLAY_WORKPIECE_PROFILES[kind],
+    ...profile,
+  };
   const base = { dimension: "baseDiameter" } as const;
   const rim = { dimension: "rimDiameter" } as const;
   const mouth = { dimension: "mouthDiameter" } as const;
@@ -141,8 +135,8 @@ export function createClayWorkpieceArchetype(
           type: "tube",
           segments: 32,
           stations: [
-            ...[{ of: 0, into: 0 }, ...FOOT, { of: 1, into: 1 }].map(
-              ({ of, into }) => ({
+            ...[{ up: 0, into: 0 }, ...foot, { up: 1, into: 1 }].map(
+              ({ up: of, into }) => ({
                 y: up(of * belly),
                 outer: radius("baseDiameter", "bellyDiameter", into),
                 inner: radius("floorDiameter", "hollowDiameter", into),
@@ -155,8 +149,8 @@ export function createClayWorkpieceArchetype(
             })),
             {
               y: height,
-              outer: radius("rimDiameter", "mouthDiameter", ROUND),
-              inner: radius("rimDiameter", "mouthDiameter", 1 - ROUND),
+              outer: radius("rimDiameter", "mouthDiameter", round),
+              inner: radius("rimDiameter", "mouthDiameter", 1 - round),
             },
           ],
         },
@@ -209,7 +203,7 @@ export function createClayWorkpieceArchetype(
           part: null,
           offset: { x: scaled(0.25, sum(rim, mouth)), y: height },
         },
-        width: scaled(0.5 - ROUND, difference(rim, mouth)),
+        width: scaled(0.5 - round, difference(rim, mouth)),
       },
     ],
     stands: true,

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { CLAY_WORKPIECE_BANDS } from "../../../internal/clay-workpiece/CLAY_WORKPIECE_BANDS";
+import { CLAY_WORKPIECE_PROFILES } from "../../../internal/clay-workpiece/CLAY_WORKPIECE_PROFILES";
 import { CLAY_WORKPIECE_REFERENCE } from "../../../internal/clay-workpiece/CLAY_WORKPIECE_REFERENCE";
 import { CLAY_WORKPIECE_UNITS } from "../../../internal/clay-workpiece/CLAY_WORKPIECE_UNITS";
 import { createClayWorkpieceArchetype } from "../../../internal/clay-workpiece/createClayWorkpieceArchetype";
@@ -101,7 +102,49 @@ export namespace AutoMovieArchetypeClayWorkpiece {
 
     /** Scene object ID, defaulting to `clayWorkpiece`. */
     id?: string;
+
+    /** What the wall is drawn to, over the stage's {@link PROFILES}. */
+    profile?: Partial<IProfile>;
   }
+
+  /**
+   * The profile of the wall.
+   *
+   * Every stage has the same number of rows, so that one stage can be worked
+   * into the next.
+   */
+  export interface IProfile {
+    /** Where the wall is widest, of its height above the floor. */
+    belly: number;
+
+    /**
+     * The wall under its belly: `up` a share of the way to the belly, `into` how
+     * far the diameters have gone from the base's to the belly's.
+     */
+    foot: readonly [IRow, IRow];
+
+    /**
+     * The wall above its belly: `up` a share of the wall's height, `into` how far
+     * the diameters have gone from the belly's to the rim's.
+     */
+    shoulder: readonly [IRow, IRow, IRow, IRow];
+
+    /** How far the lip is rounded on each side, of the wall. */
+    round: number;
+  }
+
+  /** One row of a profile. */
+  export interface IRow {
+    readonly up: number;
+    readonly into: number;
+  }
+
+  /**
+   * The profile of each stage whose author states none: a dome, a bowl, a
+   * cylinder and a pot. All of them are authored.
+   */
+  export const PROFILES: Readonly<Record<Kind, IProfile>> =
+    CLAY_WORKPIECE_PROFILES;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

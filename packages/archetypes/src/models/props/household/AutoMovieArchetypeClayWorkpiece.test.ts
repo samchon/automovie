@@ -42,13 +42,6 @@ describe("AutoMovieArchetypeClayWorkpiece", (): void => {
     for (const stage of later) assert.deepEqual(stage, first);
   });
 
-  test("keeps one lump's mass through the stages", (): void => {
-    const masses = STAGES.map(
-      (kind) => AutoMovieArchetypeClayWorkpiece.REFERENCE[kind].mass,
-    );
-    assert.equal(new Set(masses).size, 1);
-  });
-
   test("refuses a mouth as wide as the rim", (): void => {
     assert.ok(
       !compiler.model.compile(clay("vessel", { mouthDiameter: 0.12 })).success,
