@@ -5,7 +5,8 @@ import type {
 
 import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
 import { BIN_MODELS } from "../street-fixtures/BIN_MODELS";
-import { BIN_LIMITS, BIN_ROWS } from "./BIN_LIMITS";
+import { BIN_LIMITS } from "./BIN_LIMITS";
+import { BIN_ROWS } from "./BIN_ROWS";
 import { BIN_SIZES } from "./BIN_SIZES";
 import { BIN_UNITS } from "./BIN_UNITS";
 import { declareDumpster } from "./declareDumpster";

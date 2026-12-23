@@ -1,31 +1,14 @@
-import type {
-  IAutoMovieModelConnection,
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
-  IAutoMovieModelOutlinePoint,
-} from "@automovie/interface";
+import type { IAutoMovieModelElement } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import type { BinCorner } from "./BinCorner";
+import type { IBinShell } from "./IBinShell";
 
 type Dimension = AutoMovieArchetypeBin.Dimension;
 
-/** One corner of a side view, forward and up. */
-export type BinCorner = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelOutlinePoint,
-  Dimension
->;
-
-/** The parts of an open shell and how they are placed. */
-export interface IBinShell {
-  parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>[];
-  connections: IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelConnection,
-    Dimension
-  >[];
-}
 
 /** Each side panel, by the way it lies along the shell's own `+Z`. */
 const SIDES = [

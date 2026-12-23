@@ -1,7 +1,5 @@
 import type {
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
@@ -11,17 +9,10 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
+import type { ISwitchPlate } from "./ISwitchPlate";
 
 type Dimension = AutoMovieArchetypeSwitch.Dimension;
 
-/** What a switch's plate adds to its model. */
-export interface ISwitchPlate {
-  part: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-  connection: IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelConnection,
-    Dimension
-  >;
-}
 
 /**
  * A plate flat on the wall at the control's height, open where the face goes
