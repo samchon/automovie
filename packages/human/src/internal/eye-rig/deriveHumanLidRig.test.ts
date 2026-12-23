@@ -1322,6 +1322,8 @@ describe("deriveHumanLidRig", (): void => {
   ): (gaze: Partial<IAutoMovieJointPose>, open: readonly string[]) => {
     skin: Float64Array;
     bones: readonly IAutoMovieResolvedBone[];
+    /** What each driven key weighs. */
+    keys: [name: string, weight: number][];
   } {
     const { rig, restBones, lids }: ReturnType<typeof syntheticLids> = fixture;
     const positions: number[] = [...fixture.positions];
@@ -1402,7 +1404,12 @@ describe("deriveHumanLidRig", (): void => {
         if (!target.driver) active[i] = level(target.name);
       });
       const bones: readonly IAutoMovieResolvedBone[] = resolve(pose);
-      return { skin: skin(bones, new Float64Array(3 * count), active, pose.helpers), bones };
+      return {
+        skin: skin(bones, new Float64Array(3 * count), active, pose.helpers),
+        bones,
+        keys: targets.flatMap(({ name, driver }: IAutoMovieMeshMorphTarget, i: number): [string, number][] =>
+          driver ? [[name, active[i] ?? 0]] : []),
+      };
     };
   }
 
@@ -1428,6 +1435,17 @@ describe("deriveHumanLidRig", (): void => {
             nclose(mixed[3 * v + axis]!, alone[3 * v + axis]!, 2e-5),
             `${side.eye} vertex ${v} axis ${axis}: ${mixed[3 * v + axis]} instead of ${alone[3 * v + axis]}`,
           );
+  });
+
+  test("no key of the lids weighs anything at rest, and a blink starts none of the squint's", (): void => {
+    const read: ReturnType<typeof bindLids> = bindLids(syntheticLids(), ["eyeBlink", "eyeSquint"]);
+    const { keys } = read({}, []);
+    assert.ok(keys.length > 0);
+    assert.deepEqual(keys.filter(([, weight]): boolean => weight !== 0), []);
+    const lower: [string, number][] = read({}, ["eyeBlink"]).keys
+      .filter(([name]): boolean => /LowerLid_|_squintBlink$/.test(name));
+    assert.ok(lower.length > 0);
+    assert.deepEqual(lower.filter(([, weight]): boolean => weight !== 0), []);
   });
 
   test("a lowered inward gaze keeps the lids' clearance off a bulging cornea", (): void => {

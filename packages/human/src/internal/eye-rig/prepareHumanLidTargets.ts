@@ -710,11 +710,14 @@ export function prepareHumanLidTargets(
     const squint: string = `eyeSquint${suffix}`;
     const blinkPose: IAutoMoviePose = poseAt([blink], 1);
     const squintPose: IAutoMoviePose = poseAt([squint], 1);
+    // The lower lid's squint begins where a blink leaves that lid, so a blink alone
+    // does not start it. A blink that turns the lid the other way leaves it at rest.
     const blinkLower: number = angle(blinkPose, side.lower);
+    const squintStart: number = blinkLower * angle(squintPose, side.lower) > 0 ? blinkLower : 0;
     for (const [channel, bone, levels, start] of [
       [blink, side.upper, HUMAN_LID_KEYS.blink, 0],
       [`eyeWide${suffix}`, side.upper, HUMAN_LID_KEYS.eye, 0],
-      [squint, side.lower, HUMAN_LID_KEYS.eye, blinkLower],
+      [squint, side.lower, HUMAN_LID_KEYS.eye, squintStart],
     ] as const) {
       const poses: IAutoMoviePose[] = levels.map(
         (level: number): IAutoMoviePose =>
@@ -823,7 +826,7 @@ export function prepareHumanLidTargets(
         ...turned(
           side.lower,
           "flexion",
-          hat([angle(tight, side.lower)], 0, blinkLower),
+          hat([angle(tight, side.lower)], 0, squintStart),
         ).factors,
       ],
     }, null, 0, [blink, squint]);
