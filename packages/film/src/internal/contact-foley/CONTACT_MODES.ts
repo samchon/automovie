@@ -37,6 +37,11 @@ import type { IContactModes } from "./IContactModes";
  * `referenceSizeMeters` stands in for an unmeasured size, `referenceSpeed` is
  * the impact speed of unit level, and modes below `audibleHz` or at or above
  * the mix's Nyquist frequency are not synthesized.
+ *
+ * @todo A body declares only the name of a material and one length. Once it
+ * carries modulus, density and damping, and the physics package gives the
+ * modes of its real shape at the struck point, `productionContactVoice` reads
+ * those modes, a new material needs no row, and this table goes.
  */
 export const CONTACT_MODES: Readonly<IContactModes> = {
   referenceSizeMeters: 0.3,
