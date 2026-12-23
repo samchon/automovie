@@ -12,7 +12,10 @@ import { FACES } from "./FACES";
 import type { IBakeFilmProbesImplementationPrior } from "./IBakeFilmProbesImplementationPrior";
 import type { IBakeFilmProbesImplementationProps } from "./IBakeFilmProbesImplementationProps";
 import type { IFace } from "./IFace";
+import type { IProbeSurface } from "./IProbeSurface";
+import { collectProbeSurfaces } from "./collectProbeSurfaces";
 import { createFilmPassTarget } from "./createFilmPassTarget";
+import { measureProbeRange } from "./measureProbeRange";
 import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
 
 /**
@@ -23,8 +26,10 @@ import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
  * Each face is a 90° perspective camera at the probe whose layer mask is
  * `layer` alone, so only the static set and the lights on that layer draw,
  * with their shadows, emission and the scene's image lighting on surfaces.
- * The six faces render side by side into one 192 × 32 float target, cleared
- * to black with the scene's background off, so texels that see no geometry
+ * Each probe sees from the nearest to the farthest surface around it, at any
+ * size of scene. The six faces render side by side into one 192 × 32 float
+ * target, cleared to black with the scene's background off, so texels that
+ * see no geometry
  * add nothing and the sky, which image lighting already brings to every
  * material, is not counted twice. A second render of the same faces with a
  * double-sided material that writes one on back faces marks the texels that
@@ -75,12 +80,7 @@ export function bakeFilmLightProbes(
     fragmentShader:
       "void main() { gl_FragColor = vec4( gl_FrontFacing ? 0.0 : 1.0 ); }",
   });
-  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
-    90,
-    1,
-    0.01,
-    1000,
-  );
+  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(90, 1);
   camera.layers.set(probes.layer);
   const prior: IBakeFilmProbesImplementationPrior = {
     target: renderer.getRenderTarget(),
@@ -147,8 +147,19 @@ export function bakeFilmLightProbes(
     const stripRowFloats: number = 6 * faceRowFloats;
     let cachedFaces: IAutoMovieProjectIrradianceProbe.IFace[] | undefined;
     withFrozenSceneMatrices(scene, (): void => {
+      const surfaces: readonly IProbeSurface[] = collectProbeSurfaces(
+        scene,
+        camera.layers,
+      );
       for (const position of grid.positions) {
         camera.position.set(position[0], position[1], position[2]);
+        const range: ReturnType<typeof measureProbeRange> = measureProbeRange(
+          surfaces,
+          camera.position,
+        );
+        camera.near = range.near;
+        camera.far = range.far;
+        camera.updateProjectionMatrix();
         const frames: IAutoMovieVector3[][] | undefined = draw(
           prior.override,
           radiance,
