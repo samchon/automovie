@@ -1,16 +1,21 @@
-import { AutoMovieArchetypeCraftTool, AutoMovieArchetypeEasel, AutoMovieArchetypePalette } from "@automovie/archetypes";
-import type { IAutoMovieCompilerLocation, IAutoMovieMotionPerformance } from "@automovie/interface";
+import {
+  AutoMovieArchetypeClayWorkpiece, AutoMovieArchetypeCraftTool, AutoMovieArchetypeEasel, AutoMovieArchetypePalette,
+  AutoMovieArchetypePotteryWheel, AutoMovieArchetypeSculptingStand, AutoMovieArchetypeSeat,
+} from "@automovie/archetypes";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionPerformance, IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanEveryday as Everyday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanCraft as Craft } from "../../../templates/performance/play/AutoMovieMotionHumanCraft";
 import { socialActCase } from "../internal/socialActCase";
 import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
-import { AHEAD, goesTo, owns, region, siteAt, still, workCase, X } from "./workCase";
+import { AHEAD, facing, goesTo, gripsOn, owns, point, region, siteAt, still, UP, workCase, X } from "./workCase";
 
 type Prop = IAutoMovieMotionPerformance.IProp;
 
-const { at, fixture, inHand } = socialActCase;
+const { at, fixture, inHand, loose, siteOf } = socialActCase;
 
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "packages/motions/src/executable/cases/feature/craftFeatures.ts", line: 1, column: 1,
@@ -18,7 +23,7 @@ const LOCATION: IAutoMovieCompilerLocation = {
 
 /** Hands and tools at a craft go where the work needs them. None has been played yet. */
 export function craftFeatures(): readonly IMotionFeatureCase[] {
-  return [paint()];
+  return [paint(), throwOnWheel(), smear(), carve()];
 }
 
 /** The canvas is an arm's length and a brush ahead of the painter, its middle at the height of the breast. */
@@ -81,6 +86,133 @@ function paint(): IMotionFeatureCase {
       ...(["soleLeft", "soleRight"] as const).map((sole): IMotionFeaturePromise => ({
         type: "travel", point: region(sole), from: actingEvent("start"), to: actingEvent("end"), maximum: 0.01,
       })),
+    ],
+  });
+}
+
+/** The wheel stands before the potter's knees, its clay 6 cm round. */
+const WHEEL = at(0, 0, 0.56);
+
+/** The palms on both sides centre the clay; then the left fingers inside and the right ones outside draw its wall up. */
+const THROWING = {
+  mode: "wheelThrow", wheel: "wheel", rim: siteOf("wheel", "outside"), brace: true,
+  passes: [
+    {
+      stage: "center", seconds: 1.6, turns: 6,
+      hands: {
+        left: { from: { surface: "palm", x: 0.06, z: 0, up: -0.04, out: X, fingers: { x: 0, y: -0.2, z: 1 } } },
+        right: { from: { surface: "palm", x: -0.06, z: 0, up: -0.04, out: { x: -1, y: 0, z: 0 }, fingers: { x: 0, y: -0.2, z: 1 } } },
+      },
+    },
+    {
+      stage: "pullWall", seconds: 2.4, turns: 5, raise: 0.07,
+      hands: {
+        left: { from: { surface: "middlePad", x: -0.052, z: 0, up: -0.015, out: X, fingers: { x: 0, y: -1, z: 0.3 } } },
+        right: { from: { surface: "middlePad", x: -0.06, z: 0, up: -0.015, out: { x: -1, y: 0, z: 0 }, fingers: { x: 0, y: -0.4, z: 1 } } },
+      },
+    },
+  ],
+  body: { lean: 22, gaze: { target: siteOf("wheel", "outside"), recruit: "head" } },
+  between: { approach: { seconds: 1, turns: 2 }, change: { seconds: 0.8, turns: 3 }, withdraw: { seconds: 0.8, turns: 2 } },
+} as const satisfies Craft.IWheelThrow;
+
+const { cylinder } = AutoMovieArchetypeClayWorkpiece.REFERENCE;
+const STAND = AutoMovieArchetypeSculptingStand.REFERENCE;
+
+/** The stand ahead of the sculptor, the edge that is taken at their left. */
+function stand(): readonly Prop[] {
+  return [
+    fixture("stand", AutoMovieArchetypeSculptingStand.create({ location: LOCATION, id: "stand", ...STAND }), at(0, 0, 0.45, 90)),
+    {
+      ...loose("clay", AutoMovieArchetypeClayWorkpiece.create({ location: LOCATION, id: "clay", kind: "cylinder", ...cylinder }), at(0, 0, 0)),
+      mounted: { prop: "stand", point: "top", offset: at(0, 0, 0) },
+    },
+  ];
+}
+
+/** Half the length of a mark across the near face of the clay, and how far its curve stands out in the middle. */
+const HALF = 0.02;
+const RADIUS = cylinder.bellyDiameter / 2;
+const CHORD = Math.sqrt(RADIUS ** 2 - HALF ** 2);
+
+/** A mark across the near face of the clay at a height over the disc. */
+const mark = (up: number, forward: IAutoMovieVector3, upper: IAutoMovieVector3) => ({
+  on: facing(0, STAND.height + up, 0.45 - CHORD, { x: 0, y: 0, z: -1 }, UP), from: { x: -HALF, z: 0 }, to: { x: HALF, z: 0 }, bulge: RADIUS - CHORD,
+  attitude: { forward, up: upper }, seconds: 0.9,
+});
+
+/** The thumb smears the clay twice, with a turn of the stand in between. */
+const SMEARING = {
+  mode: "tabletopSculpt", stand: "stand", hand: "right", with: { type: "digit", surface: "thumbPad" }, clear: 0.04,
+  marks: [
+    { ...mark(0.09, { x: 0.6, y: 0, z: 1 }, { x: 0, y: -1, z: 0 }), turn: 35 },
+    mark(0.075, { x: 0.6, y: 0, z: 1 }, { x: 0, y: -1, z: 0 }),
+  ],
+  body: { gaze: { target: siteOf("clay", "rimTop"), recruit: "head" } },
+  pace: { approach: 0.7, clear: 0.2, withdraw: 0.6 },
+} as const satisfies Craft.ITabletopSculpt;
+
+/** The loop of a tool takes clay off in the same place. */
+const CARVING = {
+  ...SMEARING, with: { type: "tool", prop: "loop" },
+  marks: [mark(0.09, { x: 0.4, y: -1, z: 0.2 }, { x: 0, y: 0.2, z: 1 })],
+} as const satisfies Craft.ITabletopSculpt;
+/** The potter's own thighs brace the elbows, and the wall comes up between the fingers. */
+function throwOnWheel(): IMotionFeatureCase {
+  const palms = actingDuring("center1", "center1Done");
+  return workCase({
+    name: "craft-throw-on-wheel", play: Craft.sculptClay(THROWING),
+    props: [
+      fixture("chair", AutoMovieArchetypeSeat.create({ location: LOCATION, id: "chair", kind: "dining", mass: 5 }, 1), at(0, 0, 0)),
+      fixture("wheel", AutoMovieArchetypePotteryWheel.create({ location: LOCATION, id: "wheel" }), WHEEL),
+    ],
+    before: [Everyday.sit({ descent: 0.4, forward: 0.3, settle: 0.4, hold: 0.3, seat: { carrier: "chair", point: "seat" } })],
+    promises: [
+      actingOrder("center1", "center1Done", "pullWall2", "pullWall2Done"),
+      // The palms stand on opposite sides of the axis, one radius of the clay away.
+      ...([["palmLeft", X], ["palmRight", { ...X, x: -1 }]] as const).map(([palm, along]): IMotionFeaturePromise => ({
+        type: "past", point: region(palm), of: siteAt("wheel", "outside"), along, during: palms, minimum: 0.058, maximum: 0.065,
+      })),
+      ...(["Left", "Right"] as const).map((side): IMotionFeaturePromise => ({
+        type: "meet", a: region(`elbow${side}`), b: region(`thighInner${side}`), during: actingDuring("center1", "pullWall2Done"),
+      })),
+      goesTo("wheel", "outside", "pullWall2", "pullWall2Done", UP, 0.069),
+      still("wheel", "outside", "start", "center1Done"),
+      ...(["middlePadLeft", "middlePadRight"] as const).map((pad): IMotionFeaturePromise => ({
+        type: "travel", point: region(pad), from: actingEvent("pullWall2"), to: actingEvent("pullWall2Done"), measure: "height", minimum: 0.065, maximum: 0.075,
+      })),
+    ],
+  });
+}
+
+function smear(): IMotionFeatureCase {
+  const end = (x: number, up: number): IMotionFeaturePoint => point(x, STAND.height + up, 0.45 - CHORD);
+  return workCase({
+    name: "craft-smear-clay-by-thumb", props: stand(), play: Craft.sculptClay(SMEARING),
+    promises: [
+      actingOrder("mark1", "mark1Left", "mark1Clear", "mark2", "mark2Left", "mark2Clear"),
+      { type: "meet", a: region("thumbPadRight"), b: end(-HALF, 0.09), during: actingAt("mark1") },
+      { type: "meet", a: region("thumbPadRight"), b: end(HALF, 0.09), during: actingAt("mark1Left") },
+      { type: "meet", a: region("thumbPadRight"), b: end(-HALF, 0.075), during: actingAt("mark2") },
+      gripsOn("left", "stand", "rim", "mark1", "mark2Clear"),
+      // The disc turns between the marks and stands while the thumb is on the clay.
+      goesTo("stand", "rim", "mark1Clear", "mark2", { x: 0, y: 0, z: -1 }, 0.095),
+      still("stand", "rim", "mark1", "mark1Left"), still("stand", "rim", "mark2", "mark2Left"),
+    ],
+  });
+}
+
+function carve(): IMotionFeatureCase {
+  const end = (x: number): IMotionFeaturePoint => point(x, STAND.height + 0.09, 0.45 - CHORD);
+  return workCase({
+    name: "craft-carve-clay-with-loop",
+    props: [...stand(), inHand("loop", AutoMovieArchetypeCraftTool.create({ location: LOCATION, id: "loop", kind: "loopTool" }), "right", "grip")],
+    play: Craft.sculptClay(CARVING),
+    promises: [
+      actingOrder("mark1", "mark1Left", "mark1Clear"), owns("loop", actingDuring("start", "end")),
+      { type: "meet", a: siteAt("loop", "tip"), b: end(-HALF), during: actingAt("mark1") },
+      { type: "meet", a: siteAt("loop", "tip"), b: end(HALF), during: actingAt("mark1Left") },
+      gripsOn("left", "stand", "rim", "mark1", "mark1Clear"), still("stand", "rim", "start", "end"),
     ],
   });
 }

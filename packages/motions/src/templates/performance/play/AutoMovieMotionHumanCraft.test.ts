@@ -71,3 +71,60 @@ test("the painter steps back with both feet after the last stroke and returns to
     [["left", -0.3], ["right", -0.3], ["right", 0], ["left", 0]],
   );
 });
+
+const HAND = { surface: "palm", x: 0.06, z: 0, up: -0.04, out: { x: 1, y: 0, z: 0 }, fingers: { x: 0, y: 0, z: 1 } } as const;
+const THROW = {
+  mode: "wheelThrow", wheel: "wheel", rim: { type: "site", entity: "wheel", site: "outside" }, brace: true,
+  passes: [
+    { stage: "center", seconds: 1, turns: 4, hands: { left: { from: HAND }, right: { from: { ...HAND, x: -0.06 } } } },
+    { stage: "pullWall", seconds: 2, turns: 3, raise: 0.05, hands: { left: { from: HAND, to: { ...HAND, up: 0 } }, right: { from: HAND } } },
+  ],
+  between: { approach: { seconds: 1, turns: 1 }, change: { seconds: 0.5, turns: 2 }, withdraw: { seconds: 0.5, turns: 0.5 } },
+} as const satisfies Craft.IWheelThrow;
+
+test("the wheel turns on through every pass and the wall rises in its own pass alone", () => {
+  const drives = work(Craft.sculptClay(THROW)).flatMap((part) => part.type === "drive" ? [part.props] : []);
+  const [head, wall] = drives;
+  assert.deepEqual(head?.keys.map(({ time, travel }) => [time, travel]), [
+    ["start", 0], ["center1", 360], ["center1Done", 1800], ["pullWall2", 2520], ["pullWall2Done", 3600], ["end", 3780],
+  ]);
+  assert.deepEqual(wall?.keys.map(({ time, travel }) => [time, travel]), [
+    ["center1", 0], ["center1Done", 0], ["pullWall2", 0], ["pullWall2Done", 0.05],
+  ]);
+  const [centred] = THROW.passes;
+  assert.equal(work(Craft.sculptClay({ ...THROW, passes: [centred] })).filter((part) => part.type === "drive").length, 1);
+});
+
+test("hands follow the rim about the still axis, and the elbows brace on the potter's own thighs when asked", () => {
+  const arms = (brace: boolean) => work(Craft.sculptClay({ ...THROW, brace })).flatMap((part) => part.type === "reachArm" ? [part.props] : []);
+  for (const { side, brace, stages } of arms(true)) {
+    assert.ok(brace?.start === "center1" && brace.end === "pullWall2Done");
+    assert.deepEqual(brace.goal.target, { type: "site", site: side === "left" ? "thighInnerLeft" : "thighInnerRight" });
+    for (const stage of stages) {
+      assert.ok(stage.type === "goal" && stage.goal.track === "live" && stage.goal.target.type === "proportional");
+      assert.deepEqual(stage.goal.target.of, { type: "root", entity: "wheel" });
+      assert.deepEqual(stage.goal.target.y?.from, THROW.rim);
+    }
+  }
+  assert.ok(arms(false).every(({ brace }) => brace === undefined));
+});
+
+test("the stand turns only between two marks, held by the hand that does not model", () => {
+  const mark = {
+    on: { type: "site", entity: "clay", site: "outerWallLeft" }, from: { x: -0.02, z: 0 }, to: { x: 0.02, z: 0 }, bulge: 0.004,
+    attitude: { forward: { x: 0, y: 0, z: 1 }, up: { x: 0, y: -1, z: 0 } }, seconds: 1,
+  } as const;
+  const play = Craft.sculptClay({
+    mode: "tabletopSculpt", stand: "stand", hand: "left", with: { type: "tool", prop: "loop" }, clear: 0.03,
+    marks: [{ ...mark, turn: 40 }, { ...mark, turn: 25 }, mark], pace: { approach: 0.5, clear: 0.2, withdraw: 0.5 },
+  });
+  const turn = work(play).find((part) => part.type === "drive");
+  assert.deepEqual(turn?.type === "drive" ? turn.props.keys.map(({ time, travel }) => [time, travel]) : undefined, [
+    ["mark1", 0], ["mark1Clear", 0], ["mark2", 40], ["mark2Clear", 40], ["mark3", 65],
+  ]);
+  const arm = work(play).find((part) => part.type === "reachArm");
+  assert.ok(arm?.type === "reachArm" && arm.props.side === "left");
+  const [first] = arm.props.stages;
+  assert.ok(first?.type === "course" && first.effector.type === "held" && first.effector.site === "tip");
+  assert.deepEqual(first.place.y, { from: 0, waves: [{ amplitude: 0.004, turns: 0.5 }] });
+});
