@@ -5,4 +5,7 @@ export interface IProductionSettings {
 
   /** The folders and modules `readProductionLayout` describes. */
   layout?: unknown;
+
+  /** The deliveries `readDeliveryProfile` describes, by name. */
+  deliveries?: unknown;
 }

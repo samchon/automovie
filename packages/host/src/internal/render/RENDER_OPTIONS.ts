@@ -36,6 +36,12 @@ export const RENDER_OPTIONS: readonly IHostOption[] = [
     default: "scene",
   },
   {
+    name: "delivery",
+    modes: [RENDER_MODES.film],
+    value: "<name>",
+    text: "In place of --background, the delivery to write: film, layer, or one that automovie.deliveries in package.json declares with a base, suffix, crf and checks.",
+  },
+  {
     name: "track",
     modes: [RENDER_MODES.film],
     value: "<id>@<frame>:<u>:<v>,...",

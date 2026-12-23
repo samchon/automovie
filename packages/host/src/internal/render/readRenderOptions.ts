@@ -62,6 +62,9 @@ export function readRenderOptions(
     throw new Error(
       `Render --background "${background}" is not scene or transparent`,
     );
+  const delivery: string | undefined = taken.get("delivery");
+  if (delivery !== undefined && taken.has("background"))
+    throw new Error("Render takes --delivery or --background, not both");
   const checkpointDir: string | undefined = taken.get("checkpoint-dir");
   const checkpointIdentity: string | undefined = taken.get(
     "checkpoint-identity",
@@ -92,6 +95,7 @@ export function readRenderOptions(
     ...readSupersample(taken.get("supersample")),
     request,
     background,
+    ...(delivery === undefined ? {} : { delivery }),
     checkpoint,
     ...(track === undefined ? {} : { tracks: readTrackSeeds(track) }),
     ...(taken.has("flow") ? { flow: true } : {}),

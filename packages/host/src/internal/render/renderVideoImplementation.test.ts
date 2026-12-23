@@ -37,6 +37,7 @@ import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
 import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
 import { writeMp4Track } from "../test/mp4/writeMp4Track";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
+import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 import { renderVideoImplementation } from "./renderVideoImplementation";
 
 describe("render progress", () => {
@@ -430,6 +431,7 @@ describe("lip-sync release gate", () => {
     lagFrames: 1,
     lagMilliseconds: 250,
     correlation: 0.9,
+    samples: 12,
     verdict: "fail",
   };
 
@@ -455,6 +457,7 @@ describe("lip-sync release gate", () => {
             lagFrames: 0,
             lagMilliseconds: 0,
             correlation: 0.1,
+            samples: 12,
             verdict: "inconclusive",
           },
           {
@@ -694,6 +697,53 @@ describe("render delivery", () => {
       assert.equal((await host.readReport()).candidate, null);
       assert.deepEqual(await published(host), [
         "film.mp4",
+        "render-report.json",
+      ]);
+    });
+  });
+
+  test("encodes, names and audits a declared delivery by its own profile", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      // Declared intent makes the black the drawn frames show a blocker.
+      host.state.intent = {};
+      const web: AutoMovieHostRender.IDeliveryProfile = {
+        name: "web",
+        suffix: ".web.mp4",
+        folder: "web",
+        background: "scene",
+        encoding: { ...DELIVERY_PROFILES.film.encoding, crf: 28 },
+        checks: ["frozen"],
+      };
+      const written = await renderVideoImplementation(
+        { ...host.input, delivery: web },
+        host.run,
+      );
+      assert.equal(written.success, true);
+      const report = await host.readReport();
+      assert.deepEqual(
+        [
+          report.status,
+          report.output,
+          report.video,
+          report.args[report.args.indexOf("-crf") + 1],
+          report.delivery.findings[0].detector,
+          report.delivery.findings[0].blocking,
+        ],
+        ["published", "film.web.mp4", "film.web.mp4", "28", "black", true],
+      );
+      assert.deepEqual(await published(host), [
+        "film.web.mp4",
+        "render-report.json",
+      ]);
+
+      const refused = await renderVideoImplementation(
+        { ...host.input, delivery: { ...web, checks: ["black"] } },
+        host.run,
+      );
+      assert.equal(refused.success, false);
+      assert.deepEqual(await published(host), [
+        "film.blocked.web.mp4",
+        "film.web.mp4",
         "render-report.json",
       ]);
     });

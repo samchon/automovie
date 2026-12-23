@@ -1,10 +1,7 @@
 /** Where a production keeps what its commands write and read, as absolute paths. */
 export interface IProductionLayout {
-  /** The folder of one film's videos, transparent layers or draft previews. */
-  readonly film: (
-    name: string,
-    kind: "videos" | "transparent" | "previews",
-  ) => string;
+  /** The folder of one delivery of a film, or of its draft previews. */
+  readonly film: (name: string, delivery: string) => string;
 
   /** The folder of one subject's stills and their record. */
   readonly stills: (name: string) => string;

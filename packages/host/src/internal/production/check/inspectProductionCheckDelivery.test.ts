@@ -222,6 +222,7 @@ describe("inspectProductionCheckDelivery", () => {
         await write({
           ...published,
           status: "blocked",
+          output: "film.mp4",
           video: null,
           failure: { message: "audit failed" },
         }),

@@ -16,6 +16,7 @@ import type {
   IAutoMovieLoudnessMeter,
   IAutoMovieProductionAudioProbe,
   IAutoMovieProductionVideoProfile,
+  IAutoMovieRenderSpec,
   IAutoMovieResolveProductionVideoProfileProps,
   IAutoMovieResult,
   IAutoMovieTrackSeed,
@@ -58,6 +59,13 @@ export namespace AutoMovieHostRender {
 
     /** `scene` for the film, `transparent` for a straight-alpha layer. */
     background: "scene" | "transparent";
+
+    /**
+     * The delivery to write in place of `background`: `film`, `layer`, or one
+     * the production declares under `automovie.deliveries` in its
+     * `package.json`.
+     */
+    delivery?: string;
 
     /** Directory and source identity for retaining native render frames. */
     checkpoint: ICheckpointRequest | null;
@@ -135,6 +143,35 @@ export namespace AutoMovieHostRender {
     env: Readonly<Record<string, string | undefined>>;
   }
 
+  /** How one kind of delivery is drawn, encoded, named and checked. */
+  export interface IDeliveryProfile {
+    /** The name a render asks for. */
+    readonly name: string;
+
+    /** What follows `film` in the file's name, ending in its container. */
+    readonly suffix: string;
+
+    /** The folder of this delivery inside the film's own. */
+    readonly folder: string;
+
+    /**
+     * `scene` encodes the picture and carries the film's sound. `transparent`
+     * keeps each drawn frame with straight alpha and has no sound, because the
+     * film it is composited into keeps it, and draws no guide pass.
+     *
+     * @todo A silent film needs `AutoMovieRenderVideo.renderDrawnVideo` in
+     *   `render` to take the choice of sound apart from the background; an
+     *   `audio` field here then replaces the rule above.
+     */
+    readonly background: "scene" | "transparent";
+
+    /** How a `scene` delivery is encoded. */
+    readonly encoding: Omit<IAutoMovieRenderSpec, "frameFormat">;
+
+    /** The content detectors whose findings block the delivery. */
+    readonly checks: readonly (keyof IAutoMovieDeliveryContentAudit.IThresholds)[];
+  }
+
   /** Input for rendering one subject through its opened draw host. */
   export interface IRenderVideoInput {
     /** The opened draw host. */
@@ -178,11 +215,12 @@ export namespace AutoMovieHostRender {
      */
     flow?: boolean;
     /**
-     * `transparent` renders a straight-alpha layer as `film.mov` with no audio,
-     * into `media/automovie/<film>/transparent` by default; absent or `scene`
-     * renders the film.
+     * `transparent` renders a straight-alpha layer with no audio into its own
+     * folder; absent or `scene` renders the film. Not read with `delivery`.
      */
     background?: "scene" | "transparent";
+    /** The delivery to write, for one other than `background` names. */
+    delivery?: IDeliveryProfile;
     /** Receive host progress as requests and completed operations occur. */
     observe?: (activity: IAutoMovieRenderDrawActivity) => void;
     /** Retain verified native draw data and reuse it on matching attempts. */
@@ -427,9 +465,8 @@ export namespace AutoMovieHostRender {
    * available progress, frame receipts and scene audit. A checkpoint retains
    * verified source frames.
    *
-   * The default is `film.mp4`, with optional guide passes in `controls/`. A
-   * transparent render writes a silent straight-alpha `film.mov` in its layer
-   * folder.
+   * The default is the film, with optional guide passes in `controls/`. A
+   * transparent render writes a silent straight-alpha layer in its own folder.
    */
   export function renderVideo(
     props: AutoMovieHostRender.IRenderVideoInput,

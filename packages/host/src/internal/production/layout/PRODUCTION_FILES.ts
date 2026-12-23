@@ -1,5 +1,8 @@
 /** The names of the files that lie beside a published film or a capture. */
 export const PRODUCTION_FILES = {
+  /** A film's name before the suffix of its delivery. */
+  film: "film",
+
   /** What a render drew, encoded and found, beside its film. */
   report: "render-report.json",
 

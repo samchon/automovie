@@ -86,6 +86,19 @@ describe("readRenderOptions", () => {
     );
   });
 
+  test("names a delivery in place of a background", () => {
+    assert.equal(
+      readRenderOptions(
+        new Map([
+          ["module", "scene.ts"],
+          ["delivery", "web"],
+        ]),
+        AutoMovieRenderInspectionKeys,
+      ).delivery,
+      "web",
+    );
+  });
+
   test("identifies missing and invalid render options and checkpoint partners", () => {
     const module: readonly [string, string] = ["module", "scene.ts"];
     const cases: readonly [ReadonlyArray<readonly [string, string]>, RegExp][] =
@@ -94,6 +107,10 @@ describe("readRenderOptions", () => {
         [[module, ["out", " "]], /--out needs a value/u],
         [[module, ["backend", "vulkan"]], /vulkan/u],
         [[module, ["background", "green"]], /not scene or transparent/u],
+        [
+          [module, ["delivery", "web"], ["background", "scene"]],
+          /--delivery or --background, not both/u,
+        ],
         [[module, ["track", "ball@1:0.5"]], /not <id>@<frame>:<u>:<v>/u],
         [[module, ["track", "ball@1:0.5:1.5"]], /u and v from 0 to 1/u],
         [[module, ["flow", "yes"]], /--flow is a switch/u],

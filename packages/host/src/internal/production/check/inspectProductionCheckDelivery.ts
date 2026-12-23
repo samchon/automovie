@@ -54,12 +54,18 @@ export async function inspectProductionCheckDelivery(
       evidence,
     };
   if (report.status === "blocked" || report.status === "failed") {
-    const previous: string[] = [];
-    for (const file of ["film.mp4", "film.mov"]) {
-      const candidate: string = path.resolve(path.dirname(reportPath), file);
+    let previous: string | null = null;
+    if (
+      typeof report.output === "string" &&
+      report.output === path.basename(report.output)
+    ) {
+      const former: string = path.resolve(
+        path.dirname(reportPath),
+        report.output,
+      );
       try {
-        if ((await fs.stat(candidate)).isFile())
-          previous.push(path.relative(root, candidate));
+        if ((await fs.stat(former)).isFile())
+          previous = path.relative(root, former);
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       }
@@ -68,9 +74,7 @@ export async function inspectProductionCheckDelivery(
       state: "failed",
       message:
         `Latest render ${report.status}. ${report.failure?.message ?? "Inspect the render report."}` +
-        (previous.length === 0
-          ? ""
-          : ` Previous output: ${previous.join(", ")}.`),
+        (previous === null ? "" : ` Previous output: ${previous}.`),
       evidence,
     };
   }
@@ -175,6 +179,7 @@ export async function inspectProductionCheckDelivery(
 interface IRenderReport {
   readonly subject: string;
   readonly status: "published" | "blocked" | "failed";
+  readonly output?: string;
   readonly video: string | null;
   readonly source: IRenderReportSource | null;
   readonly frames?: readonly Pick<

@@ -178,13 +178,13 @@ describe("listReleaseFindings", () => {
     ]);
   });
 
-  test("drops only content detectors named in the skip list", () => {
+  test("drops only content detectors the delivery does not check", () => {
     const findings: IAutoMovieDeliveryContentAudit.IFinding[] = [
       content("black", 0, [1, 24], 0),
       content("frozen", 24, [1, 24], 24),
       stream(true, "uncovered tail"),
     ];
-    assert.deepEqual(listReleaseFindings(GATE, null, findings, ["black"]), [
+    assert.deepEqual(listReleaseFindings(GATE, null, findings, ["frozen"]), [
       "unexpected frozen at frame 24 (1 s)",
       "audio: uncovered tail",
     ]);

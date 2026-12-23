@@ -22,6 +22,7 @@ import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { createCaptureSdkReader } from "../production/imports/createCaptureSdkReader";
 import { assertRenderBackgroundPasses } from "./assertRenderBackgroundPasses";
+import { readDeliveryProfile } from "./readDeliveryProfile";
 import { renderVideoImplementation } from "./renderVideoImplementation";
 import { runRenderDraft } from "./runRenderDraft";
 
@@ -37,7 +38,12 @@ export async function renderProduction(
   const options: AutoMovieHostRender.IOptions = props.options;
 
   const { request, passes = [] }: AutoMovieHostRender.IOptions = options;
-  assertRenderBackgroundPasses(options.background, passes);
+  const delivery: AutoMovieHostRender.IDeliveryProfile = readDeliveryProfile(
+    root,
+    options.delivery ??
+      (options.background === "transparent" ? "layer" : "film"),
+  );
+  assertRenderBackgroundPasses(delivery, passes);
   if (options.tracks !== undefined && passes.length === 0)
     throw new Error(
       "Render --track is recorded beside control channels and needs --passes",
@@ -143,7 +149,7 @@ export async function renderProduction(
         ? {}
         : { landmarks: options.landmarks }),
       ...(options.flow === true ? { flow: true } : {}),
-      background: options.background,
+      delivery,
       ...(checkpoint === undefined ? {} : { checkpoint }),
       ...(props.observe === undefined ? {} : { observe: props.observe }),
     }, undefined, slot);

@@ -51,9 +51,10 @@ export function readProductionLayout(root: string): IProductionLayout {
       ? path.join(root, "node_modules", ".cache", "automovie")
       : kept);
   return {
-    film: (name: string, kind: "videos" | "transparent" | "previews"): string => {
+    film: (name: string, delivery: string): string => {
       assertFolderName(name, "Subject");
-      return path.join(media, "automovie", name, kind);
+      assertFolderName(delivery, "Delivery");
+      return path.join(media, "automovie", name, delivery);
     },
     stills: (name: string): string => {
       assertFolderName(name, "Subject");

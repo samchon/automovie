@@ -11,14 +11,13 @@ import type { IBlockingGroup } from "./IBlockingGroup";
  * Rank up to five blocking inspection codes by episode count. Each cursor
  * identifies the earliest recorded blocking observation for that code.
  *
- * A content finding whose detector `skip` names does not block; a transparent
- * render skips `black`, which reads a transparent frame as black.
+ * A content finding whose detector `checks` leaves out does not block.
  */
 export function listReleaseFindings(
   gate: AutoMovieHostRender.IRenderVideoReleasePolicy,
   diagnostics: IAutoMovieDrawnVideoResult["diagnostics"] | null,
   delivery: readonly IAutoMovieDeliveryContentAudit.IFinding[],
-  skip: readonly string[] = [],
+  checks?: readonly string[],
 ): string[] {
   const details: string[] = [];
   if (diagnostics?.hasBlockingFinding) {
@@ -73,7 +72,7 @@ export function listReleaseFindings(
       details.push(finding.media + ": " + finding.reason);
       continue;
     }
-    if (skip.includes(finding.detector)) continue;
+    if (checks?.includes(finding.detector) === false) continue;
     const {
       ticks,
       timeBase: [numerator, denominator],

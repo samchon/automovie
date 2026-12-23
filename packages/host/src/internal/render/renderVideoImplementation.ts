@@ -39,7 +39,7 @@ import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { readProductionRevision } from "../production/readProductionRevision";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
-import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
+import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 import { auditAlphaSamples } from "./auditAlphaSamples";
 import { listReleaseFindings } from "./listReleaseFindings";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
@@ -61,9 +61,9 @@ import { writeRenderReportJson } from "./writeRenderReportJson";
  * (`auditDeliveryProfile`); a mismatch blocks like a blocking audit
  * finding and the report's `profile` records each field with its expected and
  * observed values. A blocked attempt replaces the report and preserves the
- * former film; its own encoded file is kept beside them as `film.blocked.mp4`
- * (`film.blocked.mov` for a layer), named by the report's `candidate`, so the
- * refused cut can be watched, and a later published or failed attempt removes
+ * former film; its own encoded file is kept beside them with `.blocked` before
+ * its suffix, named by the report's `candidate`, so the refused cut can be
+ * watched, and a later published or failed attempt removes
  * it. A failed encode still reports the frames and scene inspection already
  * drawn. If the approved film or its report cannot be installed, the
  * former film is put back, so the film and report on disk always come from the
@@ -76,13 +76,13 @@ import { writeRenderReportJson } from "./writeRenderReportJson";
  * publish step as the film, so a blocked or failed attempt keeps the former
  * `controls/` with the former film.
  *
- * With `background` `transparent`, the beauty pass is drawn over a transparent
- * background and its straight-alpha PNG frames are wrapped unencoded into
- * `film.mov` in the film's `transparent` folder by default, so a layer
- * attempt never replaces the film's report. The layer carries no audio: the
- * film's required soundtrack is not expected, none is passed to the wrap and
- * the report's `layer` says so. The black check, which reads a transparent
- * frame as black, does not block; the profile check is replaced by
+ * The delivery names the file, its folder, its encoding and the content checks
+ * that block it. Each delivery has its own folder by default, so its attempts
+ * never replace the report of another. A transparent delivery draws the beauty
+ * pass over a transparent background and wraps its straight-alpha PNG frames
+ * unencoded. It carries no audio: the film's required soundtrack is not
+ * expected, none is passed to the wrap and the report's `layer` says so. Its
+ * profile check is replaced by
  * `auditAlphaSamples`, which requires one sample per drawn frame matching each
  * frame's PNG bytes.
  */
@@ -98,6 +98,11 @@ export async function renderVideoImplementation(
   >
 > {
   const started: number = performance.now();
+  const delivery: AutoMovieHostRender.IDeliveryProfile =
+    props.delivery ??
+    (props.background === "transparent"
+      ? DELIVERY_PROFILES.layer
+      : DELIVERY_PROFILES.film);
   const progress: IRenderProgress = {
     requested: null,
     acknowledged: null,
@@ -172,9 +177,9 @@ export async function renderVideoImplementation(
   try {
     if (props.checkpoint !== undefined)
       checkpoint = await openRenderCheckpoint(
-        props,
+        { ...props, background: delivery.background },
         props.checkpoint,
-        PRODUCTION_RENDER_SPEC,
+        delivery.encoding,
         open,
       );
     session = checkpoint?.session ?? (await open());
@@ -195,20 +200,17 @@ export async function renderVideoImplementation(
   const name: string | null = session?.subject.name ?? props.subject;
   const intent: IAutoMovieCaptureSubject["delivery"] =
     session?.subject.delivery;
-  // A transparent layer has its own folder, so its attempts never replace the
-  // report of the film in `videos/`.
-  const transparent: boolean = props.background === "transparent";
-  const file: "film.mp4" | "film.mov" = transparent ? "film.mov" : "film.mp4";
-  const refused: "film.blocked.mp4" | "film.blocked.mov" = transparent
-    ? "film.blocked.mov"
-    : "film.blocked.mp4";
+  const transparent: boolean = delivery.background === "transparent";
+  const file: string = PRODUCTION_FILES.film + delivery.suffix;
+  const refused: string =
+    PRODUCTION_FILES.film + ".blocked" + delivery.suffix;
   let folder: string;
   try {
     folder =
       props.out ??
       readProductionLayout(props.root).film(
         name ?? "",
-        transparent ? "transparent" : "videos",
+        delivery.folder,
       );
   } catch (cause) {
     // Without a folder there is no report: the subject did not mount and no
@@ -261,6 +263,7 @@ export async function renderVideoImplementation(
       status: "failed",
       progress,
       ...(checkpoint === undefined ? {} : { checkpoint: checkpoint.receipt }),
+      output: file,
       video: null,
       candidate: null,
       args: [],
@@ -522,7 +525,7 @@ export async function renderVideoImplementation(
         IAutoMovieDrawnVideoResult | null
       > = await props.host.render.AutoMovieRenderVideo.renderDrawnVideo({
         session,
-        spec: PRODUCTION_RENDER_SPEC,
+        spec: delivery.encoding,
         frameDir: scratch.split(path.sep).join("/"),
         outputPath: candidate,
         ...(transparent ? { background: "transparent" as const } : {}),
@@ -716,7 +719,7 @@ export async function renderVideoImplementation(
           props.host.render.AutoMovieRenderDelivery,
           attempt.diagnostics,
           attempt.delivery.findings,
-          transparent ? ["black"] : [],
+          delivery.checks,
         ),
         ...attempt.profile.map(
           (finding: IDeliveryProfileFinding): string =>
@@ -995,20 +998,26 @@ interface IDeliveryReport {
   checkpoint?: IOpenRenderCheckpointResult["receipt"];
 
   /**
+   * The name this delivery's film has beside the report. After a blocked or
+   * failed attempt it holds the last published film, if there is one.
+   */
+  output: string;
+
+  /**
    * The file this attempt published beside the report; null unless published.
    */
-  video: "film.mp4" | "film.mov" | null;
+  video: string | null;
 
   /**
    * The refused cut an audit blocked, kept beside the report for review and
    * never delivered: its bytes are `source.sha256`. Null unless `status` is
    * `blocked` after the encode.
    */
-  candidate: "film.blocked.mp4" | "film.blocked.mov" | null;
+  candidate: string | null;
 
   /**
-   * Present for a transparent render: its `film.mov` is a layer with straight
-   * alpha and writes no audio track, because the film it is composited into
+   * Present for a transparent render: its file is a layer with straight alpha
+   * and has no audio track, because the film it is composited into
    * keeps the soundtrack.
    */
   layer?: IDeliveryReportLayer;
@@ -1040,7 +1049,7 @@ interface IDeliveryReport {
   /**
    * The film's cut, one row per sequence entry with the output frames it is
    * live in; absent when the subject supplied no cut. It describes the
-   * `film.mp4` beside this report only when `status` is `published` and
+   * film beside this report only when `status` is `published` and
    * `source.sha256` is that file's digest.
    */
   cut?: IAutoMovieDrawnVideoResult["cut"];
@@ -1099,9 +1108,6 @@ interface IRenderProgress {
   elapsedMilliseconds: number;
 }
 
-/**
- * Delivery encoding uses the drawn subject's own clock and raster.
- */
 /**
  * Defaults measure long enough intervals to distinguish them from a transient
  * frame or sample.
