@@ -1,6 +1,5 @@
 import * as archetypes from "@automovie/archetypes";
 import * as compiler from "@automovie/compiler";
-import * as evidence from "@automovie/evidence";
 import * as exchange from "@automovie/exchange";
 import * as film from "@automovie/film";
 import * as gallery from "@automovie/gallery";
@@ -28,7 +27,6 @@ export const typeCoverage = {
   archetypes,
   cli,
   compiler,
-  evidence,
   exchange,
   film,
   gallery,

@@ -17,7 +17,6 @@
   "dependencies": {
     "@automovie/archetypes": "workspace:^",
     "@automovie/compiler": "workspace:^",
-    "@automovie/evidence": "workspace:^",
     "@automovie/exchange": "workspace:^",
     "@automovie/film": "workspace:^",
     "@automovie/gallery": "workspace:^",

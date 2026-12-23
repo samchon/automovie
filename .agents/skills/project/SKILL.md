@@ -111,7 +111,6 @@ The table assigns responsibility. Check the workspace for available packages and
 | `viewer` | The interactive display, a React library |
 | `cli` | The `automovie` creator, production scaffold and launcher |
 | `host` | Node APIs and production commands, including browser and encoder processes, SDK check requests and file publication |
-| `evidence` | Optional integration for projects with existing review data |
 
 Dependency and import boundaries:
 
@@ -125,7 +124,7 @@ Dependency and import boundaries:
 - No product package depends on `archetypes`.
 - Only `render` and `viewer` expose `three.js` in their public surface.
   - A subject module outside the barrel may import it to build what is drawn.
-- Only `cli`, `host` and `evidence` import `node:` in shipped source.
+- Only `cli` and `host` import `node:` in shipped source.
   - Unpublished scripts, such as `motions/src/executable/`, may import it too.
   - Keep the remaining SDK code browser-compatible. Its caller supplies I/O.
 
