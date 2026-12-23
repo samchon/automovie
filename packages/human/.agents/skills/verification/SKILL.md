@@ -23,7 +23,7 @@ Measure the same anatomical sections on the sketch profiles, lofted parts, combi
 
 ## Verify independence
 
-Generate and edit a person from body parameters alone. Inspect both the public import graph and the packed source, declarations and compiled files. Check that every table of measurements records its [basis](../research/SKILL.md#principled-formulas-and-provenance). As a negative control, exclude a file that the public entry imports through an intermediate module. Require the package check to report that broken import.
+Generate and edit a person from body parameters alone. Inspect both the public import graph and the packed source, declarations and compiled files. Check that every table the builders read holds for every person and records its [basis](../research/SKILL.md#principled-formulas-and-provenance). As a negative control, exclude a file that the public entry imports through an intermediate module. Require the package check to report that broken import.
 
 ## Visual debugging and capture
 
@@ -57,4 +57,4 @@ Measure construction, realization, binding, posing, archive size and cold-versus
 
 Inspect [form](../../../../../.agents/skills/3d-modeling/inspection.md), anatomy, fold flow, clearance and joins. Treat differences from a public reference as diagnostic evidence.
 
-Require a measured, visible improvement without regression in adjacent regions. For equivalent results, prefer fewer profiles and points.
+A relation that replaces [hardcoded](../construction/SKILL.md#parameterization-and-formulas) values must keep the accepted form of the reference body in matched views. Require of any other replacement a measured, visible improvement without regression in adjacent regions. For equivalent results, prefer fewer profiles and points.

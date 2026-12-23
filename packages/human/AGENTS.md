@@ -18,11 +18,11 @@ Accept authored parameters, survey priors, construction requests and dressing ch
 
 Resolve the body once from the admitted measurements and prior. Use one skeleton and joint table for the polygon man, realistic skin, motion and garment fitting. Keep anatomical laws in services called by these queries. A binding or display adapter must never derive a second skeleton.
 
-Check the intent of each model and movement that reads Human data. Verify the landmarks, frames, limits and contact surfaces it needs. Correct an invalid assumption at its owner.
+Never add a value or branch to the [rig](.agents/skills/construction/rig.md#joint-frames) for one motion. Verify the landmarks, frames, limits and contact surfaces that each model and movement reads. Correct an invalid assumption at its owner.
 
 ## Code
 
-- Resolve every body dimension from the [body parameters, the package's own measurements or the survey priors](.agents/skills/construction/SKILL.md#parameterization-and-formulas). Record a value's basis under [provenance](.agents/skills/research/SKILL.md#principled-formulas-and-provenance).
+- Resolve every body dimension from [body parameters](.agents/skills/construction/SKILL.md#parameterization-and-formulas). Record a value's basis under [provenance](.agents/skills/research/SKILL.md#principled-formulas-and-provenance).
 - Define anatomical nodes, frames and surface rules here. Give shared geometric operators independent unit tests in the package that owns them.
 - Limit `src/index.ts` to topic barrels of public queries and their contracts. Keep `src/executable`, `src/internal/test` and `.agents` excluded from `package.json`'s `files`.
 - Read a prepared mesh through `viewPreparedMesh` or `readPreparedMeshBuffers`. Reading `positions`, `normals`, `uvs`, `colors`, `reliefWeights` or `indices` directly copies the whole array into a `number[]` and drops its typed buffer.

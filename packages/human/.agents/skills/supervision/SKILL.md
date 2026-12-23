@@ -11,14 +11,13 @@ When supervising or auditing `packages/human`, use these checks with the duties 
 
 Check each `packages/human` change on its actual diff, tests and captures:
 
-- Parameterization
-  - Generation logic resolves every body dimension under [parameterization and formulas](../construction/SKILL.md#parameterization-and-formulas).
+- Parameterization and formulas
+  - Every added or changed dimension, equation and coefficient meets [parameterization and formulas](../construction/SKILL.md#parameterization-and-formulas).
+  - Each has its basis recorded under [provenance](../research/SKILL.md#principled-formulas-and-provenance).
   - Tests use synthetic or analytic bodies under [automated tests](../verification/SKILL.md#automated-tests).
-- Formula soundness
-  - Every added or changed formula expresses a coherent scientific, mathematical, anatomical or algorithmic model rather than offsets fitted to one body.
-  - Each coefficient has its basis recorded under [provenance](../research/SKILL.md#principled-formulas-and-provenance).
 - Geometry ownership and structure
   - Every joint and frame used in fitting, motion and skin binding traces to the shared skeleton. Joins, seams and folds were corrected at their owner under [connections](../construction/connections.md).
+  - No value or branch in the rig serves one motion, under [joint frames](../construction/rig.md#joint-frames).
   - Connection edits stay isolated from wider regional parameterization under [changing a connection](../construction/connections.md#change-a-connection), and trials were removed under [removing failed trials](../research/SKILL.md#removing-failed-trials).
 - Visual verification and neighbours
   - The checking agent opens the owner's matched captures of the checked revision and verifies every changed region and its unaffected neighbours under [visual debugging and capture](../verification/SKILL.md#visual-debugging-and-capture).
