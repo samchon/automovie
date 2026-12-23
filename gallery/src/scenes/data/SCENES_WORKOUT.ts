@@ -886,6 +886,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           step: 0.4,
           lower: 0.5,
           settle: 0.3,
+          hands: 0.5,
           hold: 2.5,
           rise: false,
           posture: "entered",

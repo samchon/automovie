@@ -102,6 +102,7 @@ export function profileHumanFixtures(): ReadonlyMap<string, IPlaygroundCompositi
     step: 0.5,
     lower: 0.7,
     settle: 0.4,
+    hands: 0.5,
     posture: "entered",
   })]);
   return cases;

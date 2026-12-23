@@ -61,7 +61,7 @@ export function bedFeatures(): readonly IMotionFeatureCase[] {
         AutoMovieMotionHumanChain.subject("a", LOCATION)
           .play({ id: "wait", ...AutoMovieMotionHumanEveryday.stand({ hold: 5 }) })
           .play({ id: "kneel", ...AutoMovieMotionHumanEveryday.kneel({
-            kind: "both", knee: "right", step: 0.5, lower: 0.7, settle: 0.4, hold: 0.3,
+            kind: "both", knee: "right", step: 0.5, lower: 0.7, settle: 0.4, hands: 0.5, hold: 0.3,
             rise: false, posture: "entered",
           }) })
           .play({ id: "act", ...pull({

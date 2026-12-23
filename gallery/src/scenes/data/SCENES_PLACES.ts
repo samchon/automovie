@@ -358,6 +358,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           step: 0.45,
           lower: 0.5,
           settle: 0.35,
+          hands: 0.5,
           hold: 0.6,
           rise: true,
           posture: {},

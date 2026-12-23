@@ -16,7 +16,7 @@ const LOCATION: IAutoMovieCompilerLocation = {
 
 /** A bowl is filled from a bag and from a sack and set on the floor, and a dog is stroked and scratched. */
 export function animalCareFixtures(): readonly MotionFixture[] {
-  const kneeling = act("kneel", { kind: "both", knee: "right", step: 0.5, lower: 0.7, settle: 0.4, hold: 0.3, rise: false, posture: "entered" });
+  const kneeling = act("kneel", { kind: "both", knee: "right", step: 0.5, lower: 0.7, settle: 0.4, hands: 0.5, hold: 0.3, rise: false, posture: "entered" });
   return [
     poured(),
     scooped(),

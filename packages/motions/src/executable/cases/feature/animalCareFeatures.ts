@@ -143,7 +143,7 @@ const DOWN_TO: Readonly<Record<Care.IPosture["type"], {
   crouch: { posture: { type: "crouch", knees: 80, pitch: 25 }, z: 0.5 },
   kneel: {
     posture: { type: "kneel" }, z: 0.62,
-    before: [Everyday.kneel({ kind: "both", knee: "right", step: 0.5, lower: 0.7, settle: 0.4, hold: 0.3, rise: false, posture: "entered" })],
+    before: [Everyday.kneel({ kind: "both", knee: "right", step: 0.5, lower: 0.7, settle: 0.4, hands: 0.5, hold: 0.3, rise: false, posture: "entered" })],
   },
   seated: {
     posture: { type: "seated" }, z: 0.62,

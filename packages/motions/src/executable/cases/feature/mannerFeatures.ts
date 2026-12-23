@@ -147,6 +147,7 @@ const DEFAULT_GENUFLECT: NonNullable<IMannerStage["genuflect"]> = {
   step: 0.4,
   lower: 0.45,
   settle: 0.25,
+  hands: 0.5,
   posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} },
 };
 
@@ -156,6 +157,7 @@ const DEFAULT_KNEEL: NonNullable<IMannerStage["kneel"]> = {
   step: 0.4,
   lower: 0.45,
   settle: 0.25,
+  hands: 0.5,
   hold: 1,
   posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} },
 };

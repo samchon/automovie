@@ -110,6 +110,7 @@ const ONE_KNEE = {
   step: 0.5,
   lower: 0.5,
   settle: 0.5,
+  hands: 0.5,
   hold: 1,
   posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
 } as const;
@@ -1216,6 +1217,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           seat: seat("car", "driverSeat"),
           approach: { type: "site", entity: "car", site: "driverSeat" },
           through: { type: "aperture", entity: "car", id: "driverAperture" },
+          first: "foot",
           gap: 0.02,
           settling: 0.25,
           transfer: 1.8,
@@ -1246,6 +1248,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           seat: seat("car", "passengerSeat"),
           approach: { type: "site", entity: "car", site: "passengerSeat" },
           through: { type: "aperture", entity: "car", id: "passengerAperture" },
+          first: "foot",
           gap: 0.02,
           settling: 0.25,
           transfer: 1.8,

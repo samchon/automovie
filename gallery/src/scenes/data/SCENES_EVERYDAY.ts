@@ -283,6 +283,7 @@ const FALL: SceneBuild.Composition = {
             step: 0.5,
             lower: 0.5,
             settle: 0.5,
+            hands: 0.5,
             hold: 1.2,
             rise: true,
             posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },

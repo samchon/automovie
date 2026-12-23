@@ -27,6 +27,7 @@ const KNEEL = {
   step: 0.45,
   lower: 0.5,
   settle: 0.35,
+  hands: 0.5,
   hold: 0.2,
   rise: false,
   posture: {},

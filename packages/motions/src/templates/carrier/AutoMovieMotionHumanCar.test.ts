@@ -17,7 +17,10 @@ import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovi
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanCar } from "./AutoMovieMotionHumanCar";
 
-test("the driver sits through the specified aperture before the trailing foot enters", () => {
+test.each([
+  ["foot", ["seated", "swung"]],
+  ["seat", ["swung", "swung"]],
+] as const)("the driver sits through the specified aperture with the %s first, and both feet follow", (first, landings) => {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
   const location = here();
@@ -56,6 +59,7 @@ test("the driver sits through the specified aperture before the trailing foot en
       seat: AutoMovieMotionHumanObject.prepareSeat("car", "driverSeat"),
       approach: site("driverSeat"),
       through: AutoMovieMotionHumanObject.aperture("car", "driverAperture"),
+      first,
       gap: 0.02,
       settling: 0.25, transfer: 1.8, swing: 1, hold: 0.5,
     }),
@@ -111,8 +115,7 @@ test("the driver sits through the specified aperture before the trailing foot en
   const seconds = steps.map(({ start }) =>
     entry.interval.start + start * (entry.interval.end - entry.interval.start),
   ).sort((a, b) => a - b);
-  assert.ok(Math.abs(seconds[0]! - times.get("seated")!) < 1e-8);
-  assert.ok(Math.abs(seconds[1]! - times.get("swung")!) < 1e-8);
+  landings.forEach((name, i): void => assert.ok(Math.abs(seconds[i]! - times.get(name)!) < 1e-8, `${name}: ${seconds[i]}`));
 });
 
 /** The exit by a door on one side, both soles on the ground beside the car. */

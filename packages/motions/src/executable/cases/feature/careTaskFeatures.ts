@@ -31,7 +31,7 @@ export function careTaskFeatures(): readonly IMotionFeatureCase[] {
       }), [
         Everyday.stand({ hold: 4 }),
         Everyday.kneel({
-          kind: "both", knee: "right", step: 0.5, lower: 0.7, settle: 0.4, hold: 0.3,
+          kind: "both", knee: "right", step: 0.5, lower: 0.7, settle: 0.4, hands: 0.5, hold: 0.3,
           rise: false, posture: "entered",
         }),
       ]]],

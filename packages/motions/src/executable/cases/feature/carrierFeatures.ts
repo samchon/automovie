@@ -95,6 +95,7 @@ const BESIDE_DOOR = { x: 0.75, y: 0, z: -0.2 };
 
 const DEFAULT_ENTRY: NonNullable<ICarrierStage["entry"]> = {
   gap: 0.02,
+  first: "foot",
   approach: { type: "site", entity: "car", site: "driverSeat" },
   settling: 0.25,
   transfer: 1.8,

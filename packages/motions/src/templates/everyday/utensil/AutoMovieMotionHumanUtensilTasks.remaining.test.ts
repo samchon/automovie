@@ -64,7 +64,7 @@ test("wheel service brackets removal with jack strokes and returns the wrench ea
     },
     fastener: turn.fastener, jack: crank.handle, hand: "right",
     kneel: {
-      kind: "one", knee: "right", hold: 0.5, step: 0.5, lower: 0.5, settle: 0.5,
+      kind: "one", knee: "right", hold: 0.5, step: 0.5, lower: 0.5, settle: 0.5, hands: 0.5,
       posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
     },
     wheel: { ...wheel, grip: "grip" },

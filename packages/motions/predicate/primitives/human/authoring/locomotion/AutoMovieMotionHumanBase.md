@@ -4,97 +4,139 @@
 
 The feet, hands or back that bear the body are listed from one instant to the next, with the postures passed on the way. The path of the hips, the balance and the flight between two supports are solved by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It is a type name around the author's rows. Unlike its neighbour `support` it does not even choose between two forms.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A hop with both feet down, none and both again is compiled by a test in `AutoMovieMotionHumanBase.test.ts`, which also asks for the three instants in order. The rope jump of `conditioningMachineFeatures.ts` plays the same form.
+A hop is played on two bodies: soles off the floor in the flight, free fall in the height of the mass, and a landing on both feet. Stances on hands or the back, and one that cannot be balanced, are not played here.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.brace
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-An instant, what is met and where it comes from make the stance. Its width, its depth and the balance against the force are found for the body.
+An instant, what is met and where it comes from make the stance. Its width, its depth and the balance against the force are found for the body. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The author's pads and direction are only separated from each other.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Bracing for a push is admitted, and another suite reads the same braced posture in any order of time.
+On two bodies the stance is lower and wider than the hips by a share of their width before a push comes from ahead, and the soles then stay. Other kinds of load and another direction are not played.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.carEntry
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The contacts of a person who gets into a seat are listed for either leading side, and the side is taken from where the person stands. Hips and legs move in the compiler.
+The contacts of a person who gets into a seat are listed for either side of the seat and for the foot or the seat first. Hips and legs move in the compiler. The list itself is that of one kind of vehicle, since a goal for each contact without its order waits for the compiler.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The four phases have the author's seconds. The mirror image is the same function with the sides exchanged.
+The four phases have the author's seconds, and who enters first is the author's too. The mirror image is the same function with the sides exchanged.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The rows for one side are compared and admitted. The car suite plays the driver through the door.
+The car suite plays the driver through the door with the foot and with the seat first, and reads when each foot lands. It has one body and one car.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.climb
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A route, the hands and a window are named. Holds, reaches and the rhythm of the moves are planned on that route.
+A route, the hands and a window are named. Holds, reaches and the rhythm of the moves are planned on that route. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Rungs are not counted.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Its unit test covers only the traverse built on it. The ladder, tree and apparatus templates climb with it.
+Its unit test covers only the traverse built on it. The ladder, tree and apparatus templates climb with it. None of them reads a hold in this suite, and no second body climbs here.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.coast
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Pushing off, drifting and catching are stated for a weightless body. The drift is a straight line that the compiler integrates.
+Pushing off, drifting and catching are stated for a weightless body. The drift is a straight line that the compiler integrates. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The spin is given and not worked out.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted in the shared test of the moving bases and played nowhere.
+It is admitted in the shared test of the moving bases and played nowhere. So nothing shows the drift.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.crawl
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Which way the chest faces, what bears and how far it goes describe a crawl. The order and the place of each hand and knee are planned.
+Which way the chest faces, what bears and how far it goes describe a crawl. The order and the place of each hand and knee are planned. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 A distance is not divided into strides.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The floor template crawls with it; the only unit test reaches it through `prepareCrabWalk`.
+The crab walk built on it is played on two bodies. A crawl with the chest down, on the knees or with another pairing is not played here.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.crawlDown
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The instants and the final posture of going down are given. The hands' landing places are the compiler's.
+The instants and the final posture of going down are given. The hands' landing places are the compiler's. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 No field is filled in for the author.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Admission is asserted. The way down is filmed in the floor template's cases.
+On two bodies the hands come from the air to the floor at `palms` and stay, and the hips sink. Only the posture on all fours is played.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.dip
 
@@ -102,13 +144,19 @@ Admission is asserted. The way down is filmed in the floor template's cases.
 
 The hips sink to a depth over feet that stay, and rise again. The legs bend as this body needs.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It is footwork with an empty list of steps.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-In the played film the hips must be more than eight centimetres lower at the middle and back within the site tolerance at the end.
+On two bodies the hips are lower by the stated depth at the deepest instant and back at the end over soles that stay, and a second preparation gives the same root. A depth past what the legs can bend is not tried.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.entered
 
@@ -116,13 +164,19 @@ In the played film the hips must be more than eight centimetres lower at the mid
 
 The body stays as the action found it. The entered posture is read by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 A requirement on the entry may be added and is not checked here.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The root may not move in the played film, and a standing person must be refused where a seated entry is required.
+On two bodies a seated, a kneeling and a lying performer keep hips and neck in place for the whole hold, and a standing one is refused wherever another entry is required. A standing body holds its root too.
+
+- satisfied: true
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.enteredStanding
 
@@ -130,27 +184,39 @@ The root may not move in the played film, and a standing person must be refused 
 
 The entry is kept, and it has to be one that stands or is about to.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The difference from `entered` is the word alone.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is played in the same test as `entered`, with the root held. A landing that leads into it is shown by the court and sport templates.
+It is played in the same test as `entered`, with the root held, on one body. An entry that does not stand is not tried.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.fly
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A route in the air, a window and a landing are stated. The body's place between the points is interpolated by the compiler.
+A route in the air, a window and a landing are stated. The body's place between the points is interpolated by the compiler. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Not even the speed is given here.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-One admission in the shared test is all there is. No wire act is played.
+On two bodies the root goes the whole route forward and up, with the feet off the floor and an airborne end. A route with a bend and a landing are not played.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.footwork
 
@@ -158,13 +224,19 @@ One admission in the shared test is all there is. No wire act is played.
 
 Footfalls with their instants and targets are listed. The hips, the swing of the legs and the balance between them are solved.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The list is not completed with steps the author did not write.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A played footfall rises with the clearance and lands ahead while the other foot stays. Strike cases and many templates step this way.
+On two bodies one footfall lands ahead by the stated length while the other sole stays, and the hips follow. The height of the swing, the left foot and a second step are not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.getUp
 
@@ -172,13 +244,19 @@ A played footfall rises with the clearance and lands ahead while the other foot 
 
 The author's route of floor stances becomes a list of supports, and the postures between them are keys. The compiler keeps a contact that two stances share.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-For each named stance a fixed table says what bears, as in the cited study. Lead and trail are the only choice.
+For each named stance a table says what bears, as in the cited study, and the author's own `bearing` takes its place where the stance bears otherwise. Lead and trail only say which side is meant.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Declaration and admission are tested together with the other rises. The floor and medical templates get people up.
+Two bodies sit, squat and stand up from the floor, with the seat bearing at the first and free at the last. The other leading side and the half kneel are not played, and an own bearing is only declared.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.glide
 
@@ -186,27 +264,39 @@ Declaration and admission are tested together with the other rises. The floor an
 
 What the feet stand on, with its path and strokes, gives the movement of the body. Lean and speed are the compiler's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The deck's path is not sampled.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The sliding body in the shared test goes through it. Boards and skates are ridden by the vehicle-riding template.
+The sliding body in the shared test goes through it. Boards and skates are ridden by the vehicle-riding template. No film of this suite reads the deck under the feet.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.hang
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Stances with their holds and instants are listed. The body hangs below them as gravity and the grips allow.
+Stances with their holds and instants are listed. The body hangs below them as gravity and the grips allow. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It keeps the author's order of holds.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted and has no other test. No template uses it yet.
+It is admitted and has no other test. No template uses it yet. The holds are read nowhere.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.kneel
 
@@ -214,13 +304,19 @@ It is admitted and has no other test. No template uses it yet.
 
 Kneeling goes on. The entered knees bear, as the compiler finds them.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The base the performer must be on is named and nothing else is asked.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The declared form is compared with what is expected. Ritual and outdoor templates rest in it.
+After a kneel on one knee two bodies keep hips and neck in place and end kneeling. A standing body is refused.
+
+- satisfied: true
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.kneelDown
 
@@ -228,13 +324,19 @@ The declared form is compared with what is expected. Ritual and outdoor template
 
 Feet and knees are contacts with their own windows, and the hands may rest on the thighs. The way down is solved over these contacts.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Which foot steps back follows from the lead. The windows are the author's instants.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Its timed form is what the tests admit. This raw form is not named by any of them.
+On either side and on two bodies the leading knee reaches the floor when it is told, stays there, and the other sole does not move. The posture of the trunk and another floor are not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.lap
 
@@ -242,13 +344,19 @@ Its timed form is what the tests admit. This raw form is not named by any of the
 
 The other performer's thighs are the seat. Their place is looked up on that performer.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It fills the seat of `sitDown` with a named place.
+The seat is a named place of the partner. Lean and rest are the author's; without them `SEAT_LEAN` bends the trunk, one angle for every body, which waits for the engine as it does in `sitDown`.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The declaration is admitted in the seating test. Nobody has been played on a lap here.
+The place, the lean and the rest are compared in the declaration. Nobody is played on a lap here.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.lie
 
@@ -256,55 +364,79 @@ The declaration is admitted in the seating test. Nobody has been played on a lap
 
 The body goes on lying as it was entered.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The one condition is that the entered base is a lying one.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-One comparison covers it. The idle and floor templates have someone lie still.
+Two bodies that have lain down keep hips and neck in place and end lying. A standing body is refused.
+
+- satisfied: true
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.lieDown
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Postures on the way to the floor are listed with their instants. The contacts at each of them are the compiler's.
+Postures on the way to the floor are listed with their instants. The contacts at each of them are the compiler's. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The order is the author's and is not checked against a study.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It passes admission. Falling patients and floor work of the templates end in it.
+Two bodies go over the knees and one hip onto the back, which bears from `supine` on. Another route and the other side are not played.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.lieOn
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Bed, edge and position are named for getting in or out. The turn over the edge is solved on that surface.
+Bed, edge and position are named for getting in or out. The turn over the edge is solved on that surface. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The direction is one field and is not reversed here by a list of its own.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The primitive is only admitted. The floor suite plays a bed in both directions through its template.
+The primitive is only admitted. The floor suite plays a bed in both directions through its template. One body and one bed are what it has.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.lower
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A low goal for a palm, a hand that braces and a strategy are given. How the knees and the back share the way is decided by the compiler.
+A low goal for a palm, a hand that braces and a strategy are given. How the knees and the back share the way is decided by the compiler. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The depth is not stated and not computed.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Admission is its only test, and no template calls it so far.
+With either hand and on two bodies the palm is at the low point at the deepest instant, the hips sink and come back over soles that stay. Only the squat is played, without a hand that braces and without a point out of reach.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.measureClimb
 
@@ -312,13 +444,19 @@ Admission is its only test, and no template calls it so far.
 
 A phase gets its length from a climb between two of its events.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 No rung count or speed is used.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The shared test reads the kind of this length. Its value in seconds is not compared.
+The shared test reads the kind of this length. Its value in seconds is not compared. So a wrong length would pass.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.measureRise
 
@@ -326,13 +464,19 @@ The shared test reads the kind of this length. Its value in seconds is not compa
 
 The time that standing up takes becomes a phase's length.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It refers to the rise and holds no second.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is declared next to a rise in the seating test and looked at no further.
+The declared length is compared with the rise it refers to. Its seconds are not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.measureScoot
 
@@ -340,13 +484,19 @@ It is declared next to a rise in the seating test and looked at no further.
 
 Shifting along a seat gives a phase its length.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The distance stays inside the operation it refers to.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Its kind is asserted. The seated-transition template times its shift with it.
+Its kind is asserted. The seated-transition template times its shift with it. Its seconds are not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.measureSwim
 
@@ -354,13 +504,19 @@ Its kind is asserted. The seated-transition template times its shift with it.
 
 A phase lasts as long as a swim, or as a part of it.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Strokes are not multiplied by a rate.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It stands in the shared declaration test with a swim. A swimmer's lap time is not checked.
+It stands in the shared declaration test with a swim. A swimmer's lap time is not checked. Its seconds are not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.measureSwing
 
@@ -368,41 +524,59 @@ It stands in the shared declaration test with a swim. A swimmer's lap time is no
 
 Half a period of a swing is asked for unless other events are named. Gravity and the body decide how long that is.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The two events `bottom1` and `bottom2` are the definition of the half period.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The gymnastics template times its giant swings by it. The unit test only declares it.
+The gymnastics template times its giant swings by it. The unit test only declares it. Half a period in seconds is not compared with the pendulum's.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.nestle
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A lying body moves until its region meets the partner's, then stays with it. The slide is solved against the other body.
+A lying body moves until its region meets the partner's, then stays with it. The slide is solved against the other body. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The gap is passed on, not turned into a displacement.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted with the other bases. The social template's cuddling is where it is seen.
+It is admitted with the other bases. The social template's cuddling is where it is seen. The distance to the partner is not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.prepareCrabWalk
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The body settles on hands and feet with the chest up and crawls. The clock has a settling phase and one per count and cycle.
+The body settles on hands and feet with the chest up and crawls. The clock has a settling phase and one per count and cycle. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Count and cycle are stated as a pace. The support by feet and diagonal pairs define this crawl.
+The author states the seconds of settling and of one cycle, the count and the lift, and the clock lines them up. The support by feet and diagonal pairs define this crawl.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted on its own clock. The floor template shows it moving.
+Two bodies come onto their hands and go the stated distance feet first in the stated seconds. More than one cycle, the hands first, the height of the hips and the lift are not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.prepareKneelTransition
 
@@ -410,41 +584,59 @@ It is admitted on its own clock. The floor template shows it moving.
 
 One, two or both knees go down and may come up again on the reversed list of phases. The body over them is solved.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The same three lengths serve both directions. Hands rest half a hand above the knee unless the author says otherwise, a value the author chose.
+The same three lengths serve both directions; a rise at another pace is declared with `kneelDown` and its own instants. Where the hands rest, or that they do not, is always stated.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Kinds with and without a rise are declared and admitted in the kneeling test. Everyday, ritual and transition templates play them.
+Two bodies kneel on one knee and on both and come up again, with the palms on the thighs and with free hands, and the hold lasts as long as stated. The posture of the trunk, the floor and the manner are not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.prepareLogRoll
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A lying body turns about its length by half turns or to a point. The contact with the floor during the turn is the compiler's.
+A lying body turns about its length by half turns or to a point. The contact with the floor during the turn is the compiler's. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Half turns are written as turns, and the side gives the sign.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted in the shared test. The roll's distance over the floor is not asserted.
+Two bodies roll half a turn to their left within the stated seconds and no longer lie on the back. The other side, more turns and a roll to a point are not played.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.prepareRopeTraverse
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A signed way along a line is climbed hand over hand on a clock as long as the climb. Hand places and hook of the legs follow from the style.
+A signed way along a line is climbed hand over hand on a clock as long as the climb. Hand places and hook of the legs follow from the style. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The duration is a reference to the climb.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The crossing is declared and admitted, and the apparatus template crosses a rope with it.
+The crossing is declared and admitted, and the apparatus template crosses a rope with it. The holds along the rope are not read here.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.prepareSeating
 
@@ -452,27 +644,39 @@ The crossing is declared and admitted, and the apparatus template crosses a rope
 
 Descent, forward pitch, contact and settling are phases, with a crossing of the legs if wanted. The path of the hips to the seat is solved.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It lines up the author's seconds. Nothing is added to them.
+The bend of the trunk on the way down is the author's, or `SEAT_LEAN` where none is stated. That fallback is one angle for every body and seat; the `@todo` at it waits for a descent whose bend follows from the balance over the feet, as that of a rise does.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Sitting on a chair is compared and admitted, and in the floor suite somebody sits on a bed before lying down.
+The timed form is compared with `sitDown`, which is what the films play. The crossing of the legs is only declared.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.prepareSwing
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Two half periods of one swing make its clock, there and back.
+Two half periods of one swing make its clock, there and back. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Neither length is a number.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is declared in the shared test. That the body is back at the end is not read from a film.
+It is declared in the shared test. That the body is back at the end is not read from a film. So the clock is not shown to fit the pendulum.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.requireStationarySeatAndFeet
 
@@ -480,13 +684,19 @@ It is declared in the shared test. That the body is back at the end is not read 
 
 The body stays seated, on the condition that the seat and the feet's support do not move. The compiler refuses it otherwise.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It adds the condition to the seated entry.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The requirement is compared in a test. A moving seat, which should be refused, is not tried.
+Two bodies on a chair that stands still keep their place, and a standing one is refused. A moving seat, which should be refused, is not tried.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.ride
 
@@ -494,27 +704,39 @@ The requirement is compared in a test. A moving seat, which should be refused, i
 
 A site carries the body, and shares say how much of its tilt and its acceleration the body follows. The lean at each second is worked out from the site's movement.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The shares are the author's and are not tuned to a vehicle.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted here. Rowers of the aquatic crew are played on moving seats with it.
+It is admitted here. Rowers of the aquatic crew are played on moving seats with it. The shares of tilt and acceleration are not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.roll
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-One turn over the back is declared with its tuck and its rise. The path of the hips over the rounded back is the compiler's.
+One turn over the back is declared with its tuck and its rise. The path of the hips over the rounded back is the compiler's. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Minus one or one turn is the direction.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A forward roll is admitted. The floor template carries the film of it.
+A forward roll is admitted. The floor template carries the film of it. Nothing of it is read in this suite.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.ropeTranslation
 
@@ -522,13 +744,19 @@ A forward roll is admitted. The floor template carries the film of it.
 
 An anchor's frame and velocity describe a rope that is carried along. Its place at a second is evaluated by the entity's course.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The velocity is not integrated here.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The entity's declaration is built in the shared test, but no climber hangs from it.
+The entity's declaration is built in the shared test, but no climber hangs from it. Its place at a second is not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.route
 
@@ -536,27 +764,39 @@ The entity's declaration is built in the shared test, but no climber hangs from 
 
 A phase lasts as long as a walk.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The path's length is not measured.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The travel test builds its clock from it and finds the walker at the place after that time.
+On two bodies a walk that is given this length ends at its place. The length of a part between two events is not tried.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.scoot
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A distance and a side are stated for a seated body whose feet stay. How hips and hands manage it is solved.
+A distance and a side are stated for a seated body whose feet stay. How hips and hands manage it is solved. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The sign is not folded into the distance.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted, and the seated-transition template slides along a bench with it.
+On two bodies the hips are five centimetres to the left at the end, seated again, over soles that stay. The right and a distance past the seat are not tried.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.seat
 
@@ -564,13 +804,19 @@ It is admitted, and the seated-transition template slides along a bench with it.
 
 The body goes on sitting as entered.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The condition `seated` is its only content.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Besides the comparison of the declaration, the car suite keeps its driver in the seat with it.
+Two bodies that have sat down keep hips and neck in place and end seated. A standing body is refused.
+
+- satisfied: true
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.settle
 
@@ -578,13 +824,19 @@ Besides the comparison of the declaration, the car suite keeps its driver in the
 
 A target posture in a live frame, with points on the way, is reached within a window. The path of the body is interpolated by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The posture is passed on as it is.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It is admitted with the other bases and has not been played.
+It is admitted with the other bases and has not been played. The posture it reaches is not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.sitDown
 
@@ -592,13 +844,19 @@ It is admitted with the other bases and has not been played.
 
 The feet stay, or go to footrests, while the pelvis takes over the weight at the contact. The descent is solved between those supports.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The trunk's bend on the way is `SEAT_LEAN` unless the author states another, and it is a value the author chose.
+The bend of the trunk on the way down is the author's, or `SEAT_LEAN` where none is stated. That fallback is one angle for every body and seat; the `@todo` at it waits for a descent whose bend follows from the balance over the feet, as that of a rise does.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Its timed form is what the seating test admits. Social and ad-hoc-surface templates call it directly.
+On two bodies and two heights of a seat the hips come down onto it at the contact over soles that stay, and a larger lean bends the trunk further on the way. Crossed legs, footrests and a seat out of reach are not played.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.slide
 
@@ -606,13 +864,19 @@ Its timed form is what the seating test admits. Social and ad-hoc-surface templa
 
 A body part slides with a first velocity and a friction coefficient. Where it stops is found by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The stopping distance is not calculated here, although two numbers would do.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The declaration is admitted. A slide into a base is played by the sport template.
+The declaration is admitted. A slide into a base is played by the sport template. Where it stops is not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.stand
 
@@ -620,27 +884,39 @@ The declaration is admitted. A slide into a base is played by the sport template
 
 Quiet standing with a sway of stated size is asked for. The sway itself is generated from the seed.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It has no default for the sway.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The root has to stay in place in the played film. Stretch cases stand on it too.
+The root has to stay in place in the played film of one body. The size of a stated sway is not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.standUp
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The instants and what the hands push on are named for a person who rises from a seat. Bending forward and the shift of weight are the compiler's.
+The instants and what the hands push on are named for a person who rises from a seat. Bending forward and the shift of weight are the compiler's. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 No instant is derived from another.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The rise is admitted with its length. Seated-transition cases show it.
+Two bodies leave the seat between the two instants and end on their feet, higher by the stated least, over soles that stay. Hands that push on an armrest are not played.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.support
 
@@ -648,41 +924,59 @@ The rise is admitted with its length. Seated-transition cases show it.
 
 Any parts of the body bear over windows of their own, or stances follow each other with their move times. Hips and balance are solved over them.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It chooses between two forms by looking at which fields are there.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two planted feet are played through their contacts, and other forms are admitted. Stretch and strike cases stand on it.
+Other suites play two planted feet through it, and further forms are admitted here. A body on hands or on one foot is not played in this suite.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.swim
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Stroke, path, water height and window are given. The rhythm of arms and legs and the speed belong to the stroke in the compiler.
+Stroke, path, water height and window are given. The rhythm of arms and legs and the speed belong to the stroke in the compiler. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The number of strokes on a path is not worked out.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The shared test admits a swim. The aquatic template is the one that swims.
+The shared test admits a swim. The aquatic template is the one that swims. The way through the water is not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.swing
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Grips, an amplitude and a window are stated. The body falls and rises about the grips as gravity has it.
+Grips, an amplitude and a window are stated. The body falls and rises about the grips as gravity has it. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The period is absent, since it is a result.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Only the timed swing built on it is named by a unit test. Bars and rings of the templates use it.
+Only the timed swing built on it is named by a unit test. Bars and rings of the templates use it. Its amplitude is not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.travel
 
@@ -690,24 +984,36 @@ Only the timed swing built on it is named by a unit test. Bars and rings of the 
 
 The arrival, points on the way, pace and gait describe a walk or a run. Every footfall is planned by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The path is not cut into steps here.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A straight walk must end standing within five centimetres of its goal in the played film.
+On two bodies a straight walk ends standing within five centimetres of its goal and lasts as a walk does. Points on the way, the lead foot and the stated steps are declared and not read.
+
+- satisfied: false
 
 # src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.tumble
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-An axis, signed turns and a window are stated for a body that turns over the ground. Contact, height and travel follow from its shape.
+An axis, signed turns and a window are stated for a body that turns over the ground. Contact, height and travel follow from its shape. The compiler has a kind of its own for this one act, while the outcome is contacts with goals under balance; it waits for contacts that are planned from such goals.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Turns stay turns.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Rolls that call it are admitted. It has neither a test nor a template of its own name.
+Rolls that call it are admitted. It has neither a test nor a template of its own name. The turns are not read.
+
+- satisfied: false

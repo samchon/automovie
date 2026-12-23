@@ -73,7 +73,7 @@ function plant(): IMotionFeatureCase {
   const heaped = facing(-0.22, 0.12, 0.64, { x: -0.8, y: -0.6, z: 0 }, AHEAD);
   return workCase({
     name: "outdoor-plant-seedling",
-    before: [Everyday.kneel({ kind: "both", knee: "right", step: 0.5, lower: 0.7, settle: 0.4, hold: 0.3, rise: false, posture: "entered" })],
+    before: [Everyday.kneel({ kind: "both", knee: "right", step: 0.5, lower: 0.7, settle: 0.4, hands: 0.5, hold: 0.3, rise: false, posture: "entered" })],
     props: [
       loose("trowel", create({ location: LOCATION, id: "trowel", kind: "handTrowel", ...REFERENCE.handTrowel }), beside),
       loose("seedling", create({ location: LOCATION, id: "seedling", kind: "seedlingPlug", ...REFERENCE.seedlingPlug }), pot),

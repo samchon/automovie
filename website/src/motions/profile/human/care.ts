@@ -212,7 +212,7 @@ export function care(cases: HumanCases): void {
   }), () => [], [
     act("stand", { hold: 4 }),
     act("kneel", {
-      kind: "both", knee: "right", step: 0.5, lower: 0.7, settle: 0.4, hold: 0.3,
+      kind: "both", knee: "right", step: 0.5, lower: 0.7, settle: 0.4, hands: 0.5, hold: 0.3,
       rise: false, posture: "entered",
     }),
   ], [person("b", "m2", 1.15, 0.42, 90, [act("lieDown", {

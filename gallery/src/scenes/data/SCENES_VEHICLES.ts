@@ -229,6 +229,7 @@ function carRide(): IScene {
               swing: 0.65,
               hold: 0.25,
               through: { type: "aperture", entity: "car", id: role + "Aperture" },
+              first: "foot",
               gap: 0.03,
             },
             { anchor: `${subject}:getIn` },

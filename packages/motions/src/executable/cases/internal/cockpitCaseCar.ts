@@ -41,7 +41,7 @@ export namespace cockpitCaseCar {
       seat: AutoMovieMotionHumanObject.prepareSeat("car", `${door}Seat`),
       approach: socialActCase.siteOf("car", `${door}Seat`),
       through: AutoMovieMotionHumanObject.aperture("car", `${door}Aperture`),
-      gap: 0.02, settling: 0.25, transfer: 1.8, swing: 1, hold: 0.5,
+      first: "foot", gap: 0.02, settling: 0.25, transfer: 1.8, swing: 1, hold: 0.5,
     });
   }
 

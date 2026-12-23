@@ -232,7 +232,7 @@ test("the underbody reach uses only the free arm while the back stays supported"
 
 test("both palms reach from the supported kneel", () => {
   const kneel = AutoMovieMotionHumanEveryday.kneel({
-    kind: "both", knee: "right", step: 0.5, lower: 0.5, settle: 0.5, hold: 1, rise: false, posture: {},
+    kind: "both", knee: "right", step: 0.5, lower: 0.5, settle: 0.5, hands: 0.5, hold: 1, rise: false, posture: {},
   });
   const shoulders = entered(kneel);
   function target(index: number) {

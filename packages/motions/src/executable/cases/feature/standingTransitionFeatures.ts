@@ -175,7 +175,7 @@ function upright(during: IMotionFeatureCase.Span): IMotionFeaturePromise {
 }
 
 /** Seconds of the step, the way down and the settling, over a trunk that stays up. */
-const KNEELING = { step: 0.5, lower: 0.5, settle: 0.5, posture: {} } as const;
+const KNEELING = { step: 0.5, lower: 0.5, settle: 0.5, hands: 0.5, posture: {} } as const;
 
 /** Seconds of one frame. */
 const FRAME: number = 1 / 24;

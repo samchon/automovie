@@ -162,6 +162,10 @@ export namespace AutoMovieMotionHumanBase {
   /**
    * The deepest bend of the trunk on the way to a knee-height seat, from Janssen,
    * Bussmann and Stam (2002), Phys Ther 82:866. A lower seat asks for a deeper one.
+   *
+   * @todo Waits for a descent whose bend follows from the balance over the feet,
+   *   as that of a rise does today. Then an absent lean is found for the seat
+   *   and the body, and this angle goes.
    */
   export const SEAT_LEAN = {
     pitch: 35, roll: 0, yaw: 0, lift: 0, joints: {},
@@ -211,14 +215,19 @@ export namespace AutoMovieMotionHumanBase {
     return { type: "support", props: { contacts, keys, ends: "seated" } };
   }
 
-  /** Sit on the other performer's thighs. */
+  /**
+   * Sit on the other performer's thighs.
+   *
+   * @param props The partner, the instants, and the lean and posture of
+   *   {@link sitDown}.
+   * @returns The descent, which ends seated.
+   */
   export function lap<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanBase.ILap<Instant>, "phases">,
+    props: Omit<IAutoMovieMotionHumanBase.ILap<Instant>, "phases"> &
+      Pick<ISeating<Instant>, "lean" | "posture">,
   ): IAutoMovieMotionHumanPartSupport<Instant> {
-    return sitDown({
-      times: props.times,
-      seat: { type: "place", name: "lap", entity: props.partner },
-    });
+    const { partner, ...seating } = props;
+    return sitDown({ ...seating, seat: { type: "place", name: "lap", entity: partner } });
   }
 
   /** Time the forward pitch, first seat contact, settling and optional leg crossing. */
@@ -276,13 +285,27 @@ export namespace AutoMovieMotionHumanBase {
   export interface ICarEntry {
     seat: IAutoMovieMotionHumanTravelCar.IParams["seat"];
     approach: IAutoMovieMotionFrameTarget;
+
+    /**
+     * What enters first: the leading foot, before the pelvis takes the seat, or
+     * the seat, with both feet drawn in after it.
+     */
+    first: "foot" | "seat";
     settling: number;
     transfer: number;
     swing: number;
     hold: number;
   }
 
-  /** The compiler picks the leading side from the approach frame at entry. */
+  /**
+   * Take a car's seat and bring both feet in.
+   *
+   * The compiler picks the leading side from the approach frame at entry.
+   *
+   * @param props The seat, the approach, what enters first and the seconds of
+   *   each phase.
+   * @returns The entry on its clock.
+   */
   export function carEntry(
     props: ICarEntry,
   ): IAutoMovieMotionHumanTimedOperation<
@@ -311,7 +334,7 @@ export namespace AutoMovieMotionHumanBase {
       trail: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanPartSupport<"leadIn" | "seated" | "swung"> {
       const contacts: IAutoMovieMotionHumanBase.ISupportContact<"leadIn" | "seated" | "swung">[] = [
-        { effector: { type: "foot", side: lead }, end: "leadIn" },
+        { effector: { type: "foot", side: lead }, end: props.first === "foot" ? "leadIn" : "seated" },
         { effector: { type: "foot", side: trail, point: "ball" }, end: "seated", kind: "pivot" },
         {
           effector: { type: "pelvis" },
@@ -320,7 +343,7 @@ export namespace AutoMovieMotionHumanBase {
             type: "seat",
             seat: props.seat,
             contacts: [
-              { type: "footrest", side: lead, start: "seated" },
+              { type: "footrest", side: lead, start: props.first === "foot" ? "seated" : "swung" },
               { type: "footrest", side: trail, start: "swung" },
               { type: "handhold", side: lead, start: "seated" },
             ],
@@ -458,15 +481,18 @@ export namespace AutoMovieMotionHumanBase {
         lower: number;
         settle: number;
         posture: IAutoMovieMotionHumanBase.ISupportKey["posture"];
-        /** Hand lengths above the knee where the hands rest on the thighs, or `"free"`; half a hand when absent. */
-        hands?: number | "free";
+        /**
+         * Hand lengths above the knee where the hands rest on the thighs, or
+         * `"free"` when another part moves them or they hang.
+         */
+        hands: number | "free";
       },
   ): IAutoMovieMotionHumanTimedOperation<
     KneelingInstant,
     IAutoMovieMotionHumanPartSupport<KneelingInstant | "start" | "end">
   > {
     const both: boolean = props.kind !== "one";
-    const { step, lower, settle, manner, hands = 0.5 } = props;
+    const { step, lower, settle, manner, hands } = props;
     const until: KneelingInstant | "start" | "end" = props.rise ? "kneeOff" : "end";
     const phases: IAutoMovieMotionHumanPhases.IPhase<KneelingInstant>[] = [
       { name: "stepBack", length: step },
@@ -875,11 +901,21 @@ export namespace AutoMovieMotionHumanBase {
   export interface IRiseStage<Instant extends string>
     extends IAutoMovieMotionHumanBase.IRiseStage<Instant> {
     posture: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"];
+
+    /**
+     * What bears the body in this stance, such as one hand on the front thigh of
+     * a half kneel. The parts the stance is named for when absent.
+     */
+    bearing?: readonly IAutoMovieMotionHumanBase.ISupportEffector[];
   }
 
   /**
    * Rise through the author's sequence of floor stances (VanSant 1988,
    * Phys Ther 68:185). The compiler preserves contacts shared by adjacent sets.
+   *
+   * @param props The foot that steps ahead, the opening instant and the stances
+   *   with their instants and postures.
+   * @returns The rise, which ends standing.
    */
   export function getUp<Instant extends string>(
     props: Pick<IAutoMovieMotionHumanBase.IGetUp<Instant>, "lead" | "start"> & {
@@ -919,9 +955,9 @@ export namespace AutoMovieMotionHumanBase {
     return {
       type: "support",
       props: {
-        stances: route.map(({ stage, time }: IRiseStage<Instant>) => ({
+        stances: route.map(({ stage, time, bearing = bearings[stage] }: IRiseStage<Instant>) => ({
           time,
-          contacts: bearings[stage].map((effector) => ({ effector })),
+          contacts: bearing.map((effector) => ({ effector })),
         })),
         keys: [
           { time: props.start, posture: "entered" },

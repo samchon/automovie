@@ -209,6 +209,7 @@ const ONE_KNEE = {
   step: 0.5,
   lower: 0.5,
   settle: 0.5,
+  hands: 0.5,
   hold: 1,
   posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
 } as const;
@@ -954,6 +955,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           step: 0.5,
           lower: 0.5,
           settle: 0.5,
+          hands: 0.5,
           hold: 3,
           posture: {},
         }),

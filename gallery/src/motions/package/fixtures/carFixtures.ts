@@ -32,7 +32,7 @@ function driven(play: SceneBuild.Action): MotionFixture {
   const entry: SceneBuild.Action = act("getIn", {
     seat: AutoMovieMotionHumanObject.prepareSeat("car", "driverSeat"), approach: siteOf("car", "driverSeat"),
     through: AutoMovieMotionHumanObject.aperture("car", "driverAperture"),
-    gap: 0.02, settling: 0.25, transfer: 1.8, swing: 1, hold: 0.5,
+    first: "foot", gap: 0.02, settling: 0.25, transfer: 1.8, swing: 1, hold: 0.5,
   });
   return { name: play.name, performers: [person("a", "m1", 0.75, -0.2, 90, [entry, play])], props: [car(), tongue()] };
 }

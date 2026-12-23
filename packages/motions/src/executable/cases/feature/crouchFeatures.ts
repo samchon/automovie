@@ -126,12 +126,13 @@ const DEFAULT_CROUCH: Readonly<
 const DEFAULT_KNEEL: Readonly<
   Record<KneelKind, Omit<Parameters<typeof AutoMovieMotionHumanEveryday.kneel>[0], "kind" | "knee">>
 > = {
-  one: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0.6, rise: false, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } },
-  both: { step: 0.4, lower: 0.5, settle: 0.3, hold: 0.6, rise: false, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } },
+  one: { step: 0.4, lower: 0.5, settle: 0.3, hands: 0.5, hold: 0.6, rise: false, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } },
+  both: { step: 0.4, lower: 0.5, settle: 0.3, hands: 0.5, hold: 0.6, rise: false, posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } },
   sitBack: {
     step: 0.4,
     lower: 0.5,
     settle: 0.3,
+    hands: 0.5,
     hold: 0.6,
     rise: false,
     posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: { leftLowerLeg: { flexion: 145 }, rightLowerLeg: { flexion: 145 } } },

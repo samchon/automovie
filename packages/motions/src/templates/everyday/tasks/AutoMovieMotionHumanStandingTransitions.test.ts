@@ -59,7 +59,7 @@ function success(result: ReturnType<typeof perform>): IAutoMoviePerformanceReade
 }
 
 const oneKnee = {
-  kind: "one", knee: "right", step: 0.5, lower: 0.5, settle: 0.5,
+  kind: "one", knee: "right", step: 0.5, lower: 0.5, settle: 0.5, hands: 0.5,
   posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
 } as const;
 
@@ -67,7 +67,7 @@ test("the kneeling rows keep their own support, hold and exit", () => {
   for (const play of [
     Standing.takeAKnee({ ...oneKnee, hold: 3 }),
     Standing.kneelBriefly({ ...oneKnee, hold: 1 }),
-    Standing.kneelSit({ knee: "right", step: 0.5, lower: 0.5, settle: 0.5, hold: 3, posture: {} }),
+    Standing.kneelSit({ knee: "right", step: 0.5, lower: 0.5, settle: 0.5, hands: 0.5, hold: 3, posture: {} }),
   ]) {
     const reader = success(perform(actor(play)));
     const action = reader.actions[0]!;
