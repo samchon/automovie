@@ -3,6 +3,7 @@ import type { MotionTopicFamily } from "../MotionTopicFamily";
 /** Offices, trades, crafts, rites and personal habits. */
 export const workTopicFeatures: readonly MotionTopicFamily[] = [
   ["task", async () => (await import("../taskFeatures")).taskFeatures()],
+  ["grasp", async () => (await import("../graspFeatures")).graspFeatures()],
   ["pushPull", async () => (await import("../pushPullFeatures")).pushPullFeatures()],
   ["office", async () => (await import("../officeFeatures")).officeFeatures()],
   ["tech", async () => (await import("../techFeatures")).techFeatures()],

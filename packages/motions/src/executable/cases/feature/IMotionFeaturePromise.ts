@@ -1,6 +1,7 @@
 import type {
   AutoMovieFacialControlChannel,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPreparedContact,
@@ -36,6 +37,10 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `extreme` | The hips are lowest on every beat of a bounce |
  * | `lands` | A foot comes to rest on every beat of a box step |
  * | `fastest` | The racket hand is fastest inside the swing |
+ * | `widest` | The thumb and the forefinger stand farthest apart on the last third of a reach |
+ * | `stays` | The bottle does not slip in the hand that carries it |
+ * | `wraps` | All five digits lie on the bottle once the grip is closed |
+ * | `clears` | The arm goes round the bottle on its way to the grip |
  * | `end` | The body ends standing |
  * | `refuse` | A leap past the body's power is refused on `to` |
  */
@@ -61,6 +66,10 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.IExtreme
   | IMotionFeaturePromise.ILands
   | IMotionFeaturePromise.IFastest
+  | IMotionFeaturePromise.IWidest
+  | IMotionFeaturePromise.IStays
+  | IMotionFeaturePromise.IWraps
+  | IMotionFeaturePromise.IClears
   | IMotionFeaturePromise.IEnd
   | IMotionFeaturePromise.IRefuse;
 
@@ -604,6 +613,88 @@ export namespace IMotionFeaturePromise {
      * @exclusiveMinimum 0
      */
     maximum?: number;
+  }
+
+  /** Two points stand farthest apart inside a part of an interval. */
+  export interface IWidest {
+    /** The place of the greatest distance. */
+    type: "widest";
+
+    /** One point. */
+    a: IMotionFeaturePoint;
+
+    /** The other point. */
+    b: IMotionFeaturePoint;
+
+    /** The seconds the distance is read over. */
+    during: IMotionFeatureCase.IBetween;
+
+    /** The part of them that must hold its peak. */
+    inside: IMotionFeatureCase.IBetween;
+  }
+
+  /** A point keeps its place in the frame of another: nothing slips between them. */
+  export interface IStays {
+    /** A thing held fast. */
+    type: "stays";
+
+    /** The point that stays. */
+    point: IMotionFeaturePoint;
+
+    /** What it stays on, which may itself move and turn. */
+    on: IMotionFeaturePoint;
+
+    /** The seconds. The place at the first of them is kept. */
+    during: IMotionFeatureCase.IBetween;
+
+    /**
+     * Metres it may move. Omission uses one millimetre.
+     *
+     * @exclusiveMinimum 0
+     */
+    within?: number;
+  }
+
+  /**
+   * All five digits of a hand lie on the shown shape of a thing and none
+   * enters it. A case that shows no shape of the thing fails.
+   */
+  export interface IWraps {
+    /** A closed hand. */
+    type: "wraps";
+
+    /** Whose hand; the first performer when absent. */
+    subject?: string;
+
+    /** The hand. */
+    side: AutoMovieHumanSide;
+
+    /** The thing. */
+    prop: string;
+
+    /** When it is judged. */
+    during: IMotionFeatureCase.Span;
+  }
+
+  /**
+   * Parts of a body go neither into the shown shape of a thing nor into the
+   * body itself. A case that shows no shape of the thing fails.
+   */
+  export interface IClears {
+    /** A free way. */
+    type: "clears";
+
+    /** Whose parts; the first performer when absent. */
+    subject?: string;
+
+    /** The parts, at least one. */
+    bones: readonly AutoMovieHumanoidBone[];
+
+    /** The thing. */
+    prop: string;
+
+    /** The seconds. */
+    during: IMotionFeatureCase.IBetween;
   }
 
   /** What carries the body once its last action ends. */

@@ -3,6 +3,7 @@ import type {
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerMotion as Motion,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -11,6 +12,7 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { judgeMotionFeatureCount } from "./judgeMotionFeatureCount";
+import { judgeMotionFeatureHold } from "./judgeMotionFeatureHold";
 import { listMotionFeatureTimes } from "./listMotionFeatureTimes";
 import { prepareMotionFeaturePoint } from "./prepareMotionFeaturePoint";
 import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
@@ -22,6 +24,7 @@ export function judgeMotionFeaturePromise(
   promise: Exclude<IMotionFeaturePromise, IMotionFeaturePromise.IRefuse>,
   cast?: readonly string[],
   measured?: (subject: string) => IAutoMovieBodyMeasure,
+  shapes?: (prop: string) => readonly IAutoMoviePhysicalShape[],
 ): IMotionCaptureCase.IVerdict {
   const name = JSON.stringify(promise);
   function fail(detail: string): IMotionCaptureCase.IVerdict {
@@ -184,6 +187,8 @@ export function judgeMotionFeaturePromise(
       throw error;
     }
   }
+  if (promise.type === "widest" || promise.type === "stays" || promise.type === "wraps" || promise.type === "clears")
+    return judgeMotionFeatureHold(name, promise, { motion, film, first, subject, instant, ...(shapes === undefined ? {} : { shapes }) });
   if (promise.type === "launch") {
     const from = instant(promise.from);
     if (typeof from === "string") return fail(from);

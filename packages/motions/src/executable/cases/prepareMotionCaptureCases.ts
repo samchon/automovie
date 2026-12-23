@@ -46,10 +46,6 @@ export async function prepareMotionCaptureCases(
       return (await import("./reactionCases")).reactionCases();
     case "reaction-sweep":
       return (await import("./reactionCases")).reactionCases(CAPTURE_BODIES);
-    case "handling-grasp":
-      return (await import("./handlingCases")).handlingCases("grasp", undefined, only);
-    case "handling-grasp-sweep":
-      return (await import("./handlingCases")).handlingCases("grasp", CAPTURE_BODIES, only);
     case "striking":
       return (await import("./strikingCases")).strikingCases(undefined, only);
     case "striking-jab-cover":

@@ -53,7 +53,7 @@ export function checkMotionFeatureCase(
           detail: JSON.stringify(audit.success ? audit.value : audit.errors),
         },
         ...promises.flatMap((promise) => promise.type === "refuse" ? []
-          : [judgeMotionFeaturePromise(stage.entry.motion, reader, promise, cast, stage.measured)]),
+          : [judgeMotionFeaturePromise(stage.entry.motion, reader, promise, cast, stage.measured, (prop) => stage.solids?.[prop] ?? [])]),
       ],
       diagnostics: [...(played.warnings ?? []), ...(audit.success ? [] : audit.errors), ...(audit.warnings ?? [])],
     });
