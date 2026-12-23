@@ -13,6 +13,7 @@ import type { IModelDraw } from "../model-draw/IModelDraw";
 import { drawModel } from "../model-draw/drawModel";
 import type { IModelForm } from "../model-form/IModelForm";
 import { modelForms } from "../model-form/modelForms";
+import { checkModelRelations } from "../model-relation/checkModelRelations";
 import { modelTangents } from "../model-tangents/modelTangents";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { ownerPath } from "../path-tree/ownerPath";
@@ -107,6 +108,7 @@ export function installModel(
           issues.take(form(context, { type: "content", input: { shape, physical } }),
             ["parts", index, "shape"]), (value: unknown): string => context.digest(value), issues);
         modelState(record)({});
+        checkModelRelations(record, input.relations ?? [], input.repeats ?? [], issues);
         return record;
       });
     },

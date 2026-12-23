@@ -26,6 +26,7 @@ import type { IAutoMovieModelOctave } from "./IAutoMovieModelOctave";
 import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
 import type { IAutoMovieModelPolygonArea } from "./IAutoMovieModelPolygonArea";
 import type { IAutoMovieModelProjection } from "./IAutoMovieModelProjection";
+import type { IAutoMovieModelRelation } from "./IAutoMovieModelRelation";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
 import type { IAutoMovieModelRunLength } from "./IAutoMovieModelRunLength";
 import type { IAutoMovieModelSectionSide } from "./IAutoMovieModelSectionSide";
@@ -115,6 +116,9 @@ export interface IAutoMovieModelDeclaration<
 
   /** The contact sites. */
   sites?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Id>, Dimension>[];
+
+  /** How far things keep apart, and what lies inside, on or above what. */
+  relations?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelRelation<Id>, Dimension>[];
 
   /** What motion laws read of a body that moves itself, such as an animal. */
   entity?: IAutoMovieModelDeclaration.INode<IAutoMovieModelEntity, Dimension>;

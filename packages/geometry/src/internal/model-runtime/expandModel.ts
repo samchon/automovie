@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IModelInput } from "./IModelInput";
+import { copyContactName } from "./copyContactName";
+import { copyPartName } from "./copyPartName";
 import { modelCourse } from "./modelCourse";
 import { modelPartName } from "./modelPartName";
 
@@ -106,10 +108,10 @@ export function expandModel(input: IModelInput, blocked: ReadonlySet<string>): {
     } };
 
   function partName({ spec, course }: Row, name: string, index: number): string {
-    return name + (spec.separator ?? "-") + course.suffix(index) + (spec.tail ?? "");
+    return copyPartName(spec, course, name, index);
   }
   function contactName({ spec, course }: Row, name: string, index: number): string {
-    return name + course.suffix(index) + (spec.contactTail ?? "");
+    return copyContactName(spec, course, name, index);
   }
   function external<T extends object>(node: T): T {
     const value = copy(node, undefined, 0);

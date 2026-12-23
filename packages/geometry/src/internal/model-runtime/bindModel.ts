@@ -2,7 +2,8 @@ import type {
   AutoMovieModelUnit, IAutoMovieCompilerOwner, IAutoMovieCompilerQueryContext,
   IAutoMovieModelAnchor, IAutoMovieModelBend, IAutoMovieModelConnection, IAutoMovieModelDeclaration,
   IAutoMovieModelDraw, IAutoMovieModelElement, IAutoMovieModelEntity, IAutoMovieModelFragment,
-  IAutoMovieModelJoint, IAutoMovieModelLine, IAutoMovieModelPhysics, IAutoMovieModelRepeat, IAutoMovieModelSite,
+  IAutoMovieModelJoint, IAutoMovieModelLine, IAutoMovieModelPhysics, IAutoMovieModelRelation, IAutoMovieModelRepeat,
+  IAutoMovieModelSite,
   IAutoMovieModelVehicle, IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -47,6 +48,7 @@ export function bindModel(
     partIndices,
     repeats: list<IAutoMovieModelRepeat>("repeats", member.field("repeats")?.value),
     bends: list<IAutoMovieModelBend>("bends", member.field("bends")?.value),
+    relations: list<IAutoMovieModelRelation>("relations", member.field("relations")?.value),
     sites: list<IAutoMovieModelSite>("sites", member.field("sites")?.value),
     joints: list<IAutoMovieModelJoint>("joints", member.field("joints")?.value),
     connections: list<IAutoMovieModelConnection>("connections", member.field("connections")?.value),
