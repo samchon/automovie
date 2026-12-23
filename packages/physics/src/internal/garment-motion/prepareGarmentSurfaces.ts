@@ -20,6 +20,10 @@ import { placementError } from "../inspection/placementError";
 import type { IGarmentBodyMesh } from "./IGarmentBodyMesh";
 import type { IGarmentBodySpan } from "./IGarmentBodySpan";
 import { meshGarmentBody } from "./meshGarmentBody";
+import { partGarmentSkin } from "./partGarmentSkin";
+
+/** Seconds between two poses whose parts are led apart. Those between go evenly from one to the next. */
+const STRIDE: number = 1 / 60;
 
 /** A surface beside the cloth and where its vertices stand. */
 interface ISurface {
@@ -43,8 +47,9 @@ interface ISurface {
  * Gather what a worn cloth can touch, as surfaces whose vertices move in one array.
  *
  * The wearer takes part with the skin that the garment was fitted on, in every pose as
- * it is drawn there. Contact keeps the cloth on its side of a surface, so it has to begin
- * outside, as a fitted garment does on its skin and on a garment underneath.
+ * it is drawn there, except where two of its parts leave the cloth no room. Contact
+ * keeps the cloth on its side of a surface, so it has to begin outside, as a fitted
+ * garment does on its skin and on a garment underneath.
  *
  * @param start Cloth positions beside the first frames of the approach.
  * @param spacing Mean metres between neighbouring vertices of the cloth.
@@ -78,12 +83,30 @@ export function prepareGarmentSurfaces(
       for (const [k, point] of mesh.points.entries()) set(xyz, at + k, place(point));
     } };
   }));
+  const part = skin && partGarmentSkin(skin.indices, skin.approach[0]!, start);
+  const stride: number = Math.max(1, Math.floor(STRIDE / domain.solver.fixedStepDuration));
+  const ways: Map<number, Float64Array> = new Map();
+  /** How far the wearer's parts are led from one of the boundary samples. */
+  const lead = (step: number): Float64Array => {
+    const known: Float64Array | undefined = ways.get(step);
+    if (known) return known;
+    const way: Float64Array = part!(skin!.frames[step]!);
+    ways.set(step, way);
+    return way;
+  };
   if (skin) list.push({
     // A coarser skin takes its own deviation from the room that the fit left.
     name: worn.wearer, clearance: Math.max(0, worn.clearance - skin.deviation), solid: false,
     mesh: { indices: skin.indices, points: unpack(skin.approach[0]!) },
     write: (_frames, step, xyz, at, approach) => {
-      xyz.set(approach === undefined ? skin.frames[step]! : skin.approach[approach]!, 3 * at);
+      const pose: Float64Array = approach === undefined ? skin.frames[step]! : skin.approach[approach]!;
+      const first: number = step - step % stride;
+      const next: number = Math.min(first + stride, skin.frames.length - 1);
+      const before: Float64Array = approach === undefined ? lead(first) : part!(pose);
+      const after: Float64Array = approach === undefined && step > first ? lead(next) : before;
+      const ratio: number = step > first ? (step - first) / (next - first) : 0;
+      for (let k: number = 0; k < pose.length; ++k)
+        xyz[3 * at + k] = pose[k]! + before[k]! + ratio * (after[k]! - before[k]!);
     },
   });
   else list.push(...solids);
