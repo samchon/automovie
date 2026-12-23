@@ -98,9 +98,10 @@ export function prepareLimbReach(
         angles[3 * index + 1]!,
         angles[3 * index + 2]!,
       );
-      return FIELDS.map(
-        (field, axis) => joint[field] ?? neutral[3 * index + axis]!,
-      );
+      return FIELDS.map((field, axis) => {
+        const rest: number = neutral[3 * index + axis]!;
+        return joint[field] ?? rest;
+      });
     });
   }
 
@@ -114,9 +115,10 @@ export function prepareLimbReach(
       const joint: IAutoMovieJointPose | undefined = pose.joints.find(
         (item) => item.bone === name,
       );
-      return FIELDS.map(
-        (field, axis) => joint?.[field] ?? neutral[3 * index + axis]!,
-      );
+      return FIELDS.map((field, axis) => {
+        const rest: number = neutral[3 * index + axis]!;
+        return joint?.[field] ?? rest;
+      });
     });
     const place = (angles: readonly number[]): IAutoMovieVector3 =>
       placeEnd({ ...pose, root: null, joints: [...others, ...jointsOf(angles)] })[0]!
