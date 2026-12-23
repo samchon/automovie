@@ -294,7 +294,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the mark's outward direction turns with it",
-        read: { type: "angle", from: { site: "mark", axis: "z" }, to: "x" },
+        read: { type: "angle", from: { site: "mark", axis: "x" }, to: "x" },
         equals: 0,
         within: 1e-6,
       },

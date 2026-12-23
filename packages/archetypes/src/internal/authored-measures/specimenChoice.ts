@@ -38,9 +38,13 @@ export function specimenChoice<D extends string>(
   ])
     authored[key] =
       limits?.[key] ?? authoredLimit(units[key], `The specimen has a ${key}.`);
+  // An axis needs an option, and a specimen's is that it has none of them.
   const named = Object.entries(catalogue?.choices ?? {})
     .filter(([, choice]) => choice.value !== undefined)
-    .map(([axis, { value: name }]) => [axis, { value: name, options: {} }]);
+    .map(([axis, { value: name }]) => [
+      axis,
+      { value: name, options: { none: {} } },
+    ]);
   return {
     value: value ?? "published",
     options: {

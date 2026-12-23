@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { publishedParts } from "../../../executable/cases/internal/publishedParts";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypePotteryWheel } from "./AutoMovieArchetypePotteryWheel";
@@ -64,7 +65,11 @@ describe("AutoMovieArchetypePotteryWheel", (): void => {
       raise !== undefined && outside !== undefined && inside !== undefined,
     );
     assert.equal(raise.travel, 0.1);
-    assert.deepEqual(raise.parts, ["wall"]);
+    // The hollow wall is published as the cells of its ring.
+    assert.deepEqual(
+      [...raise.parts].sort(),
+      publishedParts({ compiler, publication }, "wall"),
+    );
     assert.equal(outside.rides, "raise");
     assert.equal(inside.rides, "raise");
     assert.ok(

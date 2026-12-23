@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypePotteryWheel {
    *   a socket the inner fingers press, its `+Y` pointing in along `-Z`. It
    *   rides `raise`.
    * - `mark`: a point of the head's top `mark` out along `+Z` at rest, its `+Y`
-   *   up and its `+Z` away from the axis. It rides `head`.
+   *   up and its `+X` away from the axis. It rides `head`.
    *
    * The clay is round about the axis, so the outer and inner faces at one
    * height are the same contacts however far the head has turned.
