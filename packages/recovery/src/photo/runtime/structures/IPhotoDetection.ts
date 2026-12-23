@@ -1,4 +1,5 @@
 import type { IPhotoFace } from "./IPhotoFace";
+import type { IPhotoInstance } from "./IPhotoInstance";
 import type { IPhotoPerson } from "./IPhotoPerson";
 import type { PhotoDetectorBackend } from "./PhotoDetectorBackend";
 
@@ -30,9 +31,18 @@ export interface IPhotoDetection {
   /** The backend that ran the detectors. */
   backend: PhotoDetectorBackend;
 
-  /** The person BlazePose found, or null when it found none. */
+  /**
+   * Everything every detector found: each person, face, animal or object. The
+   * built-in reader always gives it. A caller's own reader may omit it.
+   */
+  instances?: IPhotoInstance[];
+
+  /**
+   * The best scored instance of the detector `person`, or null without one
+   * that has a score, a foreground and a confidence for each point.
+   */
   person: IPhotoPerson | null;
 
-  /** The face in the requested region, or null when none was requested or found. */
+  /** The best instance of the detector `face`, or null when none was requested or found. */
   face: IPhotoFace | null;
 }

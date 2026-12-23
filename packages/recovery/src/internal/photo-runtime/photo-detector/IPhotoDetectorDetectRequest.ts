@@ -9,6 +9,6 @@ export interface IPhotoDetectorDetectRequest {
   /** Limits on the file and working images. */
   budget: IPhotoDetectorBudget;
 
-  /** The face region, or null to skip the face. */
-  face: IPhotoRegion | null;
+  /** The regions for the detectors that read one; empty skips them. */
+  regions: readonly IPhotoRegion[];
 }

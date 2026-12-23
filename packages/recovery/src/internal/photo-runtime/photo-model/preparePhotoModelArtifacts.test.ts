@@ -5,18 +5,13 @@ import { io, setBackend, type Tensor, tensor1d } from "@tensorflow/tfjs-core";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import type { IPhotoModelFile } from "./IPhotoModelFile";
-import type { IPhotoModelGraph } from "./IPhotoModelGraph";
+import type { IPhotoEngineFile } from "../../../photo/runtime/structures/IPhotoEngineFile";
 import { preparePhotoModelArtifacts } from "./preparePhotoModelArtifacts";
 
-const GRAPH: IPhotoModelGraph = {
-  folder: "test/1",
-  topology: { name: "model.json", bytes: 0, sha256: "" },
-  shards: [
-    { name: "group1-shard1of2.bin", bytes: 8, sha256: "" },
-    { name: "group1-shard2of2.bin", bytes: 8, sha256: "" },
-  ],
-};
+const SHARDS: IPhotoEngineFile[] = [
+  { name: "group1-shard1of2.bin", bytes: floats([3, 5]) },
+  { name: "group1-shard2of2.bin", bytes: floats([7, 11]) },
+];
 
 /** y = x·w and z = y + b over two floats, outputs named only by the signature. */
 function model(paths: string[]): ArrayBuffer {
@@ -60,35 +55,35 @@ function floats(values: number[]): ArrayBuffer {
 }
 
 describe("preparePhotoModelArtifacts", () => {
-  it("keeps the signature's output names and the shards' order", async () => {
+  it("keeps the signature's output names and the manifest's order for files in any order", async () => {
     await setBackend("cpu");
-    const artifacts: io.ModelArtifacts = await preparePhotoModelArtifacts(
-      GRAPH,
-      model(GRAPH.shards.map((shard: IPhotoModelFile): string => shard.name)),
-      [floats([3, 5]), floats([7, 11])],
-    );
-    const graph: GraphModel = await loadGraphModel(io.fromMemory(artifacts));
-    const x: Tensor = tensor1d([1, 2]);
-    const outputs: Tensor[] = graph.execute(x, ["scaled", "shifted"]) as Tensor[];
-    // w = (3, 5) from the first shard and b = (7, 11) from the second:
-    // x·w = (3, 10) and x·w + b = (10, 21).
-    assert.deepEqual(Array.from(await outputs[0]!.data()), [3, 10]);
-    assert.deepEqual(Array.from(await outputs[1]!.data()), [10, 21]);
-    x.dispose();
-    for (const output of outputs) output.dispose();
-    graph.dispose();
+    const topology: IPhotoEngineFile = {
+      name: "graph.json", bytes: model(SHARDS.map(({ name }: IPhotoEngineFile): string => name)),
+    };
+    for (const files of [[topology, ...SHARDS], [SHARDS[1]!, topology, SHARDS[0]!]]) {
+      const artifacts: io.ModelArtifacts = await preparePhotoModelArtifacts(files);
+      const graph: GraphModel = await loadGraphModel(io.fromMemory(artifacts));
+      const x: Tensor = tensor1d([1, 2]);
+      const outputs: Tensor[] = graph.execute(x, ["scaled", "shifted"]) as Tensor[];
+      // w = (3, 5) from the first shard and b = (7, 11) from the second:
+      // x·w = (3, 10) and x·w + b = (10, 21).
+      assert.deepEqual(Array.from(await outputs[0]!.data()), [3, 10]);
+      assert.deepEqual(Array.from(await outputs[1]!.data()), [10, 21]);
+      x.dispose();
+      for (const output of outputs) output.dispose();
+      graph.dispose();
+    }
   });
 
-  it("refuses a manifest naming other shards", async () => {
-    const shards: ArrayBuffer[] = [floats([3, 5]), floats([7, 11])];
-    for (const paths of [
-      ["group1-shard2of2.bin", "group1-shard1of2.bin"],
-      ["group1-shard1of2.bin"],
-      ["group1-shard1of2.bin", "group1-shard2of2.bin", "extra.bin"],
-    ])
+  it("refuses a shard without a pin, a pin without a shard and a missing topology", async () => {
+    for (const [paths, message] of [
+      [["group1-shard1of2.bin"], /does not name group1-shard2of2\.bin/],
+      [["group1-shard1of2.bin", "group1-shard2of2.bin", "extra.bin"], /names extra\.bin/],
+    ] as const)
       await assert.rejects(
-        preparePhotoModelArtifacts(GRAPH, model(paths), shards),
-        /names shards other than the pinned ones/,
+        preparePhotoModelArtifacts([{ name: "model.json", bytes: model([...paths]) }, ...SHARDS]),
+        message,
       );
+    await assert.rejects(preparePhotoModelArtifacts(SHARDS), /one JSON topology/);
   });
 });

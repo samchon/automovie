@@ -48,6 +48,7 @@ export async function openPhotoWorker(
             !value || value.backend !== request.backend ||
             !Number.isSafeInteger(value.width) || value.width <= 0 ||
             !Number.isSafeInteger(value.height) || value.height <= 0 ||
+            !Array.isArray(value.instances) ||
             typeof value.face !== "object" || typeof value.person !== "object") return fail();
         } else if (reply?.success !== false || typeof reply.message !== "string" ||
             !PHOTO_DETECTOR_FAILURE_REASONS.includes(reply.reason))
@@ -86,7 +87,12 @@ export async function openPhotoWorker(
     success: true,
     value: {
       detect(image, budget, face) {
-        return send<IPhotoDetection>({ type: "detect", image, budget, face });
+        return send<IPhotoDetection>({
+          type: "detect",
+          image,
+          budget,
+          regions: face === null ? [] : "length" in face ? face : [face],
+        });
       },
       close,
     },

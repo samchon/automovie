@@ -13,14 +13,14 @@ import type { IPhotoRegion } from "./IPhotoRegion";
  */
 export interface IPhotoDetectorSession {
   /**
-   * Detect the person, foreground and optionally the face on one photo.
+   * Run every detector of the session on one photo.
    *
    * The browser applies EXIF orientation once and releases the decoded image after detection.
    *
    * @param image The local photo file.
    * @param budget Limits on the file and working images.
-   * @param face A region holding the face at native resolution, or null to skip
-   *   the face.
+   * @param face The region, or regions, for the detectors that read one, such as
+   *   the face at native resolution, or null to skip them.
    * @param signal Aborting closes the session.
    * @returns The detection, or the refusal or failure.
    * @throws {DOMException} An `AbortError` when `signal` aborts or the session
@@ -30,7 +30,7 @@ export interface IPhotoDetectorSession {
   detect(
     image: Blob,
     budget: IPhotoDetectorBudget,
-    face: IPhotoRegion | null,
+    face: IPhotoRegion | readonly IPhotoRegion[] | null,
     signal?: AbortSignal,
   ): Promise<IPhotoDetectorResult<IPhotoDetection>>;
 

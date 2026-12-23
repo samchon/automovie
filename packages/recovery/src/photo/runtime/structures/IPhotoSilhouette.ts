@@ -1,9 +1,11 @@
 /**
- * The person's foreground probability over the detector's working image.
+ * A subject's foreground probability over the part of the photo that its
+ * detector read.
  *
- * Cell (c, r) covers the photo's columns c·scaleX to (c + 1)·scaleX and rows
- * r·scaleY to (r + 1)·scaleY at pixel edges. BlazePose predicts a 256 × 256
- * mask over its region and warps it bilinearly onto this grid, so a cell is
+ * Cell (c, r) covers the photo's columns left + c·scaleX to
+ * left + (c + 1)·scaleX and rows top + r·scaleY to top + (r + 1)·scaleY at
+ * pixel edges. A model can predict fewer cells than this grid holds:
+ * BlazePose warps its 256 × 256 mask onto it bilinearly, so a cell is then
  * finer than the evidence behind it.
  */
 export interface IPhotoSilhouette {
@@ -22,6 +24,12 @@ export interface IPhotoSilhouette {
    * @exclusiveMinimum 0
    */
   height: number;
+
+  /** First photo column under the grid, 0 when absent. */
+  left?: number;
+
+  /** First photo row under the grid, 0 when absent. */
+  top?: number;
 
   /**
    * Photo columns per cell.

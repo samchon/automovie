@@ -8,8 +8,8 @@ import { crossPhotoSilhouette } from "./crossPhotoSilhouette";
  *
  * Each column's topmost and bottommost edges are placed with
  * `crossPhotoSilhouette`; the extent takes the highest top and lowest bottom
- * over all columns. A column whose foreground touches the photo's top or
- * bottom leaves that side unobserved.
+ * over all columns. A column whose foreground touches the top or bottom of
+ * the part the detector read leaves that side unobserved.
  *
  * @param silhouette The detector's foreground.
  * @returns The extent, or null when no cell reaches the threshold.
@@ -17,7 +17,7 @@ import { crossPhotoSilhouette } from "./crossPhotoSilhouette";
 export function readPhotoSilhouetteExtent(
   silhouette: IPhotoSilhouette,
 ): IPhotoSilhouetteExtent | null {
-  const { width: columns, height: rows, scaleY, probabilities: p } = silhouette;
+  const { width: columns, height: rows, top: offset = 0, scaleY, probabilities: p } = silhouette;
   let found: boolean = false;
   let top: number | null = Infinity;
   let bottom: number | null = -Infinity;
@@ -34,7 +34,7 @@ export function readPhotoSilhouetteExtent(
     else if (top !== null)
       top = Math.min(
         top,
-        crossPhotoSilhouette(
+        offset + crossPhotoSilhouette(
           first,
           p[(first - 1) * columns + c]!,
           p[first * columns + c]!,
@@ -45,7 +45,7 @@ export function readPhotoSilhouetteExtent(
     else if (bottom !== null)
       bottom = Math.max(
         bottom,
-        crossPhotoSilhouette(
+        offset + crossPhotoSilhouette(
           last + 1,
           p[last * columns + c]!,
           p[(last + 1) * columns + c]!,

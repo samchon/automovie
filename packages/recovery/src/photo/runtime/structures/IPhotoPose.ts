@@ -1,20 +1,15 @@
 import type { IPhotoPoseSite } from "./IPhotoPoseSite";
 
-/** BlazePose's detector sites for one person. */
+/** A pose detector's sites for one person. */
 export interface IPhotoPose {
   /**
-   * The landmark model's pose presence score.
+   * The model's score that the pose is present.
    *
    * @minimum 0
    * @maximum 1
    */
   score: number;
 
-  /**
-   * Every detector site in BlazePose's order.
-   *
-   * @minItems 33
-   * @maxItems 33
-   */
+  /** Every site the detector reports, in its order. */
   sites: IPhotoPoseSite[];
 }

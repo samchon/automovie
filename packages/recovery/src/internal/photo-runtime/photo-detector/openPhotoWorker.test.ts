@@ -14,12 +14,12 @@ test("a detection cannot be mistaken for a worker startup acknowledgement", asyn
     terminate(): void { ++stops; },
     postMessage(): void {
       worker.dispatchEvent(new MessageEvent("message", { data: {
-        success: true, value: { backend: "cpu", width: 1, height: 1, face: null, person: null },
+        success: true, value: { backend: "cpu", width: 1, height: 1, instances: [], face: null, person: null },
       } }));
     },
   });
   const result = await openPhotoWorker(worker,
-    { type: "open", models: ROOT, backend: "cpu" }, new AbortController().signal);
+    { type: "open", models: ROOT, backend: "cpu", set: { detectors: [] } }, new AbortController().signal);
   assert.ok(!result.success && result.reason === "detector");
   assert.equal(stops, 1);
 });
@@ -33,7 +33,7 @@ test("an idle subject releases its worker immediately on close", async () => {
     },
   });
   const result = await openPhotoDetector((signal: AbortSignal) =>
-    openPhotoWorker(worker, { type: "open", models: ROOT, backend: "cpu" }, signal));
+    openPhotoWorker(worker, { type: "open", models: ROOT, backend: "cpu", set: { detectors: [] } }, signal));
   assert.ok(result.success);
   result.value.close();
   assert.equal(stops, 1);
@@ -56,7 +56,7 @@ test("cancelling a graph terminates the worker and unblocks the next subject", a
     },
   });
   const result = await openPhotoDetector((signal: AbortSignal) =>
-    openPhotoWorker(worker, { type: "open", models: ROOT, backend: "cpu" }, signal));
+    openPhotoWorker(worker, { type: "open", models: ROOT, backend: "cpu", set: { detectors: [] } }, signal));
   assert.ok(result.success);
   const abort: AbortController = new AbortController();
   const first = result.value.detect(new Blob(), { bytes: 20, pixels: 10 }, null, abort.signal);
@@ -80,7 +80,7 @@ test("a worker startup error cannot leak the file name or retain its session", a
     postMessage(): void { throw new Error("private name"); },
   });
   const result = await openPhotoWorker(worker,
-    { type: "open", models: ROOT, backend: "webgl" }, new AbortController().signal);
+    { type: "open", models: ROOT, backend: "webgl", set: { detectors: [] } }, new AbortController().signal);
   assert.ok(!result.success && result.reason === "detector");
   assert.doesNotMatch(result.message, /private/);
   assert.equal(stops, 1);

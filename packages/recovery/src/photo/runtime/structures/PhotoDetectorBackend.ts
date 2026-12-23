@@ -1,7 +1,8 @@
 /**
- * The TensorFlow.js backend that runs the detectors.
+ * The device that runs the detectors, by the name its engines give it.
  *
- * - `cpu`: JavaScript kernels, needing no graphics API.
- * - `webgl`: WebGL in the browser.
+ * The packaged engines run on TensorFlow.js and know `cpu`, its JavaScript
+ * kernels without any graphics API, and `webgl`. An engine of the host may
+ * know others.
  */
-export type PhotoDetectorBackend = "cpu" | "webgl";
+export type PhotoDetectorBackend = string;

@@ -1,7 +1,7 @@
 import type { IPhotoFacePoint } from "./IPhotoFacePoint";
 import type { IPhotoRegion } from "./IPhotoRegion";
 
-/** The face Face Mesh found inside the requested region of a photo. */
+/** The face a detector found inside the requested region of a photo. */
 export interface IPhotoFace {
   /** The region the detectors read. */
   region: IPhotoRegion;
@@ -22,10 +22,8 @@ export interface IPhotoFace {
   scaleY: number;
 
   /**
-   * Face Mesh's vertices in its order.
-   *
-   * @minItems 468
-   * @maxItems 468
+   * The detector's vertices in its order: 468 for Face Mesh, or 478 with
+   * refined eyes and lips. A portrait fit reads those indexes.
    */
   points: IPhotoFacePoint[];
 }

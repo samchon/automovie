@@ -23,6 +23,42 @@ The installer puts model files and browser modules in `public/models/photo/`. Se
 
 Allow same-origin module workers in your content security policy (`worker-src 'self'`). Body and face detection run in `PhotoWorker.js` on demand. Closing a session terminates its worker. Each `PhotoDetector.hair` call owns a `PhotoHairWorker-v1.js` worker until completion or cancellation. The installer verifies the original MediaPipe model and converts it to `hair/hair-v1.bin` for TensorFlow.js CPU. The worker checks the converted file before inference. Deploy a fresh output directory to omit obsolete LiteRT files. The MediaPipe reference kernel and TensorFlow.js CPU pick the first maximum in row order. LiteRT with XNNPACK can break ties in column order. Check the overlay before accepting a color.
 
+#### Run other detectors
+
+A detection lists every person, face or other subject in `instances`, each with named points, a score and an optional foreground. `person` and `face` repeat the best one of each. Pass several regions to `AutoMovieRecoveryPhotoSession.read` to read several faces.
+
+The detectors are a document. `PHOTO_MODEL_SET` is the packaged one: BlazePose Full as `person` and Face Mesh as `face`. Copy it to change a model, or describe one for an animal:
+
+```json
+{
+  "detectors": [{
+    "id": "horse",
+    "engine": "engines/horse.js",
+    "reads": "photo",
+    "graphs": { "pose": {
+      "folder": "horse/1",
+      "source": "https://example.org/horse/{name}",
+      "files": [{ "name": "horse.onnx", "bytes": 1234, "sha256": "<64 hexadecimal digits>" }]
+    } },
+    "points": { "withers": 4, "croup": 7 }
+  }],
+  "notice": "Source and licence of the model."
+}
+```
+
+`engine` names `blazepose`, `face-mesh` or a module you place below the model directory. Its default export is an `IPhotoEngine`, which receives the verified files by role and answers with points and masks. Install the files with `install.cjs public --models set.json`, and add `--idle 120` when a server pauses longer than 30 seconds. Pass the document as the fourth argument of the session:
+
+```ts
+import { AutoMovieRecoveryPhotoSession, readPhotoModelSet } from "@automovie/recovery/photo";
+
+const set = readPhotoModelSet(await (await fetch("/models/photo/set.json")).json());
+const session = new AutoMovieRecoveryPhotoSession("/models/photo", { pixels: 4_000_000 }, ["webgl", "cpu"], set);
+```
+
+The second argument states what your device can hold. Without it a file of any length is read, and each detector gets the pixels its document states. The third lists backends in order of preference. When one fails, the session stays with the next.
+
+#### Supply the coefficient files
+
 The installer includes the synthetic face projection model with its decoder. Custom `PhotoModelLoader` implementations must handle `face-v2.json.gz`. Its training target spans the full lower vermilion, so a renamed `face-v1.json.gz` cannot replace it. Serve both `face-v2.json.gz` and `body-v1.json.gz` as the exact gzip bytes from the installer. Each SDK version pins its own body preview, independent of subsequent training runs.
 
 The facial correction estimates projection loss on synthetic meshes. It cannot establish the depth of a feature from a single photograph. The lower lip correction applied to 358 of 512 held-out synthetic faces. Outside the learned range the fit keeps the projected span if it passes the other checks.

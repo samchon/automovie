@@ -1,37 +1,52 @@
 import { io } from "@tensorflow/tfjs-core";
 
-import type { IPhotoModelGraph } from "./IPhotoModelGraph";
+import type { IPhotoEngineFile } from "../../../photo/runtime/structures/IPhotoEngineFile";
 
 /**
- * Assemble a graph model from its verified `model.json` and shards.
+ * Assemble a TensorFlow.js graph model from its verified files.
  *
- * TF.js's own `getModelArtifactsForJSON` reads the topology, signature and
- * format fields, so named outputs such as BlazePose's
- * `activation_segmentation` keep resolving through the signature. The weight
- * manifest must name exactly the pinned shards in their order; a different
- * manifest would read weights the pins never checked.
+ * The topology is the one JSON file. TF.js's own `getModelArtifactsForJSON`
+ * reads its topology, signature and format fields, so named outputs such as
+ * BlazePose's `activation_segmentation` keep resolving through the signature.
+ * The weight shards follow the manifest inside that file. A shard the
+ * manifest names without a pinned file, or a pinned file it does not name,
+ * refuses the graph.
  *
- * @param graph The pinned graph.
- * @param topology The verified `model.json` bytes.
- * @param shards The verified shard bytes in `graph.shards` order.
+ * @param files The verified files, in any order.
  * @returns The artifacts, ready for `io.fromMemory`.
- * @throws {Error} When `model.json` is no JSON object or its manifest names other shards.
+ * @throws {Error} When the topology is absent, doubled or no JSON object, or
+ * its manifest and the files name different shards.
  */
 export async function preparePhotoModelArtifacts(
-  graph: IPhotoModelGraph,
-  topology: ArrayBuffer,
-  shards: ArrayBuffer[],
+  files: readonly IPhotoEngineFile[],
 ): Promise<io.ModelArtifacts> {
-  const json: io.ModelJSON = JSON.parse(new TextDecoder().decode(topology));
+  const topologies: IPhotoEngineFile[] = files.filter(isTopology);
+  if (topologies.length !== 1)
+    throw new Error(
+      `A TensorFlow.js graph has one JSON topology, and this one has ${topologies.length}`,
+    );
+  const json: io.ModelJSON = JSON.parse(
+    new TextDecoder().decode(topologies[0]!.bytes),
+  );
   const named: string[] = json.weightsManifest.flatMap(
     (group: io.WeightsManifestConfig[number]): string[] => group.paths,
   );
-  if (
-    named.length !== graph.shards.length ||
-    named.some((path: string, i: number): boolean => path !== graph.shards[i]!.name)
-  )
+  const shards: Map<string, ArrayBuffer> = new Map(
+    files
+      .filter((file: IPhotoEngineFile): boolean => !isTopology(file))
+      .map((file: IPhotoEngineFile): [string, ArrayBuffer] => [file.name, file.bytes]),
+  );
+  const weights: ArrayBuffer[] = [];
+  for (const name of named) {
+    const bytes: ArrayBuffer | undefined = shards.get(name);
+    if (bytes === undefined)
+      throw new Error(`The weight manifest names ${name}, which no pinned file holds`);
+    weights.push(bytes);
+    shards.delete(name);
+  }
+  if (shards.size > 0)
     throw new Error(
-      `The ${graph.folder} manifest names shards other than the pinned ones`,
+      `The weight manifest does not name ${[...shards.keys()].join(", ")}`,
     );
   return io.getModelArtifactsForJSON(
     json,
@@ -39,7 +54,11 @@ export async function preparePhotoModelArtifacts(
       manifest: io.WeightsManifestConfig,
     ): Promise<[io.WeightsManifestEntry[], io.WeightData]> => [
       io.getWeightSpecs(manifest),
-      shards,
+      weights,
     ],
   );
+}
+
+function isTopology(file: IPhotoEngineFile): boolean {
+  return file.name.endsWith(".json");
 }

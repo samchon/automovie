@@ -32,7 +32,7 @@ async function main(): Promise<void> {
   });
   await prepareFaceAsset(outdir);
   if (process.argv[2] !== "--package")
-    execFileSync(process.execPath, [installer, process.argv[2] ?? "public"], { stdio: "inherit" });
+    execFileSync(process.execPath, [installer, ...process.argv.slice(2)], { stdio: "inherit" });
 }
 
 main().catch((error: unknown): void => {
