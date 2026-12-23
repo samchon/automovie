@@ -96,6 +96,7 @@ export async function loadHumanCaptureSkin(
         body: JSON.stringify({
           version: `v${AutoMovieHumanPreparedSkin.version}`,
           identity,
+          subject: wire.revision,
           entry,
           spec: wire,
           ...(replaceCorrupt ? { replace: true } : {}),
@@ -108,9 +109,27 @@ export async function loadHumanCaptureSkin(
       if (found !== null && found !== "absent")
         return restore(found, outcome.source === "hit" ? "hit" : "prepared: host");
       status = "host prepared nothing readable";
-    } else status = `host refused: HTTP ${asked.status}`;
+    } else status = await readRefusal(asked);
   } catch (error) {
     status = `host prepare failed: ${String(error)}`;
   }
-  throw new Error(`Prepared human skin unavailable (${identity}): ${status}`);
+  throw new Error(
+    `Prepared human skin unavailable for ${wire.revision} (${identity}): ${status}`,
+  );
+}
+
+/** What the host says of a failed preparation: its stage and its message. */
+async function readRefusal(response: Response): Promise<string> {
+  const refused: string = `host refused: HTTP ${response.status}`;
+  try {
+    const { error, stage }: { error?: unknown; stage?: unknown } =
+      (await response.json()) as { error?: unknown; stage?: unknown };
+    if (typeof error !== "string") return refused;
+    return typeof stage === "string"
+      ? `${refused}, its ${stage} failed: ${error}`
+      : `${refused}: ${error}`;
+  } catch {
+    // A refusal of the write guards has no body.
+    return refused;
+  }
 }

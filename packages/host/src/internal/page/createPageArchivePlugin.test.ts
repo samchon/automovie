@@ -10,6 +10,7 @@ import { describe, test } from "vitest";
 
 import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
 import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
+import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchivePluginOptions } from "./IPageArchivePluginOptions";
 import type { IPageArchiveRequest } from "./IPageArchiveRequest";
 import { createPageArchivePlugin } from "./createPageArchivePlugin";
@@ -774,6 +775,58 @@ describe("createPageArchivePlugin", () => {
           >;
           assert.match(failure.error as string, /No matching export/u);
           assert.equal(fs.existsSync(storeFile(root)), false);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("a failed preparation tells the page and the command its subject, stage and message", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        const told: string[] = [];
+        const outcomes: IPageArchiveOutcome[] = [
+          { success: false, type: "build", message: "No matching export" },
+          { success: false, type: "run", stage: "exit", message: "exited with 1: too thin" },
+          // The runner claims an archive that it never wrote.
+          { success: true, identity: IDENTITY, bytes: ARCHIVE.byteLength },
+        ];
+        const server: IServer = await startServer(root, {
+          prepare: async () => outcomes.shift()!,
+          stderr: (line: string): void => {
+            told.push(line);
+          },
+        });
+        const ask = async (fields: Record<string, unknown>): Promise<Record<string, unknown>> =>
+          JSON.parse(
+            (
+              await server.request("POST", PREPARE, {
+                headers: writeHeaders(server.port),
+                body: prepareBody(fields),
+              })
+            ).body.toString("utf8"),
+          ) as Record<string, unknown>;
+        try {
+          assert.deepEqual(await ask({ subject: "hero" }), {
+            subject: "hero",
+            stage: "build",
+            error: "No matching export",
+          });
+          // Without a name the entry tells which preparation it was.
+          assert.deepEqual(await ask({}), {
+            subject: "src/prepare.ts",
+            stage: "exit",
+            error: "exited with 1: too thin",
+          });
+          assert.equal((await ask({ subject: "hero" })).stage, "store");
+          assert.equal(told.length, 3);
+          assert.equal(
+            told[0],
+            "The human-skin archive of hero was not prepared. Its build failed: No matching export\n",
+          );
+          assert.match(told[1]!, /of src\/prepare\.ts .*exit failed: exited with 1: too thin/u);
+          assert.match((await ask({ subject: 1 })).error as string, /names no subject/u);
         } finally {
           await server.close();
         }

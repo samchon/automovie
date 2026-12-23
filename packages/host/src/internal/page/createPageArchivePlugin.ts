@@ -21,6 +21,7 @@ import { isProductionCheckPathWithin } from "../production/imports/isProductionC
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
+import type { IPageArchiveFailure } from "./IPageArchiveFailure";
 import type { IPageArchiveHolds } from "./IPageArchiveHolds";
 import type { IPageArchiveLimit } from "./IPageArchiveLimit";
 import type { IPageArchiveProducer } from "./IPageArchiveProducer";
@@ -30,8 +31,10 @@ import type { IPageArchiveServer } from "./IPageArchiveServer";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchiveRequest } from "./IPageArchiveRequest";
 import type { IPageArchiveRunner } from "./IPageArchiveRunner";
+import type { IPageArchiveStoreFailure } from "./IPageArchiveStoreFailure";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { createPageArchiveHolds } from "./createPageArchiveHolds";
+import { describePageArchiveFailure } from "./describePageArchiveFailure";
 import { runResolvedSkin } from "./runResolvedSkin";
 import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
 import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
@@ -108,7 +111,7 @@ export function createPageArchivePlugin(
   // flight share one run, except a corrupt-recovery replacement never coalesces
   // onto an earlier non-replacing request that may short-circuit on disk.
   interface IInFlightPrepare {
-    readonly promise: Promise<IPageArchiveOutcome>;
+    readonly promise: Promise<IPageArchiveOutcome | IPageArchiveStoreFailure>;
     readonly replace: boolean;
   }
   let queue: Promise<void> = Promise.resolve();
@@ -371,6 +374,8 @@ export function createPageArchivePlugin(
         });
       signal.throwIfAborted();
       if (!result.success) {
+        for (const { kind, reason } of result.errors)
+          tell(producer, { subject: record.preparation.identity, stage: kind, error: reason });
         res.statusCode = result.errors[0]?.kind === "archive" ? 422 : 500;
         res.setHeader("Content-Type", "application/json");
         res.end(JSON.stringify(result.errors));
@@ -397,6 +402,9 @@ export function createPageArchivePlugin(
       return refuse(res, 400, "the preparation request holds no entry");
     if (!("spec" in record))
       return refuse(res, 400, "the preparation request holds no spec");
+    if (record.subject !== undefined && typeof record.subject !== "string")
+      return refuse(res, 400, "the preparation request names no subject");
+    const subject: string = record.subject || entry;
     const entryFile: string | null = await resolvePrepareEntry(
       resolvedRoot,
       entry,
@@ -433,7 +441,7 @@ export function createPageArchivePlugin(
     }
     signal.throwIfAborted();
     const existingInFlight: IInFlightPrepare | undefined = preparing.get(file);
-    let active: Promise<IPageArchiveOutcome>;
+    let active: Promise<IPageArchiveOutcome | IPageArchiveStoreFailure>;
     if (
       existingInFlight !== undefined &&
       (!replace || existingInFlight.replace)
@@ -450,7 +458,12 @@ export function createPageArchivePlugin(
           identity,
           record.spec,
           replace,
-        ),
+        ).then((outcome) => {
+          // Told once, however many requests share the run.
+          if (!outcome.success && !signal.aborted)
+            tell(producer, failureOf(subject, outcome));
+          return outcome;
+        }),
         replace,
       };
       preparing.set(file, next);
@@ -458,10 +471,14 @@ export function createPageArchivePlugin(
         if (preparing.get(file) === next) preparing.delete(file);
       });
     }
-    const outcome: IPageArchiveOutcome = await active;
+    const outcome: IPageArchiveOutcome | IPageArchiveStoreFailure = await active;
     signal.throwIfAborted();
     if (!outcome.success)
-      return refuse(res, outcome.type === "build" ? 501 : 500, outcome.message);
+      return refuse(
+        res,
+        outcome.type === "build" ? 501 : 500,
+        failureOf(subject, outcome),
+      );
     res.statusCode = 200;
     res.setHeader("Content-Type", "application/json");
     res.end(
@@ -471,6 +488,13 @@ export function createPageArchivePlugin(
         source: "prepared",
       }),
     );
+  }
+
+  /** Tell the command's reader of a failed preparation. */
+  function tell(producer: IPageArchiveProducer, failure: IPageArchiveFailure): void {
+    const line: string = describePageArchiveFailure(producer.name, failure);
+    if (stderr === undefined) process.stderr.write(line);
+    else stderr(line);
   }
 
   /** Chain one preparation behind the server's current run. */
@@ -483,9 +507,9 @@ export function createPageArchivePlugin(
     identity: string,
     spec: unknown,
     replace: boolean,
-  ): Promise<IPageArchiveOutcome> {
-    const ran: Promise<IPageArchiveOutcome> = queue.then(
-      (): Promise<IPageArchiveOutcome> =>
+  ): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> {
+    const ran: Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> = queue.then(
+      (): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> =>
         execute(producer, folder, file, key, entryFile, identity, spec, replace),
     );
     queue = ran.then((): void => undefined).catch((): void => undefined);
@@ -505,7 +529,7 @@ export function createPageArchivePlugin(
     identity: string,
     spec: unknown,
     replace: boolean,
-  ): Promise<IPageArchiveOutcome> {
+  ): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> {
     signal.throwIfAborted();
     // A concurrent writer may have completed the archive while this run
     // queued behind another preparation.
@@ -548,6 +572,7 @@ export function createPageArchivePlugin(
         return {
           success: false,
           type: "run",
+          stage: "report",
           message: `the preparation reported identity ${outcome.identity}, not ${identity}`,
         };
       await publishPageArchive(producer, staged, file, key, outcome.bytes, signal);
@@ -555,7 +580,7 @@ export function createPageArchivePlugin(
       void trim();
       return outcome;
     } catch (error) {
-      return { success: false, type: "run", message: messageOf(error) };
+      return { success: false, type: "store", message: messageOf(error) };
     } finally {
       await rm(staged, { force: true });
     }
@@ -596,11 +621,27 @@ function refuseSize(res: ServerResponse): void {
   res.end();
 }
 
-/** Answer a preparation failure with its machine-readable reason. */
-function refuse(res: ServerResponse, status: number, error: string): void {
+/** Answer a refused request, or a failed preparation with its subject and stage. */
+function refuse(
+  res: ServerResponse,
+  status: number,
+  reason: string | IPageArchiveFailure,
+): void {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json");
-  res.end(JSON.stringify({ error }));
+  res.end(JSON.stringify(typeof reason === "string" ? { error: reason } : reason));
+}
+
+/** Name the subject and the stage of a failed preparation. */
+function failureOf(
+  subject: string,
+  outcome: Exclude<IPageArchiveOutcome | IPageArchiveStoreFailure, { success: true }>,
+): IPageArchiveFailure {
+  return {
+    subject,
+    stage: outcome.type === "run" ? outcome.stage ?? "run" : outcome.type,
+    error: outcome.message,
+  };
 }
 
 /** The display text of any thrown value. */

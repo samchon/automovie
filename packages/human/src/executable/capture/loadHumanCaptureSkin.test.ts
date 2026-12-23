@@ -150,6 +150,28 @@ describe("loadHumanCaptureSkin", (): void => {
     );
   });
 
+  test("states the subject, the failed stage and the message of the host", async (): Promise<void> => {
+    await withHost(
+      async (_url: string, init?: RequestInit): Promise<Response> => {
+        if (init?.method !== "POST") return new Response(null, { status: 204 });
+        const { subject } = JSON.parse(String(init.body)) as { subject: string };
+        assert.equal(subject, spec.revision);
+        return new Response(
+          JSON.stringify({ subject, stage: "build", error: "No matching export" }),
+          { status: 501, headers: { "Content-Type": "application/json" } },
+        );
+      },
+      async (_stages: string[], host: IHumanCaptureSkinHost): Promise<void> => {
+        await assert.rejects(
+          loadHumanCaptureSkin(spec, { entry: "synthetic" }, host),
+          (error: Error): boolean =>
+            error.message.includes(`skin unavailable for ${spec.revision} `) &&
+            error.message.endsWith("HTTP 501, its build failed: No matching export"),
+        );
+      },
+    );
+  });
+
   const damaged: Uint8Array<ArrayBuffer> = archive.slice();
   damaged[damaged.length - 1] = damaged[damaged.length - 1]! ^ 1;
   const reduced: Skin.IPrepareSpec = { ...spec, piecesChord: 2 };

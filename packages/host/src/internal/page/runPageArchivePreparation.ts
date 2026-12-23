@@ -139,13 +139,17 @@ async function run(
           clearTimeout(timer);
           listener?.[Symbol.dispose]();
           if (failure !== undefined) resolve(failure);
-          else if (code !== 0)
+          else if (code !== 0) {
+            const reason: string | null = readFailure(stdout.join(""));
             resolve({
               success: false,
               type: "run",
               stage: "exit",
-              message: `preparation exited with ${signal ?? code}`,
+              message:
+                `preparation exited with ${signal ?? code}` +
+                (reason === null ? "" : `: ${reason}`),
             });
+          }
           else resolve(report(stdout.join("")));
         },
       );
@@ -156,25 +160,43 @@ async function run(
   );
 }
 
-/** Decode the last report line, the child's terminal state. */
-function report(stdout: string): IPageArchiveOutcome {
-  const lines: string[] = stdout
+/** The child's last report, the text of its terminal state. */
+function readReport(stdout: string): string | undefined {
+  return stdout
     .split("\n")
-    .filter((line: string): boolean => line.startsWith(`${REPORT} `));
-  const line: string | undefined = lines[lines.length - 1];
-  if (line === undefined)
+    .filter((line: string): boolean => line.startsWith(`${REPORT} `))
+    .at(-1)
+    ?.slice(REPORT.length + 1);
+}
+
+/** The error the child reported before it exited; null when it died without one. */
+function readFailure(stdout: string): string | null {
+  try {
+    const { failure }: { failure?: unknown } = JSON.parse(readReport(stdout) ?? "{}");
+    return typeof failure === "string" ? failure : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Decode the child's report of a finished archive. */
+function report(stdout: string): IPageArchiveOutcome {
+  const text: string | undefined = readReport(stdout);
+  if (text === undefined)
     return {
       success: false,
       type: "run",
+      stage: "report",
       message: "preparation reported no result",
     };
   let decoded: unknown;
   try {
-    decoded = JSON.parse(line.slice(REPORT.length + 1));
+    decoded = JSON.parse(text);
   } catch {
     return {
       success: false,
       type: "run",
+      stage: "report",
       message: "preparation report was not JSON",
     };
   }
@@ -182,6 +204,7 @@ function report(stdout: string): IPageArchiveOutcome {
     return {
       success: false,
       type: "run",
+      stage: "report",
       message: "preparation report was not an object",
     };
   const record: Record<string, unknown> = decoded as Record<string, unknown>;
@@ -194,12 +217,14 @@ function report(stdout: string): IPageArchiveOutcome {
     return {
       success: false,
       type: "run",
+      stage: "report",
       message: "preparation reported no content identity",
     };
   if (typeof bytes !== "number" || !Number.isSafeInteger(bytes) || bytes < 0)
     return {
       success: false,
       type: "run",
+      stage: "report",
       message: "preparation reported no byte length",
     };
   return { success: true, identity, bytes };

@@ -130,7 +130,7 @@ describe("runPageArchivePreparation", () => {
       assert.equal(outcome.success, false);
       if (outcome.success) return;
       assert.equal(outcome.type, "run");
-      assert.match(outcome.message, /exited with 1/u);
+      assert.equal(outcome.message, "preparation exited with 1: fixture preparation failed");
       assert.equal(fs.existsSync(output), false);
     });
   });
@@ -405,6 +405,8 @@ describe("runPageArchivePreparation", () => {
       assert.equal(await prepare({ size: 1, bend: 1 }), "9");
       put("measure.ts", ["export const measure = (sum: number): number => sum + 2;"]);
       assert.equal(await prepare({ size: 1, bend: 1 }), "measured,folded,12");
+      put("fold.ts", ['export const fold = (_sum: number): number => { throw new Error("no fold"); };']);
+      await assert.rejects(prepare({ size: 1, bend: 1 }), /exited with 1: in folded: no fold/u);
     });
   });
 
