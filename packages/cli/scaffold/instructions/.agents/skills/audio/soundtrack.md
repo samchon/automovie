@@ -20,9 +20,23 @@ For `sound`, supply `IAutoMovieFilmSound`. Bind each synthesized `lines` entry t
 
 Use seeded `roomTone` when the scene needs a bed and lacks an ambience recording. Beds meeting on one frame crossfade.
 
-A line plays at its own length from its start frame, so leave room before the next line and the film's end.
+A line plays at its own length from its start frame, so leave room before the next line and the film's end. Lengthen its `fadeInSeconds` or `fadeOutSeconds` where the recording's edge is heard.
 
-Set `eventSound: true` only on a film whose `playback` supplies its production. The render synthesizes events and footfalls on film frames from each shot’s camera perspective. It mixes them with `sound` when present. Place other action sounds as adopted cues at the played events. Listen for contact timing in the passage.
+Give a line or cue a `place` when the audience should hear where it comes from. Its keys lie in the frame of the shot's camera, so set a key with `cut: true` where the camera changes. Set `referenceMeters` when distance should lower it.
+
+Omit `layout` for a stereo film. A layout mixes one channel for each loudspeaker, but the encoded film still carries two channels.
+
+Set `eventSound: true` only on a film whose `playback` supplies its production. The render synthesizes events and footfalls on film frames from each shot’s camera perspective. It mixes them with `sound` when present. Listen for contact timing in the passage.
+
+Declare what the events sound as.
+
+<!-- @reference `IAutoMovieEventSound`, `IAutoMovieEventSoundRecording`, `IAutoMovieEventSoundGraph` and `AutoMovieAcousticMaterial` in `@automovie/interface`. -->
+
+- Set `acoustic` on models and supports so that contacts sound from their materials. Use a named class, the constants of a substance or the modes of the body.
+- Set an event's `sound.strike` when the impulse and time of its contact are known.
+- Set an event's `sound.source` to an adopted recording, or to a graph of oscillators, noise and filters, when its kind and materials do not give the sound.
+- Set an event's `sound.referenceMeters` by how far the source carries.
+- Place an action sound without an event as an adopted cue at the played moment.
 
 For deliberate quiet that triggers the silence check, add a `silence` interval to `delivery.allowances`. Confirm its effect in the decoded mix.
 
