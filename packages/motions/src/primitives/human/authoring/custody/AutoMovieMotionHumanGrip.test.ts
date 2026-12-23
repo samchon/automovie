@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeHammer } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
@@ -10,12 +11,15 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { here } from "../../../../internal/test/here";
+import { AutoMovieMotionHumanObject } from "../../../../index";
+import { utensilFeatures } from "../../../../executable/cases/feature/utensilFeatures";
+import { onUnlikePeople } from "../../../../internal/test/motions/onUnlikePeople";
+import { UNLIKE_PEOPLE } from "../../../../internal/test/people/UNLIKE_PEOPLE";
 import { AutoMovieMotionHumanGrip } from "./AutoMovieMotionHumanGrip";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
-const BODIES = ["m-average", "f-small"] as const;
 const SIDES: readonly AutoMovieHumanSide[] = ["right", "left"];
 const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
@@ -76,6 +80,54 @@ describe("AutoMovieMotionHumanGrip", () => {
     }
   });
 
+  test("on closes either hand on a hammer's grip, lifts it by its stage and either lets it go or keeps it past the action, for unlike people", (): void => {
+    const held = { type: "film", bound: "end" } as const;
+    playHumanOperand.keeps(UNLIKE_PEOPLE.flatMap((body) => SIDES.flatMap((side) => [true, false].map((keeps) => {
+      const part = side === "left" ? "leftHand" : "rightHand";
+      const grip = { type: "site", entity: "hammer", site: "grip" } as const;
+      return {
+        name: `grip-on-${keeps ? "keeps" : "releases"}-${side}-${body}`,
+        location,
+        performers: [{ subject: "a", body }],
+        props: [AutoMovieMotionHumanObject.prop({
+          id: "hammer", location,
+          subject: AutoMovieArchetypeHammer.create({
+            location, id: "hammer", length: 0.3302, gripDiameter: 0.035, mass: 0.675, headMass: 0.448,
+          }, 1),
+          frame: {
+            position: { x: side === "left" ? 0.25 : -0.25, y: 0.9, z: 0.3 },
+            // The handle lies level, toward the person.
+            rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+          },
+        })],
+        composition: playHumanOperand.compose({
+          location, phases: GRASP,
+          declare: () => [AutoMovieMotionHumanGrip.on<string>({
+            target: grip, side, time: "hold", recourse: ["lean"],
+            ...(keeps ? {} : { release: "open", back: "end" }),
+          })],
+        }),
+        promises: [
+          {
+            type: "meet", a: { type: "socket", socket: side === "left" ? "gripLeft" : "gripRight" },
+            b: { type: "site", prop: "hammer", site: "grip" }, during: { type: "at", instants: ["hold"] },
+          },
+          {
+            type: "contact", part, kind: "grip", with: "hammer", open: true,
+            during: { type: "between", from: "hold", to: keeps ? held : "open" },
+          },
+          ...(keeps ? [] : [{
+            type: "contact", part, kind: "grip", with: "hammer", open: false, during: { type: "at", instants: [held] },
+          } as const]),
+        ],
+      };
+    }))));
+  });
+
+  test("driveTool seats a held wrench on a bolt, turns the bolt by the stated angle and comes off it, on unlike people", (): void => {
+    playHumanOperand.keeps(onUnlikePeople(utensilFeatures(), ["utensil-turn-fastener"]));
+  });
+
   test("handBack lays the back of either open hand on the named own region from its arrival to its leaving, for any body", (): void => {
     for (const turn of [0, 30, -45]) {
       const op = AutoMovieMotionHumanGrip.handBack<string>({
@@ -90,7 +142,7 @@ describe("AutoMovieMotionHumanGrip", () => {
       assert.equal(op.props.turn, turn);
       admit(op);
     }
-    const cases = BODIES.flatMap((name) =>
+    const cases = UNLIKE_PEOPLE.flatMap((name) =>
       ([["right", "lowerBack"], ["left", "hipLeft"]] as const).map(([side, site]): playHumanOperand.IProps => ({
         name: `grip-hand-back-${name}-${side}-${site}`,
         location,
@@ -117,7 +169,7 @@ describe("AutoMovieMotionHumanGrip", () => {
   });
 
   test("drive moves the gripping hand or the fingertip with the mechanism by the stated travel between drive and driven, for any body", (): void => {
-    const cases = BODIES.flatMap((name) => SIDES.flatMap((side): playHumanOperand.IProps[] => {
+    const cases = UNLIKE_PEOPLE.flatMap((name) => SIDES.flatMap((side): playHumanOperand.IProps[] => {
       const lateral = side === "left" ? 1 : -1;
       const slider: IAutoMovieRigidTransform = {
         position: { x: lateral * 0.2, y: 1.18, z: 0.35 },

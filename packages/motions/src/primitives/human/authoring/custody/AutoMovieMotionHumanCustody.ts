@@ -129,6 +129,9 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param props The prop, the hand, the change and the interval.
    * @returns The new grip on the prop.
+   * @todo Waits for digits that find a new hold while the prop stays in the hand,
+   *   and for an exchange between the hands. The compiler solves a `twist` alone,
+   *   in which hand and prop turn as one, and refuses the other changes.
    */
   export function regrip<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanCustody.IRegrip<Instant>, "phases">,
@@ -314,6 +317,8 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The prop, the carrier with its socket and opening, the hand and
    *   the instants the draw starts and leaves the opening.
    * @returns The guided draw, after which the hand has the prop.
+   * @todo Waits for a prop that travels along the slide of what carries it while a
+   *   hand holds it. The compiler reads this declaration and solves no draw yet.
    */
   export function withdraw<Instant extends string>(
     props: IAutoMovieMotionHumanPartWithdraw.IProps<Instant>,

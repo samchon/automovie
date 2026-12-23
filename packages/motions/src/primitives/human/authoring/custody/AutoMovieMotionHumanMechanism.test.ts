@@ -12,13 +12,15 @@ import { playHumanOperand } from "../../../../internal/test/motions/playHumanOpe
 const session = motionSession.file();
 const location = here();
 
-/** Play an empty office chair a metre ahead of a standing performer, turned about one of its joints. */
-function findings(name: string, articulation: string, promises: readonly IMotionFeaturePromise[]): string[] {
+/** Play an empty office chair of a width a metre ahead of a standing performer, turned about one of its joints by these degrees. */
+function findings(
+  name: string, articulation: string, promises: readonly IMotionFeaturePromise[], seatWidth = 0.48, travel = 90,
+): string[] {
   return playHumanOperand({
     name, location,
     props: [AutoMovieMotionHumanObject.prop({
       id: "chair", location,
-      subject: AutoMovieArchetypeSeat.create({ location, kind: "office", mass: 15, seatWidth: 0.48 }, 1),
+      subject: AutoMovieArchetypeSeat.create({ location, kind: "office", mass: 15, seatWidth }, 1),
       frame: { position: { x: 0, y: 0, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       fixed: true,
     })],
@@ -26,8 +28,8 @@ function findings(name: string, articulation: string, promises: readonly IMotion
     declare: () => [Mechanism.drive({
       prop: "chair", articulation,
       keys: [
-        { time: "start", travel: 0 }, { time: "turned", travel: 90, stop: true },
-        { time: "back", travel: 90, stop: true }, { time: "end", travel: 0, stop: true },
+        { time: "start", travel: 0 }, { time: "turned", travel, stop: true },
+        { time: "back", travel, stop: true }, { time: "end", travel: 0, stop: true },
       ],
     })],
     promises,
@@ -50,6 +52,20 @@ describe("AutoMovieMotionHumanMechanism", () => {
       goesRight("turned", "back", { minimum: -1e-6, maximum: 1e-6 }),
       goesRight("start", "end", { minimum: -1e-6, maximum: 1e-6 }),
     ]), []);
+  });
+
+  test("the same turn to the right takes the backrest to the left, and a wider chair keeps to the stated degrees", () => {
+    for (const seatWidth of [0.42, 0.52])
+      assert.deepEqual(findings(`mechanism-swivel-right-${seatWidth}`, "swivel", [
+        goesRight("start", "turned", { maximum: -0.1 }),
+        goesRight("turned", "back", { minimum: -1e-6, maximum: 1e-6 }),
+        goesRight("start", "end", { minimum: -1e-6, maximum: 1e-6 }),
+        // A quarter turn brings the back from behind the axis to beside it.
+        {
+          type: "past", as: "share", point: { type: "site", prop: "chair", site: "back" }, of: { type: "root", subject: "chair" },
+          along: { x: 0, y: 0, z: 1 }, minimum: -0.02, maximum: 0.02, during: { type: "at", instants: [actingEvent("turned")] },
+        },
+      ], seatWidth, -90), []);
   });
 
   test("a joint that the prop does not have is refused by its name", () => {
