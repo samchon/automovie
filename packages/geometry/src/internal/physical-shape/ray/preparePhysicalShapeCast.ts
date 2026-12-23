@@ -10,11 +10,11 @@ import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysi
 import { inverse } from "../../rotation/quaternion/inverse";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { ZERO } from "../../vectors/vector3/ZERO";
-import { addScaled } from "../../vectors/vector3/addScaled";
 import { normalize } from "../../vectors/vector3/normalize";
 import { subtract } from "../../vectors/vector3/subtract";
 import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
 import type { IPhysicalShapeRaySpan } from "./IPhysicalShapeRaySpan";
+import { readRaySpan } from "./readRaySpan";
 import { spanCapsule } from "./spanCapsule";
 import { spanPlanes } from "./spanPlanes";
 import { spanSphere } from "./spanSphere";
@@ -39,18 +39,22 @@ export function preparePhysicalShapeCast(
     const back: IAutoMovieQuaternion = inverse(rotation);
     return (from, direction, reach) => {
       const along: IAutoMovieVector3 = normalize(direction);
-      const found: IPhysicalShapeRaySpan | undefined = span(
-        rotateVector(back, subtract(from, centre)),
-        rotateVector(back, along),
+      const contact: AutoMovieGeometryPhysicalShapeRay.IContact | undefined =
+        readRaySpan(
+          span(
+            rotateVector(back, subtract(from, centre)),
+            rotateVector(back, along),
+          ),
+          from,
+          along,
+          reach,
+        );
+      return (
+        contact && {
+          ...contact,
+          normal: rotateVector(rotation, contact.normal),
+        }
       );
-      if (found === undefined || found.leave < 0 || found.enter > reach)
-        return undefined;
-      const distance: number = Math.max(0, found.enter);
-      return {
-        distance,
-        point: addScaled(from, along, distance),
-        normal: rotateVector(rotation, found.normal),
-      };
     };
   };
 }

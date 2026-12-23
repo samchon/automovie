@@ -5,11 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { castPhysicalShapeRay } from "../../internal/physical-shape/ray/castPhysicalShapeRay";
+import { prepareCylinderCast } from "../../internal/physical-shape/ray/prepareCylinderCast";
 import { preparePhysicalShapeCast } from "../../internal/physical-shape/ray/preparePhysicalShapeCast";
 
 /**
- * Bounded rays against one collider, by its own planes and curves, or against any
- * signed distance field, by tracing.
+ * Bounded rays against one collider or a cylinder, by its own planes and curves, or
+ * against any signed distance field, by tracing.
  */
 export namespace AutoMovieGeometryPhysicalShapeRay {
   /** The first traced point with its outward normal and sample. */
@@ -66,6 +67,28 @@ export namespace AutoMovieGeometryPhysicalShapeRay {
     shape: IAutoMoviePhysicalShape,
   ): (pose: IAutoMovieRigidTransform) => Cast {
     return preparePhysicalShapeCast(shape);
+  }
+
+  /** A cylinder between two points, with flat ends square to its axis. */
+  export interface ICylinder {
+    /** The centre of one end, world metres. */
+    from: IAutoMovieVector3;
+
+    /** The centre of the other end, world metres, apart from the first. */
+    to: IAutoMovieVector3;
+
+    /** Metres, above zero. */
+    radius: number;
+  }
+
+  /**
+   * Prepare exact rays against a cylinder with flat ends, such as a pole, a drum or
+   * a wheel. A collider with round ends is a capsule, which {@link prepare} takes.
+   *
+   * @param cylinder The cylinder, read once here.
+   */
+  export function prepareCylinder(cylinder: ICylinder): Cast {
+    return prepareCylinderCast(cylinder);
   }
 
   /**
