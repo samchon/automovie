@@ -22,6 +22,8 @@ import type {
  * duration, and the phases' own names between.
  *
  * @template Instant The instants the phases name.
+ * @todo Waits for the engine to play one law of time given by keys, tangents
+ *   and required continuity. Then that one law replaces this type.
  */
 export interface IAutoMovieMotionPhases<Instant extends string = string> {
   /** The action clock the phases lay out. */

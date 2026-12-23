@@ -18,6 +18,9 @@ import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransf
  * four-influences convention): vertex `i` is influenced by
  * `boneIndices[4i .. 4i+3]` with normalized `weights[4i .. 4i+3]`, as in
  * {@link IAutoMovieMeshSkin}.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers, with
+ *   correctives of any coordinate. Then that skin replaces this type.
  */
 export interface IAutoMovieMeshPartSkin {
   /**

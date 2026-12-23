@@ -7,6 +7,9 @@ import type { IAutoMovieMotionSpatialPath } from "../../motion/command/movement/
  *
  * Its stations are stated by distance in metres, so the place of a car on the
  * rail and the car's motion are read on one path.
+ *
+ * @todo Waits for the engine to run a body along the spine of a swept surface.
+ *   Then one section swept along that spine replaces this type.
  */
 export interface IAutoMovieModelShapeTrack {
   /** Discriminator. */

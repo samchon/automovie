@@ -22,6 +22,8 @@ import type { IAutoMovieSite } from "./IAutoMovieSite";
  *
  * @template Link The entity's closed link vocabulary.
  * @template Site The entity's closed site vocabulary.
+ * @todo Waits for the engine to read every body and object as one tree of links
+ *   and joints. Then that one tree replaces this type.
  */
 export interface IAutoMovieEntity<
   Link extends string = string,

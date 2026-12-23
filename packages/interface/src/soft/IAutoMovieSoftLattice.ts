@@ -4,6 +4,9 @@
  * Either axis may have one particle, which permits cords, but the product must
  * be at least two. A single particle has no neighbor constraint and is refused;
  * a one-wide cord produces no panel triangles.
+ *
+ * @todo Waits for the engine to simulate one deformable body of dimension one,
+ *   two or three on any mesh. Then that one body replaces this type.
  */
 export interface IAutoMovieSoftLattice {
   /**

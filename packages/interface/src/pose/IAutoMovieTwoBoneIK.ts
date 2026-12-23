@@ -7,6 +7,10 @@
  * caller chooses;
  * `AutoMovieCoreKinematicsChains.prepareTwoBoneChainArticulation` reads only
  * `lift`.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replaces
+ *   this type.
  */
 export interface IAutoMovieTwoBoneIK {
   /**

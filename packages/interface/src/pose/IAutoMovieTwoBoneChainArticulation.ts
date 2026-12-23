@@ -4,6 +4,10 @@ import type { IAutoMovieChainBone } from "./IAutoMovieChainBone";
 /**
  * Resolved rest-chain input for a free-swing two-bone IK solve; callers own
  * finite coordinates and unit frame rotations.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replaces
+ *   this type.
  */
 export namespace IAutoMovieTwoBoneChainArticulation {
   /**

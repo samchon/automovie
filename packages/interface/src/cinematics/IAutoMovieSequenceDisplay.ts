@@ -3,7 +3,13 @@ import type { IAutoMovieSequenceDisplayGap } from "./IAutoMovieSequenceDisplayGa
 import type { IAutoMovieSequenceDisplayPlay } from "./IAutoMovieSequenceDisplayPlay";
 import type { IAutoMovieTransition } from "./IAutoMovieTransition";
 
-/** Resolved edit shared by playback and exchange, independent of rendered frames. */
+/**
+ * Resolved edit shared by playback and exchange, independent of rendered frames.
+ *
+ * @todo Waits for the compiler to publish a compiled scene and a compiled edit
+ *   in the form that the drawing and the exchange read. Then that published
+ *   form replaces this type.
+ */
 export interface IAutoMovieSequenceDisplay {
   readonly id: string;
   readonly name: string | null;

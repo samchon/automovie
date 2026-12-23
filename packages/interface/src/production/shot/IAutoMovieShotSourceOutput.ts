@@ -17,7 +17,12 @@ import type { IAutoMovieFormationSlotMotion } from "../formation/IAutoMovieForma
 import type { IAutoMovieProvenanceRecord } from "../subject/IAutoMovieProvenanceRecord";
 import type { IAutoMovieShotEffectCue } from "./IAutoMovieShotEffectCue";
 
-/** Engine-compiled shot source with optional host-attached semantic carriers. */
+/**
+ * Engine-compiled shot source with optional host-attached semantic carriers.
+ *
+ * @todo Waits for the compiler to compile a shot from one declaration into one
+ *   record. Then that declaration or that record replaces this type.
+ */
 export interface IAutoMovieShotSourceOutput {
   /** Source-owned generated models retained for materialization and evidence. */
   authoredModels?: IAutoMovieModel[];

@@ -11,6 +11,9 @@ import type { IAutoMoviePhysicalShape } from "./IAutoMoviePhysicalShape";
  * Omitted witnesses means no extra frames; supplied witness names must be
  * unique and distinct from collider carriers. Geometry uses metres and angular
  * limits use radians.
+ *
+ * @todo Waits for the engine to read every body and object as one tree of links
+ *   and joints. Then that one tree replaces this type.
  */
 export interface IAutoMovieMotionGeometry {
   /**

@@ -24,6 +24,9 @@ import type { IAutoMovieMotionProfileTrapezoid } from "./IAutoMovieMotionProfile
  * metres for a prismatic one) and seconds are film seconds. Before its start a
  * profile holds its first value at rest. Consecutive `linear` moves on one
  * link preserve piecewise linear keys, including changes of rate at a key.
+ *
+ * @todo Waits for the engine to play one law of time given by keys, tangents
+ *   and required continuity. Then that one law replaces this type.
  */
 export type IAutoMovieMotionProfile =
   | IAutoMovieMotionProfileLinear

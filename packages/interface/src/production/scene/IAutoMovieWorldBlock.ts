@@ -10,6 +10,10 @@ import type { IAutoMovieSceneNode } from "../../scene/IAutoMovieSceneNode";
  * `AutoMovieCoreWorld.assertPlacements` refuses two blocks whose bounds
  * overlap with positive volume, a block whose footprint does not rest on a
  * declared surface, and a route crossing a block.
+ *
+ * @todo Waits for the compiler to read a scene's surroundings from one root
+ *   that lists placed models and surfaces. Then that one root replaces this
+ *   type.
  */
 export interface IAutoMovieWorldBlock {
   /**

@@ -11,6 +11,10 @@ import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuate
  * `AutoMovieCoreMotionPlanting.prepareSolvePreparedChainPlant`, which
  * `prepareFitChainToTarget` runs for planted legs, applies it to hips and
  * knees.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replaces
+ *   this type.
  */
 export interface IAutoMovieTwoBoneArticulation {
   /**

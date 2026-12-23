@@ -1,7 +1,12 @@
 import type { IAutoMovieSoftBodyDomain } from "./IAutoMovieSoftBodyDomain";
 import type { IAutoMovieSoftSolver } from "./IAutoMovieSoftSolver";
 
-/** A sewn cloth surface with stable physical particle indices. */
+/**
+ * A sewn cloth surface with stable physical particle indices.
+ *
+ * @todo Waits for the engine to simulate one deformable body of dimension one,
+ *   two or three on any mesh. Then that one body replaces this type.
+ */
 export interface IAutoMovieIndexedSoftCloth extends Omit<
   IAutoMovieSoftBodyDomain,
   "aerodynamics" | "lattice" | "pressure" | "rest" | "mass" | "skin" | "solver" | "tethers"

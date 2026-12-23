@@ -2,7 +2,13 @@ import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieR
 import type { IAutoMovieModelPublication } from "../model";
 import type { IAutoMovieWorldBounds } from "../production/scene/IAutoMovieWorldBounds";
 
-/** Checked rest layout. Drake geometry_state.cc:435–468 distinguishes fixed geometry. */
+/**
+ * Checked rest layout. Drake geometry_state.cc:435–468 distinguishes fixed geometry.
+ *
+ * @todo Waits for the compiler to read a scene's surroundings from one root
+ *   that lists placed models and surfaces. Then that one root replaces this
+ *   type.
+ */
 export interface IAutoMovieEnvironment {
   /** Declaration identity in the enclosing scope. */
   readonly id: string;

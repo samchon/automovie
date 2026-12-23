@@ -12,6 +12,11 @@ import type { IAutoMovieWorldWrench } from "./IAutoMovieWorldWrench";
  *
  * This is a bounded virtual-model allocation, not full inverse dynamics. The
  * simulator's constraints and motor caps still decide the response.
+ *
+ * @todo Waits for the engine's solvers to grow with the problem, to end at the
+ *   accuracy and the time that the caller states, and to take any contact
+ *   normal with a circular friction cone. Then those two values replace the
+ *   fixed counts, and a normal per contact replaces the vertical one.
  */
 export namespace IAutoMovieDistributePhysicalSupportWrench {
   /** The wrench to allocate, where it acts, the force cap and the contacts. */

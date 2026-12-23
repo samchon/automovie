@@ -11,6 +11,9 @@ import type { IAutoMoviePhysicalShape } from "./IAutoMoviePhysicalShape";
  * their axes in the bone frame. validatePhysicalProfile requires positive mass
  * and moments, triangle inequalities and at least one admitted shape. Equipment
  * is already included in all segment totals.
+ *
+ * @todo Waits for the engine to read every body and object as one tree of links
+ *   and joints. Then that one tree replaces this type.
  */
 export interface IAutoMoviePhysicalSegment {
   /** Arbitrary skeleton bone id, not a humanoid vocabulary. */

@@ -1,6 +1,11 @@
 /**
  * Residual Jacobian and finite box bounds for one damped target-search
  * direction.
+ *
+ * @todo Waits for the engine's solvers to grow with the problem, to end at the
+ *   accuracy and the time that the caller states, and to take any contact
+ *   normal with a circular friction cone. Then those two values replace the
+ *   fixed counts, and a normal per contact replaces the vertical one.
  */
 export namespace IAutoMovieSolvePhysicalTargetStep {
   /**

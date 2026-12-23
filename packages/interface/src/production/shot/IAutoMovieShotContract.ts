@@ -9,6 +9,9 @@ import type { IAutoMovieShotStoryTime } from "./IAutoMovieShotStoryTime";
 /**
  * Source-bound shot obligations measured against compiled performance, camera
  * and event output.
+ *
+ * @todo Waits for the compiler to compile a shot from one declaration into one
+ *   record. Then that declaration or that record replaces this type.
  */
 export interface IAutoMovieShotContract {
   /** Non-blank stable shot id, unique under portable case folding. */
