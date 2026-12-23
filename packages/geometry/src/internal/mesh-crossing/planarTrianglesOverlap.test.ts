@@ -27,6 +27,8 @@ describe("planarTrianglesOverlap", () => {
     ["one at a corner", [[4, 0], [6, 0], [6, -2]], false],
     ["one apart", [[10, 10], [11, 10], [10, 11]], false],
     ["one without area", [[0.5, 0.5], [1, 1], [1.5, 1.5]], false],
+    ["a long one behind the line of the shared edge", [[4, 0], [4.001, -0.001], [900, -896]], false],
+    ["a thin one inside", [[0.5, 0.5], [1.5, 0.5], [1, 0.501]], true],
   ];
   for (const [name, other, expected] of cases)
     test(`${name} ${expected ? "overlaps" : "does not overlap"} wherever both lie`, () => {

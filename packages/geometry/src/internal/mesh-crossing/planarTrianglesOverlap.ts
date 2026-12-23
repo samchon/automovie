@@ -15,29 +15,37 @@ export function planarTrianglesOverlap(
   for (const triangle of [first, second])
     for (const [x, y] of triangle)
       reach = Math.max(reach, Math.abs(x!), Math.abs(y!));
-  // Each coordinate is off by half a step and each difference by another, so a
-  // side is off by at most four steps of the largest coordinate per unit of edge.
+  // A step is the spacing of the largest coordinate. Each coordinate is off by
+  // half a step, so a difference is off by two steps with its own rounding, and
+  // each product adds one. A side multiplies differences of the edge with
+  // differences of the arm to the point, so it is off by at most four steps per
+  // unit of either.
   const slack: number = 4 * Number.EPSILON * reach;
+  /** On which side of the edge the point lies, or zero within rounding. */
+  function side(
+    a: readonly number[],
+    b: readonly number[],
+    point: readonly number[],
+  ): number {
+    const edgeX: number = b[0]! - a[0]!;
+    const edgeY: number = b[1]! - a[1]!;
+    const armX: number = point[0]! - a[0]!;
+    const armY: number = point[1]! - a[1]!;
+    const area: number = edgeX * armY - edgeY * armX;
+    const rounding: number =
+      slack *
+      (Math.abs(edgeX) + Math.abs(edgeY) + Math.abs(armX) + Math.abs(armY));
+    return Math.abs(area) <= rounding ? 0 : Math.sign(area);
+  }
   function separates(
     triangle: readonly (readonly number[])[],
     other: readonly (readonly number[])[],
   ): boolean {
-    const side = (
-      a: readonly number[],
-      b: readonly number[],
-      point: readonly number[],
-    ): number =>
-      (b[0]! - a[0]!) * (point[1]! - a[1]!) -
-      (b[1]! - a[1]!) * (point[0]! - a[0]!);
-    const turn: number = Math.sign(
-      side(triangle[0]!, triangle[1]!, triangle[2]!),
-    );
+    const turn: number = side(triangle[0]!, triangle[1]!, triangle[2]!);
     if (turn === 0) return true;
     return triangle.some((a, index) => {
       const b: readonly number[] = triangle[(index + 1) % 3]!;
-      const touching: number =
-        slack * (Math.abs(b[0]! - a[0]!) + Math.abs(b[1]! - a[1]!));
-      return other.every((point) => turn * side(a, b, point) <= touching);
+      return other.every((point) => turn * side(a, b, point) <= 0);
     });
   }
   return !separates(first, second) && !separates(second, first);
