@@ -5,6 +5,8 @@ description: Defines the AutoMovie product contract, package boundaries and comm
 
 # Project
 
+Record a project decision in this skill, or in the owning folder's `AGENTS.md` when it holds only in that folder.
+
 ## Product contract
 
 AutoMovie produces reproducible geometry, staging, motion and timing from an LLM-authored screenplay for video diffusion. The screenplay sets what the audience experiences. Film authoring develops its staging and presentation. Preserve determinism, authorability and reviewability when adding visual detail.
@@ -111,7 +113,7 @@ The table assigns responsibility. Check the workspace for available packages and
 | `viewer` | The interactive display, a React library |
 | `cli` | The `automovie` creator, production scaffold and launcher |
 | `host` | Node APIs and production commands, including browser and encoder processes, SDK check requests and file publication |
-| `evidence` | The citation checks a production works out its story and screenplay with, from settings to staged scenes |
+| `evidence` | Citation checks across a production's settings, treatments, scripts, screenplay and code |
 
 Dependency and import boundaries:
 
@@ -135,7 +137,7 @@ Productions live in [automovie-examples](https://github.com/samchon/automovie-ex
 
 ### What a production owns
 
-A production owns every scaffold file except `AGENTS.md` and `.agents/**`. A forced reinstall at a standalone or workspace root replaces those instructions, removes retired ones and adds missing starters and catalog entries. Preserve existing production files and dependency versions.
+A production owns every scaffold file except `AGENTS.md` and `.agents/**`. A forced reinstall at a standalone or workspace root updates the instructions AutoMovie wrote and removes those it no longer ships. It keeps every instruction a user added or changed. It also adds missing starters and catalog entries. Preserve existing production files and dependency versions.
 
 The packages own every behavior a production needs, such as bundling setup, checks, the test runner and the capture and render hosts. Each ships as an exported function, plugin, preset or CLI command. A production's `vite.config.ts` is a plain Vite config that imports nothing from AutoMovie. An AutoMovie command that starts Vite applies what its own pages need through Vite's API. Fix any other Vite requirement at its packaging or owner package.
 
