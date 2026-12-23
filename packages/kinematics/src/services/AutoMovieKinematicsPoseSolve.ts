@@ -1,0 +1,166 @@
+import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
+import type {
+  AutoMovieCompilerSide,
+  AutoMovieStagingRank,
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagingOpponentLimit,
+  IAutoMovieStagingOutcome,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+
+/** Solve the poses of one part at one moment. */
+export namespace AutoMovieKinematicsPoseSolve {
+  /** What is asked. */
+  export interface IProps {
+    /** The staging that was read. */
+    readonly staging: IAutoMovieResolvedStaging;
+
+    /** The statements that have to hold and the roots and coordinates that may move. */
+    readonly part: IAutoMovieResolvedPart;
+
+    /** The second on the staging's clock. */
+    readonly second: number;
+
+    /** From which side a change at this second is read. */
+    readonly side: AutoMovieCompilerSide;
+
+    /** The second of each moment, for values that change over time. */
+    readonly seconds: Float64Array;
+
+    /**
+     * Every body that the part reads, as it is before this part is solved: a
+     * base with its additions, results of earlier parts, or rest values. The
+     * answer departs from it as little as the wishes allow.
+     */
+    readonly near: IAutoMovieResolvedPose;
+
+    /**
+     * Weight of each freedom's departure from `near`, in the order of the
+     * unknowns of the part: a root as three shifts and three turns, then its
+     * coordinates. Units are those of a stiffness.
+     */
+    readonly costs: Float64Array;
+
+    /**
+     * A guess to begin from, such as the answer at a neighbouring moment, or
+     * `null` to begin at `near`. It saves rounds.
+     */
+    readonly guess: IAutoMovieResolvedPose | null;
+
+    /** Poses at other moments that the statements read, by number of moment. */
+    readonly kept: readonly IKept[];
+
+    /** Where the common mass of some bodies has to be, from its own movement. */
+    readonly masses: readonly IMassPlace[];
+
+    /**
+     * Speeds that coordinates and roots may have at this moment and the seconds
+     * to the neighbours, or `null` when the limits of speed are met elsewhere.
+     */
+    readonly reach: IReach | null;
+
+    /** Greatest number of rounds. */
+    readonly rounds: number;
+  }
+
+  /** The pose at another moment. */
+  export interface IKept {
+    /** Number of the moment. */
+    readonly moment: number;
+
+    /** The bodies there. */
+    readonly pose: IAutoMovieResolvedPose;
+  }
+
+  /** The place of a common mass at this second. */
+  export interface IMassPlace {
+    /** Numbers of the bodies. */
+    readonly bodies: Int32Array;
+
+    /** Centre of mass, metres. A direction with `null` is free. */
+    readonly centre: readonly [x: number | null, y: number | null, z: number | null];
+
+    /** Its rank. */
+    readonly rank: AutoMovieStagingRank;
+  }
+
+  /** A pose nearby in time that limits what can be reached. */
+  export interface IReach {
+    /** The pose at a moment that is already solved. */
+    readonly from: IAutoMovieResolvedPose;
+
+    /** Seconds between it and this moment. */
+    readonly over: number;
+  }
+
+  /** The solved pose. */
+  export interface ISolved {
+    /**
+     * The bodies whose unknowns belong to the part. This is the pose that was
+     * tested, to the last bit.
+     */
+    readonly pose: IAutoMovieResolvedPose;
+
+    /** One answer for each direction that each statement of the part asks for. */
+    readonly answers: readonly IAnswer[];
+
+    /** Limits of the rigs that hold the pose back. */
+    readonly limits: readonly IAutoMovieStagingOpponentLimit[];
+
+    /** Rounds that were done. */
+    readonly rounds: number;
+
+    /**
+     * Why it stopped. `settled`: no further step improves any wish. `rounds`: the
+     * rounds were used up, so no miss in it is proven and none is a success.
+     */
+    readonly stopped: "settled" | "rounds";
+  }
+
+  /** What one statement got. */
+  export interface IAnswer {
+    /** Number of the statement, or -1 for the place of a common mass. */
+    readonly statement: number;
+
+    /** The direction or value, as the report names it, or `null` for the whole. */
+    readonly part: string | null;
+
+    /** The outcome, measured again on the returned pose. */
+    readonly outcome: IAutoMovieStagingOutcome;
+  }
+
+  /**
+   * Find the pose nearest to `near` that serves the statements by their ranks.
+   *
+   * Ranges, couplings and closed loops of the rigs hold in every answer. A
+   * relation counts at both of its ends: when two bodies of the part hold each
+   * other, both give way by their costs, unless the statement says who leads.
+   * What a relation leaves open stays where it costs least, and a chain with a
+   * rule for its free turn follows that rule before the costs count.
+   *
+   * Every statement is measured again on the finished pose, so an answer speaks
+   * of what is returned. A wish that is missed is no refusal. It is `impossible`
+   * only with a proof, such as a distance longer than the chain, and otherwise
+   * `nearest` with the wishes and limits that stand against it.
+   *
+   * The answer depends on this moment, on `near` and on what is stated, and not
+   * on the order of the statements. A `guess` can lead to another one of several
+   * equal answers, so a caller that needs independence of its own order gives
+   * none. It refuses only a value that a rig does not state.
+   *
+   * It is called at the moments that need a solve and for the freedoms that may
+   * move, never for all time and never for a body that no statement of the part
+   * reads. The cost of a round grows with the cube of the unknowns of the part,
+   * and with the links above the frames that are read.
+   */
+  export function solve(props: IProps): IAutoMovieStagingResult<ISolved> {
+    // @todo State each wish as rows over the unknowns, take steps from the
+    // ranked program until none improves, bring the result into its ranges
+    // exactly and measure every wish on it. Goals, contacts and carried bodies
+    // are all met here, and a correction of a base is this solve with few
+    // unknowns.
+    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsPoseSolve.solve", props);
+  }
+}

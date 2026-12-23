@@ -1,0 +1,72 @@
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagedCurve,
+  IAutoMovieStaging,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING";
+import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
+import { acceptStaged } from "../internal/test/acceptStaged";
+import { readStaged } from "../internal/test/readStaged";
+import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
+import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
+
+const evaluate = (curve: IAutoMovieStagedCurve, second: number): number => {
+  const piece: number = Math.max(0, curve.times.subarray(0, -1).filter((time) => time <= second).length - 1);
+  const u: number = second - (curve.times[piece] ?? 0);
+  return [0, 1, 2, 3].reduce((sum, power) => sum + (curve.coefficients[4 * piece + power] ?? 0) * u ** power, 0);
+};
+const lift: IAutoMovieStaging = {
+  ...EXCAVATOR_DIGS_STAGING,
+  statements: [
+    ...EXCAVATOR_DIGS_STAGING.statements.filter((statement) => statement.type === "instant"),
+    {
+      type: "base", id: "raise", location: EXCAVATOR_DIGS_STAGING.location, body: "excavator", pace: { type: "keyed" },
+      during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "turned" } },
+      keys: [
+        { at: { type: "instant", id: "start" }, values: [{ of: "boom", value: -20, rate: 0 }] },
+        { at: { type: "instant", id: "turned" }, values: [{ of: "boom", value: -50, rate: 0 }] },
+      ],
+    },
+  ],
+};
+
+describe("Curves of a base", (): void => {
+  const lay = (declared: IAutoMovieStaging, seconds: (staging: IAutoMovieResolvedStaging) => Float64Array): readonly IAutoMovieResolvedPieces[] => {
+    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(declared));
+    const schedule: IAutoMovieResolvedSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds: seconds(staging), missed: [] }));
+    return acceptStaged(AutoMovieKinematicsBaseLaying.lay({ staging, schedule, carried: [] }));
+  };
+
+  test("a coordinate has the stated values at its keys and lies between them", (): void => {
+    const pieces = lay(lift, (staging) => Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? 6)));
+    const [, boom, stick] = pieces.find((one) => one.body === 1)?.coordinates ?? [];
+    assert.ok(boom);
+    assert.ok(Math.abs(evaluate(boom, 0) + 20) < 1e-9);
+    assert.ok(Math.abs(evaluate(boom, 2) + 35) < 1e-9);
+    assert.ok(Math.abs(evaluate(boom, 4) + 50) < 1e-9);
+    assert.equal(stick, null);
+  });
+
+  test("a base that repeats joins its passes without a jump", (): void => {
+    const declared: IAutoMovieStaging = {
+      ...HORSE_TROTS_STAGING,
+      statements: HORSE_TROTS_STAGING.statements.map((statement): IAutoMovieStagingStatement =>
+        statement.type === "cycle" ? { ...statement, until: { type: "passes", count: 3 } } : statement),
+    };
+    const pieces = lay(declared, (staging) => Float64Array.from(staging.moments, (moment, index) => {
+      if (index === 0) return 0;
+      const pass: number = moment.statement?.passes[0] ?? 3;
+      return moment.second ?? Math.min(2.1, 0.7 * pass + (moment.statement?.path.at(-1)?.endsWith("-up") ? 0.3 : 0));
+    }));
+    const horse = pieces.find((one) => one.body === 1);
+    const moved = (horse?.coordinates ?? []).filter((curve) => curve !== null);
+    assert.equal(moved.length, 2);
+    for (const curve of moved) assert.ok(Math.abs(evaluate(curve, 0.7 - 1e-9) - evaluate(curve, 0.7)) < 1e-6);
+  });
+});

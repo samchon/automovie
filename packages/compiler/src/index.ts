@@ -22,4 +22,5 @@ export type {
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerSampled,
 } from "@automovie/interface";
+export * from "./services";
 export type * from "./session";

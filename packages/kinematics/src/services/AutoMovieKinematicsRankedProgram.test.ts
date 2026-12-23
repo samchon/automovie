@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { acceptStaged } from "../internal/test/acceptStaged";
+import { AutoMovieKinematicsRankedProgram } from "./AutoMovieKinematicsRankedProgram";
+
+const rank = (rows: readonly (readonly number[])[], lower: readonly number[], upper: readonly number[] = lower, weights: readonly number[] | null = null): AutoMovieKinematicsRankedProgram.IRank => ({
+  matrix: Float64Array.from(rows.flat()), lower: Float64Array.from(lower), upper: Float64Array.from(upper),
+  weights: weights ? Float64Array.from(weights) : null,
+});
+const solve = (size: number, ranks: readonly AutoMovieKinematicsRankedProgram.IRank[]): AutoMovieKinematicsRankedProgram.IStep =>
+  acceptStaged(AutoMovieKinematicsRankedProgram.solve({ size, ranks, weights: new Float64Array(size).fill(1), start: null, rounds: 50 }));
+const near = (actual: ArrayLike<number> | undefined, expected: readonly number[]): void =>
+  expected.forEach((value, index) => assert.ok(Math.abs((actual?.[index] ?? Number.NaN) - value) < 1e-9, `${index}: ${actual?.[index]}`));
+
+describe("Ranks one inside the other", (): void => {
+  test("a stronger rank stays exact, whatever a weaker one weighs", (): void => {
+    const { step, missed } = solve(2, [rank([[1, 1]], [2]), rank([[1, 0], [0, 1]], [5, 5], [5, 5], [1e6, 1e6])]);
+    near(step, [1, 1]);
+    near(missed[0], [0]);
+    near(missed[1], [-4, -4]);
+  });
+
+  test("equal ranks share what is missing by their weights", (): void => {
+    near(solve(1, [rank([[1], [1]], [0, 3], [0, 3], [2, 1])]).step, [1]);
+  });
+
+  test("rows that say the same do no harm", (): void => {
+    near(solve(2, [rank([[1, 0], [1, 0], [2, 0]], [1, 1, 2]), rank([[0, 1]], [4])]).step, [1, 4]);
+  });
+
+  test("a bound that is not reached asks for nothing", (): void => {
+    const { step, active } = solve(2, [rank([[1, 0], [0, 1]], [-1, -1], [1, 1]), rank([[1, 0]], [0.5])]);
+    near(step, [0.5, 0]);
+    assert.equal(active[0]?.length, 0);
+  });
+
+  test("when a coordinate meets its bound the others take over", (): void => {
+    const { step, missed } = solve(3, [rank([[1, 0, 0]], [-Infinity], [0.5]), rank([[1, 1, 1]], [3])]);
+    near(step, [0.5, 1.25, 1.25]);
+    near(missed[1], [0]);
+  });
+
+  test("freedom that nothing asks for costs least", (): void => {
+    const { step } = acceptStaged(AutoMovieKinematicsRankedProgram.solve({
+      size: 2, ranks: [rank([[1, 1]], [3])], weights: Float64Array.of(1, 2), start: null, rounds: 50,
+    }));
+    near(step, [2, 1]);
+  });
+
+  test("a start changes the rounds and not the answer", (): void => {
+    const ranks = [rank([[1, 0], [0, 1]], [-1, -1], [1, 1]), rank([[1, 2]], [9])];
+    const first = solve(2, ranks);
+    const again = acceptStaged(AutoMovieKinematicsRankedProgram.solve({ size: 2, ranks, weights: Float64Array.of(1, 1), start: first.active, rounds: 50 }));
+    near(again.step, [...first.step]);
+    assert.ok(again.rounds <= first.rounds);
+  });
+
+  test("nothing asked is nothing done", (): void => {
+    near(solve(3, []).step, [0, 0, 0]);
+  });
+});

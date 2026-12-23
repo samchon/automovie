@@ -1,0 +1,101 @@
+import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedRig,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+/** Place every link of a body and tell how each coordinate moves it. */
+export namespace AutoMovieKinematicsTreeSweep {
+  /** What is asked. */
+  export interface IProps {
+    /** The admitted rig. */
+    readonly rig: IAutoMovieResolvedRig;
+
+    /** Its root and its coordinates. */
+    readonly pose: IAutoMovieResolvedPose.IBody;
+
+    /** What is computed beside the frames. */
+    readonly want: IWant;
+  }
+
+  /** Results beside the frames. An absent one is not computed. */
+  export interface IWant {
+    /** Velocities of all links, from the velocities of the pose. */
+    readonly velocities?: boolean;
+
+    /** Numbers of the links whose change with each coordinate is asked. */
+    readonly derivatives?: Int32Array;
+
+    /**
+     * Centre of mass, its change with each coordinate, and the matrix that
+     * turns speeds into angular momentum.
+     */
+    readonly mass?: boolean;
+  }
+
+  /** The answer. Members that were not asked for are `null`. */
+  export interface ISweep {
+    /**
+     * Seven numbers for each link: place x, y, z in the world, metres, then the
+     * unit quaternion x, y, z, w into the world.
+     */
+    readonly frames: Float64Array;
+
+    /**
+     * Six numbers for each link: velocity of its origin in world axes, metres
+     * per second, then its turning speed in world axes, degrees per second.
+     */
+    readonly velocities: Float64Array | null;
+
+    /** One matrix for each asked link, in the order of the request. */
+    readonly derivatives: readonly Float64Array[] | null;
+
+    /** What the masses give together. */
+    readonly mass: IMass | null;
+  }
+
+  /** The common mass of a body. */
+  export interface IMass {
+    /** Kilograms. */
+    readonly mass: number;
+
+    /** Centre of mass in the world, metres. */
+    readonly centre: IAutoMovieVector3;
+
+    /** Three rows with one column for each freedom, like `derivatives`. */
+    readonly derivative: Float64Array;
+
+    /**
+     * Three rows with one column for each freedom: angular momentum about the
+     * centre of mass, kg m squared per second, for one unit of speed.
+     */
+    readonly turning: Float64Array;
+  }
+
+  /**
+   * Compute frames, velocities and derivatives in one pass over the links.
+   *
+   * A matrix has six rows, three for the place in metres and three for the turn
+   * in degrees, both in world axes. Its columns are the freedoms: three shifts
+   * of the root in metres, three turns of the root in degrees about its origin
+   * in world axes, then the coordinates by number, each in its own unit. It is
+   * stored by rows. A freedom that cannot move the link has a column of zeros.
+   *
+   * Values are taken as they are. A value outside its range is not brought back,
+   * because whoever asks may want to know how far outside it leads. A joint at a
+   * place where two of its axes agree has a derivative like any other.
+   *
+   * With `mass` it refuses a rig that does not state the mass of each link, and
+   * with `velocities` a pose without speeds. The rest has no refusal. The cost
+   * is one step for each link, and for each asked link one for each joint above
+   * it.
+   */
+  export function sweep(props: IProps): IAutoMovieStagingResult<ISweep> {
+    // @todo Walk the links from the root outward for frames and speeds, and back
+    // for the masses that each joint carries. Every solve, every measure and the
+    // player's rates are read from this one pass.
+    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsTreeSweep.sweep", props);
+  }
+}

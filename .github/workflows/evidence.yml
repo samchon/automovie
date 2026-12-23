@@ -3,7 +3,10 @@ on:
   pull_request:
     paths:
       - ".github/workflows/evidence.yml"
+      - ".agents/skills/engine-contracts/**"
       - "packages/archetypes/**"
+      - "packages/compiler/**"
+      - "packages/kinematics/**"
       - "packages/motions/**"
       - "config/src/evidence/**"
       - "config/src/internal/statements/**"
