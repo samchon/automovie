@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
 import type { IHierarchy } from "./IHierarchy";
@@ -39,7 +40,7 @@ export function isLocalRigidSurfaceOutside(
     em[7] !== 0 ||
     em[11] !== 0 ||
     em[15] !== 1 ||
-    Math.abs(holderWorld.determinant()) <= 1e-18
+    isSingularTransform(holderWorld)
   )
     return false;
 

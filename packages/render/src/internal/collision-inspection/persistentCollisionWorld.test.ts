@@ -254,6 +254,44 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
     }
   });
 
+  test("finds a gap of hundredths of a millimetre that closes over a few frames", async (): Promise<void> => {
+    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const cube: THREE.BoxGeometry = new THREE.BoxGeometry(1e-4, 1e-4, 1e-4);
+    const still: THREE.Mesh = new THREE.Mesh(cube, material);
+    still.name = "still";
+    const mover: THREE.Mesh = new THREE.Mesh(cube, material);
+    mover.name = "mover";
+    scene.add(still, mover);
+    try {
+      let world: IPersistentCollisionWorld | undefined;
+      const found: number[] = [];
+      for (const [frame, gap] of [2e-5, 1e-5, -2e-5].entries()) {
+        mover.position.set(1e-4 + gap, 3e-5, 3e-5);
+        scene.updateMatrixWorld(true);
+        if (world === undefined)
+          world = createPersistentCollisionWorld(scene, "main", createVersionedGeometryReadings());
+        else assert.equal(syncPersistentCollisionWorld(world), true);
+        const layer = { id: "main", root: scene, localSeconds: frame, sweeps: [] as const };
+        const props = {
+          time: { filmTime: frame, outputFrame: frame },
+          layers: [layer],
+          geometry,
+          refinement: "region" as const,
+          limits: SETTLED_COLLISION_LIMITS,
+        };
+        const persistent = observePersistentLayerCollisions(world, props, layer);
+        assert.deepEqual(persistent.result, observePlacedSceneCollisions(props));
+        found.push(persistent.result.findings.length);
+      }
+      assert.deepEqual(found, [0, 0, 1]);
+    } finally {
+      cube.dispose();
+      material.dispose();
+    }
+  });
+
   test("keeps a rigidly moving assembly incremental without rebuild, and invalidates when hinged internally", async (): Promise<void> => {
     const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();

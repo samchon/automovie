@@ -24,7 +24,7 @@ import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 import { JOINTED } from "./JOINTED";
 import { compareCodeUnits } from "./compareCodeUnits";
 import { createDynamicAabbTree } from "./createDynamicAabbTree";
-import { insertDynamicAabbLeaf } from "./insertDynamicAabbLeaf";
+import { placeMovingProxyLeaf } from "./placeMovingProxyLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
 import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
@@ -434,12 +434,7 @@ export function createPersistentCollisionWorld(
           topologyA: null,
           topologyB: null,
           relElements: null,
-          scaleAx: 0,
-          scaleAy: 0,
-          scaleAz: 0,
-          scaleBx: 0,
-          scaleBy: 0,
-          scaleBz: 0,
+          metricA: new Float64Array(6),
           certifiedGap: 0,
         };
         pairCache.set(key, entry);
@@ -448,16 +443,7 @@ export function createPersistentCollisionWorld(
         dirtyPairs.add(entry);
       },
     );
-    p.leaf = insertDynamicAabbLeaf(
-      dynamicTree,
-      p.padMinX - DYNAMIC_FAT_MARGIN,
-      p.padMinY - DYNAMIC_FAT_MARGIN,
-      p.padMinZ - DYNAMIC_FAT_MARGIN,
-      p.padMaxX + DYNAMIC_FAT_MARGIN,
-      p.padMaxY + DYNAMIC_FAT_MARGIN,
-      p.padMaxZ + DYNAMIC_FAT_MARGIN,
-      i,
-    );
+    placeMovingProxyLeaf(dynamicTree, p, null);
   }
 
   unboundedParts.sort(compareCodeUnits);
@@ -495,8 +481,6 @@ export function createPersistentCollisionWorld(
     unsupportedForPersistent: false,
   };
 }
-
-const DYNAMIC_FAT_MARGIN: number = 0.02;
 
 function groupKeyOf(
   group: IAutoMovieSceneCollision.IGroup | undefined,

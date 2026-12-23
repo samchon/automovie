@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
 import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
@@ -17,15 +18,14 @@ import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 import { JOINTED } from "./JOINTED";
 import { compareCodeUnits } from "./compareCodeUnits";
 import { insertDynamicAabbLeaf } from "./insertDynamicAabbLeaf";
+import { placeMovingProxyLeaf } from "./placeMovingProxyLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
 import { readBoundCollisionCord } from "./readBoundCollisionCord";
 import { readCollisionIntangible } from "./readCollisionIntangible";
 import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
 import { sameMatrix16 } from "./sameMatrix16";
-import { updateDynamicAabbLeaf } from "./updateDynamicAabbLeaf";
 
-const DYNAMIC_FAT_MARGIN: number = 0.02;
 const STAGE_FIXED: number = 2;
 /** Exact binary64 value of `2^-20`. */
 const ASSEMBLY_TOLERANCE: number = 1 / 1_048_576;
@@ -122,6 +122,8 @@ export function syncPersistentCollisionWorld(
   dirtyPairs.clear();
   const readings: ICollisionGeometryReadings = world.readings;
   let boundedChanged: boolean = false;
+  // Padded bounds of the proxy in hand before it is placed anew.
+  const previousBounds: Float64Array = new Float64Array(6);
 
   for (let i: number = 0; i < proxies.length; ++i) {
     const p: IPersistentBodyProxy = proxies[i]!;
@@ -161,6 +163,12 @@ export function syncPersistentCollisionWorld(
     }
 
     const wasBounded: boolean = p.bounded;
+    previousBounds[0] = p.padMinX;
+    previousBounds[1] = p.padMinY;
+    previousBounds[2] = p.padMinZ;
+    previousBounds[3] = p.padMaxX;
+    previousBounds[4] = p.padMaxY;
+    previousBounds[5] = p.padMaxZ;
     placePersistentProxyGeometry(p, readings, stock);
     if (wasBounded !== p.bounded) boundedChanged = true;
 
@@ -168,40 +176,13 @@ export function syncPersistentCollisionWorld(
       if (p.stage === STAGE_FIXED && p.leaf !== null) {
         // Fixed -> dynamic promotion (Bullet3 `btDbvtBroadphase::setAabb`).
         removeDynamicAabbLeaf(world.fixedTree, p.leaf);
-        p.leaf = insertDynamicAabbLeaf(
-          world.dynamicTree,
-          p.padMinX - DYNAMIC_FAT_MARGIN,
-          p.padMinY - DYNAMIC_FAT_MARGIN,
-          p.padMinZ - DYNAMIC_FAT_MARGIN,
-          p.padMaxX + DYNAMIC_FAT_MARGIN,
-          p.padMaxY + DYNAMIC_FAT_MARGIN,
-          p.padMaxZ + DYNAMIC_FAT_MARGIN,
-          i,
-        );
-      } else if (p.leaf !== null) {
-        p.leaf = updateDynamicAabbLeaf(
-          world.dynamicTree,
-          p.leaf,
-          p.padMinX,
-          p.padMinY,
-          p.padMinZ,
-          p.padMaxX,
-          p.padMaxY,
-          p.padMaxZ,
-          DYNAMIC_FAT_MARGIN,
-        );
-      } else {
-        p.leaf = insertDynamicAabbLeaf(
-          world.dynamicTree,
-          p.padMinX - DYNAMIC_FAT_MARGIN,
-          p.padMinY - DYNAMIC_FAT_MARGIN,
-          p.padMinZ - DYNAMIC_FAT_MARGIN,
-          p.padMaxX + DYNAMIC_FAT_MARGIN,
-          p.padMaxY + DYNAMIC_FAT_MARGIN,
-          p.padMaxZ + DYNAMIC_FAT_MARGIN,
-          i,
-        );
+        p.leaf = null;
       }
+      placeMovingProxyLeaf(
+        world.dynamicTree,
+        p,
+        wasBounded ? previousBounds : null,
+      );
       p.stage = 0;
     } else if (p.leaf !== null) {
       removeDynamicAabbLeaf(
@@ -299,12 +280,7 @@ export function syncPersistentCollisionWorld(
       topologyA: null,
       topologyB: null,
       relElements: null,
-      scaleAx: 0,
-      scaleAy: 0,
-      scaleAz: 0,
-      scaleBx: 0,
-      scaleBy: 0,
-      scaleBz: 0,
+      metricA: new Float64Array(6),
       certifiedGap: 0,
     };
     pairCache.set(key, entry);
@@ -373,7 +349,7 @@ function sameAssemblyMatrices(
   if (
     scratch === undefined ||
     entry.hinged ||
-    Math.abs(entry.root.matrixWorld.determinant()) <= 1e-18
+    isSingularTransform(entry.root.matrixWorld)
   )
     return false;
   const asmInv: THREE.Matrix4 = scratch.inv.copy(entry.root.matrixWorld).invert();

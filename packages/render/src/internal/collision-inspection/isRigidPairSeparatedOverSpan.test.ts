@@ -178,4 +178,82 @@ describe("isRigidPairSeparatedOverSpan", (): void => {
       foot.dispose();
     }
   });
+
+  test("never prunes a thin plate a fast pin passes, at any scale", (): void => {
+    for (const scale of [0.01, 1, 100]) {
+      const plate = new THREE.BoxGeometry(scale, scale, 1e-4 * scale);
+      const pin = new THREE.BoxGeometry(1e-3 * scale, 1e-3 * scale, 0.02 * scale);
+      try {
+        const p0 = new THREE.Matrix4();
+        const from = new THREE.Matrix4().makeTranslation(0, 0, -2 * scale);
+        const to = new THREE.Matrix4().makeTranslation(0, 0, 2 * scale);
+        assert.equal(
+          isRigidPairSeparatedOverSpan(
+            rigidSnapshot(plate, p0),
+            rigidSnapshot(plate, p0),
+            rigidSnapshot(pin, from),
+            rigidSnapshot(pin, to),
+            true,
+          ),
+          false,
+        );
+      } finally {
+        plate.dispose();
+        pin.dispose();
+      }
+    }
+  });
+
+  test("proves the same near pass at every scale", (): void => {
+    for (const scale of [0.01, 1, 100]) {
+      const box = new THREE.BoxGeometry(scale, scale, scale);
+      try {
+        const still = new THREE.Matrix4();
+        const from = new THREE.Matrix4().makeTranslation(-3 * scale, 1.001 * scale, 0);
+        const to = new THREE.Matrix4().makeTranslation(3 * scale, 1.001 * scale, 0);
+        assert.equal(
+          isRigidPairSeparatedOverSpan(
+            rigidSnapshot(box, still),
+            rigidSnapshot(box, still),
+            rigidSnapshot(box, from),
+            rigidSnapshot(box, to),
+            false,
+          ),
+          true,
+        );
+      } finally {
+        box.dispose();
+      }
+    }
+  });
+
+  test("follows a turn close to a half turn", (): void => {
+    // The rod sweeps a half disc of radius 1 on one side; the post stands clear
+    // of it by 0.2 m on that side.
+    const rod = new THREE.BoxGeometry(2, 0.05, 0.05);
+    const post = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+    try {
+      const r0 = new THREE.Matrix4();
+      const r1 = new THREE.Matrix4().makeRotationY(Math.PI - 1e-9);
+      for (const [z, separated] of [
+        [-1.3, true],
+        [-0.5, false],
+      ] as const) {
+        const p0 = new THREE.Matrix4().makeTranslation(0, 0, z);
+        assert.equal(
+          isRigidPairSeparatedOverSpan(
+            rigidSnapshot(rod, r0),
+            rigidSnapshot(rod, r1),
+            rigidSnapshot(post, p0),
+            rigidSnapshot(post, p0),
+            true,
+          ),
+          separated,
+        );
+      }
+    } finally {
+      rod.dispose();
+      post.dispose();
+    }
+  });
 });

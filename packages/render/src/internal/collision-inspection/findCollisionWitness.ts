@@ -1,6 +1,3 @@
-import type { IAutoMovieSubjectBox } from "@automovie/interface";
-import type * as THREE from "three";
-
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { CollisionSolidResult } from "./CollisionSolidResult";
 import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
@@ -10,7 +7,7 @@ import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
 import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
-import { readCollisionWorldBox } from "./readCollisionWorldBox";
+import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
 import { readRigidTopologyCache } from "./readRigidTopologyCache";
 import { searchDirection } from "./searchDirection";
 import { spendTriangles } from "./spendTriangles";
@@ -57,17 +54,16 @@ export function findCollisionWitness(
       snapA.topology.closed &&
       snapB.topology.closed
     ) {
-      const scale: number = Math.max(
-        1,
-        worldBoxMaxAbs(snapA.topology.bounds, snapA.world),
-        worldBoxMaxAbs(snapB.topology.bounds, snapB.world),
-      );
       const minAllowance: number = Math.min(
         allowance(pair.first, undefined, undefined),
         allowance(pair.second, undefined, undefined),
       );
       const worldMargin: number =
-        Math.max(0, -minAllowance) + EPS_SCALE * scale;
+        Math.max(0, -minAllowance) +
+        readCollisionRoundingBound([
+          [snapA.topology.bounds, snapA.world],
+          [snapB.topology.bounds, snapB.world],
+        ]);
       // Both proofs failed for the caller at a margin no wider than this one,
       // so they fail here too and spend nothing.
       const rejected: boolean =
@@ -80,7 +76,7 @@ export function findCollisionWitness(
           snapB.topology.bounds,
           snapB.world,
           worldMargin,
-        )
+        ) !== null
       ) {
         const cost: number =
           Math.min(
@@ -188,89 +184,4 @@ export function findCollisionWitness(
     : complete
       ? { success: true, type: "clear" }
       : { success: false, type: "incomplete" };
-}
-
-/** Exact binary64 value of `64 * 2^-23` (`2^-17`). */
-const EPS_SCALE: number = 64 / 8_388_608;
-
-function worldBoxMaxAbs(local: THREE.Box3, matrix: THREE.Matrix4): number {
-  if (local.isEmpty()) return Infinity;
-  const e: readonly number[] = matrix.elements;
-  if (e[3] !== 0 || e[7] !== 0 || e[11] !== 0 || e[15] !== 1) {
-    const box: IAutoMovieSubjectBox = readCollisionWorldBox(local, matrix);
-    return Math.max(
-      Math.abs(box.min.x),
-      Math.abs(box.min.y),
-      Math.abs(box.min.z),
-      Math.abs(box.max.x),
-      Math.abs(box.max.y),
-      Math.abs(box.max.z),
-    );
-  }
-  const lx0: number = local.min.x;
-  const ly0: number = local.min.y;
-  const lz0: number = local.min.z;
-  const lx1: number = local.max.x;
-  const ly1: number = local.max.y;
-  const lz1: number = local.max.z;
-
-  const ax0: number = e[0]! * lx0;
-  const ax1: number = e[0]! * lx1;
-  const bx0: number = e[4]! * ly0;
-  const bx1: number = e[4]! * ly1;
-  const cx0: number = e[8]! * lz0;
-  const cx1: number = e[8]! * lz1;
-  const minX: number =
-    e[12]! +
-    (ax0 < ax1 ? ax0 : ax1) +
-    (bx0 < bx1 ? bx0 : bx1) +
-    (cx0 < cx1 ? cx0 : cx1);
-  const maxX: number =
-    e[12]! +
-    (ax0 > ax1 ? ax0 : ax1) +
-    (bx0 > bx1 ? bx0 : bx1) +
-    (cx0 > cx1 ? cx0 : cx1);
-
-  const ay0: number = e[1]! * lx0;
-  const ay1: number = e[1]! * lx1;
-  const by0: number = e[5]! * ly0;
-  const by1: number = e[5]! * ly1;
-  const cy0: number = e[9]! * lz0;
-  const cy1: number = e[9]! * lz1;
-  const minY: number =
-    e[13]! +
-    (ay0 < ay1 ? ay0 : ay1) +
-    (by0 < by1 ? by0 : by1) +
-    (cy0 < cy1 ? cy0 : cy1);
-  const maxY: number =
-    e[13]! +
-    (ay0 > ay1 ? ay0 : ay1) +
-    (by0 > by1 ? by0 : by1) +
-    (cy0 > cy1 ? cy0 : cy1);
-
-  const az0: number = e[2]! * lx0;
-  const az1: number = e[2]! * lx1;
-  const bz0: number = e[6]! * ly0;
-  const bz1: number = e[6]! * ly1;
-  const cz0: number = e[10]! * lz0;
-  const cz1: number = e[10]! * lz1;
-  const minZ: number =
-    e[14]! +
-    (az0 < az1 ? az0 : az1) +
-    (bz0 < bz1 ? bz0 : bz1) +
-    (cz0 < cz1 ? cz0 : cz1);
-  const maxZ: number =
-    e[14]! +
-    (az0 > az1 ? az0 : az1) +
-    (bz0 > bz1 ? bz0 : bz1) +
-    (cz0 > cz1 ? cz0 : cz1);
-
-  return Math.max(
-    Math.abs(minX),
-    Math.abs(minY),
-    Math.abs(minZ),
-    Math.abs(maxX),
-    Math.abs(maxY),
-    Math.abs(maxZ),
-  );
 }

@@ -9,6 +9,7 @@ import type { IAutoMovieCompilerInspection,
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import type { IAtOutcome } from "../inspection-identity/IAtOutcome";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
 import { samePlainValue } from "../scene-assembly/samePlainValue";
@@ -29,9 +30,11 @@ import { compareCodeUnits } from "./compareCodeUnits";
 import { contactAllowancesAtLayer } from "./contactAllowancesAtLayer";
 import { createCollisionFinding } from "./createCollisionFinding";
 import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
+import { measureAffineDisplacement } from "./measureAffineDisplacement";
 import { observeSweptCollision } from "./observeSweptCollision";
 import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
 import { readCollisionAllowance } from "./readCollisionAllowance";
+import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
 import { resolveCollisionHit } from "./resolveCollisionHit";
 
 /**
@@ -293,25 +296,13 @@ function readPersistentLayerCollisions(
       snapA.topology.closed &&
       snapB.topology.closed
     ) {
-      const scale: number = Math.max(
-        1,
-        Math.abs(first.rawMinX),
-        Math.abs(first.rawMinY),
-        Math.abs(first.rawMinZ),
-        Math.abs(first.rawMaxX),
-        Math.abs(first.rawMaxY),
-        Math.abs(first.rawMaxZ),
-        Math.abs(second.rawMinX),
-        Math.abs(second.rawMinY),
-        Math.abs(second.rawMinZ),
-        Math.abs(second.rawMaxX),
-        Math.abs(second.rawMaxY),
-        Math.abs(second.rawMaxZ),
-      );
-      const worldMargin: number = EPS_SCALE * scale;
+      const worldMargin: number = readCollisionRoundingBound([
+        [snapA.topology.bounds, snapA.world],
+        [snapB.topology.bounds, snapB.world],
+      ]);
 
       if (
-        tryReuseCoMovingClearance(
+        tryReuseClearance(
           pair,
           snapA,
           snapB,
@@ -323,22 +314,21 @@ function readPersistentLayerCollisions(
       )
         continue;
 
-      if (
-        areRigidBoxesSeparated(
-          snapA.topology.bounds,
-          snapA.world,
-          snapB.topology.bounds,
-          snapB.world,
-          worldMargin,
-        )
-      ) {
+      const boxGap: number | null = areRigidBoxesSeparated(
+        snapA.topology.bounds,
+        snapA.world,
+        snapB.topology.bounds,
+        snapB.world,
+        worldMargin,
+      );
+      if (boxGap !== null) {
         pair.outcome = { success: true, type: "clear" };
         storeRigidClearanceProof(
           pair,
           snapA,
           snapB,
           give,
-          Math.max(worldMargin * 2, 1e-4),
+          boxGap,
           scratchInv,
           scratchRel,
         );
@@ -373,7 +363,7 @@ function readPersistentLayerCollisions(
           snapA,
           snapB,
           give,
-          provenGap < 1e30 ? provenGap : Math.max(worldMargin * 2, 1e-4),
+          provenGap,
           scratchInv,
           scratchRel,
         );
@@ -573,34 +563,43 @@ function readGive(a: IPersistentBodyProxy, b: IPersistentBodyProxy): number {
     : 0;
 }
 
-function sameRelativeMatrix(
-  cached: Float64Array,
-  current: readonly number[],
-): boolean {
-  for (let i: number = 0; i < 16; ++i) {
-    const scale: number = Math.max(
-      1,
-      Math.abs(cached[i]!),
-      Math.abs(current[i]!),
-    );
-    if (Math.abs(cached[i]! - current[i]!) > 1e-10 * scale) return false;
-  }
-  return true;
+/** Largest relative error of rounding to the 32-bit format of drawn vertices. */
+const DRAWN_ROUNDOFF: number = 2 ** -24;
+
+/** Write the dot products of a transform's columns: xx, yy, zz, xy, xz, yz. */
+function writeMetric(world: THREE.Matrix4, out: Float64Array): void {
+  const e: readonly number[] = world.elements;
+  const dot = (a: number, b: number): number =>
+    e[a]! * e[b]! + e[a + 1]! * e[b + 1]! + e[a + 2]! * e[b + 2]!;
+  out[0] = dot(0, 0);
+  out[1] = dot(4, 4);
+  out[2] = dot(8, 8);
+  out[3] = dot(0, 4);
+  out[4] = dot(0, 8);
+  out[5] = dot(4, 8);
 }
 
-function sameScale(a: number, b: number): boolean {
-  return Math.abs(a - b) <= 1e-10 * Math.max(1, Math.abs(a), Math.abs(b));
+/** Whether two transforms measure every local length alike as drawn. */
+function sameMetric(a: Float64Array, b: Float64Array): boolean {
+  const x: number = Math.sqrt(a[0]!);
+  const y: number = Math.sqrt(a[1]!);
+  const z: number = Math.sqrt(a[2]!);
+  return [x * x, y * y, z * z, x * y, x * z, y * z].every(
+    (size: number, index: number): boolean =>
+      Math.abs(a[index]! - b[index]!) <= DRAWN_ROUNDOFF * size,
+  );
 }
 
-/** Exact binary64 value of `64 * 2^-23` (`2^-17`). */
-const EPS_SCALE: number = 64 / 8_388_608;
-
-function norm3(x: number, y: number, z: number): number {
-  const sq: number = x * x + y * y + z * z;
-  return sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(x, y, z);
-}
-
-function tryReuseCoMovingClearance(
+/**
+ * Whether the clearance proven earlier still holds.
+ *
+ * In the first part's frame the second part has moved by at most `d` at any
+ * point, so a proven distance `g` leaves at least `g - d`. While that exceeds
+ * the rounding margin the surfaces have not met on the way, and a part that was
+ * outside the other is outside still. The proof keeps its first placement, so
+ * slow drift adds up instead of being forgiven frame by frame.
+ */
+function tryReuseClearance(
   pair: IPersistentBroadphasePair,
   snapA: IRigidSurfaceSnapshot,
   snapB: IRigidSurfaceSnapshot,
@@ -617,24 +616,24 @@ function tryReuseCoMovingClearance(
     pair.give !== give ||
     pair.topologyA !== snapA.topology ||
     pair.topologyB !== snapB.topology ||
-    pair.certifiedGap <= worldMargin
+    pair.certifiedGap <= worldMargin ||
+    isSingularTransform(snapA.world)
   )
     return false;
-  const ea: readonly number[] = snapA.world.elements;
-  const eb: readonly number[] = snapB.world.elements;
-  if (
-    !sameScale(norm3(ea[0]!, ea[1]!, ea[2]!), pair.scaleAx) ||
-    !sameScale(norm3(ea[4]!, ea[5]!, ea[6]!), pair.scaleAy) ||
-    !sameScale(norm3(ea[8]!, ea[9]!, ea[10]!), pair.scaleAz) ||
-    !sameScale(norm3(eb[0]!, eb[1]!, eb[2]!), pair.scaleBx) ||
-    !sameScale(norm3(eb[4]!, eb[5]!, eb[6]!), pair.scaleBy) ||
-    !sameScale(norm3(eb[8]!, eb[9]!, eb[10]!), pair.scaleBz)
-  )
-    return false;
-  if (Math.abs(snapA.world.determinant()) <= 1e-18) return false;
+  const metric: Float64Array = new Float64Array(6);
+  writeMetric(snapA.world, metric);
+  if (!sameMetric(pair.metricA, metric)) return false;
   inv.copy(snapA.world).invert();
   rel.multiplyMatrices(inv, snapB.world);
-  return sameRelativeMatrix(pair.relElements, rel.elements);
+  // A transform lengthens no vector by more than its Frobenius norm.
+  const moved: number =
+    Math.sqrt(metric[0]! + metric[1]! + metric[2]!) *
+    measureAffineDisplacement(
+      snapB.topology.bounds,
+      pair.relElements,
+      rel.elements,
+    );
+  return pair.certifiedGap - moved > worldMargin;
 }
 
 function storeRigidClearanceProof(
@@ -650,18 +649,11 @@ function storeRigidClearanceProof(
   pair.topologyA = snapA.topology;
   pair.topologyB = snapB.topology;
   pair.certifiedGap = certifiedGap;
-  if (Math.abs(snapA.world.determinant()) <= 1e-18) {
+  if (isSingularTransform(snapA.world)) {
     pair.relElements = null;
     return;
   }
-  const ea: readonly number[] = snapA.world.elements;
-  const eb: readonly number[] = snapB.world.elements;
-  pair.scaleAx = norm3(ea[0]!, ea[1]!, ea[2]!);
-  pair.scaleAy = norm3(ea[4]!, ea[5]!, ea[6]!);
-  pair.scaleAz = norm3(ea[8]!, ea[9]!, ea[10]!);
-  pair.scaleBx = norm3(eb[0]!, eb[1]!, eb[2]!);
-  pair.scaleBy = norm3(eb[4]!, eb[5]!, eb[6]!);
-  pair.scaleBz = norm3(eb[8]!, eb[9]!, eb[10]!);
+  writeMetric(snapA.world, pair.metricA);
   inv.copy(snapA.world).invert();
   rel.multiplyMatrices(inv, snapB.world);
   if (pair.relElements === null)

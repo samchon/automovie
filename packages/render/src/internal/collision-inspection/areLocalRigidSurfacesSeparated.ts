@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
 import type { IHierarchy } from "./IHierarchy";
@@ -24,8 +25,8 @@ import { triangleDistance } from "./triangleDistance";
  * exact `TriangleDistance::triDistance`.
  *
  * @returns The proven minimum world distance (strictly greater than
- *   `worldMargin`, or `Number.MAX_VALUE` when pruned with no tighter lower
- *   bound) if strictly separated, or `null` when any triangle pair is within
+ *   `worldMargin`, or `Number.MAX_VALUE` when a surface has no triangle) if
+ *   strictly separated, or `null` when any triangle pair is within
  *   `worldMargin` or `worldA` is non-affine / singular.
  */
 export function areLocalRigidSurfacesSeparated(
@@ -46,7 +47,7 @@ export function areLocalRigidSurfacesSeparated(
     eb[7] !== 0 ||
     eb[11] !== 0 ||
     eb[15] !== 1 ||
-    Math.abs(worldA.determinant()) <= 1e-18
+    isSingularTransform(worldA)
   )
     return null;
 
@@ -64,25 +65,28 @@ export function areLocalRigidSurfacesSeparated(
 
   // Conservative local-frame padding along A's axes for any world vector of
   // length `<= worldMargin`: `|e_r^T * L_A^-1 * w| <= worldMargin * ||row_r(L_A^-1)||_2`.
-  const padX: number = worldMargin * Math.hypot(ie[0]!, ie[4]!, ie[8]!);
-  const padY: number = worldMargin * Math.hypot(ie[1]!, ie[5]!, ie[9]!);
-  const padZ: number = worldMargin * Math.hypot(ie[2]!, ie[6]!, ie[10]!);
+  // The other way round, a local gap `g` on an axis lies between parallel world
+  // planes `g / ||row_r(L_A^-1)||_2` apart, which bounds the distance below.
+  const rowX: number = Math.hypot(ie[0]!, ie[4]!, ie[8]!);
+  const rowY: number = Math.hypot(ie[1]!, ie[5]!, ie[9]!);
+  const rowZ: number = Math.hypot(ie[2]!, ie[6]!, ie[10]!);
+  const padX: number = worldMargin * rowX;
+  const padY: number = worldMargin * rowY;
+  const padZ: number = worldMargin * rowZ;
 
-  // Check if A's linear part has orthogonal columns so we can also apply the
-  // exact Euclidean squared-distance lower bound `(dx*sx)^2 + (dy*sy)^2 + (dz*sz)^2`.
+  // With orthogonal columns the squared gaps of the three axes add up to the
+  // Euclidean lower bound `(dx*sx)^2 + (dy*sy)^2 + (dz*sz)^2`. A cosine within
+  // the roundoff of the drawn 32-bit coordinates changes no drawn vertex.
   const sxA: number = Math.hypot(ea[0]!, ea[1]!, ea[2]!);
   const syA: number = Math.hypot(ea[4]!, ea[5]!, ea[6]!);
   const szA: number = Math.hypot(ea[8]!, ea[9]!, ea[10]!);
   const orthA: boolean =
-    sxA > 1e-12 &&
-    syA > 1e-12 &&
-    szA > 1e-12 &&
     Math.abs(ea[0]! * ea[4]! + ea[1]! * ea[5]! + ea[2]! * ea[6]!) <=
-      1e-5 * sxA * syA &&
+      DRAWN_ROUNDOFF * sxA * syA &&
     Math.abs(ea[0]! * ea[8]! + ea[1]! * ea[9]! + ea[2]! * ea[10]!) <=
-      1e-5 * sxA * szA &&
+      DRAWN_ROUNDOFF * sxA * szA &&
     Math.abs(ea[4]! * ea[8]! + ea[5]! * ea[9]! + ea[6]! * ea[10]!) <=
-      1e-5 * syA * szA;
+      DRAWN_ROUNDOFF * syA * szA;
   const marginSq: number = worldMargin * worldMargin;
   const scaleB: number = Math.max(
     Math.hypot(eb[0]!, eb[1]!, eb[2]!),
@@ -177,7 +181,7 @@ export function areLocalRigidSurfacesSeparated(
     const dxL: number = a.low[0]! - bMaxX;
     const dxR: number = bMinX - a.high[0]!;
     const dx: number = dxL > 0 ? dxL : dxR > 0 ? dxR : 0;
-    if (dx > padX) return orthA ? dx * sxA : worldMargin + 1e-12;
+    if (dx > padX) return dx / rowX;
 
     const y00: number = r10 * bx0;
     const y01: number = r10 * bx1;
@@ -198,7 +202,7 @@ export function areLocalRigidSurfacesSeparated(
     const dyL: number = a.low[1]! - bMaxY;
     const dyR: number = bMinY - a.high[1]!;
     const dy: number = dyL > 0 ? dyL : dyR > 0 ? dyR : 0;
-    if (dy > padY) return orthA ? dy * syA : worldMargin + 1e-12;
+    if (dy > padY) return dy / rowY;
 
     const z00: number = r20 * bx0;
     const z01: number = r20 * bx1;
@@ -219,7 +223,7 @@ export function areLocalRigidSurfacesSeparated(
     const dzL: number = a.low[2]! - bMaxZ;
     const dzR: number = bMinZ - a.high[2]!;
     const dz: number = dzL > 0 ? dzL : dzR > 0 ? dzR : 0;
-    if (dz > padZ) return orthA ? dz * szA : worldMargin + 1e-12;
+    if (dz > padZ) return dz / rowZ;
 
     if (orthA) {
       const wx: number = dx * sxA;
@@ -334,3 +338,6 @@ export function areLocalRigidSurfacesSeparated(
 
   return recurse(treeA, treeB) ? bestProvenGap : null;
 }
+
+/** Largest relative error of rounding to the 32-bit format of drawn vertices. */
+const DRAWN_ROUNDOFF: number = 2 ** -24;

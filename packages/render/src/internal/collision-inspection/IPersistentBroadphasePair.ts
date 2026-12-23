@@ -29,11 +29,8 @@ export interface IPersistentBroadphasePair {
   topologyA: ICollisionTopology | null;
   topologyB: ICollisionTopology | null;
   relElements: Float64Array | null;
-  scaleAx: number;
-  scaleAy: number;
-  scaleAz: number;
-  scaleBx: number;
-  scaleBy: number;
-  scaleBz: number;
+  /** Dot products of the first world transform's columns: xx, yy, zz, xy, xz, yz. */
+  readonly metricA: Float64Array;
+  /** Distance in metres proven between the surfaces at `relElements`. */
   certifiedGap: number;
 }

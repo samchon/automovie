@@ -34,6 +34,28 @@ describe("BVH surface separation, distance and OBB culling", (): void => {
     assert.equal(triangleDistance(a0, a1, a2, c0, c1, c2), 0);
   });
 
+  test("triangleDistance measures a face at every scale", (): void => {
+    // The point nearest to the large face lies inside it, away from its edges.
+    for (const scale of [1e-6, 1e-3, 1, 1e3]) {
+      const at = (x: number, y: number, z: number): THREE.Vector3 =>
+        new THREE.Vector3(x, y, z).multiplyScalar(scale);
+      assert.ok(
+        nclose(
+          triangleDistance(
+            at(-4, -4, 0),
+            at(4, -4, 0),
+            at(0, 4, 0),
+            at(0, 0, 0.1),
+            at(1, 0, 2),
+            at(0, 1, 2),
+          ) / scale,
+          0.1,
+          1e-12,
+        ),
+      );
+    }
+  });
+
   test("areSurfacesSeparated and closedDistance agree on separated, touching and nested shells", (): void => {
     const sphereGeo: THREE.IcosahedronGeometry = new THREE.IcosahedronGeometry(0.5, 2);
     const smallGeo: THREE.IcosahedronGeometry = new THREE.IcosahedronGeometry(0.1, 1);
@@ -110,9 +132,15 @@ describe("BVH surface separation, distance and OBB culling", (): void => {
       new THREE.Vector3(-0.5, -0.5, -0.5),
       new THREE.Vector3(0.5, 0.5, 0.5),
     );
-    assert.equal(areRigidBoxesSeparated(local, mA, boxB, mB, 1e-4), true);
+    const gap: number | null = areRigidBoxesSeparated(local, mA, boxB, mB, 1e-4);
+    // Along A's thin axis A reaches 0.25 from (0, 1.5) and B reaches
+    // (0.125 + 1) / sqrt(2) from the origin.
+    assert.ok(
+      gap !== null &&
+        nclose(gap, 1.5 / Math.SQRT2 - 0.25 - 1.125 / Math.SQRT2, 1e-12),
+    );
 
     const overlapping: THREE.Matrix4 = new THREE.Matrix4().setPosition(0, 0.1, 0);
-    assert.equal(areRigidBoxesSeparated(local, overlapping, boxB, mB, 1e-4), false);
+    assert.equal(areRigidBoxesSeparated(local, overlapping, boxB, mB, 1e-4), null);
   });
 });
