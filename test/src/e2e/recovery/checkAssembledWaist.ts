@@ -54,8 +54,6 @@ export function checkAssembledWaist(
       },
       [1000],
       1,
-      0,
-      0,
     );
     assert.ok(cut);
     assert.deepEqual(cut.flags, []);

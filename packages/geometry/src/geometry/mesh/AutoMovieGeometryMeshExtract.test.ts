@@ -25,8 +25,8 @@ test("upright cuts use referenced height, all three owners and independent retur
     origin: [0, 1000, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
   };
   const scaled: number[] = positions.map((value) => value * 1000);
-  const all = AutoMovieGeometryMeshExtract.outline({ positions: scaled, indices }, frame, [2000], 1, 0.5, 0)[0]!;
-  const part = AutoMovieGeometryMeshExtract.outline({ positions: scaled, indices: shell }, frame, [2000], 1, 0.5, 0)[0]!;
+  const all = AutoMovieGeometryMeshExtract.outline({ positions: scaled, indices }, frame, [2000], 1)[0]!;
+  const part = AutoMovieGeometryMeshExtract.outline({ positions: scaled, indices: shell }, frame, [2000], 1)[0]!;
   positions.fill(0);
   indices.fill(0);
   coordinates.fill(0);
@@ -66,6 +66,7 @@ test("AutoMovieGeometryMeshExtract traces closed and open sections and keeps onl
     world,
     [5],
     2,
+    { directions: [[1, 0], [0, 1], [-1, 0], [0, -1], [Math.SQRT1_2, Math.SQRT1_2]] },
   );
   assert.deepStrictEqual(cuts.length, 1, "stations");
   const cut: IAutoMovieMeshSectionCut = cuts[0]!;
@@ -76,12 +77,12 @@ test("AutoMovieGeometryMeshExtract traces closed and open sections and keeps onl
   assert.deepStrictEqual(cut.loops[0]!.closed, true, "closed");
   assert.deepStrictEqual(cut.outer, cut.loops, "outer boundary");
   assert.deepStrictEqual(cut.flags, [], "no flags");
-  assert.deepStrictEqual(cut.extremes!["+a"].reach, 10, "+a");
-  assert.deepStrictEqual(cut.extremes!["+b"].reach, 10, "+b");
+  assert.deepStrictEqual(cut.extremes![0]!.reach, 10, "+a");
+  assert.deepStrictEqual(cut.extremes![1]!.reach, 10, "+b");
   // Opposite directions can project precisely onto either signed zero.
-  assert.ok(cut.extremes!["-a"].reach === 0, "-a");
-  assert.ok(cut.extremes!["-b"].reach === 0, "-b");
-  assert(nclose(cut.extremes!["+a+b"].reach, 10 * Math.SQRT2, 1e-12), "+a+b");
+  assert.ok(cut.extremes![2]!.reach === 0, "-a");
+  assert.ok(cut.extremes![3]!.reach === 0, "-b");
+  assert(nclose(cut.extremes![4]!.reach, 10 * Math.SQRT2, 1e-12), "+a+b");
 
   const triangle: IAutoMovieMillimeterMesh = {
     positions: [0, 0, 0, 10, 0, 0, 0, 10, 10],
@@ -138,13 +139,13 @@ test("AutoMovieGeometryMeshExtract traces closed and open sections and keeps onl
 
   const prepared: ReturnType<typeof AutoMovieGeometryMeshExtract.prepareOutline> =
     AutoMovieGeometryMeshExtract.prepareOutline(triangle, world, 2);
-  const batch: IAutoMovieMeshSectionCut[] = prepared([1, 2, 9], 0.5, 0);
-  const isolated: IAutoMovieMeshSectionCut = prepared([2], 0.5, 0)[0]!;
+  const batch: IAutoMovieMeshSectionCut[] = prepared([1, 2, 9], { directions: [[0, 1]], jump: 0.5 });
+  const isolated: IAutoMovieMeshSectionCut = prepared([2])[0]!;
   assert.deepStrictEqual(
     isolated.flags,
     [
       "open: 2 dangling crossings in 1 broken chains",
-      "unclosed: 1 chains left open past the 0 mm bridge",
+      "unclosed: 1 chains left open",
     ],
     "triangle cut flags",
   );
@@ -155,5 +156,5 @@ test("AutoMovieGeometryMeshExtract traces closed and open sections and keeps onl
     isolated.flags,
     "batched cut flags",
   );
-  assert(batch[1]!.flags.includes("jump +b: -3.000 mm"), "batched jump");
+  assert(batch[1]!.flags.includes("jump 0,1: -3.000 mm"), "batched jump");
 });

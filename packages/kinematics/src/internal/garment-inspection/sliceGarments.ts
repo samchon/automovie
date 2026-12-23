@@ -80,7 +80,7 @@ function outline(
   }
   const [section] = Extract.outline(
     { positions: Float64Array.from(positions, (value) => value * MILLI), indices: Array.from(indices, (i) => rows[i]!) },
-    { origin: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }, [height * MILLI], 1, Infinity, 0);
+    { origin: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] }, [height * MILLI], 1);
   // The section's plane has Z first and X second.
   return section!.loops.filter(({ points }) => points.length > 1).map(({ points, closed }) =>
     ({ closed, points: points.flatMap(([z, x]) => [x / MILLI, z / MILLI]) }));

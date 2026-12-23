@@ -26,7 +26,7 @@ export interface IAutoMovieMeshSectionCut {
   loops: IAutoMovieMeshSectionChain[];
 
   /**
-   * Closed enclosing pieces after bridge admission, in decreasing enclosed
+   * Closed enclosing pieces, after any requested bridges, in decreasing enclosed
    * area. Nested pieces are excluded, while disjoint envelopes remain
    * separate.
    *
@@ -37,21 +37,15 @@ export interface IAutoMovieMeshSectionCut {
   outer: IAutoMovieMeshSectionChain[];
 
   /**
-   * Open crossings, inserted bridges longer than 1e-9 mm, remaining unclosed
-   * chains and sampled reach jumps. Reach jumps compare each interior station
-   * with the arithmetic mean of its previous and next returned reaches.
-   *
-   * The directions are `+a`, `-a`, `+b`, `-b` and their four normalized
-   * diagonals. For station axis 1, `a` and `b` are frame axes 2 and 0.
+   * Farthest crossing along each requested direction, in request order; null
+   * for a section that crosses nothing. For station axis 1, the directions'
+   * two coordinates run along frame axes 2 and 0.
    */
-  extremes: Record<
-    "+a" | "-a" | "+b" | "-b" | "+a+b" | "+a-b" | "-a+b" | "-a-b",
-    IAutoMovieMeshExtract.IExtreme
-  > | null;
+  extremes: IAutoMovieMeshExtract.IExtreme[] | null;
 
   /**
-   * Open crossings, inserted bridges, remaining unclosed chains and sampled
-   * reach jumps. Reach jumps compare each interior station with the arithmetic
+   * Open crossings, inserted bridges, remaining unclosed chains and requested
+   * reach jumps, which compare each interior station with the arithmetic
    * mean of its previous and next returned reaches.
    */
   flags: string[];

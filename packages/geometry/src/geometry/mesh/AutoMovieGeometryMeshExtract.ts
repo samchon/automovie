@@ -30,7 +30,7 @@ import type { IAutoMovieMeshSectionFrame } from "./IAutoMovieMeshSectionFrame";
 /**
  * Reverse extraction of sparse 2D lines from a dense triangle mesh: exact plane
  * sections at stations along a frame axis, with their chained loops, extreme
- * points in eight in-plane directions and artifact flags, and the fewest cubic
+ * points in requested in-plane directions and artifact flags, and the fewest cubic
  * Hermite knots (value and slope on a run, point and tangent on a closed loop)
  * that hold a dense sampled line within a tolerance. It is an analysis of an
  * existing mesh, kept apart from construction, whose sources are authored and
@@ -42,11 +42,33 @@ import type { IAutoMovieMeshSectionFrame } from "./IAutoMovieMeshSectionFrame";
  * natural spline; it evaluates the given knots and fits nothing.
  */
 export namespace AutoMovieGeometryMeshExtract {
-  /** An upright mesh's referenced vertical extent and unbridged horizontal sections. */
+  /** What a section reading takes besides its stations. */
+  export interface IOutlineOptions {
+    /**
+     * Unit directions in the section plane whose farthest crossings are read,
+     * along the two frame axes after the station axis. Omit for none.
+     */
+    readonly directions?: readonly (readonly [number, number])[];
+
+    /**
+     * Admitted departure of an extreme from the mean of its two neighbouring
+     * stations', millimetres. A larger one is flagged. Omit to flag none.
+     */
+    readonly jump?: number;
+
+    /**
+     * Longest gap between the ends of open chains that the outer boundaries
+     * close, millimetres. Omit to close only ends that meet: a closed mesh
+     * leaves no gap, and only the author of an open one knows which are his.
+     */
+    readonly bridge?: number;
+  }
+
+  /** A mesh's referenced extent along one axis and its sections across it. */
   export interface IUpright {
-    /** Lowest referenced Y coordinate, in millimetres. */
+    /** Lowest referenced coordinate along the axis, in millimetres. */
     readonly floor: number;
-    /** Highest referenced Y coordinate, in millimetres. */
+    /** Highest referenced coordinate along the axis, in millimetres. */
     readonly crown: number;
     /** Cut at millimetres above the floor, optionally restricting all three triangle owners. */
     cut(height: number, selected: boolean): IAutoMovieMeshSectionCut;
@@ -67,6 +89,33 @@ export namespace AutoMovieGeometryMeshExtract {
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
     include?: (owner: string) => boolean,
   ): IUpright {
+    return prepareAlong(
+      mesh,
+      [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ],
+      include,
+    );
+  }
+
+  /**
+   * Capture a triangle mesh in metres for sections across any axis, such as a
+   * lying figure, a wheel or a leaning post. It reads as {@link prepareUpright}
+   * does, with the second of the given axes in the place of Y.
+   *
+   * @param mesh The finite indexed surface with optional owner charts.
+   * @param axes Orthonormal right-handed axes; sections lie across the second.
+   * @param include Select owners. Without charts or a predicate both views coincide.
+   * @returns Bounds along the axis and sections across it in millimetres.
+   */
+  export function prepareAlong(
+    mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices"> &
+      Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
+    axes: IAutoMovieMeshSectionFrame["axes"],
+    include?: (owner: string) => boolean,
+  ): IUpright {
     const positions = new Float64Array(mesh.positions.length);
     for (let i = 0; i < positions.length; ++i)
       positions[i] = mesh.positions[i]! * 1000;
@@ -80,7 +129,7 @@ export namespace AutoMovieGeometryMeshExtract {
     if (mask !== undefined)
       for (let i = 0; i < mask.length; ++i)
         mask[i] = selected![mesh.coordinates![3 * i]!] ? 1 : 0;
-    return upright(positions, indices, mask);
+    return upright(positions, indices, axes, mask);
   }
 
   /**
@@ -93,20 +142,16 @@ export namespace AutoMovieGeometryMeshExtract {
    * than two segments is a dangling end, and the sample is flagged "open". The
    * extremes are taken over the crossings, which a polygonal section's extremes
    * always are. An extreme leaving the mean of its two neighbouring stations'
-   * by more than the tolerance is flagged as a jump. The outer boundaries join
-   * open chains across gaps up to the bridge, each bridged gap flagged
-   * "bridged", chains still open flagged "unclosed", and drop the pieces
-   * enclosed by another (see {@link IAutoMovieMeshSectionCut.outer}).
+   * by more than a requested jump is flagged. The outer boundaries join open
+   * chains that meet, and across gaps up to a requested bridge, each bridged
+   * gap flagged "bridged" and chains still open flagged "unclosed", and drop the
+   * pieces enclosed by another (see {@link IAutoMovieMeshSectionCut.outer}).
    *
    * @param mesh The mesh.
    * @param frame The frame.
    * @param stations Stations along the frame axis, millimetres, in order.
    * @param axis Index of the station axis in `frame.axes`.
-   * @param tolerance Admitted departure of an extreme from its neighbours'
-   *   mean, millimetres.
-   * @param bridge Longest gap between chain ends the outer boundaries close,
-   *   millimetres (25 by default: wider than a mouth slit or a nostril,
-   *   narrower than a limb).
+   * @param options Directions to read, jumps to flag and gaps to close.
    * @returns One section per station, in the given order.
    */
   export function outline(
@@ -114,24 +159,22 @@ export namespace AutoMovieGeometryMeshExtract {
     frame: IAutoMovieMeshSectionFrame,
     stations: readonly number[],
     axis: 0 | 1 | 2,
-    tolerance: number = 0.5,
-    bridge: number = 25,
+    options: IOutlineOptions = {},
   ): IAutoMovieMeshSectionCut[] {
-    return prepareOutline(mesh, frame, axis)(stations, tolerance, bridge);
+    return prepareOutline(mesh, frame, axis)(stations, options);
   }
 
   /**
    * Prepare the vertex heights for repeated {@link outline} queries on one mesh
    * and frame axis. Keep the mesh and frame fixed while using the returned
    * function. Stations are millimetres from the frame origin along that axis.
-   * Each query applies the usual tolerance and bridge and checks jumps only
-   * between neighbours in its own station list.
+   * Each query takes its own options and checks jumps only between neighbours
+   * in its own station list.
    *
    * @param mesh The fixed mesh.
    * @param frame The fixed section frame.
    * @param axis Index of the station axis in `frame.axes`.
-   * @returns A function taking stations in order, the jump tolerance (0.5 mm by
-   *   default) and the bridge length (25 mm by default) for that query.
+   * @returns A function taking stations in order and the options of that query.
    */
   export function prepareOutline(
     mesh: IAutoMovieMillimeterMesh,
@@ -139,8 +182,7 @@ export namespace AutoMovieGeometryMeshExtract {
     axis: 0 | 1 | 2,
   ): (
     stations: readonly number[],
-    tolerance?: number,
-    bridge?: number,
+    options?: IOutlineOptions,
   ) => IAutoMovieMeshSectionCut[] {
     const n: AutoMovieVector3Tuple = frame.axes[axis];
     const height: Float64Array = new Float64Array(mesh.positions.length / 3);
@@ -151,8 +193,7 @@ export namespace AutoMovieGeometryMeshExtract {
       );
     return (
       stations: readonly number[],
-      tolerance: number = 0.5,
-      bridge: number = 25,
+      options: IOutlineOptions = {},
     ): IAutoMovieMeshSectionCut[] =>
       outlineWithHeights(
         mesh,
@@ -160,8 +201,7 @@ export namespace AutoMovieGeometryMeshExtract {
         stations,
         axis,
         height,
-        tolerance,
-        bridge,
+        options,
       );
   }
 
@@ -188,8 +228,7 @@ export namespace AutoMovieGeometryMeshExtract {
    *
    * @param all Dense `[station, value]` points in strictly increasing station
    *   order.
-   * @param tolerance Largest admitted deviation, the values' units (0.5 mm by
-   *   default).
+   * @param tolerance Largest admitted deviation, the values' units.
    * @param pinned Indices of named landmarks to keep.
    * @param excluded Indices of flagged samples to leave out of the fit and its
    *   error (holes, spikes, saw teeth).
@@ -198,7 +237,7 @@ export namespace AutoMovieGeometryMeshExtract {
    */
   export function reduce(
     all: readonly (readonly [number, number])[],
-    tolerance: number = 0.5,
+    tolerance: number,
     pinned: readonly number[] = [],
     excluded: readonly number[] = [],
   ): IAutoMovieMeshExtract.IReduceResult {
@@ -307,7 +346,7 @@ export namespace AutoMovieGeometryMeshExtract {
    *
    * @param all Dense closed loop, last point not repeated, no two consecutive
    *   points equal.
-   * @param tolerance Largest admitted distance (0.5 mm by default).
+   * @param tolerance Largest admitted distance, the points' units.
    * @param pinned Indices of named landmarks to keep.
    * @param excluded Indices of flagged samples to leave out of the fit and its
    *   error.
@@ -316,7 +355,7 @@ export namespace AutoMovieGeometryMeshExtract {
    */
   export function reduceLoop(
     all: readonly (readonly [number, number])[],
-    tolerance: number = 0.5,
+    tolerance: number,
     pinned: readonly number[] = [],
     excluded: readonly number[] = [],
   ): IAutoMovieMeshExtract.IReduceLoopResult {
@@ -597,22 +636,28 @@ export namespace AutoMovieGeometryMeshExtract {
   function upright(
     positions: Float64Array,
     indices: Uint32Array,
+    axes: IAutoMovieMeshSectionFrame["axes"],
     mask?: Uint8Array,
   ): IUpright {
+    const [across, up, along] = axes;
+    /** Coordinate along the section axis, millimetres. */
+    function level(i: number): number {
+      return (
+        positions[3 * i]! * up[0] +
+        positions[3 * i + 1]! * up[1] +
+        positions[3 * i + 2]! * up[2]
+      );
+    }
     let floor: number = Infinity;
     let crown: number = -Infinity;
     for (const index of indices) {
-      const y: number = positions[3 * index + 1]!;
+      const y: number = level(index);
       if (y < floor) floor = y;
       if (y > crown) crown = y;
     }
     const frame: IAutoMovieMeshSectionFrame = {
-      origin: [0, floor, 0],
-      axes: [
-        [1, 0, 0],
-        [0, 1, 0],
-        [0, 0, 1],
-      ],
+      origin: scale(up, floor),
+      axes: [across, up, along],
     };
     let heights: Float64Array | undefined;
     let subset: number[] | undefined;
@@ -625,8 +670,7 @@ export namespace AutoMovieGeometryMeshExtract {
       if (heights === undefined) {
         heights = new Float64Array(positions.length / 3);
         for (let i = 0; i < heights.length; ++i)
-          heights[i] = positions[3 * i +
-          1]! - floor;
+          heights[i] = level(i) - floor;
       }
       if (selected && mask !== undefined && subset === undefined) {
         subset = [];
@@ -646,8 +690,7 @@ export namespace AutoMovieGeometryMeshExtract {
         [height],
         1,
         heights,
-        0.5,
-        0,
+        {},
       )[0]!;
       last[slot] = result;
       return structuredClone(result);
@@ -662,8 +705,7 @@ export namespace AutoMovieGeometryMeshExtract {
     stations: readonly number[],
     axis: 0 | 1 | 2,
     height: Float64Array,
-    tolerance: number,
-    bridge: number,
+    { directions: requested = [], jump: admitted, bridge = 0 }: IOutlineOptions,
   ): IAutoMovieMeshSectionCut[] {
     const n: AutoMovieVector3Tuple = frame.axes[axis];
     const a: AutoMovieVector3Tuple = frame.axes[((axis + 1) % 3) as 0 | 1 | 2];
@@ -671,20 +713,10 @@ export namespace AutoMovieGeometryMeshExtract {
     const count: number = Math.floor(mesh.indices.length / 3);
     // Crossings closer than the mesh's own weld are one point.
     const near: number = meshWeldDistance(mesh.positions);
-    const r2: number = Math.SQRT1_2;
-    const directions: [
-      keyof NonNullable<IAutoMovieMeshSectionCut["extremes"]>,
-      AutoMovieVector3Tuple,
-    ][] = [
-      ["+a", a],
-      ["-a", scale(a, -1)],
-      ["+b", b],
-      ["-b", scale(b, -1)],
-      ["+a+b", scale(AutoMovieGeometrySolidVector.add(a, b), r2)],
-      ["+a-b", scale(AutoMovieGeometrySolidVector.sub(a, b), r2)],
-      ["-a+b", scale(AutoMovieGeometrySolidVector.sub(b, a), r2)],
-      ["-a-b", scale(AutoMovieGeometrySolidVector.add(a, b), -r2)],
-    ];
+    const directions: AutoMovieVector3Tuple[] = requested.map(
+      ([x, y]): AutoMovieVector3Tuple =>
+        AutoMovieGeometrySolidVector.add(scale(a, x), scale(b, y)),
+    );
     const sections: IAutoMovieMeshSectionCut[] = stations.map(
       (station: number): IAutoMovieMeshSectionCut => {
         // Crossing points by the edge they lie on, and each triangle's segment between two edges.
@@ -761,10 +793,8 @@ export namespace AutoMovieGeometryMeshExtract {
           frame.origin,
           scale(n, station),
         );
-        const extremes: Partial<
-          NonNullable<IAutoMovieMeshSectionCut["extremes"]>
-        > = {};
-        for (const [name, d] of directions) {
+        const extremes: IAutoMovieMeshExtract.IExtreme[] = [];
+        for (const d of directions) {
           let best: IAutoMovieMeshExtract.IExtreme | null = null;
           for (const p of point.values()) {
             const reach: number = AutoMovieGeometrySolidVector.dot(
@@ -773,7 +803,7 @@ export namespace AutoMovieGeometryMeshExtract {
             );
             if (best === null || reach > best.reach) best = { point: p, reach };
           }
-          extremes[name] = best!;
+          extremes.push(best!);
         }
         const { loops, dangling } = chain(
           segments,
@@ -802,20 +832,19 @@ export namespace AutoMovieGeometryMeshExtract {
         flags.push(...envelope.gaps);
         if (envelope.unclosed !== 0)
           flags.push(
-            `unclosed: ${envelope.unclosed} chains left open past the ${bridge} mm bridge`,
+            `unclosed: ${envelope.unclosed} chains left open${bridge > 0 ? ` past the ${bridge} mm bridge` : ""}`,
           );
         return {
           station,
           count: point.size,
           loops,
           outer: envelope.outer,
-          extremes: extremes as NonNullable<
-            IAutoMovieMeshSectionCut["extremes"]
-          >,
+          extremes,
           flags,
         };
       },
     );
+    if (admitted === undefined) return sections;
     for (let i: number = 1; i + 1 < sections.length; ++i) {
       const [p, c, q] = [
         sections[i - 1]!.extremes,
@@ -823,11 +852,11 @@ export namespace AutoMovieGeometryMeshExtract {
         sections[i + 1]!.extremes,
       ];
       if (p === null || c === null || q === null) continue;
-      for (const [name] of directions) {
+      for (const [k, [x, y]] of requested.entries()) {
         const jump: number =
-          c[name].reach - (p[name].reach + q[name].reach) / 2;
-        if (Math.abs(jump) > tolerance)
-          sections[i]!.flags.push(`jump ${name}: ${jump.toFixed(3)} mm`);
+          c[k]!.reach - (p[k]!.reach + q[k]!.reach) / 2;
+        if (Math.abs(jump) > admitted)
+          sections[i]!.flags.push(`jump ${x},${y}: ${jump.toFixed(3)} mm`);
       }
     }
     return sections;

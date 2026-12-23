@@ -18,14 +18,44 @@ export namespace IAutoMovieMeshPath {
     station: number;
   }
 
+  /** What a path's sections are read for. */
+  export interface ICutOptions {
+    /**
+     * Unit support directions in each plane's own (u, v) chart, by increasing
+     * angle. Four axes read a box about the loop, six a hexagon; a limb with
+     * three ridges is read along the three.
+     */
+    directions: readonly (readonly [number, number])[];
+
+    /**
+     * Least height, millimetres, by which a crest stands above its neighbouring
+     * notches to count as a feature.
+     */
+    persistence: number;
+
+    /**
+     * Admitted departure of an extent or a shoulder from the line between its
+     * neighbouring stations, millimetres. A larger one is reported. Omit to
+     * check none.
+     */
+    jump?: number;
+
+    /**
+     * Longest gap between the ends of open chains that is closed before the
+     * holding loop is chosen, millimetres. Omit to close only ends that meet.
+     */
+    bridge?: number;
+  }
+
   /**
-   * Signed conic shoulder ratio and its millimetre distance scale, read from a
-   * closed section loop.
+   * Signed conic shoulder ratio and its millimetre distance scale between two
+   * neighbouring support directions, read from a closed section loop.
    */
-  export interface IQuarter {
+  export interface ISector {
     /**
      * Signed radial crossing parameter with 0 at the guide chord midpoint and 1
-     * at its box corner. An absent crossing gives null.
+     * at the corner where the two support lines meet. An absent crossing gives
+     * null.
      *
      * A centre-to-chord crossing gives a negative ratio. A conic fitting
      * consumer needs an admitted ratio strictly between zero and one.
@@ -33,11 +63,12 @@ export namespace IAutoMovieMeshPath {
     rho: number | null;
 
     /**
-     * Millimetre distance from the guide chord midpoint to its box corner.
+     * Millimetre distance from the guide chord midpoint to that corner.
      * Multiplying the ratio by this value produces its signed physical
-     * displacement.
+     * displacement. Null for directions half a turn or more apart, whose
+     * support lines meet at no corner between them.
      */
-    reach: number;
+    reach: number | null;
   }
 
   /**
@@ -93,43 +124,32 @@ export namespace IAutoMovieMeshPath {
   }
 
   /**
-   * Four support limits, axial contact offsets, facing features and shoulder
-   * readings of a closed loop holding the chart origin.
+   * Support limits, contact offsets, facing features and shoulder readings of a
+   * closed loop holding the chart origin. Every list follows the requested
+   * directions.
    */
   export interface IReading {
-    /**
-     * Coordinates of the maximum U, minimum U, maximum V and minimum V vertices
-     * in that order, in millimetres.
-     */
-    extents: [number, number, number, number];
+    /** Largest projection of the loop on each direction, in millimetres. */
+    extents: number[];
 
     /**
-     * Perpendicular coordinate of each selected extent vertex, in millimetres.
-     * The first loop vertex wins an exact tie.
+     * Position of each selected extent vertex along its support line, a quarter
+     * turn from the direction towards +V from +U, in millimetres. The first loop
+     * vertex wins an exact tie.
      */
-    touch: [number, number, number, number];
+    touch: number[];
 
     /**
-     * Facing feature lists for +U, ?U, +V and ?V, with each list ordered by
-     * increasing phase from ??.
+     * Facing features of each direction, ordered by increasing phase from minus
+     * half a turn.
      */
-    features: [
-      IAutoMovieMeshPath.IFeature[],
-      IAutoMovieMeshPath.IFeature[],
-      IAutoMovieMeshPath.IFeature[],
-      IAutoMovieMeshPath.IFeature[],
-    ];
+    features: IAutoMovieMeshPath.IFeature[][];
 
     /**
-     * Conic shoulder readings from the successive axis-guide pairs +U/+V,
-     * +V/?U, ?U/?V and ?V/+U.
+     * Conic shoulder readings, each between a direction and the next, the last
+     * between the last direction and the first.
      */
-    quarters: [
-      IAutoMovieMeshPath.IQuarter,
-      IAutoMovieMeshPath.IQuarter,
-      IAutoMovieMeshPath.IQuarter,
-      IAutoMovieMeshPath.IQuarter,
-    ];
+    sectors: IAutoMovieMeshPath.ISector[];
   }
 
   /**
@@ -144,8 +164,7 @@ export namespace IAutoMovieMeshPath {
     plane: IAutoMovieMeshPath.IPlane;
 
     /**
-     * Count of admitted closed outer envelopes after bridge processing,
-     * including bodies that miss chart origin.
+     * Count of closed outer envelopes, after any requested bridge, including bodies that miss chart origin.
      */
     pieces: number;
 
@@ -156,7 +175,7 @@ export namespace IAutoMovieMeshPath {
     loop: [number, number][] | null;
 
     /**
-     * Extents, touches, features and quarters of the holding loop. Null means
+     * Extents, touches, features and sectors of the holding loop. Null means
      * no holding loop.
      */
     reading: IAutoMovieMeshPath.IReading | null;
@@ -190,7 +209,8 @@ export namespace IAutoMovieMeshPath {
 
     /**
      * Interior-plane jumps of the selected loop's extents or measured shoulder
-     * displacements from a line between adjacent station labels.
+     * displacements from a line between adjacent station labels; empty when no
+     * jump was asked for.
      *
      * Checks compare signed extrema or `rho * reach` against station-weighted
      * linear interpolation. Use distinct neighbouring station labels to give

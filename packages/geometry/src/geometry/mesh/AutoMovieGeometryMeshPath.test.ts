@@ -73,10 +73,17 @@ test("AutoMovieGeometryMeshPath locates oriented section paths and computes inde
     0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0,
     4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5,
   ];
-  const sections: IAutoMovieMeshPath.ISection[] =
-    AutoMovieGeometryMeshPath.cut({ positions, indices }, [
-      { station: 0, origin: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0] },
-    ]);
+  const axes: [number, number][] = [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+  ];
+  const sections: IAutoMovieMeshPath.ISection[] = AutoMovieGeometryMeshPath.cut(
+    { positions, indices },
+    [{ station: 0, origin: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0] }],
+    { directions: axes, persistence: 0.5 },
+  );
   assert.deepStrictEqual(sections.length, 1, "sections");
   const section: IAutoMovieMeshPath.ISection = sections[0]!;
   assert.deepStrictEqual(section.pieces, 1, "pieces");
@@ -84,8 +91,57 @@ test("AutoMovieGeometryMeshPath locates oriented section paths and computes inde
   assert.deepStrictEqual(section.area, 100, "area");
   assert.deepStrictEqual(section.centroid, p(0, 0, 0), "centroid");
   assert.deepStrictEqual(section.normal, p(0, 0, -1), "normal");
-  assert.deepStrictEqual(section.reading?.extents, [5, -5, 5, -5], "extents");
+  assert.deepStrictEqual(section.reading?.extents, [5, 5, 5, 5], "extents");
   assert(nclose(section.reach!, 5 * Math.SQRT2, 1e-12), "reach");
   assert.deepStrictEqual(section.flags, [], "flags");
   assert.deepStrictEqual(section.checks, [], "checks");
+});
+
+test("AutoMovieGeometryMeshPath reads a loop along any number of support directions", (): void => {
+  // A regular hexagon of inradius 1 has its flats square to these directions.
+  const flats: [number, number][] = [0, 1, 2, 3, 4, 5].map(
+    (i): [number, number] => [
+      Math.cos((i * Math.PI) / 3),
+      Math.sin((i * Math.PI) / 3),
+    ],
+  );
+  const corners: [number, number][] = flats.map(
+    (_, i): [number, number] => [
+      (2 / Math.sqrt(3)) * Math.cos(((2 * i + 1) * Math.PI) / 6),
+      (2 / Math.sqrt(3)) * Math.sin(((2 * i + 1) * Math.PI) / 6),
+    ],
+  );
+  const hexagon: IAutoMovieMeshPath.IReading = AutoMovieGeometryMeshPath.read(
+    corners,
+    flats,
+    0.01,
+  );
+  for (const extent of hexagon.extents)
+    assert(nclose(extent, 1, 1e-12), "inradius");
+  for (const { rho, reach } of hexagon.sectors) {
+    // Neighbouring support lines meet in the hexagon's own corner.
+    assert(nclose(rho!, 1, 1e-12), "corner reached");
+    assert(nclose(reach!, 2 / Math.sqrt(3) - Math.sqrt(3) / 2, 1e-12), "reach");
+  }
+
+  // Three directions enclose the triangle whose flats face them.
+  const three: IAutoMovieMeshPath.IReading = AutoMovieGeometryMeshPath.read(
+    corners,
+    [flats[0]!, flats[2]!, flats[4]!],
+    0.01,
+  );
+  assert.strictEqual(three.sectors.length, 3, "sectors");
+  for (const { reach } of three.sectors)
+    assert(nclose(reach!, 1.5, 1e-12), "triangle corner");
+
+  // Opposite directions have parallel support lines and no corner.
+  assert.deepStrictEqual(
+    AutoMovieGeometryMeshPath.read(corners, [flats[0]!, flats[3]!], 0.01)
+      .sectors,
+    [
+      { rho: null, reach: null },
+      { rho: null, reach: null },
+    ],
+    "no corner",
+  );
 });

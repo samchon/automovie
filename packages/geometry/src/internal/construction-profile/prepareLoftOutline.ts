@@ -61,9 +61,9 @@ export function prepareLoftOutline(
         if (within < phases[corners[0]!]!) turn = 1;
         else
           chosen =
-            arcs.findLast(
-              (spline): boolean => spline[0]!.xs[0]! <= within,
-            ) ?? chosen;
+            arcs
+              .filter((spline): boolean => spline[0]!.xs[0]! <= within)
+              .at(-1) ?? chosen;
       }
       const values: number[] = [];
       const first: number[] = [];
