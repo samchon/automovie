@@ -39,8 +39,8 @@ export namespace AutoMoviePhysicsClearanceProof {
      * for each link: greatest speed and acceleration of its slides, metres, and of its
      * turns, radians. The second derivative of a rotation is at most its turning
      * acceleration and the square of its turning speed together. It makes a close
-     * passage cheaper. Only with one parameter that is
-     * time. Absent, `vary` alone counts.
+     * passage cheaper. Only with one parameter that is time. Absent, `vary` alone
+     * counts.
      */
     readonly bend?: (from: number, to: number, out: Float64Array) => void;
 
