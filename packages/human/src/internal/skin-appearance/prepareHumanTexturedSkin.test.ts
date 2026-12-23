@@ -259,10 +259,26 @@ test("nails shine more than the skin, whatever the skin around them", (): void =
       assert.ok(nclose(material(drawn).roughness * factor, 0.32, 0.003));
       assert.equal(shine, 1);
     } else {
-      assert.equal(factor, 1);
+      assert.ok(Math.abs(material(drawn).roughness * factor - Math.sqrt(0.35)) < 0.119 + 0.003, "skin keeps its own");
       assert.equal(shine, 0, "skin without oil reflects nothing");
     }
   });
+  // A hollow of the face is rougher than the skin over it by its depth.
+  const oily: IHumanTexturedSkin = prepareHumanTexturedSkin(
+    { ...skin, owners: ["head", "finger.left.index.nail"] }, finish({ oiliness: 0.4 }), SIZE,
+  );
+  const rough: Uint8Array = read(oily, material(oily).metallicRoughnessTexture);
+  const shade: Uint8Array = read(oily, material(oily).baseColorTexture);
+  const bare: number = Math.round(255 * Math.sqrt(0.35));
+  let deep: number = 0;
+  for (let i: number = 0; i < shade.length / 3; ++i) {
+    if (shade[3 * i + 2]! === 255) continue;
+    ++deep;
+    // The shade of blue light gives the depth that the gloss must follow, within its rounding.
+    const depth: number = -2.4 * Math.log((shade[3 * i + 2]! / 255 + 0.055) / 1.055) / (0.56 * 0.45);
+    assert.ok(Math.abs(rough[3 * i + 1]! - bare - 255 * 0.119 * depth) < 1.6);
+  }
+  assert.ok(deep > 20, `${deep} hollows`);
   // Skin without nails draws no such image.
   assert.equal(
     material(prepareHumanTexturedSkin(skin, finish(), SIZE)).metallicRoughnessTexture, undefined,

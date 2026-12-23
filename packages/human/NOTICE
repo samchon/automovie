@@ -247,8 +247,8 @@ textures, measured data or learned weights.
   From: src/hair-studio, src/portrait/brows.js, eyes.js and hair.js
 
   Files: internal/skin-relief/prepareHumanMicroRelief,
-  internal/skin-appearance/weighHumanFaceOil, HUMAN_SHADE_REFLECTANCE and
-  HUMAN_SKIN_HOLLOW_EXTINCTION
+  internal/skin-appearance/weighHumanFaceOil, HUMAN_SHADE_REFLECTANCE,
+  HUMAN_SKIN_HOLLOW_EXTINCTION and HUMAN_SKIN_HOLLOW_GLOSS
   From: scripts/skin/micro.mjs, src/skin/micro.js, src/skin/material.js and
   src/skin/parameters.js
   Changes: the relief is generated here, not copied, kept as a height and baked

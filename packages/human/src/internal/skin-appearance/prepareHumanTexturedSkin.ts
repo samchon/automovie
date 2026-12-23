@@ -62,7 +62,7 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  * read them there. Images carry only what is finer than a vertex: the relief of
  * pores and wrinkles as a normal map, marks and the shade of the pores as a
  * multiplier over the tone, and
- * the gloss of nails and corneas as multipliers over the reflection. Those of
+ * the gloss of nails, pores and corneas. Those of
  * the skin are laid out by one unwrapping of the rest surface, where the face takes
  * the finer texel. They follow the skin through every pose and under every
  * light. The wall behind the lids has charts of its own and continues the corners
@@ -212,6 +212,7 @@ interface IDrawn {
     | "metallicRoughnessTexture"
     | "normalScale"
     | "normalTexture"
+    | "roughness"
     | "specularIntensity"
     | "specularIntensityTexture"
     | "subsurfaceRadius"
@@ -368,33 +369,11 @@ function drawSkin(
     metallicRoughnessTexture?: IAutoMovieTextureReference;
     normalScale?: number;
     normalTexture?: IAutoMovieTextureReference;
+    roughness?: number;
     specularIntensity?: number;
     specularIntensityTexture?: IAutoMovieTextureReference;
     subsurfaceRadius: IAutoMovieMaterial["subsurfaceRadius"];
   } = { subsurfaceRadius: HUMAN_SKIN_DIFFUSION };
-
-  if (regions.nail.vertices.length > 0) {
-    const plate: Float32Array = new Float32Array(positions.length / 3);
-    for (const { vertices, weights } of [regions.nail, regions.edge])
-      for (let i: number = 0; i < vertices.length; ++i)
-        plate[vertices[i]!] = plate[vertices[i]!]! + weights[i]!;
-    const ratio: number = HUMAN_GLOSS_ROUGHNESS.nail / roughness;
-    const gloss: ReturnType<typeof bakeHumanNailGloss> =
-      bakeHumanNailGloss(unwrap, owners, plate, ratio, Float32Array.from(
-        plate,
-        (_: number, v: number): number => Math.min(1, finish.oiliness * (face === null
-          ? 1
-          : weighHumanFaceOil(
-              face, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, normals[3 * v]!,
-            ))),
-      ));
-    skin.metallicRoughnessTexture = carry("nail", gloss.roughness, size, "linear", [String(ratio)]);
-    // The image can only lower the strength, so the material takes the nail's.
-    skin.specularIntensity = 1;
-    skin.specularIntensityTexture = carry(
-      "oil", gloss.strength, size, "linear", [String(finish.oiliness)],
-    );
-  }
 
   let pores: IHumanPoreTexels | null = null;
   if (face !== null) {
@@ -436,6 +415,33 @@ function drawSkin(
           weighHumanFaceSkin(face, 1000 * point[1], normal[0]) * micro.cavity(point, normal);
       },
     };
+  }
+
+  if (regions.nail.vertices.length > 0) {
+    const plate: Float32Array = new Float32Array(positions.length / 3);
+    for (const { vertices, weights } of [regions.nail, regions.edge])
+      for (let i: number = 0; i < vertices.length; ++i)
+        plate[vertices[i]!] = plate[vertices[i]!]! + weights[i]!;
+    const gloss: ReturnType<typeof bakeHumanNailGloss> =
+      bakeHumanNailGloss(unwrap, owners, plate, roughness, Float32Array.from(
+        plate,
+        (_: number, v: number): number => Math.min(1, finish.oiliness * (face === null
+          ? 1
+          : weighHumanFaceOil(
+              face, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!, normals[3 * v]!,
+            ))),
+      ), finish.oiliness, pores === null
+        ? null
+        : (triangle, weights): number => active[triangle] === 0
+            ? 0
+            : pores.depth(triangle, weights, lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0));
+    // An image can only lower a value, so it holds the whole one over a material of one.
+    skin.roughness = 1;
+    skin.metallicRoughnessTexture = carry("nail", gloss.roughness, size, "linear", [String(roughness)]);
+    skin.specularIntensity = 1;
+    skin.specularIntensityTexture = carry(
+      "oil", gloss.strength, size, "linear", [String(finish.oiliness)],
+    );
   }
 
   const marks: IHumanSkinMarks = prepareHumanSkinMarks({

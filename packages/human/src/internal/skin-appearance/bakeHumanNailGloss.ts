@@ -2,12 +2,15 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
+import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
 
 /**
  * Bake the gloss of the skin and its nails into two images over the skin's material.
  *
- * One multiplies the roughness in green. The other multiplies the strength of the
+ * One holds the roughness in green. The other holds the strength of the
  * reflection in alpha, so that skin reflects by its oil and a nail in full. A
+ * hollow of the skin holds less oil and is rougher. A
  * nail's share of a texel is interpolated over its triangle and turned into
  * cover by the smoothstep from 0.24 to 0.88 of HumanGenProc's `body.wgsl`
  * (SamG-Coder/HumanGenProc@63a1591eea, MIT). The other channels are one. Bytes
@@ -16,9 +19,12 @@ import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
  * @param unwrap The image layout.
  * @param owners Triangle per texel.
  * @param nail Share of nail per prepared vertex, 0 to 1.
- * @param ratio Roughness of a nail over that of the skin, 0 to 1.
+ * @param bareRoughness Roughness of the skin at its mean height.
  * @param oil Strength of the skin's reflection over that of a nail per prepared
  *   vertex, 0 to 1.
+ * @param oiliness Oil of the body's skin, 0 to 1.
+ * @param hollow Share of a full hollow at a place on a triangle, below zero over
+ *   the skin's mean height, or null for smooth skin.
  * @returns RGB bytes of the roughness and grey-alpha bytes of the strength, in
  *   row order.
  */
@@ -26,11 +32,14 @@ export function bakeHumanNailGloss(
   unwrap: Pick<IHumanSkinUnwrap, "indices" | "size" | "sources" | "uvs">,
   owners: Int32Array,
   nail: Float32Array,
-  ratio: number,
+  bareRoughness: number,
   oil: Float32Array,
+  oiliness: number,
+  hollow: ((triangle: number, weights: readonly [number, number, number]) => number) | null,
 ): { readonly roughness: Uint8Array; readonly strength: Uint8Array } {
   const { size, sources, indices, uvs }: typeof unwrap = unwrap;
   const roughness: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
+  for (let i: number = 1; i < roughness.length; i += 3) roughness[i] = Math.round(255 * bareRoughness);
   const strength: Uint8Array = new Uint8Array(2 * owners.length).fill(255);
   for (let i: number = 0; i < owners.length; ++i) {
     const t: number = owners[i]!;
@@ -48,7 +57,7 @@ export function bakeHumanNailGloss(
     const ob: number = oil[sb]!;
     const oc: number = oil[sc]!;
     const bare: boolean = na === 0 && nb === 0 && nc === 0;
-    if (bare && oa === ob && ob === oc) {
+    if (hollow === null && bare && oa === ob && ob === oc) {
       strength[2 * i + 1] = Math.round(255 * oa);
       continue;
     }
@@ -63,15 +72,20 @@ export function bakeHumanNailGloss(
     const py: number = (Math.floor(i / size) + 0.5) / size - v0;
     const w1: number = (px * vy - py * vx) / area;
     const w2: number = (ux * py - uy * px) / area;
-    const own: number = AutoMovieGeometryMath.clamp((1 - w1 - w2) * oa + w1 * ob + w2 * oc, 0, 1);
+    const deep: number = hollow === null ? 0 : hollow(t, [1 - w1 - w2, w1, w2]);
+    const own: number = AutoMovieGeometryMath.clamp(
+      (1 - w1 - w2) * oa + w1 * ob + w2 * oc - deep * oiliness * HUMAN_SKIN_HOLLOW_GLOSS.oil, 0, 1,
+    );
+    const rough: number = AutoMovieGeometryMath.clamp(bareRoughness + deep * HUMAN_SKIN_HOLLOW_GLOSS.roughness, 0, 1);
     if (bare) {
+      roughness[3 * i + 1] = Math.round(255 * rough);
       strength[2 * i + 1] = Math.round(255 * own);
       continue;
     }
     // The smoothstep clamps a texel of the gutter, outside the triangle.
     const cover: number =
       smoothHumanRelief(0.24, 0.88, (1 - w1 - w2) * na + w1 * nb + w2 * nc);
-    roughness[3 * i + 1] = Math.round(255 * (1 + cover * (ratio - 1)));
+    roughness[3 * i + 1] = Math.round(255 * (rough + cover * (HUMAN_GLOSS_ROUGHNESS.nail - rough)));
     strength[2 * i + 1] = Math.round(255 * (own + cover * (1 - own)));
   }
   return { roughness, strength };

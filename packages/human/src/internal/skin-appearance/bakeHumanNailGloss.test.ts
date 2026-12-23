@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+
+import { test } from "vitest";
+
+import { bakeHumanNailGloss } from "./bakeHumanNailGloss";
+
+const LAYOUT: Parameters<typeof bakeHumanNailGloss>[0] = {
+  size: 8, sources: Int32Array.of(0, 1, 2), indices: Uint32Array.of(0, 1, 2), uvs: Float32Array.of(0, 0, 2, 0, 0, 2),
+};
+
+function bake(nail: number, hollow: number | null): readonly [number, number] {
+  const gloss: ReturnType<typeof bakeHumanNailGloss> = bakeHumanNailGloss(
+    LAYOUT, new Int32Array(64), new Float32Array(3).fill(nail), 0.6, new Float32Array(3).fill(0.5), 0.4,
+    hollow === null ? null : (): number => hollow,
+  );
+  for (let i: number = 1; i < 64; ++i) {
+    assert.equal(gloss.roughness[3 * i + 1], gloss.roughness[1]);
+    assert.equal(gloss.strength[2 * i + 1], gloss.strength[1]);
+  }
+  return [gloss.roughness[1]!, gloss.strength[1]!];
+}
+
+test("a hollow of the skin loses oil and gains roughness by its depth, and a nail has none", (): void => {
+  assert.deepEqual(bake(0, null), [153, 128]);
+  assert.deepEqual(bake(0, 0), [153, 128]);
+  // 0.119 of roughness, and 0.24 over the source's 0.1708 of the body's 0.4 of oil.
+  assert.deepEqual(bake(0, 0.5), [Math.round(255 * 0.6595), Math.round(255 * (0.5 - 0.5 * 0.4 * 0.24 / 0.1708))]);
+  // Skin that stands out is smoother and oilier, and no value leaves its range.
+  assert.deepEqual(bake(0, -0.1), [Math.round(255 * 0.5881), Math.round(255 * (0.5 + 0.1 * 0.4 * 0.24 / 0.1708))]);
+  assert.deepEqual(bake(0, 9), [255, 0]);
+  assert.deepEqual(bake(1, 0.5), [Math.round(255 * 0.32), 255]);
+});
