@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
@@ -23,6 +24,10 @@ export namespace AutoMovieMotionHumanAdHocSurface {
    *
    * The compiler measures the body against the gap and refuses one too narrow for the
    * turned body.
+   *
+   * @todo Waits for a travel between two surfaces (`between` of the route), which the
+   *   compiler refuses. Once it measures the body in the gap, this declaration plays as it
+   *   stands.
    */
   export function braceAndPassTightSpace(props: contactPlay.Timing & {
     /** The walk, with the two surfaces it runs between and the shoulder that goes first. */
@@ -41,12 +46,21 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     return contactPlay("braceAndPassTightSpace", props, parts, "walk", "release");
   }
 
-  /** How the trunk and the hands rest on a perch. */
-  export const PERCHES = {
-    edgePerch: { leanDegrees: 4 },
-    casualStepSit: { leanDegrees: 15 },
-    sideLean: { leanDegrees: 10 },
-  } as const;
+  /** Which way a seated trunk leans, and how far. */
+  export interface ILean {
+    /** Degrees about the vertical from straight ahead, positive to the performer's left. */
+    azimuth: number;
+
+    /** Degrees out of the upright; none at 0. */
+    degrees: number;
+  }
+
+  /** How the trunk rests on a perch: nearly upright, bent forward at ease, or over to the left. */
+  export const PERCHES: Record<"edgePerch" | "casualStepSit" | "sideLean", ILean> = {
+    edgePerch: { azimuth: 0, degrees: 4 },
+    casualStepSit: { azimuth: 0, degrees: 15 },
+    sideLean: { azimuth: 90, degrees: 10 },
+  };
 
   /** Where the hands rest on a perch. */
   export type PerchHands =
@@ -54,13 +68,19 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     | { handPose: "braceEdge"; edges: Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget> }
     | { handPose: "elbowsOnKnees" | "armsCrossed" | "pockets" };
 
-  /** Sit on an edge or a step, the hands resting as stated, then dismount. */
+  /**
+   * Sit on an edge or a step, the hands resting as stated, then dismount.
+   *
+   * With the elbows on the knees the trunk bends on from its style as far as the arms need.
+   */
   export function perchAndPropOnSurface(props: PerchHands & {
     style: keyof typeof PERCHES;
+    /** Another direction or angle than the style's, such as a lean to the right. */
+    lean?: Partial<ILean>;
     /** The edge the pelvis takes. */
     seat: IAutoMovieMotionFrameTarget;
-    /** Cross the ankles, the right over the left, to this frame. */
-    crossedAnkles?: IAutoMovieMotionFrameTarget;
+    /** Cross the ankles: the foot that goes over the other one, and the frame its sole takes. */
+    crossedAnkles?: { over: AutoMovieHumanSide; at: IAutoMovieMotionFrameTarget };
     /** Seconds down to the edge, and from the first touch until the weight is on it. */
     lowerSeconds: number;
     settleSeconds: number;
@@ -68,11 +88,14 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     /** Seconds to stand again; stays seated when absent. */
     dismountSeconds?: number;
   }): IAutoMovieMotionHumanPlay {
-    const { handPose } = props;
+    const { handPose, crossedAnkles } = props;
     const stays = props.dismountSeconds === undefined;
     const release = stays ? "end" : "rise";
-    const parts: Operand[] = [AutoMovieMotionHumanTrunk.lean({
-      toward: { type: "heading", azimuth: 0 }, angle: PERCHES[props.style].leanDegrees,
+    const { azimuth, degrees } = { ...PERCHES[props.style], ...props.lean };
+    const elbows = handPose === "elbowsOnKnees" ? SIDES.map(onKnee) : [];
+    const parts: Operand[] = degrees === 0 && elbows.length === 0 ? [] : [AutoMovieMotionHumanTrunk.lean({
+      ...(degrees === 0 ? {} : { toward: { type: "heading", azimuth }, angle: degrees }),
+      ...(elbows.length === 0 ? {} : { within: elbows }),
       start: "seated", end: release,
     })];
     for (const side of SIDES) {
@@ -85,13 +108,7 @@ export namespace AutoMovieMotionHumanAdHocSurface {
         }));
       if (handPose === "elbowsOnKnees")
         parts.push(AutoMovieMotionHumanReach.arm({
-          side, stages: [{
-            type: "goal", start: "seated", end: release,
-            goal: {
-              effector: { type: "elbow", side },
-              target: { type: "site", site: `knee${near}` }, align: "contact",
-            },
-          }],
+          side, stages: [{ type: "goal", start: "seated", end: release, goal: onKnee(side) }],
         }));
       if (handPose === "armsCrossed")
         parts.push(handGoal({
@@ -104,13 +121,13 @@ export namespace AutoMovieMotionHumanAdHocSurface {
           target: { type: "site", site: `pocketFront${near}` },
         }));
     }
-    if (props.crossedAnkles !== undefined)
+    if (crossedAnkles !== undefined)
       parts.push(AutoMovieMotionHumanReach.leg({
-        side: "right", stages: [{
+        side: crossedAnkles.over, stages: [{
           type: "goal", start: "seated", end: release,
           goal: {
-            effector: { type: "foot", side: "right" },
-            target: props.crossedAnkles, align: "frame",
+            effector: { type: "foot", side: crossedAnkles.over },
+            target: crossedAnkles.at, align: "frame",
           },
         }],
       }));
@@ -124,7 +141,10 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     ], parts, "seated");
   }
 
-  /** Put one foot up on a step and rest on it, a forearm across the thigh. */
+  /**
+   * Put one foot up on a step and rest on it, bent over a forearm across the thigh where
+   * that is asked.
+   */
   export function footPropAndStepRest(props: contactPlay.Timing & {
     foot: AutoMovieHumanSide;
     /** The step's surface the sole takes. */
@@ -149,25 +169,40 @@ export namespace AutoMovieMotionHumanAdHocSurface {
       ],
       balance: "static", ends: "standing",
     });
-    const parts: Operand[] = [];
-    if (props.forearmOnThigh)
-      parts.push(AutoMovieMotionHumanReach.arm({
-        side: foot, back: "end", stages: [{
-          type: "goal", start: "rest", end: "relax",
-          goal: {
-            effector: { type: "forearm", side: foot },
-            target: {
-              type: "site", site: foot === "left" ? "thighFrontLeft" : "thighFrontRight",
-            },
-            align: "contact",
-          },
-        }],
-      }));
+    const goal: IAutoMovieMotionHumanEffectorGoal = {
+      effector: { type: "forearm", side: foot },
+      target: { type: "site", site: foot === "left" ? "thighFrontLeft" : "thighFrontRight" },
+      align: "contact",
+    };
+    // @todo Waits for a lean that keeps the goal of a forearm within reach (`within` plays
+    // only for the head, the chest and the back). Then this declaration plays as it stands.
+    const parts: Operand[] = props.forearmOnThigh ? [
+      AutoMovieMotionHumanTrunk.lean({
+        within: [goal], start: "start", end: "end",
+        rise: { start: "start", end: "rest" }, fall: { start: "relax", end: "end" },
+      }),
+      AutoMovieMotionHumanReach.arm({
+        side: foot, back: "end", stages: [{ type: "goal", start: "rest", end: "relax", goal }],
+      }),
+    ] : [];
     return supported("footPropAndStepRest", base, [
       { name: "approach", length: props.approach, fixed: true, event: false },
       { name: "rest", length: props.hold, fixed: true },
       { name: "relax", length: props.withdraw, fixed: true },
     ], parts, "rest");
+  }
+
+  /**
+   * An elbow set down on the knee of its own side.
+   *
+   * @todo Waits for a lean that keeps the goal of an elbow within reach (`within` plays only
+   *   for the head, the chest and the back). Then the lean of the perch plays as it stands.
+   */
+  function onKnee(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorGoal {
+    return {
+      effector: { type: "elbow", side },
+      target: { type: "site", site: side === "left" ? "kneeLeft" : "kneeRight" }, align: "contact",
+    };
   }
 
   function supported(
