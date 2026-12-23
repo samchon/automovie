@@ -12,6 +12,7 @@ import {
 import type { IHumanTexturedSkin } from "../internal/skin-appearance/IHumanTexturedSkin";
 import { prepareHumanTexturedSkin } from "../internal/skin-appearance/prepareHumanTexturedSkin";
 import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
+import { simplifyHumanCartoonSkin } from "./capture/simplifyHumanCartoonSkin";
 
 /**
  * Draw one prepared person with its authored skin, hair and lashes.
@@ -39,7 +40,10 @@ export async function buildAuthoredPoseMatrix(
     return buildPreparedPoseMatrix(person, pose, prepared, phase, construction, author);
 
   const start: number = performance.now();
-  const textured: IHumanTexturedSkin = prepareHumanTexturedSkin(prepared, author);
+  const textured: IHumanTexturedSkin = prepareHumanTexturedSkin(
+    prepared,
+    pose === "outfit-cartoon" ? simplifyHumanCartoonSkin(author) : author,
+  );
   console.info("human.skin.stage " + JSON.stringify({
     phase: "texture", milliseconds: performance.now() - start,
   }));

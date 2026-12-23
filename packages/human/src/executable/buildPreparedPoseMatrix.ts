@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
+  AutoMovieRenderStyle,
   type AutoMovieRenderTextureResolver,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderModelInstance,
@@ -18,6 +19,7 @@ import {
 import type { IHumanTexturedSkin } from "../internal/skin-appearance/IHumanTexturedSkin";
 import { readPreparedMeshBuffers } from "../internal/skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanMatrixStage } from "./IHumanMatrixStage";
+import { HUMAN_CAPTURE_CARTOON } from "./capture/HUMAN_CAPTURE_CARTOON";
 import { HUMAN_CAPTURE_CLOSEUPS } from "./capture/HUMAN_CAPTURE_CLOSEUPS";
 import { HUMAN_CAPTURE_POSE_MATRIX } from "./capture/HUMAN_CAPTURE_POSE_MATRIX";
 import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
@@ -28,6 +30,7 @@ import { buildHumanCaptureActionMatrix } from "./capture/buildHumanCaptureAction
 import { buildHumanCaptureBodyMatrix } from "./capture/buildHumanCaptureBodyMatrix";
 import { buildHumanCaptureContactMatrix } from "./capture/buildHumanCaptureContactMatrix";
 import { buildHumanCaptureVisemeMatrix } from "./capture/buildHumanCaptureVisemeMatrix";
+import { describeHumanCartoon } from "./capture/describeHumanCartoon";
 import { buildHumanCaptureLashMatrix } from "./capture/eyelashes/buildHumanCaptureLashMatrix";
 import { prepareHumanLashMount } from "./capture/eyelashes/prepareHumanLashMount";
 import { buildHumanCaptureHairMatrix } from "./capture/hair/buildHumanCaptureHairMatrix";
@@ -131,6 +134,7 @@ export function buildPreparedPoseMatrix(
     pose === "lash-matrix" ||
     pose === "underwear" ||
     pose === "outfit" ||
+    pose === "outfit-cartoon" ||
     pose === "report-dressed" ||
     pose === "dressed" ||
     pose === "body-matrix" ||
@@ -165,9 +169,15 @@ export function buildPreparedPoseMatrix(
     try {
       if (pose === "underwear" || pose === "report-dressed")
         return light(buildHumanUnderwearMatrix(input, centre, size, prepareHumanUnderwearMount, pose));
-      if (pose === "outfit") {
+      if (pose === "outfit" || pose === "outfit-cartoon") {
         if (author?.body === undefined) throw new Error("An outfit needs the person's body measures.");
-        return wear(buildHumanOutfitMatrix(input, author.body.anatomy, centre, size));
+        const matrix: IAutoMovieRenderDrawScene =
+          buildHumanOutfitMatrix(input, author.body.anatomy, centre, size);
+        if (pose === "outfit-cartoon") {
+          describeHumanCartoon(rootGroup);
+          AutoMovieRenderStyle.bind(scene, HUMAN_CAPTURE_CARTOON);
+        }
+        return wear(matrix);
       }
       if (pose === "dressed")
         return light(buildHumanDressedMatrix(input, centre, size, {
