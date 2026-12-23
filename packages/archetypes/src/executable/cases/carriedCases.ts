@@ -22,6 +22,7 @@ import { AutoMovieArchetypeStageStockBowProp } from "../../models/weapons/AutoMo
 import { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { RELAY_BATON_RULE_SOURCE } from "../../internal/sport-implements/RELAY_BATON_RULE_SOURCE";
 import { STICK_SIXES_SOURCE } from "../../internal/sport-implements/STICK_SIXES_SOURCE";
@@ -30,6 +31,32 @@ import { placedAt } from "./internal/placedAt";
 import { refusalCases } from "./internal/refusalCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
+
+/** A full rifle magazine by its author's own measures. */
+const RIFLE_MAGAZINE = {
+  model: "specimen",
+  loaded: true,
+  length: 0.16,
+  width: 0.026,
+  depth: 0.075,
+  mass: 0.2,
+  curve: 0.012,
+  roundDiameter: 0.011,
+  roundLength: 0.055,
+  rounds: 0.3,
+} as const satisfies Partial<AutoMovieArchetypeMagazine.IParams>;
+
+/** That magazine with changes laid over its measures. */
+function magazineOf(
+  change: Partial<AutoMovieArchetypeMagazine.IParams>,
+): ReturnType<typeof AutoMovieArchetypeMagazine.create> {
+  return AutoMovieArchetypeMagazine.create({
+    location: { file: "src/executable/cases/carriedCases.ts", line: 70, column: 10 },
+    kind: "rifle",
+    ...RIFLE_MAGAZINE,
+    ...change,
+  }, 1);
+}
 
 /** The rim of the crosse's head, scoop to throat. */
 const RIMS: string[] = ["rim"];
@@ -632,8 +659,71 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         within: 1e-9,
       },
+      {
+        name: "its topmost round lies under the lips",
+        read: {
+          type: "distance",
+          from: { parts: ["round"], align: { y: "max" } },
+          to: { parts: ["leftLip"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: AutoMovieArchetypeMagazine.REFERENCE.pistol.followerDrop!,
+        within: 2e-4,
+      },
     ],
   },
+  "carried-magazine-rifle-specimen": {
+    create: () => magazineOf({}),
+    promises: [
+      {
+        name: "the magazine is as long as its author measured it",
+        read: { type: "extent", along: "y" },
+        equals: RIFLE_MAGAZINE.length,
+        within: 1e-9,
+      },
+      {
+        name: "the bend is a part of its depth",
+        read: { type: "extent", along: "z" },
+        equals: RIFLE_MAGAZINE.depth,
+        within: 1e-9,
+      },
+      {
+        name: "the base lies as far ahead of the feed as its author bent it",
+        read: {
+          type: "distance",
+          from: { site: "feed" },
+          to: { site: "base" },
+          along: "z",
+        },
+        equals: RIFLE_MAGAZINE.curve,
+        within: 1e-9,
+      },
+      {
+        name: "the full magazine weighs its box and its rounds",
+        read: { type: "mass" },
+        equals: RIFLE_MAGAZINE.mass + RIFLE_MAGAZINE.rounds,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(magazineOf, {
+    "carried-magazine-specimen-without-a-width": [
+      { width: undefined },
+      "The specimen has a width.",
+    ],
+    "carried-magazine-with-a-round-wider-than-it-is": [
+      { roundDiameter: 0.024 },
+      "A round lies between the walls.",
+    ],
+    "carried-magazine-with-lips-that-meet": [
+      { lip: 0.012 },
+      "The lips leave the feed open between them.",
+    ],
+    "carried-magazine-empty-with-a-round": [
+      { loaded: false },
+      OTHER_KIND_REASON,
+    ],
+  }),
   "carried-weapon-loop": {
     create: () =>
       AutoMovieArchetypeWeaponLoop.create(

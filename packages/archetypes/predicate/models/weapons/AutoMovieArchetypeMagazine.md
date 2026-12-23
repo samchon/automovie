@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-One upright box stands for a pistol's or a rifle's magazine, with feed lips on top, a side grip and a base. The box is straight and solid, without a spring, follower or visible rounds.
+A pistol's or a rifle's magazine is an inert prop: a hollow box on a base plate, two lips over its open top and a follower between them. A rifle's bends forward to its base. A full one shows its topmost dummy round; the others are only a mass. It has no spring, and nothing in it moves, as its description says.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Size and mass lie inside each kind's cited bands. Asking for a loaded magazine declares a sum of the empty mass and the kind's published rounds.
+Outer sizes and the empty mass are the maker's or, for a specimen, the author's. Wall, lips, follower, bend and round are dimensions with a reference by kind, and so is the rounds' mass, which a full magazine adds to its own. The bend's quarter in the upper half is an authored share. A relation keeps the round off the lips.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The pistol case stands on its base plate, spans its length and turns its feed lips upward. The family sweep builds both kinds and refuses sizes outside their bands. A loaded pistol magazine weighs its empty mass and its rounds together in a case of its own.
+The carried cases stand the pistol's magazine on its base plate at its length with the feed up, weigh a full one and find its topmost round under the lips. A rifle's has its author's length, depth, bend and masses. Refused are a specimen without a width, a round wider than the box, lips that meet and a round in an empty magazine. The cases are written and have not run.
 
-- satisfied: true
+- satisfied: false

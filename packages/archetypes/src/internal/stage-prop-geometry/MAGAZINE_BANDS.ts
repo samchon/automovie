@@ -8,7 +8,7 @@ import { MAGAZINE_STRIKE } from "../stage-mechanisms/MAGAZINE_STRIKE";
 
 /** The band of each magazine's free dimension, by kind. */
 export const MAGAZINE_BANDS: Readonly<
-  Record<AutoMovieArchetypeMagazine.Kind, Readonly<Record<AutoMovieArchetypeMagazine.Dimension, IAutoMovieModelBand>>>
+  Record<AutoMovieArchetypeMagazine.Kind, Readonly<Partial<Record<AutoMovieArchetypeMagazine.Dimension, IAutoMovieModelBand>>>>
 > = {
   pistol: {
     length: AutoMovieArchetypeBand.metres(0.12555, 0.12555, MAGAZINE_STRIKE),

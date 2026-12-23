@@ -1,57 +1,107 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
-import { STAGE_CASING } from "./STAGE_CASING";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
-/** A rim, a body and an open neck stacked upright from the floor. */
+type Dimension = AutoMovieArchetypeStageCasing.Dimension;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/**
+ * An empty casing upright on its rim: a solid head with a groove, and a hollow
+ * body that narrows over a shoulder to an open neck.
+ */
 export function declareStageCasing(
-  location: IAutoMovieCompilerLocation,
-  id: string | undefined,
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeStageCasing.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
+  params: AutoMovieArchetypeStageCasing.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageCasing.Affordance,
-  AutoMovieArchetypeStageCasing.Dimension
+  Dimension
 > {
-  const { length, base, rim, neck, neckLength, mass } = STAGE_CASING;
-  const lip: number = 0.0012;
-  const body: number = length - neckLength;
+  const length = quantity<Dimension>("length");
+  const lip = quantity<Dimension>("lip");
+  const step = quantity<Dimension>("grooveLength");
+  const head = quantity<Dimension>("head");
+  const wall = quantity<Dimension>("wall");
+  const rim = scaled(0.5, quantity<Dimension>("diameter"));
+  const groove = scaled(0.5, quantity<Dimension>("groove"));
+  const base = scaled(0.5, quantity<Dimension>("base"));
+  const shoulder = scaled(0.5, quantity<Dimension>("shoulder"));
+  const neck = scaled(0.5, quantity<Dimension>("neck"));
+  const open = difference(length, quantity<Dimension>("neckLength"));
+  const top = difference(open, quantity<Dimension>("shoulderLength"));
+  /** One height of the hollow part. */
+  const ring = (
+    y: Length,
+    outer: Length,
+  ): { y: Length; outer: Length; inner: Length } => ({
+    y,
+    outer,
+    inner: difference(outer, wall),
+  });
   return {
     type: "model",
-    location,
-    id: id ?? "stageCasing",
-    name: "spent .30-06 casing",
+    location: params.location,
+    id: params.id ?? "stageCasing",
+    name:
+      params.model === "specimen" ? "spent casing" : "spent .30-06 casing",
     draw,
     parts: [
       {
         id: "rim",
         color: "#b8913a",
-        shape: { type: "cylinder", radius: rim / 2, height: lip },
+        shape: {
+          type: "tube",
+          stations: [
+            { y: 0, outer: rim },
+            { y: lip, outer: rim },
+          ],
+          segments: 24,
+        },
+      },
+      {
+        id: "head",
+        color: "#c9a24a",
+        shape: {
+          type: "tube",
+          stations: [
+            { y: lip, outer: groove },
+            { y: sum(lip, step), outer: groove },
+            { y: sum(lip, scaled(2, step)), outer: base },
+            { y: head, outer: base },
+          ],
+          segments: 24,
+        },
       },
       {
         id: "body",
         color: "#c9a24a",
-        shape: { type: "cylinder", radius: base / 2, height: body - lip },
+        shape: {
+          type: "tube",
+          stations: [ring(head, base), ring(top, shoulder)],
+          segments: 24,
+        },
       },
       {
         id: "neck",
         color: "#c9a24a",
-        shape: { type: "cylinder", radius: neck / 2, height: neckLength },
+        shape: {
+          type: "tube",
+          stations: [ring(top, shoulder), ring(open, neck), ring(length, neck)],
+          segments: 24,
+        },
       },
     ],
     connections: [
-      { parent: { part: null }, child: { part: "rim", align: { y: "min" } } },
-      {
-        parent: { part: "rim", align: { y: "max" } },
-        child: { part: "body", align: { y: "min" } },
-      },
-      {
-        parent: { part: "body", align: { y: "max" } },
-        child: { part: "neck", align: { y: "min" } },
-      },
+      { parent: { part: null }, child: { part: "rim" } },
+      { parent: { part: null }, child: { part: "head" } },
+      { parent: { part: null }, child: { part: "body" } },
+      { parent: { part: null }, child: { part: "neck" } },
     ],
     sites: [
       {
@@ -60,24 +110,24 @@ export function declareStageCasing(
         symmetry: "round",
         at: {
           part: null,
-          offset: { y: body / 2 },
+          offset: { y: scaled(0.5, sum(lip, top)) },
           facing: {
             out: { x: 0, y: 0, z: 1 },
             along: { x: 0, y: 1, z: 0 },
           },
         },
         grip: "precision",
-        aperture: base,
-        length: body - lip,
+        aperture: quantity<Dimension>("base"),
+        length: difference(top, lip),
       },
       {
         id: "mouth",
         kind: "socket",
-        at: { part: "neck", align: { y: "max" } },
+        at: { part: null, offset: { y: length } },
       },
     ],
     physics: {
-      mass,
+      mass: quantity<Dimension>("mass"),
       // The material table has no brass; steel is the nearest metal.
       material: "steel",
     },

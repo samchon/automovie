@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A spent rifle casing is stacked from three solid cylinders: rim, body and neck. The mouth is only marked, so the neck is not open, and there is no shoulder cone between body and neck.
+A spent rifle casing is an empty shell for the screen: a rim, a solid head with a groove, a hollow body and a shoulder that narrows to an open neck. Fingers pinch the body, and the mouth is open. It is coloured as brass and weighed as its author says; the material table has steel as its nearest metal, which only the contact's sound and friction take.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-One catalogued .30-06 case fixes every size and the mass, with no choice left to a seed. Its material is steel because the material table has no brass.
+Four sizes are the catalogued case's or the author's own. The others are dimensions with an authored reference, the mass among them. Sums of heights place the body between head and shoulder, and rows refuse a groove past the head or a closed neck.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A named case stands it on the floor, spans its length and faces the mouth upward at the top.
+The pocket cases rest the catalogued casing on the floor at its length, face its mouth up and look down it to the solid head. A second casing has its author's sizes and its grip on the body. Refused are a specimen without a neck, a closed neck, a groove past the head and a casing shorter than its ends. The cases are written and have not run.
 
-- satisfied: true
+- satisfied: false

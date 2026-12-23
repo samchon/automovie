@@ -34,6 +34,17 @@ import { refusalCases } from "./internal/refusalCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
+/** The pell of the fixtures with changes laid over it. */
+function pellOf(
+  change: Partial<AutoMovieArchetypePell.IParams>,
+): ReturnType<typeof AutoMovieArchetypePell.create> {
+  return AutoMovieArchetypePell.create({
+    location: { file: "src/executable/cases/strikingCases.ts", line: 60, column: 10 },
+    ...BLADE_PROP_INPUTS.pell,
+    ...change,
+  }, 1);
+}
+
 /** One inch, metres. */
 const INCH: number = 0.0254;
 
@@ -769,6 +780,67 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "weapon-pell-in-the-ground": {
+    create: () => pellOf({ footing: "ground", buried: 0.5 }),
+    promises: [
+      {
+        name: "the ground holds as much of the post as its author let in",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: -0.5,
+        within: 1e-9,
+      },
+      {
+        name: "the target is as high as the post stands out",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "target" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" }, times: 0.5 },
+        within: 1e-9,
+      },
+      MASS_PROMISE,
+    ],
+  },
+  "weapon-pell-on-a-wide-stand": {
+    create: () => pellOf({ footSpan: 1.1, footWidth: 0.12, braceHeight: 0.5 }),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "two opposite feet span what their author measured",
+        read: { type: "extent", along: "z" },
+        equals: 1.1,
+        within: 1e-9,
+      },
+      {
+        name: "a foot is as wide as its author measured it",
+        read: { type: "extent", along: "x", parts: ["footFront"] },
+        equals: 0.12,
+        within: 1e-9,
+      },
+      MASS_PROMISE,
+    ],
+  },
+  ...refusalCases(pellOf, {
+    "weapon-pell-braced-over-its-top": [
+      { braceHeight: 1.82 },
+      "The braces meet the post below its top.",
+    ],
+    "weapon-pell-with-feet-inside-the-post": [
+      { footSpan: 0.2 },
+      "Each foot reaches past the post and carries a brace.",
+    ],
+    "weapon-pell-in-the-ground-with-feet": [
+      { footing: "ground", footSpan: 1 },
+      OTHER_KIND_REASON,
+    ],
+  }),
   "weapon-pell": {
     create: () =>
       AutoMovieArchetypePell.create(

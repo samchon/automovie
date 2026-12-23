@@ -1,30 +1,81 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
-import { authoredLimit } from "../authored-measures/authoredLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { withReference } from "../authored-measures/withReference";
+import { PELL_REFERENCE } from "./PELL_REFERENCE";
 import { PELL_UNITS } from "./PELL_UNITS";
 import { declarePell } from "./declarePell";
 
 type Dimension = AutoMovieArchetypePell.Dimension;
 
-/** Declare a pell. */
+/** Declare a pell on its own stand or let into the ground. */
 export function createPellArchetype(
   params: AutoMovieArchetypePell.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePell.Affordance, Dimension> {
-  const fixed: Partial<Record<Dimension, number>> = {};
-  if (params.height !== undefined) fixed.height = params.height;
-  if (params.diameter !== undefined) fixed.diameter = params.diameter;
-  if (params.mass !== undefined) fixed.mass = params.mass;
-  return declarePell(params.location, params.id, {
-    family: "pell",
-    units: PELL_UNITS,
-    seed,
-    fixed,
-    limits: {
-      height: authoredLimit("m", "Author-supplied pell height"),
-      diameter: authoredLimit("m", "Author-supplied pell diameter"),
-      mass: authoredLimit("kg", "Author-supplied pell mass"),
-    },
-  });
+  const { footing = "stand" } = params;
+  /** The footing that is not chosen names its sizes, which are then refused. */
+  const option = (
+    name: AutoMovieArchetypePell.Footing,
+  ): IAutoMovieModelOption<Dimension> =>
+    name === footing
+      ? {}
+      : {
+          limits: authoredLimits<Dimension>(
+            PELL_UNITS,
+            Object.fromEntries(
+              Object.keys(PELL_REFERENCE[name]).map((key) => [
+                key,
+                `The other footing has a ${key}.`,
+              ]),
+            ),
+          ),
+        };
+  return declarePell(
+    withReference<Dimension>(
+      {
+        family: "pell",
+        units: PELL_UNITS,
+        seed,
+        fixed: params,
+        limits: authoredLimits<Dimension>(PELL_UNITS, {
+          height: "Author-supplied pell height",
+          diameter: "Author-supplied pell diameter",
+          mass: "Author-supplied pell mass",
+        }),
+        constraints:
+          footing === "stand"
+            ? [
+                {
+                  terms: { footSpan: 0.5, diameter: -0.5, braceWidth: -1 },
+                  minimum: 0,
+                  reason: "Each foot reaches past the post and carries a brace.",
+                },
+                {
+                  terms: { height: 1, braceHeight: -1, braceWidth: -1 },
+                  minimum: 0,
+                  reason: "The braces meet the post below its top.",
+                },
+                {
+                  terms: { braceHeight: 1, footHeight: -1 },
+                  minimum: 0,
+                  reason: "The braces rise from the feet.",
+                },
+              ]
+            : [],
+        choices: {
+          footing: {
+            value: footing,
+            options: { stand: option("stand"), ground: option("ground") },
+          },
+        },
+      },
+      PELL_REFERENCE[footing],
+    ),
+    params,
+  );
 }

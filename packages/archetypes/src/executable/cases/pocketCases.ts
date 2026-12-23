@@ -23,6 +23,35 @@ import { travelPromise } from "./internal/travelPromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
+/** A casing by its author's own measures. */
+const CASING = {
+  model: "specimen",
+  length: 0.045,
+  diameter: 0.0095,
+  base: 0.0094,
+  shoulder: 0.009,
+  neck: 0.0064,
+  neckLength: 0.006,
+  shoulderLength: 0.003,
+  lip: 0.001,
+  groove: 0.0082,
+  grooveLength: 0.0008,
+  head: 0.004,
+  wall: 0.00035,
+  mass: 0.006,
+} as const satisfies Partial<AutoMovieArchetypeStageCasing.IParams>;
+
+/** That casing with changes laid over its measures. */
+function casingOf(
+  change: Partial<AutoMovieArchetypeStageCasing.IParams>,
+): ReturnType<typeof AutoMovieArchetypeStageCasing.create> {
+  return AutoMovieArchetypeStageCasing.create({
+    location: { file: "src/executable/cases/pocketCases.ts", line: 60, column: 10 },
+    ...CASING,
+    ...change,
+  });
+}
+
 /** A 10 lb unit under a larger head of an author's own sizes. */
 function ownHead(head: Partial<AutoMovieArchetypeFireExtinguisher.IHead>) {
   return AutoMovieArchetypeFireExtinguisher.create({
@@ -552,8 +581,65 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-6,
       },
+      {
+        name: "the mouth is open down to the solid head",
+        read: {
+          type: "crossings",
+          from: { site: "mouth", offset: { y: 0.01 } },
+          to: { site: "mouth", offset: { y: -0.0573 } },
+        },
+        equals: 0,
+      },
     ],
   },
+  "pocket-stage-casing-specimen": {
+    create: () => casingOf({}),
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      {
+        name: "the shoulder begins as wide as its author measured it",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["neck"], align: { x: "max" } },
+          along: "x",
+        },
+        equals: CASING.shoulder / 2,
+        within: 1e-9,
+      },
+      {
+        name: "the grip takes the body from the rim to the shoulder",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "grip" },
+          along: "y",
+        },
+        equals:
+          (CASING.lip + CASING.length - CASING.neckLength - CASING.shoulderLength) / 2,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(casingOf, {
+    "pocket-stage-casing-without-a-neck": [
+      { neck: undefined },
+      "The author's casing has a neck.",
+    ],
+    "pocket-stage-casing-with-a-closed-neck": [
+      { wall: 0.005 },
+      "The neck is open.",
+    ],
+    "pocket-stage-casing-with-a-groove-past-its-head": [
+      { grooveLength: 0.004 },
+      "The solid head holds the rim and the groove.",
+    ],
+    "pocket-stage-casing-shorter-than-its-ends": [
+      { length: 0.012 },
+      "The body reaches from the head to the shoulder.",
+    ],
+  }),
   "pocket-stage-grenade": {
     create: () =>
       AutoMovieArchetypeStageGrenadeProp.create(
