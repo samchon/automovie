@@ -1,4 +1,6 @@
 import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import { HUMAN_CONJUNCTIVA_RATIO } from "./HUMAN_CONJUNCTIVA_RATIO";
+import { HUMAN_SCLERA_WHITE } from "./HUMAN_SCLERA_WHITE";
 import { hashHumanIris } from "./hashHumanIris";
 
 /**
@@ -64,21 +66,14 @@ export function sampleHumanSclera(
   const corner: number = smoothHumanRelief(1.1, 1.9, Math.abs(x));
   const shade: number = 1 - 0.22 * (1 - smoothHumanRelief(1, 1.12, r));
   for (let c: number = 0; c < 3; ++c) {
-    const white: number = WHITE[c]! * (1 + corner * (CONJUNCTIVA[c]! - 1));
+    const white: number = HUMAN_SCLERA_WHITE[c]! * (1 + corner * (HUMAN_CONJUNCTIVA_RATIO[c]! - 1));
     const lit: number = sclera[c]! * shade * (white + (VEIN[c]! - white) * vessel);
     out[c] = sclera[c]! + (lit - sclera[c]!) * shown;
   }
 }
 
-/** UMA's default sclera, sRGB 0.91, 0.86 and 0.80, linear. */
-const WHITE: readonly [number, number, number] = [0.8080, 0.7112, 0.6038];
-
 /** UMA's default vein, sRGB 0.50, 0.08 and 0.065, linear. */
 const VEIN: readonly [number, number, number] = [0.2140, 0.0072, 0.0054];
-
-/** Conjunctiva over sclera. */
-const CONJUNCTIVA: readonly [number, number, number] =
-  [0.63 / 0.65, 0.51 / 0.58, 0.45 / 0.51];
 
 /** UMA's vein count around the iris. */
 const VEINS: number = 17;
