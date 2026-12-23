@@ -8,6 +8,7 @@ import { CONTACT_MODES } from "../contact-foley/CONTACT_MODES";
 import type { IProductionContactVoice } from "../contact-foley/IProductionContactVoice";
 import { productionContactVoice } from "../contact-foley/productionContactVoice";
 import { soundEventTone } from "../contact-foley/soundEventTone";
+import { highFrequencyPole } from "../sound-propagation/highFrequencyPole";
 import type { IMixEventPropagation } from "./IMixEventPropagation";
 import type { ISoundSampleClock } from "./ISoundSampleClock";
 import { accumulateMixSample } from "./accumulateMixSample";
@@ -47,7 +48,9 @@ export function mixEvent(
   };
   const propagation: IMixEventPropagation | undefined = event.propagation;
   if (propagation?.boundary === "trimmed-at-segment") return;
-  const start: number = sampleAtFrame(propagation?.arrivalFrame ?? event.frame);
+  const start: number = propagation === undefined
+    ? sampleAtFrame(event.frame)
+    : Math.round(propagation.arrivalTimeSeconds * sampleRate);
   let voice: IProductionContactVoice | undefined;
   let seconds: number;
   if (event.kind === "contact") {
@@ -59,7 +62,8 @@ export function mixEvent(
   const level: number = voice?.level ?? 1;
   const left: number = Math.sqrt((1 - event.pan) * 0.5);
   const right: number = Math.sqrt((1 + event.pan) * 0.5);
-  const spectralGain: number = propagation?.highFrequencyGain ?? 1;
+  const spectralGain: number =
+    1 - highFrequencyPole(propagation?.highFrequencyGain ?? 1, sampleRate);
   const distGain: number = propagation?.distanceGain ?? event.attenuation;
   const densityGain: number = event.densityGain;
   let filtered: number = 0;

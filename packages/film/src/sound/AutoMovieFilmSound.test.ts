@@ -386,16 +386,12 @@ describe("AutoMovieFilmSound production density", (): void => {
         plan.events.every((event: IAutoMovieProductionSoundEvent): boolean =>
           nclose(
             event.attenuation,
-            1 /
-              (1 +
-                0.08 *
-                  (event.distanceMeters * event.distanceMeters +
-                    event.spreadRadiusMeters * event.spreadRadiusMeters)),
+            1 / Math.max(1, Math.hypot(event.distanceMeters, event.spreadRadiusMeters)),
             1e-12,
           ),
         ) &&
         small.attenuation <
-          1 / (1 + 0.08 * small.distanceMeters * small.distanceMeters), "spread is the box's RMS radius and attenuation is taken at the RMS distance");
+          1 / small.distanceMeters, "spread is the box's RMS radius and attenuation is taken at the RMS distance");
 
     // 3. the controlled pair: same footprint, same distance, 64x the members.
     const rendered: IAutoMovieRenderedProductionSound =

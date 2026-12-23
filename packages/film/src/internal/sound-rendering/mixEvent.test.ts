@@ -3,6 +3,7 @@ import type { IAutoMovieProductionSoundEvent } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { highFrequencyPole } from "../sound-propagation/highFrequencyPole";
 import { mixEvent } from "./mixEvent";
 
 const RATE = 48_000 as const;
@@ -129,18 +130,22 @@ test("uses the propagated arrival and gains and skips trimmed events before read
   const propagation: IAutoMovieProductionSoundEvent.IPropagation = {
     profile: "outdoors",
     arrivalFrame: 1,
-    arrivalTimeSeconds: 1 / 24,
+    arrivalTimeSeconds: 1 / 48_000,
     distanceGain: 0.125,
     highFrequencyGain: 0.5,
     boundary: "carried-across-cut",
   };
   const pcm: Float32Array = new Float32Array(4);
   mixEvent(pcm, 48_000, { ...event, pan: -1, propagation }, (frame: number): number => frame);
-  // The filter passes half of the onset. Propagation replaces the dry gain.
-  assert.deepEqual([...pcm], [0, 0, 0.0625, 0]);
+  // The onset passes the filter by one minus its pole. Propagation replaces
+  // the dry gain.
+  const onset: number = Math.fround(0.125 * (1 - highFrequencyPole(0.5, 48_000)));
+  assert.ok(Math.abs(pcm[2]! - onset) < 1e-7);
+  assert.deepEqual([pcm[0], pcm[1], pcm[3]], [0, 0, 0]);
+  const heard: number[] = [...pcm];
   mixEvent(pcm, 48_000, {
     ...event,
     propagation: { ...propagation, boundary: "trimmed-at-segment" },
   }, (): never => assert.fail("a trimmed source has no onset"));
-  assert.deepEqual([...pcm], [0, 0, 0.0625, 0]);
+  assert.deepEqual([...pcm], heard);
 });

@@ -20,12 +20,12 @@ function props(overrides: Partial<IAutoMovieDeriveSoundPropagation.IProps>): IAu
 }
 
 describe("deriveSoundPropagation", (): void => {
-  test("delays by distance over speed, rounded to the film frame, with closed-form gains", (): void => {
+  test("arrives after distance over speed, addressed by the nearest film frame, with closed-form gains", (): void => {
     // 34 m / 340 m/s = 0.1 s = 2.4 frames -> 2.
     assert.deepEqual(deriveSoundPropagation(props({})), {
       profile: "air",
       arrivalFrame: 12,
-      arrivalTimeSeconds: 0.5,
+      arrivalTimeSeconds: 10 / 24 + 34 / 340,
       distanceGain: 1 / (1 + 0.08 * 34 * 34),
       highFrequencyGain: Math.pow(10, (-0.02 * 34) / 20),
       boundary: "inside-segment",

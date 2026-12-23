@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { distanceGain } from "../sound-propagation/distanceGain";
 import type { IReadSoundOccurrence } from "./IReadSoundOccurrence";
 import type { ISoundOccurrence } from "./ISoundOccurrence";
 import type { ISoundOccurrenceSample } from "./ISoundOccurrenceSample";
@@ -58,7 +59,7 @@ export function sampleSoundOccurrence(
       rmsDistanceMeters,
       densityGain: Math.sqrt(mass.count),
       pan: clamp(local.x / Math.max(rmsDistanceMeters, 1e-9), -1, 1),
-      attenuation: 1 / (1 + 0.08 * rmsDistanceMeters * rmsDistanceMeters),
+      attenuation: distanceGain(rmsDistanceMeters),
       ...(contact === undefined ? {} : { contact: contact() }),
     },
   };

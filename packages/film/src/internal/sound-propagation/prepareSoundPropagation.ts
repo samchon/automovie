@@ -84,7 +84,10 @@ export function prepareSoundPropagation(
         (-profile.spectral.absorptionDbPerMeter * props.distanceMeters) / 20,
       );
   return { success: true, value: {
-    profile: profile.id, arrivalFrame, arrivalTimeSeconds: arrivalFrame / props.fps,
+    profile: profile.id, arrivalFrame, // The mix starts at this time. The frame only addresses the edit.
+    arrivalTimeSeconds: props.emissionFrame / props.fps + delaySeconds,
+    // @todo The profile offers this one law. Once it takes a reference distance
+    // in metres, `distanceGain` serves both paths and the coefficient goes.
     distanceGain: 1 / (1 + profile.distanceGain.coefficient * props.distanceMeters * props.distanceMeters),
     highFrequencyGain, boundary,
   } };
