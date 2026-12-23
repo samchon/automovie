@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPerturb,
   IAutoMovieMotionHumanPhases,
@@ -114,7 +113,13 @@ export namespace AutoMovieMotionHumanReaction {
     recover: number;
   }
 
-  /** Let the body absorb the disturbance or take capture steps. */
+  /**
+   * Let the body absorb the disturbance or take capture steps.
+   *
+   * @param props The impulse, the wait before it and the recovery.
+   * @returns The play. An impulse that no step can catch is reported with the largest that
+   *   can be; the film then keeps the wait before it and nothing of the recovery.
+   */
   export function balanceRecovery({ wait, recover, impulse }: IBalanceRecovery): IAutoMovieMotionHumanPlay {
     const play = response("balanceRecovery", {
       phases: [
@@ -179,7 +184,8 @@ export namespace AutoMovieMotionHumanReaction {
     };
   }
 
-  type Shape = IAutoMovieMotionHumanExerciseKey.IShape;
+  /** The joints it leaves out follow from what bears the body. */
+  type Shape = IAutoMovieMotionHumanPose.IBodyShape;
   type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
 
   /** What a wet floor does to somebody who treads on it. */
@@ -242,10 +248,17 @@ export namespace AutoMovieMotionHumanReaction {
      */
     seconds: { drop: number; settle: number; hold: number };
 
-    /** What strikes the floor behind the body with the seat. */
+    /**
+     * What strikes the floor behind the body with the seat. A trunk that is to land on
+     * its forearms goes back farther than one that lands on its palms.
+     */
     brace: "hand" | "forearm";
 
-    /** The body with the left foot away, as the seat strikes and at rest; mirrored for the right foot. */
+    /**
+     * The body with the left foot away, as the seat strikes and at rest; mirrored for the
+     * right foot. The soles, the seat and the hands bear, so a shape states only what the
+     * author chooses: the tilt, how far a knee is bent and which way the arms go back.
+     */
     shapes: { slid: Shape; struck: Shape; rested: Shape };
   }
 
@@ -355,15 +368,18 @@ export namespace AutoMovieMotionHumanReaction {
       outcome: {
         type: "fall", seconds: { drop: 0.35, settle: 0.4, hold: 1 }, brace: "hand",
         shapes: {
-          slid: { trunk: { pitch: -16, neck: 12 }, left: { hip: 42, knee: 12 }, right: { hip: 20, knee: 48 } },
+          slid: {
+            pitch: -16, joints: { neck: { flexion: 12 }, leftLowerLeg: { flexion: 12 }, rightLowerLeg: { flexion: 48 } },
+          },
           struck: {
-            trunk: { pitch: -28, neck: 24 }, both: { shoulder: -38, raise: 28, elbow: 18, wrist: -70 },
-            left: { hip: 68, knee: 32 }, right: { hip: 78, knee: 80 },
+            pitch: -28,
+            joints: {
+              neck: { flexion: 24 }, leftLowerLeg: { flexion: 32 }, rightLowerLeg: { flexion: 80 },
+              leftUpperArm: { flexion: -38, abduction: 28 }, rightUpperArm: { flexion: -38, abduction: 28 },
+            },
           },
-          rested: {
-            trunk: { pitch: -22, neck: 14 }, both: { shoulder: -34, raise: 24, elbow: 10, wrist: -72 },
-            left: { hip: 66, knee: 30 }, right: { hip: 80, knee: 82 },
-          },
+          // The seat, the left sole and both palms stay where they landed.
+          rested: { pitch: -22, joints: { neck: { flexion: 14 }, rightLowerLeg: { flexion: 82 } } },
         },
       },
     },
@@ -425,7 +441,8 @@ export namespace AutoMovieMotionHumanReaction {
   export interface IJumpBack extends IAutoMovieMotionHumanTemplateParams {
     /**
      * What startles. The performer backs straight away from it, looks at it and faces it;
-     * straight back and with a free gaze when absent.
+     * straight back and with a free gaze when absent. A hop has only its flight to turn
+     * in, so somebody who is startled from behind turns round first.
      */
     stimulus?: IAutoMovieMotionTarget;
 
@@ -461,7 +478,10 @@ export namespace AutoMovieMotionHumanReaction {
      */
     seconds: { load: number; push: number; flight: number; land: number };
 
-    /** The legs loaded, and bent over the landing. */
+    /**
+     * The legs loaded, and bent over the landing. The hips and the ankles follow from the
+     * soles on the floor where a shape states the knees alone.
+     */
     shapes: { loaded: Shape; landed: Shape };
   }
 
@@ -601,8 +621,8 @@ export namespace AutoMovieMotionHumanReaction {
       way: {
         type: "hop", seconds: { load: 0.14, push: 0.1, flight: 0.2, land: 0.16 },
         shapes: {
-          loaded: { trunk: { pitch: 4 }, both: { hip: 24, knee: 42, ankle: 18 } },
-          landed: { trunk: { pitch: 8 }, both: { hip: 34, knee: 52, ankle: 22 } },
+          loaded: { pitch: 4, joints: { leftLowerLeg: { flexion: 42 }, rightLowerLeg: { flexion: 42 } } },
+          landed: { pitch: 8, joints: { leftLowerLeg: { flexion: 52 }, rightLowerLeg: { flexion: 52 } } },
         },
       },
     },
@@ -654,7 +674,8 @@ export namespace AutoMovieMotionHumanReaction {
     },
     {
       name: "lookBehind", after: { minimum: 0.05, maximum: 0.1 }, rise: 0.4, hold: 0.3, fall: 0.3,
-      gaze: { target: aroundAt(-105), recruit: "head" }, angles: { spine: [0, 0, -12], chest: [0, 0, -16] },
+      // The trunk turns by what the eyes and the head leave of the way.
+      gaze: { target: aroundAt(-105), recruit: "trunk" },
     },
   ] as const;
 
@@ -748,7 +769,10 @@ export namespace AutoMovieMotionHumanReaction {
     intensity?: number;
   }
 
-  /** Reach the protective peak over `rise` seconds and return over `recover` seconds. */
+  /**
+   * Reach the protective peak over `rise` seconds and return over `recover` seconds. Any
+   * action may cut in at any instant, and a hand that holds something keeps it.
+   */
   export function flinch(props: IFlinch): IAutoMovieMotionHumanPlay {
     const { target, rise, recover, lean, shift, duck, intensity } = props;
     const window = {
@@ -756,9 +780,6 @@ export namespace AutoMovieMotionHumanReaction {
       rise: { start: "start", end: "stroke" },
       fall: { start: "relax", end: "end" },
     };
-    const interrupt = {
-      kind: "inertialize", entry: 0, window: { start: 0, end: 1 }, keep: ["grip"],
-    } as const;
     return gesture("flinch", {
       phases: [
         { name: "strokeStart", length: rise, fixed: true },
@@ -777,10 +798,7 @@ export namespace AutoMovieMotionHumanReaction {
       cover("right", props.right),
     ], {
       decisive: "stroke",
-      interrupts: {
-        any: [{ ...interrupt, window: { start: "stroke", end: 1 } }],
-        borne: [interrupt], stagger: [interrupt], knockdown: [interrupt],
-      },
+      interrupts: { any: [{ kind: "inertialize", entry: 0, window: { start: 0, end: 1 }, keep: ["grip"] }] },
     });
   }
 
@@ -797,7 +815,6 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   export interface IContact {
-    target?: IAutoMovieMotionTarget;
     /** Seconds to reach the peak, hold and return. */
     rise: number;
     hold: number;
@@ -807,12 +824,16 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   export interface IHead extends IContact {
+    /** What the head turns from or to, such as the hand that strikes it. It decides the side. */
+    target: IAutoMovieMotionTarget;
     /** Degrees of head turn and tilt. */
     yaw: number;
     roll: number;
   }
 
   export interface ITrunk extends IContact {
+    /** What the trunk leans from or to; straight back or ahead when absent. */
+    target?: IAutoMovieMotionTarget;
     /** Trunk lean in degrees. */
     lean: number;
     /** Hip travel in metres. */
@@ -831,7 +852,6 @@ export namespace AutoMovieMotionHumanReaction {
   /** Yield on the entered support and keep both arms in their entered roles. */
   export function give(props: IGive): IAutoMovieMotionHumanPlay {
     const { rise, hold, recover, intensity } = props;
-    const target = props.target === undefined ? undefined : AutoMovieMotionHumanFrame.of({ target: props.target });
     const away: boolean = props.way === "away";
     const window = {
       start: "start", end: "end", ...(intensity === undefined ? {} : { peak: intensity }),
@@ -842,13 +862,13 @@ export namespace AutoMovieMotionHumanReaction {
       ? AutoMovieMotionHumanTrunk.lean({
           ...window, share: "hips", angle: props.lean, shift: props.shift,
           ...(props.recoil && { recoil: props.recoil.speed }),
-          toward: target === undefined
+          toward: props.target === undefined
             ? { type: "heading", azimuth: away ? 180 : 0 }
-            : { type: "target", target, away },
+            : { type: "target", target: AutoMovieMotionHumanFrame.of({ target: props.target }), away },
         })
-      : target === undefined
-        ? turn(props, "left")
-        : AutoMovieMotionHumanReach.side({ type: "toward", target, ...(away ? { other: true } : {}) }, turn(props, "left"), turn(props, "right"));
+      : AutoMovieMotionHumanReach.side({
+          type: "toward", target: AutoMovieMotionHumanFrame.of({ target: props.target }), ...(away ? { other: true } : {}),
+        }, turn(props, "left"), turn(props, "right"));
     return gesture("give", {
       phases: [
         { name: "strokeStart", length: rise, fixed: true },

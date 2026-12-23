@@ -4,27 +4,43 @@
 
 One `Base.lieDown` through the seat onto the back.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The three lengths are parameters. The way to the seat is free of balance, which the template states with its reason: a knocked-down body falls.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `reaction-knockdown` asks for the hips, the thighs, the shanks and the feet on the floor at `seated` and for the hips, the chest and the head on it at the end. The direction and the speed of the fall are not asked.
+The case `reaction-knockdown` asks for the seat on the floor at the stated second, for the hips, the thighs, the shanks and the feet on the floor then, with both heels ahead of the hips, and at the end for the hips, the chest and the head on it, the head behind the hips and the chest facing up. The test beside the file does the same for a small, an average and a tall body.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.balanceRecovery
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One `Step.capture` of the stated impulse. The compiler finds the steps, and the act is omitted when none can catch it.
+One `Step.capture` of the stated impulse. The compiler finds the steps.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The impulse and both lengths are parameters.
+The impulse and both lengths are parameters. An impulse that no step can catch is reported with the largest that can be, and only the wait before it is played, as the description says: `onBaseFailure` names no other movement in its place.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `reaction-balance-recovery` asks for the disturbance inside the film and for a standing end. The test beside the file asks for a refusal of an impulse that cannot be caught. The body's motion under the impulse is not asked.
+The case `reaction-balance-recovery` asks for hips that keep still before the impulse, go back after it and end between the heels and the toes with both feet down. The test beside the file asks for a step where the impulse is larger, for the largest impulse in the refusal of one that cannot be caught and for a refusal of a recovery that ends before the step.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.slipOnIce
 
@@ -32,13 +48,21 @@ The case `reaction-balance-recovery` asks for the disturbance inside the film an
 
 A slide of one heel as the base and a backward lean of the trunk over it.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The side, the travel, the lean and both lengths are parameters. The lean goes backward from the heading and into the spine, which is stated in the template.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `reaction-slip-on-ice-left` and `-right` ask for a foot that slides the stated distance, for the order of the instants and for a standing end. The test beside the file asks for the other foot planted.
+The cases `reaction-slip-on-ice-left` and `-right` ask for a foot that slides the stated distance ahead, for the other one where it was, for a chest that looks up by the stated lean as the foot stops and is upright at the end, and for the order of the instants.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.perturb
 
@@ -46,13 +70,21 @@ The cases `reaction-slip-on-ice-left` and `-right` ask for a foot that slides th
 
 One `Force.respond` to the load, or `Force.pivot` for a throw. The answer gives the action its length.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The outcome, the partner and the fulcrum are parameters. Without an outcome the compiler finds the answer from the load.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. The test beside the file asks for an answer to a real impulse and for a refusal of an outcome that does not fit it. A case has to ask for feet under the body after the answer.
+The case `reaction-perturbed` strikes the breastbone with an impulse and asks for a neck that goes with it, for both feet down at the end and for the hips between the heels and the toes. The case `reaction-thrown` asks for a body that leaves the floor over a partner's hip and lands on its back beyond a partner who still stands. The test beside the file asks for a refusal of an impulse that moves nothing and of an outcome that does not fit it.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.stagger
 
@@ -60,13 +92,21 @@ No feature case plays it. The test beside the file asks for an answer to a real 
 
 One `Force.respond` with a step, whose own events split the clock.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The speed, the source of the push and the manner are parameters. The compiler times the tipping and the catch.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `reaction-stagger-ahead` and `-side` ask only for `caught` inside the film. The capture case of `reactionCases.ts` asks for hips carried away from the push. A case has to ask for the direction of the step.
+The cases `reaction-stagger-ahead` and `-side` ask for hips that have left before the first foot does, for hips and a neck farther from the push at the end, and for both feet down under a standing body. The test beside the file asks for a landing after the tipping and for the largest speed in the refusal of one that cannot be caught, which is then caught.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.shoved
 
@@ -74,13 +114,21 @@ The cases `reaction-stagger-ahead` and `-side` ask only for `caught` inside the 
 
 The play of `stagger` under its own name.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The parameters of `stagger` pass through.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `reaction-shoved-ahead` and `-side` ask for `tipped` before `caught`.
+The cases `reaction-shoved-ahead` and `-side` ask the same of a shove as the cases of `stagger` ask of a push.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.duck
 
@@ -88,13 +136,21 @@ The cases `reaction-shoved-ahead` and `-side` ask for `tipped` before `caught`.
 
 The play of `Everyday.crouch` under its own name.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The parameters of `crouch` pass through.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `reaction-duck` asks for the order of the instants, for hips that sink and for a standing end. The test beside the file asks for both palms braced at the low point. How far the head drops is not asked.
+The case `reaction-duck` asks for hips lower by the stated depth, for a head that comes down at least as far, for a chest that looks down by the stated pitch and for both palms bearing while the body is low, and for a body that stands as before at the end. The tests beside the file ask for the palms on the thighs and for a refusal where a shallow crouch leaves them out of reach.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.diveForCover
 
@@ -102,27 +158,45 @@ The case `reaction-duck` asks for the order of the instants, for hips that sink 
 
 The descent of `Floor.lieDown` onto the front, under its own name.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The parameters of the descent pass through. The front is what the name says.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `reaction-dive-for-cover` asks for a lying end. That the hands take the weight first is not asked.
+The case `reaction-dive-for-cover` asks for knees, hands and trunk that land in this order, for a chest off the floor while the hands take the weight, and for the hips and the chest on the floor at the end with the chest facing it.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.dodge
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One `Step.shuffle` to the right with a following foot.
+One `Step.shuffle` with a following foot.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The travel, both lengths and the turn are parameters. The direction to the right is stated in the template and in its description.
+The travel, both lengths and the turn are parameters.
+
+Broken: the direction is always to the right (`direction: "right"`), so nobody can dodge to the left. Repair: take the side as a parameter.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. The test beside the file asks for both feet across after the lead has landed, and a capture case shows it. A case has to ask for the distance of the hips and for a guard that stays.
+The cases `evade-dodge`, `-turning` and `evade-startle-to-dodge` ask for hips that go the stated way to the right and for a standing end. The test beside the file asks for both feet across after the lead has landed.
+
+Broken: no case asks for the stated turn or for a guard that stays up. Repair: ask for the facing of the hips after `evade-dodge-turning`, and dodge out of a guard.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.flinch
 
@@ -130,13 +204,21 @@ No feature case plays it. The test beside the file asks for both feet across aft
 
 A lean of the trunk away from the threat, a bend of the neck and a fist of each free hand at its goal, all peaking together.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The threat, the lean, the shift, the neck, both goals, the intensity and both lengths are parameters. Without a threat the body leans back from its heading.
+The threat, the lean, the shift, the neck, both goals, the intensity and both lengths are parameters. Without a threat the body leans back from its heading. Any action may cut in at any instant, and none is named.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `reaction-flinch-ahead` and `-side` ask only for the peak inside the film. The capture case of `reactionCases.ts` asks for a head farther from the threat and for both wrists before the face at the peak.
+The cases `reaction-flinch-ahead`, `-side`, `-slight-ahead` and `-slight-side` ask at the peak for hips that went the stated way from the threat, times the intensity, for a neck past them by the lean, for the bend of the neck and for each fist on the cheek of its side. They ask for both feet on the floor throughout and for the hips, the neck and the hands back at the end. The capture cases of `reactionCases.ts` ask for the fists before the face. The test beside the file asks for a weapon that stays in its hand while the free one covers.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.startle
 
@@ -144,13 +226,21 @@ The cases `reaction-flinch-ahead` and `-side` ask only for the peak inside the f
 
 The play of `flinch` at full intensity, under its own name.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The parameters of `flinch` pass through. The full intensity is what the description says.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `reaction-startle-ahead` and `-side` ask for the peak before the relaxation. The test beside the file asks for a weapon that stays in its hand while the free one covers.
+The cases `reaction-startle-ahead` and `-side` ask of the full intensity what the cases of `flinch` ask: the way from the threat, the lean, the neck, both fists on the cheeks and the return.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.give
 
@@ -158,13 +248,21 @@ The cases `reaction-startle-ahead` and `-side` ask for the peak before the relax
 
 A lean of the trunk or a turn of the head, away from a target or toward it, over the entered base. A recoil adds the authored steps.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The part, the way, the degrees, the shift, the recoil and the lengths are parameters. Without a target the trunk uses its heading and the head turns to the left, both stated in the template.
+The part, the way, the degrees, the shift, the recoil and the lengths are parameters. A head needs a target, which decides the side it turns to. A trunk without one leans along its heading, as the parameter says.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays this name. The cases of `slapped`, `grabbed` and `leanBack` play it, and the test beside the file asks for a chest that follows a grab and gives way to a push.
+The cases `reaction-give-head-toward-left`, `-toward-right`, `-away-left` and `-away-right` ask for a head that faces the stated degrees to or from the target at the peak and straight ahead before and after. The cases `reaction-give-trunk-ahead` and `-back` ask for hips that went the stated way, for a neck past them by the lean, for a chest tipped by it and for the return.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.slapped
 
@@ -172,13 +270,21 @@ No feature case plays this name. The cases of `slapped`, `grabbed` and `leanBack
 
 The play of `give` with the head, away.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The parameters of `give` pass through. The part and the way are what the name says.
+The parameters of `give` pass through. The part and the way are what the name says, and the hand that strikes decides the side.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Two cases of `stageFightFeatures.ts` play it as the answer to a slap and a backhand. The test beside the file asks for a slap from the left that turns the face to the right and lets it return.
+The cases `reaction-slapped-left` and `-right` ask for a head that faces the stated degrees to the other side at the peak and straight ahead at the end. The test beside the file does so too. Two cases of `stageFightFeatures.ts` play it as the answer to a slap and to a backhand.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.grabbed
 
@@ -186,13 +292,21 @@ Two cases of `stageFightFeatures.ts` play it as the answer to a slap and a backh
 
 The play of `give` with the trunk, toward the hand.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The parameters of `give` pass through. The part and the way are what the name says.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `reaction-grabbed-ahead` and `-side` ask for the order of the instants. The way of the trunk is asked by the test beside the file.
+The cases `reaction-grabbed-ahead` and `-side` ask for hips that went the stated way to the hand, for a neck past them by the lean, for a trunk that stays there from the peak until it lets go and for the return.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.leanBack
 
@@ -200,13 +314,21 @@ The cases `reaction-grabbed-ahead` and `-side` ask for the order of the instants
 
 The play of `give` with the trunk, away.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The parameters of `give` pass through. The part and the way are what the name says.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Cases of `stageFightFeatures.ts` and `strikeFeatures.ts` play it as the answer of the struck partner. The test beside the file asks for a recoil that brakes from its speed and steps.
+The case `evade-lean-back` asks for hips that go the stated way from the threat and a head that goes farther. The test beside the file asks for a recoil that starts at the stated 720 degrees a second and for the step that catches it. Cases of `stageFightFeatures.ts` and `strikeFeatures.ts` play it as the answer of the struck partner.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.wetFloorSlipAndRecover
 
@@ -214,13 +336,21 @@ Cases of `stageFightFeatures.ts` and `strikeFeatures.ts` play it as the answer o
 
 A catch is footwork with one slide and one step under two leans, a fall is a support whose feet glide and whose seat and hands land, and in both each hand traces a circle beside its shoulder.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-How far the foot goes, the turns of the arms and every second are the caller's. The speed of an arm follows from its turns and the time, and neither the drop of the hips in a fall nor the forces of the strike are worked out here.
+How far the foot goes, the turns of the arms and every second are the caller's. The speed of an arm follows from its turns and the time. A shape of the fall states the tilt, the bend of a knee, the neck and the way the arms go back. The soles, the seat and the palms on the floor give the hips, the ankles, the elbows and the wrists of any body. `WET_SLIPS` holds authored values.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Four cases slip with either foot into either outcome, and two tests beside the file ask for the contacts of a hand and of a forearm. None of the cases has been played, and none starts from a walk.
+Eight cases slip with either foot into either outcome, from a stance and at the end of a walk. They ask for the way of the foot, for one turn of each hand round its shoulder, for the shocked mouth and for the tilt of the chest at each instant. A catch ends on two feet that stand wide with the knees bent. A fall has the seat, both palms and both feet on the floor from the strike to the end, and the case `hazard-slip-fall-forearms` has both forearms there instead. Two tests beside the file ask for the contacts of a hand and of a forearm.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.startledJumpBack
 
@@ -228,27 +358,43 @@ Four cases slip with either foot into either outcome, and two tests beside the f
 
 The feet hop back by a support with a flight or step back by footwork, the free hands go to places before the chest, and the shoulders, the face, the gaze and the breath are added over them.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The place of each foot is a stated distance behind its own sole along the line from the stimulus. The height of the hop is left to the compiler, which has it from the seconds in the air.
+The place of each foot is a stated distance behind its own sole along the line from the stimulus. The height of the hop is left to the compiler, which has it from the seconds in the air. The shapes state the tilt and the bend of the knees. The hips and the ankles follow from soles that lie on the floor. `JUMP_BACK` holds authored values.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-One case hops without a stimulus and one steps back from a point ahead and to the left. Neither has been played. No case has a stimulus behind the performer, which the hop would turn round to.
+The cases `hazard-startled-hop`, `-hop-from`, `-step-left` and `-step-right` ask for both soles the stated way straight back or straight from a point ahead and to the left, for feet off the floor in the middle of the hop and for its seconds, for the bend of the knees before and after it, and for a step that brings the leading foot down while the other stands. They ask for palms before the chest, for wide eyes, for the eyes and the head on what startled and for hips turned to it.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.confusedLookAround
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is an idle on both feet whose habits look at places left, right and behind, each with a tilt of the head or a turn of the trunk, and which may end with the palms turned up.
+It is an idle on both feet whose habits look at places left, right and behind, two of them with a tilt of the head, and which may end with the palms turned up.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The looks are targets, so how the eyes and the head share a turn is the compiler's. The waits between them are drawn by the compiler from the stated ranges.
+The looks are targets, so how the eyes, the head and, for the look behind, the trunk share a turn is the compiler's. The waits between them are drawn by the compiler from the stated ranges. `CONFUSED` holds authored values.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-A case with and one without the hands ask for the order of the looks, the side of the nose and the raised brow. Neither has been played, and the lead of the eyes over the head has no promise.
+The cases `hazard-confused-plain` and `-asking` ask for the order of the looks, for both eyes on each place while its look is held, for the nose to its side, for eyes that are there halfway into the first look while the head is not, for shoulders that turn with the look behind, for the raised brow, for feet that stay and for palms apart at the end where they are asked for.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.aroundAt
 
@@ -256,10 +402,18 @@ A case with and one without the hands ask for the order of the looks, the side o
 
 It returns a place about the hips at the height of the chest for a look, and holds no movement of its own.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 An azimuth and two metres are stated on a level frame. No position of the performer enters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The test beside the file asks for the azimuth of the look behind, and the cases of the confused look use three of these places.
+The test beside the file asks for the azimuth of the look behind. The cases of the confused look ask for both eyes on three of these places, two metres from the performer at the height of the chest.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false

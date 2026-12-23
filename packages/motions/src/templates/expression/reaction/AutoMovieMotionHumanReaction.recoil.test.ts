@@ -64,6 +64,10 @@ test("a confused look goes left, right and behind, with the palms up last when a
     .some((part) => part.type === "reachArm" || part.type === "reachBoth");
   assert.equal(arms("plain"), false);
   assert.equal(arms("asking"), true);
+  // The trunk may join only the look that the eyes and the head cannot reach.
+  for (const variant of ["plain", "asking"] as const)
+    assert.deepEqual(operations(Reaction.confusedLookAround(Reaction.CONFUSED[variant]))
+      .flatMap((part) => part.type === "lookAt" ? [part.props.recruit] : []), ["head", "head", "trunk"]);
   const behind = Reaction.aroundAt(-105);
   assert.ok(behind.type === "proportional" && behind.of.type === "proportional");
   assert.equal(behind.of.yaw, -105);
@@ -96,6 +100,17 @@ test("a fall has the seat and both hands or forearms on the floor at one instant
       [undefined, "slid", "glide"], ["slid", undefined, undefined],
     ]);
   }
+});
+
+test("a shape states no joint that the floor decides", () => {
+  const stated = (play: IAutoMovieMotionHumanPlay) => (supportOf(play).keys ?? []).flatMap(({ posture }) =>
+    typeof posture === "object" && "joints" in posture ? [Object.keys(posture.joints)] : []);
+  const legs = ["leftLowerLeg", "rightLowerLeg"];
+  assert.deepEqual(stated(Reaction.startledJumpBack(Reaction.JUMP_BACK.hop)), [legs, legs, legs]);
+  const fall = Reaction.wetFloorSlipAndRecover({ ...Reaction.WET_SLIPS.fall, slipFoot: "left" });
+  assert.deepEqual(stated(fall), [
+    ["neck", ...legs], ["neck", ...legs, "leftUpperArm", "rightUpperArm"], ["neck", "rightLowerLeg"], ["neck", "rightLowerLeg"],
+  ]);
 });
 
 test("both arms go round with the asked turns while the foot slides", () => {

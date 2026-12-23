@@ -228,8 +228,9 @@ test("leanBack with recoil brakes from its impact angular velocity and steps cle
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
   const reader = prepared.value;
   const start = readPerformance(reader, 0).performers[0]!;
-  const after = readPerformance(reader, 0.001).performers[0]!;
-  assert.ok(after.angularVelocity && Math.abs(after.angularVelocity.x) > 0.5);
+  // Before the brake has taken anything off, the pelvis goes back at the asked 720 degrees a second.
+  const after = readPerformance(reader, 0.00001).performers[0]!;
+  assert.ok(after.angularVelocity && nclose(after.angularVelocity.x, -4 * Math.PI, 0.04 * Math.PI));
   assert.ok(positions(reader, cue(reader, "stroke"))[0]!.z < start.frames[0]!.world.translation.z - 0.05);
   const leftStart = start.frames[1]!.world.translation;
   const rightStart = start.frames[2]!.world.translation;
@@ -301,17 +302,24 @@ test("a right dodge brings both feet across after the lead lands", () => {
     assert.ok(nclose(foot.x, start[index]!.x - 0.3, tolerance));
 });
 
-test("a slap from the left turns the face to the right and restores it", () => {
-  const reader = perform(Reaction.slapped({
-    target: { kind: "point", frame: "world", at: { x: 1, y: 1.6, z: 0 } },
-    yaw: 6, roll: 5, rise: 0.8, hold: 0.6, recover: 0.8,
-  }), { frames: [site("nose"), joint("head")] });
-  function facing(time: number): number {
-    const points = positions(reader, time);
-    return points[0]!.x - points[1]!.x;
+test("a head turns from the side it is slapped on, or to a target it follows, and comes back", () => {
+  const head = { yaw: 6, roll: 5, rise: 0.8, hold: 0.6, recover: 0.8 };
+  for (const from of [1, -1]) {
+    const target = { kind: "point", frame: "world", at: { x: from, y: 1.6, z: 0 } } as const;
+    for (const [play, way] of [
+      [Reaction.slapped({ ...head, target }), -from],
+      [Reaction.give({ ...head, target, part: "head", way: "away" }), -from],
+      [Reaction.give({ ...head, target, part: "head", way: "toward" }), from],
+    ] as const) {
+      const reader = perform(play, { frames: [site("nose"), joint("head")] });
+      const facing = (time: number): number => {
+        const points = positions(reader, time);
+        return points[0]!.x - points[1]!.x;
+      };
+      assert.ok((facing(cue(reader, "stroke")) - facing(0)) * way > 0.005);
+      assert.ok(nclose(facing(reader.interval.end), facing(0)));
+    }
   }
-  assert.ok(facing(cue(reader, "stroke")) < facing(0));
-  assert.ok(nclose(facing(reader.interval.end), facing(0)));
 });
 
 test("the startle covers with free hands and retains a weapon on the same clock", () => {
@@ -371,6 +379,7 @@ test("the startle covers with free hands and retains a weapon on the same clock"
     assert.equal(peak[1]!.y > peak[2]!.y, reader !== armed);
   }
   assert.ok(positions(full, 0.2)[2]!.z < positions(half, 0.2)[2]!.z);
+  assert.deepEqual(Object.keys(Reaction.flinch(pose).law.policy?.interrupts ?? {}), ["any"]);
   assert.ok(armed.custody.some(({ prop, site, interval }) =>
     prop === "sword" && site === "gripRight" && interval.start === 0 && nclose(interval.end, 0.6)));
 });
