@@ -70,12 +70,12 @@ describe("AutoMovieGeometryViolationCollector", (): void => {
 
   test("direction refuses a norm at the minimum or beyond binary64", (): void => {
     const out = new AutoMovieGeometryViolationCollector();
-    const tiny = { x: 1e-12, y: 0, z: 0 };
+    const tiny = { x: 1e-310, y: 0, z: 0 };
     const huge = { x: Number.MAX_VALUE, y: Number.MAX_VALUE, z: 0 };
     out.direction("$ok", { x: 0, y: 2e-12, z: 0 }, "wind");
     out.direction("$tiny", tiny, "wind");
     out.direction("$huge", huge, "wind");
-    const expected: string = "wind must have a normalizable length greater than 1e-12";
+    const expected: string = "wind must have a length that can be normalized";
     assert.deepEqual(
       out.items.map(({ kind, path, expected, value }) => [kind, path, expected, value]),
       [

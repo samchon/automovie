@@ -1,13 +1,16 @@
 import type { IAngleWeightedVertexNormalsInput } from "./IAngleWeightedVertexNormalsInput";
 import type { IAngleWeightedVertexNormalsResult } from "./IAngleWeightedVertexNormalsResult";
+import { roundingBound } from "../scalar-arithmetic/roundingBound";
 
-const MIN_EDGE_SQ: number = 1e-24;
-const MIN_NORMAL_LEN: number = 1e-12;
 
 /**
  * Compute Mitsuba-aligned angle-weighted unit vertex normals using the
  * chord-arcsin corner angle formula `2 * asin(min(1, 0.5 * ||u_a - u_b||))`,
  * avoiding `acos` cancellation near 0 and pi on acute or sliver triangles.
+ *
+ * A triangle with an edge of no length has no corner angles, and one whose unit
+ * edges span no more than their rounding has no plane; neither adds a normal. A
+ * vertex whose faces cancel to the rounding of their summed angles has none.
  *
  * Ported to binary64 from `google/GNM` (`786bc242b0c3`, Apache-2.0,
  * `gnm/prediction/fitter/math.py:205-261`).
@@ -24,6 +27,10 @@ export function computeAngleWeightedVertexNormals(
       ? outNormals
       : new Float64Array(needed);
   normals.fill(0, 0, needed);
+  const angles: Float64Array = new Float64Array(vertexCount);
+  // Each unit edge component costs a difference, a square root, a quotient and
+  // a product, and each component of their cross product three operations more.
+  const flat: number = roundingBound(8, 1);
 
   for (let t: number = 0; t < faceCount; ++t) {
     const f: number = 3 * t;
@@ -59,8 +66,7 @@ export function computeAngleWeightedVertexNormals(
     const e12z: number = v2z - v1z;
     const sq12: number = e12x * e12x + e12y * e12y + e12z * e12z;
 
-    if (sq01 <= MIN_EDGE_SQ || sq02 <= MIN_EDGE_SQ || sq12 <= MIN_EDGE_SQ)
-      continue;
+    if (sq01 === 0 || sq02 === 0 || sq12 === 0) continue;
 
     const inv01: number = 1 / Math.sqrt(sq01);
     const u01x: number = e01x * inv01;
@@ -82,7 +88,7 @@ export function computeAngleWeightedVertexNormals(
     const ny: number = u01z * u02x - u01x * u02z;
     const nz: number = u01x * u02y - u01y * u02x;
     const nSq: number = nx * nx + ny * ny + nz * nz;
-    if (nSq <= MIN_EDGE_SQ) continue;
+    if (nSq <= flat * flat) continue;
     const invN: number = 1 / Math.sqrt(nSq);
     const fnx: number = nx * invN;
     const fny: number = ny * invN;
@@ -100,6 +106,9 @@ export function computeAngleWeightedVertexNormals(
     const c2: number = Math.hypot(-u02x + u12x, -u02y + u12y, -u02z + u12z);
     const a2: number = 2 * Math.asin(Math.min(1, 0.5 * c2));
 
+    angles[i0]! += a0;
+    angles[i1]! += a1;
+    angles[i2]! += a2;
     normals[o0] = normals[o0]! + a0 * fnx;
     normals[o0 + 1] = normals[o0 + 1]! + a0 * fny;
     normals[o0 + 2] = normals[o0 + 2]! + a0 * fnz;
@@ -120,7 +129,7 @@ export function computeAngleWeightedVertexNormals(
     const y: number = normals[o + 1]!;
     const z: number = normals[o + 2]!;
     const len: number = Math.hypot(x, y, z);
-    if (len > MIN_NORMAL_LEN) {
+    if (len > flat * angles[v]!) {
       const inv: number = 1 / len;
       normals[o] = x * inv;
       normals[o + 1] = y * inv;

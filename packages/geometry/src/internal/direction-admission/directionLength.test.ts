@@ -3,13 +3,14 @@ import { describe, test } from "vitest";
 import { directionLength } from "./directionLength";
 
 describe("directionLength", (): void => {
-  test("returns the norm strictly beyond the 1e-12 minimum", (): void => {
+  test("returns the norm of a direction in any unit", (): void => {
     assert.equal(directionLength({ x: 3, y: -4, z: 0 }), 5);
     assert.equal(directionLength({ x: -2e-12, y: 0, z: 0 }), 2e-12);
+    assert.equal(directionLength({ x: 0, y: 3e-200, z: 4e-200 }), Math.hypot(3e-200, 4e-200));
   });
 
-  test("refuses the minimum itself and the zero vector", (): void => {
-    assert.equal(directionLength({ x: 1e-12, y: 0, z: 0 }), null);
+  test("refuses a vector that lost its digits and the zero vector", (): void => {
+    assert.equal(directionLength({ x: 1e-310, y: 0, z: 0 }), null);
     assert.equal(directionLength({ x: 0, y: 0, z: 0 }), null);
   });
 

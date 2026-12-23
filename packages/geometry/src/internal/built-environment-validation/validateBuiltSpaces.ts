@@ -7,8 +7,7 @@ import type {
 
 import { appendGraphCycles } from "../validation-shared/appendGraphCycles";
 import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
-import { length as lengthOwner } from "../vectors/vector3/length";
-import { PLANE_NORMAL_EPSILON } from "./PLANE_NORMAL_EPSILON";
+import { directionLength } from "../direction-admission/directionLength";
 import { validateBuiltSpaceShell } from "./validateBuiltSpaceShell";
 
 export function validateBuiltSpaces(
@@ -83,10 +82,7 @@ export function validateBuiltSpaces(
               planeIndex: number,
             ): void => {
               const planePath: string = `${cellPath}.planes[${planeIndex}]`;
-              const length: number = lengthOwner(
-                plane.normal,
-              );
-              if (length <= PLANE_NORMAL_EPSILON)
+              if (directionLength(plane.normal) === null)
                 collector.push(
                   "range",
                   `${planePath}.normal`,

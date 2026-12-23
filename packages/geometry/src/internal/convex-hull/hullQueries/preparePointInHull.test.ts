@@ -14,10 +14,14 @@ describe("preparePointInHull", () => {
     assert.equal(inside(p(0, 0)), true);
   });
 
-  test("refuses points outside beyond the 1e-9 side slack", () => {
-    assert.equal(inside(p(1.5, 0.5)), false);
-    assert.equal(inside(p(0.5, -1e-8)), false);
-    assert.equal(inside(p(0.5, -1e-10)), true);
+  test("refuses points outside by more than rounding at any size", () => {
+    for (const size of [1e-6, 1, 1e6]) {
+      const at = (x: number, z: number): IAutoMovieVector3 => p(x * size, z * size);
+      const within = preparePointInHull([at(0, 0), at(1, 0), at(1, 1), at(0, 1)]);
+      assert.equal(within(at(1.5, 0.5)), false);
+      assert.equal(within(at(0.5, -1e-12)), false);
+      assert.equal(within(at(0.5, -Number.EPSILON)), true);
+    }
   });
 
   test("admits nothing for a hull of fewer than three vertices", () => {

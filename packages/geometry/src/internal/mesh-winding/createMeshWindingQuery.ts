@@ -4,9 +4,8 @@ import type {
   IAutoMovieMeshWinding,
 } from "@automovie/interface";
 
-import { PLANE_NORMAL_EPSILON } from "./PLANE_NORMAL_EPSILON";
 import { STRIDE } from "./STRIDE";
-import { SURFACE_EPSILON } from "./SURFACE_EPSILON";
+import { meshSurfaceRounding } from "./meshSurfaceRounding";
 import { onTriangle } from "./onTriangle";
 
 const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
@@ -20,6 +19,7 @@ export function createMeshWindingQuery(
 
   // Each kept triangle stores its corners, normal and plane slack in one row.
   const p: number[] = mesh.positions;
+  const rounding: number = meshSurfaceRounding(p);
   const maxEntries: number = (indices.length / 3) * STRIDE;
   const buffer: Float64Array = new Float64Array(maxEntries);
   let minX: number = Infinity;
@@ -62,7 +62,8 @@ export function createMeshWindingQuery(
         : maxN > 1e-150 && maxN < 1e150
           ? Math.sqrt(nx * nx + ny * ny + nz * nz)
           : Math.hypot(nx, ny, nz);
-    if (nLen <= PLANE_NORMAL_EPSILON) continue;
+    // A triangle without area covers no solid angle from anywhere.
+    if (nLen === 0) continue;
     if (ax < minX) minX = ax;
     if (bx < minX) minX = bx;
     if (cx < minX) minX = cx;
@@ -93,17 +94,17 @@ export function createMeshWindingQuery(
     buffer[write + 9] = nx;
     buffer[write + 10] = ny;
     buffer[write + 11] = nz;
-    buffer[write + 12] = SURFACE_EPSILON * nLen;
+    buffer[write + 12] = rounding * nLen;
     write += STRIDE;
   }
   const triangles: Float64Array =
     write === maxEntries ? buffer : buffer.slice(0, write);
-  const boxMinX: number = minX - SURFACE_EPSILON;
-  const boxMinY: number = minY - SURFACE_EPSILON;
-  const boxMinZ: number = minZ - SURFACE_EPSILON;
-  const boxMaxX: number = maxX + SURFACE_EPSILON;
-  const boxMaxY: number = maxY + SURFACE_EPSILON;
-  const boxMaxZ: number = maxZ + SURFACE_EPSILON;
+  const boxMinX: number = minX - rounding;
+  const boxMinY: number = minY - rounding;
+  const boxMinZ: number = minZ - rounding;
+  const boxMaxX: number = maxX + rounding;
+  const boxMaxY: number = maxY + rounding;
+  const boxMaxZ: number = maxZ + rounding;
 
   return (point: readonly number[]): IAutoMovieMeshWinding => {
     if (point.length !== 3)
@@ -152,7 +153,7 @@ export function createMeshWindingQuery(
             nx,
             ny,
             nz,
-            slack,
+            rounding,
           )
         )
           surface = true;

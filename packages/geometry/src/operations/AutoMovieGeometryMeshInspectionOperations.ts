@@ -12,6 +12,8 @@ import { prepareFeatureEdgeDistance as internalPrepareFeatureEdgeDistance } from
 import { measureMeshDefects as internalMeasureMeshDefects } from "../internal/mesh-inspection/measureMeshDefects";
 import { createSignedMeshQuery as internalCreateSignedMeshQuery } from "../internal/mesh-signed-query/createSignedMeshQuery";
 import { createMeshWindingQuery as internalCreateMeshWindingQuery } from "../internal/mesh-winding/createMeshWindingQuery";
+import { meshSurfaceRounding as internalMeshSurfaceRounding } from "../internal/mesh-winding/meshSurfaceRounding";
+import { onTriangle as internalOnTriangle } from "../internal/mesh-winding/onTriangle";
 import { subjectBoxesOverlap as internalSubjectBoxesOverlap } from "../internal/mesh-measures/subjectBoxesOverlap";
 import { measureFeatureEdges as internalMeasureFeatureEdges } from "../internal/feature-edges/measureFeatureEdges";
 import { inspectMeshTopology as internalInspectMeshTopology } from "../internal/mesh-inspection/inspectMeshTopology";
@@ -42,6 +44,10 @@ export namespace AutoMovieGeometryMeshInspectionOperations {
   export const measureFeatureEdges = internalMeasureFeatureEdges;
   export const subjectBoxesOverlap = internalSubjectBoxesOverlap;
   export const createMeshWindingQuery = internalCreateMeshWindingQuery;
+  /** Distance within which `createMeshWindingQuery` puts a point on the mesh. */
+  export const meshSurfaceRounding = internalMeshSurfaceRounding;
+  /** Whether a point lies on a triangle whose corners are seen from it. */
+  export const onTriangle = internalOnTriangle;
   /** Prepare one oriented surface for repeated signed nearest-point queries. */
   export const createSignedMeshQuery = internalCreateSignedMeshQuery;
   export const measureMeshDefects = internalMeasureMeshDefects;

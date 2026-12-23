@@ -56,6 +56,23 @@ describe("buildPolyhedron", (): void => {
     });
   });
 
+  test("keeps a turned and moved face at any size, and refuses one bent by a millionth", (): void => {
+    // Regular heptagons under three nested turns, 100 of their radii away.
+    for (const size of [1e-6, 1, 1e6]) {
+      const ring = (bend: number): IAutoMovieVector3[] =>
+        Array.from({ length: 7 }, (_: unknown, k: number): IAutoMovieVector3 => {
+          let [x, y, z] = [Math.cos((2 * Math.PI * k) / 7), Math.sin((2 * Math.PI * k) / 7), k === 3 ? bend : 0];
+          for (const angle of [0.3, 1.1, 2.7]) {
+            const [c, s] = [Math.cos(angle), Math.sin(angle)];
+            [x, y, z] = [y * c - z * s, y * s + z * c, x + 33];
+          }
+          return v(x * size, y * size, z * size);
+        });
+      assert.equal(buildPolyhedron([ring(0)]).indices!.length, 15, `${size}`);
+      assert.throws(() => buildPolyhedron([ring(1e-6)]), /face\[0\] is not planar$/, `${size}`);
+    }
+  });
+
   test("refuses no face, a degenerate, non-planar, concave or self-winding face", (): void => {
     assert.throws(() => buildPolyhedron([]), /^Error: polyhedron needs at least one face$/);
     assert.throws(() => buildPolyhedron([[v(0, 0, 0), v(1, 0, 0)]]), /^Error: polyhedron face\[0\] needs at least three corners$/);

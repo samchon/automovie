@@ -9,10 +9,7 @@ const createMeshWindingQuery =
 const orient2d = AutoMovieGeometryBinary64Operations.orient2d;
 const orient3d = AutoMovieGeometryBinary64Operations.orient3d;
 
-/** Matches `createMeshWindingQuery`'s surface slack as a share of doubled area. */
-const SURFACE_EPSILON: number = 1e-9;
-/** Matches `createMeshWindingQuery`'s minimum doubled area for a usable plane. */
-const PLANE_NORMAL_EPSILON: number = 1e-12;
+const onTriangle = AutoMovieGeometryMeshInspectionOperations.onTriangle;
 /** Above this triangle count, use the exact closed-mesh spatial ray-winding path. */
 const LARGE_MESH_TRIANGLES: number = 4096;
 /** 2D YZ grid resolution per axis for binning triangles overlapping candidate points. */
@@ -96,8 +93,9 @@ export function wearerContainsAnyPoint(
   }
 
   // 3. Bin all wearer triangles whose YZ projection overlaps the candidate YZ box
-  //    (padded slightly for onTriangle surface checks) into a 2D YZ grid.
-  const surfPad: number = 1e-4;
+  //    (padded by the distance that still counts as surface) into a 2D YZ grid.
+  const surfPad: number =
+    AutoMovieGeometryMeshInspectionOperations.meshSurfaceRounding(wPos);
   const gMinY: number = cMinY - surfPad;
   const gMaxY: number = cMaxY + surfPad;
   const gMinZ: number = cMinZ - surfPad;
@@ -224,28 +222,18 @@ export function wearerContainsAnyPoint(
         const nx: number = aby * acz - abz * acy;
         const ny: number = abz * acx - abx * acz;
         const nz: number = abx * acy - aby * acx;
-        const area2: number = Math.hypot(nx, ny, nz);
-        if (area2 > PLANE_NORMAL_EPSILON) {
-          const slack: number = SURFACE_EPSILON * area2;
-          const ux: number = ax - px;
-          const uy: number = ay - py;
-          const uz: number = az - pz;
-          if (Math.abs(ux * nx + uy * ny + uz * nz) <= slack) {
-            const vx: number = bx - px;
-            const vy: number = by - py;
-            const vz: number = bz - pz;
-            const wx: number = cx - px;
-            const wy: number = cy - py;
-            const wz: number = cz - pz;
-            if (
-              edgeSide(ux, uy, uz, vx, vy, vz, nx, ny, nz) >= -slack &&
-              edgeSide(vx, vy, vz, wx, wy, wz, nx, ny, nz) >= -slack &&
-              edgeSide(wx, wy, wz, ux, uy, uz, nx, ny, nz) >= -slack
-            ) {
-              onSurface = true;
-              break;
-            }
-          }
+        if (
+          (nx !== 0 || ny !== 0 || nz !== 0) &&
+          onTriangle(
+            ax - px, ay - py, az - pz,
+            bx - px, by - py, bz - pz,
+            cx - px, cy - py, cz - pz,
+            nx, ny, nz,
+            surfPad,
+          )
+        ) {
+          onSurface = true;
+          break;
         }
       }
 
@@ -316,27 +304,6 @@ function perturbedEdgeSign(
   if (d1 !== 0) return d1 > 0 ? 1 : -1;
   const d2: number = vy - uy;
   return d2 > 0 ? 1 : d2 < 0 ? -1 : 0;
-}
-
-function edgeSide(
-  sx: number,
-  sy: number,
-  sz: number,
-  ex: number,
-  ey: number,
-  ez: number,
-  nx: number,
-  ny: number,
-  nz: number,
-): number {
-  const dx: number = ex - sx;
-  const dy: number = ey - sy;
-  const dz: number = ez - sz;
-  return (
-    (dy * -sz - dz * -sy) * nx +
-    (dz * -sx - dx * -sz) * ny +
-    (dx * -sy - dy * -sx) * nz
-  );
 }
 
 /**
