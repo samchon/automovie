@@ -136,8 +136,8 @@ describe("AutoMovieMotionHumanBase", () => {
       props: { require: { base: "seated", stationary: true } },
     });
     assert.deepEqual(Base.seat(), { type: "entered", props: { require: { base: "seated" } } });
-    assert.deepEqual(Base.kneel(), { type: "kneel", props: {} });
-    assert.deepEqual(Base.lie(), { type: "lie" });
+    assert.deepEqual(Base.kneel(), { type: "entered", props: { require: { base: "kneeling" } } });
+    assert.deepEqual(Base.lie(), { type: "entered", props: { require: { base: "lying" } } });
 
     const seat = { at: { x: 0, y: 0.45, z: -0.1 }, yaw: 0, depth: 0.45 };
     const seating = Base.prepareSeating({ seat, descent: 0.5, forward: 0.4, settle: 0.3, hold: 0.5 });

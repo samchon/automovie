@@ -19,8 +19,6 @@ import type {
   IAutoMovieMotionHumanPartFootwork,
   IAutoMovieMotionHumanPartGlide,
   IAutoMovieMotionHumanPartHang,
-  IAutoMovieMotionHumanPartKneel,
-  IAutoMovieMotionHumanPartLie,
   IAutoMovieMotionHumanPartLieDown,
   IAutoMovieMotionHumanPartLieOn,
   IAutoMovieMotionHumanPartLower,
@@ -115,8 +113,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @returns The held kneeling posture.
    */
-  export function kneel(): IAutoMovieMotionHumanPartKneel {
-    return { type: "kneel", props: {} };
+  export function kneel(): IAutoMovieMotionHumanPartEntered {
+    return entered({ require: { base: "kneeling" } });
   }
 
   /**
@@ -124,8 +122,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @returns The held lying posture.
    */
-  export function lie(): IAutoMovieMotionHumanPartLie {
-    return { type: "lie" };
+  export function lie(): IAutoMovieMotionHumanPartEntered {
+    return entered({ require: { base: "lying" } });
   }
 
   /**

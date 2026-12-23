@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartEntered,
-  IAutoMovieMotionHumanPartLie,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanTemplateParams,
 } from "@automovie/interface";
@@ -27,7 +26,7 @@ export function idlePlay(props: idlePlay.IProps): IAutoMovieMotionHumanPlay {
     law: {
       type: "human",
       timing: { type: "input" },
-      base: base.type === "entered" || base.type === "lie"
+      base: base.type === "entered"
         ? base
         : { type: "input", name: "support", operation: base.type },
       parts: [{ type: "inputs", name: "life", over: ["base"] }],
@@ -41,7 +40,7 @@ export function idlePlay(props: idlePlay.IProps): IAutoMovieMotionHumanPlay {
     },
     binding: {
       timing: { ...clock, names: { ...clock.names, ...names }, ...(manner === undefined ? {} : { manner }) },
-      ...(base.type === "entered" || base.type === "lie" ? {} : { operands: { support: base } }),
+      ...(base.type === "entered" ? {} : { operands: { support: base } }),
       groups: { life: [...besides, ...operations] },
     },
   };
@@ -59,8 +58,7 @@ export namespace idlePlay {
     /** What carries the body, bound from `start` to `end`. */
     readonly base:
       | IAutoMovieMotionHumanOperand<string>
-      | IAutoMovieMotionHumanPartEntered
-      | IAutoMovieMotionHumanPartLie;
+      | IAutoMovieMotionHumanPartEntered;
 
     /** What the body does besides, on the instants of the bearing; nothing when absent. */
     readonly besides?: readonly IAutoMovieMotionHumanOperand<string>[];

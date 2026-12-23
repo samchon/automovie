@@ -198,20 +198,21 @@ export namespace AutoMovieMotionHumanStretching {
 
   /**
    * Stretch the calf of the leg that steps behind: its knee stays straight and
-   * its heel down while the front knee bends.
+   * its heel down while the front knee bends and the body inclines over the front
+   * foot, nearer the line of the leg behind.
    *
-   * @param props The leg, the stance, the front knee and the times.
+   * @param props The leg, the stance, the front knee, the incline and the times.
    * @returns The play. The foot is down behind at `stepped`, the stretch stands from
    *   `posed` to `posedLeave`, and the foot is back at `closed`.
    */
   export function calfStretch(props: ICalf): IAutoMovieMotionHumanPlay {
-    const { side, backThighs, kneeDegrees, body, manner } = props;
+    const { side, backThighs, kneeDegrees, leanDegrees, body, manner } = props;
     return supportedPlay({
       name: "calfStretch", ...(manner === undefined ? {} : { manner }),
       ...longStance({
         ...props, strideThighs: -backThighs,
         posture: {
-          pitch: 0, yaw: 0,
+          pitch: leanDegrees, yaw: 0,
           joints: {
             [`${AutoMovieMotionHumanSide.other(side)}LowerLeg`]: { flexion: kneeDegrees },
             [`${side}LowerLeg`]: { flexion: 0 },
@@ -232,6 +233,12 @@ export namespace AutoMovieMotionHumanStretching {
 
     /** Degrees the front knee bends. */
     readonly kneeDegrees: number;
+
+    /**
+     * Degrees the pelvis and the trunk incline ahead together. The thigh behind goes as
+     * much less far behind the hip.
+     */
+    readonly leanDegrees: number;
   }
 
   /**
@@ -293,19 +300,21 @@ export namespace AutoMovieMotionHumanStretching {
 
   /**
    * Stretch the front of a thigh: standing on the other leg, the heel is drawn up
-   * behind and the hand of the same side holds the foot there.
+   * behind, the toes pointed, and the hand of the same side holds the foot there.
    *
    * @param props The leg, how far it bends and the times.
    * @returns The play. The foot leaves at `lifted`, the stretch stands from `posed` to
    *   `posedLeave`, and the foot lands at `landed`.
    */
   export function quadricepsStretch(props: IQuadriceps): IAutoMovieMotionHumanPlay {
-    const { side, kneeDegrees, hipDegrees, holdSeconds, pace, body, manner } = props;
+    const { side, kneeShare, pointShare, hipDegrees, holdSeconds, pace, body, manner } = props;
     const stands: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
     const posture: IAutoMovieMotionHumanPose.IBodyShape = {
       pitch: 0,
       joints: {
-        [`${side}UpperLeg`]: { flexion: -hipDegrees, abduction: 0 }, [`${side}LowerLeg`]: { flexion: kneeDegrees },
+        [`${side}UpperLeg`]: { flexion: -hipDegrees, abduction: 0 },
+        [`${side}LowerLeg`]: { flexion: { type: "jointRange", share: kneeShare } },
+        [`${side}Foot`]: { flexion: { type: "jointRange", share: -pointShare } },
         [`${stands}LowerLeg`]: { flexion: 0 },
       },
     };
@@ -343,8 +352,21 @@ export namespace AutoMovieMotionHumanStretching {
     /** The leg that is bent and the hand that holds its foot. */
     readonly side: AutoMovieHumanSide;
 
-    /** Degrees the knee bends, drawing the heel toward the seat. */
-    readonly kneeDegrees: number;
+    /**
+     * The share of its own full bend the knee is drawn to, the heel toward the seat.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
+    readonly kneeShare: number;
+
+    /**
+     * The share of its own full point the ankle is drawn to, the top of the foot up to the hand.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly pointShare: number;
 
     /** Degrees the thigh goes behind the hip. */
     readonly hipDegrees: number;
@@ -418,9 +440,9 @@ export namespace AutoMovieMotionHumanStretching {
 
   /** The sizes of the standing stretches. The numbers are authored choices. */
   export const STANDING = {
-    calf: { backThighs: 1.5, liftMetres: 0.05, kneeDegrees: 45 },
+    calf: { backThighs: 1.5, liftMetres: 0.05, kneeDegrees: 45, leanDegrees: 20 },
     triangle: { strideThighs: 2, liftMetres: 0.05, turnOutDegrees: 80, leanDegrees: 55 },
-    quadriceps: { kneeDegrees: 132, hipDegrees: 5 },
+    quadriceps: { kneeShare: 1, pointShare: 1, hipDegrees: 0 },
     crossBody: { across: 2.8, ahead: 0.7 },
   } as const;
 

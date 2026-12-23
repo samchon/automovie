@@ -58,15 +58,15 @@ Here `stretch-neckSide` and `stretch-overheadSide` check the order, the three se
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A long stance built on one `Base.support` puts the stretched leg behind, bends the front knee, holds and steps back.
+A long stance built on one `Base.support` puts the stretched leg behind, bends the front knee, inclines the body over it, holds and steps back.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The step is the author's number of thigh lengths, negated because it goes behind. The front knee's degrees are authored, and the straight rear knee is what makes it a calf stretch.
+The step is the author's number of thigh lengths, negated because it goes behind. The degrees of the front knee and of the incline are authored, and the straight rear knee is what makes it a calf stretch.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `stretch-calf` asks for a foot that leaves the floor, lands at least 40 cm behind and returns to its place, for both feet down in the pose, a straight rear knee and a front one at its authored angle, and three seconds of holding. How far the ankle is stretched is not judged. It has never been played.
+The case `stretch-calf` asks for a foot that leaves the floor, lands at least 40 cm behind and returns to its place, for both feet down in the pose, a straight rear knee and a front one at its authored angle, and three seconds of holding. How far the ankle is stretched and how far the body inclines is not judged. It has never been played.
 
 # src/templates/activity/exercise/AutoMovieMotionHumanStretching.ts#AutoMovieMotionHumanStretching.trianglePose
 
@@ -90,7 +90,7 @@ A `Base.support` that stands on one foot bends the free leg, and `Reach.arm` wit
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Knee and hip angles come from the author and the hand's place is a named region of the performer's own foot, so where that foot ends up is left to the compiler.
+The author gives the bend of the knee and the point of the foot as shares of the performer's own range and the hip in degrees. The hand's place is a named region of the performer's own foot, so where that foot ends up is left to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

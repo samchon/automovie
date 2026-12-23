@@ -24,15 +24,13 @@ export function longStance(
 ): Pick<supportedPlay.IProps, "phases" | "base" | "decisive"> {
   const { side, strideThighs, liftMetres, turnOutDegrees, holdSeconds, pace, posture } = props;
   const stays: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
-  /** Where a sole stands as the pose begins, and from there along the facing. */
-  const station = (foot: AutoMovieHumanSide, thighs?: number): IAutoMovieMotionFrameTargetProportional => {
-    const sole: IAutoMovieMotionFrameTargetSite = { type: "site", site: sided("sole", foot) };
-    return {
-      type: "proportional", of: { type: "root" }, axes: "heading", x: { from: sole }, y: { from: sole },
-      z: { from: sole, ...(thighs === undefined ? {} : { shares: { thigh: thighs } }) },
-    };
+  /** Where a point of a foot stands as the pose begins, under the facing. */
+  const station = (foot: AutoMovieHumanSide, point: "sole" | "heel"): IAutoMovieMotionFrameTargetProportional => {
+    const from: IAutoMovieMotionFrameTargetSite = { type: "site", site: sided(point, foot) };
+    return { type: "proportional", of: { type: "root" }, axes: "heading", x: { from }, y: { from }, z: { from } };
   };
-  const heel = { effector: { type: "foot", side: stays, point: "heel" }, kind: "pivot" } as const;
+  const entered = station(side, "sole");
+  const heel = { effector: { type: "foot", side: stays, point: "heel" } } as const;
   const standing = { effector: { type: "foot", side: stays } } as const;
   return {
     decisive: "posed",
@@ -44,17 +42,21 @@ export function longStance(
     base: AutoMovieMotionHumanBase.support<string>({
       contacts: [
         { effector: { type: "foot", side }, end: "stepping" },
-        { effector: { type: "foot", side }, target: station(side, strideThighs), lift: liftMetres, start: "stepped", end: "stepBack" },
-        { effector: { type: "foot", side }, target: station(side), lift: liftMetres, start: "closed" },
+        {
+          effector: { type: "foot", side }, lift: liftMetres, start: "stepped", end: "stepBack",
+          target: { ...entered, z: { ...entered.z, shares: { thigh: strideThighs } } },
+        },
+        { effector: { type: "foot", side }, target: entered, lift: liftMetres, start: "closed" },
         ...(turnOutDegrees === undefined ? [standing] : [
           { ...standing, end: "stepped" },
-          { ...heel, start: "stepped", end: "posed" },
+          { ...heel, kind: "pivot" as const, start: "stepped", end: "posed" },
+          // The foot has turned about its heel, so only the heel is where it was.
           {
-            ...standing, target: station(stays), heading: stays === "left" ? turnOutDegrees : -turnOutDegrees,
-            start: "posed", end: "posedLeave",
+            ...heel, start: "posed", end: "posedLeave",
+            target: { ...station(stays, "heel"), yaw: stays === "left" ? turnOutDegrees : -turnOutDegrees },
           },
-          { ...heel, start: "posedLeave", end: "stepBack" },
-          { ...standing, target: station(stays), start: "stepBack" },
+          { ...heel, kind: "pivot" as const, start: "posedLeave", end: "stepBack" },
+          { ...standing, target: station(stays, "sole"), start: "stepBack" },
         ]),
       ],
       keys: [

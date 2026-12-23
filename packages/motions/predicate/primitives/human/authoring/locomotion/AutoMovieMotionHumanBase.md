@@ -216,7 +216,7 @@ Kneeling goes on. The entered knees bear, as the compiler finds them.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It is an empty request.
+The base the performer must be on is named and nothing else is asked.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
@@ -258,7 +258,7 @@ The body goes on lying as it was entered.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-There is nothing to state besides that.
+The one condition is that the entered base is a lying one.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
