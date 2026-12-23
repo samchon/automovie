@@ -8,6 +8,7 @@ import type { IInspectorReportStore } from "../inspection/IInspectorReportStore"
 import { createInspectorReportStore } from "../inspection/createInspectorReportStore";
 import { createPanelContext } from "../test/viewer/createPanelContext";
 import { InspectorPicture } from "./InspectorPicture";
+import { InspectorPictureNotes } from "./InspectorPictureNotes";
 
 describe("InspectorPicture", (): void => {
   function page(reports: IInspectorReportStore, request: string): string {
@@ -44,5 +45,25 @@ describe("InspectorPicture", (): void => {
     assert.match(drawn, /front · beauty/u);
     assert.equal(drawn.match(/am-refused/gu)?.length, 1);
     assert.match(drawn, /no view roof/u);
+  });
+
+  test("lists the bodies a pass has no picture of, once for all its views", (): void => {
+    const reports: IInspectorReportStore = createInspectorReportStore();
+    const place = { left: 0, top: 0, width: 100, height: 50, error: null };
+    reports.publish(INSPECTOR_REPORTS.pictures, {
+      pictures: [
+        { view: "front", pass: "pose", ...place, undrawn: ["horse"] },
+        { view: "roof", pass: "pose", ...place, undrawn: ["horse", "stage/arm"] },
+        { view: "front", pass: "beauty", ...place },
+      ],
+      missing: 0,
+    });
+    const { request } = createPanelContext(reports, "views=front;roof&passes=pose,beauty");
+    const drawn: string = renderToStaticMarkup(
+      createElement(InspectorPictureNotes, { reports, request }),
+    );
+    assert.equal(drawn.match(/<details>/gu)?.length, 1);
+    assert.match(drawn, /2 bodies without a picture in pose/u);
+    assert.match(drawn, /<li>horse<\/li><li>stage\/arm<\/li>/u);
   });
 });

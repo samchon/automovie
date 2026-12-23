@@ -13,6 +13,7 @@ import type { IAutoMovieControlRecordMaskPositional } from "./IAutoMovieControlR
 import type { IAutoMovieControlRecordMaskSemantic } from "./IAutoMovieControlRecordMaskSemantic";
 import type { IAutoMovieControlRecordOutlineHull } from "./IAutoMovieControlRecordOutlineHull";
 import type { IAutoMovieControlRecordPoseCoco18 } from "./IAutoMovieControlRecordPoseCoco18";
+import type { IAutoMovieControlRecordPoseLandmarks } from "./IAutoMovieControlRecordPoseLandmarks";
 import type { IAutoMovieControlRecordPoseSegments } from "./IAutoMovieControlRecordPoseSegments";
 import type { IAutoMovieControlRecordPoseWholeBody } from "./IAutoMovieControlRecordPoseWholeBody";
 import type { IAutoMovieControlRecordTrack } from "./IAutoMovieControlRecordTrack";
@@ -110,6 +111,12 @@ export namespace IAutoMovieControlRecord {
     alpha?: "coverage";
 
     /**
+     * Paths of the drawn bodies that the pass had no picture of in some frame,
+     * such as a horse among the keypoints of people. Absent when there are none.
+     */
+    undrawn?: string[];
+
+    /**
      * FFmpeg-style input pattern of the frame files, relative to the record's
      * folder, such as `frame_%05d.depth.png`.
      */
@@ -160,6 +167,7 @@ export namespace IAutoMovieControlRecord {
     | IAutoMovieControlRecordNormalCamera
     | IAutoMovieControlRecordOutlineHull
     | IAutoMovieControlRecordPoseCoco18
+    | IAutoMovieControlRecordPoseLandmarks
     | IAutoMovieControlRecordPoseSegments
     | IAutoMovieControlRecordPoseWholeBody
     | IAutoMovieControlRecordAlbedoBaseColour

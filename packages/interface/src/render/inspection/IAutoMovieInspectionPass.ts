@@ -92,6 +92,13 @@ export namespace IAutoMovieInspectionPass {
 
     /** Id of the value when a request states none. */
     readonly default: string;
+
+    /**
+     * Whether a subject may add values of its own. A request can then name one
+     * before its subject is known, and is refused with the subject that lacks
+     * it. The values are fixed when absent.
+     */
+    readonly extensible?: boolean;
   }
 
   /** One value to choose. */

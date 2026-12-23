@@ -80,6 +80,10 @@ export async function drawSessionFrame(
           ...(result.semanticMask === undefined
             ? {}
             : { semanticMask: result.semanticMask }),
+          ...(result.landmarkSet === undefined
+            ? {}
+            : { landmarkSet: result.landmarkSet }),
+          ...(result.undrawn === undefined ? {} : { undrawn: result.undrawn }),
           ...(result.filmCameras === undefined
             ? {}
             : { filmCameras: result.filmCameras }),

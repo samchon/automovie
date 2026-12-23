@@ -366,6 +366,7 @@ export async function run(
         ...(drawing.droppedLabels === undefined
           ? {}
           : { droppedLabels: drawing.droppedLabels }),
+        ...(drawing.undrawn === undefined ? {} : { undrawn: drawing.undrawn }),
         ...(drawing.picks === undefined ? {} : { picks: drawing.picks }),
       };
       rows.push(row);

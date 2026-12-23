@@ -5,6 +5,7 @@ import type { IAutoMovieInspectionDroppedLabel } from "../inspection/IAutoMovieI
 import type { IAutoMovieInspectionLegendEntry } from "../inspection/IAutoMovieInspectionLegendEntry";
 import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectionPick";
 import type { IAutoMovieInspectionTrail } from "../inspection/IAutoMovieInspectionTrail";
+import type { IAutoMovieLandmarkSet } from "../inspection/IAutoMovieLandmarkSet";
 import type { IAutoMovieTrackedPoint } from "../inspection/IAutoMovieTrackedPoint";
 import type { IAutoMovieWholeBodyLandmarkState } from "../inspection/IAutoMovieWholeBodyLandmarkState";
 import type { IAutoMovieRasterLabel } from "../scene/IAutoMovieRasterLabel";
@@ -106,6 +107,15 @@ export interface IAutoMovieDrawResult {
    * that records the mask's convention.
    */
   semanticMask?: IAutoMovieSemanticMask | null;
+
+  /** The subject's landmark set that a pose picture shows; absent without one. */
+  landmarkSet?: IAutoMovieLandmarkSet;
+
+  /**
+   * Paths of the drawn bodies that the pass has no picture of. Absent when it
+   * shows them all, or does not tell.
+   */
+  undrawn?: readonly string[];
 
   /**
    * The dialogue mouths the subject read while it was placed at the call's

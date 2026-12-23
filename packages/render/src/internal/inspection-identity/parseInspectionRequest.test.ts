@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
+import { settleRequestPass } from "../render-passes/settleRequestPass";
 import { formatInspectionRequest } from "./formatInspectionRequest";
 import { parseInspectionRequest } from "./parseInspectionRequest";
 
@@ -163,6 +164,11 @@ describe("parseInspectionRequest", (): void => {
     assert.equal(read([["shade", "glass"]]).shade, "glass");
     assert.throws((): unknown => read([["xray", "maybe"]]), /xray/u);
     assert.throws((): unknown => read([["depth", "metric"]]), /Inspection depth range "metric" is not one of .*\brelative\b/u);
-    assert.throws((): unknown => read([["pose", "openpose"]]), /Inspection pose keypoints "openpose" is not one of .*\bcoco18\b/u);
+    // A subject may have a keypoint set of that name, so it decides.
+    assert.deepEqual(read([["pose", "openpose"]]).settings, { pose: "openpose" });
+    assert.throws(
+      (): unknown => settleRequestPass({ shade: "pose", settings: { pose: "openpose" } }),
+      /Inspection pose keypoints "openpose" is not one of .*\bcoco18\b/u,
+    );
   });
 });

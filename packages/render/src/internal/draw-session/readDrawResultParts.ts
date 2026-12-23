@@ -12,6 +12,7 @@ import { listRenderInspectionPaths } from "../inspection-identity/listRenderInsp
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
 import { packDrawPixels } from "../raster-processing/packDrawPixels";
+import { readPassSettings } from "../render-passes/readPassSettings";
 import type { IReadDrawResultParts } from "./IReadDrawResultParts";
 import type { IReadDrawResultProps } from "./IReadDrawResultProps";
 import { downsampleDrawCanvas } from "./downsampleDrawCanvas";
@@ -109,7 +110,10 @@ export async function readDrawResultParts(
         : { motionTrails: props.motionTrails }),
 
       // What the pass took from the scene, which the host cannot see.
-      ...props.pass.report?.(props.scene),
+      ...props.pass.report?.(
+        props.scene,
+        readPassSettings(props.pass, call.request.settings[props.pass.id]),
+      ),
       ...(props.mouths === undefined ? {} : { mouths: props.mouths }),
       camera: props.resolved.record,
       ...(props.filmCameras === undefined

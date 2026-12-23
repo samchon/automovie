@@ -35,6 +35,12 @@ export async function writeControlChannelFrame(
       );
     if (pass === "mask")
       admitControlChannelMask(writer, index, drawn.semanticMask ?? null);
+    writer.landmarkSet ??= drawn.landmarkSet;
+    if (drawn.undrawn !== undefined)
+      writer.undrawn[slot] = new Set([
+        ...writer.undrawn[slot]!,
+        ...drawn.undrawn,
+      ]);
     // The alpha of a pass that is transparent by itself is its compositing
     // matte; a transparent channel's alpha is its coverage.
     const bytes: Uint8Array = await encodeRasterPng(drawn.picture, {

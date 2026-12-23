@@ -35,6 +35,13 @@ import type { IAutoMovieRenderModeHandle } from "./IAutoMovieRenderModeHandle";
 export interface IAutoMovieRenderPass
   extends Omit<IAutoMovieInspectionPass, "colors"> {
   /**
+   * Whether a subject's pass takes the place of the built-in one of its id,
+   * whose every setting and value it keeps, as `AutoMovieRenderPass.pose` does.
+   * Without it an id must be new.
+   */
+  readonly widens?: boolean;
+
+  /**
    * Bring the scene to the state this pass draws, with a value for every
    * parameter, and return what puts it back.
    */
@@ -77,7 +84,14 @@ export interface IAutoMovieRenderPass
    */
   readonly report?: (
     scene: THREE.Scene,
-  ) => Pick<IAutoMovieDrawResult, "semanticMask">;
+    values: IAutoMovieInspectionPass.IValues,
+  ) => Pick<IAutoMovieDrawResult, "semanticMask" | "landmarkSet" | "undrawn">;
+
+  /**
+   * Whether the pass draws keypoints that a request binds to skins; none are
+   * placed for it when absent.
+   */
+  readonly binds?: (values: IAutoMovieInspectionPass.IValues) => boolean;
 }
 
 /** What a pass draws with. */

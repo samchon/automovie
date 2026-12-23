@@ -164,6 +164,12 @@ export namespace IAutoMovieCaptureCellRecord {
     readonly droppedLabels?: readonly IAutoMovieInspectionDroppedLabel[];
 
     /**
+     * Paths of the drawn bodies that the still's pass has no picture of, such as
+     * a horse among the keypoints of people. Absent when there are none.
+     */
+    readonly undrawn?: readonly string[];
+
+    /**
      * What lies under each point the cell's request picks, in the request's
      * order. Absent when the request picks none or the host did not state it.
      */

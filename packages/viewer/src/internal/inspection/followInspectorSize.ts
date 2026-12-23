@@ -69,6 +69,7 @@ export function followInspectorSize(
         transition: createInspectorTransition(),
         refined: false,
         error: null,
+        undrawn: [],
         written: null,
       };
     }),

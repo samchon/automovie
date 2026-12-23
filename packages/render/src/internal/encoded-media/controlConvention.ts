@@ -1,6 +1,7 @@
 import type {
   AutoMovieGuidePass,
   IAutoMovieControlRecord,
+  IAutoMovieLandmarkSet,
   IAutoMovieSemanticMask,
   IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
@@ -17,8 +18,8 @@ import { EDGE_WIDTH } from "../render-modes/EDGE_WIDTH";
  * defaults unless the run selects a preset: `depth` normalizes over the run's
  * metric ranges as `linear` or `inverse`, or per frame over the frame's own
  * inverse-depth minimum/maximum as `relative-inverse`; `pose` draws COCO-18
- * keypoints with hands as `coco18` or `coco-wholebody`, or bone segments as
- * `bone-segments`.
+ * keypoints with hands as `coco18` or `coco-wholebody`, bone segments as
+ * `bone-segments`, or a landmark set of the subject's own bodies.
  * `outline` extrudes by `EDGE_WIDTH`. The `mask` pass picks its palette in
  * the page, so its convention comes from the palette the page reported:
  * semantic with the palette's digest and entries, or by name when the
@@ -27,8 +28,9 @@ import { EDGE_WIDTH } from "../render-modes/EDGE_WIDTH";
  * @param pass The control pass the channel was drawn with.
  * @param semanticMask The palette the page reported, or null when the scene
  *   carries none.
- * @param presets The depth/pose presets the run selected, when it did, and
- *   the whole-body landmarks the pose pass was given.
+ * @param presets The depth/pose presets the run selected, when it did, the
+ *   whole-body landmarks the pose pass was given, and the subject's landmark
+ *   set the page reported.
  * @returns The convention a reader of the channel's pixels needs.
  */
 export function controlConvention(
@@ -38,6 +40,7 @@ export function controlConvention(
     depth?: "relative" | IControlDepth;
     pose?: string;
     landmarks?: readonly IAutoMovieWholeBodyLandmark[];
+    landmarkSet?: IAutoMovieLandmarkSet;
   },
 ): IAutoMovieControlRecord.IConvention {
   switch (pass) {
@@ -75,6 +78,8 @@ export function controlConvention(
         edgeWidth: EDGE_WIDTH,
       };
     case "pose":
+      if (presets?.landmarkSet !== undefined)
+        return { pass, kind: "landmarks", set: presets.landmarkSet };
       return presets?.pose === "bone-segments"
         ? { pass, kind: "bone-segments" }
         : presets?.pose === "coco-wholebody"

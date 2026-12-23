@@ -28,6 +28,7 @@ export type * from "./IAutoMovieInspectionLabel";
 export type * from "./IAutoMovieInspectionLabelPlacement";
 export type * from "./IAutoMovieInspectionLegendEntry";
 export type * from "./IAutoMovieInspectionPass";
+export type * from "./IAutoMovieLandmarkSet";
 export type * from "./IAutoMovieInspectionPick";
 export type * from "./IAutoMovieInspectionPickHit";
 export type * from "./IAutoMovieInspectionPickPoint";

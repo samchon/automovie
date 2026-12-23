@@ -7,6 +7,7 @@ import { isBone } from "../three-kinds/isBone";
 import { isLine } from "../three-kinds/isLine";
 import type { IBoneLink } from "./IBoneLink";
 import type { IHiddenMesh } from "./IHiddenMesh";
+import { POSE_HIDDEN_MESHES } from "./POSE_HIDDEN_MESHES";
 import { POSE_OVERLAY_NAME } from "./POSE_OVERLAY_NAME";
 import type { RenderModeMesh } from "./RenderModeMesh";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
@@ -45,6 +46,8 @@ export function applyPoseMode(
     },
   );
 
+  POSE_HIDDEN_MESHES.set(scene, hidden);
+
   if (!segments)
     return {
       mode: "pose",
@@ -56,6 +59,9 @@ export function applyPoseMode(
         guardRenderModeRetirement(scene, {
           run: (): void => {
             restoreRenderModeState([
+              (): void => {
+                POSE_HIDDEN_MESHES.delete(scene);
+              },
               ...hidden.map(
                 ({ mesh, visible }: IHiddenMesh): (() => void) =>
                   (): void => {
@@ -122,6 +128,9 @@ export function applyPoseMode(
       guardRenderModeRetirement(scene, {
         run: (): void => {
           restoreRenderModeState([
+            (): void => {
+              POSE_HIDDEN_MESHES.delete(scene);
+            },
             (): void => {
               scene.remove(overlay);
             },

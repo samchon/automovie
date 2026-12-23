@@ -1,7 +1,7 @@
-import type { IPoseCoco18Scratch } from "./IPoseCoco18Scratch";
+import type { ILandmarkScratch } from "./ILandmarkScratch";
 
-/** Release every GPU resource a pose overlay scratch holds, once. */
-export function disposePoseCoco18Scratch(scratch: IPoseCoco18Scratch): void {
+/** Release every GPU resource a keypoint scratch holds, once. */
+export function disposeLandmarkScratch(scratch: ILandmarkScratch): void {
   if (scratch.disposed) return;
   scratch.disposed = true;
   scratch.geometry?.dispose();

@@ -1,12 +1,12 @@
 import type * as THREE from "three";
 
 /**
- * The GPU state a COCO-18 pose draw reuses across frames: the dynamic
- * geometry the rasterizer rewrites per frame, its material, and the overlay's
- * own scene and camera. Released by `disposePoseCoco18Scratch`.
+ * The GPU state a keypoint picture reuses across frames: the dynamic geometry
+ * the rasterizer rewrites per frame, its material, and the overlay's own scene
+ * and camera. Released by `disposeLandmarkScratch`.
  */
-export interface IPoseCoco18Scratch {
-  /** Triangle geometry: `xy` clip-space, `rgb` the limb's colour. */
+export interface ILandmarkScratch {
+  /** Triangle geometry: `xy` clip-space, `rgb` the shape's colour. */
   geometry: THREE.BufferGeometry | undefined;
   /** Clip-space x/y per vertex, capacity-grown and draw-ranged per frame. */
   xy: THREE.BufferAttribute | undefined;
@@ -18,6 +18,6 @@ export interface IPoseCoco18Scratch {
   scene: THREE.Scene | undefined;
   /** The overlay's own camera. */
   camera: THREE.OrthographicCamera | undefined;
-  /** True once `disposePoseCoco18Scratch` ran. */
+  /** True once `disposeLandmarkScratch` ran. */
   disposed: boolean;
 }

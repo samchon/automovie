@@ -79,14 +79,11 @@ export namespace AutoMovieHostRender {
     tracks?: readonly IAutoMovieTrackSeed[];
 
     /**
-     * The settings of the pose pass, which name what it draws; `coco18` when
-     * absent.
+     * The settings of the pose pass, which name what it draws, a landmark set
+     * that the subject adds for its own bodies among it; `coco18` when absent.
      *
-     * @todo Waits for a keypoint declaration in `interface` that names points,
-     *   lines, colours and the joint or surface point each is bound to, for
-     *   `render` to draw it and `human` to hold the two COCO sets as such
-     *   data. Then a render takes one set for each subject, and this field and
-     *   `landmarks` become that. `bone-segments` draws any rig today.
+     * @todo Waits for a compiled rig to carry its landmark sets. Then `human`
+     *   holds the two COCO sets as such data, and `landmarks` leaves.
      */
     pose?: string;
 

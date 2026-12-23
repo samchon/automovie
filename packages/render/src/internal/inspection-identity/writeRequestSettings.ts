@@ -1,4 +1,5 @@
 import { RENDER_PASSES } from "../render-passes/RENDER_PASSES";
+import { awaitsSubjectSettings } from "../render-passes/awaitsSubjectSettings";
 import { isBuiltInPass } from "../render-passes/isBuiltInPass";
 import { readPassSettings } from "../render-passes/readPassSettings";
 import { writePassSettings } from "../render-passes/writePassSettings";
@@ -17,10 +18,9 @@ export function writeRequestSettings(
   for (const pass of RENDER_PASSES) {
     const text: string | undefined = settings[pass.id];
     if (text === undefined) continue;
-    const written: string | null = writePassSettings(
-      pass,
-      readPassSettings(pass, text),
-    );
+    const written: string | null = awaitsSubjectSettings(pass, text)
+      ? text
+      : writePassSettings(pass, readPassSettings(pass, text));
     if (written !== null) values.push([pass.id, written]);
   }
   for (const id of new Set<string>(asked)) {

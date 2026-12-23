@@ -32,7 +32,6 @@ import { withFrozenSceneMatrices } from "../film-compositing/withFrozenSceneMatr
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import { readRequestEffects } from "../inspection-identity/readRequestEffects";
 import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
-import { POSE_PASS } from "../render-passes/POSE_PASS";
 import { readPassTraits } from "../render-passes/readPassTraits";
 import { settleRequestPass } from "../render-passes/settleRequestPass";
 import type { IDrawFilm } from "./IDrawFilm";
@@ -73,10 +72,9 @@ export async function submitDrawCall(
   const { pass, values }: ReturnType<typeof settleRequestPass> =
     settleRequestPass(call.request, scene.passes);
   const traits: IAutoMovieRenderPass.ISettledTraits = readPassTraits(pass);
-  // Only the whole-body pose draws a landmark binding; refuse one it cannot.
+  // Keypoints bound to skins, for a pass that draws them; refuse a wrong one.
   const bound: readonly IAutoMovieWholeBodyLandmark[] | undefined =
-    pass === POSE_PASS &&
-    values.keypoints === "coco-wholebody" &&
+    pass.binds?.(values) === true &&
     call.landmarks !== undefined &&
     call.landmarks.length !== 0
       ? call.landmarks

@@ -1,21 +1,20 @@
-import { AutoMovieGeometryMeshRayQueryOperations } from "@automovie/geometry";
 import type {
   IAutoMovieDrawnSurfacePoint,
   IAutoMovieTrackedPoint,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
-import { digestSurfaceTopology } from "../collision-inspection/digestSurfaceTopology";
-import { readInspectionSurface } from "../collision-inspection/readInspectionSurface";
 import type { IInspectionFrameRay } from "./IInspectionFrameRay";
 import type { IPreparedFrameInspectionRay } from "./IPreparedFrameInspectionRay";
 import type { ISurfaceOwner } from "./ISurfaceOwner";
 import type { ITrackRay } from "./ITrackRay";
+import { aimTrackRay } from "./aimTrackRay";
 import { findSurfaceOwners } from "./findSurfaceOwners";
 import { hideTrackRays } from "./hideTrackRays";
+import { meanTrianglePoint } from "./meanTrianglePoint";
 import { prepareFrameInspectionRay } from "./prepareFrameInspectionRay";
+import { readPointTriangle } from "./readPointTriangle";
 
 /**
  * Place surface points in one settled frame, in their order.
@@ -49,18 +48,16 @@ export function trackSurfacePoints(
   const rays: ITrackRay[] = [];
   const tracked: IAutoMovieTrackedPoint[] = points.map(
     (point: IAutoMovieDrawnSurfacePoint, index: number): IAutoMovieTrackedPoint => {
-      const triangle: IInspectionSurface | null = readTriangle(
+      const triangle: IInspectionSurface | null = readPointTriangle(
         scene,
         owners.get(point.path),
         point,
       );
       if (triangle === null) return { state: "ended" };
-      const at: THREE.Vector3 = new THREE.Vector3();
-      for (const [corner, weight] of point.barycentric.entries()) {
-        at.x += weight * triangle.positions[corner * 3]!;
-        at.y += weight * triangle.positions[corner * 3 + 1]!;
-        at.z += weight * triangle.positions[corner * 3 + 2]!;
-      }
+      const at: THREE.Vector3 = meanTrianglePoint(
+        triangle.positions,
+        point.barycentric,
+      );
       const clip: THREE.Vector4 = new THREE.Vector4(at.x, at.y, at.z, 1)
         .applyMatrix4(camera.matrixWorldInverse)
         .applyMatrix4(camera.projectionMatrix);
@@ -97,28 +94,8 @@ export function trackSurfacePoints(
       if (ray === null) return placed;
       if (!showsTriangle(triangle, ray.direction))
         return { ...placed, state: "occluded" };
-      const distance: number = new THREE.Vector3(...ray.origin)
-        .sub(at)
-        .negate()
-        .dot(new THREE.Vector3(...ray.direction));
-      const travel: number =
-        distance - SINGLE_PRECISION * Math.max(1, distance);
-      if (travel > 0) {
-        const entry: ReturnType<
-          typeof AutoMovieGeometryMeshRayQueryOperations.prepareBoxRay
-        >["entry"] = AutoMovieGeometryMeshRayQueryOperations.prepareBoxRay(
-          ray.origin,
-          ray.direction,
-          travel,
-        ).entry;
-        rays.push({
-          index,
-          ray,
-          travel,
-          meets: (low: readonly number[], high: readonly number[]): boolean =>
-            entry(low, high) !== null,
-        });
-      }
+      const aim: ITrackRay | null = aimTrackRay(index, ray, at);
+      if (aim !== null) rays.push(aim);
       return { ...placed, state: "visible" };
     },
   );
@@ -134,46 +111,6 @@ export function trackSurfacePoints(
     else if (doubtful.has(index)) placed.state = "unresolved";
   }
   return tracked;
-}
-
-/** The spacing of single-precision coordinates relative to their size. */
-const SINGLE_PRECISION: number = 2 ** -23;
-
-/** Read the point's one posed triangle, or null when the frame draws none. */
-function readTriangle(
-  scene: THREE.Scene,
-  owner: ISurfaceOwner | null | undefined,
-  point: IAutoMovieDrawnSurfacePoint,
-): IInspectionSurface | null {
-  if (owner === undefined || owner === null) return null;
-  const { object, ranges, world }: ISurfaceOwner = owner;
-  const drawn: IDrawnMaterialRange | undefined = ranges.find(
-    ({ start, end }: IDrawnMaterialRange): boolean =>
-      start <= point.corner && point.corner + 3 <= end,
-  );
-  if (
-    drawn === undefined ||
-    digestSurfaceTopology(object.geometry) !== point.topology
-  )
-    return null;
-  return readInspectionSurface(
-    scene,
-    {
-      object,
-      path: point.path,
-      ranges: [
-        {
-          start: point.corner,
-          end: point.corner + 3,
-          material: drawn.material,
-        },
-      ],
-      corners: 3,
-    },
-    new THREE.Vector3(),
-    true,
-    world,
-  );
 }
 
 /**

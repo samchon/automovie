@@ -54,7 +54,7 @@ In a pattern, `*` matches within one name and `**` across names. `!<path>` selec
 | `mask` | One flat colour for each object | None |
 | `normal` | The direction each surface faces | None |
 | `outline` | White contours on black | The width in metres of the model, 0.02 by default |
-| `pose` | The skeletons of the scene | The keypoints `coco18` (the default), `coco-wholebody` or `bone-segments` |
+| `pose` | The skeletons of the scene | The keypoints `coco18` (the default), `coco-wholebody` or `bone-segments`, or a landmark set that the subject adds for its own bodies |
 | `albedo` | Each surface in its material's base colour | None |
 | `graphics` | Only the graphics on surfaces, over transparency | None |
 | `clay` | Every surface in one grey under the scene's lights | None |

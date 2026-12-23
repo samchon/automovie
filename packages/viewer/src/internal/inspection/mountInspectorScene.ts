@@ -989,16 +989,26 @@ export function mountInspectorScene(
   function drawPicture(props: IDrawPictureProps): void {
     const { now, cell, camera, seconds, sampled }: IDrawPictureProps = props;
     const { side, width, height } = now.raster!;
+    const pass: IAutoMovieRenderPass = findInspectorPass(
+      now.instance,
+      cell.pass,
+    )!;
+    const settings: string | undefined =
+      props.request.inspection.settings[cell.pass];
     drawInspectorPass(now.stages, {
       renderer: now.renderer,
       compositor: now.compositor,
       instance: now.instance,
-      pass: findInspectorPass(now.instance, cell.pass)!,
-      settings: props.request.inspection.settings[cell.pass],
+      ...{ pass, settings },
       ...{ camera, seconds, width, height },
       ...(side === 1 ? {} : { supersample: side }),
       ...(sampled === undefined ? {} : { sampled }),
     });
+    cell.undrawn =
+      pass.report?.(
+        now.instance.scene,
+        AutoMovieRenderPass.read(pass, settings),
+      ).undrawn ?? [];
   }
 
   /**
@@ -1102,10 +1112,11 @@ export function mountInspectorScene(
     const { css }: NonNullable<IInspectorLive["drawing"]> = now.drawing!;
     const told: IAutoMovieViewerInspectorScene.IPictures = {
       pictures: now.cells.map(
-        ({ view, pass, left, top, error }: IInspectorCell) => ({
+        ({ view, pass, left, top, error, undrawn }: IInspectorCell) => ({
           ...{ view, pass, left, top },
           ...{ width: css.width, height: css.height },
           error,
+          ...(undrawn.length === 0 ? {} : { undrawn }),
         }),
       ),
       missing: now.missing,

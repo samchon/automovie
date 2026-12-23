@@ -10,6 +10,7 @@ import type {
   IAutoMovieDrawnVideoResult,
   IAutoMovieFilmSound,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieInspectionPass,
   IAutoMovieMixFilmSound,
   IAutoMovieRenderSpec,
   IAutoMovieResult,
@@ -50,6 +51,7 @@ import { observeDrawActivity } from "../draw-session/observeDrawActivity";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
 import { POSE_PASS } from "../render-passes/POSE_PASS";
+import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import { readPassSettings } from "../render-passes/readPassSettings";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
@@ -309,21 +311,15 @@ export async function renderDrawnVideo(
       `Subject "${subject.name}" asks for forward flow without a control pass to record it beside`,
       "Request the control pass the flow conditions.",
     );
-  // Landmarks are drawn only by the whole-body pose pass, and admitted whole.
-  const landmarks: readonly IAutoMovieWholeBodyLandmark[] =
-    props.controls?.landmarks ?? [];
-  if (
-    landmarks.length !== 0 &&
-    (!passes.includes("pose") || props.controls?.pose !== "coco-wholebody")
-  )
-    return refuseVideoEncoding(
-      "controls", "$input.controls.landmarks", landmarks.length,
-      "Landmarks drawn by a pose pass with the coco-wholebody preset.",
-      `Subject "${subject.name}" binds ${landmarks.length} landmarks without a coco-wholebody pose pass to draw them`,
-      "Request the pose pass with pose coco-wholebody.",
-    );
+  // The subject may have added landmark sets of its own to the pose pass.
+  let binds: boolean;
   try {
-    readPassSettings(POSE_PASS, props.controls?.pose);
+    const pose: IAutoMovieInspectionPass = (
+      subject.passes ?? describeRenderPasses()
+    ).find(({ id }: IAutoMovieInspectionPass): boolean => id === POSE_PASS.id)!;
+    binds =
+      POSE_PASS.binds!(readPassSettings(pose, props.controls?.pose)) &&
+      passes.includes("pose");
   } catch (cause: unknown) {
     return refuseVideoEncoding(
       "controls", "$input.controls.pose", props.controls?.pose,
@@ -332,6 +328,16 @@ export async function renderDrawnVideo(
       "Name a keypoint set of the pose pass, or leave it out.",
     );
   }
+  // Landmarks are drawn only by the whole-body pose pass, and admitted whole.
+  const landmarks: readonly IAutoMovieWholeBodyLandmark[] =
+    props.controls?.landmarks ?? [];
+  if (landmarks.length !== 0 && !binds)
+    return refuseVideoEncoding(
+      "controls", "$input.controls.landmarks", landmarks.length,
+      "Landmarks drawn by a pose pass with the coco-wholebody preset.",
+      `Subject "${subject.name}" binds ${landmarks.length} landmarks without a coco-wholebody pose pass to draw them`,
+      "Request the pose pass with pose coco-wholebody.",
+    );
   try {
     checkPoseLandmarks(landmarks);
   } catch (cause: unknown) {

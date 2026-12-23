@@ -1,5 +1,6 @@
 import type {
   IAutoMovieControlRecord,
+  IAutoMovieLandmarkSet,
   IAutoMovieSemanticMask,
 } from "@automovie/interface";
 
@@ -25,4 +26,16 @@ export interface IControlChannelWriter extends Readonly<IControlChannelWriterPro
    * name, undefined before any mask frame.
    */
   mask: IAutoMovieSemanticMask | null | undefined;
+
+  /**
+   * The subject's landmark set the pose pass drew, undefined without one or
+   * before any frame.
+   */
+  landmarkSet: IAutoMovieLandmarkSet | undefined;
+
+  /**
+   * Paths of the bodies each pass had no picture of so far, parallel to
+   * `passes`.
+   */
+  readonly undrawn: ReadonlySet<string>[];
 }

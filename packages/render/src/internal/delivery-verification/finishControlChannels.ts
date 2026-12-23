@@ -41,11 +41,15 @@ export function finishControlChannels(
           depth: writer.depth,
           pose: writer.pose,
           landmarks: writer.landmarks,
+          landmarkSet: writer.landmarkSet,
         }),
         ...(writer.transparent === true &&
         findRenderPass(pass).transparent !== true
           ? { alpha: "coverage" as const }
           : {}),
+        ...(writer.undrawn[slot]!.size === 0
+          ? {}
+          : { undrawn: [...writer.undrawn[slot]!] }),
         inputPattern: guidePassFramePattern(pass),
         frameCount: frames.length,
         sequenceSha256: readSha256Hex(

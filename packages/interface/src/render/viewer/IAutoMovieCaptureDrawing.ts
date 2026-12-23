@@ -36,6 +36,10 @@ export interface IAutoMovieCaptureDrawing {
    * the request labels nothing or every label was painted.
    */
   readonly droppedLabels?: readonly IAutoMovieInspectionDroppedLabel[];
+
+  /** Paths of the drawn bodies the pass has no picture of, when there are any. */
+  readonly undrawn?: readonly string[];
+
   /**
    * Identity of the renderer that drew the still, such as `swiftshader` or a
    * GPU name; absent when the host does not state it.

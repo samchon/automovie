@@ -35,6 +35,9 @@ export interface IInspectorCell {
   /** Why it could not be drawn beside the others, or null. */
   error: string | null;
 
+  /** Paths of the drawn bodies that its pass has no picture of. */
+  undrawn: readonly string[];
+
   /** The legend and the labels of the paused picture, or null. */
   written: IInspectorCellText | null;
 }

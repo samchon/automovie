@@ -1,6 +1,7 @@
 import type { IAutoMovieInspectionPass } from "@automovie/interface";
 
 import { readPassToken } from "./readPassToken";
+import { splitPassSettings } from "./splitPassSettings";
 
 /**
  * Read the settings of a pass from the text of a request.
@@ -20,11 +21,7 @@ export function readPassSettings(
   for (const parameter of pass.parameters)
     values[parameter.id] = parameter.default;
   if (text === undefined || text === null) return values;
-  const colon: number = text.indexOf(":");
-  const tokens: string[] =
-    colon === -1
-      ? [text]
-      : [text.slice(0, colon), ...text.slice(colon + 1).split(",")];
+  const tokens: string[] = splitPassSettings(text);
   if (tokens.length > pass.parameters.length)
     throw new Error(
       `Inspection ${pass.id} "${text}" gives ${tokens.length} settings, and the pass takes ${pass.parameters.length}`,
@@ -32,7 +29,7 @@ export function readPassSettings(
   for (const [index, token] of tokens.entries()) {
     const parameter: IAutoMovieInspectionPass.IParameter =
       pass.parameters[index]!;
-    values[parameter.id] = readPassToken(pass.id, parameter, token.trim());
+    values[parameter.id] = readPassToken(pass.id, parameter, token);
   }
   return values;
 }

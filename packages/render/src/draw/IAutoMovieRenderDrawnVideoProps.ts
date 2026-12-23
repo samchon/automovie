@@ -94,8 +94,8 @@ export namespace IAutoMovieRenderDrawnVideoProps {
     depth?: IAutoMovieDepthRange | IAutoMovieDepthRange["law"] | "relative";
     /**
      * The settings of the pose pass in the text of a request, which name what
-     * it draws; `coco18` when absent. Written to the channel's convention
-     * record.
+     * it draws, a landmark set of the subject's own among it; `coco18` when
+     * absent. Written to the channel's convention record.
      */
     pose?: string;
     /**

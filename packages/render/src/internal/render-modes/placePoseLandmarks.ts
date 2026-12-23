@@ -26,11 +26,12 @@ export function placePoseLandmarks(
   );
   if (owned.length === 0) return null;
   const pixels: Map<number, IPoseLandmarks.IPixel> = new Map();
-  const face: IPoseLandmarks.IPixel[] = [];
+  const face: IPoseLandmarks.IFacePoint[] = [];
   for (const { index, point } of owned) {
     if (point.state === "ended" || point.pixel === null) continue;
     if (index <= 22) pixels.set(index, point.pixel);
-    else if (point.state === "visible") face.push(point.pixel);
+    else if (point.state === "visible")
+      face.push({ index, pixel: point.pixel });
   }
   return {
     toes: POSE_WHOLEBODY_TOES.map(

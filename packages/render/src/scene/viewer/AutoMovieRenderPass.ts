@@ -1,11 +1,13 @@
 import type { IAutoMovieInspectionPass } from "@automovie/interface";
 
 import { appliesPassParameter } from "../../internal/render-passes/appliesPassParameter";
+import { createPosePass } from "../../internal/render-passes/createPosePass";
 import { describeRenderPasses } from "../../internal/render-passes/describeRenderPasses";
 import { listRenderPasses } from "../../internal/render-passes/listRenderPasses";
 import { readPassSettings } from "../../internal/render-passes/readPassSettings";
 import { readPassTraits } from "../../internal/render-passes/readPassTraits";
 import { writePassSettings } from "../../internal/render-passes/writePassSettings";
+import type { IAutoMovieRenderLandmarkSupply } from "./IAutoMovieRenderLandmarkSupply";
 import type { IAutoMovieRenderPass } from "./IAutoMovieRenderPass";
 
 /** The ways to draw a scene's surfaces and the text of their settings. */
@@ -21,6 +23,27 @@ export namespace AutoMovieRenderPass {
     own?: readonly IAutoMovieRenderPass[],
   ): readonly IAutoMovieRenderPass[] {
     return listRenderPasses(own);
+  }
+
+  /**
+   * The pose pass with landmark sets of a subject's own bodies, for the
+   * subject's `passes`. A request, the inspector and a render name each set
+   * where they name `coco18`.
+   *
+   * ```ts
+   * const passes = [
+   *   AutoMovieRenderPass.pose([{ set: HORSE_22, figures: ["horse"] }]),
+   * ];
+   * ```
+   *
+   * @throws When a set draws at a point it does not have, has weights that do
+   *   not add up to one or a size that is not above zero, or has the id of
+   *   another set.
+   */
+  export function pose(
+    supplies: readonly IAutoMovieRenderLandmarkSupply[],
+  ): IAutoMovieRenderPass {
+    return createPosePass(supplies);
   }
 
   /** What a pass states of its picture, with its defaults. */

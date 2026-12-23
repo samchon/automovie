@@ -282,6 +282,12 @@ export namespace IAutoMovieViewerInspectorScene {
 
     /** Why it could not be drawn while others were, or null. */
     readonly error: string | null;
+
+    /**
+     * Paths of the drawn bodies that the pass has no picture of, such as a horse
+     * among the keypoints of people. Absent when there are none.
+     */
+    readonly undrawn?: readonly string[];
   }
 
   /** With how many samples a picture is drawn. */

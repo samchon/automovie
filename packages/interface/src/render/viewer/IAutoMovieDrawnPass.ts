@@ -1,5 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionPick } from "../inspection/IAutoMovieInspectionPick";
+import type { IAutoMovieLandmarkSet } from "../inspection/IAutoMovieLandmarkSet";
 import type { IAutoMovieTrackedPoint } from "../inspection/IAutoMovieTrackedPoint";
 import type { IAutoMovieWholeBodyLandmarkState } from "../inspection/IAutoMovieWholeBodyLandmarkState";
 import type { IAutoMovieRasterImage } from "../scene/IAutoMovieRasterImage";
@@ -44,6 +45,12 @@ export interface IAutoMovieDrawnPass {
    * null when it painted the positional ramp; absent for every other pass.
    */
   semanticMask?: IAutoMovieSemanticMask | null;
+
+  /** The subject's landmark set that a pose picture shows; absent without one. */
+  landmarkSet?: IAutoMovieLandmarkSet;
+
+  /** Paths of the drawn bodies the pass has no picture of, when there are any. */
+  undrawn?: readonly string[];
 
   /**
    * The dialogue mouths the subject read for this picture's second, one per

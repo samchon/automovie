@@ -16,7 +16,7 @@ import { useInspectorReport } from "./useInspectorReport";
  * What the pictures do not show: what only a capture of the request draws, detail
  * the device cannot give, samples that are still drawn, the other shots of a
  * transition, a trail that is still sampled, work of the scene that needs a
- * renderer the page lacks, and labels left out.
+ * renderer the page lacks, bodies a pass has no picture of, and labels left out.
  */
 export function InspectorPictureNotes(
   props: IInspectorPictureNotesProps,
@@ -25,7 +25,7 @@ export function InspectorPictureNotes(
     useInspectorReport(props.reports, INSPECTOR_REPORTS.drawing);
   const precision: IAutoMovieViewerInspectorScene.IPrecision | null =
     useInspectorReport(props.reports, INSPECTOR_REPORTS.precision);
-  const { missing }: IAutoMovieViewerInspectorScene.IPictures =
+  const { missing, pictures }: IAutoMovieViewerInspectorScene.IPictures =
     useInspectorReport(props.reports, INSPECTOR_REPORTS.pictures);
   const undrawn: string[] = [
     ...(missing === 0
@@ -89,6 +89,33 @@ export function InspectorPictureNotes(
           Not drawn without a WebGL renderer: {unprepared.join(", ")}
         </p>
       )}
+      {[...new Set(pictures.map(({ pass }: Picture): string => pass))].map(
+        (pass: string): JSX.Element | null => {
+          const paths: string[] = [
+            ...new Set(
+              pictures.flatMap(
+                (picture: Picture): readonly string[] =>
+                  picture.pass === pass ? (picture.undrawn ?? []) : [],
+              ),
+            ),
+          ];
+          return paths.length === 0 ? null : (
+            <details key={pass}>
+              <summary>
+                {paths.length === 1 ? "1 body" : `${paths.length} bodies`}{" "}
+                without a picture in {pass}
+              </summary>
+              <ul>
+                {paths.map(
+                  (path: string): JSX.Element => (
+                    <li key={path}>{path}</li>
+                  ),
+                )}
+              </ul>
+            </details>
+          );
+        },
+      )}
       {labels.dropped === 0 ? null : (
         <details>
           <summary>
@@ -112,6 +139,8 @@ export function InspectorPictureNotes(
     </>
   );
 }
+
+type Picture = IAutoMovieViewerInspectorScene.IPicture;
 
 interface IInspectorPictureNotesProps {
   /** The subject's reports. */

@@ -20,5 +20,7 @@ export function createControlChannelWriter(
     landmarks: props.landmarks,
     frames: props.passes.map((): IAutoMovieControlRecord.IFrame[] => []),
     mask: undefined,
+    landmarkSet: undefined,
+    undrawn: props.passes.map((): ReadonlySet<string> => new Set()),
   };
 }
