@@ -726,9 +726,7 @@ export async function renderVideoImplementation(
             `unsupported-${finding.media}-profile.${finding.field}: expected ${finding.expected}, observed ${finding.observed}`,
         ),
         // A line that its measurement fails blocks; unmeasured and inconclusive
-        // lines are only reported.
-        // @todo Waits for a measured entry in `interface` that carries the
-        // limits it was held to. Then the message takes them from the entry.
+        // lines are only reported. `film` judged the entry by these limits.
         ...(attempt.sound?.lipSync ?? []).flatMap(
           (entry: IAutoMovieDialogueLipSync): string[] =>
             entry.status === "measured" && entry.verdict === "fail"
