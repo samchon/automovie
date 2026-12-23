@@ -1,25 +1,23 @@
-import { type IAutoMovieGeometryError, type IAutoMovieResult, type IAutoMovieVector3 } from "@automovie/interface";
+import { type IAutoMovieVector3 } from "@automovie/interface";
 import { addMotionKeyFractions, compareMotionKeyFractions, scaleMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { type Scalar } from "./Scalar";
 import { type IPoint } from "./IPoint";
 import { type IPlane } from "./IPlane";
+import { type ICorner } from "./ICorner";
 import { type INeighbor } from "./INeighbor";
 import { clipVertices } from "./clipVertices";
 import { cellReach } from "./cellReach";
-import { side } from "./side";
 import { dot } from "./dot";
 import { subtract } from "./subtract";
-import { exactPoint } from "./exactPoint";
-import { roundedPoint } from "./roundedPoint";
+import { roundedCorners } from "./roundedCorners";
 
 export function clipCell(
   hull: readonly IPlane[],
-  corners: IPoint[],
+  corners: readonly ICorner[],
   sites: readonly IPoint[],
   site: number,
   seed: IPoint,
-): IAutoMovieResult<IAutoMovieVector3[], IAutoMovieGeometryError, null> {
+): IAutoMovieVector3[] {
   const neighbors: INeighbor[] = [];
   for (const [index, other] of sites.entries()) {
     if (index === site) continue;
@@ -42,37 +40,21 @@ export function clipCell(
       compareMotionKeyFractions(a.squared, b.squared) || a.index - b.index,
   );
   let planes: IPlane[] = hull.slice();
-  let vertices: IPoint[] = corners;
+  let vertices: readonly ICorner[] = corners;
   let reach: Scalar = cellReach(vertices, seed);
   for (const neighbor of neighbors) {
     if (compareMotionKeyFractions(neighbor.squared, reach) >= 0) break;
     const plane: IPlane = neighbor.plane;
-    const outside: number = vertices.findIndex(
-      (point: IPoint): boolean => side(plane, point) > 0,
+    vertices = clipVertices(planes, vertices, plane);
+    const present: ReadonlySet<IPlane> = new Set(
+      vertices.flatMap((corner: ICorner): IPlane[] => corner.planes),
     );
-    if (outside < 0) continue;
-    vertices = clipVertices(planes, vertices, plane, outside);
-    planes.push(plane);
-    planes = planes.filter((boundary: IPlane): boolean =>
-      vertices.some((point: IPoint): boolean => side(boundary, point) === 0),
+    planes = [...planes, plane].filter((boundary: IPlane): boolean =>
+      present.has(boundary),
     );
     reach = cellReach(vertices, seed);
   }
-  const roundedVertices: IAutoMovieVector3[] = [];
-  for (const point of vertices) {
-    const rounded: IAutoMovieVector3 = roundedPoint(point);
-    const represented: IPoint = exactPoint(rounded);
-    if (
-      hull.some((plane: IPlane): boolean => side(plane, represented) > 0) ||
-      neighbors.some(
-        ({ plane }: INeighbor): boolean => side(plane, represented) > 0,
-      )
-    )
-      return refuseGeometry("mesh", "Convex fracture rounding moves a corner outside its cell.", {
-        path: `$input.sites[${site}]`,
-        value: rounded,
-      });
-    roundedVertices.push(rounded);
-  }
-  return { success: true, value: roundedVertices };
+  return roundedCorners(
+    vertices.map((corner: ICorner): IPoint => corner.point),
+  );
 }

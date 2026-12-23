@@ -15,4 +15,10 @@ describe("faceNormal", () => {
     assert.ok(near(faceNormal([v(1, 0, 0), v(2, 0, 0), v(2, 1, 0), v(0, 1, 0), v(0, 0, 0)], 0), v(0, 0, 1)));
     assert.throws(() => faceNormal([v(0, 0, 0), v(1, 1, 1), v(2, 2, 2)], 3), /face\[3\] encloses no area/);
   });
+
+  test("judges a small face by its shape", () => {
+    const s: number = 1e-6;
+    assert.ok(near(faceNormal([v(0, 0, 0), v(s, 0, 0), v(0, s, 0)], 0), v(0, 0, 1)));
+    assert.throws(() => faceNormal([v(0, 0, 0), v(s, s, s), v(2 * s, 2 * s, 2 * s)], 3), /face\[3\] encloses no area/);
+  });
 });

@@ -83,22 +83,62 @@ test("AutoMovieGeometryConvexFracture partitions authored convex bodies into clo
   assert.ok(!outside.success && outside.value === null);
   assert.equal(outside.errors[0]?.path, "$input.sites[1]");
   assert.match(outside.errors[0]!.reason, /site lies outside/);
-  const unresolved = AutoMovieGeometryConvexFracture.partition(corners, [
-    { x: 0.25, y: 0.125, z: 0.5 },
-    { x: 0.75, y: 0.875, z: 0.5 },
-  ]);
-  assert.ok(!unresolved.success);
-  assert.equal(unresolved.value, null, "rounding one-sixth and five-sixths crosses each cell");
-  assert.deepEqual(unresolved.errors.map((finding) => finding.path), ["$input.sites[0]", "$input.sites[1]"]);
-  assert.ok(unresolved.errors.every(({ reason }) => reason.includes("rounding moves a corner outside")));
-  const partial = AutoMovieGeometryConvexFracture.partition(corners, [
-    { x: 0.25, y: 0.125, z: 0.5 },
-    { x: 0.5, y: 0.875, z: 0.5 },
-  ]);
-  assert.ok(!partial.success && partial.value !== null);
-  assert.deepEqual(partial.errors.map((finding) => finding.path), ["$input.sites[0]"]);
-  assert.deepEqual(partial.value.map((shard) => shard.site), [1]);
-  const retained = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(partial.value[0]!.mesh);
+  // The bisector reaches y = 2/3 and 1/3, which binary64 cannot hold.
+  check(
+    partition([
+      { x: 0.25, y: 0.125, z: 0.5 },
+      { x: 0.75, y: 0.875, z: 0.5 },
+    ]),
+    [0.5, 0.5],
+  );
   // The bisector reaches y = 5/8 and 7/24 at x = 0 and x = 1.
-  assert.ok(retained.watertight && nclose(retained.volume, 13 / 24, 1e-12));
+  check(
+    partition([
+      { x: 0.25, y: 0.125, z: 0.5 },
+      { x: 0.5, y: 0.875, z: 0.5 },
+    ]),
+    [11 / 24, 13 / 24],
+  );
+});
+
+test("AutoMovieGeometryConvexFracture partitions turned and many-sided hulls whose faces are planar only up to rounding", (): void => {
+  // A turn by the unit quaternion (0.1, -0.5, 0.3, sqrt(0.65)) and a shift.
+  const [x, y, z, w]: readonly [number, number, number, number] = [0.1, -0.5, 0.3, Math.sqrt(0.65)];
+  const turn = (p: readonly number[]): IAutoMovieVector3 => ({
+    x: (1 - 2 * (y * y + z * z)) * p[0]! + 2 * (x * y - w * z) * p[1]! + 2 * (x * z + w * y) * p[2]! + 0.3,
+    y: 2 * (x * y + w * z) * p[0]! + (1 - 2 * (x * x + z * z)) * p[1]! + 2 * (y * z - w * x) * p[2]! + 1.1,
+    z: 2 * (x * z - w * y) * p[0]! + 2 * (y * z + w * x) * p[1]! + (1 - 2 * (x * x + y * y)) * p[2]! - 0.7,
+  });
+  const box: number[][] = Array.from({ length: 8 }, (_: unknown, i: number): number[] => [
+    i & 1 ? 0.5 : -0.5, i & 2 ? 0.3 : -0.3, i & 4 ? 0.1 : -0.1,
+  ]);
+  const sides: number = 12;
+  const drum: number[][] = Array.from({ length: 2 * sides }, (_: unknown, i: number): number[] => [
+    0.2 * Math.cos((2 * Math.PI * (i >> 1)) / sides), i & 1 ? 0.5 : -0.5, 0.2 * Math.sin((2 * Math.PI * (i >> 1)) / sides),
+  ]);
+  // Four faces of a cuboctahedron meet in every corner, so rounding splits it.
+  const cuboctahedron: number[][] = [];
+  for (const a of [-0.4, 0.4])
+    for (const b of [-0.4, 0.4])
+      cuboctahedron.push([a, b, 0], [a, 0, b], [0, a, b]);
+  const sites: IAutoMovieVector3[] = [[0.05, 0.1, 0.02], [-0.1, -0.2, 0.05], [0.08, -0.05, -0.06], [-0.03, 0.22, -0.01]].map(turn);
+  const bodies: [number[][], number][] = [
+    [box, 1 * 0.6 * 0.2],
+    [drum, (sides / 2) * 0.04 * Math.sin((2 * Math.PI) / sides)],
+    // The cube of half width 0.4 loses eight corners of a sixth of 0.4 cubed.
+    [cuboctahedron, 0.8 ** 3 - (8 / 6) * 0.4 ** 3],
+  ];
+  for (const [body, volume] of bodies) {
+    const result = AutoMovieGeometryConvexFracture.partition(body.map(turn), sites);
+    assert.ok(result.success);
+    assert.deepEqual(result.value.map((shard) => shard.site), [0, 1, 2, 3]);
+    let sum: number = 0;
+    for (const shard of result.value) {
+      const topology: IAutoMovieMeshTopology =
+        AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(shard.mesh);
+      assert.ok(topology.watertight && topology.degenerate === 0);
+      sum += topology.volume;
+    }
+    assert.ok(nclose(sum, volume, 1e-12), `${sum} vs ${volume}`);
+  }
 });

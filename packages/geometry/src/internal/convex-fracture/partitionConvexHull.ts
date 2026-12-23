@@ -6,11 +6,16 @@ import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { type AutoMovieGeometryConvexFracture } from "../../operations/AutoMovieGeometryConvexFracture";
 import { type IPoint } from "./IPoint";
 import { type IPlane } from "./IPlane";
+import { type ICorner } from "./ICorner";
 import { supportPlane } from "./supportPlane";
 import { clipCell } from "./clipCell";
 import { side } from "./side";
 import { exactPoint } from "./exactPoint";
 import { pointKey } from "./pointKey";
+import { add } from "./add";
+import { scale } from "./scale";
+import { polytopeVertices } from "./polytopeVertices";
+import { makeMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 
 /*
  * Voronoi clipping adapted to exact local coordinates from Bullet's
@@ -59,12 +64,6 @@ export function partitionConvexHull(
     if (!plane.success) return plane;
     planes.push(plane.value);
   }
-  for (const [point, exact] of authored)
-    if (planes.some((plane: IPlane): boolean => side(plane, exact) > 0))
-      return refuseGeometry("mesh", "A convex fracture face does not support the input hull.", {
-        path: "$input.corners",
-        value: point,
-      });
 
   const seeds: IPoint[] = sites.map(exactPoint);
   const keys: Set<string> = new Set();
@@ -83,19 +82,39 @@ export function partitionConvexHull(
     keys.add(key);
   }
 
-  const vertices: IPoint[] = hull.vertices.map(
+  const authoredVertices: IPoint[] = hull.vertices.map(
     (point: IAutoMovieVector3): IPoint => authored.get(point)!,
+  );
+  // The planes meet in the hull's own corners when every face is exactly
+  // planar, and beside them by their rounding otherwise.
+  const points: IPoint[] = hull.faces.every(
+    (face: IAutoMoviePhysicalHullFaces.IFace, index: number): boolean =>
+      face.loop.every(
+        (point: IAutoMovieVector3): boolean =>
+          side(planes[index]!, authored.get(point)!) === 0,
+      ),
+  )
+    ? authoredVertices
+    : polytopeVertices(
+        planes,
+        scale(
+          authoredVertices.reduce(add),
+          makeMotionKeyFraction(1n, BigInt(authoredVertices.length)),
+        ),
+      );
+  const vertices: ICorner[] = points.map(
+    (point: IPoint): ICorner => ({
+      point,
+      planes: planes.filter(
+        (plane: IPlane): boolean => side(plane, point) === 0,
+      ),
+    }),
   );
   const shards: AutoMovieGeometryConvexFracture.IShard[] = [];
   const errors: IAutoMovieGeometryError[] = [];
   for (const [site, seed] of seeds.entries()) {
-    const clipped = clipCell(planes, vertices, seeds, site, seed);
-    if (!clipped.success) {
-      errors.push(...clipped.errors);
-      continue;
-    }
     const mesh: IAutoMovieMesh = buildConvexHull(
-      clipped.value,
+      clipCell(planes, vertices, seeds, site, seed),
     );
     const report = inspectMeshTopology(mesh);
     if (!report.watertight || report.degenerate !== 0 || report.volume <= 0) {
