@@ -1,6 +1,6 @@
-import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometryResultOperations, AutoMovieGeometryTransform } from "@automovie/geometry";
+import { AutoMovieGeometryResultOperations, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieGeometryActorReader,
   IAutoMovieGeometryError,
   IAutoMovieGeometrySelector,
@@ -12,8 +12,14 @@ import type {
 
 import { placeTransformedPoint } from "../film-shared/placeTransformedPoint";
 import { prepareOrRefuse } from "./prepareOrRefuse";
+import { prepareRigPose } from "./prepareRigPose";
 
-/** Bind the point an actor selector names: its root, or one resolved bone. */
+/**
+ * Bind the point an actor selector names: its root, or one joint of its rig.
+ *
+ * The name is looked up among the joints the actor's own rig declares. A name
+ * the rig does not declare refuses and lists those it does.
+ */
 export function prepareActorSelector(
   selector: Extract<IAutoMovieGeometrySelector, { kind: "actor" }>,
   actor: IAutoMovieGeometryActorReader.ICompiledActor,
@@ -23,39 +29,40 @@ export function prepareActorSelector(
   if (selector.bone === undefined)
     return (spatial) => ({ success: true, value: spatial.position });
   const rig: IAutoMovieSkeleton | null = actor.model.skeleton;
+  const joint: IAutoMovieBone | undefined = rig?.bones.find(
+    (item) => item.bone === selector.bone,
+  );
   const resolve =
-    rig === null
+    rig === null || joint === undefined
       ? null
-      : prepareOrRefuse(() =>
-          AutoMovieGeometryKinematicsOperations.prepareResolvePose(
-            rig,
-            AutoMovieGeometryKinematicsOperations.HUMANOID_JOINT_AXES,
-            undefined,
-            undefined,
-            [selector.bone as AutoMovieHumanoidBone],
-          ),
-        );
+      : prepareOrRefuse(() => prepareRigPose(rig, [joint.bone]));
+  function refuse(
+    reason: string,
+    spatial: IAutoMovieGeometryActorReader.ISpatialSample,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
+    return AutoMovieGeometryResultOperations.refuseGeometry(
+      "measurement",
+      reason,
+      {
+        path: "$input.selector.bone",
+        value: selector.bone,
+        location: { subject: selector.actor, point: spatial.position },
+      },
+    );
+  }
   return (
     spatial,
   ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> => {
-    if (resolve === null)
-      return AutoMovieGeometryResultOperations.refuseGeometry("measurement",
+    if (rig === null)
+      return refuse(
         `Actor "${selector.actor}" has no skeleton, so bone "${selector.bone}" cannot resolve.`,
-        {
-          path: "$input.selector.bone",
-          value: selector.bone,
-          location: { subject: selector.actor, point: spatial.position },
-        },
+        spatial,
       );
-    const [bone]: IAutoMovieResolvedBone[] = resolve(spatial.pose);
+    const bone: IAutoMovieResolvedBone | undefined = resolve?.(spatial.pose)[0];
     if (bone === undefined)
-      return AutoMovieGeometryResultOperations.refuseGeometry("measurement",
-        `Actor "${selector.actor}" has no resolved bone "${selector.bone}". Correct the selector or rig.`,
-        {
-          path: "$input.selector.bone",
-          value: selector.bone,
-          location: { subject: selector.actor, point: spatial.position },
-        },
+      return refuse(
+        `Actor "${selector.actor}" has no resolved bone "${selector.bone}". Its rig has ${rig.bones.map((item) => `"${item.bone}"`).join(", ")}. Correct the selector or rig.`,
+        spatial,
       );
     const rootPoint: IAutoMovieVector3 =
       spatial.poseRoot === null
