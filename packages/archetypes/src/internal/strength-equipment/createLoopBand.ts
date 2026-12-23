@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelJoint,
   IAutoMovieModelLine,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -12,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { RESISTANCE_BAND_UNITS } from "./RESISTANCE_BAND_UNITS";
+import { declareSwivel } from "./declareSwivel";
 
 type Affordance = AutoMovieArchetypeResistanceBand.Affordance;
 type Dimension = AutoMovieArchetypeResistanceBand.Dimension;
@@ -44,6 +46,7 @@ export function createLoopBand(
     { part: "bend-near", grip: "near", hole: "nearLoop", z: 0, side: -1, arc: { from: 180, to: 360 } },
     { part: "bend-far", grip: "far", hole: "farLoop", z: length, side: 1, arc: { from: 0, to: 180 } },
   ] as const;
+  const turns = { swing: "swing", aim: "aim", twist: "twist" } as const;
   const runs = [
     { name: "lower", side: -1 },
     { name: "upper", side: 1 },
@@ -104,18 +107,13 @@ export function createLoopBand(
       child: { part },
     })),
     joints: [
-      {
-        id: "aim",
-        kind: "ball",
-        at: {
-          part: null,
-          offset: { y: outside },
-          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        lateral: { x: 1, y: 0, z: 0 },
-        carries: ["bend-near"],
-        rides: null,
-      },
+      ...declareSwivel<Affordance>(turns, { x: -1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }, null).map(
+        ({ facing, ...hinge }): Node<IAutoMovieModelJoint<Affordance>> => ({
+          ...hinge, kind: "hinge",
+          at: { part: null, offset: { y: outside }, facing },
+          carries: hinge.id === turns.twist ? ["bend-near"] : [],
+        }),
+      ),
       {
         id: "stretch",
         kind: "slider",
@@ -126,7 +124,7 @@ export function createLoopBand(
         },
         travel: quantity<Dimension>("stretch"),
         carries: ["bend-far"],
-        rides: "aim",
+        rides: turns.twist,
       },
     ],
     // @todo Nothing pulls the two ends together, so `pull` has no effect. The

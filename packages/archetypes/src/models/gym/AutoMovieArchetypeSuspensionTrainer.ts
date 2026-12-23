@@ -35,8 +35,11 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
    * The affordance ids, the left ones at `+X`:
    *
    * - `hang`: the top of the loop, which goes on what bears the trainer.
-   * - `leftAim`, `rightAim`: the ball each strap turns on. A positive flexion lifts
-   *   the handle toward `-Z`.
+   * - `leftSwing`, `rightSwing`: the turn of each strap about the vertical through
+   *   the loop, degrees, positive counterclockwise from above.
+   * - `leftAim`, `rightAim`: the lift of each strap from hanging, degrees, positive
+   *   toward `-Z`.
+   * - `leftTwist`, `rightTwist`: the turn of each handle under its strap, degrees.
    * - `leftSlack`, `rightSlack`: how much nearer to the loop a handle is than its
    *   strap allows, metres.
    * - `leftGrip`, `rightGrip`: the handles.
@@ -44,8 +47,8 @@ export namespace AutoMovieArchetypeSuspensionTrainer {
    */
   export type Affordance =
     | "hang"
-    | "leftAim" | "leftSlack" | "leftGrip" | "leftCradle"
-    | "rightAim" | "rightSlack" | "rightGrip" | "rightCradle";
+    | "leftSwing" | "leftAim" | "leftTwist" | "leftSlack" | "leftGrip" | "leftCradle"
+    | "rightSwing" | "rightAim" | "rightTwist" | "rightSlack" | "rightGrip" | "rightCradle";
 
   /**
    * Every dimension, described at the parameters. The last four follow from the

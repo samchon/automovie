@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { SUSPENSION_TRAINER_UNITS } from "./SUSPENSION_TRAINER_UNITS";
+import { declareSwivel } from "./declareSwivel";
 
 type Affordance = AutoMovieArchetypeSuspensionTrainer.Affordance;
 type Dimension = AutoMovieArchetypeSuspensionTrainer.Dimension;
@@ -41,8 +42,8 @@ export function createSuspensionTrainer(
   const level = difference(pivot, quantity<Dimension>("length"));
   const tread = difference(level, cradle);
   const sides = [
-    { name: "left", side: 1, aim: "leftAim", slack: "leftSlack", grip: "leftGrip", foot: "leftCradle" },
-    { name: "right", side: -1, aim: "rightAim", slack: "rightSlack", grip: "rightGrip", foot: "rightCradle" },
+    { name: "left", side: 1, slack: "leftSlack", grip: "leftGrip", foot: "leftCradle", swing: "leftSwing", aim: "leftAim", twist: "leftTwist" },
+    { name: "right", side: -1, slack: "rightSlack", grip: "rightGrip", foot: "rightCradle", swing: "rightSwing", aim: "rightAim", twist: "rightTwist" },
   ] as const;
   const across = (side: 1 | -1, end: 1 | -1) =>
     ({ operator: "+", left: scaled(side, halfSpread), right: scaled(0.5 * end, handleLength) }) as const;
@@ -116,18 +117,12 @@ export function createSuspensionTrainer(
         },
       ]),
     ],
-    joints: sides.flatMap(({ name, side, aim, slack }): Node<IAutoMovieModelJoint<Affordance>>[] => [
-      {
-        // A positive flexion lifts the handle toward -Z.
-        id: aim, kind: "ball",
-        at: {
-          part: null, offset: { y: pivot },
-          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        lateral: { x: 1, y: 0, z: 0 },
-        carries: [],
-        rides: null,
-      },
+    joints: sides.flatMap(({ name, side, slack, ...turns }): Node<IAutoMovieModelJoint<Affordance>>[] => [
+      ...declareSwivel<Affordance>(turns, { x: 1, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, null).map(
+        ({ facing, ...hinge }): Node<IAutoMovieModelJoint<Affordance>> => ({
+          ...hinge, kind: "hinge", at: { part: null, offset: { y: pivot }, facing }, carries: [],
+        }),
+      ),
       {
         id: slack, kind: "slider",
         at: {
@@ -136,7 +131,7 @@ export function createSuspensionTrainer(
         },
         travel: quantity<Dimension>("gather"),
         carries: [`handle-${name}`, `cradle-${name}`],
-        rides: aim,
+        rides: turns.twist,
       },
     ]),
     // @todo The flat webbing is drawn as a round cord. A line of a flat section,

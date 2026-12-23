@@ -13,6 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { ICableColumnIds } from "./ICableColumnIds";
 import type { ICableMachineForm } from "./ICableMachineForm";
+import { declareSwivel } from "./declareSwivel";
 
 type Affordance = AutoMovieArchetypeCableMachine.Affordance;
 type Dimension = AutoMovieArchetypeCableMachine.Dimension;
@@ -63,7 +64,7 @@ export function declareCableColumn(
   const id = (part: string): string => `${part}${name}`;
   const facing = { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } } as const;
   const carried = moves ? ids.carriage : null;
-  const carriage = [id("carriage"), id("pulley-arm"), id("pulley")];
+  const carriage = [id("carriage"), id("pulley-arm")];
 
   const post = (part: string): ICableMachineForm.Node<IAutoMovieModelElement> => ({
     id: id(part), color: STEEL,
@@ -174,14 +175,14 @@ export function declareCableColumn(
             rides: null,
           } satisfies ICableMachineForm.Node<IAutoMovieModelJoint<Affordance>>]
         : []),
-      {
-        // At rest the cable hangs. A positive flexion lifts it toward the user.
-        id: ids.aim, kind: "ball",
-        at: { part: null, offset: axle, facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } } },
-        lateral: { x: 1, y: 0, z: 0 },
-        carries: [],
-        rides: carried,
-      },
+      // At rest the cable hangs. The pulley swivels with it about the vertical.
+      ...declareSwivel<Affordance>(ids, { x: 1, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, carried).map(
+        ({ facing: turned, ...hinge }): ICableMachineForm.Node<IAutoMovieModelJoint<Affordance>> => ({
+          ...hinge, kind: "hinge",
+          at: { part: null, offset: axle, facing: turned },
+          carries: hinge.id === ids.swing ? [id("pulley")] : [],
+        }),
+      ),
       {
         id: ids.draw, kind: "slider",
         at: {
@@ -190,7 +191,7 @@ export function declareCableColumn(
         },
         travel: quantity<Dimension>("draw"),
         carries: [id("handle")],
-        rides: ids.aim,
+        rides: ids.twist,
       },
       {
         id: ids.stack, kind: "slider",

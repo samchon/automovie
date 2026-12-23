@@ -25,12 +25,16 @@ export function createCableMachine(
   const { seat, spacing } = params;
   const { knees, plates } = seat ?? {};
   const q = quantity<Dimension>;
-  const one = { carriage: "carriage", aim: "aim", draw: "draw", stack: "stack", grip: "grip" } as const;
+  const one = {
+    carriage: "carriage", swing: "swing", aim: "aim", twist: "twist", draw: "draw", stack: "stack", grip: "grip",
+  } as const;
   const left = {
-    carriage: "leftCarriage", aim: "leftAim", draw: "leftDraw", stack: "leftStack", grip: "leftGrip",
+    carriage: "leftCarriage", swing: "leftSwing", aim: "leftAim", twist: "leftTwist",
+    draw: "leftDraw", stack: "leftStack", grip: "leftGrip",
   } as const;
   const right = {
-    carriage: "rightCarriage", aim: "rightAim", draw: "rightDraw", stack: "rightStack", grip: "rightGrip",
+    carriage: "rightCarriage", swing: "rightSwing", aim: "rightAim", twist: "rightTwist",
+    draw: "rightDraw", stack: "rightStack", grip: "rightGrip",
   } as const;
   const columns: readonly ICableMachineForm[] = spacing === undefined
     ? [declareCableColumn(params, "", one, 0)]

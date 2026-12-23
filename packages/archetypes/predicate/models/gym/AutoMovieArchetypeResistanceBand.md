@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A loop is two bends with an upper and a lower run between them. A tube is two halves with a handle on each. A ball lets the band point anywhere from where it is held down, and a slider draws its free end out. The compiler moves the ends and lays every run again between them, so the band stays whole at any length and angle.
+A loop is two bends with an upper and a lower run between them. A tube is two halves with a handle on each. Three hinges in series let the band point anywhere from where it is held down, and a slider draws its free end out. The compiler moves the ends and lays every run again between them, so the band stays whole at any length and angle.
 
 - satisfied: false
 

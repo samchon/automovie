@@ -12,6 +12,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { RESISTANCE_BAND_UNITS } from "./RESISTANCE_BAND_UNITS";
+import { declareSwivel } from "./declareSwivel";
 
 type Affordance = AutoMovieArchetypeResistanceBand.Affordance;
 type Dimension = AutoMovieArchetypeResistanceBand.Dimension;
@@ -37,8 +38,8 @@ export function createTubeBand(
   const reach = sum(scaled(0.5, length), strap);
   const color = params.color ?? "#1f2124";
   const halves = [
-    { name: "left", side: 1, grip: "leftGrip", aim: "leftAim", stretch: "leftStretch" },
-    { name: "right", side: -1, grip: "rightGrip", aim: "rightAim", stretch: "rightStretch" },
+    { name: "left", side: 1, grip: "leftGrip", stretch: "leftStretch", swing: "leftSwing", aim: "leftAim", twist: "leftTwist" },
+    { name: "right", side: -1, grip: "rightGrip", stretch: "rightStretch", swing: "rightSwing", aim: "rightAim", twist: "rightTwist" },
   ] as const;
 
   return {
@@ -81,19 +82,12 @@ export function createTubeBand(
         to: { part: null, offset: { x: scaled(side, reach), y: level, z: scaled(0.5, handleLength) } },
       },
     })),
-    joints: halves.flatMap(({ name, side, aim, stretch }): Node<IAutoMovieModelJoint<Affordance>>[] => [
-      {
-        id: aim,
-        kind: "ball",
-        at: {
-          part: null,
-          offset: { y: level },
-          facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-        lateral: { x: 0, y: 0, z: 1 },
-        carries: [],
-        rides: null,
-      },
+    joints: halves.flatMap(({ name, side, stretch, swing, aim, twist }): Node<IAutoMovieModelJoint<Affordance>>[] => [
+      ...declareSwivel<Affordance>({ swing, aim, twist }, { x: 0, y: 0, z: side }, { x: side, y: 0, z: 0 }, null).map(
+        ({ facing, ...hinge }): Node<IAutoMovieModelJoint<Affordance>> => ({
+          ...hinge, kind: "hinge", at: { part: null, offset: { y: level }, facing }, carries: [],
+        }),
+      ),
       {
         id: stretch,
         kind: "slider",
@@ -104,7 +98,7 @@ export function createTubeBand(
         },
         travel: quantity<Dimension>("stretch"),
         carries: [`handle-${name}`],
-        rides: aim,
+        rides: twist,
       },
     ]),
     // @todo A half draws out as a cord that keeps its thickness, and nothing

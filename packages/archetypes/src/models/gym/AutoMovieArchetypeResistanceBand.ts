@@ -12,11 +12,11 @@ export namespace AutoMovieArchetypeResistanceBand {
   /**
    * Declares one band, unstretched on the floor.
    *
-   * A `loop` has its near end at the origin and runs along `+Z`. The joint `aim`
-   * turns the band about the near end and `stretch` draws the far end away, so a
-   * near end under the feet or round a post and a far end in the hands follow
-   * any pull. A `tube` lies along `X` with its middle at the origin, and each
-   * half has an `aim` and a `stretch` of its own.
+   * A `loop` has its near end at the origin and runs along `+Z`. The joints
+   * `swing`, `aim` and `twist` turn the band about the near end and `stretch` draws
+   * the far end away, so a near end under the feet or round a post and a far end
+   * in the hands follow any pull. A `tube` lies along `X` with its middle at the origin, and each
+   * half has these four joints of its own.
    *
    * @param params The band's own measures.
    * @param seed Optional seed recorded with these inputs.
@@ -54,19 +54,24 @@ export namespace AutoMovieArchetypeResistanceBand {
    * - `near`, `far`: the two ends, each closed on by a hand.
    * - `nearLoop`, `farLoop`: with an `opening`, the round room inside each end, for
    *   a leg, a foot or a post.
-   * - `aim`: the ball the band turns on at its near end.
+   * - `swing`: the turn of the band about the vertical through its near end,
+   *   degrees, positive counterclockwise from above.
+   * - `aim`: the lift of the far end, degrees, positive upward; 90 is upright.
+   * - `twist`: the turn of the band about its length, degrees.
    * - `stretch`: how far the far end is drawn out, metres.
    *
    * Of a `tube`:
    *
    * - `leftGrip`, `rightGrip`: the handles, at `+X` and `-X`.
-   * - `leftAim`, `rightAim`: the ball each half turns on at the middle.
+   * - `leftSwing`, `leftAim`, `leftTwist` and `rightSwing`, `rightAim`, `rightTwist`:
+   *   the same turns of each half about the middle.
    * - `leftStretch`, `rightStretch`: how far each half is drawn out, metres.
    */
   export type Affordance =
     | "tread"
-    | "near" | "far" | "nearLoop" | "farLoop" | "aim" | "stretch"
-    | "leftGrip" | "rightGrip" | "leftAim" | "rightAim" | "leftStretch" | "rightStretch";
+    | "near" | "far" | "nearLoop" | "farLoop" | "swing" | "aim" | "twist" | "stretch"
+    | "leftGrip" | "leftSwing" | "leftAim" | "leftTwist" | "leftStretch"
+    | "rightGrip" | "rightSwing" | "rightAim" | "rightTwist" | "rightStretch";
 
   /** Every dimension of either kind, described at the parameters of each. */
   export type Dimension =

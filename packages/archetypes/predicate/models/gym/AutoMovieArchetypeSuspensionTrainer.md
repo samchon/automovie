@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A loop hangs from one place, and two straps leave it. Each strap turns on a ball at the loop and carries a handle with a foot loop under it. A slider lets the handle come nearer than the strap is long. The compiler turns the straps, lays every cord again and shows one that is slack.
+A loop hangs from one place, and two straps leave it. Each strap turns on three hinges in series at the loop and carries a handle with a foot loop under it. A slider lets the handle come nearer than the strap is long. The compiler turns the straps, lays every cord again and shows one that is slack.
 
 - satisfied: false
 

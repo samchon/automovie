@@ -39,9 +39,11 @@ describe("AutoMovieArchetypeBattleRope", (): void => {
 
   test("moves each hand on its own, up and to either side", (): void => {
     const { site } = prepareArchetype(AutoMovieArchetypeBattleRope.create({ location, ...rope }));
-    const state = { leftAim: [8, 0, 0], leftDraw: [0.3] };
+    const state = { leftAim: [8], leftDraw: [0.3] };
     assert.ok(site("leftGrip", state).y > site("leftGrip").y + 0.5, "lifted");
     assert.deepEqual(site("rightGrip", state), site("rightGrip"));
+    assert.ok(site("leftGrip", { leftSwing: [-5] }).x > site("leftGrip").x + 0.3, "outward");
+    assert.ok(site("leftGrip", { leftSwing: [5] }).x < site("leftGrip").x - 0.3, "inward");
   });
 
   test("refuses a half that cannot reach its handle and an anchor in the floor", (): void => {

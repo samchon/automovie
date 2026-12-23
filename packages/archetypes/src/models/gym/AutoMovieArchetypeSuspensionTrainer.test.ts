@@ -29,13 +29,13 @@ describe("AutoMovieArchetypeSuspensionTrainer", (): void => {
   test("keeps a handle at the strap's length in every direction and leaves the other alone", (): void => {
     const { site } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ location, ...trainer }));
     const far = Math.hypot(trainer.spread / 2, trainer.length);
-    for (const aim of [[60, 0, 0], [-40, 0, 0], [30, 45, 20]]) {
-      const state = { leftAim: aim };
+    for (const [swing, aim, twist] of [[0, 60, 0], [0, -40, 0], [45, 30, 20]] as const) {
+      const state = { leftSwing: [swing], leftAim: [aim], leftTwist: [twist] };
       const { x, y, z } = site("leftGrip", state);
-      assertNear(Math.hypot(x, y - loop, z), far, `${aim}`);
+      assertNear(Math.hypot(x, y - loop, z), far, `${swing} ${aim} ${twist}`);
       assert.deepEqual(site("rightGrip", state), site("rightGrip"));
     }
-    assert.ok(site("leftGrip", { leftAim: [60, 0, 0] }).z < 0, "lifted toward -Z");
+    assert.ok(site("leftGrip", { leftAim: [60] }).z < 0, "lifted toward -Z");
   });
 
   test("lets a hand come nearer than the strap is long", (): void => {

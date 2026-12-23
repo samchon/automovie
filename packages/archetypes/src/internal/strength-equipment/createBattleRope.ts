@@ -13,6 +13,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { BATTLE_ROPE_UNITS } from "./BATTLE_ROPE_UNITS";
+import { declareSwivel } from "./declareSwivel";
 
 type Affordance = AutoMovieArchetypeBattleRope.Affordance;
 type Dimension = AutoMovieArchetypeBattleRope.Dimension;
@@ -37,8 +38,8 @@ export function createBattleRope(
   const apart = scaled(0.5, quantity<Dimension>("spread"));
   const front = scaled(-1, reach);
   const sides = [
-    { name: "left", side: 1, aim: "leftAim", draw: "leftDraw", grip: "leftGrip" },
-    { name: "right", side: -1, aim: "rightAim", draw: "rightDraw", grip: "rightGrip" },
+    { name: "left", side: 1, draw: "leftDraw", grip: "leftGrip", swing: "leftSwing", aim: "leftAim", twist: "leftTwist" },
+    { name: "right", side: -1, draw: "rightDraw", grip: "rightGrip", swing: "rightSwing", aim: "rightAim", twist: "rightTwist" },
   ] as const;
 
   return {
@@ -109,18 +110,13 @@ export function createBattleRope(
         },
       })),
     ],
-    joints: sides.flatMap(({ name, side, aim, draw }): Node<IAutoMovieModelJoint<Affordance>>[] => [
-      {
-        // A positive flexion lifts the handle.
-        id: aim, kind: "ball",
-        at: {
-          part: null, offset: { x: scaled(side, round), y: height },
-          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        lateral: { x: 1, y: 0, z: 0 },
-        carries: [],
-        rides: null,
-      },
+    joints: sides.flatMap(({ name, side, draw, ...turns }): Node<IAutoMovieModelJoint<Affordance>>[] => [
+      ...declareSwivel<Affordance>(turns, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }, null).map(
+        ({ facing, ...hinge }): Node<IAutoMovieModelJoint<Affordance>> => ({
+          ...hinge, kind: "hinge",
+          at: { part: null, offset: { x: scaled(side, round), y: height }, facing }, carries: [],
+        }),
+      ),
       {
         id: draw, kind: "slider",
         at: {
@@ -130,7 +126,7 @@ export function createBattleRope(
         travel: quantity<Dimension>("gather"),
         reverse: quantity<Dimension>("pay"),
         carries: [`handle-${name}`],
-        rides: aim,
+        rides: turns.twist,
       },
     ]),
     // @todo A half is one straight cord that is only shown as slack. The engine's

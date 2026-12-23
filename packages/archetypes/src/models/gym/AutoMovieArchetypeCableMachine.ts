@@ -17,9 +17,9 @@ export namespace AutoMovieArchetypeCableMachine {
    *
    * It stands on the floor with its front post on the origin line. The user is at
    * `-Z`, facing `+Z` toward it, with the left hand at `+X`. At rest the handle
-   * hangs under the pulley. The ball `aim` turns the cable any way about the
-   * pulley's axle and `draw` runs it out, which raises the stack by the draw over
-   * `ratio`. A `high` above `low` lets the pulley slide up the column.
+   * hangs under the pulley. `swing`, `aim` and `twist` turn the cable any way about
+   * the pulley's axle and `draw` runs it out, which raises the stack by the draw
+   * over `ratio`. A `high` above `low` lets the pulley slide up the column.
    *
    * One declaration makes every machine of this family: `spacing` puts two
    * columns up, `seat.knees` makes a pulldown and `seat.plates` a row.
@@ -43,14 +43,17 @@ export namespace AutoMovieArchetypeCableMachine {
    *
    * - `carriage`: the pulley's slide up the column, metres above `low`; present
    *   when `high` is above `low`.
-   * - `aim`: the ball the cable turns on at the pulley. A positive flexion lifts it
-   *   toward the user.
+   * - `swing`: the swivel of the pulley about the vertical, degrees, positive
+   *   counterclockwise from above.
+   * - `aim`: the lift of the cable from hanging, about the pulley's axle, degrees,
+   *   positive toward the user; 90 is level and 180 straight up.
+   * - `twist`: the turn of the handle about its cable, degrees.
    * - `draw`: how far the handle is run out, metres.
    * - `stack`: how far the chosen plates are raised; it follows `draw`.
    * - `grip`: the handle, for one hand or two together.
    * - `leftGrip`, `rightGrip`: in its place with `hands`, one for each hand.
    *
-   * With `spacing` each of the first four has a `left` and a `right` one, the left
+   * With `spacing` each of the first six has a `left` and a `right` one, the left
    * column at `+X`, and `leftGrip` and `rightGrip` are the two handles.
    *
    * With a `seat`:
@@ -60,9 +63,9 @@ export namespace AutoMovieArchetypeCableMachine {
    * - `leftFoot`, `rightFoot`: the plates the soles press on.
    */
   export type Affordance =
-    | "carriage" | "aim" | "draw" | "stack" | "grip"
-    | "leftCarriage" | "leftAim" | "leftDraw" | "leftStack" | "leftGrip"
-    | "rightCarriage" | "rightAim" | "rightDraw" | "rightStack" | "rightGrip"
+    | "carriage" | "swing" | "aim" | "twist" | "draw" | "stack" | "grip"
+    | "leftCarriage" | "leftSwing" | "leftAim" | "leftTwist" | "leftDraw" | "leftStack" | "leftGrip"
+    | "rightCarriage" | "rightSwing" | "rightAim" | "rightTwist" | "rightDraw" | "rightStack" | "rightGrip"
     | "seat" | "kneeHold" | "leftFoot" | "rightFoot";
 
   /**

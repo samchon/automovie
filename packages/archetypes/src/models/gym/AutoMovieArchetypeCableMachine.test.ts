@@ -68,10 +68,17 @@ describe("AutoMovieArchetypeCableMachine", (): void => {
     near(site("grip").y, low - hang, "hangs at rest");
     near(site("grip").z, -reach, "ahead of the column");
     near(site("grip", { carriage: [high - low] }).y, high - hang, "goes up with the carriage");
-    const pulled = site("grip", { carriage: [0.6], aim: [90, 0, 0], draw: [0.7] });
+    const pulled = site("grip", { carriage: [0.6], aim: [90], draw: [0.7] });
     near(pulled.y, low + 0.6, "level pull");
     near(pulled.z, -reach - hang - 0.7, "toward the user");
-    const lifted = site("grip", { aim: [180, 0, 0], draw: [0.7] });
+    const aside = site("grip", { swing: [90], aim: [90], draw: [0.7] });
+    near(aside.y, low, "level to the side");
+    near(aside.x, -hang - 0.7, "to the right");
+    near(aside.z, -reach, "beside the pulley");
+    const twisted = site("grip", { twist: [90] });
+    near(twisted.x, 0, "a twist turns the handle in its place");
+    near(twisted.y, low - hang, "under the pulley");
+    const lifted = site("grip", { aim: [180], draw: [0.7] });
     near(lifted.y, low + hang + 0.7, "curl from the low pulley");
   });
 

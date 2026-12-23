@@ -61,15 +61,15 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
   test("turns a drawn loop about its near end in any direction", (): void => {
     const { site } = prepare(AutoMovieArchetypeResistanceBand.create({ location, ...loop }));
     const centre = site("near");
-    for (const aim of [[-90, 0, 0], [0, 45, 0], [-60, 30, 20]]) {
-      const state = { aim, stretch: [0.4] };
+    for (const [swing, aim, twist] of [[0, 90, 0], [45, 0, 0], [30, 60, 20]] as const) {
+      const state = { swing: [swing], aim: [aim], twist: [twist], stretch: [0.4] };
       const far = site("far", state);
       const near0 = site("near", state);
       near(near0.y, centre.y, "near end stays");
-      near(Math.hypot(far.x - near0.x, far.y - near0.y, far.z - near0.z), loop.length + 0.4, `${aim}`);
+      near(Math.hypot(far.x - near0.x, far.y - near0.y, far.z - near0.z), loop.length + 0.4, `${swing} ${aim} ${twist}`);
     }
-    // Flexed a quarter turn upward, the far end stands over the near one.
-    const up = site("far", { aim: [-90, 0, 0] });
+    // Lifted a quarter turn, the far end stands over the near one.
+    const up = site("far", { aim: [90] });
     near(up.y, centre.y + loop.length, "upright");
   });
 
@@ -81,6 +81,8 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
     const state = { leftStretch: [0.5] };
     near(site("leftGrip", state).x, reach + 0.5, "left drawn");
     near(site("rightGrip", state).x, -reach, "right stays");
+    for (const [grip, aim] of [["leftGrip", "leftAim"], ["rightGrip", "rightAim"]] as const)
+      near(site(grip, { [aim]: [90] }).y - site(grip).y, reach, `${grip} lifted`);
     near(model.properties!.mass, tube.mass, "mass");
     for (const id of ["leftGrip", "rightGrip"]) {
       const grip = model.affordances.find((candidate) => candidate.id === id)!;

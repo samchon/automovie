@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeBattleRope {
    * the floor toward `-Z`.
    *
    * The user stands behind the handles at `-Z` and faces `+Z`. Each handle goes
-   * anywhere its half of the rope reaches: the ball turns the half about the
+   * anywhere its half of the rope reaches: three hinges turn the half about the
    * anchor, and `leftDraw` or `rightDraw` brings the handle nearer or farther.
    *
    * @param params The rope's own measures and how it is laid.
@@ -35,16 +35,18 @@ export namespace AutoMovieArchetypeBattleRope {
    * The affordance ids, the left ones at `+X`:
    *
    * - `anchor`: the bend of the rope, which goes round a post or a weight.
-   * - `leftAim`, `rightAim`: the ball each half turns on. A positive flexion lifts
-   *   the handle.
+   * - `leftSwing`, `rightSwing`: the turn of each half about the vertical through
+   *   its side of the anchor, degrees, positive counterclockwise from above.
+   * - `leftAim`, `rightAim`: the lift of each half, degrees, positive upward.
+   * - `leftTwist`, `rightTwist`: the turn of each half about its length, degrees.
    * - `leftDraw`, `rightDraw`: how far a handle has come toward the anchor, metres; a
    *   negative value takes up the slack until the half is taut.
    * - `leftGrip`, `rightGrip`: the handles.
    */
   export type Affordance =
     | "anchor"
-    | "leftAim" | "leftDraw" | "leftGrip"
-    | "rightAim" | "rightDraw" | "rightGrip";
+    | "leftSwing" | "leftAim" | "leftTwist" | "leftDraw" | "leftGrip"
+    | "rightSwing" | "rightAim" | "rightTwist" | "rightDraw" | "rightGrip";
 
   /**
    * Every dimension, described at the parameters. The last seven follow from the

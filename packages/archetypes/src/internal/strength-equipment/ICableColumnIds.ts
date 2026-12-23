@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieA
 /** The joints and the grip of one column of a cable machine. */
 export type ICableColumnIds = Readonly<
   Record<
-    "carriage" | "aim" | "draw" | "stack" | "grip",
+    "carriage" | "swing" | "aim" | "twist" | "draw" | "stack" | "grip",
     AutoMovieArchetypeCableMachine.Affordance
   >
 >;

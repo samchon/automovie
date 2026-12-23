@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-One rope bends round an anchor, and each half ends in a handle. A ball turns each half about the anchor, and a slider brings its handle nearer or runs it out until the half is taut. The compiler moves the handles, lays the rope again and tells how far it is slack.
+One rope bends round an anchor, and each half ends in a handle. Three hinges in series turn each half about the anchor, and a slider brings its handle nearer or runs it out until the half is taut. The compiler moves the handles, lays the rope again and tells how far it is slack.
 
 - satisfied: false
 
