@@ -1,6 +1,7 @@
 import type { IPhotoDetection } from "../../../photo/runtime/structures/IPhotoDetection";
 import type { IPhotoDetectorResult } from "../../../photo/runtime/structures/IPhotoDetectorResult";
 import type { IPhotoDetectorSession } from "../../../photo/runtime/structures/IPhotoDetectorSession";
+import { PHOTO_DETECTOR_FAILURE_REASONS } from "../../../photo/runtime/structures/PHOTO_DETECTOR_FAILURE_REASONS";
 import type { IPhotoWorker } from "./IPhotoWorker";
 import type { IPhotoWorkerOpen } from "./IPhotoWorkerOpen";
 import type { IPhotoWorkerRequest } from "./IPhotoWorkerRequest";
@@ -49,7 +50,7 @@ export async function openPhotoWorker(
             !Number.isSafeInteger(value.height) || value.height <= 0 ||
             typeof value.face !== "object" || typeof value.person !== "object") return fail();
         } else if (reply?.success !== false || typeof reply.message !== "string" ||
-            !["model", "backend", "budget", "decode", "region", "detector"].includes(reply.reason))
+            !PHOTO_DETECTOR_FAILURE_REASONS.includes(reply.reason))
           return fail();
         release();
         resolve(event.data);

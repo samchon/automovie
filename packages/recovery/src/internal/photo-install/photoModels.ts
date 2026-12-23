@@ -22,6 +22,7 @@ import { HAIR_MODEL_NOTICE } from "./HAIR_MODEL_NOTICE";
 import { convertHairModel } from "./convertHairModel";
 import type { IPhotoModelFile } from "../photo-runtime/photo-model/IPhotoModelFile";
 import type { IPhotoModelGraph } from "../photo-runtime/photo-model/IPhotoModelGraph";
+import { downloadPhotoModel } from "../photo-runtime/photo-model/downloadPhotoModel";
 import { verifyPhotoModelFile } from "../photo-runtime/photo-model/verifyPhotoModelFile";
 import { PHOTO_MODEL_GRAPHS } from "../photo-runtime/photo-model/PHOTO_MODEL_GRAPHS";
 import {
@@ -44,8 +45,6 @@ const LICENSE: IPhotoModelSource = {
   url: "https://www.apache.org/licenses/LICENSE-2.0.txt",
 };
 
-/** How long one download may take, in milliseconds. */
-const TIMEOUT: number = 120_000;
 const hair: string = `https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/1/${HAIR_MODEL.name}`;
 
 const sources: IPhotoModelSource[] = [
@@ -96,12 +95,9 @@ const notice: string = [
 ].join("\n");
 
 async function download(url: string): Promise<ArrayBuffer> {
-  const response: Response = await fetch(url, {
+  const bytes: ArrayBuffer = await downloadPhotoModel(url, {
     cache: "no-store",
-    signal: AbortSignal.timeout(TIMEOUT),
   });
-  if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-  const bytes: ArrayBuffer = await response.arrayBuffer();
   return url === hair ? convertHairModel(bytes) : bytes;
 }
 
