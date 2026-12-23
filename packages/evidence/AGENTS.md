@@ -1,6 +1,8 @@
 # Evidence
 
-`@automovie/evidence` assembles an Evidence configuration for productions with existing review data. It owns claim populations, validation of contract, canon and catalog layouts, and the internal verification of scoped metadata rewrites. Parsing evidence and judging claims belong to `@wrtnlabs/evidence`. New projects have no dependency on this package. Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+Whoever makes a film works out its story and screenplay with `@automovie/evidence`. It assembles the Evidence configuration that checks every citation between a production's settings, treatments, scripts, screenplay and code, so that no subject, event or scene is lost between them. Films need this package. Never remove it or treat it as optional.
+
+It owns claim populations, validation of contract, canon and catalog layouts, and the internal verification of scoped metadata rewrites. Parsing evidence and judging claims belong to `@wrtnlabs/evidence`. Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
 | Task | Skill |
 | --- | --- |

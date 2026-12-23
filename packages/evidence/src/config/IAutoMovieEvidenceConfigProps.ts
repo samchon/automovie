@@ -5,7 +5,7 @@ import type { AutoMovieEvidenceProductionStage } from "../narrative/AutoMovieEvi
 import type { IAutoMovieEvidenceNarrativeProps } from "../narrative/IAutoMovieEvidenceNarrativeProps";
 import type { IAutoMovieEvidenceNoNarrativeProps } from "../narrative/IAutoMovieEvidenceNoNarrativeProps";
 
-/** Selects engineering and optional production Evidence claim families. */
+/** Selects the engineering, story and production claims to check. */
 export interface IAutoMovieEvidenceConfigProps {
   /** Absolute project directory containing the production-owned contracts. */
   location: string;

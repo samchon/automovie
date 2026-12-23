@@ -111,7 +111,7 @@ The table assigns responsibility. Check the workspace for available packages and
 | `viewer` | The interactive display, a React library |
 | `cli` | The `automovie` creator, production scaffold and launcher |
 | `host` | Node APIs and production commands, including browser and encoder processes, SDK check requests and file publication |
-| `evidence` | Optional integration for projects with existing review data |
+| `evidence` | The citation checks a production works out its story and screenplay with, from settings to staged scenes |
 
 Dependency and import boundaries:
 

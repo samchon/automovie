@@ -74,7 +74,7 @@ Each workspace member's `AGENTS.md` defines what it owns and routes its local sk
 | [cli](packages/cli/AGENTS.md) | Change the scaffold, shipped instructions or launcher |
 | [compiler](packages/compiler/AGENTS.md) | Change the executable SDK root, sessions, the database, dependency tracking or stores |
 | [config](config/AGENTS.md) | Change shared TypeScript, lint, Vitest or build configuration, or shared test helpers |
-| [evidence](packages/evidence/AGENTS.md) | Change the optional integration for existing review data |
+| [evidence](packages/evidence/AGENTS.md) | Change how a production's story, screenplay and code cite each other and are checked |
 | [exchange](packages/exchange/AGENTS.md) | Decode external media, adopt external motion or export glTF and GLB |
 | [film](packages/film/AGENTS.md) | Compile film, place cameras or admit takes |
 | [gallery](gallery/AGENTS.md) | Change the scene catalog, playground compositions, takes or scene checks |
