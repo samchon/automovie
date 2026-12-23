@@ -130,8 +130,7 @@ function station(performer: string, role: "bow" | "stroke"): IAutoMovieMotionHum
 
 for (const [bow, stroke] of [["anna", "ben"], ["ben", "anna"]] as const)
   for (const full of [false, true])
-  test((full ? "refuses the unreachable full stroke for " : "seats ") +
-    `${bow} at bow and ${stroke} at stroke through the hull's second drive`, () => {
+  test(`seats ${bow} at bow and ${stroke} at stroke through the ${full ? "measured full" : "short practice"} stroke of the hull's second drive`, () => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     onTestFinished(() => compiler.close());
     const boat: IMovementModel = movementModel(
@@ -157,12 +156,6 @@ for (const [bow, stroke] of [["anna", "ben"], ["ben", "anna"]] as const)
       location,
       performers: [shell(boat, full), rower(rows.bow), rower(rows.stroke)],
     }, { frames });
-    if (full) {
-      assert.ok(!prepared.success);
-      assert.ok(prepared.errors.some((error) => error.kind === "reach" && error.segments.includes("site")),
-        JSON.stringify(prepared.errors));
-      return;
-    }
     if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
     const reader: IAutoMoviePerformanceReader = prepared.value;
     const instant = (id: string, name: string): number => {
@@ -219,10 +212,13 @@ for (const [bow, stroke] of [["anna", "ben"], ["ben", "anna"]] as const)
           assert.ok(goal.contacts.every((contact) => contact.errorMetres <= 0.001));
         }
       }
+      // Crews row the measured stroke, so the trunk swings through it as well. Its share
+      // between the hips and the spine is not measured there.
       assert.ok(flexion[1]! - flexion[0]! <= -0.5);
+      assert.ok(flexion[2]! - flexion[1]! >= 0.5);
+      if (full) continue;
       assert.ok(Math.abs(flexion[0]! - 5) <= 1e-12);
       assert.ok(Math.abs(flexion[1]! + 5) <= 1e-12);
       assert.ok(Math.abs(flexion[2]! - 5) <= 1e-12);
-      assert.ok(flexion[2]! - flexion[1]! >= 0.5);
     }
   });

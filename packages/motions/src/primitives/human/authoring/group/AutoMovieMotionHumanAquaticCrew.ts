@@ -17,7 +17,11 @@ export namespace AutoMovieMotionHumanAquaticCrew {
    * drive moves them.
    *
    * @param props The oared hull, both rowers' sites and the rowed interval.
-   * @returns For each station, the seated base and the two grips.
+   * @returns For each station, the seated base, the trunk's leans and the two grips.
+   * @todo Waits for one lean that goes through several angles at named instants.
+   *   Three leans that overlap in time make one swing here. Waits also for a
+   *   seated pelvis that tilts on its seat: the measured stroke swings the trunk
+   *   from the hips, the spine alone cannot follow it, and the compiler refuses it.
    */
   export function prepareScull<Instant extends string>(
     props: IProps<Instant>,

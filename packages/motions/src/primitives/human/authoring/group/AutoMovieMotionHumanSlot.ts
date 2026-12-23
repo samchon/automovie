@@ -15,6 +15,9 @@ export namespace AutoMovieMotionHumanSlot {
    *
    * @param props The entity, its site, the role, the occupying hand and the
    *   window. `after` as the end keeps the site past the action.
+   * @todo Waits for one count of every claimed place over all performers and the
+   *   roles a site admits. The compiler judges a `grip` alone today, against the
+   *   claimant's own hold, and passes over every other role.
    */
   export function claim<Instant extends string>(
     props: IAutoMovieMotionHumanPartClaim<Instant>["props"],

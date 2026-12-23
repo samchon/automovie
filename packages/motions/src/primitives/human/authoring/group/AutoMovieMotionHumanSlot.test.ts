@@ -1,7 +1,9 @@
-import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
+import { AutoMovieArchetypeDrinkware, AutoMovieArchetypeSeat } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPartClaim,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -12,6 +14,41 @@ import { here } from "../../../../internal/test/here";
 import { heldPose, humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 
 const location = here();
+
+/** Prepare people who keep these claims for a second, a cup and a chair for one person beside them, and list who refuses it and why. */
+function kept(
+  claims: Readonly<Record<string, IAutoMovieMotionHumanPartClaim<string>>>,
+  cup: Pick<IAutoMovieMotionPerformance.IProp, "held" | "fixed">,
+): string[] {
+  const result = motionSession().motion.author.prepare({
+    type: "performance", id: "slot-claims", location,
+    props: [
+      {
+        ...AutoMovieMotionHumanObject.prop({
+          id: "cup", location,
+          subject: AutoMovieArchetypeDrinkware.create({
+            location, kind: "cup", wall: 0.004, handleDiameter: 0.008, handleLoop: 0.025, handleOpening: 0.018, mass: 0.18,
+          }, 1),
+          frame: { position: { x: 0.6, y: 0.95, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }),
+        ...cup,
+      },
+      {
+        ...AutoMovieMotionHumanObject.prop({
+          id: "chair", location, subject: AutoMovieArchetypeSeat.create({ location, id: "chair", kind: "dining", mass: 5 }, 1),
+          frame: { position: { x: 0, y: 0, z: -0.6 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }),
+        fixed: true,
+      },
+    ],
+    performers: Object.entries(claims).map(([id, claim], i) => humanPerformer(location, id, [{
+      name: "keep",
+      law: { type: "human", timing: { type: "input" }, base: { type: "entered", props: {} }, parts: [claim], policy: {} },
+      binding: { timing: { phases: [{ name: "hold", length: 1, fixed: true }] } },
+    }], { position: { x: i, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } })),
+  });
+  return result.success ? [] : result.errors.map((error) => "producer" in error ? `${error.producer} ${error.kind}` : error.reason);
+}
 
 describe("AutoMovieMotionHumanSlot", () => {
   test("claim and frame declare site reservations and station targets", () => {
@@ -63,29 +100,24 @@ describe("AutoMovieMotionHumanSlot", () => {
     }
   });
 
-  test("a grip claim without an entered grip is refused", () => {
-    const gripOnly: IAutoMovieMotionPerformance = {
-      type: "performance",
-      id: "slot-grip-without-hold",
-      location,
-      performers: [
-        humanPerformer(location, "a", [{
-          name: "keep",
-          law: {
-            type: "human",
-            timing: { type: "input" },
-            base: { type: "entered", props: {} },
-            parts: [Slot.claim<string>({ entity: "trolley", site: "handle", role: "grip", side: "right", start: "start", end: "end" })],
-            policy: {},
-          },
-          binding: {
-            timing: { phases: [{ name: "hold", length: 1, fixed: true }] },
-          },
-        }]),
-      ],
-    };
-    const refusedClaim = motionSession().motion.author.prepare(gripOnly);
-    assert.equal(refusedClaim.success, false);
+  test("a grip claim is kept by the hand that holds the site, and refused to a hand that holds nothing or another site", () => {
+    const grip = (site: string, side: AutoMovieHumanSide) =>
+      ({ a: Slot.claim<string>({ entity: "cup", site, role: "grip", side, start: "start", end: "end" }) });
+    const held = { held: { subject: "a", side: "right", site: "handle" } } as const;
+    assert.deepEqual({
+      held: kept(grip("handle", "right"), held),
+      standing: kept(grip("handle", "right"), { fixed: true }),
+      left: kept(grip("handle", "left"), held),
+      lip: kept(grip("lip", "right"), held),
+    }, {
+      held: [], standing: ["motion.custody reference"], left: ["motion.custody reference"], lip: ["motion.custody reference"],
+    });
+  });
+
+  test("a chair for one takes one claim and refuses a second person over the same seconds", () => {
+    const seat = Slot.claim<string>({ entity: "chair", site: "seat", role: "seat", start: "start", end: "end" });
+    assert.deepEqual(kept({ a: seat }, { fixed: true }), []);
+    assert.equal(kept({ a: seat, b: seat }, { fixed: true }).length, 1);
   });
 
   test("a body that stands at the station has the site ahead of it within its arm's length", () => {

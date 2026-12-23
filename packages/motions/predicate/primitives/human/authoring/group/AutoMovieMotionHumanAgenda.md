@@ -14,6 +14,6 @@ No arrival time is worked out here.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The declaration is compared field by field. A second case binds two actors, one counter and one box on an open floor and reads the plan: the counter must serve one after the other, the first must arrive after the straight walk, and the box must change its place once. It fails until the evaluator stands.
+The declaration is compared field by field. A second case names its routes as a parameter of the program, binds two actors, one counter and one box on an open floor and reads the plan: the counter must serve one after the other, the first must arrive after the straight walk, and the box must change its place once. It fails until the evaluator stands. The refusals the description lists, such as a duplicate id or an unknown station, have no case.
 
-- satisfied: true
+- satisfied: false

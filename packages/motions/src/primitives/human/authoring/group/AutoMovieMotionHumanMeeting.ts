@@ -167,6 +167,9 @@ export namespace AutoMovieMotionHumanMeeting {
    * performer declares the same pose with its own `role`.
    *
    * @param props The roles, the frame, the key pose, its contacts and the window.
+   * @todo Waits for contacts between the surfaces of two bodies that both may
+   *   satisfy anywhere in a named region. Then the declaration names those
+   *   contacts, and no pose of the bodies it was made with.
    */
   export function mesh<Instant extends string>(
     props: IAutoMovieMotionHumanPartMeetingPose<Instant>["props"],

@@ -1,8 +1,11 @@
 import type {
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanAgreedRole,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionPerformance,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -14,18 +17,20 @@ import {
 } from "../../../../index";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
+import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
 import { here } from "../../../../internal/test/here";
 import { heldPose, humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
+import { UNLIKE_PEOPLE } from "../../../../internal/test/people/UNLIKE_PEOPLE";
 
 const location = here();
 
-const BODIES = ["m-average", "f-small"] as const;
-const PAIRS = [["m-average", "f-small"], ["f-small", "m-average"]] as const;
+/** Two people of unlike proportions, each in each role. */
+const PAIRS = [[UNLIKE_PEOPLE[0], UNLIKE_PEOPLE[1]], [UNLIKE_PEOPLE[1], UNLIKE_PEOPLE[0]]] as const;
 
-/** Role a palm faces +Z with fingers +Y; role b flips +Y by half turn about local +Z. */
-const HIGH_FIVE_FRAME: IAutoMovieRigidTransform = {
+/** Where the admitted key pose stands. */
+const KEY_FRAME: IAutoMovieRigidTransform = {
   position: { x: -0.1, y: 1.25, z: 0.3 },
   rotation: { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 },
 };
@@ -66,98 +71,38 @@ describe("AutoMovieMotionHumanMeeting", () => {
     assert.equal(entries.highFive.timing.width, 0.1);
   });
 
-  test("share and dwell bring both roles' right palms together at an authored high-five frame on one agreed clock", () => {
-    const shared = Meeting.share({
-      kind: "highFive",
-      width: 0.1,
-      dwell: 0.15,
-      at: { type: "world", transform: HIGH_FIVE_FRAME },
-      roles: [
-        { name: "initiator", subject: "a", side: "right" },
-        { name: "responder", subject: "b", side: "right" },
-      ],
-    });
-    assert.equal(Meeting.dwell(shared), 0.15);
-    assert.deepEqual(Object.keys(shared.frames).sort(), ["initiator", "responder"]);
+  test("share finds the place from both bodies and brings both right palms there on one agreed clock for as long as dwell says", () => {
+    playHumanOperand.keeps(PAIRS.flatMap(([first, second]) => [0.15, 0.6].map((dwell) =>
+      together(`meeting-palms-${first}-${second}-${dwell}`, first, second, {
+        dwell,
+        placement: { height: "shoulder", facing: "partner", roll: "up" },
+        shape: "flat",
+      }))));
+  });
 
-    const agreed = (): IAutoMovieMotionHumanAgreedRole<string, string> => ({
-      action: "highFive",
-      props: {
-        phases: [
-          { name: "approach", length: 0.5, fixed: true, event: false },
-          { name: "contact", length: Meeting.dwell(shared), fixed: true },
-          { name: "part", length: 0.4, fixed: true },
-        ],
-      },
+  test("clasp closes each hand round the hand it was given, which it leaves open without it", () => {
+    const cases = PAIRS.map(([first, second]) => {
+      const name = `meeting-clasp-${first}-${second}`;
+      const props = { dwell: 0.6, placement: { height: "waist", facing: "medial" } } as const;
+      return {
+        clasped: together(name, first, second, {
+          ...props,
+          also: (partner) => Meeting.clasp<string>({ partner, side: "right", start: "contact", end: "part" }),
+        }),
+        open: together(`${name}-open`, first, second, props),
+      };
     });
-    const roles = { initiator: agreed(), responder: agreed() };
-    const track = (subject: "a" | "b", role: "initiator" | "responder") =>
-      AutoMovieMotionHumanChain.subject(subject).play({
-        id: "highFive",
-        name: "highFive",
-        role,
-        location,
-        law: {
-          type: "human",
-          timing: { type: "agreed", act: "highFive", role, roles },
-          base: { type: "entered", props: {} },
-          parts: [{ type: "inputs", name: "reach", over: ["base"] }],
-          policy: {},
-        },
-        binding: {
-          partners: [{
-            role: role === "initiator" ? "responder" : "initiator",
-            performer: subject === "a" ? "b" : "a",
-            action: "highFive",
-          }],
-          groups: {
-            reach: [
-              Reach.arm<string>({
-                side: "right",
-                stages: [{
-                  type: "goal",
-                  goal: {
-                    effector: { type: "hand", side: "right", surface: "palm" },
-                    target: shared.frames[role]!,
-                    align: "frame",
-                  },
-                  start: "contact",
-                  end: "part",
-                  touch: true,
-                }],
-                back: "end",
-              }),
-            ],
-          },
-        },
-      });
-
     playHumanOperand.keeps(
-      PAIRS.map(([first, second]): IMotionFeatureCase => ({
-        name: `meeting-high-five-${first}-${second}`,
-        location,
-        performers: [
-          { subject: "a", body: first, at: { x: 0, y: 0, z: 0 }, yaw: 0 },
-          { subject: "b", body: second, at: { x: 0, y: 0, z: 0.6 }, yaw: 180 },
-        ],
-        composition: [track("a", "initiator"), track("b", "responder")],
-        promises: [
-          { type: "order", instants: [own("a", "highFive", "contact"), own("b", "highFive", "contact")] },
-          { type: "order", instants: [own("b", "highFive", "contact"), own("a", "highFive", "contact")] },
-          {
-            type: "meet",
-            a: { type: "socket", subject: "a", socket: "palmRight" },
-            b: { type: "socket", subject: "b", socket: "palmRight" },
-            during: { type: "at", instants: [own("a", "highFive", "contact")] },
-          },
-          {
-            type: "last",
-            from: own("a", "highFive", "contact"),
-            to: own("a", "highFive", "part"),
-            minimum: 0.15,
-            maximum: 0.15,
-          },
-        ],
+      cases.map(({ clasped }) => clasped),
+      Object.fromEntries(cases.map(({ clasped, open }) => {
+        const closed = fingertips(clasped);
+        const flat = fingertips(open);
+        return [clasped.name, [
+          typeof closed === "string" || typeof flat === "string"
+            ? [closed, flat]
+            : closed.map((metres, i) => metres < flat[i]!),
+          [true, true],
+        ]];
       })),
     );
   });
@@ -189,7 +134,7 @@ describe("AutoMovieMotionHumanMeeting", () => {
     const goEvent = own("b", "answer", "go");
 
     playHumanOperand.keeps(
-      BODIES.flatMap((body) => [0.25, 0.5].map((delay): IMotionFeatureCase => ({
+      UNLIKE_PEOPLE.flatMap((body) => [0.25, 0.5].map((delay): IMotionFeatureCase => ({
         name: `meeting-wait-${body}-${delay}`,
         location,
         performers: [
@@ -261,15 +206,15 @@ describe("AutoMovieMotionHumanMeeting", () => {
   test("link keeps the right hand bearing on the partner's waist and refuses empty holds, self partner and lead compliance", () => {
     const linked = (
       name: string,
-      body: string,
+      [body, other]: readonly [string, string],
       change: Partial<Parameters<typeof Meeting.link<string>>[0]>,
       promises: readonly IMotionFeaturePromise[],
     ): IMotionFeatureCase => ({
-      name,
+      name: `meeting-link-${name}-${body}`,
       location,
       performers: [
         { subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0 },
-        { subject: "b", body, at: { x: -0.5, y: 0, z: 0 }, yaw: 0 },
+        { subject: "b", body: other, at: { x: -0.5, y: 0, z: 0 }, yaw: 0 },
       ],
       composition: playHumanOperand.compose({
         location,
@@ -294,8 +239,8 @@ describe("AutoMovieMotionHumanMeeting", () => {
     });
 
     playHumanOperand.keeps(
-      BODIES.flatMap((body) => [
-        linked(`meeting-link-${body}`, body, {}, [
+      PAIRS.flatMap((pair) => [
+        linked("waist", pair, {}, [
           {
             type: "meet",
             a: { type: "socket", subject: "a", socket: "palmRight" },
@@ -303,9 +248,9 @@ describe("AutoMovieMotionHumanMeeting", () => {
             during: { type: "between", from: "held", to: { type: "film", bound: "end" } },
           },
         ]),
-        linked(`meeting-link-no-holds-${body}`, body, { holds: [] }, [{ type: "refuse", axis: "holds" }]),
-        linked(`meeting-link-self-${body}`, body, { partner: "a" }, [{ type: "refuse", axis: "partner" }]),
-        linked(`meeting-link-compliant-lead-${body}`, body, {
+        linked("no-holds", pair, { holds: [] }, [{ type: "refuse", axis: "holds" }]),
+        linked("self", pair, { partner: "a" }, [{ type: "refuse", axis: "partner" }]),
+        linked("compliant-lead", pair, {
           compliance: { delay: 0.1, frequency: 2, damping: 0.5 },
         }, [{ type: "refuse", axis: "compliance" }]),
       ]),
@@ -331,7 +276,7 @@ describe("AutoMovieMotionHumanMeeting", () => {
     const mesh = Meeting.mesh<string>({
       role: "lead",
       roles: [{ name: "lead", subject: "a" }, { name: "follow", subject: "b" }],
-      frame: { type: "world", transform: HIGH_FIVE_FRAME },
+      frame: { type: "world", transform: KEY_FRAME },
       pose: {},
       contacts: [{ a: { role: "lead", bone: "rightHand" }, b: { role: "follow", bone: "leftHand" } }],
       start: "contact",
@@ -366,6 +311,116 @@ describe("AutoMovieMotionHumanMeeting", () => {
     }
   });
 });
+
+/**
+ * Two people who face each other bring their right palms together at a place
+ * found from both bodies, hold them for `dwell` seconds and take them back.
+ */
+function together(name: string, first: string, second: string, props: {
+  dwell: number;
+  placement: IAutoMovieMotionHumanMeeting.ISharePlacement;
+  shape?: "flat";
+  /** What each does while the palms are together, given the partner. */
+  also?: (partner: string) => IAutoMovieMotionHumanOperand;
+}): IMotionFeatureCase {
+  const shared = Meeting.share({
+    kind: "highFive", width: 0.1, dwell: props.dwell, placement: props.placement,
+    roles: [
+      { name: "initiator", subject: "a", side: "right" },
+      { name: "responder", subject: "b", side: "right" },
+    ],
+  });
+  const agreed = (): IAutoMovieMotionHumanAgreedRole<string, string> => ({
+    action: "meet",
+    props: {
+      phases: [
+        { name: "approach", length: 0.8, fixed: true, event: false },
+        { name: "contact", length: Meeting.dwell(shared), fixed: true },
+        { name: "part", length: 0.8, fixed: true },
+      ],
+    },
+  });
+  const roles = { initiator: agreed(), responder: agreed() };
+  const track = (subject: "a" | "b", role: "initiator" | "responder") => {
+    const partner = subject === "a" ? "b" : "a";
+    return AutoMovieMotionHumanChain.subject(subject).play({
+      id: "meet", name: "meet", role, location,
+      law: {
+        type: "human",
+        timing: { type: "agreed", act: "meet", role, roles },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "hand", over: ["base"] }],
+        policy: {},
+      },
+      binding: {
+        partners: [{ role: role === "initiator" ? "responder" : "initiator", performer: partner, action: "meet" }],
+        groups: {
+          hand: [
+            Reach.arm<string>({
+              side: "right", back: "end", ...(props.shape === undefined ? {} : { shape: props.shape }),
+              stages: [{
+                type: "goal", start: "contact", end: "part", touch: true,
+                goal: {
+                  effector: { type: "hand", side: "right", surface: "palm" },
+                  target: shared.frames[role]!, align: "frame",
+                },
+              }],
+            }),
+            ...(props.also === undefined ? [] : [props.also(partner)]),
+          ],
+        },
+      },
+    });
+  };
+  return {
+    name, location,
+    performers: [
+      { subject: "a", body: first, at: { x: 0, y: 0, z: 0 }, yaw: 0 },
+      { subject: "b", body: second, at: { x: 0, y: 0, z: 0.8 }, yaw: 180 },
+    ],
+    composition: [track("a", "initiator"), track("b", "responder")],
+    promises: [
+      { type: "last", from: own("a", "meet", "contact"), to: own("b", "meet", "contact"), minimum: 0, maximum: 0 },
+      { type: "last", from: own("a", "meet", "contact"), to: own("a", "meet", "part"), minimum: props.dwell, maximum: props.dwell },
+      {
+        type: "meet",
+        a: { type: "socket", subject: "a", socket: "palmRight" },
+        b: { type: "socket", subject: "b", socket: "palmRight" },
+        during: { type: "between", from: own("a", "meet", "contact"), to: own("a", "meet", "part") },
+      },
+      // Each fingertip lies within a hand's length of the other hand. The film shows both places for this.
+      ...([["a", "b"], ["b", "a"]] as const).map(([mine, other]): IMotionFeaturePromise => ({
+        type: "apart", maximum: 1, per: { measures: ["hand"], subject: mine },
+        a: { type: "region", subject: mine, region: "middleTipRight" },
+        b: { type: "region", subject: other, region: "handBackRight" },
+        during: { type: "at", instants: [own("a", "meet", "contact")] },
+      })),
+    ],
+  };
+}
+
+/** How far each person's right middle fingertip lies from the back of the other's hand halfway through the contact, or why it is unknown. */
+function fingertips(feature: IMotionFeatureCase): number[] | string {
+  const film = playMotionFeatureCase(motionSession(), feature);
+  if (!film.success) return film.errors.map(({ reason }) => reason).join("; ");
+  const filmSecond = readMotionFeatureInstant(film.value, {
+    type: "share", from: own("a", "meet", "contact"), to: own("a", "meet", "part"), share: 0.5,
+  });
+  if (typeof filmSecond === "string") return filmSecond;
+  const sample = film.value.read({ filmSecond });
+  if (!sample.success) return sample.errors.map(({ reason }) => reason).join("; ");
+  const place = (subject: string, region: AutoMovieHumanoidRegion): IAutoMovieVector3 | undefined =>
+    sample.value.performers.find(({ id }) => id === subject)
+      ?.frames.find((item) => item.type === "site" && item.path[0] === region)?.world.translation;
+  const metres: number[] = [];
+  for (const [mine, other] of [["a", "b"], ["b", "a"]] as const) {
+    const tip = place(mine, "middleTipRight");
+    const back = place(other, "handBackRight");
+    if (!tip || !back) return `no fingertip of ${mine} or hand of ${other}`;
+    metres.push(Math.hypot(tip.x - back.x, tip.y - back.y, tip.z - back.z));
+  }
+  return metres;
+}
 
 function own(subject: string, action: string, event: string): IMotionFeatureCase.IEvent {
   return { type: "event", subject, event, action };

@@ -81,7 +81,7 @@ describe("AutoMovieMotionHumanAgenda", () => {
       type: "program",
       id: "agenda-board",
       location,
-      parameters: [],
+      parameters: [{ type: "agendaRoutes", name: "paths" }],
       commands: [{ id: "plan", location, ...command }],
       outputs: ["plan"],
     };

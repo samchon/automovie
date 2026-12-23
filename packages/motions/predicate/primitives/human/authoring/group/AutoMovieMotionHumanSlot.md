@@ -2,19 +2,19 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A site is reserved for a role over a window. Whether it is full, or closed to that role, is judged by the compiler over all performers.
+A site is reserved for a role over a window. Whether it is full, or closed to that role, belongs to the compiler, and that half waits: the compiler compares a grip with the claimant's own hold and passes over a seat, a stand and every other performer. The tag at the function names the missing count of places.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Capacity is not counted here.
+Capacity is not counted here. The operation holds the author's record as it came.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Reservations for a seat and a grip are admitted, and a grip claim of somebody who holds nothing must be refused. Two performers who claim one place, and a site that does not admit the role, are played by no case.
+Somebody who holds a cup may claim its grip. The same claim has to be refused for one who holds nothing, for the hand that is empty and for a place on the cup where the hand is not. One chair claimed by two people at once has to be refused as well, and that case fails until the places are counted. A claim that lasts past the action is not played.
 
 - satisfied: false
 
@@ -34,6 +34,6 @@ It has no number.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A body that stands at the station of a fixed cup must be on the floor, face the cup and have it within an arm's length. The case fails until the frame has a resolver.
+A body that stands at the station of a fixed cup must be on the floor, face the cup and have it within an arm's length. The case fails until the frame has a resolver. To sit and to kneel at a site have no case.
 
-- satisfied: true
+- satisfied: false
