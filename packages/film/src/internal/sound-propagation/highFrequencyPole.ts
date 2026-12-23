@@ -11,10 +11,8 @@ const BAND: number = 8000;
  * With `c = cos(2 pi f / rate)` the squared response is
  * `(1 - p)^2 / (1 - 2 p c + p^2)`. Setting it to `g^2` gives a quadratic whose
  * root inside the unit circle is returned, so the loss of the band is the
- * declared one at every sample rate.
- *
- * @todo The propagation profile declares one loss for all high tones. Once it
- * declares one per octave band, a filter through all bands replaces this one.
+ * declared one at every sample rate. A profile that declares its bands takes
+ * `filterBands` instead.
  *
  * @param gain Linear gain of the band, from zero to one.
  */

@@ -663,7 +663,8 @@ describe("lowerFilmSoundEvents", (): void => {
     }: ReturnType<typeof createSoundPropagationTestInputs> =
       createSoundPropagationTestInputs();
 
-    const selectedProfile: ReturnType<typeof profile> = profile();
+    const assumptions: string[] = [...profile().assumptions];
+    const selectedProfile: ReturnType<typeof profile> = { ...profile(), assumptions };
 
     const moving: ReturnType<typeof minimalCompiled> = minimalCompiled();
 
@@ -704,7 +705,7 @@ describe("lowerFilmSoundEvents", (): void => {
       propagationProfile: selectedProfile,
     });
 
-    selectedProfile.assumptions[0] = "mutated";
+    assumptions[0] = "mutated";
 
     assert.deepEqual({
         event: lowered.events[0]!.propagation?.profile,

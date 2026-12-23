@@ -100,6 +100,7 @@ export function prepareShotSoundSource(
     occurrences.push({
         id: event.id,
         kind: event.kind,
+        sound: event.sound,
         time: sample.time,
         path,
         read: (): ReturnType<ISoundOccurrence["read"]> => {

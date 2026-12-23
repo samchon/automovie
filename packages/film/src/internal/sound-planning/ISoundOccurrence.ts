@@ -1,5 +1,6 @@
 import type {
   IAutoMovieConstraintError,
+  IAutoMovieEventSound,
   IAutoMovieResult,
   IAutoMovieShotEventContract,
 } from "@automovie/interface";
@@ -17,6 +18,9 @@ export interface ISoundOccurrence {
 
   /** Procedural sound family. */
   kind: IAutoMovieShotEventContract["kind"];
+
+  /** The sound that the event declares for itself. */
+  sound?: IAutoMovieEventSound | undefined;
 
   /** Shot-local second. */
   time: number;

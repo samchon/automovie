@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { distanceGain } from "../sound-propagation/distanceGain";
+import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import type { IReadSoundOccurrence } from "./IReadSoundOccurrence";
 import type { ISoundOccurrence } from "./ISoundOccurrence";
 import type { ISoundOccurrenceSample } from "./ISoundOccurrenceSample";
@@ -27,12 +28,22 @@ const subtract = AutoMovieGeometryVector3.subtract;
  * The listener is not `distanceMeters` from a source that has size: it is that
  * far from the centroid. The root-mean-square distance to the source's members
  * replaces it, and serves the pan and the attenuation from one number; that
- * substitution is the whole of the extended-source model.
+ * substitution is the whole of the extended-source model. A declared reference
+ * distance that is not positive is refused.
  */
 export function sampleSoundOccurrence(
   occurrence: ISoundOccurrence,
   listenerAt: (time: number) => IAutoMovieResolvedCamera,
 ): IAutoMovieResult<ISoundOccurrenceSample, IAutoMovieConstraintError, null> {
+  const { sound }: ISoundOccurrence = occurrence;
+  const reference: number = sound?.referenceMeters ?? 1;
+  if (reference <= 0)
+    return { success: false, value: null, errors: [productionSoundFinding(
+      "range", `${occurrence.path}.sound.referenceMeters`, reference,
+      "A positive distance in metres",
+      `Event "${occurrence.id}" must have its own level at a positive distance.`,
+      "Declare the distance at which the source is heard at its own level.",
+    )] };
   const read: ReturnType<ISoundOccurrence["read"]> = occurrence.read();
   if (!read.success) return read;
   const listener: IAutoMovieResolvedCamera = listenerAt(occurrence.time);
@@ -59,7 +70,8 @@ export function sampleSoundOccurrence(
       rmsDistanceMeters,
       densityGain: Math.sqrt(mass.count),
       pan: clamp(local.x / Math.max(rmsDistanceMeters, 1e-9), -1, 1),
-      attenuation: distanceGain(rmsDistanceMeters),
+      attenuation: distanceGain(rmsDistanceMeters, reference),
+      ...(sound === undefined ? {} : { sound: structuredClone(sound) }),
       ...(contact === undefined ? {} : { contact: contact() }),
     },
   };

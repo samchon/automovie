@@ -1,0 +1,22 @@
+import type { IAutoMovieProductionSoundEvent } from "@automovie/interface";
+
+import { filterBands } from "./filterBands";
+import { highFrequencyPole } from "./highFrequencyPole";
+
+/**
+ * Take from a sound what its medium absorbs on the way, by the law that its
+ * propagation was derived with. A law of bands lets the sound ring on a little.
+ */
+export function absorbSound(
+  samples: Float64Array,
+  propagation: IAutoMovieProductionSoundEvent.IPropagation | undefined,
+  sampleRate: number,
+): Float64Array {
+  if (propagation?.bandGains) return filterBands(samples, propagation.bandGains, sampleRate);
+  const pass: number = 1 - highFrequencyPole(propagation?.highFrequencyGain ?? 1, sampleRate);
+  let filtered: number = 0;
+  return samples.map((dry): number => {
+    filtered += pass * (dry - filtered);
+    return filtered;
+  });
+}

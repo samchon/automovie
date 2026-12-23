@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEventSound,
   IAutoMovieProductionSoundEvent,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -42,6 +43,9 @@ export interface ISoundOccurrenceSample {
 
   /** Level at the root-mean-square distance. */
   attenuation: number;
+
+  /** The sound that the event declares for itself. */
+  sound?: IAutoMovieEventSound;
 
   /** What struck what, for a contact. */
   contact?: IAutoMovieProductionSoundEvent.IContact;

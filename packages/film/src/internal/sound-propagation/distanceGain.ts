@@ -5,9 +5,6 @@
  *
  * Steam Audio b93101c9dc1c core/src/core/distance_attenuation.cpp uses the
  * same law with the same reference of one metre.
- *
- * @todo A sound event has no reference distance. Once its source declares one,
- * that value is passed here instead of the default.
  */
 export function distanceGain(metres: number, reference: number = 1): number {
   return reference / Math.max(metres, reference);

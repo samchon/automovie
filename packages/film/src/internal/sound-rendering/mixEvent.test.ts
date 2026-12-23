@@ -142,6 +142,13 @@ test("uses the propagated arrival and gains and skips trimmed events before read
   const onset: number = Math.fround(0.125 * (1 - highFrequencyPole(0.5, 48_000)));
   assert.ok(Math.abs(pcm[2]! - onset) < 1e-7);
   assert.deepEqual([pcm[0], pcm[1], pcm[3]], [0, 0, 0]);
+  // Bands that all lose half keep every sample of the dry sound at half its level.
+  const [banded, dry]: [Float32Array, Float32Array] = [new Float32Array(400), new Float32Array(400)];
+  const even: IAutoMovieProductionSoundEvent.IPropagation = { ...propagation, highFrequencyGain: null };
+  mixEvent(dry, 48_000, { ...event, propagation: even }, (frame: number): number => frame);
+  mixEvent(banded, 48_000, { ...event, propagation: { ...even, bandGains: [{ hz: 500, gain: 0.5 }, { hz: 8000, gain: 0.5 }] } }, (frame: number): number => frame);
+  assert.ok(dry.some((value): boolean => value !== 0));
+  assert.ok(banded.every((value, i): boolean => Math.abs(value - dry[i]! / 2) < 1e-7));
   const heard: number[] = [...pcm];
   mixEvent(pcm, 48_000, {
     ...event,

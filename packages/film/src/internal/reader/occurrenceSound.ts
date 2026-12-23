@@ -80,7 +80,7 @@ export function occurrenceSound(
     step ? [step.performer] : declaration!.subjects, sources, path);
   if (!mass.success) return mass;
   const measured: ReturnType<typeof sampleSoundOccurrence> = sampleSoundOccurrence({
-    id: event.id, path, kind, time: event.shotSecond, read: () => ({ success: true, value: { mass: mass.value,
+    id: event.id, path, kind, sound: step ? undefined : declaration?.sound, time: event.shotSecond, read: () => ({ success: true, value: { mass: mass.value,
       ...(kind === "contact" ? { contact: (): IAutoMovieProductionSoundEvent.IContact => ({
         participants, impactSpeed: moving ? closingSpeed(velocities) : CONTACT_MODES.referenceSpeed,
       }) } : {}),

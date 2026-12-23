@@ -97,6 +97,7 @@ export function lowerFilmSoundEvents(
       shot,
       event: occurrence.id,
       kind: occurrence.kind,
+      ...(sample.sound === undefined ? {} : { sound: structuredClone(sample.sound) }),
       frame,
       timeSeconds: frame / props.fps,
       emitter: { ...sample.emitter },
@@ -209,6 +210,7 @@ export function lowerFilmSoundEvents(
           const planned: ReturnType<typeof prepareSoundPropagation> = prepareSoundPropagation(
             {
               distanceMeters: sample.rmsDistanceMeters,
+              referenceMeters: sample.sound?.referenceMeters,
               emissionFrame: frame,
               segmentEndFrame: span.end,
               fps: props.fps,

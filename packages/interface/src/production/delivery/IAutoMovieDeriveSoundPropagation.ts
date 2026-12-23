@@ -23,6 +23,13 @@ export namespace IAutoMovieDeriveSoundPropagation {
     /** Effective source/listener distance in metres. */
     distanceMeters: number;
     /**
+     * Distance in metres at which this source is heard at its own level, for
+     * the law `inverse-distance-v1`. Omitted: the profile's reference.
+     *
+     * @exclusiveMinimum 0
+     */
+    referenceMeters?: number | undefined;
+    /**
      * Nonnegative safe integer emission frame on the finished-film clock,
      * before segmentEndFrame.
      *

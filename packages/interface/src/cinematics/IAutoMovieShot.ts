@@ -1,5 +1,5 @@
 import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
-import type { IAutoMovieShotEventContract } from "../production";
+import type { IAutoMovieEventSound, IAutoMovieShotEventContract } from "../production";
 import type { IAutoMovieScene } from "../scene";
 import type { IAutoMovieFontSource } from "../typography";
 import type { IAutoMovieEditorialMarker } from "./IAutoMovieEditorialMarker";
@@ -71,6 +71,8 @@ export namespace IAutoMovieShot {
     readonly kind: IAutoMovieShotEventContract["kind"];
     readonly subjects: readonly [string, ...string[]];
     readonly predicates?: IAutoMovieShotEventContract["predicates"];
+    /** How the event sounds. Omitted: the sound of its `kind`. */
+    readonly sound?: IAutoMovieEventSound;
   }
 
   /** OpenTimelineIO 363d71e8a986 item.cpp:60–84. */

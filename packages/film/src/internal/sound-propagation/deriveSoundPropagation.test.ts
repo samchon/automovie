@@ -49,6 +49,35 @@ describe("deriveSoundPropagation", (): void => {
     assert.equal(here.highFrequencyGain, 1);
   });
 
+  test("falls by 6 dB for each doubling beyond the source's own reference, else the profile's", (): void => {
+    const inverse: IAutoMovieSoundPropagationProfile = { ...PROFILE, distanceGain: { kind: "inverse-distance-v1", referenceMeters: 2 } };
+    assert.equal(deriveSoundPropagation(props({ profile: inverse, distanceMeters: 16 })).distanceGain, 1 / 8);
+    assert.equal(deriveSoundPropagation(props({ profile: inverse, distanceMeters: 16, referenceMeters: 8 })).distanceGain, 1 / 2);
+    assert.equal(deriveSoundPropagation(props({ profile: inverse, distanceMeters: 1 })).distanceGain, 1);
+    // The softened law knows no reference.
+    assert.equal(deriveSoundPropagation(props({ referenceMeters: 8 })).distanceGain, 1 / (1 + 0.08 * 34 * 34));
+    assert.throws((): unknown => deriveSoundPropagation(props({ referenceMeters: 0 })), /reference distance must be positive/);
+    assert.throws(
+      (): unknown => deriveSoundPropagation(props({ profile: { ...PROFILE, distanceGain: { kind: "inverse-distance-v1", referenceMeters: 0 } } })),
+      /reference distance must be positive/,
+    );
+  });
+
+  test("takes the declared decibels per metre from each band and refuses bands without an order", (): void => {
+    const banded = (...bands: [number, number][]): IAutoMovieSoundPropagationProfile => ({ ...PROFILE, spectral: {
+      kind: "octave-bands-v1", bands: bands.map(([hz, absorptionDbPerMeter]) => ({ hz, absorptionDbPerMeter })),
+    } });
+    const { bandGains, highFrequencyGain } = deriveSoundPropagation(props({ distanceMeters: 100, profile: banded([1000, 0], [4000, 0.02], [8000, 0.1]) }));
+    assert.equal(highFrequencyGain, null);
+    // 0, 2 and 10 dB over 100 m.
+    assert.deepEqual(bandGains!.map(({ hz }): number => hz), [1000, 4000, 8000]);
+    for (const [i, loss] of [0, 2, 10].entries())
+      assert.ok(Math.abs(20 * Math.log10(bandGains![i]!.gain) + loss) < 1e-9);
+    assert.throws((): unknown => deriveSoundPropagation(props({ profile: banded() })), /at least one band/);
+    assert.throws((): unknown => deriveSoundPropagation(props({ profile: banded([4000, 0], [4000, 0]) })), /rising frequencies/);
+    assert.throws((): unknown => deriveSoundPropagation(props({ profile: banded([4000, -1]) })), /band absorption must be non-negative/);
+  });
+
   test("refuses negative distance, out-of-film frames, a late arrival and blank assumptions", (): void => {
     const cases: [Partial<IAutoMovieDeriveSoundPropagation.IProps>, RegExp][] = [
       [{ distanceMeters: -1 }, /distance must be non-negative/],

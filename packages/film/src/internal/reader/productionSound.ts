@@ -11,6 +11,7 @@ import { displayTime } from "../edit-clock/displayTime";
 import { frameIndex } from "../edit-clock/frameIndex";
 import { frameTime } from "../edit-clock/frameTime";
 import { subtractTime } from "../edit-clock/subtractTime";
+import { clonePropagationProfile } from "../sound-planning/clonePropagationProfile";
 import { prepareSoundPropagation } from "../sound-propagation/prepareSoundPropagation";
 import { soundPropagationProfileFindings } from "../sound-propagation/soundPropagationProfileFindings";
 import type { ProductionReader } from "./ProductionReader";
@@ -21,12 +22,7 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
   const events: IAutoMovieProductionSoundEvent[] = [];
   const errors: IAutoMovieConstraintError[] = [];
   const source = production.bound.sequence.propagationProfile;
-  const profile: IAutoMovieSoundPropagationProfile | undefined = source && {
-    ...source,
-    distanceGain: { ...source.distanceGain },
-    spectral: { ...source.spectral },
-    assumptions: [...source.assumptions],
-  };
+  const profile: IAutoMovieSoundPropagationProfile | undefined = source && clonePropagationProfile(source);
   const failures: readonly IAutoMovieConstraintError[] = profile ? soundPropagationProfileFindings(profile) : [];
   for (const finding of failures) errors.push({ ...finding, path: finding.path.replace("$input.profile", "$input.propagationProfile") });
   const fps: number = edit.display.rate.numerator / edit.display.rate.denominator;
@@ -61,7 +57,7 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
       const boundary: IRatio | undefined = edit.boundaries.get(end - 1);
       if (boundary && subtractTime(boundary, span.activeEnd).n === 0n) --end;
       const arrival: ReturnType<typeof prepareSoundPropagation> = prepareSoundPropagation({
-        distanceMeters: rmsDistanceMeters, emissionFrame: frame, segmentEndFrame: end,
+        distanceMeters: rmsDistanceMeters, referenceMeters: sample.sound?.referenceMeters, emissionFrame: frame, segmentEndFrame: end,
         fps, totalFrames: edit.count, profile,
       }, failures);
       if (!arrival.success) {

@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { AutoMovieAcousticMaterial } from "../../material/AutoMovieAcousticMaterial";
 import type { IAutoMovieProductionAcousticResponse } from "../scene/IAutoMovieProductionAcousticResponse";
 import type { IAutoMovieShotEventContract } from "../shot/IAutoMovieShotEventContract";
+import type { IAutoMovieEventSound } from "./IAutoMovieEventSound";
 
 /** One semantic event lowered from the compiled film edit into audible space. */
 export interface IAutoMovieProductionSoundEvent {
@@ -22,6 +23,12 @@ export interface IAutoMovieProductionSoundEvent {
    * footstep.
    */
   kind: IAutoMovieShotEventContract["kind"];
+
+  /**
+   * The sound the event declares for itself. Omitted for a footstep and for an
+   * event that declares none, which then has the sound of its `kind`.
+   */
+  sound?: IAutoMovieEventSound;
 
   /** Exact film-global event frame. */
   frame: number;
@@ -89,7 +96,7 @@ export interface IAutoMovieProductionSoundEvent {
    * root-mean-square source/listener distance `hypot(distanceMeters,
    * spreadRadiusMeters)` rather than at the centroid alone.
    *
-   * The declared dry gain law is evaluated at the modeled RMS distance.
+   * The law is the event's `sound.referenceMeters`, or 1 m, over that distance.
    * Population variance comes from uniform-box approximations of compiled
    * position bounds, so this calculation does not measure individual member
    * distances or their combined physical attenuation.
@@ -139,11 +146,29 @@ export namespace IAutoMovieProductionSoundEvent {
     /** Distance gain derived by the declared law. */
     distanceGain: number;
 
-    /** High-frequency linear gain, or null when no spectral model was claimed. */
+    /**
+     * Linear gain of the high tones under the law
+     * `broadband-high-frequency-v1`, or null under every other.
+     */
     highFrequencyGain: number | null;
+
+    /**
+     * Linear gain of each band under the law `octave-bands-v1`, by rising
+     * frequency. Omitted under every other law.
+     */
+    bandGains?: IPropagationBandGain[];
 
     /** Applied shot-boundary decision. */
     boundary: "inside-segment" | "carried-across-cut" | "trimmed-at-segment";
+  }
+
+  /** What the medium leaves of one band over the whole path. */
+  export interface IPropagationBandGain {
+    /** Centre frequency in hertz. */
+    hz: number;
+
+    /** Linear gain, from zero to one. */
+    gain: number;
   }
 
   /** The `contact` of `IAutoMovieProductionSoundEvent`. */
