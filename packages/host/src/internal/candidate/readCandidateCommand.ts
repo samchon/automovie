@@ -3,10 +3,14 @@ import { parseArgs } from "node:util";
 import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
 import type { IHostMode } from "../command/IHostMode";
 import { assertHostMode } from "../command/assertHostMode";
+import { isTableKey } from "../command/isTableKey";
 import { parseHostOptions } from "../command/parseHostOptions";
+import { CANDIDATE_COMMISSION } from "./CANDIDATE_COMMISSION";
 import { CANDIDATE_MODES } from "./CANDIDATE_MODES";
+import { CANDIDATE_OBSERVATIONS } from "./CANDIDATE_OBSERVATIONS";
 import { CANDIDATE_OPTIONS } from "./CANDIDATE_OPTIONS";
-import { CANDIDATE_VALUES } from "./CANDIDATE_VALUES";
+import { CANDIDATE_PRODUCTIONS } from "./CANDIDATE_PRODUCTIONS";
+import { CANDIDATE_REQUESTS } from "./CANDIDATE_REQUESTS";
 
 /**
  * Parse `automovie candidate` arguments.
@@ -37,13 +41,18 @@ export function readCandidateCommand(
   }
   if (name === "open") {
     const values: IValues = read(rest, CANDIDATE_MODES.open, now);
+    const commission: string = required(values, "commission");
+    if (!CANDIDATE_COMMISSION.test(commission))
+      refuse(
+        `--commission must have 1 to 64 letters, digits and hyphens: ${commission}`,
+      );
     return {
       type: "change",
       output: values.output,
       change: {
         type: "open",
-        commission: oneOf(values, "commission", CANDIDATE_VALUES.commission),
-        production: oneOf(values, "production", CANDIDATE_VALUES.production),
+        commission,
+        production: oneOf(values, "production", CANDIDATE_PRODUCTIONS),
         at: values.at,
       },
     };
@@ -67,7 +76,7 @@ export function readCandidateCommand(
           ? { type: "report", report }
           : { type: "file", file: file! },
       observed: {
-        mode: oneOf(values, "mode", CANDIDATE_VALUES.mode),
+        mode: oneOf(values, "mode", CANDIDATE_OBSERVATIONS),
         scope: required(values, "scope"),
       },
       decision: required(values, "decision"),
@@ -84,7 +93,7 @@ export function readCandidateCommand(
       change: {
         type: "request",
         request: {
-          type: oneOf(values, "type", CANDIDATE_VALUES.type),
+          type: oneOf(values, "type", CANDIDATE_REQUESTS),
           note: required(values, "note"),
           at: values.at,
           mark: values.single.mark ?? null,
@@ -165,16 +174,18 @@ function required(values: IValues, option: string): string {
   return value;
 }
 
-/** Read a required option from its closed set of values. */
+/** Read a required option that names an entry of a table. */
 function oneOf<T extends string>(
   values: IValues,
   option: string,
-  allowed: readonly T[],
+  table: Readonly<Record<T, unknown>>,
 ): T {
   const value: string = required(values, option);
-  if (!(allowed as readonly string[]).includes(value))
-    refuse(`--${option} must be one of ${allowed.join(", ")}: ${value}`);
-  return value as T;
+  if (!isTableKey(table, value))
+    refuse(
+      `--${option} must be one of ${Object.keys(table).join(", ")}: ${value}`,
+    );
+  return value;
 }
 
 /** Refuse the arguments and point to help. */

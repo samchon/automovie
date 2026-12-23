@@ -9,7 +9,7 @@ const OPENED: string = "2026-04-01T00:00:00.000Z";
 const REVIEWED: string = "2026-04-01T03:00:00.000Z";
 
 describe("rateCandidates", () => {
-  test("separates production and commission groups in their declared order", () => {
+  test("separates groups by production and by whatever commissions occur", () => {
     const records: IAutoMovieHostCandidateRecord[] = [
       makeRecord("assisted", {
         production: "assisted",
@@ -17,6 +17,7 @@ describe("rateCandidates", () => {
       }),
       makeRecord("film", { commission: "direct-film", pending: true }),
       makeRecord("independent", {}),
+      makeRecord("mix", { commission: "sound-mix" }),
     ];
     const actual: IAutoMovieHostCandidateRate[] = rateCandidates(records);
     const expected: readonly [
@@ -24,8 +25,9 @@ describe("rateCandidates", () => {
       IAutoMovieHostCandidateRecord.Commission,
       number | null,
     ][] = [
-      ["independent", "motion-hint", 0],
       ["independent", "direct-film", null],
+      ["independent", "motion-hint", 0],
+      ["independent", "sound-mix", 0],
       ["assisted", "motion-hint", 1],
     ];
     assert.equal(actual.length, expected.length);

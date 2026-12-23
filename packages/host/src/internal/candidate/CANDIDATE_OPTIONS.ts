@@ -1,6 +1,8 @@
 import type { IHostOption } from "../command/IHostOption";
 import { CANDIDATE_MODES } from "./CANDIDATE_MODES";
-import { CANDIDATE_VALUES } from "./CANDIDATE_VALUES";
+import { CANDIDATE_OBSERVATIONS } from "./CANDIDATE_OBSERVATIONS";
+import { CANDIDATE_PRODUCTIONS } from "./CANDIDATE_PRODUCTIONS";
+import { CANDIDATE_REQUESTS } from "./CANDIDATE_REQUESTS";
 
 /** Every option of the candidate operations. */
 export const CANDIDATE_OPTIONS: readonly IHostOption[] = [
@@ -20,13 +22,13 @@ export const CANDIDATE_OPTIONS: readonly IHostOption[] = [
     name: "commission",
     modes: [CANDIDATE_MODES.open],
     value: "<kind>",
-    text: `What was commissioned: ${CANDIDATE_VALUES.commission.join(", ")}.`,
+    text: "What was commissioned, in the production's own words: 1 to 64 letters, digits and hyphens, such as screenplay, motion-hint, direct-film or sound-mix. Rates are kept per name.",
   },
   {
     name: "production",
     modes: [CANDIDATE_MODES.open],
     value: "<mode>",
-    text: `How it is produced: ${CANDIDATE_VALUES.production.join(", ")}.`,
+    text: `How it is produced: ${Object.keys(CANDIDATE_PRODUCTIONS).join(", ")}.`,
   },
   {
     name: "report",
@@ -44,7 +46,7 @@ export const CANDIDATE_OPTIONS: readonly IHostOption[] = [
     name: "mode",
     modes: [CANDIDATE_MODES.present],
     value: "<mode>",
-    text: `How it was observed: ${CANDIDATE_VALUES.mode.join(", ")}.`,
+    text: `How it was observed: ${Object.keys(CANDIDATE_OBSERVATIONS).join(", ")}.`,
   },
   {
     name: "scope",
@@ -81,7 +83,7 @@ export const CANDIDATE_OPTIONS: readonly IHostOption[] = [
     name: "type",
     modes: [CANDIDATE_MODES.request],
     value: "<kind>",
-    text: `What is requested: ${CANDIDATE_VALUES.type.join(", ")}.`,
+    text: `What is requested: ${Object.keys(CANDIDATE_REQUESTS).join(", ")}.`,
   },
   {
     name: "note",

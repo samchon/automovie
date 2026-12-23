@@ -6,13 +6,15 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import type { IAutoMovieHostReviewObservation } from "../../../review/IAutoMovieHostReviewObservation";
+import { REVIEW_ACTIVITIES } from "../../review/REVIEW_ACTIVITIES";
+import { REVIEW_DECISIONS } from "../../review/REVIEW_DECISIONS";
 import { readReviewObservation } from "../../review/readReviewObservation";
 import { sameReviewFile } from "../../review/sameReviewFile";
 
 /**
  * Check the existing review owner's explicit observation of the exact file. Its
- * author, activity, actual frame scope and decision are all required. A machine
- * locator or a still satisfies no playback or listening check.
+ * author, activity, actual frame scope and decision are all required, so a
+ * machine locator or another activity satisfies no check.
  *
  * @param check The production's required file observation and frame interval.
  * @param root The production directory that resolves both source files.
@@ -105,9 +107,10 @@ export async function inspectProductionCheckReview(
     );
   const observation: NonNullable<IAutoMovieHostReviewObservation["observed"]> =
     value.observed;
-  if (check.viewed === "still" && endFrame - fromFrame !== 1)
-    return pending("A still decision can cover only one frame.");
-  if (check.viewed !== "still") {
+  const { span } = REVIEW_ACTIVITIES[check.viewed];
+  if (span === "frame" && endFrame - fromFrame !== 1)
+    return pending(`A ${check.viewed} decision can cover only one frame.`);
+  if (span === "interval") {
     // Frame selection can intersect a piece of a frame outside a reviewer’s
     // requested interval. Compare the actual reported span as well.
     const stride: number =
@@ -128,7 +131,7 @@ export async function inspectProductionCheckReview(
       );
   }
   return {
-    state: value.decision === "accepted" ? "passed" : "failed",
+    state: REVIEW_DECISIONS[value.decision].passes ? "passed" : "failed",
     message: `Recorded ${value.viewed} ${value.decision} by ${value.reviewer}. ${value.note}`,
     evidence,
   };

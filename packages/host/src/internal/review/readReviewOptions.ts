@@ -1,6 +1,9 @@
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IHostOption } from "../command/IHostOption";
 import { assertHostMode } from "../command/assertHostMode";
+import { isTableKey } from "../command/isTableKey";
+import { REVIEW_ACTIVITIES } from "./REVIEW_ACTIVITIES";
+import { REVIEW_DECISIONS } from "./REVIEW_DECISIONS";
 import { REVIEW_MODES } from "./REVIEW_MODES";
 import { REVIEW_OPTIONS } from "./REVIEW_OPTIONS";
 
@@ -101,19 +104,14 @@ function fileOptions(
   const reviewer: string | null = values.get("reviewer") ?? null;
   const decision: string | null = values.get("decision") ?? null;
   const viewed: string | null = values.get("viewed") ?? null;
-  if (
-    decision !== null &&
-    decision !== "accepted" &&
-    decision !== "needs-repair"
-  )
-    throw new Error("Review --decision takes accepted or needs-repair");
-  if (
-    viewed !== null &&
-    viewed !== "still" &&
-    viewed !== "playback" &&
-    viewed !== "listening"
-  )
-    throw new Error("Review --viewed takes still, playback or listening");
+  if (decision !== null && !isTableKey(REVIEW_DECISIONS, decision))
+    throw new Error(
+      `Review --decision takes one of ${Object.keys(REVIEW_DECISIONS).join(", ")}`,
+    );
+  if (viewed !== null && !isTableKey(REVIEW_ACTIVITIES, viewed))
+    throw new Error(
+      `Review --viewed takes one of ${Object.keys(REVIEW_ACTIVITIES).join(", ")}`,
+    );
   if (
     (reviewer === null) !== (decision === null) ||
     (decision === null) !== (viewed === null)
@@ -123,13 +121,15 @@ function fileOptions(
     throw new Error(
       "Add a note or decision at an explicit position with --file",
     );
-  if (viewed === "still" && at === null)
-    throw new Error("Still review needs --at to select one frame");
-  if (
-    (requested === null || requested.to === null) &&
-    (viewed === "playback" || viewed === "listening")
-  )
-    throw new Error("Playback and listening review need --from and --to");
+  if (viewed !== null) {
+    const { span } = REVIEW_ACTIVITIES[viewed];
+    if (span === "frame" && at === null)
+      throw new Error(
+        `Review --viewed ${viewed} needs --at to select one frame`,
+      );
+    if (span === "interval" && (requested === null || requested.to === null))
+      throw new Error(`Review --viewed ${viewed} needs --from and --to`);
+  }
   const out: string | null = values.get("out") ?? null;
 
   // A pick draws one instant of a subject module.

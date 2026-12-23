@@ -1,4 +1,7 @@
 import type { IHostOption } from "../command/IHostOption";
+import type { IReviewActivity } from "./IReviewActivity";
+import { REVIEW_ACTIVITIES } from "./REVIEW_ACTIVITIES";
+import { REVIEW_DECISIONS } from "./REVIEW_DECISIONS";
 import { REVIEW_MODES } from "./REVIEW_MODES";
 
 /** The options `automovie review` takes. */
@@ -58,14 +61,14 @@ export const REVIEW_OPTIONS: readonly IHostOption[] = [
   {
     name: "decision",
     modes: [REVIEW_MODES.film],
-    value: "accepted|needs-repair",
+    value: Object.keys(REVIEW_DECISIONS).join("|"),
     text: "The decision, with --reviewer and --viewed.",
   },
   {
     name: "viewed",
     modes: [REVIEW_MODES.film],
-    value: "still|playback|listening",
-    text: "How the reviewer judged it: a still at --at, or playback or listening over --from and --to.",
+    value: Object.keys(REVIEW_ACTIVITIES).join("|"),
+    text: `How the reviewer judged it: ${listActivities("frame")} at --at, or ${listActivities("interval")} over --from and --to.`,
   },
   {
     name: "pick",
@@ -97,3 +100,14 @@ export const REVIEW_OPTIONS: readonly IHostOption[] = [
     text: "Folder to write. Omit it to use the review folder, which the command prints.",
   },
 ];
+
+/** The names of the activities that cover one span. */
+function listActivities(span: IReviewActivity["span"]): string {
+  return Object.entries(REVIEW_ACTIVITIES)
+    .filter(
+      ([, activity]: [string, IReviewActivity]): boolean =>
+        activity.span === span,
+    )
+    .map(([name]: [string, IReviewActivity]): string => name)
+    .join(" or ");
+}

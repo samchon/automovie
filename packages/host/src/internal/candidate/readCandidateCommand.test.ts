@@ -64,6 +64,29 @@ test("candidate presentation refuses ambiguous source and incomplete cost input"
     );
 });
 
+test("candidate intake takes any well-formed commission and refuses unknown closed values", () => {
+  const open = (commission: string, production: string): readonly string[] => [
+    "open",
+    "--output",
+    "a",
+    "--commission",
+    commission,
+    "--production",
+    production,
+  ];
+  const opened = readCandidateCommand(open("sound-mix", "assisted"), NOW);
+  assert.ok(opened.type === "change" && opened.change.type === "open");
+  assert.equal(opened.change.commission, "sound-mix");
+  assert.throws(
+    () => readCandidateCommand(open("sound mix", "assisted"), NOW),
+    /--commission must have 1 to 64 letters/u,
+  );
+  assert.throws(
+    () => readCandidateCommand(open("asset", "constructor"), NOW),
+    /--production must be one of independent, assisted: constructor/u,
+  );
+});
+
 test("candidate names its operations and points to help", () => {
   assert.throws(() => readCandidateCommand([], NOW), {
     message:

@@ -124,11 +124,15 @@ describe("readReviewOptions", () => {
         [[file, at, note, decision], /together/u],
         [
           [file, at, note, reviewer, decision, ["viewed", "listening"]],
-          /need --from and --to/u,
+          /--viewed listening needs --from and --to/u,
         ],
         [
           [file, from, to, note, reviewer, decision, ["viewed", "still"]],
-          /Still review needs --at/u,
+          /--viewed still needs --at/u,
+        ],
+        [
+          [file, at, note, reviewer, decision, ["viewed", "toString"]],
+          /--viewed takes one of still, playback, listening$/u,
         ],
         [[mark, at], /Review --at, --from and --to need --file/u],
         [[file, at, note, url], /^Error: Review --file or --mark takes no --url$/u],

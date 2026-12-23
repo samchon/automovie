@@ -1,3 +1,5 @@
+import type { IAutoMovieHostReviewObservation } from "../review/IAutoMovieHostReviewObservation";
+
 /**
  * The first presentation for one commissioned output and its review.
  *
@@ -44,13 +46,13 @@ export interface IAutoMovieHostCandidateRecord {
 
 /** Companion types of the first-candidate record. */
 export namespace IAutoMovieHostCandidateRecord {
-  /** The commissioned deliverable. */
-  export type Commission =
-    | "screenplay"
-    | "motion-hint"
-    | "direct-film"
-    | "generated-film"
-    | "asset";
+  /**
+   * The commissioned deliverable, named by the production, such as
+   * `screenplay`, `motion-hint` or `sound-mix`.
+   *
+   * @pattern ^[A-Za-z0-9-]{1,64}$
+   */
+  export type Commission = string;
 
   /** An independent benchmark run or a production that received assistance. */
   export type Production = "independent" | "assisted";
@@ -72,7 +74,9 @@ export namespace IAutoMovieHostCandidateRecord {
   export type RequestType = "correction" | "revision";
 
   /** How the director observed the candidate before presenting it. */
-  export type ObservationMode = "still" | "playback" | "listening" | "reading";
+  export type ObservationMode =
+    | IAutoMovieHostReviewObservation.Activity
+    | "reading";
 
   /** The exact presented file and the director's decision on it. */
   export interface ICandidate {

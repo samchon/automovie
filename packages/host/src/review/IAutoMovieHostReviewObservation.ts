@@ -30,12 +30,12 @@ export interface IAutoMovieHostReviewObservation {
    * The reviewer's decision on the requested scope, or null for a navigation
    * mark.
    */
-  decision: "accepted" | "needs-repair" | null;
+  decision: IAutoMovieHostReviewObservation.Decision | null;
   /**
    * What the reviewer explicitly inspected, or null for a navigation mark. A
    * still decision is scoped to a single decoded frame.
    */
-  viewed: "still" | "playback" | "listening" | null;
+  viewed: IAutoMovieHostReviewObservation.Activity | null;
   /**
    * The selected film time in seconds, or half-open interval when to is
    * present.
@@ -64,6 +64,12 @@ export interface IAutoMovieHostReviewObservation {
 
 /** The parts of a review observation. */
 export namespace IAutoMovieHostReviewObservation {
+  /** A reviewer's decision on the requested scope. */
+  export type Decision = "accepted" | "needs-repair";
+
+  /** A way of observing a film. */
+  export type Activity = "still" | "playback" | "listening";
+
   /** A single shot owning the review window. */
   export interface IResolvedCut {
     success: true;
