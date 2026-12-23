@@ -244,6 +244,10 @@ export namespace IAutoMovieProductionSoundEvent {
      * inversely proportional to it. Both footstep participants are 0.3 m: a
      * shoe is about that long, and a floor rings only over the patch a foot
      * excites, never as one body of its whole footprint.
+     *
+     * @todo Waits for the engine to publish one stream of contacts for all
+     * bodies, with the patch of each. The size of a footstep is then the
+     * size of that patch, and 0.3 m goes.
      */
     sizeMeters: number;
   }

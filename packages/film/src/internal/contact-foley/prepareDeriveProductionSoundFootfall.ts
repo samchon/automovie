@@ -26,6 +26,11 @@ const length = AutoMovieGeometryVector3.length;
  * floor rings only over the patch a foot excites, never as one body of its
  * whole footprint. The surface is still, so the impact speed is the foot's own
  * touchdown speed.
+ *
+ * @todo A child, a horse and a giant have the same size here. Once the engine
+ * publishes one stream of contacts for all bodies, with the patch, normal speed
+ * and impulse of each, this function goes and a step is read like any other
+ * contact.
  */
 export function prepareDeriveProductionSoundFootfall(
   compiled: IAutoMovieCompiledShotSource,
