@@ -10,6 +10,7 @@ import { sum } from "../authored-measures/sum";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
@@ -20,12 +21,13 @@ const CLOTH = "#efe9da";
  * runs out from under it to `+Z`.
  */
 export function declareBandageRoll(
-  params: AutoMovieArchetypeClinicalMedical.IParams,
+  params: AutoMovieArchetypeClinicalMedical.IBandageParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeClinicalMedical.Affordance,
   Dimension
 > {
+  const build = { ...CLINICAL_BUILDS.bandageRoll, ...params.build };
   const diameter = quantity<Dimension>("diameter");
   const width = quantity<Dimension>("width");
   const tailThickness = quantity<Dimension>("tailThickness");
@@ -45,6 +47,8 @@ export function declareBandageRoll(
         CLOTH,
         scaled(0.5, quantity<Dimension>("coreDiameter")),
       ),
+      // @todo No cloth winds off a roll. Once one can, one strip of cloth replaces
+      // the solid roll and this stiff end.
       boxPart(
         "tail",
         width,
@@ -60,7 +64,7 @@ export function declareBandageRoll(
         undefined,
         { z: -90 },
       ),
-      placeAt("tail", { z: scaled(-0.15, diameter) }, { y: "min", z: "min" }),
+      placeAt("tail", { z: scaled(-build.under, diameter) }, { y: "min", z: "min" }),
     ],
     sites: [
       {

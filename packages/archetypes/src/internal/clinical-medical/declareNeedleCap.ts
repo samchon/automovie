@@ -9,6 +9,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
@@ -19,16 +20,17 @@ const ALONG = { z: -90 } as const;
 
 /** A syringe's hollow needle cap lying along `+X`, open toward `-X`. */
 export function declareNeedleCap(
-  params: AutoMovieArchetypeClinicalMedical.IParams,
+  params: AutoMovieArchetypeClinicalMedical.INeedleCapParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeClinicalMedical.Affordance,
   Dimension
 > {
+  const build = { ...CLINICAL_BUILDS.needleCap, ...params.build };
   const barrel = scaled(0.5, quantity<Dimension>("barrelDiameter"));
   const capLength = quantity<Dimension>("capLength");
-  const radius = scaled(0.45, barrel);
-  const end = scaled(0.1, barrel);
+  const radius = scaled(build.width, barrel);
+  const end = scaled(2 * build.end, barrel);
   const half = scaled(0.5, capLength);
   return {
     type: "model",
@@ -43,7 +45,7 @@ export function declareNeedleCap(
         radius,
         difference(capLength, end),
         COLOR,
-        scaled(0.34, barrel),
+        scaled(build.bore, barrel),
       ),
       roundPart("end", radius, end, COLOR),
     ],

@@ -11,6 +11,7 @@ import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
@@ -28,12 +29,13 @@ const EARS = [
  * the ear tips at `-Z`, held together by a spring.
  */
 export function declareStethoscope(
-  params: AutoMovieArchetypeClinicalMedical.IParams,
+  params: AutoMovieArchetypeClinicalMedical.IStethoscopeParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeClinicalMedical.Affordance,
   Dimension
 > {
+  const build = { ...CLINICAL_BUILDS.stethoscope, ...params.build };
   const chestDiameter = quantity<Dimension>("chestDiameter");
   const chestThickness = quantity<Dimension>("chestThickness");
   const tubeDiameter = quantity<Dimension>("tubeDiameter");
@@ -43,7 +45,7 @@ export function declareStethoscope(
   const earDiameter = quantity<Dimension>("earDiameter");
   const radius = scaled(0.5, tubeDiameter);
   // The chestpiece narrows here between the bell and the diaphragm.
-  const neck = scaled(0.28, chestDiameter);
+  const neck = scaled(build.chest.neck / 2, chestDiameter);
   const stemEnd = {
     y: radius,
     z: difference(stemLength, chestDiameter),
@@ -74,8 +76,8 @@ export function declareStethoscope(
             { y: scaled(0.7, chestThickness), outer: neck },
             {
               y: scaled(0.95, chestThickness),
-              outer: scaled(0.38, chestDiameter),
-              inner: scaled(0.33, chestDiameter),
+              outer: scaled(build.chest.bell / 2, chestDiameter),
+              inner: scaled(build.chest.cup / 2, chestDiameter),
             },
           ],
         },
@@ -99,18 +101,18 @@ export function declareStethoscope(
       bevelledBlock(
         "yoke",
         {
-          x: scaled(2.2, tubeDiameter),
+          x: scaled(build.yoke.width, tubeDiameter),
           y: tubeDiameter,
-          z: scaled(1.5, tubeDiameter),
+          z: scaled(build.yoke.length, tubeDiameter),
         },
         scaled(0.2, tubeDiameter),
         RUBBER,
       ),
       ...EARS.flatMap(({ id, arm, tube, side }) => {
         const elbow = {
-          x: scaled(0.62 * side, earSpread),
+          x: scaled(build.bow.out * side, earSpread),
           y: radius,
-          z: scaled(-0.55, armLength),
+          z: scaled(-build.bow.back, armLength),
         };
         return [
           rodPart<Dimension>(

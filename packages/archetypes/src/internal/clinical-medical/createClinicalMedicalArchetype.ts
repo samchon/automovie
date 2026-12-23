@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
+import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 import { CLINICAL_UNITS } from "./CLINICAL_UNITS";
 import { declareBandageRoll } from "./declareBandageRoll";
 import { declareMedicalThermometer } from "./declareMedicalThermometer";
@@ -72,6 +73,18 @@ export function createClinicalMedicalArchetype(
   AutoMovieArchetypeClinicalMedical.Affordance,
   Dimension
 > {
+  const hub = {
+    ...CLINICAL_BUILDS.syringe,
+    ...(params.kind === "syringe" ? params.build : undefined),
+  }.hub;
+  const { cover, window, key, nose } = {
+    ...CLINICAL_BUILDS.medicalThermometer,
+    ...(params.kind === "medicalThermometer" ? params.build : undefined),
+  };
+  const { under } = {
+    ...CLINICAL_BUILDS.bandageRoll,
+    ...(params.kind === "bandageRoll" ? params.build : undefined),
+  };
   const draw = authoredKindDraw<
     Dimension,
     AutoMovieArchetypeClinicalMedical.Kind
@@ -97,22 +110,17 @@ export function createClinicalMedicalArchetype(
       reason: "The cap covers the needle and its hub.",
     },
     {
-      terms: { barrelLength: 1, stroke: -1, barrelDiameter: -0.15 },
-      minimum: 0,
-      reason: "The plunger's stroke stays in the barrel.",
-    },
-    {
       terms: { flangeDiameter: 1, barrelDiameter: -1.05 },
       minimum: 0,
       reason: "The flange stands out from the barrel.",
     },
     {
-      terms: { barrelDiameter: 0.3, needleDiameter: -1 },
+      terms: { barrelDiameter: hub.width, needleDiameter: -1 },
       minimum: 0,
       reason: "The needle is thinner than its hub.",
     },
     {
-      terms: { thickness: 0.2, travel: -1.2 },
+      terms: { thickness: cover, travel: -1.2 },
       minimum: 0,
       reason: "The pressed key stays in the case.",
     },
@@ -122,12 +130,15 @@ export function createClinicalMedicalArchetype(
       reason: "The key fits the case's width.",
     },
     {
-      terms: { length: 0.2, buttonSize: -0.6 },
+      terms: {
+        length: window.along - window.length / 2 - key,
+        buttonSize: -0.6,
+      },
       minimum: 0,
       reason: "The key lies beside the display.",
     },
     {
-      terms: { probeLength: 1, length: -0.1 },
+      terms: { probeLength: 1, length: -0.02 - nose },
       minimum: 0,
       reason: "The probe reaches beyond the nose.",
     },
@@ -142,7 +153,7 @@ export function createClinicalMedicalArchetype(
       reason: "The cloth winds round the core.",
     },
     {
-      terms: { tailLength: 1, diameter: -0.65 },
+      terms: { tailLength: 1, diameter: -0.5 - under },
       minimum: 0,
       reason: "The tail reaches out from under the roll.",
     },

@@ -14,6 +14,7 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { roundedOutline } from "../device-parts/roundedOutline";
+import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
@@ -30,12 +31,13 @@ const UP = {
  * through a hole of it.
  */
 export function declareMedicalThermometer(
-  params: AutoMovieArchetypeClinicalMedical.IParams,
+  params: AutoMovieArchetypeClinicalMedical.IThermometerParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeClinicalMedical.Affordance,
   Dimension
 > {
+  const build = { ...CLINICAL_BUILDS.medicalThermometer, ...params.build };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const thickness = quantity<Dimension>("thickness");
@@ -43,11 +45,15 @@ export function declareMedicalThermometer(
   const buttonSize = quantity<Dimension>("buttonSize");
   const travel = quantity<Dimension>("travel");
   const front = scaled(0.5, length);
-  const floor = scaled(0.8, thickness);
-  const cover = scaled(0.2, thickness);
+  const { window } = build;
+  const floor = scaled(1 - build.cover, thickness);
+  const cover = scaled(build.cover, thickness);
   const axisY = scaled(0.42, thickness);
-  const keyX = scaled(-0.25, length);
-  const windowX = scaled(0.1, length);
+  const keyX = scaled(build.key, length);
+  const windowX = scaled(window.along, length);
+  // The screen lies in its window with a little room.
+  const screenLength = scaled(0.97 * window.length, length);
+  const screenWidth = scaled(0.97 * window.width, width);
   const turnedAlong = { z: -90 } as const;
   return {
     type: "model",
@@ -74,8 +80,8 @@ export function declareMedicalThermometer(
         "#f4f4f2",
         [
           roundedOutline(
-            scaled(0.3, length),
-            scaled(0.6, width),
+            scaled(window.length, length),
+            scaled(window.width, width),
             scaled(0.05, width),
             { x: windowX, y: 0 },
           ),
@@ -89,7 +95,7 @@ export function declareMedicalThermometer(
           segments: 24,
           stations: [
             { y: 0, outer: scaled(0.38, thickness) },
-            { y: scaled(0.08, length), outer: scaled(0.65, probeDiameter) },
+            { y: scaled(build.nose, length), outer: scaled(0.65, probeDiameter) },
           ],
         },
         color: CASE,
@@ -102,9 +108,9 @@ export function declareMedicalThermometer(
       ),
       boxPart(
         "screen",
-        scaled(0.29, length),
+        screenLength,
         scaled(0.05, thickness),
-        scaled(0.58, width),
+        screenWidth,
         "#9fb8a8",
       ),
       roundPart(
@@ -169,8 +175,8 @@ export function declareMedicalThermometer(
         kind: "surface",
         direction: "normal",
         at: { part: "screen", align: { y: "max" }, facing: UP },
-        width: scaled(0.29, length),
-        depth: scaled(0.58, width),
+        width: screenLength,
+        depth: screenWidth,
       },
     ],
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },

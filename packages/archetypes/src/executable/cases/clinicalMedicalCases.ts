@@ -296,6 +296,67 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
       liesOn("canvas", "leftPole"),
     ],
   },
+  "clinicalMedical-stethoscope-built": {
+    create: () =>
+      AutoMovieArchetypeClinicalMedical.create({
+        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 342, column: 7 },
+        kind: "stethoscope",
+        ...S,
+        build: { yoke: { width: 3, length: 2 } },
+      }),
+    promises: [partReaches("yoke", "x", "max", 0.015)],
+  },
+  "clinicalMedical-syringe-built": {
+    create: () =>
+      AutoMovieArchetypeClinicalMedical.create({
+        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 352, column: 7 },
+        kind: "syringe",
+        ...Y,
+        build: { hub: { width: 0.35, length: 0.75 }, marks: [0, 0.3] },
+      }),
+    promises: [
+      ...placedAt("needleTip", {
+        x: BARREL_FRONT + 1.8 * BARREL_RADIUS + Y.needleLength,
+      }),
+      partReaches("mark1", "x", "min", 0.3 * Y.barrelLength),
+    ],
+  },
+  "clinicalMedical-needle-cap-built": {
+    create: () =>
+      AutoMovieArchetypeClinicalMedical.create({
+        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 367, column: 7 },
+        kind: "needleCap",
+        ...N,
+        build: { width: 0.55, bore: 0.42 },
+      }),
+    promises: [partReaches("wall", "z", "max", 0.55 * BARREL_RADIUS, 1e-4)],
+  },
+  "clinicalMedical-thermometer-built": {
+    create: () =>
+      AutoMovieArchetypeClinicalMedical.create({
+        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 377, column: 7 },
+        kind: "medicalThermometer",
+        ...T,
+        build: { key: -0.35, window: { along: 0.05, length: 0.4, width: 0.6 } },
+      }),
+    promises: [
+      siteOnTop("display", "screen"),
+      ...placedAt("buttonPad", { x: -0.35 * T.length }),
+    ],
+  },
+  "clinicalMedical-stretcher-built": {
+    create: () =>
+      AutoMovieArchetypeClinicalMedical.create({
+        location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 390, column: 7 },
+        kind: "stretcher",
+        ...C,
+        build: { spreaders: 0.4 },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("spreaderFoot", "z", "center", 0.4 * C.length),
+    ],
+  },
   "clinicalMedical-short-tube": refusal(
     "stethoscope",
     { stemLength: 0.07 },
@@ -316,11 +377,10 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
     { capLength: 0.01 },
     "The cap covers the needle and its hub.",
   ),
-  "clinicalMedical-long-stroke": refusal(
-    "syringe",
-    { stroke: 0.069 },
-    "The plunger's stroke stays in the barrel.",
-  ),
+  "clinicalMedical-long-stroke": {
+    create: () => equipment("syringe", { stroke: 0.069 }),
+    refused: true,
+  },
   "clinicalMedical-narrow-flange": refusal(
     "syringe",
     { flangeDiameter: 0.016 },

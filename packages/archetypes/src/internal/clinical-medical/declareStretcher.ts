@@ -11,6 +11,7 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
 
@@ -36,12 +37,13 @@ const ENDS = [
  * and four feet under the poles.
  */
 export function declareStretcher(
-  params: AutoMovieArchetypeClinicalMedical.IParams,
+  params: AutoMovieArchetypeClinicalMedical.IStretcherParams,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeClinicalMedical.Affordance,
   Dimension
 > {
+  const build = { ...CLINICAL_BUILDS.stretcher, ...params.build };
   const length = quantity<Dimension>("length");
   const width = quantity<Dimension>("width");
   const poleDiameter = quantity<Dimension>("poleDiameter");
@@ -60,7 +62,7 @@ export function declareStretcher(
         end.sign === 1
           ? sum<Dimension>(scaled(0.5, length), scaled(0.15, handleLength))
           : sum<Dimension>(scaled(-0.5, length), scaled(-0.95, handleLength)),
-      footZ: scaled(0.475 * end.sign, length),
+      footZ: scaled(build.spreaders * end.sign, length),
     })),
   );
   return {
@@ -71,6 +73,9 @@ export function declareStretcher(
     draw,
     stands: true,
     parts: [
+      // @todo A sheet hangs from its sites and carries nothing. Once a cloth bears
+      // a load and folds, one replaces this board, and hinges in the two bars let
+      // the poles together.
       boxPart("canvas", width, thickness, length, CANVAS),
       ...POLES.flatMap(({ side, sign }) => {
         const x = scaled(0.5 * sign, width);
@@ -86,17 +91,17 @@ export function declareStretcher(
           roundPart<Dimension>(
             `${side}Sleeve`,
             sum(radius, thickness),
-            scaled(0.9, length),
+            scaled(build.sleeve, length),
             CANVAS,
             radius,
           ),
         ];
       }),
       ...ENDS.map(({ end, sign }) => {
-        const at = { y: poleY, z: scaled(0.475 * sign, length) };
+        const at = { y: poleY, z: scaled(build.spreaders * sign, length) };
         return rodPart<Dimension>(
           `spreader${end}`,
-          scaled(0.3, poleDiameter),
+          scaled(build.bar / 2, poleDiameter),
           { x: scaled(-0.5, width), ...at },
           { x: scaled(0.5, width), ...at },
           "#55595f",
@@ -106,14 +111,14 @@ export function declareStretcher(
       ...corners.flatMap(({ id, x, footZ }) => [
         roundPart<Dimension>(
           `${id}Grip`,
-          scaled(0.65, poleDiameter),
+          scaled(build.grip / 2, poleDiameter),
           scaled(0.8, handleLength),
           "#1c1c1f",
           radius,
         ),
         rodPart<Dimension>(
           `${id}Foot`,
-          scaled(0.35, poleDiameter),
+          scaled(build.foot / 2, poleDiameter),
           { x, y: 0, z: footZ },
           { x, y: poleY, z: footZ },
           "#55595f",
@@ -129,7 +134,7 @@ export function declareStretcher(
           {
             x: scaled(0.5 * sign, width),
             y: poleY,
-            z: scaled(-0.45, length),
+            z: scaled(-build.sleeve / 2, length),
           },
           undefined,
           FORWARD,
@@ -156,7 +161,7 @@ export function declareStretcher(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power" as const,
-        aperture: scaled(1.3, poleDiameter),
+        aperture: scaled(build.grip, poleDiameter),
         length: scaled(0.8, handleLength),
       })),
       {
