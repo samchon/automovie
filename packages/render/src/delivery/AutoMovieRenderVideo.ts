@@ -134,8 +134,9 @@ export namespace AutoMovieRenderVideo {
    * Admit a drawn video's exact clock and raster and plan the one FFmpeg run
    * that encodes its frames, with an optional soundtrack.
    *
-   * The frame count is `durationSeconds × fps` and must be a whole number from
-   * 1 to a million, so the clock has no partial frame to round. The raster must
+   * The frame count is `durationSeconds × fps` and must be a whole number of at
+   * least one that a double holds exactly, so the clock has no partial frame to
+   * round. The plan holds the count and the rate alone. The raster must
    * be positive and even on both sides, which the `yuv420p` chroma layout
    * needs. The encoder and following audit share the exact rational rate
    * selected for the commissioned numeric frame rate. The arguments are

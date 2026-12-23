@@ -107,13 +107,12 @@ describe("planVideoEncoding", (): void => {
     }
   });
 
-  test("refuses a clock that is not a whole number of frames in range", (): void => {
+  test("refuses a clock that is not a whole number of frames, and bounds their number by nothing else", (): void => {
     const clocks: IClock[] = [
       { fps: 24, duration: 1.01 },
       { fps: 24, duration: 0 },
       { fps: 0, duration: 1 },
       { fps: -24, duration: 1 },
-      { fps: 1_000_001, duration: 1 },
     ];
     for (const { fps, duration } of clocks) {
       const result: ReturnType<typeof planVideoEncoding> = planVideoEncoding({ spec: spec(fps), durationSeconds: duration, frameDir: "f", outputPath: "o", audio: null });
@@ -122,14 +121,13 @@ describe("planVideoEncoding", (): void => {
       assert.equal(result.errors[0]?.kind, "clock");
       assert.match(
         result.errors[0]?.reason ?? "",
-        /is not a whole number of frames from 1 to 1000000/,
+        /is not a whole number of frames$/,
         `${duration} s at ${fps} fps`,
       );
     }
-    // A million frames is the largest admitted clock.
     assert.equal(
-      requireVideoValue(planVideoEncoding({ spec: spec(1), durationSeconds: 1_000_000, frameDir: "f", outputPath: "o", audio: null })).frameCount,
-      1_000_000,
+      requireVideoValue(planVideoEncoding({ spec: spec(24), durationSeconds: 1_000_000, frameDir: "f", outputPath: "o", audio: null })).frameCount,
+      24_000_000,
     );
   });
 

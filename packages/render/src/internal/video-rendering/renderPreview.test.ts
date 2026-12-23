@@ -200,7 +200,6 @@ test("rejects invalid draft clocks, rasters and views before opening a stream or
     [{ fps: 0 }, "frame-rate"],
     [{ slowMotion: 0 }, "frame-rate"],
     [{ slowMotion: 1.1 }, "frame-rate"],
-    [{ fps: 1_000_000 }, "clock"],
     [{ width: 3 }, "raster"],
     [{ view: "film@follow" }, "view-request"],
   ];
