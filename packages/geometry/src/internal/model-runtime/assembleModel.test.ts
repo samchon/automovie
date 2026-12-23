@@ -1197,6 +1197,25 @@ test("a turn follows from the arc of a point, and a follower goes its stated way
   ] }), /has no arc/);
 });
 
+test("a joint ends the other way where a point it moves meets a plane", (): void => {
+  const range = (joint: object): [number, number] => compile({ ...panel, joints: [
+    { id: "way", at: { part: null }, carries: ["leaf"], ...joint } as IModelInput["joints"][number],
+  ] }).joints[0]!.axes[0]!.range!;
+  const wall = (x: number) => ({ part: null, offset: { x }, turn: { z: -90 } });
+  // The leaf reaches from 0 to 2 m along X.
+  const [back, forth] = range({ kind: "slider", travel: { point: { part: "leaf", align: { x: "max" } }, plane: wall(5) },
+    reverse: { point: { part: "leaf", align: { x: "min" } }, plane: wall(-1) } });
+  assert.ok(Math.abs(back + 1) < 1e-12 && Math.abs(forth - 3) < 1e-12);
+  const tip = { part: "leaf", align: { x: "max" } };
+  const [down, up] = range({ kind: "hinge", at: { part: null, turn: { x: 90 } },
+    travel: { point: tip, plane: { part: null, offset: { y: 1 } } },
+    reverse: { point: tip, plane: { part: null, offset: { y: -Math.SQRT2 } } } });
+  assert.ok(Math.abs(down + 45) < 1e-12 && Math.abs(up - 30) < 1e-12);
+  // The same turn back, measured along the way its tip goes.
+  assert.ok(Math.abs(range({ kind: "hinge", travel: 10, reverse: { arc: Math.PI / 2, radius: 2 } })[0] + 45) < 1e-12);
+  assert.throws(() => range({ kind: "slider", travel: 1, reverse: { point: { part: null }, plane: wall(-1) } }), /must move the point/);
+});
+
 test("a screw inherits its range from the arm resting on the rising head", (): void => {
   const reader = modelReader(compile({ ...panel, parts: [...panel.parts, { id: "head", shape: { type: "sphere", radius: 0.1 } }], joints: [
     { id: "knob", kind: "knob", at: { part: null }, carries: [] },

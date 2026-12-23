@@ -26,6 +26,7 @@ export interface IAutoMovieModelJointTravel<
   | "parts"
   | "rides"
   | "travel"
+  | "reverse"
   | "follows"
   | "beam"
 > {
@@ -48,6 +49,12 @@ export interface IAutoMovieModelJointTravel<
    * ends, or for a joint that turns, the way a point on it goes.
    */
   travel?: number | IAutoMovieModelJointTravel.IEnd | IAutoMovieModelJointTravel.IArc;
+
+  /**
+   * The greatest travel the other way from rest, as `IAutoMovieAffordance.reverse`,
+   * or where or how far along an arc it ends, stated as `travel` states it.
+   */
+  reverse?: number | IAutoMovieModelJointTravel.IEnd | IAutoMovieModelJointTravel.IArc;
 
   /** How its travel is set from another joint's. */
   follows?: IAutoMovieModelCoupling;
