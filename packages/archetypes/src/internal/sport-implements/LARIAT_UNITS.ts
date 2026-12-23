@@ -10,5 +10,9 @@ export const LARIAT_UNITS: Readonly<
   diameter: "m",
   loop: "m",
   spoke: "m",
+  hondoLength: "m",
+  coilRadius: "m",
+  slack: "m",
+  holdLength: "m",
   mass: "kg",
 };

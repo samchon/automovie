@@ -9,6 +9,11 @@ export const POLO_MALLET_UNITS: Readonly<
   length: "m",
   headLength: "m",
   headDiameter: "m",
+  headLean: "degrees",
+  caneDiameter: "m",
+  gripLength: "m",
   gripDiameter: "m",
+  slingHeight: "m",
+  slingDiameter: "m",
   mass: "kg",
 };

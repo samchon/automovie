@@ -1,9 +1,11 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBend,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { POLO_MALLET_REFERENCE } from "../../../internal/sport-implements/POLO_MALLET_REFERENCE";
 import { POLO_MALLET_UNITS } from "../../../internal/sport-implements/POLO_MALLET_UNITS";
 import { createPoloMalletArchetype } from "../../../internal/sport-implements/createPoloMalletArchetype";
 
@@ -17,26 +19,45 @@ export namespace AutoMovieArchetypePoloMallet {
    * - `head`: the head's centre, its `+Y` down the shaft's line out of the
    *   mallet.
    * - `face`: the head's forehand side toward `+Z`.
+   * - `whip<k>`: the cane's hinges from the head up, and `headSeat`, the seat
+   *   that carries the head on the lowest link; both only with a measured
+   *   `whip`.
    */
-  export type Affordance = "grip" | "sling" | "head" | "face";
+  export type Affordance =
+    | "grip"
+    | "sling"
+    | "head"
+    | "face"
+    | "headSeat"
+    | `whip${number}`;
 
   /**
    * The free dimensions, metres unless stated:
    *
-   * - `length`: from the head's underside to the grip's end.
+   * - `length`: from the head's underside to the grip's end, measured with the head
+   *   level.
    * - `headLength`: the head from end to end.
    * - `headDiameter`: the head across.
-   * - `gripDiameter`: the grip's.
+   * - `headLean`: degrees the head's end at `+X` rises from a right angle to the
+   *   cane; level when absent.
+   * - `caneDiameter`: the cane's.
+   * - `gripLength`, `gripDiameter`: the grip's.
+   * - `slingHeight`: the wrist loop from the grip's end down.
+   * - `slingDiameter`: its cord's.
    * - `mass`: kilograms.
    */
   export type Dimension =
     | "length"
     | "headLength"
     | "headDiameter"
+    | "headLean"
+    | "caneDiameter"
+    | "gripLength"
     | "gripDiameter"
+    | "slingHeight"
+    | "slingDiameter"
     | "mass";
-
-  /** The parameters: any free dimension fixed to a value inside its band. */
+  /** The parameters: the sizes of one mallet, as its author measured it. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     /** Density relative to the unweighted parts of this model. */
@@ -49,6 +70,11 @@ export namespace AutoMovieArchetypePoloMallet {
     headDiameter: number;
     gripDiameter: number;
     mass: number;
+    /**
+     * How the cane whips, as measured: the length that bends from the head up, and
+     * how near its ends come. Absent, the cane is stiff.
+     */
+    whip?: Omit<IAutoMovieModelBend, "id" | "part" | "about">;
     /** The model's id, unique in a scene; `poloMallet` when absent. */
     id?: string;
   }
@@ -64,7 +90,8 @@ export namespace AutoMovieArchetypePoloMallet {
    * `head` the head's centre, its `+Y` running out of the mallet down the
    * shaft's line, the working point a swing carries through the ball (`tip`);
    * `face` the head's side toward `+Z`, its `+Y` out of it, the striking side
-   * of a forehand (a backhand strikes with the other side).
+   * of a forehand (a backhand strikes with the other side). A cane with a
+   * measured `whip` bends about `X`, fore and aft of the swing.
    *
    * @param params Any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -84,4 +111,7 @@ export namespace AutoMovieArchetypePoloMallet {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = POLO_MALLET_UNITS;
+  /** What a dimension is where the author states none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    POLO_MALLET_REFERENCE;
 }

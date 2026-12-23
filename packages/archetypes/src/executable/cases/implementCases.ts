@@ -17,6 +17,9 @@ import { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieAr
 import { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
 import { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
 import { AutoMovieArchetypeTrebuchet } from "../../models/siege/AutoMovieArchetypeTrebuchet";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -297,6 +300,58 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "implement-transition-rack-own": {
+    create: () =>
+      AutoMovieArchetypeTransitionRack.create(
+        {
+          location: {
+            file: "src/executable/cases/implementCases.ts",
+            line: 1,
+            column: 1,
+          },
+          length: 2.4,
+          height: 1.05,
+          barDiameter: 0.04,
+          legDiameter: 0.03,
+          spread: 0.5,
+          mass: 22,
+        },
+        1,
+      ),
+    promises: [
+      partReaches("left-front", "y", "min", 0),
+      partReaches("right-back", "y", "min", 0),
+      // The leg's line meets the floor 0.5 m before the bar, its cap 15 mm up it.
+      partReaches("left-front", "z", "max", (0.5 * 1.015) / 1.03 + 0.015, 1e-6),
+      partReaches("bar", "x", "max", 1.2),
+      ...placedAt("bar", { x: 0, y: 1.05, z: 0 }),
+    ],
+  },
+  ...refusalCases(
+    (change: Partial<AutoMovieArchetypeTransitionRack.IParams>) =>
+      AutoMovieArchetypeTransitionRack.create(
+        {
+          location: {
+            file: "src/executable/cases/implementCases.ts",
+            line: 1,
+            column: 1,
+          },
+          ...SPORT_INPUTS.transitionRack,
+          ...change,
+        },
+        1,
+      ),
+    {
+      "implement-transition-rack-bar-on-floor": [
+        { height: 0.04 },
+        "The legs rise from the floor to the bar.",
+      ],
+      "implement-transition-rack-without-spread": [
+        { spread: 0 },
+        "Value outside The object has a spread.",
+      ],
+    },
+  ),
   "implement-long-gun-carbine": {
     create: () =>
       AutoMovieArchetypeLongGun.create(

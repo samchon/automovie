@@ -1,63 +1,84 @@
 import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelBend,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelJoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+
+type Dimension = AutoMovieArchetypePoloMallet.Dimension;
+type Affordance = AutoMovieArchetypePoloMallet.Affordance;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /**
- * A cigar-shaped head lying across the foot of a cane, with a wrapped grip and
- * a wrist sling at the top.
+ * A cigar-shaped head lying across the foot of a cane, with a wrapped grip and a
+ * wrist sling at the top.
+ *
+ * The cane goes into the head as far as its middle. Where the author measured
+ * its whip, the cane bends between the head and the grip, and the head rides its
+ * lowest link on a hinge that does not turn.
  */
 export function declarePoloMallet(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypePoloMallet.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypePoloMallet.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypePoloMallet.Affordance,
-  AutoMovieArchetypePoloMallet.Dimension
-> {
-  const length = { dimension: "length" } as const;
-  const headLength = { dimension: "headLength" } as const;
-  const headDiameter = { dimension: "headDiameter" } as const;
-  const gripDiameter = { dimension: "gripDiameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  const radius = ({ operator: "*", left: headDiameter, right: 0.5 } as const);
-  const end = ({ operator: "+", left: { operator: "*", left: headLength, right: 0.5 }, right: { operator: "*", left: headDiameter, right: -0.5 } } as const);
-  const start = ({ operator: "+", left: { operator: "*", left: headLength, right: -0.5 }, right: { operator: "*", left: headDiameter, right: 0.5 } } as const);
-  const cane = ({ operator: "+", left: length, right: -params.gripLength } as const);
-  const wrapped = ({ operator: "*", left: gripDiameter, right: 0.5 } as const);
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const headLength = quantity<Dimension>("headLength");
+  const headDiameter = quantity<Dimension>("headDiameter");
+  const length = quantity<Dimension>("length");
+  const gripLength = quantity<Dimension>("gripLength");
+  const slingHeight = quantity<Dimension>("slingHeight");
+  const half = scaled(0.5, slingHeight);
+  const radius = scaled(0.5, headDiameter);
+  const reach = scaled(0.5, difference(headLength, headDiameter));
+  // From the middle of the head along its own length, the end at +X raised.
+  const end = (side: number): Node<IAutoMovieModelAnchor> => ({
+    part: null,
+    offset: { y: radius },
+    turn: { z: quantity<Dimension>("headLean") },
+    reach: { x: scaled(side, reach) },
+  });
+  const upTo = (part: string, y: Measure): Node<IAutoMovieModelAnchor> => ({
+    part: null,
+    cast: {
+      from: part === "head" ? { part } : { part, align: { y: "max" } },
+      toward: { x: 0, y: 1, z: 0 },
+      stop: { plane: { part: null, offset: { y } } },
+    },
+  });
   const held = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
   };
+  const { whip } = params;
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "poloMallet",
     name: "poloMallet",
     draw,
+    // A leaning head stands on its lower end.
+    stands: true,
     parts: [
       {
         id: "head",
         color: "#d9c7a0",
         density: params.headDensity,
-        shape: {
-          type: "strut",
-          radius,
-          round: true,
-          from: { part: null, offset: { x: start, y: radius } },
-          to: { part: null, offset: { x: end, y: radius } },
-        },
+        shape: { type: "strut", radius, round: true, from: end(-1), to: end(1) },
       },
       {
         id: "shaft",
         color: "#c8a86b",
         shape: {
           type: "strut",
-          radius: params.caneDiameter / 2,
-          // Up from the top of the head's middle.
-          from: { part: "head", axes: "model", offset: { y: radius } },
-          to: { part: null, offset: { y: cane } },
+          radius: scaled(0.5, quantity<Dimension>("caneDiameter")),
+          from: { part: "head" },
+          to: upTo("head", difference(length, gripLength)),
         },
       },
       {
@@ -65,9 +86,9 @@ export function declarePoloMallet(
         color: "#2b2622",
         shape: {
           type: "strut",
-          radius: wrapped,
+          radius: scaled(0.5, quantity<Dimension>("gripDiameter")),
           from: { part: "shaft", align: { y: "max" } },
-          to: { part: null, offset: { y: length } },
+          to: upTo("shaft", length),
         },
       },
       {
@@ -76,23 +97,43 @@ export function declarePoloMallet(
         color: "#4a3b2a",
         shape: {
           type: "path",
-          radius: 0.004,
+          radius: scaled(0.5, quantity<Dimension>("slingDiameter")),
           closed: true,
           points: [
             { x: 0, y: 0, z: 0 },
-            { x: params.slingHeight / 2, y: -params.slingHeight / 2, z: 0 },
-            { x: 0, y: -params.slingHeight, z: 0 },
-            { x: -params.slingHeight / 2, y: -params.slingHeight / 2, z: 0 },
+            { x: half, y: scaled(-1, half), z: 0 },
+            { x: 0, y: scaled(-1, slingHeight), z: 0 },
+            { x: scaled(-1, half), y: scaled(-1, half), z: 0 },
           ],
         },
       },
     ],
     connections: [
       {
-        parent: { part: "grip", align: { y: "max" } },
+        parent: { part: "grip", align: { y: "max" }, axes: "model" },
         child: { part: "sling" },
       },
     ],
+    ...(whip === undefined
+      ? {}
+      : {
+          bends: [
+            {
+              id: "whip",
+              part: "shaft",
+              about: { x: 1, y: 0, z: 0 },
+              ...whip,
+            } satisfies IAutoMovieModelBend,
+          ],
+          joints: [
+            {
+              id: "headSeat",
+              kind: "hinge",
+              at: { part: "shaft", align: { y: "min" } },
+              carries: ["head"],
+            } satisfies Node<IAutoMovieModelJoint<Affordance>>,
+          ],
+        }),
     sites: [
       {
         id: "grip",
@@ -100,8 +141,8 @@ export function declarePoloMallet(
         symmetry: "round",
         at: { part: "grip", axes: "model", facing: held },
         grip: "power",
-        aperture: gripDiameter,
-        length: params.gripLength,
+        aperture: quantity<Dimension>("gripDiameter"),
+        length: gripLength,
       },
       {
         id: "sling",
@@ -109,12 +150,12 @@ export function declarePoloMallet(
         symmetry: "round",
         at: {
           part: "sling",
-          offset: { y: -params.slingHeight / 2 },
+          offset: { y: scaled(-1, half) },
           facing: held,
         },
         grip: "power",
-        aperture: params.slingHeight,
-        length: params.slingHeight,
+        aperture: slingHeight,
+        length: slingHeight,
       },
       {
         id: "head",
@@ -139,6 +180,6 @@ export function declarePoloMallet(
         width: headLength,
       },
     ],
-    physics: { mass, material: "wood" },
+    physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }

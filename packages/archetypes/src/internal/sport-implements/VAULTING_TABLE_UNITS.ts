@@ -9,5 +9,10 @@ export const VAULTING_TABLE_UNITS: Readonly<
   height: "m",
   length: "m",
   width: "m",
+  baseThickness: "m",
+  columnDiameter: "m",
+  topThickness: "m",
+  noseLength: "m",
+  noseDrop: "m",
   mass: "kg",
 };

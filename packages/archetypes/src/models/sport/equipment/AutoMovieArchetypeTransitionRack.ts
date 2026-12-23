@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { TRANSITION_RACK_REFERENCE } from "../../../internal/sport-implements/TRANSITION_RACK_REFERENCE";
 import { TRANSITION_RACK_UNITS } from "../../../internal/sport-implements/TRANSITION_RACK_UNITS";
 import { createTransitionRackArchetype } from "../../../internal/sport-implements/createTransitionRackArchetype";
 
@@ -39,15 +40,30 @@ export namespace AutoMovieArchetypeTransitionRack {
    */
   export type Affordance = "bar";
 
-  /** The bay's length, the bar top's height and the frame's mass. */
-  export type Dimension = "length" | "height" | "mass";
-
-  /** The author states every dimension; none is drawn. */
-  export interface IParams extends Record<Dimension, number> {
+  /**
+   * The dimensions, metres unless stated:
+   *
+   * - `length`: the bay's.
+   * - `height`: the bar's top above the ground.
+   * - `barDiameter`: the bar's outside.
+   * - `legDiameter`: a leg's outside; the bar's when absent.
+   * - `spread`: how far fore and aft of the bar each leg's line meets the ground.
+   * - `mass`: the whole frame's, kilograms.
+   */
+  export type Dimension =
+    | "length"
+    | "height"
+    | "barDiameter"
+    | "legDiameter"
+    | "spread"
+    | "mass";
+  /** The parameters: the bay as its author measured it; none is drawn. */
+  export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
-
-    /** The bar's outside diameter, metres. */
+    length: number;
+    height: number;
     barDiameter: number;
+    mass: number;
 
     /** The model's id, unique in a scene; `transitionRack` when absent. */
     id?: string;
@@ -57,4 +73,7 @@ export namespace AutoMovieArchetypeTransitionRack {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = TRANSITION_RACK_UNITS;
+  /** What a dimension is where the author states none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    TRANSITION_RACK_REFERENCE;
 }

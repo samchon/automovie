@@ -4,19 +4,39 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 
-/** A padded top on one column over a heavy base plate. */
+type Dimension = AutoMovieArchetypeVaultingTable.Dimension;
+
+/**
+ * The nose's side from its level edge to its lowest, as shares of its length and
+ * drop: a quarter of an ellipse in three straight runs.
+ */
+const NOSE: readonly (readonly [along: number, down: number])[] = [
+  [0, 0],
+  [0.5, 0.134],
+  [0.866, 0.5],
+  [1, 1],
+];
+
+/**
+ * A padded top on one column over a heavy base plate. The top is level where the
+ * hands come down and curves down toward the gymnast's run at -Z.
+ */
 export function declareVaultingTable(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeVaultingTable.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeVaultingTable.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeVaultingTable.Affordance,
-  AutoMovieArchetypeVaultingTable.Dimension
+  Dimension
 > {
-  const height = { dimension: "height" } as const;
-  const length = { dimension: "length" } as const;
-  const width = { dimension: "width" } as const;
-  const mass = { dimension: "mass" } as const;
+  const length = quantity<Dimension>("length");
+  const width = quantity<Dimension>("width");
+  const top = quantity<Dimension>("topThickness");
+  const nose = quantity<Dimension>("noseLength");
   const steel: string = "#55595f";
   return {
     type: "model",
@@ -32,7 +52,7 @@ export function declareVaultingTable(
         shape: {
           type: "box",
           width,
-          height: params.baseThickness,
+          height: quantity<Dimension>("baseThickness"),
           depth: length,
         },
       },
@@ -42,26 +62,38 @@ export function declareVaultingTable(
         density: params.frameDensity,
         shape: {
           type: "strut",
-          radius: params.columnDiameter / 2,
+          radius: scaled(0.5, quantity<Dimension>("columnDiameter")),
           from: { part: "base", align: { y: "max" } },
           to: { part: "top", align: { y: "min" } },
         },
       },
       {
+        // Its side, +X along the run, as thick as the table is wide.
         id: "top",
-        color: "#2f5d9e",
+        color: params.color ?? "#2f5d9e",
         shape: {
-          type: "box",
-          width,
-          height: params.topThickness,
-          depth: length,
+          type: "extrusion",
+          depth: width,
+          outer: [
+            { x: scaled(-0.5, length), y: 0 },
+            { x: scaled(0.5, length), y: 0 },
+            { x: scaled(0.5, length), y: top },
+            ...NOSE.map(([along, down]) => ({
+              x: sum(scaled(-0.5, length), scaled(1 - along, nose)),
+              y: difference(top, scaled(down, quantity<Dimension>("noseDrop"))),
+            })),
+          ],
         },
       },
     ],
     connections: [
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
       {
-        parent: { part: null, offset: { y: height } },
+        parent: {
+          part: null,
+          offset: { y: quantity<Dimension>("height") },
+          turn: { y: -90 },
+        },
         child: { part: "top", align: { y: "max" } },
       },
     ],
@@ -69,11 +101,20 @@ export function declareVaultingTable(
       {
         id: "surface",
         kind: "surface",
-        at: { part: "top", align: { y: "max" } },
+        at: {
+          part: "top",
+          align: { y: "max" },
+          axes: "model",
+          offset: { z: scaled(0.5, nose) },
+        },
         width,
-        depth: length,
+        depth: difference(length, nose),
       },
     ],
-    physics: { mass, material: "composite", acoustic: "soft" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "soft",
+    },
   };
 }

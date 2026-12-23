@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The bed is one box with a landing place on top. It is rigid: a body falling on it meets a hard face at the mat's height, and the sink of foam has to be played by the motion.
+The bed is one box with a landing place on top, and a pole vault mat's two front pads stand before it on both sides of the vaulting box. Where the author gives an indentation test of the foam, each box sinks by it under a load. Without one it does not give way, and the motion has to play the sinking.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Length and width are the rule's for each event, with a longer layout when front pads are counted. The pads lengthen the one box and are not drawn around the vaulting box.
+Length, width and height are the least each event's rule allows until the author states more. The pads fill the 2 m between the rule's two lengths. The 0.9 m they leave for the vaulting box is an authored figure, because no source read gives it, and the author may replace it.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The high jump's bed measures four by six metres on the floor, and the pole vault's with front pads eight metres long with a landing place six wide.
+The cases measure each event's least mat, a wider and higher one, and longer pads round a wider box, and find the pads before the bed with the box's place free. A mat below the rule and pads that take the bed's 6 m or meet in the middle are refused. No case presses the foam, and the new ones have not run. A body sinking into a stated foam and a passing run complete this.
 
-- satisfied: true
+- satisfied: false

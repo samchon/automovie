@@ -17,6 +17,7 @@ import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/Auto
 import { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
 import { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
+import { CRICKET_WICKET_SOURCE } from "../../internal/sport-implements/CRICKET_WICKET_SOURCE";
 import { GOLF_CLUB_RANDA_SOURCE } from "../../internal/sport-implements/GOLF_CLUB_RANDA_SOURCE";
 import { STICK_FIH_SOURCE } from "../../internal/sport-implements/STICK_FIH_SOURCE";
 import { STICK_IIHF_SOURCE } from "../../internal/sport-implements/STICK_IIHF_SOURCE";
@@ -61,6 +62,16 @@ const ICE_STICK_PROMISES: readonly IArchetypePromise[] = [
   },
   RESTING_PROMISE,
 ];
+
+const wicket = (changes: Partial<AutoMovieArchetypeCricketWicket.IParams>) =>
+  AutoMovieArchetypeCricketWicket.create(
+    {
+      location: { file: FILE, line: 1, column: 1 },
+      ...SPORT_INPUTS.cricketWicket,
+      ...changes,
+    },
+    4,
+  );
 
 /** A youth's bat, narrower than the Laws allow. */
 const youthBat = (changes: Partial<AutoMovieArchetypeCricketBat.IParams> = {}) =>
@@ -281,7 +292,59 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["middleStump"], align: { y: "max" } },
+          to: { parts: ["middleStumpFront"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: 28 * INCH,
+        within: 1e-12,
+      },
+      {
+        name: "a bail lies on the groove of its stumps",
+        read: { type: "gap", from: ["leftBailSpigot"], to: ["leftStump"] },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the shorter spigot reaches the middle stump",
+        read: { type: "gap", from: ["leftBailSpigot"], to: ["middleStump"] },
+        equals: 0,
+        within: 1e-9,
+      },
+      MASS_PROMISE,
+    ],
+  },
+  "sport-cricket-wicket-junior": {
+    create: () =>
+      wicket({
+        kind: "specimen",
+        mass: 1,
+        height: 0.6858,
+        width: 0.2032,
+        diameter: 0.032,
+        buried: 0.15,
+        barrelLength: 0.047,
+        longSpigot: 0.03,
+        shortSpigot: 0.017,
+      }),
+    promises: [
+      partReaches("leftStump", "x", "min", -0.1016),
+      partReaches("rightStump", "x", "max", 0.1016),
+      partReaches("middleStump", "y", "min", -0.15),
+      partReaches("rightStumpBack", "y", "max", 0.6858),
+      // Midway between two stumps, half a spigot above the 6 mm groove's floor.
+      ...placedAt("leftBail", { x: -0.0428, y: 0.6838, z: 0 }),
+      partReaches("leftBail", "x", "max", -0.0193),
+    ],
+  },
+  "sport-cricket-wicket-without-bails": {
+    create: () => wicket({ bails: false }),
+    promises: [
+      {
+        name: "nothing stands above the stumps",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "max" } },
           along: "y",
         },
         equals: 28 * INCH,
@@ -289,6 +352,28 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  ...refusalCases(wicket, {
+    "sport-cricket-wicket-too-thick": [
+      { diameter: 0.04 },
+      `Value outside ${CRICKET_WICKET_SOURCE}`,
+    ],
+    "sport-cricket-wicket-too-low": [
+      { height: 0.7 },
+      "A selected option fixes this measurement.",
+    ],
+    "sport-cricket-wicket-bails-too-high": [
+      { groove: 0.0002 },
+      `${CRICKET_WICKET_SOURCE}, a bail at most 1.27 cm above the stumps`,
+    ],
+    "sport-cricket-wicket-spigot-too-thick": [
+      { spigotDiameter: 0.014 },
+      "The spigot lies in the stump's groove.",
+    ],
+    "sport-cricket-wicket-barrel-too-long": [
+      { kind: "specimen", height: 0.7, width: 0.2, barrelLength: 0.06, longSpigot: 0.03, shortSpigot: 0.015 },
+      "Each barrel hangs between two stumps.",
+    ],
+  }),
   "sport-cue": {
     create: () => AutoMovieArchetypeCue.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 68, column: 19 },   }, 1),
     promises: [

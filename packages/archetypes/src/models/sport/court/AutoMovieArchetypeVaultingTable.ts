@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { VAULTING_TABLE_BANDS } from "../../../internal/sport-implements/VAULTING_TABLE_BANDS";
+import { VAULTING_TABLE_REFERENCE } from "../../../internal/sport-implements/VAULTING_TABLE_REFERENCE";
 import { VAULTING_TABLE_UNITS } from "../../../internal/sport-implements/VAULTING_TABLE_UNITS";
 import { createVaultingTableArchetype } from "../../../internal/sport-implements/createVaultingTableArchetype";
 
@@ -19,7 +20,7 @@ export namespace AutoMovieArchetypeVaultingTable {
    */
   export type Kind = "men" | "women";
 
-  /** The affordance ids: `surface`, the top the hands come down on. */
+  /** The affordance ids: `surface`, the level top the hands come down on. */
   export type Affordance = "surface";
 
   /**
@@ -28,9 +29,23 @@ export namespace AutoMovieArchetypeVaultingTable {
    * - `height`: the top above the floor.
    * - `length`: the top along `Z`, the run's direction.
    * - `width`: the top along `X`.
+   * - `baseThickness`: the base plate's.
+   * - `columnDiameter`: the column's.
+   * - `topThickness`: the padded top's.
+   * - `noseLength`: how much of the top's length curves down toward the run.
+   * - `noseDrop`: how far it curves down.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "length" | "width" | "mass";
+  export type Dimension =
+    | "height"
+    | "length"
+    | "width"
+    | "baseThickness"
+    | "columnDiameter"
+    | "topThickness"
+    | "noseLength"
+    | "noseDrop"
+    | "mass";
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -46,6 +61,8 @@ export namespace AutoMovieArchetypeVaultingTable {
     topThickness: number;
     /** Which table. */
     kind: Kind;
+    /** The top's colour, `#rrggbb`; an authored blue when absent. */
+    color?: string;
 
     /** The model's id, unique in a scene; `vaultingTable` when absent. */
     id?: string;
@@ -57,7 +74,8 @@ export namespace AutoMovieArchetypeVaultingTable {
    *
    * It stands on the floor with the middle of its base at the origin, the
    * gymnast running in from `-Z`. The top is a padded block whose long side
-   * runs along `Z`; `surface` is its top, where the hands come down.
+   * runs along `Z` and whose nose curves down toward the run; `surface` is the
+   * level rest of it, where the hands come down.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.
@@ -81,6 +99,9 @@ export namespace AutoMovieArchetypeVaultingTable {
     Record<Dimension, AutoMovieModelUnit>
   > = VAULTING_TABLE_UNITS;
 
+  /** What a dimension is where the author states none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    VAULTING_TABLE_REFERENCE;
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>

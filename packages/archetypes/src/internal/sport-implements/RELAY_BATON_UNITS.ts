@@ -8,5 +8,6 @@ export const RELAY_BATON_UNITS: Readonly<
 > = {
   length: "m",
   diameter: "m",
+  wall: "m",
   mass: "kg",
 };

@@ -4,19 +4,27 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 
-/** A smooth round tube standing on its back end. */
+type Dimension = AutoMovieArchetypeRelayBaton.Dimension;
+
+/** Authored flat sectors round the tube. */
+const SEGMENTS: number = 24;
+
+/** A smooth round tube standing on its back end, open at both. */
 export function declareRelayBaton(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeRelayBaton.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeRelayBaton.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRelayBaton.Affordance,
-  AutoMovieArchetypeRelayBaton.Dimension
+  Dimension
 > {
-  const length = { dimension: "length" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
+  const length = quantity<Dimension>("length");
+  const diameter = quantity<Dimension>("diameter");
+  const outer = scaled(0.5, diameter);
+  const inner = difference(outer, quantity<Dimension>("wall"));
   return {
     type: "model",
     location: params.location,
@@ -26,12 +34,16 @@ export function declareRelayBaton(
     parts: [
       {
         id: "tube",
-        color: "#d4a017",
-        shape: { type: "cylinder", radius, height: length },
+        color: params.color ?? "#d4a017",
+        shape: {
+          type: "tube",
+          segments: SEGMENTS,
+          stations: [
+            { y: 0, outer, inner },
+            { y: length, outer, inner },
+          ],
+        },
       },
-    ],
-    connections: [
-      { parent: { part: null }, child: { part: "tube", align: { y: "min" } } },
     ],
     sites: [
       {
@@ -40,6 +52,7 @@ export function declareRelayBaton(
         symmetry: "round",
         at: {
           part: "tube",
+          align: { y: "center" },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "power",
@@ -63,6 +76,9 @@ export function declareRelayBaton(
         },
       },
     ],
-    physics: { mass, material: "aluminium" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: params.material ?? "aluminium",
+    },
   };
 }

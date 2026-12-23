@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LARIAT_REFERENCE } from "../../../internal/sport-implements/LARIAT_REFERENCE";
 import { LARIAT_SEGMENTS } from "../../../internal/sport-implements/LARIAT_SEGMENTS";
 import { LARIAT_UNITS } from "../../../internal/sport-implements/LARIAT_UNITS";
 import { createLariatArchetype } from "../../../internal/sport-implements/createLariatArchetype";
@@ -27,11 +28,23 @@ export namespace AutoMovieArchetypeLariat {
    * - `diameter`: the rope's.
    * - `loop`: the open loop's diameter.
    * - `spoke`: from the hondo to the hand.
+   * - `hondoLength`: the eye from outside to outside.
+   * - `coilRadius`: the coiled tail's, to the rope's middle.
+   * - `slack`: from the swinging hand to the coil.
+   * - `holdLength`: the rope one hand takes.
    * - `mass`: kilograms.
    */
-  export type Dimension = "length" | "diameter" | "loop" | "spoke" | "mass";
-
-  /** The parameters: any free dimension fixed to a value inside its band. */
+  export type Dimension =
+    | "length"
+    | "diameter"
+    | "loop"
+    | "spoke"
+    | "hondoLength"
+    | "coilRadius"
+    | "slack"
+    | "holdLength"
+    | "mass";
+  /** The parameters: the rope and how it is held, as its author measured it. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     length: number;
@@ -56,9 +69,10 @@ export namespace AutoMovieArchetypeLariat {
    * tied at the rope's working end, the spoke from the hondo back to the
    * swinging hand, and the coiled tail the other hand holds with the reins.
    *
-   * It lies open on the floor: the loop a circle of the drawn diameter centred
-   * over the origin in the `XZ` plane, the hondo at its `+Z` point, the spoke
-   * running from it along `+Z`, and the coils lying beyond. The rope is rigid
+   * It lies open on the floor: the loop a circle centred over the origin, the
+   * hondo an eye standing across it at its `+Z` point, the spoke running from it
+   * along `+Z`, and the coils lying beyond. The loop passes over the eye's lower
+   * strand, so it tips by one rope's thickness over its width. The rope is rigid
    * here: an act swings, throws and settles the loop by posing it. `spoke` is
    * the swinging hand's hold, at the spoke's far end where the hand takes loop
    * and spoke together; `coils` is the tail the rein hand holds; `hondo` is the
@@ -85,4 +99,7 @@ export namespace AutoMovieArchetypeLariat {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = LARIAT_UNITS;
+  /** What a dimension is where the author states none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    LARIAT_REFERENCE;
 }

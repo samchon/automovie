@@ -62,9 +62,9 @@ export function declareVaultingPole(
         part: "link",
         length: top,
         about: { x: 1, y: 0, z: 0 },
-        shortest: VAULTING_POLE_BREAK,
-        longest: VAULTING_POLE_TOLERANCE,
-        halvings: VAULTING_POLE_STAGES,
+        shortest: params.bend?.shortest ?? VAULTING_POLE_BREAK,
+        longest: params.bend?.longest ?? VAULTING_POLE_TOLERANCE,
+        halvings: params.bend?.halvings ?? VAULTING_POLE_STAGES,
       },
     ],
     sites: [

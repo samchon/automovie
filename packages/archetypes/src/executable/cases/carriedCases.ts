@@ -23,6 +23,7 @@ import { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArch
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { RELAY_BATON_RULE_SOURCE } from "../../internal/sport-implements/RELAY_BATON_RULE_SOURCE";
 import { STICK_SIXES_SOURCE } from "../../internal/sport-implements/STICK_SIXES_SOURCE";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
@@ -47,6 +48,28 @@ const thinFlag = (
     fold: 120,
     ...changes,
   });
+
+/** Where the changed implements below are stated. */
+const HERE = {
+  file: "src/executable/cases/carriedCases.ts",
+  line: 1,
+  column: 1,
+} as const;
+
+const lariat = (changes: Partial<AutoMovieArchetypeLariat.IParams>) =>
+  AutoMovieArchetypeLariat.create({ location: HERE, ...SPORT_INPUTS.lariat, ...changes }, 2);
+
+const poloMallet = (changes: Partial<AutoMovieArchetypePoloMallet.IParams>) =>
+  AutoMovieArchetypePoloMallet.create(
+    { location: HERE, ...SPORT_INPUTS.poloMallet, ...changes },
+    3,
+  );
+
+const relayBaton = (changes: Partial<AutoMovieArchetypeRelayBaton.IParams>) =>
+  AutoMovieArchetypeRelayBaton.create(
+    { location: HERE, ...SPORT_INPUTS.relayBaton, ...changes },
+    4,
+  );
 
 /** Authored values: no mesh was measured. */
 const MESH = {
@@ -186,16 +209,23 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeLariat.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 71, column: 19 },  ...SPORT_INPUTS.lariat, loop: 1.6, spoke: 1.2, turns: 3 }, 2),
     promises: [
       {
-        name: "the hondo knot sits at the loop's far side",
+        name: "the hondo stands round the loop's far side",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["hondo"], align: { z: "min" } },
+          to: { parts: ["hondo"], align: { z: "center" } },
           along: "z",
         },
         equals: 0.8,
-        within: 1e-3,
+        within: 1e-9,
       },
+      {
+        name: "the loop runs through the hondo without cutting it",
+        read: { type: "gap", from: ["loop"], to: ["hondo"] },
+        least: 0,
+        most: 1e-3,
+      },
+      RESTING_PROMISE,
       {
         name: "the spoke runs its length from the hondo to the swinging hand",
         read: {
@@ -209,6 +239,87 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "carried-lariat-own": {
+    create: () =>
+      lariat({
+        length: 12,
+        diameter: 0.011,
+        hondoLength: 0.05,
+        coilRadius: 0.2,
+        slack: 0.5,
+        holdLength: 0.12,
+        mass: 0.9,
+      }),
+    // The 1.2 m loop, the 0.05 m eye round its rim and the 0.9 m spoke.
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      ...placedAt("loop", { x: 0, y: 0.011, z: 0 }),
+      ...placedAt("spoke", { x: 0, z: 1.525 }, 1e-6),
+      partReaches("coil", "z", "center", 2.225, 1e-6),
+      {
+        name: "each hand takes the author's length of rope",
+        read: { type: "size", site: "spoke", of: "length" },
+        equals: 0.12,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(lariat, {
+    "carried-lariat-eye-too-small": [
+      { hondoLength: 0.02 },
+      "The rope runs through the hondo.",
+    ],
+    "carried-lariat-hand-on-eye": [
+      { spoke: 0.04 },
+      "The hand holds the spoke past the hondo.",
+    ],
+  }),
+  "carried-polo-mallet-leaning": {
+    create: () =>
+      poloMallet({
+        length: 1.35,
+        headLength: 0.24,
+        headDiameter: 0.05,
+        headLean: 10,
+        gripLength: 0.25,
+        gripDiameter: 0.03,
+        slingDiameter: 0.006,
+      }),
+    // The leaning head lifts the mallet by the sine of 10 degrees over 95 mm.
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("grip", "y", "max", 1.366497, 1e-5),
+      partReaches("grip", "y", "min", 1.116497, 1e-5),
+      ...placedAt("head", { x: 0, y: 0.041497, z: 0 }, 1e-5),
+    ],
+  },
+  "carried-polo-mallet-whippy": {
+    create: () =>
+      poloMallet({ whip: { length: 0.8, shortest: 0.97, longest: 0.25, halvings: 3 } }),
+    // Four links of 0.2 m, up from the middle of the 45 mm head.
+    promises: [
+      RESTING_PROMISE,
+      ...placedAt("whip1", { x: 0, y: 0.2225, z: 0 }),
+      ...placedAt("whip3", { x: 0, y: 0.6225, z: 0 }),
+      ...placedAt("headSeat", { x: 0, y: 0.0225, z: 0 }),
+    ],
+  },
+  ...refusalCases(poloMallet, {
+    "carried-polo-mallet-thick-head": [
+      { headDiameter: 0.3 },
+      "The head is a cigar, longer than it is thick.",
+    ],
+    "carried-polo-mallet-cane-through-grip": [
+      { caneDiameter: 0.03 },
+      "The grip is wrapped round the cane.",
+    ],
+    "carried-polo-mallet-head-along-cane": [
+      { headLean: 60 },
+      "Value outside The head lies across the cane, not along it.",
+    ],
+  }),
   "carried-polo-mallet": {
     create: () => AutoMovieArchetypePoloMallet.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 98, column: 19 },  ...SPORT_INPUTS.poloMallet, length: 1.3 }, 3),
     promises: [
@@ -1004,10 +1115,14 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeRelayBaton.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 503, column: 19 },  ...SPORT_INPUTS.relayBaton,  }, 4),
     promises: [
       {
-        name: "the baton weighs at least the rule's 50 g",
+        name: "the baton weighs the author's 50 g",
         read: { type: "mass" },
-        least: 0.05,
+        equals: 0.05,
+        within: 1e-9,
       },
+      RESTING_PROMISE,
+      ...placedAt("front", { x: 0, y: 0.3, z: 0 }),
+      ...placedAt("back", { x: 0, y: 0, z: 0 }),
       {
         name: "the grip spans the whole tube",
         read: { type: "size", site: "grip", of: "length" },
@@ -1016,4 +1131,29 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "carried-relay-baton-short": {
+    create: () =>
+      relayBaton({ length: 0.28, diameter: 0.038, wall: 0.001, mass: 0.13, material: "wood" }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("tube", "y", "max", 0.28),
+      partReaches("tube", "x", "max", 0.019),
+      ...placedAt("grip", { x: 0, y: 0.14, z: 0 }),
+    ],
+  },
+  ...refusalCases(relayBaton, {
+    "carried-relay-baton-too-light": [
+      { mass: 0.04 },
+      `Value outside ${RELAY_BATON_RULE_SOURCE}`,
+    ],
+    "carried-relay-baton-too-long": [
+      { length: 0.31 },
+      `Value outside ${RELAY_BATON_RULE_SOURCE}`,
+    ],
+    "carried-relay-baton-wall-past-middle": [
+      { wall: 0.021 },
+      "The baton is a hollow tube.",
+    ],
+  }),
 };

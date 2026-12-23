@@ -374,7 +374,6 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeJumpPit: SPORT_INPUTS.jumpPit,
   AutoMovieArchetypeKayakPaddle: { gripSpacing: 0.54 },
   AutoMovieArchetypeKeyRing: { keyCount: 3 },
-  AutoMovieArchetypeLandingMat: SPORT_INPUTS.landingMat,
   AutoMovieArchetypeLiddedCase: {
     model: "specimen",
     width: 0.8,
@@ -386,7 +385,6 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeLongCane: MOBILITY_INPUTS.LongCane,
   AutoMovieArchetypePoolEdge: SPORT_INPUTS.poolEdge,
   AutoMovieArchetypePram: PRAM_INPUTS,
-  AutoMovieArchetypeRelayBaton: SPORT_INPUTS.relayBaton,
   AutoMovieArchetypeShuttlecock: SPORT_INPUTS.shuttlecock,
   AutoMovieArchetypeSkateboard: SPORT_INPUTS.skateboard,
   AutoMovieArchetypeStartingGate: SPORT_INPUTS.startingGate,
