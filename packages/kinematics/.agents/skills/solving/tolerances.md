@@ -1,14 +1,14 @@
 # Pose tolerances
 
-Use these values for every rig.
+Use these values unscaled for every rig.
 
 | Quantity | Value | Applies to | Source |
 | --- | --- | --- | --- |
 | Single-chain target reached | 0.0001 m, at most 12 iterations | The end of a chain solved by itself | Adopted value |
 | Shared target reached | 0.001 m, at most 30 iterations | A target that joints outside the chain also serve | Adopted value |
 | Joint limit | 0.001 rad | An angle past its range | Adopted value |
-
-Derive a length that must scale with the body, such as the margin inside the edge of a support, from the rig.
+| Planned balance | 0.01 m inside the edge of the support | The planned center of pressure of a moving body | IHMC `CoPTrajectoryParameters` |
+| Balance failure | 0.15 m from the supports, the next one included, and 0.15 m from the planned capture point | The capture point of a moving body | IHMC `WalkingFailureDetectionControlModule` |
 
 ## Accept the best pose
 
