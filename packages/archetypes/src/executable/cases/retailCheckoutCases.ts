@@ -165,7 +165,9 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
     scanner({ windowWidth: 0.06 }),
   ),
   "retail-checkout-barcode-scanner-tall-window": refused(() =>
-    scanner({ windowHeight: 0.045 }),
+    scanner({
+      windowHeight: SCANNER.headHeight - 2 * SCANNER.headChamfer + 0.001,
+    }),
   ),
   "retail-checkout-barcode-scanner-counter-dimension": refused(() =>
     scanner({ beltLength: 1 }),

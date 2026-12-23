@@ -26,7 +26,7 @@ export const RETAIL_CHECKOUT_REFERENCE: Readonly<{
     triggerDepth: 0.012,
     triggerTravel: 0.004,
     windowWidth: 0.048,
-    windowHeight: 0.035,
+    windowHeight: 0.032,
     windowThickness: 0.002,
     mass: 0.16,
   },
