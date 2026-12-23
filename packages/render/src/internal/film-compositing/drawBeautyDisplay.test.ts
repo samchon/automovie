@@ -23,6 +23,8 @@ describe("drawBeautyDisplay", (): void => {
         [32, 18, THREE.SRGBColorSpace],
       );
       assert.ok(first.samples > 1);
+      // The multisampled buffer resolves only into a texture of its own format.
+      assert.equal(first.texture.internalFormat, "RGBA8");
       assert.deepEqual(
         [
           display.quad.material.uniforms.tDisplay!.value,

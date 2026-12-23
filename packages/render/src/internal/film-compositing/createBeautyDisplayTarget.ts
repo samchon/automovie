@@ -8,7 +8,9 @@ import { BEAUTY_SAMPLES } from "./BEAUTY_SAMPLES";
  * blend exactly as they do there.
  *
  * Three.js encodes only the canvas and a target it takes for a headset's, so
- * the frame carries that mark.
+ * the frame carries that mark. The mark makes its multisampled buffer plain
+ * eight-bit while the colour space makes its texture sRGB-decoding, and WebGL
+ * resolves only between equal formats, so the format is stated for both.
  *
  * @reference Humanoit, src/studio/quality-pipeline.js at ab8ca9cf (MIT), display-referred target; https://github.com/azakhary/humanoit
  */
@@ -26,5 +28,6 @@ export function createBeautyDisplayTarget(
       samples: BEAUTY_SAMPLES,
     });
   target.isXRRenderTarget = true;
+  target.texture.internalFormat = "RGBA8";
   return target;
 }
