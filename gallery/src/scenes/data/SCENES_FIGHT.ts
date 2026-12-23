@@ -1,13 +1,5 @@
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidRegion,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanSword,
-  IAutoMovieMotionHumanSwordGuard,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { AutoMovieMotionHumanPace, AutoMovieMotionHumanStep } from "@automovie/motions";
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import { AutoMovieMotionHumanPace } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
@@ -15,206 +7,26 @@ import { SceneBuild } from "./SceneBuild";
 import { ScenePistol } from "./ScenePistol";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { SceneFight } from "./SceneFight";
-import type { SceneBuildTypes } from "./SceneBuildTypes";
 
-const { act, at, counter, object, person, scene, sheathed, to }: typeof SceneBuild =
+const { act, arm, at, counter, object, person, scene, sheathed, staged, to }: typeof SceneBuild =
   SceneBuild;
 const { site }: typeof SceneFight = SceneFight;
 
 const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
 
-/** A fencing advance and retreat, metres: under the stage footwork's cap of 0.23 of the stature, as the sabre bout plays it. */
-const STEP: number = 0.35;
+/** A short lunge that recovers at once, metres. */
+const LUNGE: number = 0.35;
 
 /** Mac returns to his opening mark after recovering his balance. */
 const MAC_MARK: number = 0.52;
 
-/** Ringeck / Liechtenauer blade guard placements in arm-length shares. */
-const BLADE_GUARDS: Readonly<
-  Record<
-    IAutoMovieMotionHumanSwordGuard.Guard,
-    Readonly<Record<"hilt" | "point" | "edge", IAutoMovieMotionHumanSword.IParts>>
-  >
-> = {
-  high: {
-    hilt: { out: 0.05, up: 0.55, forward: 0.3 },
-    point: { out: 0, up: 0.9, forward: -0.4 },
-    edge: { out: 0, up: 0, forward: 1 },
-  },
-  shoulder: {
-    hilt: { out: 0, up: 0.05, forward: 0.3 },
-    point: { out: 0.1, up: 0.95, forward: -0.3 },
-    edge: { out: 0, up: 0, forward: 1 },
-  },
-  middle: {
-    hilt: { out: -0.15, up: -0.6, forward: 0.35 },
-    point: { out: -0.1, up: 0.45, forward: 0.9 },
-    edge: { out: 0, up: -1, forward: 0 },
-  },
-  low: {
-    hilt: { out: -0.15, up: -0.6, forward: 0.35 },
-    point: { out: 0, up: -0.55, forward: 0.85 },
-    edge: { out: 0, up: -1, forward: 0 },
-  },
-  ox: {
-    hilt: { out: 0.1, up: 0.3, forward: 0.3 },
-    point: { out: -0.1, up: -0.1, forward: 1 },
-    edge: { out: 0, up: 1, forward: 0 },
-  },
-  hanging: {
-    hilt: { out: 0.15, up: 0.4, forward: 0.55 },
-    point: { out: -0.35, up: -0.85, forward: 0.4 },
-    edge: { out: 0, up: 1, forward: 0 },
-  },
-  tail: {
-    hilt: { out: 0.15, up: -0.65, forward: 0.1 },
-    point: { out: 0.1, up: -0.5, forward: -0.85 },
-    edge: { out: 0, up: -1, forward: 0 },
-  },
-};
-
-/** Guard shoulder goal frame (+Y toward point, +Z toward true edge). */
-function guardGoal(
-  guard: IAutoMovieMotionHumanSwordGuard.Guard,
-  side: AutoMovieHumanSide = "right",
-): IAutoMovieMotionFrameTarget {
-  const { hilt, point, edge } = BLADE_GUARDS[guard];
-  const shoulder: IAutoMovieMotionFrameTarget = {
-    type: "link",
-    link: `${side}UpperArm`,
-  };
-  const direct = (parts: IAutoMovieMotionHumanSword.IParts): IAutoMovieVector3 => ({
-    x: side === "left" ? parts.out : -parts.out,
-    y: parts.up,
-    z: parts.forward,
-  });
-  const place: IAutoMovieVector3 = direct(hilt);
-  return {
-    type: "proportional",
-    of: { type: "root" },
-    axes: "heading",
-    x: { from: shoulder, shares: { upperArm: place.x, forearm: place.x } },
-    y: { from: shoulder, shares: { upperArm: place.y, forearm: place.y } },
-    z: { from: shoulder, shares: { upperArm: place.z, forearm: place.z } },
-    facing: { y: direct(point), z: direct(edge) },
-  };
-}
-
-function enGardeParams(
-  blade: string,
-  duration: number = 1,
-): SceneBuildTypes.ActionParams<"enGarde"> {
-  const raise: number = Math.min(0.5, duration * 0.6);
-  return {
-    blade,
-    side: "right",
-    goal: guardGoal("middle"),
-    raise,
-    hold: Math.max(0.1, duration - raise),
-  };
-}
-
-function fencingGuardParams(
-  blade: string,
-  guard: IAutoMovieMotionHumanSwordGuard.Guard,
-  duration: number = 1,
-): SceneBuildTypes.ActionParams<"fencingGuard"> {
-  const raise: number = Math.min(0.5, duration * 0.6);
-  return {
-    blade,
-    side: "right",
-    guard,
-    goal: guardGoal(guard),
-    raise,
-    hold: Math.max(0.1, duration - raise),
-  };
-}
-
-/** Parried attack target standing a forearm short of the defender's region. */
-function parriedTarget(
-  entity: string,
-  region: AutoMovieHumanoidRegion,
-): IAutoMovieMotionFrameTarget {
-  return {
-    type: "proportional",
-    of: site(entity, region),
-    axes: "world",
-    toward: { type: "root" },
-    z: { shares: { forearm: 1 } },
-  };
-}
-
-/** Fencing advance or retreat with explicit foot goals and 3 deg trunk follow. */
-function fencingStep(
-  direction: "forward" | "back",
-  distance: number,
-): SceneBuildTypes.ActionParams<"stageBladeFootwork"> {
-  const first: AutoMovieHumanSide = direction === "forward" ? "left" : "right";
-  const follow: AutoMovieHumanSide = first === "left" ? "right" : "left";
-  const signed: number = direction === "forward" ? distance : -distance;
-  const stepGoal = (side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget => ({
-    type: "proportional",
-    of: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" },
-    axes: "stance",
-    z: { metres: signed },
-  });
-  return {
-    first,
-    firstGoal: stepGoal(first),
-    followGoal: stepGoal(follow),
-    lift: 0.05,
-    firstSeconds: 0.19,
-    between: 0.05,
-    followSeconds: 0.18,
-    hold: 0.1,
-    propCue: "firstSettle",
-    trunk: {
-      type: "trunkLean",
-      props: {
-        start: "firstLift",
-        end: "followSettle",
-        rise: { start: "firstLift", end: "firstSettle" },
-        fall: { start: "followLift", end: "followSettle" },
-        toward: { type: "heading", azimuth: 0 },
-        angle: 3,
-        share: "spine",
-      },
-    },
-  };
-}
-
-/** Lunge footwork operand shared by longsword feint and riposte. */
-function lungeFootwork(travel: number): IAutoMovieMotionHumanOperand {
-  return AutoMovieMotionHumanStep.lunge({
-    side: "left",
-    travel,
-    start: "strokeStart",
-    time: "stroke",
-    back: "end",
-  });
-}
-
-/** Partner parry or bind meeting the incoming blade's foible (5/6) on own forte (1/6). */
-function partnerParry(
-  blade: string,
-  performer: string,
-  action: string,
-  hold: number,
-): SceneBuildTypes.ActionParams<"parry"> {
-  return {
-    blade,
-    side: "right",
-    axis: { from: "grip", to: "point", edge: "edge" },
-    along: 1 / 6,
-    line: { against: { performer, action }, share: 5 / 6 },
-    approach: 0.3,
-    hold,
-  };
-}
+/** A fencer's longsword in the sword hand. */
+const RED_SWORD = { blade: "swordR", side: "right" } as const;
+const BLU_SWORD = { blade: "swordB", side: "right" } as const;
 
 /** The combat scenes of the lexicon's blade, stage-fight and firearm families. */
 export const SCENES_FIGHT: readonly IScene[] = [
-  scene(
+  staged(
     {
       id: "longsword-duel",
       title: "Longsword duel",
@@ -228,124 +40,59 @@ export const SCENES_FIGHT: readonly IScene[] = [
       featured: 7,
     },
     "duel",
-    [
-      person("red", "m1", 0, 0, 0, [
-        act("pickUp", {
-          prop: "swordR",
-          handle: "grip",
-          hand: "right",
-          lift: 0.15,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: SceneBuild.BLADE_USE,
-        }),
-        act("enGarde", enGardeParams("swordR")),
-        act("fencingGuard", fencingGuardParams("swordR", "shoulder")),
-        act("stageBladeFootwork", fencingStep("forward", STEP)),
+    { red: "m1", blu: "m2" },
+    ({ red, blu }) => ({ performers: [
+      person("red", red.body, 0, 0, 0, [
+        SceneBuild.unsheathe("swordR"),
+        act("enGarde", { ...RED_SWORD, hold: 0.5 }),
+        act("fencingGuard", { ...RED_SWORD, guard: "shoulder", hold: 0.5 }),
+        act("stageBladeFootwork", { direction: "forward", lead: "left" }),
         act(
           "lunge",
-          {
-            blade: "swordR",
-            side: "right",
-            lead: "left",
-            travel: STEP,
-            target: parriedTarget("blu", "chestLeft"),
-            outcome: { type: "extend" },
-            speed: 3,
-            through: { x: 0, y: 0, z: -1 },
-            delivery: 0.35,
-            follow: 0,
-            followSeconds: 0,
-            recovery: 0.45,
-          },
+          { ...RED_SWORD, target: site("blu", "chestLeft"), parried: true, travel: LUNGE, lead: "left" },
           { anchor: "lunge" },
         ),
         act(
           "thrust",
-          {
-            blade: "swordR",
-            side: "right",
-            target: parriedTarget("blu", "chestRight"),
-            outcome: { type: "extend" },
-            speed: 3,
-            through: { x: 0, y: 0, z: -1 },
-            delivery: 0.35,
-            follow: 0,
-            followSeconds: 0,
-            recovery: 0.45,
-          },
+          { ...RED_SWORD, target: site("blu", "chestRight"), parried: true, advance: "step", lead: "left" },
           { anchor: "wind" },
         ),
         // Hold the mark through the partner's feint and reply before retreating.
-        act("fencingGuard", fencingGuardParams("swordR", "ox", 4)),
-        act("stageBladeFootwork", fencingStep("back", STEP)),
+        act("fencingGuard", { ...RED_SWORD, guard: "ox", hold: 3.5 }),
+        act("stageBladeFootwork", { direction: "back", lead: "left" }),
       ]),
-      person("blu", "m2", 0, 2.2, 180, [
-        act("pickUp", {
-          prop: "swordB",
-          handle: "grip",
-          hand: "right",
-          lift: 0.15,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: SceneBuild.BLADE_USE,
-        }),
-        act("enGarde", enGardeParams("swordB")),
-        act("fencingGuard", fencingGuardParams("swordB", "middle")),
+      // Their arms' and a blade's length apart after the step in, so the lunge
+      // brings the point to the parry before Blu.
+      person("blu", blu.body, 0, 1.8 * (arm(red.measure) + arm(blu.measure)), 180, [
+        SceneBuild.unsheathe("swordB"),
+        act("enGarde", { ...BLU_SWORD, hold: 0.5 }),
+        act("fencingGuard", { ...BLU_SWORD, guard: "middle", hold: 0.5 }),
         act(
           "parry",
-          partnerParry("swordB", "red", "lunge", 0.25),
+          { ...BLU_SWORD, line: { against: { performer: "red", action: "lunge" } } },
           { sync: { of: "lunge", align: "stroke" } },
         ),
         act(
           "bind",
-          partnerParry("swordB", "red", "wind", 0.5),
+          { ...BLU_SWORD, line: { against: { performer: "red", action: "wind" } }, hold: 0.5 },
           { sync: { of: "wind", align: "stroke" } },
         ),
         act("fencingCut", {
-          blade: "swordB",
-          side: "right",
+          ...BLU_SWORD,
           from: "above",
           target: site("red", "shoulderLeft"),
           outcome: { type: "feint", share: 0.5 },
-          speed: 8,
-          through: { x: 0, y: -1, z: 0 },
-          swing: 110,
-          windup: { target: guardGoal("high") },
-          windupSeconds: 0.22,
-          delivery: 0.26,
-          follow: 0,
-          followSeconds: 0,
-          recovery: 0.35,
-          footwork: lungeFootwork(STEP),
+          advance: "lunge",
+          lead: "left",
         }),
-        act("riposte", {
-          blade: "swordB",
-          side: "right",
-          target: site("red", "chestRight"),
-          outcome: { type: "land" },
-          speed: 3,
-          through: { x: 0, y: 0, z: -1 },
-          delivery: 0.35,
-          follow: 0.04,
-          followSeconds: 0.05,
-          recovery: 0.45,
-          footwork: lungeFootwork(STEP),
-        }),
-        act("stageBladeFootwork", fencingStep("back", 0.3)),
-        act("fencingGuard", fencingGuardParams("swordB", "low")),
+        act("riposte", { ...BLU_SWORD, target: site("red", "chestRight"), advance: "step", lead: "left" }),
+        act("stageBladeFootwork", { direction: "back", lead: "left" }),
+        act("fencingGuard", { ...BLU_SWORD, guard: "low", hold: 0.5 }),
       ]),
-    ],
-    [
+    ], objects: [
       sheathed("swordR", "longsword", "red", "left"),
       sheathed("swordB", "longsword", "blu", "left"),
-    ],
+    ] }),
   ),
   scene(
     {

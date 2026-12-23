@@ -5,7 +5,6 @@ import {
 } from "@automovie/archetypes";
 
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanRun,
@@ -43,6 +42,7 @@ import { sceneFrame } from "./sceneFrame";
 
 const {
   act,
+  arm,
   at,
   fitted,
   mutual,
@@ -51,8 +51,10 @@ const {
   scene,
   seat,
   sheathed,
+  staged,
   to,
 }: typeof SceneBuild = SceneBuild;
+const { site }: typeof SceneFight = SceneFight;
 
 /** The stock ox's one measured walking speed in m/s (Catavitello et al., 2018, Table 1). */
 const OX_WALK: number = 0.71;
@@ -83,65 +85,6 @@ function gunRecoil(entity: string): IAutoMovieMotionFrameTarget {
     type: "offset",
     of: gunGoal(entity),
     transform: { position: { x: 0, y: 0.03, z: -0.04 }, rotation: IDENTITY },
-  };
-}
-
-const BLADE_AXIS = { from: "grip", to: "point", edge: "edge" } as const;
-
-const GUARD_GOAL: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { metres: -0.18 },
-  y: { metres: -0.05 },
-  z: { shares: { forearm: 1.0 } },
-};
-
-const CUT_WINDUP: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "site", site: "crown" },
-  axes: "heading",
-  x: { metres: -0.15 },
-  y: { metres: 0.22 },
-  z: { metres: 0.15 },
-};
-
-const PARRY_HIGH_OUTSIDE: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { metres: -0.24 },
-  y: { metres: 0.16 },
-  z: { shares: { forearm: 0.9 } },
-};
-
-function knightFootwork(deltaZ: number) {
-  const goal = (side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget => ({
-    type: "proportional",
-    of: { type: "root" },
-    axes: "heading",
-    x: { metres: side === "left" ? 0.14 : -0.14 },
-    z: { metres: deltaZ },
-  });
-  return {
-    first: (deltaZ >= 0 ? "right" : "left") as AutoMovieHumanSide,
-    firstGoal: goal(deltaZ >= 0 ? "right" : "left"),
-    followGoal: goal(deltaZ >= 0 ? "left" : "right"),
-    lift: 0.08,
-    firstSeconds: 0.35,
-    between: 0.1,
-    followSeconds: 0.35,
-    hold: 0.25,
-    propCue: "firstSettle" as const,
-    trunk: {
-      type: "trunkLean" as const,
-      props: {
-        start: "start",
-        end: "end",
-        toward: { type: "heading" as const, azimuth: 0 },
-        angle: 6,
-      },
-    },
   };
 }
 
@@ -335,14 +278,12 @@ function armoured(knight: string): IPlaygroundComposition.IObject[] {
   ];
 }
 
-/**
- * The knights' feet apart at the start, metres: wide enough for two longswords
- * (0.96 m blades) after ser's armoured step and cutting advance.
- */
-const KNIGHT_GAP: number = 1.65;
+/** A knight's longsword in the sword hand. */
+const SER_SWORD = { blade: "swordS", side: "right" } as const;
+const TOR_SWORD = { blade: "swordT", side: "right" } as const;
 
-/** The armoured step ser closes by before his cut, metres. */
-const KNIGHT_STEP: number = 0.35;
+/** A heavy step in armour, longer and slower than a fencer's: its length in half shoulder widths and its seconds. */
+const KNIGHT_STEP = { lead: "right", length: 1.75, seconds: 1.05 } as const;
 
 /**
  * Where the loading scene parks the van and the pickup along X, world metres,
@@ -663,7 +604,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
   rowing(),
   SCENE_THROWING_WEAPONS,
   SCENE_BREAKAWAY,
-  scene(
+  staged(
     {
       id: "knights",
       title: "Knights",
@@ -675,118 +616,42 @@ export const SCENES_PLANNED: readonly IScene[] = [
       view: "side",
     },
     "knights",
-    [
-      person("ser", "m2", 0, 0, 0, [
-        act("pickUp", {
-          prop: "swordS",
-          handle: "grip",
-          hand: "right",
-          lift: 0.08,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: SceneBuild.BLADE_USE,
-        }),
-        act("enGarde", { blade: "swordS", side: "right", goal: GUARD_GOAL, raise: 0.4, hold: 1 }),
+    { ser: "m2", tor: "m1" },
+    ({ ser, tor }) => ({ performers: [
+      person("ser", ser.body, 0, 0, 0, [
+        SceneBuild.unsheathe("swordS"),
+        act("enGarde", { ...SER_SWORD, raise: 0.4, hold: 1 }),
         // The knights stand out of distance; ser closes in armour before the
         // cut, as the sabre bout's fencer steps in before his.
-        act("stageBladeFootwork", knightFootwork(KNIGHT_STEP)),
+        act("stageBladeFootwork", { ...KNIGHT_STEP, direction: "forward" }),
         act(
           "strikeCut",
-          {
-            blade: "swordS",
-            side: "right",
-            target: { type: "site", entity: "tor", site: "crown" },
-            outcome: { type: "stop" },
-            speed: 9,
-            delivery: 0.35,
-            follow: 0.12,
-            followSeconds: 0.12,
-            recovery: 0.4,
-            swing: 0.25,
-            windupSeconds: 0.25,
-            windup: { target: CUT_WINDUP },
-          },
+          { ...SER_SWORD, target: site("tor", "crown"), parried: true, advance: "step", lead: "right" },
           { anchor: "kn-head" },
         ),
-        act("stageBladeFootwork", knightFootwork(-KNIGHT_STEP)),
-        act("enGarde", { blade: "swordS", side: "right", goal: GUARD_GOAL, raise: 0.35, hold: 0.6 }),
-        act(
-          "parry",
-          {
-            blade: "swordS",
-            side: "right",
-            axis: BLADE_AXIS,
-            along: 0.65,
-            line: PARRY_HIGH_OUTSIDE,
-            approach: 0.25,
-            hold: 0.45,
-          },
-          { anchor: "kn-close" },
-        ),
+        act("stageBladeFootwork", { ...KNIGHT_STEP, direction: "back", length: 2.3 }),
+        act("enGarde", { ...SER_SWORD, raise: 0.35, hold: 0.6 }),
+        act("parry", { ...SER_SWORD, approach: 0.25, hold: 0.45 }, { anchor: "kn-close" }),
         act(
           "riposte",
-          {
-            blade: "swordS",
-            side: "right",
-            target: { type: "site", entity: "tor", site: "chestRight" },
-            outcome: { type: "land" },
-            speed: 7,
-            through: { x: 0, y: 0, z: 1 },
-            delivery: 0.3,
-            follow: 0.1,
-            followSeconds: 0.1,
-            recovery: 0.4,
-          },
+          { ...SER_SWORD, target: site("tor", "chestRight"), advance: "lunge", lead: "right" },
           { anchor: "kn-touch" },
         ),
-        act("enGarde", { blade: "swordS", side: "right", goal: GUARD_GOAL, raise: 0.35, hold: 1.5 }),
+        act("enGarde", { ...SER_SWORD, raise: 0.35, hold: 1.5 }),
       ]),
-      person("tor", "m1", 0, KNIGHT_GAP, 180, [
-        act("pickUp", {
-          prop: "swordT",
-          handle: "grip",
-          hand: "right",
-          lift: 0.08,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: SceneBuild.BLADE_USE,
-        }),
-        act("enGarde", { blade: "swordT", side: "right", goal: GUARD_GOAL, raise: 0.4, hold: 1 }),
+      // Far enough apart that tor's lunge brings the point to the parry, and
+      // near enough that ser's edge reaches tor's after two steps.
+      person("tor", tor.body, 0, 1.7 * (arm(ser.measure) + arm(tor.measure)), 180, [
+        SceneBuild.unsheathe("swordT"),
+        act("enGarde", { ...TOR_SWORD, raise: 0.4, hold: 1 }),
         act(
           "parry",
-          {
-            blade: "swordT",
-            side: "right",
-            axis: BLADE_AXIS,
-            along: 0.65,
-            line: { against: { performer: "ser", action: "kn-head" }, share: 0.65 },
-            approach: 0.25,
-            hold: 0.45,
-          },
+          { ...TOR_SWORD, line: { against: { performer: "ser", action: "kn-head" } }, approach: 0.25, hold: 0.45 },
           { sync: { of: "kn-head", align: "stroke" } },
         ),
         act(
           "lunge",
-          {
-            blade: "swordT",
-            side: "right",
-            lead: "right",
-            travel: 0.45,
-            target: { type: "site", entity: "ser", site: "chestRight" },
-            outcome: { type: "stop" },
-            speed: 7.5,
-            through: { x: 0, y: 0, z: 1 },
-            delivery: 0.35,
-            follow: 0.1,
-            followSeconds: 0.1,
-            recovery: 0.45,
-          },
+          { ...TOR_SWORD, target: site("ser", "chestRight"), parried: true, travel: 0.35, lead: "right" },
           { sync: { of: "kn-close", event: "stroke", align: "stroke" } },
         ),
         act(
@@ -804,15 +669,14 @@ export const SCENES_PLANNED: readonly IScene[] = [
           },
           { sync: { of: "kn-touch" } },
         ),
-        act("enGarde", { blade: "swordT", side: "right", goal: GUARD_GOAL, raise: 0.35, hold: 1.5 }),
+        act("enGarde", { ...TOR_SWORD, raise: 0.35, hold: 1.5 }),
       ]),
-    ],
-    [
+    ], objects: [
       sheathed("swordS", "longsword", "ser", "left"),
       sheathed("swordT", "longsword", "tor", "left"),
       ...armoured("ser"),
       ...armoured("tor"),
-    ],
+    ] }),
   ),
   dinner(),
   scene(

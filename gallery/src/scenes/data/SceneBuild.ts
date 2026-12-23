@@ -351,6 +351,28 @@ export namespace SceneBuild {
   }
 
   /**
+   * Draw a {@link sheathed} blade from the hip and bring it up before the breast.
+   *
+   * @param blade The blade's id.
+   * @param hand The hand that takes the grip.
+   * @returns The draw.
+   */
+  export function unsheathe(blade: string, hand: AutoMovieHumanSide = "right"): Action {
+    return act("pickUp", {
+      prop: blade,
+      handle: "grip",
+      hand,
+      lift: 0.15,
+      reach: 0.45,
+      gripClosed: 0.12,
+      liftOff: 0.2,
+      lifted: 0.35,
+      carry: carryTarget(hand),
+      use: BLADE_USE,
+    });
+  }
+
+  /**
    * How far a drawn blade's point clears its carrier's mouth, metres: an
    * authored margin.
    */
