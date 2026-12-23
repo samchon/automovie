@@ -151,7 +151,31 @@ export function createClawClip(
       seed,
       fixed: params,
       choices: { kind: { value: "clawClip", options: HAIR_CLIP_LIMITS } },
+      // A squeezed wing carries its inner upper edge toward the middle. What is
+      // left of the edge's distance is `wingAcross` less `wingBack`.
+      laws: {
+        jawLean: { operator: "-", left: 90, right: quantity("jawAngle") },
+        wingRise: difference(height, hinge),
+        wingAcross: {
+          type: "projection",
+          length: "width",
+          angle: "jawAngle",
+        },
+        wingBack: {
+          type: "projection",
+          length: "wingRise",
+          angle: "jawLean",
+        },
+      },
+      // @todo Waits for the engine's statement that two parts stay clear of one
+      // another in every position of their joints. Then it replaces the row on
+      // the squeezed wings and the one on the teeth.
       constraints: [
+        {
+          terms: { wingAcross: 0.25, wingBack: -1 },
+          minimum: 0,
+          reason: "The squeezed wings turn no further than to meet.",
+        },
         {
           terms: { width: 0.25, thickness: -1 },
           minimum: 0,

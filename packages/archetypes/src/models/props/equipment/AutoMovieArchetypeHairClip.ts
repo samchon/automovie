@@ -67,6 +67,11 @@ export namespace AutoMovieArchetypeHairClip {
    * the hinge. The headband's `width` and `height` are the room inside it, the
    * height measured from its widest place up. `thickness` is the diameter of a
    * tooth, a wire or a band.
+   *
+   * The compiler reads the rest for the clip: `jawLean` is what `jawAngle`
+   * leaves to a right angle, `wingRise` the height of a wing over the hinge,
+   * `wingAcross` the width seen past an open jaw, and `wingBack` how far the
+   * jaw's turn carries a wing's upper edge over the middle.
    */
   export type Dimension =
     | "width"
@@ -75,6 +80,10 @@ export namespace AutoMovieArchetypeHairClip {
     | "length"
     | "thickness"
     | "jawAngle"
+    | "jawLean"
+    | "wingRise"
+    | "wingAcross"
+    | "wingBack"
     | "mass";
 
   interface IBase {

@@ -61,6 +61,11 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       travelPromise("jawAngle"),
       {
+        name: "the squeezed wings stay apart",
+        read: { type: "gap", from: ["wingLeft"], to: ["wingRight"] },
+        least: 1e-4,
+      },
+      {
         name: "squeezed wings leave the middle under the hinge free",
         read: { type: "crossings", ...ACROSS },
         equals: 0,
@@ -122,6 +127,11 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
     refused: "Coordinate outside travel on jawAngle",
   },
   ...refusalCases(claw, {
+    "hairClip-clawClip-wings-turned-through": [{ jawAngle: 60 }, "The squeezed wings turn no further than to meet."],
+    "hairClip-clawClip-narrow-wings-turned-through": [
+      { width: 0.04, height: 0.05, jawAngle: 45 },
+      "The squeezed wings turn no further than to meet.",
+    ],
     "hairClip-clawClip-wings-that-touch": [{ width: 0.012 }, "The wings stand apart, so that a hand can squeeze them."],
     "hairClip-clawClip-lower-than-its-hinge": [{ height: 0.01 }, "The wings rise above the hinge."],
     "hairClip-clawClip-teeth-that-meet": [{ depth: 0.015 }, "The teeth of one jaw pass between those of the other."],
