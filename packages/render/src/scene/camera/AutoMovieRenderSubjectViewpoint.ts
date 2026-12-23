@@ -34,7 +34,7 @@ export namespace AutoMovieRenderSubjectViewpoint {
     return captureSnapshotInternal(renderer, scene, camera, options);
   }
 
-  /** Update a matched parallel comparison from a standalone perspective view. */
+  /** Set a parallel camera to the frame a perspective one has at its target. */
   export function updateComparisonCamera(
     input: IAutoMovieRenderUpdateComparisonCameraProps,
   ): void {

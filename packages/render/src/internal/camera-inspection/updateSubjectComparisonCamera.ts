@@ -3,51 +3,79 @@ import * as THREE from "three";
 import type { IAutoMovieRenderUpdateComparisonCameraProps } from "../../scene/camera/IAutoMovieRenderUpdateComparisonCameraProps";
 import { MATRIX_ELEMENT_LIMIT } from "../scene-assembly/MATRIX_ELEMENT_LIMIT";
 
-/** Update a matched parallel comparison from a standalone perspective view. */
+/**
+ * Set a parallel camera to the frame a perspective camera has at its target.
+ *
+ * The pose is the source's world pose, so it may hang from anything, under any
+ * scale. The frame is read back from its projection, so a shifted lens or a view
+ * window is kept.
+ *
+ * @throws When the source sees nothing, when the target does not lie before it,
+ *   when the comparison camera hangs from a parent and when a matrix leaves the
+ *   range these operations have.
+ */
 export function updateSubjectComparisonCamera(
   input: IAutoMovieRenderUpdateComparisonCameraProps,
 ): void {
   const source: THREE.PerspectiveCamera = input.perspective;
-  const distance: number = source.position.distanceTo(input.target);
-  const halfHeight: number =
-    distance * Math.tan((source.getEffectiveFOV() * Math.PI) / 360);
-  const halfWidth: number = halfHeight * source.aspect;
+  const comparison: THREE.OrthographicCamera = input.comparison;
+  if (comparison.parent !== null)
+    throw new Error("The comparison camera hangs from a parent");
+  if (input.halfSeparation <= 0)
+    throw new Error(
+      `The half separation ${input.halfSeparation} is not a positive number of metres`,
+    );
+  source.updateWorldMatrix(true, false);
+  source.updateProjectionMatrix();
   if (
-    source.parent !== null ||
-    input.comparison.parent !== null ||
-    !source.matrixAutoUpdate ||
-    !input.comparison.matrixAutoUpdate ||
-    input.comparison.scale.x !== 1 ||
-    input.comparison.scale.y !== 1 ||
-    input.comparison.scale.z !== 1 ||
-    source.scale.x !== 1 ||
-    source.scale.y !== 1 ||
-    source.scale.z !== 1 ||
     source.fov <= 0 ||
     source.fov >= 180 ||
-    source.zoom <= 0 ||
-    source.filmOffset !== 0 ||
-    source.view?.enabled === true ||
-    Math.abs(source.quaternion.lengthSq() - 1) > 64 * Number.EPSILON ||
-    halfHeight <= 0 ||
-    halfWidth <= 0 ||
     source.near <= 0 ||
     source.far <= source.near ||
-    input.halfSeparation <= 0
+    source.projectionMatrix.determinant() === 0 ||
+    source.matrixWorld.determinant() === 0
   )
-    throw new Error("Comparison requires a standalone unit camera chart");
-  source.updateMatrixWorld(true);
-  const comparison: THREE.OrthographicCamera = input.comparison;
-  comparison.left = -halfWidth;
-  comparison.right = halfWidth;
-  comparison.top = halfHeight;
-  comparison.bottom = -halfHeight;
+    throw new Error("The perspective camera of a comparison sees nothing");
+
+  // The axes of the view without the scale and shear its parents may have.
+  const eye: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
+    source.matrixWorld,
+  );
+  const back: THREE.Vector3 = new THREE.Vector3()
+    .setFromMatrixColumn(source.matrixWorld, 2)
+    .normalize();
+  const right: THREE.Vector3 = new THREE.Vector3()
+    .setFromMatrixColumn(source.matrixWorld, 1)
+    .cross(back)
+    .normalize();
+  const up: THREE.Vector3 = back.clone().cross(right);
+  const depth: number = eye.clone().sub(input.target).dot(back);
+  if (depth <= 0)
+    throw new Error("The target of a comparison does not lie before the camera");
+
+  // A corner of the picture on the plane through the target.
+  function corner(x: number, y: number): THREE.Vector3 {
+    const point: THREE.Vector3 = new THREE.Vector3(x, y, -1).applyMatrix4(
+      source.projectionMatrixInverse,
+    );
+    return point.multiplyScalar(-depth / point.z);
+  }
+  const low: THREE.Vector3 = corner(-1, -1);
+  const high: THREE.Vector3 = corner(1, 1);
+  comparison.left = low.x;
+  comparison.right = high.x;
+  comparison.bottom = low.y;
+  comparison.top = high.y;
   comparison.near = source.near;
   comparison.far = source.far;
   comparison.zoom = 1;
   if (comparison.view?.enabled) comparison.clearViewOffset();
-  comparison.position.copy(source.position);
-  comparison.quaternion.copy(source.quaternion);
+  comparison.matrixAutoUpdate = true;
+  comparison.position.copy(eye);
+  comparison.quaternion.setFromRotationMatrix(
+    new THREE.Matrix4().makeBasis(right, up, back),
+  );
+  comparison.scale.set(1, 1, 1);
   comparison.updateMatrixWorld(true);
   comparison.updateProjectionMatrix();
   // A projection or inverse past the matrix element limit, or a collapsed one, names no chart.
@@ -62,7 +90,5 @@ export function updateSubjectComparisonCamera(
     comparison.projectionMatrix.determinant() === 0
   )
     throw new Error("Comparison projection exceeds native chart limits");
-  input.offset
-    .setFromMatrixColumn(source.matrixWorld, 0)
-    .multiplyScalar(input.halfSeparation);
+  input.offset.copy(right).multiplyScalar(input.halfSeparation);
 }
