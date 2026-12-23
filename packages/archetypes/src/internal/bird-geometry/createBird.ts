@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BIRD_BANDS } from "./BIRD_BANDS";
 import { BIRD_UNITS } from "./BIRD_UNITS";
 import { declareBird } from "./declareBird";
@@ -16,13 +17,19 @@ export function createBird(
   AutoMovieArchetypeBird.Affordance,
   AutoMovieArchetypeBird.Dimension
 > {
-  const { location: _location, id: _id, ...fixed } = params;
+  const {
+    location: _location,
+    id: _id,
+    sizes,
+    build: _build,
+    ...fixed
+  } = params;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeBird.Dimension> = {
     family: "bird",
     units: BIRD_UNITS,
     seed,
     fixed,
-    bands: BIRD_BANDS,
+    choices: { sizes: specimenChoice(sizes, BIRD_BANDS, BIRD_UNITS) },
   };
   return declareBird(draw, params);
 }

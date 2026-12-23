@@ -63,6 +63,88 @@ function snakeHinges(): IArchetypePromise[] {
   );
 }
 
+/** A leg joint of the standing pigeon turned to one end, or past it. */
+function leg(
+  name: string,
+  joint: AutoMovieArchetypeBird.Leg,
+  turns: { flexion?: number; abduction?: number; twist?: number },
+  promises: readonly IArchetypePromise[] | null,
+): Readonly<Record<string, IArchetypeCase>> {
+  const { flexion = 0, abduction = 0, twist = 0 } = turns;
+  const create = () =>
+    AutoMovieArchetypeBird.create({
+      location: { file: "src/executable/cases/wildlifeCases.ts", line: 75, column: 5 },
+      length: 0.33,
+      span: 0.585,
+      mass: 0.3225,
+    });
+  const state = { [joint]: [flexion, abduction, twist] };
+  return {
+    [`bird-pigeon-${name}`]:
+      promises === null
+        ? { create, state, refused: true }
+        : { create, state, promises },
+  };
+}
+
+/** The leg joints at the ends of their travel and one degree past them. */
+const legs: Readonly<Record<string, IArchetypeCase>> = {
+  ...leg("hock-straight", "leftHock", { flexion: 52.5 }, [
+    {
+      name: "the straight leg measures tibiotarsus and tarsometatarsus, 58.1 and 31.7 mm",
+      read: {
+        type: "extent",
+        parts: ["left-tibiotarsus", "left-tarsometatarsus"],
+        along: "z",
+      },
+      // At 30 degrees off the vertical, with the round leg's own breadth.
+      equals: (0.0581 + 0.0317) / 2 + 2 * 0.012 * 0.33 * Math.cos(Math.PI / 6),
+      within: 2e-4,
+    },
+  ]),
+  "bird-specimen": {
+    create: () =>
+      AutoMovieArchetypeBird.create({
+        location: { file: "src/executable/cases/wildlifeCases.ts", line: 100, column: 7 },
+        sizes: "specimen",
+        length: 0.2,
+        span: 0.36,
+        mass: 0.09,
+        build: { boneLength: 0.2, humerus: 0.03, ulna: 0.036, tibiotarsus: 0.04, tarsometatarsus: 0.025, middleToe: 0.02 },
+      }),
+    promises: [
+      {
+        name: "the arm wing spans the author's humerus and ulna",
+        read: {
+          type: "distance",
+          from: { site: "leftShoulder" },
+          to: { site: "leftWrist" },
+          along: "x",
+        },
+        equals: 0.066,
+        within: 1e-9,
+      },
+      {
+        name: "the shank is as long as the author's",
+        read: {
+          type: "extent",
+          parts: ["left-tarsometatarsus"],
+          along: "y",
+        },
+        // At 22.5 degrees off the vertical, with the round leg's own breadth.
+        equals:
+          0.025 * Math.cos(Math.PI / 8) + 2 * 0.012 * 0.2 * Math.sin(Math.PI / 8),
+        within: 1e-4,
+      },
+    ],
+  },
+  ...leg("hock-past-straight", "leftHock", { flexion: 53.5 }, null),
+  ...leg("hock-sideways", "leftHock", { abduction: 1 }, null),
+  ...leg("toes-sideways", "leftFoot", { abduction: 1 }, null),
+  ...leg("toes-twisted", "rightFoot", { twist: 1 }, null),
+  ...leg("knee-twisted-too-far", "rightKnee", { twist: 40 }, null),
+};
+
 /** A bird's wing on one side. */
 function wing(side: "left" | "right"): Readonly<Record<string, IArchetypeCase>> {
   const sign: number = side === "left" ? 1 : -1;
@@ -139,6 +221,7 @@ function wing(side: "left" | "right"): Readonly<Record<string, IArchetypeCase>> 
 export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
   ...wing("left"),
   ...wing("right"),
+  ...legs,
   "fish-rainbow-trout": {
     create: () => AutoMovieArchetypeFish.create({ location: { file: "src/executable/cases/wildlifeCases.ts", line: 136, column: 19 },  ...CHAIN_INPUTS.fish }),
     promises: [
