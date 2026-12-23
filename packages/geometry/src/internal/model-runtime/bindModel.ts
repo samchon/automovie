@@ -10,6 +10,7 @@ import type {
 import { familyFinding } from "../family/familyFinding";
 import type { IModelDraw } from "../model-draw/IModelDraw";
 import type { IModelMeasure } from "../model-draw/IModelMeasure";
+import { MODEL_UNIT_EXPONENTS } from "../model-draw/MODEL_UNIT_EXPONENTS";
 import { modelArithmetic } from "../model-draw/modelArithmetic";
 import type { IModelInput } from "./IModelInput";
 import type { ModelIssues } from "./ModelIssues";
@@ -134,6 +135,8 @@ export function bindModel(
           : ["count", "segments", "pieces", "opacity", "roughness", "share"].includes(field) ? "" : undefined;
       if (unit !== undefined && measure.unit !== undefined && measure.unit !== unit)
         throw new RangeError(`Unexpected unit for ${field}`);
+      if (measure.unit !== undefined && !Object.hasOwn(MODEL_UNIT_EXPONENTS, measure.unit))
+        throw new RangeError(`No field takes ${measure.unit}, but ${field} was given it`);
       return measure.value;
     }
     return Object.fromEntries(Object.entries(node).filter(([name]) => field || name !== "when")
