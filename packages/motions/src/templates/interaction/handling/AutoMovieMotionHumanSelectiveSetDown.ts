@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanSelectiveSetDown,
 } from "@automovie/interface";
 
@@ -26,6 +27,8 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
   export interface IProps extends IAutoMovieMotionHumanSelectiveSetDown.IStage {
     location: IAutoMovieCompilerLocation;
     timing: ITiming;
+    /** The digits that pinch the second item; the thumb, index and middle finger when absent. */
+    pinch?: NonNullable<IAutoMovieMotionHumanGrip.IDigits["close"]>;
     /** Straight last stretch of the selected item down onto the mark, metres. */
     setback: number;
     /** Straight first stretch of the hand back up after the release, metres. */
@@ -33,12 +36,14 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
   }
 
   /**
-   * Stow the first item so the thumb, index and middle fingers can pinch the
+   * Stow the first item in the palm so the digits of `pinch` can take the
    * second. The table takes the selected item at settled. Contact continues
    * until release while the palm holds the retained item through withdrawal.
    */
   export function stage(props: IProps): AutoMovieMotionHumanChainCore {
-    const { id, location, performer, hand: side, retained, selected, table, timing } = props;
+    const {
+      id, location, performer, hand: side, retained, selected, table, timing, pinch = ["Thumb", "Index", "Middle"],
+    } = props;
     const face: IAutoMovieMotionFrameTargetSite = {
       type: "site", entity: table.prop, site: table.face,
     };
@@ -78,7 +83,7 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
             AutoMovieMotionHumanGrip.on({
               target: { type: "site", entity: selected.prop, site: selected.grip },
               side, start: "stow", time: "selectedGrip",
-              digits: { close: ["Thumb", "Index", "Middle"] },
+              digits: { close: pinch },
             }),
             AutoMovieMotionHumanCustody.place({
               prop: selected.prop,

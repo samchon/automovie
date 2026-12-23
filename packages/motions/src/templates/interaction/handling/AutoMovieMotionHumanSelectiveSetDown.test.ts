@@ -4,18 +4,29 @@ import { test } from "vitest";
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanSelectiveSetDown } from "./AutoMovieMotionHumanSelectiveSetDown";
 
+const mark = { x: 0.1, y: 0, z: -0.02 };
+const DICE = {
+  id: "sort",
+  location: here(),
+  performer: "dealer", hand: "left",
+  retained: { prop: "white", grip: "edges" },
+  selected: { prop: "red", grip: "sides" },
+  table: { prop: "desk", face: "top", mark },
+  timing: { reach: 0.5, load: 0.1, stow: 0.3, carry: 0.4, open: 0.2, withdraw: 0.3 },
+  setback: 0.05, retreat: 0.05,
+} as const satisfies AutoMovieMotionHumanSelectiveSetDown.IProps;
+
+test("the stated digits pinch the second item", (): void => {
+  const [action] = AutoMovieMotionHumanSelectiveSetDown.stage({ ...DICE, pinch: ["Thumb", "Index"] }).actions;
+  const binding = action?.bindings[0];
+  assert.ok(binding?.type === "human");
+  const pinch = binding.binding?.groups?.handling?.[2];
+  assert.ok(pinch?.type === "gripOn");
+  assert.deepEqual(pinch.props.digits?.close, ["Thumb", "Index"]);
+});
+
 test("the pinch sets down only the selected die on the named face", (): void => {
-  const mark = { x: 0.1, y: 0, z: -0.02 };
-  const chain = AutoMovieMotionHumanSelectiveSetDown.stage({
-    id: "sort",
-    location: here(),
-    performer: "dealer", hand: "left",
-    retained: { prop: "white", grip: "edges" },
-    selected: { prop: "red", grip: "sides" },
-    table: { prop: "desk", face: "top", mark },
-    timing: { reach: 0.5, load: 0.1, stow: 0.3, carry: 0.4, open: 0.2, withdraw: 0.3 },
-    setback: 0.05, retreat: 0.05,
-  });
+  const chain = AutoMovieMotionHumanSelectiveSetDown.stage(DICE);
   assert.equal(chain.subject, "dealer");
   const [action] = chain.actions;
   assert.equal(action?.id, "sort");
