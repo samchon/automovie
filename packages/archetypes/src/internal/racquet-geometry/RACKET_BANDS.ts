@@ -5,12 +5,10 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
 import { RACKET_BABOLAT_SOURCE } from "./RACKET_BABOLAT_SOURCE";
 import { RACKET_BUTTERFLY_SOURCE } from "./RACKET_BUTTERFLY_SOURCE";
-import { RACKET_BWF_SOURCE } from "./RACKET_BWF_SOURCE";
-import { RACKET_FIP_SOURCE } from "./RACKET_FIP_SOURCE";
 import { RACKET_HEAD_SOURCE } from "./RACKET_HEAD_SOURCE";
 import { RACKET_ITF_SOURCE } from "./RACKET_ITF_SOURCE";
 
-/** The band of each free racket dimension, by kind. */
+/** The band of each dimension a maker publishes, by kind. */
 export const RACKET_BANDS: Readonly<
   Record<
     AutoMovieArchetypeRacket.Kind,
@@ -51,16 +49,6 @@ export const RACKET_BANDS: Readonly<
       0.673,
       0.677,
       "Yonex Astrox 10DG, 675 mm +/- 2 (https://www.badmintonbay.com/yonex-astrox-10dg-navy-turquoise-4ug5-badminton-racket.html), inside the BWF Law 4.1's 680 mm",
-    ),
-    headWidth: AutoMovieArchetypeBand.metres(
-      0.23,
-      0.23,
-      `${RACKET_BWF_SOURCE}: the frame at most 230 mm wide, the limit the model takes`,
-    ),
-    headLength: AutoMovieArchetypeBand.metres(
-      0.28,
-      0.28,
-      `${RACKET_BWF_SOURCE}: the strung area at most 280 mm long, the limit the model takes`,
     ),
     gripDiameter: AutoMovieArchetypeBand.metres(
       0.08 / Math.PI,
@@ -104,11 +92,6 @@ export const RACKET_BANDS: Readonly<
     ),
   },
   padel: {
-    length: AutoMovieArchetypeBand.metres(
-      0.455,
-      0.455,
-      `${RACKET_FIP_SOURCE}: maximum racket length 455 mm`,
-    ),
     mass: AutoMovieArchetypeBand.of("kg", 0.36, 0.36, RACKET_HEAD_SOURCE),
   },
 };

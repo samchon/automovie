@@ -18,4 +18,9 @@ export const RACKET_UNITS: Readonly<
   handleLength: "m",
   gripDiameter: "m",
   mass: "kg",
+  stringGauge: "m",
+  shoulderAngle: "degrees",
+  rubberThickness: "m",
+  holeDiameter: "m",
+  holePitch: "m",
 };

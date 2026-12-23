@@ -1,102 +1,269 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelConstraint,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
-import { RACKET_FIP_SOURCE } from "./RACKET_FIP_SOURCE";
-import { TENNIS_RACKET_HEAD_STRING_GAUGE } from "./TENNIS_RACKET_HEAD_STRING_GAUGE";
-import { TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH } from "./TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { openLaws } from "../authored-measures/openLaws";
+import { specimenChoice } from "../authored-measures/specimenChoice";
+import { statedLimits } from "../authored-measures/statedLimits";
+import { withReference } from "../authored-measures/withReference";
 import { RACKET_BANDS } from "./RACKET_BANDS";
+import { RACKET_ITF_SOURCE } from "./RACKET_ITF_SOURCE";
+import { RACKET_LAWS } from "./RACKET_LAWS";
+import { RACKET_REFERENCE } from "./RACKET_REFERENCE";
+import { RACKET_RULES } from "./RACKET_RULES";
+import { RACKET_SHAPES } from "./RACKET_SHAPES";
 import { RACKET_UNITS } from "./RACKET_UNITS";
 import { declareRacket } from "./declareRacket";
 
-/** Declare a racket or a table tennis bat. */
+type Kind = AutoMovieArchetypeRacket.Kind;
+type Dimension = AutoMovieArchetypeRacket.Dimension;
+type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
+
+/** What the author measures on every racket of a kind, a maker's or not. */
+const MEASURED: Readonly<Record<Kind, readonly Dimension[]>> = {
+  tennis: ["handleLength", "thickness", "neckRadius", "rimWidth"],
+  badminton: ["handleLength", "thickness"],
+  squash: [
+    "length",
+    "headWidth",
+    "headLength",
+    "handleLength",
+    "gripDiameter",
+    "thickness",
+    "mass",
+  ],
+  tableTennis: ["mass", "thickness"],
+  padel: [
+    "headWidth",
+    "headLength",
+    "handleLength",
+    "gripDiameter",
+    "thickness",
+  ],
+};
+
+/** Declare a racket or a table tennis bat, a maker's or its author's own. */
 export function createRacketArchetype(
   params: AutoMovieArchetypeRacket.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<AutoMovieArchetypeRacket.Affordance, AutoMovieArchetypeRacket.Dimension> {
-  return declareRacket(params, {
-    family: "racket",
-    units: RACKET_UNITS,
-    seed,
-    fixed: params,
+): IAutoMovieModelDeclaration<AutoMovieArchetypeRacket.Affordance, Dimension> {
+  const { kind } = params;
+  const shape = RACKET_SHAPES[kind];
+  const laws = RACKET_LAWS[kind];
+  const throat =
+    shape.type === "blade" ? undefined : (params.throat ?? shape.throat);
+  const constraints: IAutoMovieModelConstraint<Dimension>[] = [];
+  if (throat === "split")
+    constraints.push({
+      terms: { gripDiameter: 1, neckRadius: -2 },
+      minimum: 0,
+      reason: "The neck must fit within the grip.",
+    });
+  if (shape.type === "strung") {
+    constraints.push(
+      {
+        terms: {
+          headWidth: 1,
+          rimWidth: -2,
+          stringGauge: -(params.mains ?? shape.mains),
+        },
+        minimum: 0,
+        reason: "The opening must accommodate all main strings.",
+      },
+      {
+        terms: {
+          headLength: 1,
+          rimWidth: -2,
+          stringGauge: -(params.crosses ?? shape.crosses),
+        },
+        minimum: 0,
+        reason: "The opening must accommodate all cross strings.",
+      },
+    );
+  }
+  if (kind === "tennis")
+    constraints.push(
+      {
+        terms: { headWidth: 1, rimWidth: -2 },
+        maximum: 0.292,
+        reason: `${RACKET_ITF_SOURCE}: the hitting surface at most 29.2 cm wide`,
+      },
+      {
+        terms: { headLength: 1, rimWidth: -2 },
+        maximum: 0.394,
+        reason: `${RACKET_ITF_SOURCE}: the hitting surface at most 39.4 cm long`,
+      },
+    );
+  if (kind === "tableTennis")
+    constraints.push({
+      terms: { thickness: 1, rubberThickness: -2 },
+      minimum: 0,
+      reason: "A blade lies between both rubbers.",
+    });
+  if (kind === "padel")
+    constraints.push(
+      {
+        terms: {
+          headWidth: 0.5,
+          holePitch: -(params.holeRings ?? 3),
+          holeDiameter: -0.5,
+        },
+        minimum: 0,
+        reason: "The outermost holes lie within the head.",
+      },
+      {
+        terms: { holePitch: 1, holeDiameter: -1 },
+        minimum: 0,
+        reason: "Two neighbouring holes do not meet.",
+      },
+    );
+  return declareRacket(
+    withReference<Dimension>(
+      {
+        family: "racket",
+        units: RACKET_UNITS,
+        seed,
+        fixed: params,
+        laws: openLaws<Dimension>(params, laws),
+        limits: {
+          ...statedLimits<Dimension>(
+            params,
+            RACKET_UNITS,
+            Object.fromEntries(
+              Object.keys(laws).map((key) => [key, `The racket has a ${key}.`]),
+            ),
+          ),
+          ...referenced(kind),
+        },
+        constraints,
+        choices: {
+          kind: {
+            value: kind,
+            options: {
+              tennis: option("tennis", params),
+              badminton: option("badminton", params),
+              squash: option("squash", params),
+              tableTennis: option("tableTennis", params),
+              padel: option("padel", params),
+            },
+          },
+          // A bat's blade runs into its handle without a throat.
+          ...(shape.type === "blade" && params.throat !== undefined
+            ? { throat: { value: params.throat, options: { none: {} } } }
+            : {}),
+        },
+      },
+      RACKET_REFERENCE[kind],
+    ),
+    params,
+  );
+}
+
+/** The rules' and the angle's limits of what the reference gives a kind. */
+function referenced(kind: Kind): Limits {
+  const limits: Limits = {
+    shoulderAngle: {
+      required: true,
+      minimum: 0,
+      maximum: 90,
+      open: "both",
+      unit: "degrees",
+      source: "The head leaves for its foot below its widest place.",
+    },
+  };
+  for (const key of Object.keys(RACKET_REFERENCE[kind]) as Dimension[]) {
+    const rule = RACKET_RULES[kind][key];
+    if (rule !== undefined) limits[key] = rule;
+  }
+  return limits;
+}
+
+/**
+ * One kind's sizes. Another kind's option also names what only that kind has,
+ * so that a racket with a size of another sport is refused.
+ */
+function option(
+  kind: Kind,
+  params: AutoMovieArchetypeRacket.IParams,
+): IAutoMovieModelOption<Dimension> {
+  const active: boolean = kind === params.kind;
+  const limits: Limits = {};
+  for (const key of MEASURED[kind])
+    limits[key] =
+      RACKET_RULES[kind][key] ??
+      authoredLimit(
+        RACKET_UNITS[key],
+        key === "mass"
+          ? "Weigh the finished racket including rubbers or strings."
+          : "Measure the selected racket in metres.",
+      );
+  if (!active)
+    for (const key of [
+      ...Object.keys(RACKET_REFERENCE[kind]),
+      ...Object.keys(RACKET_LAWS[kind]),
+    ] as Dimension[])
+      limits[key] ??= authoredLimit(
+        RACKET_UNITS[key],
+        `A racket of this kind has a ${key}.`,
+      );
+  if (Object.keys(RACKET_BANDS[kind]).length === 0) return { limits };
+  const value = active ? params.model : undefined;
+  if (kind !== "tennis")
+    return {
+      limits,
+      choices: {
+        model: specimenChoice<Dimension>(
+          value,
+          RACKET_BANDS[kind],
+          RACKET_UNITS,
+          RACKET_RULES[kind],
+        ),
+      },
+    };
+  return {
+    limits,
     choices: {
-      kind: {
-        value: params.kind,
+      model: {
+        value: value ?? "published",
         options: {
-          tennis: {
+          published: {
             bands: RACKET_BANDS.tennis,
-            laws: { headWidth: tennisHead("across"), headLength: tennisHead("along") },
-            limits: {
-              handleLength: LENGTH,
-              thickness: { ...LENGTH, minimum: 2 * TENNIS_RACKET_HEAD_STRING_GAUGE },
-              neckRadius: LENGTH,
-              rimWidth: { ...LENGTH, minimum: TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH },
+            laws: {
+              headWidth: tennisHead("across"),
+              headLength: tennisHead("along"),
             },
           },
-          badminton: {
-            bands: RACKET_BANDS.badminton,
-            limits: { handleLength: LENGTH, thickness: LENGTH },
-          },
-          squash: {
+          // Its author states both axes in place of the head's area.
+          specimen: {
             limits: {
-              length: LENGTH, headWidth: LENGTH, headLength: LENGTH,
-              handleLength: LENGTH, gripDiameter: LENGTH, thickness: LENGTH,
-              mass: MASS,
-            },
-          },
-          tableTennis: {
-            bands: RACKET_BANDS.tableTennis,
-            limits: { mass: MASS, thickness: LENGTH },
-          },
-          padel: {
-            bands: RACKET_BANDS.padel,
-            limits: {
-              headWidth: { ...LENGTH, maximum: 0.26, source: RACKET_FIP_SOURCE },
-              headLength: LENGTH,
-              handleLength: { ...LENGTH, maximum: 0.2, source: RACKET_FIP_SOURCE },
-              gripDiameter: LENGTH,
-              thickness: { ...LENGTH, maximum: 0.038, source: RACKET_FIP_SOURCE },
+              ...authoredLimits<Dimension>(RACKET_UNITS, {
+                headWidth: "The specimen has a headWidth.",
+                headLength: "The specimen has a headLength.",
+                gripDiameter: "The specimen has a gripDiameter.",
+                mass: "The specimen has a mass.",
+              }),
+              length: RACKET_RULES.tennis.length,
             },
           },
         },
       },
     },
-    constraints: [
-      {
-        terms: { length: 1, handleLength: -1, headLength: -1 },
-        minimum: 0,
-        reason: "The handle and head must fit end to end.",
-      },
-      ...(params.kind === "tennis" ? [
-        {
-          terms: { gripDiameter: 1, neckRadius: -2 },
-          minimum: 0,
-          reason: "The neck must fit within the grip.",
-        },
-        {
-          terms: { headWidth: 1, rimWidth: -2 },
-          minimum: 16 * TENNIS_RACKET_HEAD_STRING_GAUGE,
-          reason: "The opening must accommodate all sixteen main strings.",
-        },
-      ] : []),
-    ],
-  });
+  };
 }
 
 /** One axis of an elliptic head of the drawn area, as slender as the rule's. */
-const tennisHead = (axis: "across" | "along") => ({
-  type: "section-side",
-  section: "ellipse",
-  area: "headArea",
-  across: "ruleWidth",
-  along: "ruleLength",
-  axis,
-}) as const;
-
-const LENGTH = {
-  minimum: 0, maximum: null, open: "minimum", unit: "m", required: true,
-  source: "Measure the selected racket in metres.",
-} as const;
-
-const MASS = {
-  minimum: 0, maximum: null, open: "minimum", unit: "kg", required: true,
-  source: "Weigh the finished racket including rubbers or strings.",
-} as const;
+const tennisHead = (axis: "across" | "along") =>
+  ({
+    type: "section-side",
+    section: "ellipse",
+    area: "headArea",
+    across: "ruleWidth",
+    along: "ruleLength",
+    axis,
+  }) as const;
