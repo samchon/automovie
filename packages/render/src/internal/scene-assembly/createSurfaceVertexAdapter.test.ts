@@ -43,6 +43,14 @@ test("scales a displacement up by the source position's absolute morph influence
     () => adapter.prepareDisplacement()(0, { x: 1, y: 0, z: 0 }),
     { message: "Cannot compress a surface with zero source-position influence" },
   );
+  const tenths: number = Math.fround(0.1);
+  mesh.morphTargetInfluences = new Array<number>(10).fill(tenths);
+  assert.throws(
+    () => adapter.prepareDisplacement()(0, { x: 1, y: 0, z: 0 }),
+    { message: "Cannot compress a surface with zero source-position influence" },
+  );
+  mesh.morphTargetInfluences[9] = Math.fround(0.099);
+  assert.ok(adapter.prepareDisplacement()(0, { x: 1, y: 0, z: 0 }).x > 900);
 });
 
 test("undoes a skin's linear part on a displacement", () => {
@@ -66,6 +74,12 @@ test("undoes a skin's linear part on a displacement", () => {
   [0.5, -1, 2].forEach((value: number, axis: number): void => {
     assert.ok(Math.abs([displaced.x, displaced.y, displaced.z][axis]! - value) < 1e-12);
   });
+  bone.scale.set(1e-6, 1e-6, 1e-6);
+  mesh.updateMatrixWorld(true);
+  mesh.skeleton.update();
+  assert.ok(
+    Math.abs(adapter.prepareDisplacement()(0, { x: 1, y: 0, z: 0 }).x * 1e-6 - 1) < 1e-6,
+  );
   bone.scale.set(0, 1, 1);
   mesh.updateMatrixWorld(true);
   mesh.skeleton.update();
