@@ -58,6 +58,8 @@ export function prepareLimbReach(
     .map((item) => AutoMovieGeometryVector3.length(item.rest.translation));
   const total: number = lengths.reduce((sum, item) => sum + item, 0);
   const longest: number = Math.max(0, ...lengths);
+  // @todo `IAutoMovieBone` declares no rest angle, so only a human's joints have
+  // one other than zero. Once a joint declares its own, it is read here.
   const neutral: number[] = names.flatMap((name) =>
     FIELDS.map((field) => AutoMovieHumanoidRestFrame[name]?.[field]?.neutral ?? 0),
   );

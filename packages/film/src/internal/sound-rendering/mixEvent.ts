@@ -54,6 +54,9 @@ export function mixEvent(
   if (sample === null) return;
   const count: number = Math.min(length, Math.max(0, (pcm.length >>> 1) - start));
   const level: number = voice?.level ?? 1;
+  // @todo An event carries its place between two loudspeakers only. Once the
+  // plan declares a layout, the direction of the emitter gives one gain for
+  // each loudspeaker, and the squares of the gains sum to one.
   const left: number = Math.sqrt((1 - event.pan) * 0.5);
   const right: number = Math.sqrt((1 + event.pan) * 0.5);
   const spectralGain: number =

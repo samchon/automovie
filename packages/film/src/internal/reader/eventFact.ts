@@ -33,6 +33,8 @@ export function eventFact(view: Pick<IAutoMovieFilmView, "performance" | "enviro
       return `"${joint.actor}" has no joint "${joint.bone}".`;
     // A pose omits an axis at rest, and the rest angle need not be zero.
     // A joint without an entry in the table rests at zero by its contract.
+    // @todo `IAutoMovieBone` declares no rest angle. Once a joint declares its
+    // own, the pose reader gives it and the table of the human is not read.
     return posed?.[joint.axis] ?? AutoMovieHumanoidRestFrame[joint.bone]?.[joint.axis]?.neutral ?? 0;
   }
   function measure(): number | string {

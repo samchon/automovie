@@ -29,13 +29,13 @@ import { productionSoundFinding } from "./productionSoundFinding";
 import { standInCue } from "./standInCue";
 
 /**
- * Edge fade of a line of speech in samples: 5 ms at 48 kHz.
+ * Edge fade of a line of speech in seconds.
  *
  * @todo A line declares neither its fade nor its place in the picture. Once it
  * does, the fade replaces this value and speech is panned and heard from its
  * speaker like every other source.
  */
-const SPEECH_EDGE_SAMPLES: number = 240;
+const SPEECH_EDGE_SECONDS: number = 0.005;
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
@@ -215,7 +215,7 @@ export function renderProductionSound(
     // The line is measured and mixed from the same faded samples, so its level
     // follows what is heard rather than whatever level its generator wrote.
     const shaped: Float32Array = source.map((value: number, at: number): number =>
-      value * edgeEnvelope(at, source.length, SPEECH_EDGE_SAMPLES));
+      value * edgeEnvelope(at, source.length, SPEECH_EDGE_SECONDS * props.plan.sampleRate));
     const levelled: ReturnType<typeof levelProductionDialogueLine> =
       levelProductionDialogueLine(shaped, props.plan.sampleRate, targets.dialogueLufs);
     if (levelled === null) {
