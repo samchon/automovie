@@ -42,7 +42,28 @@ Declare an intentional blackout or still hold in `delivery.allowances` if it tri
 
 After [passage review](../motion/playback.md#passage-review), render the whole hint or direct 3D film with `pnpm run render --subject <name>`. For generated film, assemble finished takes and any [composited elements](../video/diffusion/finishing.md#compositing).
 
-To resume a render, pass `--checkpoint-dir` and `--checkpoint-identity`. Hash the manifest of the exact source, dependencies, props, assets and browser installation with SHA-256. Include any speech file or receipt that drives the picture. Keep the manifest with the report. Use a new identity and directory when those inputs change.
+To resume a render, pass `--checkpoint-dir <dir>`. The host hashes the production's files, packages, browser and machine itself. Any changed file, even a note, starts new frames in a folder below that one, so finish other edits first. Leave the production unchanged while frames are drawn. Delete the old folders when you need the space.
+
+Add `--checkpoint-identity <sha256>` only when the production computes its own digest of the exact source, dependencies, props, assets and browser installation. Include any speech file or receipt that drives the picture, keep the hashed manifest with the report and use a new directory when an input changes.
+
+### Other deliveries
+
+<!-- @reference The `--delivery` option of `automovie render` and the errors of its reader for `automovie.deliveries`. -->
+
+`render` writes the `film` by default and the transparent `layer` with `--background transparent`. For another file of the same film, such as a smaller one for the web, declare it in `package.json` and render it with `--delivery <name>`:
+
+```json
+"automovie": {
+  "deliveries": {
+    "web": { "base": "film", "suffix": ".web.mp4", "crf": 26 }
+  }
+}
+```
+
+- `base` is `film` or `layer`.
+- `suffix` ends in `.mp4` or `.mov`.
+- `crf` is the encoding loss, above 0 and at most 51. A higher number gives a smaller and coarser file. A layer takes none.
+- `checks` lists the content checks that block this delivery. Omit it to keep those of the base, and never shorten it to pass one.
 
 Include only commissioned [sound](../audio/film-sound.md) and [captions](captions.md). [Measure](../review/delivery-review.md#measurement-and-comparison) the assembled file against its profile.
 

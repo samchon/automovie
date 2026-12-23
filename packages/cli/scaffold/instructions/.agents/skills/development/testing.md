@@ -21,6 +21,8 @@ Exercise real code at the boundary named in the test. Keep internals intact. Use
 
 Write each case as an exported `test_*` function in a `test_*.ts` file under `test/features/`. Assert with `node:assert/strict`. Keep helpers in other files, such as under `test/helpers/`.
 
+To keep tests elsewhere, list the glob patterns of the test files as `automovie.tests` in `package.json`. The list replaces the default, and each file it finds needs a case.
+
 Run `pnpm test`, or select files by name with `pnpm test --include <term>` or `--exclude <term>`. A run with no matched case fails, as does an import or test failure. Report the executed cases and totals.
 
 ## Type checking

@@ -21,6 +21,20 @@ Commit images and generation requests where redistribution is allowed. Keep audi
 
 Keep frozen 3D form and motion clip sources with their sidecars.
 
+<!-- @reference `automovie.layout` as the host's readProductionLayout reads it. -->
+
+To keep the pipeline's files elsewhere, set `automovie.layout` in `package.json`. Each value is a path below the production. An omitted one keeps the default.
+
+| Field | Default | Moves |
+| --- | --- | --- |
+| `media` | `media` | The `capture/` and `automovie/` folders |
+| `records` | `docs/acceptance` | The first-candidate records |
+| `cache` | `.cache` and `node_modules/.cache` | Everything the host can make again |
+| `subjects` | `src/subjects.ts` | The module that offers the subjects |
+| `checks` | `src/executable/check.ts` | The module that lists the checks |
+
+Ignore the new media and cache folders in `.gitignore`, which names only the defaults. Keep media and records outside the cache, because the cache may be deleted at any time. The `render` and `capture` scripts of `package.json` name `src/subjects.ts` themselves, so change them with `subjects`.
+
 ### Generated media
 
 Keep requests, their shared descriptions and generation receipts together.
@@ -42,6 +56,7 @@ The pipeline keeps one film's files in these folders of `media/automovie/<film>/
 | `videos/` | Renders and their reports |
 | `videos/controls/` | Render guide passes from `--passes` and `record.json` |
 | `transparent/` | Straight-alpha backgroundless `film.mov` and report |
+| `<delivery>/` | A delivery declared in `automovie.deliveries`, and its report |
 | `audios/` | Audio made for the user to hear |
 
 ### Render reports
