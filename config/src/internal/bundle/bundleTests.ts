@@ -9,7 +9,7 @@ import { defineLocations } from "./defineLocations.ts";
 import { installedPackages } from "./installedPackages.ts";
 import { loadEsbuild } from "./loadEsbuild.ts";
 import { locatedSources } from "./locatedSources.ts";
-import { nodeTarget } from "./nodeTarget.ts";
+import { nodeTarget } from "../../bundle/nodeTarget.ts";
 import { recordBrokenSources } from "./recordBrokenSources.ts";
 import { removeRunFolder } from "./removeRunFolder.ts";
 import { rewrittenSources } from "./rewrittenSources.ts";
