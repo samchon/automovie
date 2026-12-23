@@ -183,6 +183,14 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "bagDepth" } },
       },
       {
+        name: "the bag can be held along the whole side above its floor",
+        read: { type: "size", site: "bagGrip", of: "length" },
+        equals: {
+          read: { type: "dimension", id: "bagHeight" },
+          plus: { read: { type: "dimension", id: "wallThickness" }, times: -1 },
+        },
+      },
+      {
         name: "the food lies filled above the bag's floor",
         read: {
           type: "distance",
@@ -217,6 +225,10 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   ...refusalCases((change: Partial<typeof BOWL>) =>
     AutoMovieArchetypePetBowl.create({ location: { file: "src/executable/cases/petBowlCases.ts", line: 177, column: 5 }, kind: "bowl", ...BOWL, ...change }, 1), {
+    "pet-bowl-foot-ring-without-a-middle": [
+      { footHeight: 0.13, height: 0.2 },
+      "The rubber foot ring is open in its middle.",
+    ],
     "pet-bowl-floor-wider-than-base": [{ floorDiameter: 0.25 }, "The inner floor is narrower than the base."],
     "pet-bowl-floor-wider-than-rim": [{ floorDiameter: 0.2 }, "The inner wall narrows from the rim opening down to the flat floor."],
     "pet-bowl-without-wall": [{ height: 0.02 }, "The wall rises above the floor between the foot ring and the rim."],

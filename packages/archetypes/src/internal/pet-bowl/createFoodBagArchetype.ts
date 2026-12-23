@@ -10,11 +10,6 @@ import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
 type Dimension = AutoMovieArchetypePetBowl.Dimension;
 
-/** Share of the bag's height at which one hand closes round it. */
-const HOLD: number = 0.6;
-
-/** Authored run of the bag's side that the hand covers, metres. */
-const HAND: number = 0.09;
 
 /** Authored density of dry food beside the bag's film. */
 const FOOD: number = 0.45;
@@ -106,12 +101,12 @@ export function createFoodBagArchetype(
         symmetry: "none",
         at: {
           part: "leftWall",
-          align: { x: "max", y: { share: HOLD } },
+          align: { x: "max", y: "center" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
         aperture: depth,
-        length: HAND,
+        length: rise,
       },
       {
         id: "mouth",

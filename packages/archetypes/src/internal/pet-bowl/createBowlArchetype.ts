@@ -236,9 +236,9 @@ export function createBowlArchetype(
           reason: "The wall rises above the floor between the foot ring and the rim.",
         },
         {
-          terms: { baseDiameter: 1, footHeight: -1 },
+          terms: { baseDiameter: 1, footHeight: -2 },
           minimum: 0,
-          reason: "The rubber foot ring fits under the base.",
+          reason: "The rubber foot ring is open in its middle.",
         },
       ],
     },
