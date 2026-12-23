@@ -101,7 +101,8 @@ export async function submitDrawCall(
   // 2. A fitted view's framing over the call's seconds.
   const view: IAutoMovieInspectionView = parseInspectionView(call.view);
   const fitted: boolean =
-    view.type === "named" && scene.views?.[view.name] === undefined;
+    view.type === "named" &&
+    (view.from === "viewpoint" || scene.views?.[view.name] === undefined);
   const bounds: IAutoMovieRenderViewerSubjectBounds | null =
     fitted && view.type === "named"
       ? await frameDrawPlacement(placement, call, view)

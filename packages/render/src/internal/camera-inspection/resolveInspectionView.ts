@@ -52,7 +52,9 @@ export function resolveInspectionView(
 
   // A fixed camera and a subject's view are a position and a target.
   const own: ((seconds: number) => IAutoMovieRenderDrawView) | undefined =
-    view.type === "named" ? props.views?.[view.name] : undefined;
+    view.type === "named" && view.from !== "viewpoint"
+      ? props.views?.[view.name]
+      : undefined;
   if (view.type === "fixed" || own !== undefined) {
     if (
       view.type === "named" &&
@@ -117,7 +119,9 @@ export function resolveInspectionView(
 
   // A named viewpoint is fitted to the bounds.
   const viewpoint: IAutoMovieRenderViewerViewpoint | undefined =
-    INSPECTION_NAMED_VIEWPOINTS.find(
+    view.from === "scene"
+      ? undefined
+      : INSPECTION_NAMED_VIEWPOINTS.find(
       (candidate: IAutoMovieRenderViewerViewpoint): boolean =>
         candidate.id === view.name,
     );

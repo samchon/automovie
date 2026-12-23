@@ -11,10 +11,10 @@ import { flag } from "./flag";
 import { isDepthPreset } from "./isDepthPreset";
 import { isPosePreset } from "./isPosePreset";
 import { isShade } from "./isShade";
-import { list } from "./list";
 import { parseInspectionRequestGrid } from "./parseInspectionRequestGrid";
 import { parseInspectionRequestSection } from "./parseInspectionRequestSection";
 import { parseInspectionRequestUnderlay } from "./parseInspectionRequestUnderlay";
+import { patterns } from "./patterns";
 import { picks } from "./picks";
 import { readPositiveInspectionNumber } from "./readPositiveInspectionNumber";
 
@@ -50,9 +50,11 @@ import { readPositiveInspectionNumber } from "./readPositiveInspectionNumber";
  *
  * A switch is on for the empty string, `1` or `true` and off for `0` or
  * `false`. Any other text, an unknown shade or a number out of range throws
- * an `Error` that names the key, the text and what is accepted. Mark kinds
- * are not checked here, because their producers own them; `applyInspection`
- * refuses a kind pattern that matches no kind it is given.
+ * an `Error` that names the key, the text and what is accepted. In a pattern a
+ * comma of a name is written `%2C`, and every percent code is one character
+ * that neither separates nor matches more than itself. Mark kinds are not
+ * checked here, because their producers own them; `applyInspection` refuses a
+ * kind pattern that matches no kind it is given.
  *
  * ```ts
  * const request = parseInspectionRequest((key) =>
@@ -79,20 +81,20 @@ export function parseInspectionRequest(
       `Inspection pose preset "${poseText}" is not one of ${Object.keys(POSE_PRESETS).join(", ")}`,
     );
   return {
-    parts: list(read("parts")),
-    hide: list(read("hide")),
+    parts: patterns(read("parts")),
+    hide: patterns(read("hide")),
     shade,
     depth: depthText,
     pose: poseText,
     surface: flag("surface", read("surface"), true),
-    marks: list(read("marks")),
+    marks: patterns(read("marks")),
     sliver: readPositiveInspectionNumber("sliver", read("sliver")),
     section: parseInspectionRequestSection(read("section")),
     xray: flag("xray", read("xray"), false),
     stroke: readPositiveInspectionNumber("stroke", read("stroke")) ?? STROKE,
-    label: list(read("label")),
+    label: patterns(read("label")),
     color: colors(read("color")),
-    trail: list(read("trail")),
+    trail: patterns(read("trail")),
     reach: readPositiveInspectionNumber("reach", read("reach")) ?? INSPECTION_REACH,
     ticks: readPositiveInspectionNumber("ticks", read("ticks")) ?? TICKS,
     grid: parseInspectionRequestGrid(read("grid")),

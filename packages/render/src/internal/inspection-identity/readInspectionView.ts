@@ -10,6 +10,7 @@ import { INSPECTION_VIEW_FORMS } from "./INSPECTION_VIEW_FORMS";
 import { readInspectionNumber } from "./readInspectionNumber";
 import { readInspectionVector } from "./readInspectionVector";
 import { switchKey } from "./switchKey";
+import { unescapeInspectionText } from "./unescapeInspectionText";
 
 /**
  * Read one inspection view from its text, the form a page address, a command
@@ -22,6 +23,8 @@ import { switchKey } from "./switchKey";
  * | `x,y,z:tx,ty,tz@ortho=<m>`   | The same fixed camera, orthographic, `<m>` metres of world per picture pixel                                        |
  * | `x,y,z:tx,ty,tz@up=ux,uy,uz` | The same fixed camera with that up direction, such as a camera looking straight down                                |
  * | `<name>`                     | A subject's own view of that name, or a named viewpoint such as `front` fitted to what is drawn                     |
+ * | `scene/<name>`               | The subject's own view alone, such as one named `film`                                                              |
+ * | `viewpoint/<name>`           | The named viewpoint alone, also when the subject has a view of its name                                             |
  * | `<name>@ortho`               | The same fit with an orthographic camera                                                                            |
  * | `<name>@follow`              | The same fit made at each drawn second alone instead of over every second a capture plans                           |
  * | `<name>@focus=<pattern>`     | The same fit framing only the drawn objects and marks the path pattern selects                                      |
@@ -29,8 +32,8 @@ import { switchKey } from "./switchKey";
  *
  * Switches may be combined in any order, such as
  * `three-quarter@ortho@focus=hero/torso` or
- * `0,1,4:0,1,0@ortho=0.004@up=0,0,-1`. A name holds no `@`, `:`, `;`, `,` or
- * space. Whether a name exists is decided by `AutoMovieRenderInspectionCamera.resolveView`,
+ * `0,1,4:0,1,0@ortho=0.004@up=0,0,-1`. A name writes `@`, `:`, `;`, `,` and
+ * space as percent codes. Whether a name exists is decided by `AutoMovieRenderInspectionCamera.resolveView`,
  * which knows the subject.
  *
  * The error names the text and lists the accepted forms for empty
@@ -137,6 +140,17 @@ export function readInspectionView(
   if (!/^[^@:;,\s]+$/u.test(head!)) return refuse("does not start with a name");
   if (head === "film")
     return refuse("is the film camera, which takes no switch");
+  const source: RegExpExecArray | null = /^(scene|viewpoint)\/(.+)$/su.exec(
+    head!,
+  );
+  let name: string;
+  try {
+    name = unescapeInspectionText(source?.[2] ?? head!);
+  } catch (error) {
+    return refuse(
+      `has a name that cannot be read (${error instanceof Error ? error.message : String(error)})`,
+    );
+  }
   let orthographic: boolean = false;
   let follow: boolean = false;
   let focus: IAutoMovieInspectionFocus | null = null;
@@ -155,11 +169,28 @@ export function readInspectionView(
     else if (written.startsWith("focus=")) {
       const pattern: string = written.slice("focus=".length);
       if (pattern === "") return refuse("has an empty focus pattern");
+      try {
+        unescapeInspectionText(pattern);
+      } catch (error) {
+        return refuse(
+          `has a focus that cannot be read (${error instanceof Error ? error.message : String(error)})`,
+        );
+      }
       focus = { type: "pattern", pattern };
     } else
       return refuse(
         `has the switch @${written}, which a named view does not take`,
       );
   }
-  return accept({ type: "named", name: head!, orthographic, follow, focus });
+  // The bare name `film` is the film camera, so its written form states the source.
+  const from: "scene" | "viewpoint" | undefined =
+    source === null || (source[1] === "scene" && name === "film")
+      ? undefined
+      : (source[1] as "scene" | "viewpoint");
+  return accept({
+    type: "named",
+    name,
+    ...(from === undefined ? {} : { from }),
+    ...{ orthographic, follow, focus },
+  });
 }

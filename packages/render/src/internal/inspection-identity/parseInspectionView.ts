@@ -13,6 +13,8 @@ import { readInspectionView } from "./readInspectionView";
  * | `x,y,z:tx,ty,tz@ortho=<m>`   | The same fixed camera, orthographic, `<m>` metres of world per picture pixel                                        |
  * | `x,y,z:tx,ty,tz@up=ux,uy,uz` | The same fixed camera with that up direction, such as a camera looking straight down                                |
  * | `<name>`                     | A subject's own view of that name, or a named viewpoint such as `front` fitted to what is drawn                     |
+ * | `scene/<name>`               | The subject's own view alone, such as one named `film`                                                              |
+ * | `viewpoint/<name>`           | The named viewpoint alone, also when the subject has a view of its name                                             |
  * | `<name>@ortho`               | The same fit with an orthographic camera                                                                            |
  * | `<name>@follow`              | The same fit made at each drawn second alone instead of over every second a capture plans                           |
  * | `<name>@focus=<pattern>`     | The same fit framing only the drawn objects and marks the path pattern selects                                      |
@@ -20,8 +22,8 @@ import { readInspectionView } from "./readInspectionView";
  *
  * Switches may be combined in any order, such as
  * `three-quarter@ortho@focus=hero/torso` or
- * `0,1,4:0,1,0@ortho=0.004@up=0,0,-1`. A name holds no `@`, `:`, `;`, `,` or
- * space. Whether a name exists is decided by
+ * `0,1,4:0,1,0@ortho=0.004@up=0,0,-1`. A name writes `@`, `:`, `;`, `,` and
+ * space as percent codes. Whether a name exists is decided by
  * `AutoMovieRenderInspectionCamera.resolveView`, which knows the subject.
  *
  * It throws an `Error` that names the text and lists the accepted forms for

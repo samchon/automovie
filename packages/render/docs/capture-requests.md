@@ -14,7 +14,7 @@ The inspector URL and the CLI accept the same capture request keys. In a command
 | `views` | A semicolon-separated list of delivery, fixed or named cameras |
 | `passes` | Multiple shades drawn with the same camera |
 
-The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and target, with optional `@ortho=<metres per pixel>` or `@up=x,y,z`. A named view such as `front` fits the drawn geometry. Add `@ortho` for an orthographic view, `@focus=<pattern>` for a part or `@flagged` for marked findings. Add `@follow` to fit independently at each second. A subject may also offer views of its own, such as a built set's `station/<space>/<station>` observation stations. Reuse a recorded cell's fixed camera text to repeat its framing.
+The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and target, with optional `@ortho=<metres per pixel>` or `@up=x,y,z`. A named view such as `front` fits the drawn geometry. Add `@ortho` for an orthographic view, `@focus=<pattern>` for a part or `@flagged` for marked findings. Add `@follow` to fit independently at each second. `scene/<name>` takes only the subject's own view of a name and `viewpoint/<name>` only the built-in one, for a name that both have; a subject's view named `film` is `scene/film`. A subject may also offer views of its own, such as a built set's `station/<space>/<station>` observation stations. Reuse a recorded cell's fixed camera text to repeat its framing.
 
 `side@focus=actor@follow` fits the same right-profile camera as `right` to the selected actor at each sampled second.
 
@@ -37,6 +37,8 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | `underlay` | A reference image the subject supplies, as `name:x0,z0,x1,z1` from its top-left to its bottom-right floor corner at the image's own aspect ratio, or as `name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`, two image pixels with the floor points they show; either with optional `@y=` and `@opacity=` |
 | `pick` | `u:v` points of the still, from its top-left corner, whose ordered surface hits the capture record lists |
 | `stages` | Each stage of the subject's build-up, with absent parts hidden; `color` also shades parts by the stage they entered |
+
+In a pattern, `*` matches within one name and `**` across names. `!<path>` selects only what sits exactly at that path, and `!<path>/**` also everything beneath it. Write a character of a name that the grammar uses, such as `,`, `=`, `@`, `:`, `;`, `!`, `*`, `%` or a space, as its percent code: `!stage/lamp%2C%20left` selects the object named `lamp, left`.
 
 `--grid=-4,-3,6,5 --marks=grid,grid/** --label=grid` draws every metre from x = -4 to 6 and z = -3 to 5 on the floor, each line labelled by its coordinate. Neither the grid nor the underlay is ever part of a delivered frame.
 

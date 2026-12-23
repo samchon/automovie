@@ -7,6 +7,7 @@ import type {
   IAutoMovieSectionPlane,
 } from "@automovie/interface";
 
+import { escapeInspectionText } from "./escapeInspectionText";
 import { parseInspectionRequest } from "./parseInspectionRequest";
 
 /**
@@ -19,7 +20,8 @@ import { parseInspectionRequest } from "./parseInspectionRequest";
  * for nothing is the empty list. Lists are joined by commas, colours written
  * `pattern=rrggbb`, switches are written `1` or `0`, numbers in JavaScript's
  * shortest form that reads back to the same number, and a cut always in its
- * general `px,py,pz:nx,ny,nz` form. For every request the parser returns,
+ * general `px,py,pz:nx,ny,nz` form. A bare comma inside a pattern is written
+ * as its percent code, which matches it. For every request the parser returns,
  * parsing the written values gives an equal request.
  *
  * ```ts
@@ -33,16 +35,21 @@ export function formatInspectionRequest(
     (): undefined => undefined,
   );
   const values: [key: string, value: string][] = [];
+  function join(patterns: readonly string[]): string {
+    return patterns
+      .map((pattern: string): string => escapeInspectionText(pattern, ","))
+      .join(",");
+  }
   if (request.parts.length !== 0)
-    values.push(["parts", request.parts.join(",")]);
-  if (request.hide.length !== 0) values.push(["hide", request.hide.join(",")]);
+    values.push(["parts", join(request.parts)]);
+  if (request.hide.length !== 0) values.push(["hide", join(request.hide)]);
   if (request.shade !== absent.shade) values.push(["shade", request.shade]);
   if (request.depth !== absent.depth) values.push(["depth", request.depth]);
   if (request.pose !== absent.pose) values.push(["pose", request.pose]);
   if (request.surface !== absent.surface)
     values.push(["surface", request.surface ? "1" : "0"]);
   if (request.marks.length !== 0)
-    values.push(["marks", request.marks.join(",")]);
+    values.push(["marks", join(request.marks)]);
   if (request.sliver !== null) values.push(["sliver", String(request.sliver)]);
   if (request.section !== null) {
     const cut: IAutoMovieSectionPlane = request.section;
@@ -56,19 +63,19 @@ export function formatInspectionRequest(
   if (request.stroke !== absent.stroke)
     values.push(["stroke", String(request.stroke)]);
   if (request.label.length !== 0)
-    values.push(["label", request.label.join(",")]);
+    values.push(["label", join(request.label)]);
   if (request.color.length !== 0)
     values.push([
       "color",
       request.color
         .map(
           (entry: IAutoMovieInspectionColorAssignment): string =>
-            `${entry.pattern}=${entry.color.toString(16).padStart(6, "0")}`,
+            `${escapeInspectionText(entry.pattern, ",")}=${entry.color.toString(16).padStart(6, "0")}`,
         )
         .join(","),
     ]);
   if (request.trail.length !== 0)
-    values.push(["trail", request.trail.join(",")]);
+    values.push(["trail", join(request.trail)]);
   if (request.reach !== absent.reach)
     values.push(["reach", String(request.reach)]);
   if (request.ticks !== absent.ticks)
