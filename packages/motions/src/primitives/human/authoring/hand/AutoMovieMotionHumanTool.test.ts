@@ -8,16 +8,15 @@ import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IM
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { here } from "../../../../internal/test/here";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
+import { UNLIKE_PEOPLE } from "../../../../internal/test/people/UNLIKE_PEOPLE";
 import { AutoMovieMotionHumanHandling } from "../../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 
-/** The bodies every played case runs on, by their fixture names. */
-const BODIES = ["m-average", "f-small"] as const;
 
 const location = here();
 
 describe("AutoMovieMotionHumanTool", () => {
   test("cycles brings a hammer taken up from the bench onto the work, lands its face there at every contact it publishes, as many as authored, keeping the grip, for any body", (): void => {
-    playHumanOperand.keeps(BODIES.flatMap((body) => [2, 4].map((count): IMotionFeatureCase => {
+    playHumanOperand.keeps(UNLIKE_PEOPLE.flatMap((body) => [2, 4].map((count): IMotionFeatureCase => {
       const contacts = Array.from({ length: count }, (_, i) => own(`contact${i + 1}`));
       return {
         name: `tool-cycles-${body}-${count}`,
@@ -59,7 +58,7 @@ describe("AutoMovieMotionHumanTool", () => {
   });
 
   test("twoHanded chops an axe taken up in the trailing hand down onto the block at every contact, the leading hand on the shaft as it lands, for either trailing hand and any body", (): void => {
-    playHumanOperand.keeps(BODIES.flatMap((body) => (["right", "left"] as const).map((side): IMotionFeatureCase => {
+    playHumanOperand.keeps(UNLIKE_PEOPLE.flatMap((body) => (["right", "left"] as const).map((side): IMotionFeatureCase => {
       const lead = side === "right" ? "leftHand" : "rightHand";
       const contacts = [own("contact1"), own("contact2")];
       const chop = workKeys({ stroke: "chop", side, at: BLOCK });

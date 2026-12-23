@@ -152,11 +152,8 @@ describe("AutoMovieMotionHumanIntercept", () => {
   test("solve ends the approach at the instant the hands meet the ball, for an early and a late meeting", (): void => {
     keeps([FLIGHT, FLIGHT + 0.1].map((after) => ({
       ...caught(`intercept-solve-${after}`, (flight) => AutoMovieMotionHumanIntercept.takePaired(flight), ["left", "right"], true, after),
-      // Neither instant comes before the other: the approach ends at the catch.
-      promises: [
-        { type: "order", instants: [received("contact"), received("caught")] },
-        { type: "order", instants: [received("caught"), received("contact")] },
-      ],
+      // The approach ends at the catch, neither before it nor after.
+      promises: [{ type: "last", from: received("contact"), to: received("caught"), minimum: 0, maximum: 0 }],
     })));
   });
 });
