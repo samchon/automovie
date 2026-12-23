@@ -1,4 +1,10 @@
-import type { IAutoMovieRenderSpec } from "@automovie/interface";
+import type {
+  IAutoMovieProductionFrameRate,
+  IAutoMovieRenderSpec,
+} from "@automovie/interface";
+
+import { statelessFilm } from "../compiler-services/statelessFilm";
+import { writeFrameRate } from "../encoded-timing/writeFrameRate";
 
 /**
  * The ffmpeg argument vector that encodes a `frameName` image sequence into the
@@ -23,19 +29,23 @@ import type { IAutoMovieRenderSpec } from "@automovie/interface";
  * samples now are: BT.709 primaries (1), the sRGB transfer (13), the BT.709
  * matrix (1) and full range, the delivery profile's sRGB declaration. `-bf 0`
  * turns B-frames off, so every sample is presented in decode order from
- * composition time zero, which the delivery profile requires. `fps` is written
- * as its decimal string, so a non-integer rate reaches ffmpeg as that decimal
- * rather than as a reduced rational.
+ * composition time zero, which the delivery profile requires. The rate reaches
+ * ffmpeg as the exact ratio of the film clock, so 24000/1001 stays what it is.
  */
 export function ffmpegArgs(
   spec: IAutoMovieRenderSpec,
   inputPattern: string,
   outputPath: string,
 ): string[] {
+  const fps: number = spec.frameFormat.fps;
+  const exact: IAutoMovieProductionFrameRate | null =
+    statelessFilm().clock.rate(fps).value;
+  if (exact === null) throw new RangeError(`Invalid frame rate ${fps}`);
+  const rate: string = writeFrameRate(exact);
   return [
     "-y",
     "-framerate",
-    `${spec.frameFormat.fps}`,
+    rate,
     "-i",
     inputPattern,
     "-c:v",
@@ -57,7 +67,7 @@ export function ffmpegArgs(
     "-color_range",
     "pc",
     "-r",
-    `${spec.frameFormat.fps}`,
+    rate,
     "-movflags",
     "+faststart",
     outputPath,

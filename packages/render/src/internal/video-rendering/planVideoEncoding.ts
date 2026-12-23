@@ -75,15 +75,11 @@ export function planVideoEncoding(
     );
 
   const { numerator, denominator } = frameRate;
-  const rate =
-    denominator === 1 ? String(numerator) : [numerator, denominator].join("/");
   const base: string[] = ffmpegArgs(
     props.spec,
     `${props.frameDir}/${framePattern()}`,
     props.outputPath,
   );
-  base[base.indexOf("-framerate") + 1] = rate;
-  base[base.indexOf("-r") + 1] = rate;
   const codec: number = base.indexOf("-c:v");
   const value: IAutoMovieVideoEncodingPlan = {
     frameCount,

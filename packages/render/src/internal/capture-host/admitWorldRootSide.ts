@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { createRecordedInspectionProjectionKey } from "../camera-inspection/createRecordedInspectionProjectionKey";
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type { IWorldRootSample } from "./IWorldRootSample";
 import type { WorldRootAdmission } from "./WorldRootAdmission";
 import type { WorldRootAdmissionSide } from "./WorldRootAdmissionSide";
@@ -77,7 +78,8 @@ export async function admitWorldRootSide(
     return { success: false, type: "incomparable", side, reason: "clock" };
   if (
     frame !== null &&
-    (seconds >= record.durationSeconds || seconds !== frame / record.fps)
+    (seconds >= record.durationSeconds ||
+      withFrameGrid(record.fps, (grid) => grid.exact(seconds)) !== frame)
   )
     return { success: false, type: "incomparable", side, reason: "clock" };
 

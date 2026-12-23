@@ -1,7 +1,6 @@
 import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
 import type { IAutoMovieRetainedWorldRootComparison } from "@automovie/interface";
 
-import { WORLD_ROOT_MAXIMUM_INPUT_FILES } from "./WORLD_ROOT_MAXIMUM_INPUT_FILES";
 import type { WorldRootFields } from "./WorldRootFields";
 import { isWorldRootDigest } from "./isWorldRootDigest";
 import { worldRootObjectFields } from "./worldRootObjectFields";
@@ -9,12 +8,7 @@ import { worldRootObjectFields } from "./worldRootObjectFields";
 export function readWorldRootInputs(
   value: unknown,
 ): readonly IAutoMovieRetainedWorldRootComparison.IInputFile[] | null {
-  if (
-    !Array.isArray(value) ||
-    value.length === 0 ||
-    value.length > WORLD_ROOT_MAXIMUM_INPUT_FILES
-  )
-    return null;
+  if (!Array.isArray(value) || value.length === 0) return null;
   const inputs: IAutoMovieRetainedWorldRootComparison.IInputFile[] = [];
   const names: Set<string> = new Set();
   for (const item of value) {

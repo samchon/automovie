@@ -55,12 +55,17 @@ describe("renderVideoSpec", (): void => {
 
   test("refuses a clip without frames before any host effect", async (): Promise<void> => {
     const events: string[] = [];
-    const result: Awaited<ReturnType<typeof renderVideoSpec>> = await renderVideoSpec(SPEC, 0.0625, "capture", "result.mp4", host(events));
+    const result: Awaited<ReturnType<typeof renderVideoSpec>> = await renderVideoSpec(SPEC, 0, "capture", "result.mp4", host(events));
     assert.equal(result.success, false);
     assert.equal(result.value, null);
     assert.equal(result.errors[0]?.kind, "clock");
-    assert.equal(result.errors[0]?.reason, "renderVideo requires at least one frame; fps 4 and duration 0.0625 produced zero frames");
+    assert.equal(result.errors[0]?.reason, "renderVideo requires at least one frame; fps 4 and duration 0 produced zero frames");
     assert.deepEqual(events, []);
+  });
+
+  test("gives a shortened last interval its own frame before the end", async (): Promise<void> => {
+    const result: IAutoMovieRenderResult = requireVideoValue(await renderVideoSpec(SPEC, 0.5625, "capture", "result.mp4", host([])));
+    assert.deepEqual(result.times, [0, 0.25, 0.5]);
   });
 
   test("stops at a refused capture without a later frame or an encode", async (): Promise<void> => {

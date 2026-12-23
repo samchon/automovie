@@ -16,6 +16,7 @@ import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import { MAXIMUM_FRAMES } from "./MAXIMUM_FRAMES";
 import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";
+import { slowFrameRate } from "./slowFrameRate";
 import { videoBackendFailure } from "./videoBackendFailure";
 
 /**
@@ -57,7 +58,7 @@ export async function renderPreview(
       `A preview requires between 1 and ${MAXIMUM_FRAMES} frames`,
       "Adjust the interval or frame rate.",
     );
-  const playback: number = fps * slowMotion;
+  const playback: number = slowFrameRate(fps, slowMotion);
   const planned = planVideoRawPipeEncoding({
     spec: { ...props.spec, frameFormat: { fps: playback, width, height } },
     durationSeconds: withFrameGrid(playback, (grid) => grid.seconds(count)),
@@ -107,8 +108,8 @@ export async function renderPreview(
           scale: 1,
           ...(props.overlay
             ? { drawInspectionDiagnostics: true, witnessWindow: {
-                start: index === 0 ? from : from + (index - 0.5) / fps,
-                end: index === times.length - 1 ? to : from + (index + 0.5) / fps,
+                start: index === 0 ? from : (times[index - 1]! + seconds) / 2,
+                end: index === times.length - 1 ? to : (seconds + times[index + 1]!) / 2,
               } }
             : { omitInspectionDiagnostics: true }),
         },

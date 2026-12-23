@@ -266,7 +266,8 @@ export namespace AutoMovieRenderCapture {
   /**
    * Require a ready page with the commissioned duration and frame rate.
    *
-   * The frame count must equal the integer product `durationSeconds * fps`.
+   * The frame count must be that of the encoded grid at the exact rate, where
+   * a shortened last interval has a frame of its own.
    *
    * @param host Values read from the capture page.
    * @param expected The commissioned duration and rate.
