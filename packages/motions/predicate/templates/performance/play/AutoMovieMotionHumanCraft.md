@@ -10,7 +10,7 @@ The strokes, the dip, the attitudes of the brush, the place of the palette, the 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `craft-paint-at-easel` asks for the bristles in the paint through each dip, for a sweep and a fine line within 2 mm of the plane of the canvas, for a brush that comes off it after every stroke, for both props kept, and for both soles 25 cm back and then on their old marks. It has not been played. That the palette stays level and that the little fingertip rests on the canvas are asked of the declaration alone, in the tests beside the file.
+The case `craft-paint-at-easel` asks for the bristles in the paint through each dip, for bristles on the canvas at each tap of the dabs and off it between two taps, for a sweep and a fine line within 2 mm of the plane of the canvas, for a brush that comes off it after every stroke, for both props kept, and for both soles 25 cm back and then on their old marks. It has not been played. That the palette stays level and that the little fingertip rests on the canvas are asked of the declaration alone, in the tests beside the file.
 
 # src/templates/performance/play/AutoMovieMotionHumanCraft.ts#AutoMovieMotionHumanCraft.sculptClay
 
@@ -24,7 +24,7 @@ Places, directions, turns, rises, marks and seconds are given by the author. The
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `craft-throw-on-wheel` asks for both palms one radius from the axis while the clay is centred, for the elbows on the thighs through both passes, and for a wall and fingers that rise by 7 cm together. `craft-smear-clay-by-thumb` and `craft-carve-clay-with-loop` ask for the thumb or the loop at the ends of its marks, for the off hand on the rim, and for a stand that turns between marks and stands during them. None has been played. The spin of the wheel shows on no place of the model and is asked in the test beside the file alone. Opening and shaping passes have no case.
+The case `craft-throw-on-wheel` asks for both palms one radius from the axis while the clay is centred, for the elbows on the thighs through both passes, and for a wall and fingers that rise by 7 cm together. `craft-smear-clay-by-thumb` and `craft-carve-clay-with-loop` ask for the thumb or the loop at both ends of each mark, for the off hand on the rim, and for a stand that turns between marks and stands during them. None has been played. The spin of the wheel shows on no place of the model and is asked in the test beside the file alone. Opening and shaping passes have no case.
 
 # src/templates/performance/play/AutoMovieMotionHumanCraft.ts#AutoMovieMotionHumanCraft.woodworkSawSandMeasure
 

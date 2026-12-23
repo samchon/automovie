@@ -58,6 +58,13 @@ function paint(): IMotionFeatureCase {
   const count: number = strokes.length;
   const names: readonly string[] = Array.from({ length: count }, (_, i) => i + 1)
     .flatMap((i) => [`dip${i}`, `stroke${i}`, `stroke${i}Clear`]);
+  const [{ style: dab }] = strokes;
+  // The share of the dabs that is over at each tap and between two of them.
+  const dabbed = (shares: readonly number[]): IMotionFeatureCase.IAt => ({
+    type: "at", instants: shares.map((share) => ({ type: "share", from: actingEvent("stroke1"), to: actingEvent("stroke1Left"), share })),
+  });
+  const taps: readonly number[] = Array.from({ length: dab.taps }, (_, k) => (k + 0.5) / dab.taps);
+  const between: readonly number[] = Array.from({ length: dab.taps - 1 }, (_, k) => (k + 1) / dab.taps);
   const inPaint: number = Math.hypot(palette.dip.x, palette.dip.z) + palette.dip.radius;
   return workCase({
     name: "craft-paint-at-easel", props: studio(), play: Craft.paintAtEasel(PAINTING),
@@ -73,6 +80,9 @@ function paint(): IMotionFeatureCase {
         during: actingDuring(`stroke${i}`, `stroke${i}Left`), minimum: -0.002, maximum: 0.002,
       })),
       { type: "past", point: siteAt("brush", "tip"), of: siteAt("easel", "canvas"), along: AHEAD, during: actingDuring("stroke1", "stroke1Left"), maximum: 0.002 },
+      // Each dab puts the bristles on the canvas once a tap and takes them off before the next one.
+      { type: "past", point: siteAt("brush", "tip"), of: siteAt("easel", "canvas"), along: AHEAD, during: dabbed(taps), minimum: -0.002, maximum: 0.002 },
+      { type: "past", point: siteAt("brush", "tip"), of: siteAt("easel", "canvas"), along: AHEAD, during: dabbed(between), maximum: 0.002 - dab.lift },
       ...strokes.map((_, i): IMotionFeaturePromise => ({
         type: "past", point: siteAt("brush", "tip"), of: siteAt("easel", "canvas"), along: AHEAD, during: actingAt(`stroke${i + 1}Clear`), maximum: 0.002 - clear,
       })),
@@ -194,6 +204,7 @@ function smear(): IMotionFeatureCase {
       { type: "meet", a: region("thumbPadRight"), b: end(-HALF, 0.09), during: actingAt("mark1") },
       { type: "meet", a: region("thumbPadRight"), b: end(HALF, 0.09), during: actingAt("mark1Left") },
       { type: "meet", a: region("thumbPadRight"), b: end(-HALF, 0.075), during: actingAt("mark2") },
+      { type: "meet", a: region("thumbPadRight"), b: end(HALF, 0.075), during: actingAt("mark2Left") },
       gripsOn("left", "stand", "rim", "mark1", "mark2Clear"),
       // The disc turns between the marks and stands while the thumb is on the clay.
       goesTo("stand", "rim", "mark1Clear", "mark2", { x: 0, y: 0, z: -1 }, 0.095),
