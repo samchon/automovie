@@ -21,7 +21,7 @@ const kilograms = (value: number, source: string): IAutoMovieModelBand =>
 
 /** One size no maker gives, chosen for this product, metres. */
 const authored = (value: number): IAutoMovieModelBand =>
-  AutoMovieArchetypeBand.metres(value, value, LIGHT_AUTHORED, true);
+  AutoMovieArchetypeBand.metres(value, value, LIGHT_AUTHORED);
 
 /**
  * The figures of the published product of each kind, which its `specimen` size
@@ -43,7 +43,7 @@ export const LIGHT_BANDS: Readonly<
     cord: metres(4 * FOOT + 11 * INCH, LIGHT_PENDANT),
     wire: authored(0.006),
     wall: authored(0.001),
-    sway: AutoMovieArchetypeBand.of("degrees", 60, 60, LIGHT_AUTHORED, true),
+    sway: AutoMovieArchetypeBand.of("degrees", 60, 60, LIGHT_AUTHORED),
   },
   tableLamp: {
     overall: metres(0.41, LIGHT_TABLE_LAMP),
@@ -51,7 +51,7 @@ export const LIGHT_BANDS: Readonly<
     base: metres(0.15, LIGHT_TABLE_LAMP),
     height: metres(0.15, LIGHT_TABLE_LAMP),
     shade: metres(0.19, LIGHT_TABLE_LAMP),
-    shadeMass: AutoMovieArchetypeBand.of("kg", 0.19, 0.19, LIGHT_TABLE_LAMP, true),
+    shadeMass: kilograms(0.19, LIGHT_TABLE_LAMP),
     plate: authored(0.015),
     post: authored(0.012),
     wall: authored(0.001),

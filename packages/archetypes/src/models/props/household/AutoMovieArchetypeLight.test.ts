@@ -212,8 +212,8 @@ test("refuses impossible fire-torch head and lantern fount or bail fits", (): vo
   );
   assert.ok(
     !overWire.success &&
-      overWire.errors.some(({ segments }) => segments.includes("wire")),
-    "bail wire must fit within raised bail height",
+      overWire.errors.some(({ reason }) => reason.includes("passes over the cap")),
+    "bail wire must fit over the cap",
   );
 });
 

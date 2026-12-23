@@ -107,9 +107,9 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING,
       spans("x", "diameter", ["cylinder"]),
       {
-        name: "nothing on the head rises above the extinguisher's height",
+        name: "the head ends at the extinguisher's height",
         read: { type: "extent", along: "y" },
-        most: { read: { type: "dimension", id: "height" } },
+        equals: { read: { type: "dimension", id: "height" } },
         within: 1e-9,
       },
     ],

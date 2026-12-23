@@ -39,7 +39,6 @@ export const TENT_BANDS: Readonly<
       0.0005,
       0.001,
       "Authored thickness of one layer of tent canvas; the specification states 275 to 350 g a square metre and no thickness",
-      true,
     ),
     mass: AutoMovieArchetypeBand.of("kg", 49, 53, TENT_UNHCR),
   },
