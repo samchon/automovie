@@ -466,6 +466,11 @@ export namespace MotionInventory {
         required: [{ field: "timing", accepts: pourTiming }],
       },
     },
+    AutoMovieMotionHumanHang: {
+      hangingLegRaise: "hangingLegRaise",
+      invertedRow: "invertedRow",
+      neutralPullUp: "neutralPullUp",
+    },
     AutoMovieMotionHumanHeldTool: {
       write: "write",
       workHeld: "workHeld",
@@ -560,6 +565,15 @@ export namespace MotionInventory {
       singWithMicrophone: "singWithMicrophone",
       djTurntableMix: "djTurntableMix",
     },
+    AutoMovieMotionHumanOneLeg: {
+      reverseLunge: "reverseLunge",
+      lateralLunge: "lateralLunge",
+      walkingLunge: "walkingLunge",
+      bulgarianSplitSquat: "bulgarianSplitSquat",
+      stepUp: "stepUp",
+      pistolSquat: "pistolSquat",
+      singleLegDeadlift: "singleLegDeadlift",
+    },
     AutoMovieMotionHumanPercussion: {
       cymbalStrike: "cymbalStrike",
       sideDrumStrike: "sideDrumStrike",
@@ -587,6 +601,11 @@ export namespace MotionInventory {
       overhandShuffle: "overhandShuffle",
       squareDeck: "squareDeck",
       fanCards: "fanCards",
+    },
+    AutoMovieMotionHumanPlyometric: {
+      boxJump: "boxJump",
+      broadJump: "broadJump",
+      tuckJump: "tuckJump",
     },
     AutoMovieMotionHumanProduction: {
       clapSlate: "clapSlate",
@@ -879,6 +898,13 @@ export namespace MotionInventory {
       boardAndAlightTransit: "boardAndAlightTransit",
       standRideWithStrapOrPole: "standRideWithStrapOrPole",
       rollAndLiftSuitcase: "rollAndLiftSuitcase",
+    },
+    AutoMovieMotionHumanTrunkHold: {
+      forearmPlank: "forearmPlank",
+      hollowHold: "hollowHold",
+      deadBug: "deadBug",
+      superman: "superman",
+      benchDip: "benchDip",
     },
     AutoMovieMotionHumanUtensilTasks: {
       snip: "snip",
