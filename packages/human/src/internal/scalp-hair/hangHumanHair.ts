@@ -5,9 +5,9 @@ import type { IHumanHairComb } from "./IHumanHairComb";
 import type { IHumanHairEar } from "./IHumanHairEar";
 import type { IHumanHairHelix } from "./IHumanHairHelix";
 import type { IHumanHairRandom } from "./IHumanHairRandom";
-import type { IHumanHairRoots } from "./IHumanHairRoots";
 import type { IHumanHairShell } from "./IHumanHairShell";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
+import type { IHumanPickedHairRoots } from "./IHumanPickedHairRoots";
 import { createHumanHairRandom } from "./createHumanHairRandom";
 import { drawHumanHairNormal } from "./drawHumanHairNormal";
 import { easeHumanHair as ease } from "./easeHumanHair";
@@ -15,6 +15,7 @@ import { partHumanHair } from "./partHumanHair";
 import { prepareHumanHairComb } from "./prepareHumanHairComb";
 import { rangeHumanHair } from "./rangeHumanHair";
 import { reachHumanHair } from "./reachHumanHair";
+import { spaceHumanHair } from "./spaceHumanHair";
 import { spanHumanHair } from "./spanHumanHair";
 import { spreadHumanHairLocks } from "./spreadHumanHairLocks";
 import { windHumanHair } from "./windHumanHair";
@@ -45,8 +46,8 @@ import { windHumanHair } from "./windHumanHair";
  * @param cranium Head that carries the hair.
  * @param shell Skin the hair stays outside.
  * @param ears Ears that the hair goes past.
- * @param roots Follicles.
- * @param count Number of hairs, a leading share of the follicles.
+ * @param roots Follicles to grow.
+ * @param scalp Follicles of the whole scalp.
  * @param points Points of every hair.
  * @param cut Height of a level cut in the figure, or the one length of every
  *   hair, straightened, metres.
@@ -56,14 +57,15 @@ export function hangHumanHair(
   cranium: Pick<IHumanHairCranium, "centre">,
   shell: IHumanHairShell,
   ears: readonly IHumanHairEar[],
-  roots: IHumanHairRoots,
-  count: number,
+  roots: IHumanPickedHairRoots,
+  scalp: number,
   points: number,
   cut: { readonly hem: number } | { readonly length: number },
   helix: IHumanHairHelix | null,
 ): IHumanHairStrands {
   const { sin, PI }: Math = Math;
   const { pow }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
+  const count: number = roots.count;
   const centre: IHumanHairCranium["centre"] = cranium.centre;
   const level: number = "hem" in cut ? cut.hem - centre[1] : -Infinity;
   const length: number | null = "length" in cut ? reachHumanHair(cut.length, helix) : null;
@@ -149,7 +151,7 @@ export function hangHumanHair(
     for (let at: number = 3; at < path.length; at += 3)
       fall += Math.hypot(path[at]! - path[at - 3]!, path[at + 1]! - path[at - 2]!, path[at + 2]! - path[at - 1]!);
     const swing: number = Math.min(1, fall / WAVED);
-    const radius: number = RADIUS * HAIRS / count * (baby ? rangeHumanHair(own, 20, 26) : rangeHumanHair(own, 28, 39)) / 33.5;
+    const radius: number = RADIUS * HAIRS / scalp * roots.stands[i]! * (baby ? rangeHumanHair(own, 20, 26) : rangeHumanHair(own, 28, 39)) / 33.5;
 
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);
@@ -169,12 +171,16 @@ export function hangHumanHair(
       positions[at] = px - pz / away * wave + pull * (middles[3 * strand]! / members[strand]! - x);
       positions[at + 1] = path[3 * k + 1]!;
       positions[at + 2] = pz + px / away * wave + pull * (middles[3 * strand + 2]! / members[strand]! - z);
-      radii[points * i + k] = radius * (1 - 0.95 * ease(0.69, 1, t));
     }
     if (helix !== null) windHumanHair(positions, 3 * points * i, points, helix, phases[lock]! + 0.22 * drawHumanHairNormal(own));
+    const layer = (t: number): number => 0.00055 + 0.00225 * ease(0, 4 / 23, t);
+    for (let k: number = 1; k < points; ++k) shell.clear(positions, 3 * (points * i + k), layer(k / (points - 1)));
+    const places: Float64Array = spaceHumanHair(positions.subarray(3 * points * i, 3 * points * (i + 1)));
     for (let k: number = 0; k < points; ++k) {
       const at: number = 3 * (points * i + k);
-      if (k > 0) shell.clear(positions, at, 0.00055 + 0.00225 * ease(0, 4 / 23, k / (points - 1)));
+      const t: number = places[k]! / (points - 1);
+      radii[points * i + k] = radius * (1 - 0.95 * ease(0.69, 1, t));
+      if (k > 0) shell.clear(positions, at, layer(t));
       for (let axis: number = 0; axis < 3; ++axis) positions[at + axis]! += centre[axis]!;
     }
   }
@@ -201,7 +207,7 @@ const GATHER: number = 0.58;
 /** Fall of the source's hair from eye height to its cut, which its waves suit, metres. */
 const WAVED: number = 0.118;
 
-/** Hairs of the source, whose cover fewer and wider hairs keep. */
+/** Hairs of the source, whose cover the hairs of any scalp keep. */
 const HAIRS: number = 125_000;
 
 /** Half width of a hair, the middle of the source's 28 to 39 micrometres. */

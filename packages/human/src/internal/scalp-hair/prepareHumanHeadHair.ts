@@ -23,11 +23,13 @@ import { hangHumanHair } from "./hangHumanHair";
 import { isHumanHairlineShaped } from "./isHumanHairlineShaped";
 import { listHumanHairEars } from "./listHumanHairEars";
 import { listHumanScalpHairRefusals } from "./listHumanScalpHairRefusals";
+import { pickHumanHairRoots } from "./pickHumanHairRoots";
 import { plantHumanHairRoots } from "./plantHumanHairRoots";
 import { prepareHumanHairShell } from "./prepareHumanHairShell";
 import { prepareHumanHairline } from "./prepareHumanHairline";
 import { reachHumanHair } from "./reachHumanHair";
 import { shadeHumanHair } from "./shadeHumanHair";
+import { showHumanScalp } from "./showHumanScalp";
 import { standHumanHair } from "./standHumanHair";
 
 /**
@@ -38,8 +40,8 @@ import { standHumanHair } from "./standHumanHair";
  * per square millimetre inside a hairline that wavers, combed and locked. Of
  * the follicles a cut takes as many as its budget of vertices holds, a leading
  * share as the source's portrait pass takes every second, and widens their
- * hair by as much. A bob, and a crop too long to lie where it is combed, takes
- * the same follicles and falls from its part as charbaby's does, and a crop that
+ * hair by as much. A bob, and a crop too long to lie where it is combed, falls
+ * from its part as charbaby's does and takes its follicles where they show, and a crop that
  * stands rises in that repository's tufts.
  *
  * @param skin Immutable prepared rest body in figure metres.
@@ -68,11 +70,14 @@ export function prepareHumanHeadHair(
   const shoulders: string = `hair.length ${hair.length} mm reaches the shoulders.`;
   if (hem !== null && hem < cranium.neck) throw new RangeError(shoulders);
 
+  const parted: { readonly hem: number } | { readonly length: number } | null = hem !== null
+    ? { hem }
+    : hair.style === "crop" && reachHumanHair(length, helix) > FALLING ? { length } : null;
   const line: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, hair.hairline, centre[1]);
   const roots: IHumanHairRoots = plantHumanHairRoots(
     skin,
     (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre),
-    DENSITY,
+    parted === null ? DENSITY : PARTED_DENSITY,
   );
   if (hem !== null)
     for (let i: number = 1; i < roots.positions.length; i += 3)
@@ -83,12 +88,16 @@ export function prepareHumanHeadHair(
   const points: number = countPoints(length, helix, hem !== null);
   const room: number = Math.floor(VERTICES / (2 * points));
   const count: number = Math.min(roots.count, room);
-  const parted: { readonly hem: number } | { readonly length: number } | null = hem !== null
-    ? { hem }
-    : hair.style === "crop" && reachHumanHair(length, helix) > FALLING ? { length } : null;
   const stands: boolean = hair.style === "crop" && helix === null && length >= BUZZ && length <= STANDING;
   const strands: IHumanHairStrands = parted !== null
-    ? hangHumanHair(cranium, shell, listHumanHairEars(skin, centre), roots, count, points, parted, helix)
+    ? hangHumanHair(
+      cranium, shell, listHumanHairEars(skin, centre),
+      pickHumanHairRoots(roots, count, (i: number): number => showHumanScalp(
+        roots.positions[3 * i]! - centre[0], roots.positions[3 * i + 1]! - centre[1],
+        roots.positions[3 * i + 2]! - centre[2], roots.edges[i]!,
+      )),
+      roots.count, points, parted, helix,
+    )
     : stands ? standHumanHair(cranium, shell, roots, count, points, length) : growHumanHair(
       cranium, shell, roots, count,
       { style: hair.style as IHumanHairCut["style"], length, helix, points },
@@ -143,6 +152,9 @@ const FALLING: number = 0.047;
 
 /** Follicles per square metre, the source's 0.82 per square millimetre. */
 const DENSITY: number = 0.82e6;
+
+/** Follicles per square metre of parted hair, about charbaby's 125,000 on a grown scalp. */
+const PARTED_DENSITY: number = 2e6;
 
 /** Vertices of one cut, the most that Humanoit admits: 20,000 hairs of 24 points. */
 const VERTICES: number = 2 * 24 * 20_000;
