@@ -56,6 +56,9 @@ export namespace AutoMovieArchetypeHospitalBed {
    *   the mattress's `length`. Each frame sits at the rail's middle with `+X`
    *   along `+Z` and `+Y` pointing out from the bed; the flat panel top makes
    *   the grasp repeat after half a turn.
+   *
+   * It has no lift grips: it stands on casters and is rolled, by a hand on
+   * `leftRail` or `rightRail`.
    */
   export type Affordance =
     | "leftRail"

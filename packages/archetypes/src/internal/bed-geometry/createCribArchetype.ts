@@ -8,6 +8,7 @@ import type {
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
+import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 import { BED_CORNERS } from "./BED_CORNERS";
 import { drawBed } from "./drawBed";
 
@@ -23,6 +24,9 @@ const SLAT: number = 0.02;
 const BAR: number = 0.03;
 const POST: number = 0.05;
 const DECK: number = 0.02;
+
+/** The middle of a lift grip in from the end of a lower rail, metres: authored. */
+const CORNER: number = 0.1;
 
 /**
  * The widest clear gap between slats, metres: 16 CFR 1508.4(a), 2 3/8 in (6
@@ -206,6 +210,18 @@ export function createCribArchetype(
         width,
         depth: length,
       },
+      ...declareLiftSites<AutoMovieArchetypeBed.Dimension>({
+        parts: {
+          frontLeftLift: "base-side-a",
+          frontRightLift: "base-side-b",
+          rearLeftLift: "base-side-a",
+          rearRightLift: "base-side-b",
+        },
+        along: "z",
+        x: BAR / 2,
+        z: CORNER,
+        aperture: DECK,
+      }),
     ],
     physics: { mass, material: "composite", acoustic: "soft" },
   };

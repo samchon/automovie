@@ -176,8 +176,13 @@ export namespace AutoMovieArchetypeTable {
    *   `-X`, each facing out.
    * - `perchEdge`: the front edge as a seat to perch on, facing `+Z`.
    * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: hook
-   *   grips under the corners of a table on legs (dining, desk, coffee,
-   *   workbench, pupil desk) to carry it between people, left `+X`, front `+Z`.
+   *   grips under the corners of the top to carry the table between people, left
+   *   `+X`, front `+Z`. A table on legs (dining, desk, coffee, workbench, pupil
+   *   desk) is taken by the side edges, and an altar by the front and rear
+   *   edges, which reach out past its pedestals. A counter, a service counter
+   *   and a bar have none: they stay where they are fitted, and the base closes
+   *   the back and the sides from the top to the floor. A person works at their
+   *   `front` edge and never carries them.
    */
   export type Affordance =
     | "perchEdge"

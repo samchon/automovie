@@ -46,6 +46,10 @@ export namespace AutoMovieArchetypeGurney {
    *   facing outward where a patient sits on the edge. Each frame sits at the
    *   edge's middle with `+Y` up; the seat runs the `length` and reaches half
    *   the `width` in.
+   *
+   * It has no lift grips: it stands on casters and is rolled. Its model has
+   * neither siderails nor a push handle, so a hand moves it at the edge at
+   * `leftSide` or `rightSide`.
    */
   export type Affordance = "leftSide" | "rightSide" | "surface";
 

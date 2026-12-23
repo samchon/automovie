@@ -40,6 +40,10 @@ export namespace AutoMovieArchetypeMattress {
    *   outward where a person sits on the edge. Each frame sits at the edge's
    *   middle with `+Y` up; the seat runs the `length` and reaches half the
    *   `width` in.
+   *
+   * It has no lift grips: it lies flat on the floor, so no finger gets under it,
+   * and it is too thick for a hand to close round. Two people who carry it tip it
+   * up first by the edge at `leftSide` or `rightSide`.
    */
   export type Affordance = "leftSide" | "rightSide" | "surface";
 

@@ -172,7 +172,9 @@ export namespace AutoMovieArchetypeBed {
    * mattress surface and the continuous `-X` `guard`. A bunk and a platform bed
    * with a `footHeight` add `frontLeftLift`, `frontRightLift`, `rearLeftLift`
    * and `rearRightLift`, hook grips near the corners of the lower frame or the
-   * side boards, `+Y` down, left `+X`, front `+Z`.
+   * side boards, `+Y` down, left `+X`, front `+Z`. A crib has the same four
+   * under its flat lower side rails. The other kinds state in their own types
+   * why they have none.
    */
   export type Affordance =
     | "frontLeftLift"

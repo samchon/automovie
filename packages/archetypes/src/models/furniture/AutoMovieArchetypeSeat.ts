@@ -108,7 +108,12 @@ export namespace AutoMovieArchetypeSeat {
    *   grips near the corners, `+Y` down, to carry the seat between people, left
    *   `+X`, front `+Z`. A bench is taken by the slab's side edges, an armchair
    *   by its front and rear edges, and a sofa with a `footHeight` by the boards
-   *   under its front and rear. A sofa flat on the floor has none.
+   *   under its front and rear. A sofa flat on the floor has none, as no hand
+   *   gets under it: state a `footHeight` for a sofa that is carried. The other
+   *   kinds have none because one person moves them: a dining chair by its back
+   *   `grip` and the front edge of its `seat`, a stool and a bar stool by the
+   *   edges of the `seat`, and an office chair by rolling it, pushed at the
+   *   back.
    */
   export type Affordance =
     | "frontLeftLift"

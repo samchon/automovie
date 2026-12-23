@@ -58,7 +58,9 @@ export namespace AutoMovieArchetypePlatformBed {
    * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: with a
    *   `footHeight`, hook grips on the lower edges of the side boards near the
    *   corners, `+Y` down and `+X` along `+Z`, to carry the bed between people;
-   *   left is `+X`, front `+Z`.
+   *   left is `+X`, front `+Z`. Without one the base stands on the floor and
+   *   leaves no edge a finger gets under: state a `footHeight` for a bed that is
+   *   carried.
    */
   export type Affordance =
     | "frontLeftLift"

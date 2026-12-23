@@ -10,15 +10,19 @@ import { TABLE_TOP } from "./TABLE_TOP";
 /** Depth of the strip along the front edge offered to a perching person, metres. */
 const PERCH_DEPTH: number = 0.15;
 
-/** The grip line in from a side edge, metres. */
+/** The grip line in from the edge it follows, metres. */
 const SIDE: number = 0.03;
 
 /** The middle of a grip past the axis of the leg at its corner, metres. */
 const PAST_LEG: number = 0.1;
 
+/** The middle of a grip in from the end of an altar's top, metres. */
+const END: number = 0.1;
+
 /**
  * Adds the front edge to perch on to every table, and the corner lift grips
- * to the tables on legs, whose top's underside is free.
+ * to the tables whose top's underside is free: on legs along the side edges, on
+ * an altar's pedestals along the front and rear edges.
  */
 export function addTableContacts(
   declaration: IAutoMovieModelDeclaration<
@@ -60,6 +64,20 @@ export function addTableContacts(
             x: SIDE,
             z: sum<AutoMovieArchetypeTable.Dimension>(TABLE_LEG_INSET, PAST_LEG),
             aperture: kind === "pupilDesk" ? TABLE_PUPIL_TOP : TABLE_TOP,
+          })
+        : []),
+      ...(kind === "altar"
+        ? declareLiftSites<AutoMovieArchetypeTable.Dimension>({
+            parts: {
+              frontLeftLift: "top",
+              frontRightLift: "top",
+              rearLeftLift: "top",
+              rearRightLift: "top",
+            },
+            along: "x",
+            x: END,
+            z: SIDE,
+            aperture: TABLE_TOP,
           })
         : []),
     ],
