@@ -109,3 +109,31 @@ The position, the depth, the turns, the height of the leg, the clearance of a fo
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
 The cases `dance-ballet-plie`, `dance-ballet-releve`, `dance-ballet-pirouette` and `dance-ballet-arabesque` ask for the bend of a knee, for the arms over the head, for a head on its spot four times in two turns and for a foot behind over a still one. The test beside the file asks for the pivot, the looks and the order of a phrase. That the knees stay over the toes is not asked.
+
+# src/templates/performance/play/AutoMovieMotionHumanDance.ts#AutoMovieMotionHumanDance.waltz
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+Each dancer has a `Base.footwork` of their own around one place on the floor. `Meeting.link` states the hands, `Foot.plant` lifts the heels, `Groove.over` bends the knees on one, `Look.at` holds the follower's eyes on the leader at both ends of a turn and `Clearance.keep` keeps the soles and the shins off the partner. Someone alone holds the arms by `Reach.arm`.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The figures are the exported table `WALTZ`, which an author's figure replaces; the place, the tempo, the bars, the gap and the seconds are parameters. The function adds up beats, nests each figure's frame in the one before it and leaves out a step to where the foot already is. Distances are shares of the leader's foot and of each dancer's own hips and foot.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `dance-waltz` asks for the first step ahead, for the foot back after the box, for the two palms together from the first beat to the last and for the leader's palm above the follower's crown in the turn; `dance-waltz-alone` asks for a standing end. The test beside the file asks for mirrored feet at the same instants, for the heel that lands first, for the rise and for the turn. That the bodies stay clear of each other is not asked, and neither case has been played.
+
+# src/templates/performance/play/AutoMovieMotionHumanDance.ts#AutoMovieMotionHumanDance.salsa
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+Each dancer has a `Base.footwork` of their own around one place on the floor, `Groove.over` crosses and turns the hips, `Meeting.link` states the hands, and `Look.at` and `Clearance.keep` serve as in the waltz.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The figures are the exported table `SALSA`, which an author's figure replaces; the place, the tempo, the bars, the energy of the hips, the gap and the seconds are parameters. The function places the rows as the waltz does.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `dance-salsa` asks for the two palms together and for the dancers to have changed ends after a crossbody lead. The test beside the file asks for the rests on four and eight, for the half turn of the couple, for whole figures only and for a leader alone. The path of the hips is not asked, and the case has not been played.

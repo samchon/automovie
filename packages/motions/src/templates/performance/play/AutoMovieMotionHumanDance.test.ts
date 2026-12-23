@@ -140,3 +140,75 @@ test("a phrase goes from the plie to the arabesque in order", () => {
     "extend", "poise", "end",
   ]);
 });
+
+const PAIR = {
+  leader: { performer: "a", action: "act" }, follower: { performer: "b", action: "act" },
+  floor: { type: "root", entity: "floor" }, bpm: 90, opening: 1, release: 1,
+} as const;
+
+/** Added up over the frames a place is stated in: the turns, and the shares of a foot. */
+function chained(target: unknown): { yaw: number; frames: number } {
+  let yaw = 0, frames = 0;
+  for (let at = target as { type?: string; of?: unknown; yaw?: number }; at.type === "proportional"; at = at.of as typeof at) {
+    yaw += at.yaw ?? 0;
+    ++frames;
+  }
+  return { yaw, frames };
+}
+
+test("the follower of a waltz mirrors the leader's feet at the same instants", () => {
+  const [leader, follower] = Dance.waltz({ ...PAIR, bars: 2 });
+  const lead = footworkOf(leader!), follow = footworkOf(follower!);
+  assert.deepEqual(lead.map(({ side, time }) => [side, time]), [
+    ["left", "beat.1"], ["right", "beat.2"], ["left", "beat.3"], ["right", "beat.4"], ["left", "beat.5"], ["right", "beat.6"],
+  ]);
+  assert.deepEqual(follow.map(({ time }) => time), lead.map(({ time }) => time));
+  assert.ok(follow.every(({ side }, index) => side !== lead[index]!.side));
+  // Whoever goes ahead on the first beat of a bar lands on the heel.
+  assert.deepEqual(lead.map(({ point }) => point), ["heel", "ball", "ball", "ball", "ball", "ball"]);
+  assert.deepEqual(follow.map(({ point }) => point), ["ball", "ball", "ball", "heel", "ball", "ball"]);
+});
+
+test("a waltz stands on the balls of the feet on three and flat before one", () => {
+  const plants = workOf(Dance.waltz({ ...PAIR, bars: 2 })[0]!).flatMap((part) => part.type === "footPlant" ? [part.props] : []);
+  assert.deepEqual(plants[0]?.turns, [{ time: "beat.2" }, { time: "beat.2.3", rise: 25 }, { time: "beat.3", rise: 25 }, { time: "beat.3.3" }]);
+  assert.equal(plants[0]?.side, "right");
+});
+
+test("an underarm turn goes once round to the right under hands above the crown, with the eyes back first", () => {
+  const [leader, follower] = Dance.waltz({ ...PAIR, bars: 4, figures: ["basic", "underarmTurn"] });
+  const turning = footworkOf(follower!).filter(({ time }) => Number(time.split(".")[1]) > 6);
+  assert.deepEqual(turning.slice(0, 5).map(({ target }) => chained(target).yaw), [120, 60, 0, -60, -120]);
+  // The foot that landed a step short closes when the music is over.
+  const closing = footworkOf(follower!).at(-1);
+  assert.deepEqual([closing?.side, closing?.time], ["right", "end"]);
+  for (const play of [leader!, follower!]) {
+    const link = workOf(play).find((part) => part.type === "meetingLink");
+    assert.ok(link?.type === "meetingLink");
+    const grips = link.props.holds.filter(({ kind }) => kind === "grip");
+    assert.deepEqual(grips.map(({ start, end }) => [start, end]), [["upbeat", "beat.6.3"], ["beat.6.3", "release"]]);
+    const raised = grips[1]?.at;
+    assert.ok(raised?.type === "proportional" && raised.of.type === "site");
+    assert.equal(raised.of.site, "crown");
+    assert.deepEqual(link.props.holds.filter(({ kind }) => kind === "bear").map(({ end }) => end), ["beat.6.3"]);
+  }
+  const looks = workOf(follower!).flatMap((part) => part.type === "lookAt" ? [[part.props.start, part.props.end]] : []);
+  assert.deepEqual(looks, [["beat.6.3", "beat.7"], ["beat.11", "beat.12"]]);
+});
+
+test("a salsa rests on four and eight, and a crossbody lead leaves the couple turned half round", () => {
+  const [leader, follower] = Dance.salsa({ ...PAIR, bars: 4, figures: ["crossbodyLead", "basic"] });
+  for (const play of [leader!, follower!])
+    assert.equal(footworkOf(play).some(({ time }) => ["beat.4", "beat.8", "beat.12", "beat.16"].includes(time)), false);
+  const after = (play: IAutoMovieMotionHumanPlay) => chained(footworkOf(play).find(({ time }) => time === "beat.9")?.target);
+  assert.equal(after(leader!).yaw, 180);
+  assert.equal(after(follower!).yaw, 360);
+});
+
+test("a figure that no longer fits is left out, and a leader alone holds an empty frame", () => {
+  const plays = Dance.salsa({ leader: PAIR.leader, floor: PAIR.floor, bpm: 180, opening: 1, release: 1, bars: 3 });
+  assert.equal(plays.length, 1);
+  assert.ok(footworkOf(plays[0]!).every(({ time }) => Number(time.split(".")[1]) <= 8));
+  assert.equal(workOf(plays[0]!).filter((part) => part.type === "reachArm").length, 2);
+  assert.equal(workOf(plays[0]!).some((part) => part.type === "meetingLink"), false);
+});

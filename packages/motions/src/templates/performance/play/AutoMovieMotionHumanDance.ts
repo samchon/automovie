@@ -13,15 +13,21 @@ import { BALLET_SHAPES } from "../../../internal/dance/BALLET_SHAPES";
 import { CELEBRATION_SHAPES } from "../../../internal/dance/CELEBRATION_SHAPES";
 import { CHARLESTON_SHAPES } from "../../../internal/dance/CHARLESTON_SHAPES";
 import { CLUB_GROOVES } from "../../../internal/dance/CLUB_GROOVES";
+import { COUPLE_STYLES } from "../../../internal/dance/COUPLE_STYLES";
 import { HEAD_BOB } from "../../../internal/dance/HEAD_BOB";
 import { HIP_HOP_GROOVES } from "../../../internal/dance/HIP_HOP_GROOVES";
 import type { IBalletPosition } from "../../../internal/dance/IBalletPosition";
+import type { ICoupleFigure } from "../../../internal/dance/ICoupleFigure";
 import type { IDanceRoutine } from "../../../internal/dance/IDanceRoutine";
 import { PARTY_GROOVES } from "../../../internal/dance/PARTY_GROOVES";
 import { POP_ROUTINES } from "../../../internal/dance/POP_ROUTINES";
+import { SALSA_FIGURES } from "../../../internal/dance/SALSA_FIGURES";
+import { WALTZ_FIGURES } from "../../../internal/dance/WALTZ_FIGURES";
+import { coupleDance } from "../../../internal/dance/coupleDance";
 import { dancePlay } from "../../../internal/dance/dancePlay";
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
 import { handDigits } from "../../../internal/hand/handDigits";
+import type { contactPlay } from "../../../internal/play/contactPlay";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { AutoMovieMotionHumanGroove as Groove } from "../../../primitives/human/authoring/dance/AutoMovieMotionHumanGroove";
 import { AutoMovieMotionHumanFaceAct as FaceAct } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceAct";
@@ -36,8 +42,8 @@ type Key = IAutoMovieMotionHumanBase.ISupportKey<string>;
 type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
 
 /**
- * Dances of one person: social, club, street and pop dances, a Charleston and the
- * basic figures of ballet.
+ * Dances of one person, which are social, club, street and pop dances, a Charleston and
+ * the basic figures of ballet, and a waltz and a salsa for two.
  *
  * A dance to music without `opening` and `release` starts half a beat ahead of its first beat
  * and ends half a beat after its last one with every part where it was, so it can be
@@ -481,6 +487,78 @@ export namespace AutoMovieMotionHumanDance {
           start: name, end: ends(index), recruit: "head", track: "frozen",
         })];
       }),
+    });
+  }
+
+  /** Inputs of a dance for two. */
+  export interface ICouple<Figure extends string> extends Omit<dancePlay.IMusic, "meter" | "opening" | "release"> {
+    /** Who leads, and dances alone when nobody follows. */
+    leader: Omit<contactPlay.Role, "role">;
+
+    /** Who follows, facing the leader; the leader practises alone when absent. */
+    follower?: Omit<contactPlay.Role, "role">;
+
+    /**
+     * The floor halfway between the two as they stand, +Z the way the leader faces and +Y
+     * up. Every step is placed from it, so stage both beside it with their feet together.
+     */
+    floor: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The figures in order, by name or by the author, danced over and over; the first
+     * named one of the dance when absent. A figure takes two bars, and one that no
+     * longer fits into the music is left out.
+     */
+    figures?: readonly (Figure | ICoupleFigure)[];
+
+    /** Metres between the tips of the toes of the two; 0.06 in a waltz and 0.2 in a salsa when absent. */
+    gapMetres?: number;
+
+    /** Seconds to take hold of each other. A cue track has its own wait instead. */
+    opening: number;
+
+    /** Seconds after the music to let go and close the feet. */
+    release: number;
+  }
+
+  /** The figures of `waltz`. */
+  export const WALTZ = WALTZ_FIGURES;
+
+  /** The figures of `salsa`. */
+  export const SALSA = SALSA_FIGURES;
+
+  /**
+   * Waltz: three beats to a bar, down into the knees on one and up on the balls of the
+   * feet on two and three.
+   *
+   * @param p The two dancers, the floor between them, the tempo, the bars and the
+   *   figures: `basic`, `turnLeft`, `turnRight` and `underarmTurn`.
+   * @returns The leader's part, and the follower's when there is one.
+   */
+  export function waltz(p: ICouple<keyof typeof WALTZ_FIGURES>): readonly IAutoMovieMotionHumanPlay[] {
+    const { figures = ["basic"], gapMetres = 0.06, floor, leader, follower }: typeof p = p;
+    return coupleDance({
+      name: "waltz", music: p, style: COUPLE_STYLES.waltz, leader, floor, gapMetres,
+      ...(follower === undefined ? {} : { follower }),
+      figures: figures.map((figure) => typeof figure === "string" ? WALTZ_FIGURES[figure] : figure),
+    });
+  }
+
+  /**
+   * Salsa: steps on one, two and three and on five, six and seven, with the hips crossing
+   * over the foot that lands.
+   *
+   * @param p The two dancers, the floor between them, the tempo, the bars and the
+   *   figures: `basic`, `side`, `turnLeft`, `turnRight`, `underarmTurn` and
+   *   `crossbodyLead`.
+   * @returns The leader's part, and the follower's when there is one.
+   */
+  export function salsa(p: ICouple<keyof typeof SALSA_FIGURES>): readonly IAutoMovieMotionHumanPlay[] {
+    const { figures = ["basic"], gapMetres = 0.2, floor, leader, follower }: typeof p = p;
+    return coupleDance({
+      name: "salsa", music: p, style: COUPLE_STYLES.salsa, leader, floor, gapMetres,
+      ...(follower === undefined ? {} : { follower }),
+      figures: figures.map((figure) => typeof figure === "string" ? SALSA_FIGURES[figure] : figure),
     });
   }
 }

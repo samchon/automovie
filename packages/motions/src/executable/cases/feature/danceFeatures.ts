@@ -1,10 +1,37 @@
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
+
 import { AutoMovieMotionHumanDance as Dance } from "../../../templates/performance/play/AutoMovieMotionHumanDance";
+import { socialActCase } from "../internal/socialActCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMoves, actingOrder, actingPast } from "./actingCase";
 
 const MUSIC = { bpm: 112, bars: 2 } as const;
 
-/** Dances of one person over two bars, and the figures of ballet. None has been played yet. */
+/** Two people facing each other on a dance floor, at the height and the heading of a hold. */
+const PAIR = { leader: { performer: "a", action: "act" }, follower: { performer: "b", action: "act" } } as const;
+
+/** A dance of two, with what it promises besides the order of its beats. */
+function couple(
+  name: string, plays: readonly IAutoMovieMotionHumanPlay[], partner: { x: number; z: number },
+  order: readonly string[], promises: readonly IMotionFeaturePromise[],
+): IMotionFeatureCase {
+  const staged = socialActCase({
+    name, order, performers: socialActCase.withPartner(partner.x, partner.z, 180),
+    tracks: plays.map((play, index) => [index === 0 ? "a" : "b", "act", () => play]),
+  });
+  return { ...staged, promises: [...staged.promises, ...promises] };
+}
+
+/** The leader's left palm and the follower's right one stay together. */
+function joined(from: string, to: string): IMotionFeaturePromise {
+  return {
+    type: "meet", a: { type: "region", region: "palmLeft" }, b: { type: "region", subject: "b", region: "palmRight" },
+    during: actingDuring(from, to),
+  };
+}
+
+/** Dances of one person over two bars, the figures of ballet and dances of two. None has been played yet. */
 export function danceFeatures(): readonly IMotionFeatureCase[] {
   /** A dance without an opening ends with both feet where they were. */
   const closed = (["soleLeft", "soleRight"] as const).map((sole) => actingMoves(sole, "start", "end", { maximum: 0.01 }));
@@ -84,5 +111,31 @@ export function danceFeatures(): readonly IMotionFeatureCase[] {
       actingPast("soleRight", "behind", "abdomen", actingDuring("poise", "end"), 0.4),
       actingMoves("soleLeft", "poise", "end", { maximum: 0.01 }),
     ]),
+    couple("dance-waltz", Dance.waltz({
+      ...PAIR, floor: socialActCase.world(-0.045, 0, 0.23), bpm: 90, bars: 4, opening: 1, release: 0.8, figures: ["basic", "underarmTurn"],
+    }), { x: -0.09, z: 0.46 }, ["beat.1", "beat.4", "beat.7", "beat.12"], [
+      // Ahead on one and back in place after the box.
+      actingMoves("soleLeft", "start", "beat.1", { minimum: 0.2 }),
+      actingMoves("soleLeft", "start", "beat.5", { maximum: 0.1 }),
+      joined("beat.1", "beat.12"),
+      // The joined hands are over the follower's head while the follower turns.
+      {
+        type: "past", point: { type: "region", region: "palmLeft" }, of: { type: "region", subject: "b", region: "crown" },
+        along: { x: 0, y: 1, z: 0 }, during: actingDuring("beat.8", "beat.11"), minimum: 0,
+      },
+    ]),
+    couple("dance-salsa", Dance.salsa({
+      ...PAIR, floor: socialActCase.world(-0.022, 0, 0.3), bpm: 170, bars: 4, opening: 1, release: 0.8, figures: ["basic", "crossbodyLead"],
+    }), { x: -0.045, z: 0.6 }, ["beat.1", "beat.5", "beat.9", "beat.15"], [
+      joined("beat.1", "beat.15"),
+      // The two have changed ends.
+      {
+        type: "past", point: { type: "joint", bone: "hips" }, of: { type: "joint", subject: "b", bone: "hips" },
+        along: { x: 0, y: 0, z: 1 }, during: actingAt("beat.15"), minimum: 0.2,
+      },
+    ]),
+    couple("dance-waltz-alone", Dance.waltz({
+      leader: PAIR.leader, floor: socialActCase.world(-0.045, 0, 0.23), bpm: 90, bars: 4, opening: 1, release: 0.8, figures: ["turnLeft"],
+    }), { x: 2, z: 2 }, ["beat.1", "beat.12"], [{ type: "end", base: "standing" }]),
   ];
 }
