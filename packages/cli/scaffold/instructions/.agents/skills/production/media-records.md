@@ -35,6 +35,14 @@ To keep the pipeline's files elsewhere, set `automovie.layout` in `package.json`
 
 Ignore the new media and cache folders in `.gitignore`, which names only the defaults. Keep media and records outside the cache, because the cache may be deleted at any time. The `render` and `capture` scripts of `package.json` name `src/subjects.ts` themselves, so change them with `subjects`.
 
+<!-- @reference The `automovie cache` command help defines the limit, its defaults and what the command drops. -->
+
+The host stores prepared archives, such as skins, in the cache and drops those over the limit after it stores another. To change the limit, set `maximumBytes` or `maximumDays` since the last use in `automovie.archives` of `package.json`. `null` means no limit. A page prepares a dropped archive again when it needs one.
+
+- To see the archives and the limit, run `pnpm exec automovie cache`.
+- To apply a new limit at once, add `--trim`.
+- To free the space, add `--empty`. It keeps the archives that a running server uses.
+
 ### Generated media
 
 Keep requests, their shared descriptions and generation receipts together.
