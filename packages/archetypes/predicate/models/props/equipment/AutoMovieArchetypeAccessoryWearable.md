@@ -8,7 +8,7 @@ An open belt is a strap, a square buckle, a pin on its hinge and a keeper, and t
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The keeper of the fastened belt lies where a cast meets the tongue. The fault is the `constraints` of `createBelt.ts` and `createFastenedBelt.ts`: they judge by formulas of this model whether the strap passes the buckle and the parts lie apart. A general check of parts that meet replaces them.
+The keeper of the fastened belt is an input with a default and lies where a cast meets the tongue. The fault is the `constraints` of `createBelt.ts` and `createFastenedBelt.ts`: they judge by formulas of this model whether the strap passes the buckle and the parts lie apart. A general check of parts that meet replaces them.
 
 - satisfied: false
 

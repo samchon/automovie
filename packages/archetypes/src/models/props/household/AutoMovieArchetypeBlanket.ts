@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BLANKET_BUILD } from "../../../internal/blanket/BLANKET_BUILD";
 import { BLANKET_REFERENCE } from "../../../internal/blanket/BLANKET_REFERENCE";
 import { BLANKET_UNITS } from "../../../internal/blanket/BLANKET_UNITS";
 import { createBlanketArchetype } from "../../../internal/blanket/createBlanketArchetype";
@@ -85,7 +86,28 @@ export namespace AutoMovieArchetypeBlanket {
      * `foldCenter`.
      */
     fold?: number;
+
+    /** The roundness of its edges, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a blanket's edges round off, all as shares of its thickness. */
+  export interface IBuild {
+    /** The height of the upright edge between its two rounded faces. */
+    edge: number;
+
+    /** The middle of the rounding: the height there and its inset from the edge. */
+    shoulder: {
+      height: number;
+      inset: number;
+    };
+
+    /** How far in from the edge the faces become flat. */
+    flat: number;
+  }
+
+  /** The edges a blanket has where the author states none. */
+  export const BUILD: Readonly<IBuild> = BLANKET_BUILD;
 
   /**
    * The blanket kinds:

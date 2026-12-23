@@ -25,22 +25,31 @@ const LIMITS = {
 /** The dimensions of the blanket family. */
 export function drawBlanket(
   params: AutoMovieArchetypeBlanket.IParams,
+  build: AutoMovieArchetypeBlanket.IBuild,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const { location: _location, id: _id, kind, ...fixed } = params;
+  const {
+    location: _location,
+    id: _id,
+    build: _build,
+    kind,
+    ...fixed
+  } = params;
   return {
     family: "blanket",
     units: BLANKET_UNITS,
     ...(seed === undefined ? {} : { seed }),
     fixed,
+    // @todo The compiler cannot refuse a site that reaches past the face it lies
+    // on. That check replaces both sums.
     constraints: [
       {
-        terms: { width: 1, thickness: -4 },
+        terms: { width: 1, thickness: -4 * build.flat },
         minimum: 0,
         reason: "The drape's half width lies on the flat of the textile.",
       },
       {
-        terms: { length: 1, thickness: -5 },
+        terms: { length: 1, thickness: -5 * build.flat },
         minimum: 0,
         reason: "The textile is longer than its rounded edges are thick.",
       },

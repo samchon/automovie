@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { ACCESSORY_UNITS } from "../../../internal/accessory-wearable/ACCESSORY_UNITS";
+import { BELT_KEEPER } from "../../../internal/accessory-wearable/BELT_KEEPER";
 import { createBelt } from "../../../internal/accessory-wearable/createBelt";
 import { createFastenedBelt } from "../../../internal/accessory-wearable/createFastenedBelt";
 
@@ -113,7 +114,22 @@ export namespace AutoMovieArchetypeAccessoryWearable {
 
     /** Room inside from front to back, metres. */
     depth: number;
+
+    /** The loop that holds the tongue; {@link KEEPER} when absent. */
+    keeper?: IKeeper;
   }
+
+  /** The loop of a fastened belt, as shares of the strap's thickness. */
+  export interface IKeeper {
+    /** Its width along the strap. */
+    width: number;
+
+    /** How far it stands over the strap's layers. */
+    height: number;
+  }
+
+  /** The keeper of a fastened belt where the author states none. */
+  export const KEEPER: Readonly<IKeeper> = BELT_KEEPER;
 
   /** Parameters of either form. */
   export type IParams = IBeltParams | IFastenedBeltParams;

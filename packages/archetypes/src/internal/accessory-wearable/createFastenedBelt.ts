@@ -9,13 +9,11 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { ACCESSORY_LIMITS } from "./ACCESSORY_LIMITS";
 import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
+import { BELT_KEEPER } from "./BELT_KEEPER";
 import { beltBuckle } from "./beltBuckle";
 
 type Dimension = AutoMovieArchetypeAccessoryWearable.Dimension;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** The keeper's width along the strap and its height, in strap thicknesses. */
-const KEEPER = { width: 3, height: 2.5 } as const;
 
 /**
  * The belt closed round an oval waist whose axis is vertical, its buckle at the
@@ -31,6 +29,8 @@ export function createFastenedBelt(
   AutoMovieArchetypeAccessoryWearable.Affordance,
   Dimension
 > {
+  const { keeper = BELT_KEEPER, ...authored } =
+    params;
   const buckleWidth = quantity("buckleWidth");
   const thickness = quantity("thickness");
   const width = quantity("width");
@@ -48,7 +48,7 @@ export function createFastenedBelt(
     segments,
   });
   // Clear of the buckle's side by half its own width.
-  const beside = sum(middle, scaled(KEEPER.width, thickness));
+  const beside = sum(middle, scaled(keeper.width, thickness));
   const bands: Node<IAutoMovieModelElement>[] = [
     {
       id: "strap",
@@ -81,8 +81,10 @@ export function createFastenedBelt(
       family: "accessoryWearable",
       units: ACCESSORY_UNITS,
       seed,
-      fixed: params,
+      fixed: authored,
       choices: { kind: { value: "fastenedBelt", options: ACCESSORY_LIMITS } },
+      // @todo The compiler cannot refuse sizes at which declared parts meet. A
+      // relation that keeps parts apart or inside each other replaces these sums.
       constraints: [
         {
           terms: { buckleWidth: 1, width: -1, thickness: -2 },
@@ -102,8 +104,8 @@ export function createFastenedBelt(
         id: "keeper",
         shape: {
           type: "box",
-          width: scaled(KEEPER.width, thickness),
-          height: scaled(KEEPER.height, thickness),
+          width: scaled(keeper.width, thickness),
+          height: scaled(keeper.height, thickness),
           depth: sum(width, scaled(2, thickness)),
         },
         color: "#3a2a1e",
