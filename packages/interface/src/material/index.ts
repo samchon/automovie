@@ -9,6 +9,7 @@ export type * from "./IAutoMovieMaterialOverlay";
 export type * from "./IAutoMovieMaterialSubstance";
 export type * from "./IAutoMovieMaterialWear";
 export type * from "./IAutoMoviePpmImageDecodeOptions";
+export type * from "./IAutoMovieProceduralPattern";
 export type * from "./IAutoMovieProceduralSurface";
 export type * from "./IAutoMovieRgb8Image";
 export type * from "./IAutoMovieSampleProceduralSurface";

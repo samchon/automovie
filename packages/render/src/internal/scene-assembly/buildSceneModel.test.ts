@@ -381,7 +381,7 @@ describe("procedural skinned surfaces", (): void => {
    *
    * Scenarios:
    *
-   * 1. A skinned tube with a plaster surface, built by `buildModel`, compiles a
+   * 1. A skinned tube with a patterned surface, built by `buildModel`, compiles a
    *    vertex stage that takes the sample point from the `position` attribute
    *    after `begin_vertex` and before three's morph and skinning chunks move the
    *    vertex.
@@ -393,7 +393,7 @@ describe("procedural skinned surfaces", (): void => {
    */
   test("samples a skinned mesh's procedural surface at the bind pose", (): void => {
     const surface: IAutoMovieSampleProceduralSurface.IObjectSurface = {
-      kind: "plaster",
+      pattern: { type: "coordinate", direction: { x: 1, y: 1, z: 1 } },
       seed: 4,
       scale: 0.05,
       colors: [

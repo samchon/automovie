@@ -4,7 +4,7 @@ Keep [solid colors](../development/entities.md#coarse-first) on coarse forms. Fi
 
 Use recorded and canon materials in the installed format. Obtain missing textures from [Sources](sources.md). In a texture reference, set `colorSpace` to `srgb` for color textures and to `linear` for normal and roughness maps.
 
-Match color, roughness and metalness to the look. For visible grain, weave or brushing, seed a `procedural` surface and align its `axis` with the grain, warp or brush direction.
+Match color, roughness and metalness to the look. For visible grain, weave or brushing, seed a `procedural` surface. Build its `pattern` with `AutoMovieGeometryProceduralPattern` from `@automovie/geometry`, with the `axis` along the grain, warp or brush direction, or write any other pattern from the same nodes.
 
 For a thin clear pane, set `transmission` with zero `thickness`, which renders a thin wall. Verify transparency and reflection against the finished background and camera.
 

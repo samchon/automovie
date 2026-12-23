@@ -1,10 +1,12 @@
 import type {
   IAutoMovieMaterialWear,
+  IAutoMovieProceduralPattern,
   IAutoMovieProceduralSurface,
   IAutoMovieSampleProceduralSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { WEAR_NOISE } from "../internal/procedural-material/WEAR_NOISE";
 import { pcg3d as pcg3dInternal } from "../internal/procedural-material/pcg3d";
 import { proceduralCells as proceduralCellsInternal } from "../internal/procedural-material/proceduralCells";
 import { proceduralFractal as proceduralFractalInternal } from "../internal/procedural-material/proceduralFractal";
@@ -35,34 +37,38 @@ export namespace AutoMovieGeometryMaterial {
   /**
    * Return the two nearest procedural feature distances in lattice units.
    *
-   * Supply a seed word and finite lattice coordinates. The search visits the
+   * Supply a seed word, the stream of random numbers read from it and finite
+   * lattice coordinates. The search visits the
    * containing cube and its 26 neighbours. A returned distance up to one
    * lattice unit also holds for the full lattice. A larger distance describes
    * the searched neighbourhood.
    */
   export function proceduralCells(
     seed: number,
+    layer: number,
     x: number,
     y: number,
     z: number,
   ): [number, number] {
-    return proceduralCellsInternal(seed, x, y, z);
+    return proceduralCellsInternal(seed, layer, x, y, z);
   }
 
   /**
-   * Sample four octaves of three-dimensional noise in lattice units.
+   * Sample octaves of three-dimensional gradient noise in lattice units.
    *
-   * Frequencies double from 1 and amplitudes halve from 1. Supply a seed word
-   * and coordinates that remain finite at those frequencies. Normalization
-   * returns a value in [-1, 1].
+   * Frequencies and amplitudes start at 1 and follow the stated lacunarity and
+   * gain. Supply a seed word and coordinates that remain finite at those
+   * frequencies. Division by the sum of the amplitudes returns a value in
+   * [-1, 1].
    */
   export function proceduralFractal(
     seed: number,
+    fractal: IAutoMovieProceduralPattern.IFractal,
     x: number,
     y: number,
     z: number,
   ): number {
-    return proceduralFractalInternal(seed, x, y, z);
+    return proceduralFractalInternal(seed, fractal, x, y, z);
   }
 
   /**
@@ -117,13 +123,11 @@ export namespace AutoMovieGeometryMaterial {
   /**
    * Sample an admitted material pattern at a point in sampling-space metres.
    *
-   * Plaster and clay use fractal noise. Stone blends a cellular gap with noise,
-   * wood uses its axis for rings, fabric uses its axis for the weave and
-   * brushed metal uses it for streaks. The material scale sets feature size and
-   * the result lies in [0, 1].
+   * The point is divided by the surface's scale, and the pattern's value there
+   * is clamped to [0, 1].
    */
   export function proceduralPattern(
-    surface: IAutoMovieProceduralSurface,
+    surface: Pick<IAutoMovieProceduralSurface, "pattern" | "seed" | "scale">,
     point: readonly [number, number, number],
   ): number {
     return proceduralPatternInternal(surface, point);
@@ -143,6 +147,9 @@ export namespace AutoMovieGeometryMaterial {
   ): [number, number, number] {
     return proceduralPieceOffsetInternal(seed, id, scale);
   }
+
+  /** The noise `wearWeight` breaks up a layer's band with. */
+  export const wearNoise: IAutoMovieProceduralPattern.IFractal = WEAR_NOISE;
 
   /**
    * Weight an admitted wear layer at a bind-pose object-space point.

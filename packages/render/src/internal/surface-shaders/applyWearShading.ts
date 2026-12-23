@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMaterial, AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMaterialWear,
   IAutoMovieMeasureFeatureEdges,
@@ -13,6 +13,13 @@ import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import type { IApplyMaterialWearResult } from "./IApplyMaterialWearResult";
 import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
+import { proceduralFractalGlsl } from "./proceduralFractalGlsl";
+
+/** The arguments of the noise the engine's wear weight reads. */
+const WEAR_NOISE: string = proceduralFractalGlsl(
+  AutoMovieGeometryMaterial.wearNoise,
+  (value: number): string => value.toExponential(),
+);
 import { WEAR_EDGE_TEXTURE_ROW } from "./WEAR_EDGE_TEXTURE_ROW";
 
 /** Measure feature edges, prepare worn geometry and install its shader patch. */
@@ -120,7 +127,7 @@ export function applyWearShading(
     const distance: string = name === "edge" ? "d.x" : "d.y";
     return wear[name] === undefined
       ? "0.0"
-      : `smoothstep( 1.0 - ${prefix}Amount, 1.0, clamp( 1.0 - ${distance} / ${prefix}Width, 0.0, 1.0 ) ) * ( 0.5 + 0.5 * autoMovieProceduralFractal( uWearSeed, vWearPoint / ${prefix}Width ) )`;
+      : `smoothstep( 1.0 - ${prefix}Amount, 1.0, clamp( 1.0 - ${distance} / ${prefix}Width, 0.0, 1.0 ) ) * ( 0.5 + 0.5 * autoMovieProceduralFractal( uWearSeed, ${WEAR_NOISE}, vWearPoint / ${prefix}Width ) )`;
   }
   material.userData.wear = wear;
   addReadableVertexPatch(material, {

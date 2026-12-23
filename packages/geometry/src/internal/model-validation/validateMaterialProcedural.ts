@@ -7,14 +7,14 @@ import {
 } from "@automovie/interface";
 
 import { validateColor } from "../validation-diagnostics/validateColor";
-import { DIRECTIONAL } from "./DIRECTIONAL";
 import { validatePiece } from "./validatePiece";
+import { validateProceduralPattern } from "./validateProceduralPattern";
 
 /**
  * Admit one material's procedural surface: a safe-integer seed within [0, 2⁵³
  * − 1], a positive scale, two linear colours, two roughness values within [0,
- * 1], a nonnegative relief, an axis exactly when the kind is directional, and
- * a pattern piece's positive tile lengths.
+ * 1], a nonnegative relief, the pattern's own nodes, and a pattern piece's
+ * positive tile lengths.
  *
  * A material that also binds `baseColorTexture` or `metallicRoughnessTexture`
  * is refused at `procedural`, since both would state its colour and
@@ -38,8 +38,9 @@ export function validateMaterialProcedural(
       "type",
       path,
       "a procedural surface states base colour and roughness, so the material may not also bind baseColorTexture or metallicRoughnessTexture",
-      surface.kind,
+      surface.pattern.type,
     );
+  validateProceduralPattern(surface.pattern, `${path}.pattern`, collector);
   if (surface.seed < 0 || surface.seed > 4294967295)
     collector.push(
       "range",
@@ -72,22 +73,5 @@ export function validateMaterialProcedural(
     Infinity,
     "procedural relief",
   );
-  const directional: boolean = DIRECTIONAL.includes(surface.kind);
-  if (surface.axis === undefined) {
-    if (directional)
-      collector.push(
-        "type",
-        `${path}.axis`,
-        `a ${surface.kind} surface needs an axis`,
-        undefined,
-      );
-  } else if (!directional)
-    collector.push(
-      "type",
-      `${path}.axis`,
-      "only wood, fabric and brushedMetal surfaces take an axis",
-      surface.axis,
-    );
-  else collector.direction(`${path}.axis`, surface.axis, "procedural axis");
   if (surface.piece !== undefined) validatePiece(surface.piece, path, props);
 }

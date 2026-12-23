@@ -33,19 +33,21 @@ float autoMovieProceduralNoise( uint seed, uint salt, vec3 q ) {
 	float x11 = mix( autoMovieProceduralGrad( key, c + ivec3( 0, 1, 1 ), f - vec3( 0.0, 1.0, 1.0 ) ), autoMovieProceduralGrad( key, c + ivec3( 1, 1, 1 ), f - vec3( 1.0, 1.0, 1.0 ) ), s.x );
 	return clamp( mix( mix( x00, x10, s.y ), mix( x01, x11, s.y ), s.z ), -1.0, 1.0 );
 }
-float autoMovieProceduralFractal( uint seed, vec3 q ) {
+float autoMovieProceduralFractal( uint seed, uint layer, int octaves, float lacunarity, float gain, vec3 q ) {
 	float sum = 0.0;
+	float total = 0.0;
 	float frequency = 1.0;
 	float amplitude = 1.0;
-	for ( int octave = 0; octave < 4; ++ octave ) {
-		sum += amplitude * autoMovieProceduralNoise( seed, uint( 1 + octave ), q * frequency );
-		frequency *= 2.0;
-		amplitude *= 0.5;
+	for ( int octave = 0; octave < octaves; ++ octave ) {
+		sum += amplitude * autoMovieProceduralNoise( seed, layer + uint( octave ), q * frequency );
+		total += amplitude;
+		frequency *= lacunarity;
+		amplitude *= gain;
 	}
-	return sum / 1.875;
+	return sum / total;
 }
-vec2 autoMovieProceduralCells( uint seed, vec3 q ) {
-	uvec3 key = autoMovieProceduralKey( seed, 16u );
+vec2 autoMovieProceduralCells( uint seed, uint layer, vec3 q ) {
+	uvec3 key = autoMovieProceduralKey( seed, layer );
 	vec3 base = floor( q );
 	ivec3 c = ivec3( base );
 	float f1 = 1e30;

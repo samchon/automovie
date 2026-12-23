@@ -2,6 +2,7 @@ import { proceduralHash } from "./proceduralHash";
 
 export function proceduralCells(
   seed: number,
+  layer: number,
   x: number,
   y: number,
   z: number,
@@ -16,7 +17,7 @@ export function proceduralCells(
       for (let dk: number = -1; dk <= 1; ++dk) {
         const h: [number, number, number] = proceduralHash(
           seed,
-          16,
+          layer,
           i + di,
           j + dj,
           k + dk,

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { smoothstep } from "../unit-step/smoothstep";
+import { WEAR_NOISE } from "./WEAR_NOISE";
 import { proceduralFractal } from "./proceduralFractal";
 
 export function wearWeight(
@@ -20,6 +21,7 @@ export function wearWeight(
     0.5 *
       proceduralFractal(
         seed,
+        WEAR_NOISE,
         point.x / layer.width,
         point.y / layer.width,
         point.z / layer.width,
