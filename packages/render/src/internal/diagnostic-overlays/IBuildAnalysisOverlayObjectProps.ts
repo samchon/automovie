@@ -13,9 +13,9 @@ export interface IBuildAnalysisOverlayObjectProps {
    */
   metric: string;
   /**
-   * Point size in world metres for the material this call creates; defaults to
-   * `0.1`. A lent material keeps its own size, because the caller that
-   * built it already decided.
+   * Point size in world metres for the material this call creates. Without it
+   * a point has six pixels at every distance. A lent material keeps its own
+   * size, because the caller that built it already decided.
    */
   size?: number;
   /**

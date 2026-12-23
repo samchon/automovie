@@ -4,7 +4,8 @@ import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { markSceneHelper } from "../render-modes/markSceneHelper";
 import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
-import { INSPECTION_DEPTH_LEAD } from "./INSPECTION_DEPTH_LEAD";
+import { INSPECTION_DEPTH_STEPS } from "./INSPECTION_DEPTH_STEPS";
+import { inspectionLeadShader } from "./inspectionLeadShader";
 
 /**
  * Make the points object inspection marks draw their places with: one
@@ -19,8 +20,8 @@ import { INSPECTION_DEPTH_LEAD } from "./INSPECTION_DEPTH_LEAD";
  * `positions` holds one xyz vertex per point and `colors` the matching linear
  * rgb, kept by the geometry, not copied, so the caller rewrites `positions` in
  * place to move the points. Depth follows `createInspectionStrokes`:
- * ignored with `xray`, and otherwise led `AutoMovieRenderInspectionDepthLead`
- * toward the camera.
+ * ignored with `xray`, and otherwise led toward the camera by
+ * `AutoMovieRenderInspectionDepthLead` of the point's own width.
  */
 export function createInspectionDotsImplementation(
   positions: Float32Array,
@@ -55,8 +56,10 @@ export function createInspectionDotsImplementation(
           "#include <project_vertex>",
           [
             "#include <project_vertex>",
-            `mvPosition.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( mvPosition.xyz ) ) * ${INSPECTION_DEPTH_LEAD.toFixed(6)};`,
+            // three.js keeps half the picture's height in `scale`.
+            inspectionLeadShader("mvPosition", "( 2.0 * scale )", material.size),
             "gl_Position = projectionMatrix * mvPosition;",
+            INSPECTION_DEPTH_STEPS,
           ].join("\n"),
         );
       },

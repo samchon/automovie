@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderInspectionDiagnosticOverlay } from "../../scene/inspection/IAutoMovieRenderInspectionDiagnosticOverlay";
 import type { IAutoMovieRenderInspectionDiagnosticsProps } from "../../scene/inspection/IAutoMovieRenderInspectionDiagnosticsProps";
 import type { IAutoMovieRenderInspectionOverlay } from "../../scene/inspection/IAutoMovieRenderInspectionOverlay";
+import { isLineSegments2 } from "../three-kinds/isLineSegments2";
 import { isMesh } from "../three-kinds/isMesh";
 import type { ICreateInspectionDiagnosticOverlayWitness } from "./ICreateInspectionDiagnosticOverlayWitness";
 import type { IKeptInspectionMark } from "./IKeptInspectionMark";
@@ -18,6 +19,7 @@ import { cube } from "./cube";
 import { legendOf } from "./legendOf";
 import { placeInspectionCube } from "./placeInspectionCube";
 import { select } from "./select";
+import { sizeInspectionCubes } from "./sizeInspectionCubes";
 
 /**
  * The draw orders of a finding's fill and outline. Marks seen through surfaces
@@ -30,7 +32,7 @@ const FINDING_ORDER: number = 2 * FINDING_FILL_ORDER;
  * Create a witness-cube overlay that review pictures share.
  *
  * Each picture draws a red outline at each confirmed error and amber at each
- * warning or possible error, in world space through the stroke renderer.
+ * warning or possible error, at its world point and in a size of pixels.
  * Confirmed route and motion errors also get a translucent red box fill.
  * A shared validation result supplies its world points directly.
  * A standalone take can retain its route and motion error locations across
@@ -45,9 +47,9 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
   const translation: THREE.Matrix4 = new THREE.Matrix4();
   function dispose(): void {
     if (kept === undefined) return;
-    kept.fills?.geometry.dispose();
-    kept.fills?.material.dispose();
-    kept.fills?.dispose();
+    kept.fills?.mesh.geometry.dispose();
+    kept.fills?.mesh.material.dispose();
+    kept.fills?.mesh.dispose();
     kept.overlay.dispose();
     kept = undefined;
   }
@@ -84,7 +86,7 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
         kept !== undefined &&
         kept.stroke === props.stroke &&
         kept.marks.length === witnesses.length &&
-        (kept.fills?.count ?? 0) === fillCount
+        (kept.fills?.mesh.count ?? 0) === fillCount
           ? kept
           : undefined;
       if (active !== undefined) {
@@ -115,6 +117,8 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
         );
         for (const child of overlay.object.children) {
           child.renderOrder = FINDING_ORDER;
+          if (isLineSegments2(child))
+            sizeInspectionCubes(child, witnesses.length, props.stroke);
           if (isMesh(child)) {
             if (Array.isArray(child.material)) {
               for (const material of child.material) material.opacity = 0.78;
@@ -122,10 +126,10 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
           }
         }
         const fills: IKeptInspectionOverlay["fills"] =
-          fillCount === 0 ? null : createInspectionCubeFills(fillCount);
+          fillCount === 0 ? null : createInspectionCubeFills(fillCount, props.stroke);
         if (fills !== null) {
-          fills.renderOrder = FINDING_FILL_ORDER;
-          overlay.object.add(fills);
+          fills.mesh.renderOrder = FINDING_FILL_ORDER;
+          overlay.object.add(fills.mesh);
         }
         active = {
           overlay,
@@ -145,13 +149,14 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
         let index: number = 0;
         for (const { fill, point } of witnesses)
           if (fill === true)
-            active.fills.setMatrixAt(
+            active.fills.mesh.setMatrixAt(
               index++,
               translation.makeTranslation(point.x, point.y, point.z),
             );
-        active.fills.instanceMatrix.needsUpdate = true;
-        active.fills.boundingBox = null;
-        active.fills.boundingSphere = null;
+        active.fills.mesh.instanceMatrix.needsUpdate = true;
+        active.fills.mesh.boundingBox = null;
+        active.fills.mesh.boundingSphere = null;
+        active.fills.height.value = props.height;
       }
       if (active.width !== props.width || active.height !== props.height) {
         active.overlay.resize(props.width, props.height);

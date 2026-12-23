@@ -5,7 +5,7 @@ import type { IAutoMovieMark } from "@automovie/interface";
 import { cube } from "./cube";
 import { placeInspectionCube } from "./placeInspectionCube";
 
-test("marks a flagged five-centimetre wire cube at the witness", () => {
+test("marks a flagged wire cube at the witness", () => {
   const mark: IAutoMovieMark = cube({ x: 1, y: 2, z: 3 }, 4, 0xff0000);
   assert.equal(mark.path, "production/diagnostic/4");
   assert.equal(mark.kind, "production/diagnostic");
@@ -14,19 +14,14 @@ test("marks a flagged five-centimetre wire cube at the witness", () => {
   assert.equal(mark.flagged, true);
   assert.equal(mark.anchor, null);
   assert.ok(mark.shape.type === "segments");
-  // Twelve edges, two corners each, every corner 2.5 cm from the centre on each axis.
+  // Twelve edges, two ends each, all on the centre until the drawing opens them.
   assert.equal(mark.shape.points.length, 72);
-  const offsets: number[] = mark.shape.points.map((value: number, index: number): number =>
-    Math.round(Math.abs(value - [1, 2, 3][index % 3]!) * 1e6),
-  );
-  assert.deepEqual([...new Set(offsets)], [25000]);
-  // The first edge runs from the (-, -, -) corner to the (+, -, -) corner.
-  assert.deepEqual(mark.shape.points.slice(0, 6), [1 - 0.025, 2 - 0.025, 3 - 0.025, 1 + 0.025, 2 - 0.025, 3 - 0.025]);
+  assert.deepEqual(new Set(mark.shape.points.map((value: number, index: number): number => value - (index % 3))), new Set([1]));
 });
 
 test("moves a cube mark's segments onto a new centre and leaves other shapes alone", () => {
   const mark: IAutoMovieMark = cube({ x: 0, y: 0, z: 0 }, 0, 0xff0000);
   placeInspectionCube(mark, { x: 10, y: 0, z: 0 });
   assert.ok(mark.shape.type === "segments");
-  assert.deepEqual(mark.shape.points.slice(0, 3), [10 - 0.025, -0.025, -0.025]);
+  assert.deepEqual(mark.shape.points.slice(69), [10, 0, 0]);
 });

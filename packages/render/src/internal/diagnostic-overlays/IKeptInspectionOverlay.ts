@@ -1,6 +1,5 @@
-import type * as THREE from "three";
-
 import type { IAutoMovieRenderInspectionOverlay } from "../../scene/inspection/IAutoMovieRenderInspectionOverlay";
+import type { IInspectionCubeFills } from "./IInspectionCubeFills";
 import type { IKeptInspectionMark } from "./IKeptInspectionMark";
 
 /**
@@ -9,7 +8,7 @@ import type { IKeptInspectionMark } from "./IKeptInspectionMark";
 export interface IKeptInspectionOverlay {
   overlay: IAutoMovieRenderInspectionOverlay;
   marks: IKeptInspectionMark[];
-  fills: THREE.InstancedMesh<THREE.BoxGeometry, THREE.MeshBasicMaterial> | null;
+  fills: IInspectionCubeFills | null;
   stroke: number;
   width: number;
   height: number;

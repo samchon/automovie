@@ -6,8 +6,9 @@ import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { markSceneHelper } from "../render-modes/markSceneHelper";
 import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
-import { INSPECTION_DEPTH_LEAD } from "./INSPECTION_DEPTH_LEAD";
+import { INSPECTION_DEPTH_STEPS } from "./INSPECTION_DEPTH_STEPS";
 import { VIEW_SPACE_ENDS } from "./VIEW_SPACE_ENDS";
+import { inspectionLeadShader } from "./inspectionLeadShader";
 
 /**
  * Make the line object inspection marks are drawn with: segments taken in
@@ -29,9 +30,9 @@ import { VIEW_SPACE_ENDS } from "./VIEW_SPACE_ENDS";
  * its owner places it and its vertices move.
  *
  * With `xray` the marks ignore depth and draw after everything else. Without it
- * they are depth-tested `AutoMovieRenderInspectionDepthLead` nearer the camera
- * than they lie, through a patch to the line shader that leads both ends toward
- * the eye, so a mark on a surface is not lost to that surface.
+ * they are depth-tested `AutoMovieRenderInspectionDepthLead` of their own width
+ * nearer the camera than they lie, through a patch to the line shader that
+ * leads both ends toward the eye, so a mark on a surface is not lost to it.
  */
 export function createInspectionStrokes(
   positions: Float32Array,
@@ -61,14 +62,19 @@ export function createInspectionStrokes(
       key: "automovie-inspection-stroke-lead",
       apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
         // Lead both view-space ends toward the eye before the segment is widened.
-        shader.vertexShader = shader.vertexShader.replace(
-          VIEW_SPACE_ENDS,
-          [
+        shader.vertexShader = shader.vertexShader
+          .replace(
             VIEW_SPACE_ENDS,
-            `start.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( start.xyz ) ) * ${INSPECTION_DEPTH_LEAD.toFixed(6)};`,
-            `end.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( end.xyz ) ) * ${INSPECTION_DEPTH_LEAD.toFixed(6)};`,
-          ].join("\n"),
-        );
+            [
+              VIEW_SPACE_ENDS,
+              inspectionLeadShader("start", "resolution.y", options.stroke),
+              inspectionLeadShader("end", "resolution.y", options.stroke),
+            ].join("\n"),
+          )
+          .replace(
+            "gl_Position = clip;",
+            ["gl_Position = clip;", INSPECTION_DEPTH_STEPS].join("\n"),
+          );
       },
     });
 

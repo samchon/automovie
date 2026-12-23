@@ -4,7 +4,8 @@ import { EDGES } from "./EDGES";
 import { placeInspectionCube } from "./placeInspectionCube";
 
 /**
- * The twelve edges of one cube, centred on a measured world point.
+ * The twelve edges of one cube on a measured world point, closed to it until
+ * the drawing opens them in pixels.
  */
 export function cube(
   centre: IAutoMovieVector3,

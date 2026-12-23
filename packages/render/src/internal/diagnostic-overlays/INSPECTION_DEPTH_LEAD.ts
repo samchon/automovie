@@ -1,11 +1,10 @@
 /**
- * Distance in metres a depth-tested inspection mark is drawn nearer the camera
- * than it lies, along its line of sight, so a mark lying on a surface wins the
- * depth test against that surface.
+ * How far a depth-tested inspection mark is drawn nearer the camera than it
+ * lies, along its line of sight, in widths of its own stroke at its depth.
  *
- * Two millimetres is a drawing convention: far below the size of anything a
- * still is judged at, so a mark never visibly floats off its surface, and far
- * above the depth buffer's resolution at the subject distances an inspection
- * frames, so the lead is never lost to depth precision.
+ * A stroke lies flat to the picture, so half its width reaches past a surface
+ * that slopes away from the camera at 45 degrees. That distance follows the
+ * drawing's own size: it is a pixel's worth of the scene near and far, on a
+ * ring and on a building.
  */
-export const INSPECTION_DEPTH_LEAD: number = 0.002;
+export const INSPECTION_DEPTH_LEAD: number = 0.5;
