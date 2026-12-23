@@ -4,7 +4,7 @@ import type {
 
 /** Container and resource facts used to check the payload closure. */
 export interface IValidatePayloadClosureProps {
-  format: "gltf" | "glb" | "vrm";
+  format: "gltf" | "glb";
   bin: Uint8Array | null;
   buffers: unknown[];
   bufferViews: unknown[];

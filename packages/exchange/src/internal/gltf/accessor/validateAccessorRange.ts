@@ -6,20 +6,14 @@ import { accessorElementByteLength } from "./accessorElementByteLength";
  * Admits one glTF accessor's dense byte range.
  *
  * Stride must span one padded element and the final element must fit the view.
- * Missing dense storage requires a sparse declaration.
+ * Without a view the elements are zeros, which need no range.
  */
 export function validateAccessorRange(
   accessor: Record<string, unknown>,
   index: number,
   bufferViews: unknown[],
 ): void {
-  if (accessor.bufferView === undefined) {
-    if (accessor.sparse === undefined)
-      throw new Error(
-        `accessors[${index}] needs a bufferView or a complete sparse payload.`,
-      );
-    return;
-  }
+  if (accessor.bufferView === undefined) return;
   const view: Record<string, unknown> = object(
     bufferViews[accessor.bufferView as number],
     `bufferViews[${accessor.bufferView as number}]`,

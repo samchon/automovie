@@ -1,17 +1,17 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
-import type {
-  IAutoMovieExternalMotionInspection,
-  IAutoMovieMotionImport,
-} from "@automovie/interface";
+import type { IAutoMovieMotionImport } from "@automovie/interface";
 
+import type { IGltfStructure } from "../../gltf/IGltfStructure";
+import type { IMotionParts } from "../../gltf/IMotionParts";
 import type { IParsedContainer } from "../../gltf/container/IParsedContainer";
-import { inspectExternalModelBytes } from "../../gltf/inspectExternalModelBytes";
+import { readGltfContainer } from "../../gltf/container/readGltfContainer";
+import { readGltfStructure } from "../../gltf/readGltfStructure";
+import { readMotionParts } from "../../gltf/readMotionParts";
 import { motionNameMap } from "../motionNameMap";
 import { recordMotionReading } from "../recordMotionReading";
-import { readGltfMotionContainer } from "./readGltfMotionContainer";
 
 /**
- * Reads every animation of a glTF or GLB source under `gltf-motion-v1`.
+ * Reads the nodes and every animation of a glTF or GLB source.
  *
  * A source without a mesh or skin is accepted.
  *
@@ -20,34 +20,29 @@ import { readGltfMotionContainer } from "./readGltfMotionContainer";
 export function readGltfMotion(
   bytes: Uint8Array,
   options: IAutoMovieMotionImport.IGltf,
-  container: IParsedContainer = readGltfMotionContainer(bytes),
+  container: IParsedContainer = readGltfContainer(bytes),
   format: "gltf" | "vrma" = "gltf",
 ): IAutoMovieMotionImport {
   const { resolveResource }: IAutoMovieMotionImport.IGltf = options;
   // A source may request one URI again, and its bytes are stable meanwhile.
   const resources: Map<string, IAutoMovieMotionImport.IResource> = new Map();
-  const { nodes, takes }: IAutoMovieExternalMotionInspection =
-    inspectExternalModelBytes(
-      {
-        path: "",
-        bytes,
-        profile: "gltf-motion-v1",
-        ...(resolveResource === undefined
-          ? {}
-          : {
-              resolveResource: (uri: string): Uint8Array | null => {
-                const found: Uint8Array | null = resolveResource(uri);
-                if (found !== null && resources.has(uri) === false)
-                  resources.set(uri, {
-                    uri,
-                    digest: AutoMovieGeometryPicture.digestAutoMovieBytes(found),
-                  });
-                return found;
-              },
-            }),
-      },
-      container,
-    ).motion!;
+  const structure: IGltfStructure = readGltfStructure(
+    container,
+    resolveResource === undefined
+      ? undefined
+      : (uri: string): Uint8Array | null => {
+          const found: Uint8Array | null = resolveResource(uri);
+          if (found !== null && resources.has(uri) === false)
+            resources.set(uri, {
+              uri,
+              digest: AutoMovieGeometryPicture.digestAutoMovieBytes(found),
+            });
+          return found;
+        },
+  );
+  if (structure.animations.length === 0)
+    throw new Error("A glTF motion source needs at least one animation.");
+  const { nodes, takes }: IMotionParts = readMotionParts(structure);
   return {
     reading: recordMotionReading(format, bytes, null, [...resources.values()]),
     nodes,

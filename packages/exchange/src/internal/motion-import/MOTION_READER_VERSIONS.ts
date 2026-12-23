@@ -9,7 +9,7 @@ import type { IAutoMovieMotionImport } from "@automovie/interface";
 export const MOTION_READER_VERSIONS: Readonly<
   Record<IAutoMovieMotionImport.IReading["format"], number>
 > = {
-  gltf: 1,
-  vrma: 1,
+  gltf: 2,
+  vrma: 2,
   bvh: 1,
 };

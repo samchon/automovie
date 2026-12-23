@@ -65,10 +65,10 @@ export namespace AutoMovieIngestExternalModel {
   /**
    * Checks resident model bytes against a caller-selected ingest profile.
    *
-   * The case-insensitive path suffix selects glTF JSON, GLB or VRM. Supply a
-   * resolver when external buffers or images are referenced. This validates the
-   * structure and byte ranges consumed by the selected profile. A host still
-   * owns full material, texture and image decoding.
+   * The bytes tell glTF JSON from GLB, whatever the path ends in. Supply a resolver
+   * when external buffers or images are referenced. This validates the structure and
+   * byte ranges consumed by the selected profile. A host still owns full material,
+   * texture and image decoding.
    *
    * @param props Inspection options and resident bytes.
    * @returns Detached structural, resource and applicable motion facts.

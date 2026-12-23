@@ -1,11 +1,11 @@
 import type { IAutoMovieExportFile, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
 
 import type { IAccessorSource } from "../../gltf/accessor/IAccessorSource";
-import { readMotionAccessor } from "../../gltf/accessor/readMotionAccessor";
-import { readMotionAccessorRows } from "../../gltf/accessor/readMotionAccessorRows";
+import { readAccessor } from "../../gltf/accessor/readAccessor";
+import type { IParsedContainer } from "../../gltf/container/IParsedContainer";
+import { readGltfContainer } from "../../gltf/container/readGltfContainer";
 import { object } from "../../gltf/properties/object";
 import { optionalArray } from "../../gltf/properties/optionalArray";
-import { readGltfMotionContainer } from "../../motion-import/gltf/readGltfMotionContainer";
 import type { IDeliveryDocument } from "./IDeliveryDocument";
 
 import { at } from "./at";
@@ -20,7 +20,7 @@ export function deliveryContent(
   files: readonly IAutoMovieExportFile[],
   document: IDeliveryDocument,
 ): IAutoMovieFilmDeliveryPlan.IContent {
-  const parsed: ReturnType<typeof readGltfMotionContainer> = readGltfMotionContainer(files[0]!.bytes);
+  const parsed: IParsedContainer = readGltfContainer(files[0]!.bytes);
   const json: Record<string, unknown> = object(parsed.json, "scene");
   const binary: Uint8Array = parsed.bin ?? files.find((file) => file.name === "scene.bin")?.bytes ?? new Uint8Array();
   const source: IAccessorSource = {
@@ -62,20 +62,17 @@ export function deliveryContent(
       const { interpolation } = sampler;
       if (interpolation !== "STEP" && interpolation !== "LINEAR" && interpolation !== "CUBICSPLINE")
         throw new Error("Unknown glTF interpolation.");
-      const times: number[] = readMotionAccessor(source, integer(sampler.input), "SCALAR", "input");
+      const times: number[] = samples(source, integer(sampler.input), "SCALAR");
       const property: unknown = target.path;
       const address: string | undefined = property === "pointer"
         ? pointer(object(object(target.extensions, "extensions").KHR_animation_pointer, "pointer").pointer)
         : undefined;
       const type = property === "rotation" ? "VEC4" :
         property === "translation" || property === "scale" || address?.endsWith("/color") ? "VEC3" : "SCALAR";
-      const values: number[][] = readMotionAccessorRows(
-        source,
-        integer(sampler.output),
-        type,
-        "output",
-        times.length,
-      );
+      const flat: number[] = samples(source, integer(sampler.output), type);
+      const width: number = flat.length / times.length;
+      if (!Number.isSafeInteger(width) || width <= 0) throw new Error("Invalid output width.");
+      const values: number[][] = times.map((_: number, row: number): number[] => flat.slice(row * width, (row + 1) * width));
       const stream = { entryId, path, times, values };
       if (address !== undefined && target.node === undefined)
         channels.push({ ...stream, interpolation, type: "pointer", pointer: pointer(address) });
@@ -88,6 +85,13 @@ export function deliveryContent(
   return { channels, resources: resources(document, json, binary, files) };
 }
 
+/** Reads what the producer must have stored, a float accessor of one shape. */
+function samples(source: IAccessorSource, index: number, type: string): number[] {
+  const accessor: Record<string, unknown> = object(source.accessors[index], "accessor");
+  if (accessor.componentType !== 5126 || accessor.type !== type || accessor.bufferView === undefined)
+    throw new Error(`Animation accessor ${index} must be a stored float ${type} accessor.`);
+  return Array.from(readAccessor(source, index));
+}
 
 function pointer(value: unknown): `/${string}` {
   if (typeof value !== "string" || !value.startsWith("/")) throw new Error("Invalid animation pointer.");

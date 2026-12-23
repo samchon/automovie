@@ -11,10 +11,7 @@ import { decodeJson } from "./decodeJson";
  * chunk of any other type belongs to an extension and is skipped after its
  * header, alignment and length checks.
  */
-export function decodeGlb(
-  bytes: Uint8Array,
-  vrmExtension: boolean,
-): IParsedContainer {
+export function decodeGlb(bytes: Uint8Array): IParsedContainer {
   if (bytes.byteLength < 20)
     throw new Error("GLB/VRM container is shorter than its mandatory header.");
   const view: DataView = new DataView(
@@ -61,7 +58,7 @@ export function decodeGlb(
   }
   return {
     json: decodeJson(bytes.subarray(20, 20 + jsonLength)),
-    format: vrmExtension ? "vrm" : "glb",
+    format: "glb",
     bin,
   };
 }

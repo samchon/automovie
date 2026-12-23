@@ -1,0 +1,189 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
+import { encodeGlbFixture } from "../test/ingest/encodeGlbFixture";
+import { inspectGltfBytes } from "./inspectGltfBytes";
+
+type Document = Record<string, unknown>;
+
+/** Three FLOAT VEC3 positions of one triangle. */
+const POSITIONS: Uint8Array = new Uint8Array(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]).buffer);
+
+function dataUri(bytes: Uint8Array): string {
+  return `data:application/octet-stream;base64,${btoa(String.fromCharCode(...bytes))}`;
+}
+
+/** A one-node, one-triangle glTF document whose buffer is a data URI. */
+function triangle(changes: Document = {}): Document {
+  return {
+    asset: { version: "2.0" },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    buffers: [{ uri: dataUri(POSITIONS), byteLength: POSITIONS.length }],
+    bufferViews: [{ buffer: 0, byteLength: POSITIONS.length }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3" }],
+    ...changes,
+  };
+}
+
+/**
+ * The triangle on a skin of node 1 and of node 2, which carries every weight, and
+ * a clip that moves node 1.
+ */
+function rigged(changes: Document = {}): Document {
+  const payload: Uint8Array = new Uint8Array(128);
+  payload.set(POSITIONS);
+  payload.set([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 36);
+  payload.set(new Uint8Array(new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]).buffer), 48);
+  payload.set(new Uint8Array(new Float32Array([0, 1, 0, 0, 0, 0, 1, 0]).buffer), 96);
+  return triangle({
+    scenes: [{ nodes: [0, 1] }],
+    nodes: [{ mesh: 0, skin: 0 }, { name: "tail_1", children: [2] }, { name: "tail_2" }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2 } }] }],
+    skins: [{ joints: [1, 2] }],
+    buffers: [{ uri: dataUri(payload), byteLength: payload.length }],
+    bufferViews: [
+      { buffer: 0, byteLength: 36 },
+      { buffer: 0, byteOffset: 36, byteLength: 12 },
+      { buffer: 0, byteOffset: 48, byteLength: 48 },
+      { buffer: 0, byteOffset: 96, byteLength: 8 },
+      { buffer: 0, byteOffset: 104, byteLength: 24 },
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 3, type: "VEC3" },
+      { bufferView: 1, componentType: 5121, count: 3, type: "VEC4" },
+      { bufferView: 2, componentType: 5126, count: 3, type: "VEC4" },
+      { bufferView: 3, componentType: 5126, count: 2, type: "SCALAR" },
+      { bufferView: 4, componentType: 5126, count: 2, type: "VEC3" },
+    ],
+    animations: [{ samplers: [{ input: 3, output: 4 }], channels: [{ sampler: 0, target: { node: 1, path: "translation" } }] }],
+    ...changes,
+  });
+}
+
+function inspect(
+  document: Document,
+  resolveResource?: (uri: string) => Uint8Array | null,
+): IAutoMovieGltfInspection {
+  return inspectGltfBytes(new TextEncoder().encode(JSON.stringify(document)), resolveResource);
+}
+
+describe("inspectGltfBytes", (): void => {
+  test("reports a plain model's counts and sorted extensions and no other part", (): void => {
+    const inspection: IAutoMovieGltfInspection = inspect(
+      triangle({ extensionsUsed: ["KHR_b"], extensions: { A_ext: {}, KHR_b: {} } }),
+    );
+    assert.deepEqual(
+      { ...inspection, nodes: inspection.nodes.length },
+      {
+        format: "gltf",
+        counts: { nodes: 1, meshes: 1, skins: 0, animations: 0 },
+        extensions: ["A_ext", "KHR_b"],
+        resources: [],
+        nodes: 1,
+        skins: [],
+        mappings: [],
+        takes: [],
+        findings: [],
+      },
+    );
+  });
+
+  test("reads the skin and the clip of one file together, from JSON and from GLB", (): void => {
+    for (const inspection of [inspect(rigged()), inspectGltfBytes(encodeGlbFixture(JSON.stringify(rigged())))]) {
+      assert.deepEqual(inspection.skins, [{ index: 0, name: null, joints: [1, 2], weighted: [2] }]);
+      assert.deepEqual(inspection.takes[0]!.tracks[0]!.values, [0, 0, 0, 0, 1, 0]);
+      assert.deepEqual(inspection.mappings, []);
+      assert.deepEqual(inspection.findings, []);
+    }
+    assert.equal(inspectGltfBytes(encodeGlbFixture(JSON.stringify(rigged()))).format, "glb");
+  });
+
+  test("accepts a file without a mesh, a skin or an animation", (): void => {
+    assert.deepEqual(inspect({ asset: { version: "2.0" } }).counts, { nodes: 0, meshes: 0, skins: 0, animations: 0 });
+  });
+
+  test("returns a declared joint map and derives none from names", (): void => {
+    const extensions: Document = {
+      KHR_character_skeleton_mapping: { skeletalRigMappings: { cat: { tailBase: { node: 1 } } } },
+    };
+    assert.deepEqual(inspect(rigged({ extensions })).mappings, [
+      { vocabulary: "cat", entries: [{ joint: "tailBase", node: 1 }] },
+    ]);
+    assert.deepEqual(inspect(rigged({ nodes: [{ mesh: 0, skin: 0 }, { name: "Hips", children: [2] }, { name: "Spine" }] })).mappings, []);
+  });
+
+  test("holds a declared VRM humanoid to its required bones", (): void => {
+    assert.throws(
+      (): unknown => inspect(rigged({ extensions: { VRMC_vrm: { specVersion: "1.0", humanoid: { humanBones: { hips: { node: 1 } } } } } })),
+      /^Error: VRM humanoid is missing required humanoid bones: .*head/u,
+    );
+  });
+
+  test("lists a resolved sidecar buffer as a resource", (): void => {
+    const document: Document = triangle({ buffers: [{ uri: "chair.bin", byteLength: POSITIONS.length }] });
+    assert.deepEqual(
+      inspect(document, (uri: string): Uint8Array | null => (uri === "chair.bin" ? POSITIONS : null)).resources,
+      [{ uri: "chair.bin", kind: "buffer", byteLength: POSITIONS.length }],
+    );
+    assert.throws((): unknown => inspect(document), /"chair\.bin" has no builder-resolved resident bytes/u);
+  });
+
+  test("refuses another asset version", (): void => {
+    assert.throws((): unknown => inspect(triangle({ asset: { version: "1.0" } })), {
+      message: 'External models must declare glTF asset.version "2.0".',
+    });
+  });
+
+  test("refuses scene roots that repeat or have a parent", (): void => {
+    assert.throws((): unknown => inspect(triangle({ scenes: [{ nodes: [0, 0] }] })), {
+      message: "scenes[0].nodes[1] repeats root node 0.",
+    });
+    assert.throws((): unknown => inspect(triangle({ nodes: [{ children: [1] }, { mesh: 0 }], scenes: [{ nodes: [1] }] })), {
+      message: "scenes[0].nodes[0] references non-root node 1.",
+    });
+    assert.throws((): unknown => inspect(triangle({ scenes: [{ nodes: [3] }] })), {
+      message: "scenes[0].nodes[0] does not resolve inside its declared inventory.",
+    });
+    // Separate scenes may share a root.
+    assert.equal(inspect(triangle({ scenes: [{ nodes: [0] }, { nodes: [0] }], scene: 1 })).counts.nodes, 1);
+  });
+
+  test("refuses a child index outside the node inventory", (): void => {
+    for (const child of [1, -1, 0.5])
+      assert.throws((): unknown => inspect(triangle({ nodes: [{ mesh: 0, children: [child] }] })), {
+        message: "nodes[0].children[0] does not resolve inside its declared inventory.",
+      });
+  });
+
+  test("admits a root-less scene and an unselected scene library, but no selected scene without one", (): void => {
+    assert.equal(inspect(triangle({ scenes: [{}] })).counts.nodes, 1);
+    for (const scenes of [undefined, []]) {
+      assert.equal(inspect(triangle({ scene: undefined, scenes })).counts.nodes, 1);
+      assert.throws((): unknown => inspect(triangle({ scene: 0, scenes })), {
+        message: "scene does not resolve inside its declared inventory.",
+      });
+    }
+  });
+
+  test("refuses malformed buffers, meshes, skins, views and accessors by path", (): void => {
+    const accessor: Document = { bufferView: 0, componentType: 5126, count: 3, type: "VEC3" };
+    for (const [changes, message] of [
+      [{ buffers: [{ byteLength: POSITIONS.length }] }, "buffers[0].uri is required by a JSON glTF container."],
+      [{ meshes: [{ primitives: [] }] }, "meshes[0] has no render primitive."],
+      [{ meshes: [{ primitives: [{ attributes: {} }] }] }, "meshes[0].primitives[0].attributes.POSITION does not resolve inside its declared inventory."],
+      [{ skins: [{ joints: [] }] }, "skins[0] has no joints."],
+      [
+        { bufferViews: [{ buffer: 0, byteLength: POSITIONS.length, byteStride: 6 }] },
+        "bufferViews[0].byteStride must be a 4-byte-aligned integer from 4 through 252.",
+      ],
+      [{ accessors: [{ ...accessor, componentType: 5124 }] }, "accessors[0] has an unsupported componentType or shape."],
+      [{ accessors: [{ ...accessor, type: "VEC5" }] }, "accessors[0] has an unsupported componentType or shape."],
+      [{ accessors: [{ ...accessor, count: 4 }] }, "accessors[0] requires 48 bytes inside a bufferView of 36 bytes."],
+    ] as const)
+      assert.throws((): unknown => inspect(triangle(changes)), { message });
+  });
+});

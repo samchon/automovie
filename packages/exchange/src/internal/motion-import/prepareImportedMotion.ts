@@ -13,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { assertPositiveScale } from "../gltf/rig/assertPositiveScale";
 import { composeLocalTransform } from "../gltf/rig/composeLocalTransform";
 import { turnRotationValues } from "../gltf/rig/turnRotationValues";
 import { recordImportedMotion } from "./recordImportedMotion";
@@ -39,7 +40,8 @@ const STILL: IAutoMovieTransform = {
  * (c) 2019-2026 pixiv Inc.
  *
  * @throws On a pinned file other than the one read, an unknown take, an invalid
- *   mapping, or an animated node without a bone above a mapped one.
+ *   mapping, a scale that is not positive at or above a mapped node, or an
+ *   animated node without a bone above a mapped one.
  */
 export function prepareImportedMotion(
   selection: IAutoMovieMotionImport.ISelection,
@@ -71,9 +73,9 @@ export function prepareImportedMotion(
     if (id === null) return STILL;
     let world: IAutoMovieTransform | undefined = worlds.get(id);
     if (world === undefined) {
-      const { parent, transform }: IAutoMovieExternalMotionNodeInspection =
-        nodes.get(id)!;
-      world = composeLocalTransform(worldOf(parent), transform);
+      const node: IAutoMovieExternalMotionNodeInspection = nodes.get(id)!;
+      assertPositiveScale(node);
+      world = composeLocalTransform(worldOf(node.parent), node.transform);
       worlds.set(id, world);
     }
     return world;

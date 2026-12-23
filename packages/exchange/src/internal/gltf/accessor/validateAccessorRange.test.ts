@@ -51,11 +51,9 @@ describe("validateAccessorRange", (): void => {
     });
   });
 
-  test("leaves storage without a view to a sparse declaration", (): void => {
-    const sparse: Record<string, unknown> = { componentType: 5126, type: "SCALAR", count: 1, sparse: {} };
-    assert.doesNotThrow((): ReturnType<typeof validateAccessorRange> => validateAccessorRange(sparse, 0, []));
-    assert.throws((): ReturnType<typeof validateAccessorRange> => validateAccessorRange({ componentType: 5126, type: "SCALAR", count: 1 }, 2, []), {
-      message: "accessors[2] needs a bufferView or a complete sparse payload.",
-    });
+  test("needs no range for zeros without a view, with or without sparse storage", (): void => {
+    const zeros: Record<string, unknown> = { componentType: 5126, type: "SCALAR", count: 1 };
+    assert.doesNotThrow((): void => validateAccessorRange(zeros, 2, []));
+    assert.doesNotThrow((): void => validateAccessorRange({ ...zeros, sparse: {} }, 0, []));
   });
 });
