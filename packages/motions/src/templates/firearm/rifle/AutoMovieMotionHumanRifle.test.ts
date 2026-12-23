@@ -41,7 +41,10 @@ const GRIP_FORWARD = { x: -0.5, y: -0.5, z: -0.5, w: 0.5 } as const;
 /** Support-hand fore-end orientation: gripLeft -X (fingers) along bore +Z, +Y (palm) up +Y, +Z (thumb) outward +X. */
 const FORE_END_LEFT = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } as const;
 
-/** A percussion rifle fixture with butt, grip, foreEnd, custom forward grip and muzzle sites. */
+/** Metres the trigger of the rifle fixture is drawn. */
+const TRIGGER = 0.012;
+
+/** A percussion rifle fixture with butt, grip, trigger, foreEnd, custom forward grip and muzzle sites. */
 function rifleProp(id: string, holder: string, x: number): Prop {
   const forward = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
   const sites: readonly { id: string; link: string; affordance: IAutoMovieAffordance }[] = [
@@ -100,9 +103,21 @@ function rifleProp(id: string, holder: string, x: number): Prop {
         frame: { translation: { x: 0, y: 0.04, z: 1.2 }, rotation: forward, scale: ONE },
       },
     },
+    {
+      id: "trigger",
+      link: "trigger",
+      affordance: {
+        id: "trigger",
+        kind: "trigger",
+        travel: TRIGGER,
+        extent: null,
+        frame: { translation: ZERO, rotation: forward, scale: ONE },
+      },
+    },
   ];
   const model = movementModel(movementRig.entity(`${id}-model`, [
     movementRig.bone("stock", null, ZERO, { type: "fixed" }),
+    movementRig.bone("trigger", "stock", { x: 0, y: -0.02, z: 0.35 }, movementRig.prismatic({ x: 0, y: 0, z: -1 }, 0, TRIGGER)),
   ], { sites: [...sites] }));
   return AutoMovieMotionHumanObject.prop({
     id,
@@ -181,15 +196,22 @@ function performerOf(track: AutoMovieMotionHumanChainCore, x: number): IAutoMovi
   };
 }
 
+/** How far the trigger is drawn, metres. */
+function drawn(reader: IAutoMoviePerformanceReader, filmSecond: number): number {
+  const pose = reader.propPose("rifle", { filmSecond });
+  if (!pose.success) assert.fail(JSON.stringify(pose.errors));
+  return pose.value.travels.trigger ?? 0;
+}
+
 describe("AutoMovieMotionHumanRifle", () => {
   test("makeReady and presentRifle grip the explicit fore-end site without nearest", () => {
-    const ready = Rifle.makeReady({ rifle: "rifle", goal: READY_GOAL, yaw: -20, raise: 0.5, hold: 0.5 });
-    const present = Rifle.presentRifle({ rifle: "rifle", goal: AIM_GOAL, yaw: -25, raise: 0.6, hold: 0.5 });
+    const ready = Rifle.makeReady({ rifle: "rifle", goal: READY_GOAL, blade: 20, raise: 0.5, hold: 0.5 });
+    const present = Rifle.presentRifle({ rifle: "rifle", goal: AIM_GOAL, blade: 25, raise: 0.6, hold: 0.5 });
     const custom = Rifle.presentRifle({
       rifle: "rifle",
       foreEnd: "forwardBand",
       goal: AIM_GOAL,
-      yaw: -25,
+      blade: 25,
       raise: 0.6,
       hold: 0.5,
     });
@@ -220,13 +242,50 @@ describe("AutoMovieMotionHumanRifle", () => {
     assert.ok(AutoMovieGeometryVector3.distance(grip, foreEnd.value.position) <= SITE_TOL);
   });
 
+  test("the shoulder of the supporting hand goes ahead, whichever hand fires", () => {
+    const { sided } = Rifle.presentRifle({ rifle: "rifle", goal: AIM_GOAL, blade: 25, raise: 0.6, hold: 0.4 }).binding ?? {};
+    for (const [hand, degrees] of [["right", -25], ["left", 25]] as const) {
+      const turn = sided?.[hand].groups?.action?.[0];
+      assert.ok(turn?.type === "trunkTurn" && turn.props.by.type === "yaw");
+      assert.equal(turn.props.by.degrees, degrees);
+    }
+    // Played by a right-handed person the left shoulder is the one ahead.
+    const reader = prepareSolo("rifle-blade", [
+      Rifle.presentRifle({ rifle: "rifle", goal: AIM_GOAL, blade: 25, raise: 0.6, hold: 0.4 }),
+    ], [rifleProp("rifle", "a", 0)], (["leftUpperArm", "rightUpperArm"] as const).map((bone) =>
+      ({ type: "joint", performer: "a", path: [bone] })));
+    const [left, right] = readPerformance(reader, cue(reader, "a", "presentRifle", "presented")).performers[0]!.frames;
+    assert.ok(left!.world.translation.z > right!.world.translation.z);
+  });
+
+  test("shouldered lays the butt on the firing shoulder in the shooter's own arm", () => {
+    const mark = { type: "world", transform: { position: { x: 0, y: 1.4, z: 20 }, rotation: IDENTITY } } as const;
+    for (const [side, sign] of [["left", -1], ["right", 1]] as const) {
+      const goal = Rifle.shouldered(side, mark, Rifle.SHOULDERS.ready);
+      assert.ok(goal.of.type === "aimed" && goal.of.at.type === "proportional");
+      assert.deepEqual(goal.of.at.of, { type: "place", name: "shoulder", side });
+      assert.deepEqual(goal.of.at.x, { shares: {
+        upperArm: sign * Rifle.SHOULDERS.ready.inward, forearm: sign * Rifle.SHOULDERS.ready.inward,
+      } });
+      assert.equal(goal.pitch, Rifle.SHOULDERS.ready.rise);
+    }
+    const reader = prepareSolo("rifle-shouldered", [Rifle.presentRifle({
+      rifle: "rifle", goal: Rifle.shouldered("right", mark, Rifle.SHOULDERS.aim), blade: 25, raise: 0.6, hold: 0.4,
+    })], [rifleProp("rifle", "a", 0)], [{ type: "joint", performer: "a", path: ["rightUpperArm"] }]);
+    const presented = cue(reader, "a", "presentRifle", "presented");
+    const butt = reader.prop("rifle", { filmSecond: presented }, "butt");
+    if (!butt.success) assert.fail(JSON.stringify(butt.errors));
+    const shoulder = readPerformance(reader, presented).performers[0]!.frames[0]!.world.translation;
+    assert.ok(AutoMovieGeometryVector3.distance(shoulder, butt.value.position) <= 0.1);
+  });
+
   test("fireRifle and misfireRifle keep both hands on the shouldered rifle", () => {
-    const present = Rifle.presentRifle({ rifle: "rifle", goal: AIM_GOAL, yaw: 25, raise: 0.6, hold: 0.4 });
+    const present = Rifle.presentRifle({ rifle: "rifle", goal: AIM_GOAL, blade: 25, raise: 0.6, hold: 0.4 });
     const fire = Rifle.fireRifle({
       rifle: "rifle",
       goal: AIM_GOAL,
       recoil: RECOIL_GOAL,
-      yaw: 25,
+      blade: 25,
       press: 0.12,
       rise: 0.08,
       recover: 0.25,
@@ -237,6 +296,8 @@ describe("AutoMovieMotionHumanRifle", () => {
     const brk = cue(fired, "a", "fireRifle", "break");
     const risen = cue(fired, "a", "fireRifle", "risen");
     assert.ok(presented < brk && brk < risen);
+    assert.ok(Math.abs(drawn(fired, brk) - TRIGGER) <= AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT);
+    assert.ok(drawn(fired, fired.interval.end) <= AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT);
     assert.ok(
       fired.contacts.some((contact) =>
         contact.performer === "a" && contact.part === "leftHand" && contact.kind === "grip" &&
@@ -248,7 +309,7 @@ describe("AutoMovieMotionHumanRifle", () => {
     const misfire = Rifle.misfireRifle({
       rifle: "rifle",
       goal: AIM_GOAL,
-      yaw: 25,
+      blade: 25,
       press: 0.12,
       hold: 0.4,
       misfire: { goal: MISFIRE_GOAL, recover: 0.36 },
@@ -257,6 +318,7 @@ describe("AutoMovieMotionHumanRifle", () => {
     const failPresent = cue(failed, "a", "presentRifle", "presented");
     const failCue = cue(failed, "a", "misfireRifle", "misfire");
     assert.ok(failPresent < failCue);
+    assert.ok(Math.abs(drawn(failed, failCue) - TRIGGER) <= AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT);
     assert.ok(
       failed.contacts.some((contact) =>
         contact.performer === "a" && contact.part === "leftHand" && contact.kind === "grip" &&
@@ -288,7 +350,7 @@ describe("AutoMovieMotionHumanRifle", () => {
         .play({
           id: "presentRifle",
           location,
-          ...Rifle.presentRifle({ rifle, goal: aim, yaw: 25, raise: 0.6, hold: 0.4 }),
+          ...Rifle.presentRifle({ rifle, goal: aim, blade: 25, raise: 0.6, hold: 0.4 }),
         })
         .sync({ type: "cue", track: "commands", event: "present", index: 0 })
         .play({
@@ -298,7 +360,7 @@ describe("AutoMovieMotionHumanRifle", () => {
             rifle,
             goal: aim,
             recoil,
-            yaw: 25,
+            blade: 25,
             press: 0.12,
             rise: 0.08,
             recover: 0.25,

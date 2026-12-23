@@ -1,10 +1,12 @@
-import { AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStagePercussionRifle } from "@automovie/archetypes";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
@@ -15,6 +17,8 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanRifle } from "../../../templates/firearm/rifle/AutoMovieMotionHumanRifle";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { siteAt, UP } from "./workCase";
 
 interface IRifleStage {
   rifle?: IAutoMovieModelDeclaration;
@@ -27,9 +31,11 @@ interface IRifleStage {
 /**
  * A rifleman takes a percussion rifle in the trigger hand. Shouldered, both
  * hands hold it, the trigger hand by its grip and the other by its fore-end,
- * and it stays in both through the shot, or through a press whose cap fails.
- * In a line volley, each soldier presents and presses on the officer's words
- * of command, and only the soldiers the drawn chance names fail.
+ * its butt is in the shoulder of the trigger hand and its bore looks at the
+ * mark. The finger draws the trigger while the bore keeps to the mark; then the
+ * shot throws the muzzle up, or the shooter of a failed cap sinks it, and the
+ * bore comes back. In a line volley, each soldier presents and presses on the
+ * officer's words of command, and only the soldiers the drawn chance names fail.
  */
 export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureCase[] {
   const gun = (subject: string, x: number) =>
@@ -50,7 +56,15 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
           }),
         });
       },
-      promises: [supported("makeReady", "ready")],
+      promises: [
+        ...supported("makeReady", "ready"),
+        // The butt has come below the shoulder and the muzzle is up.
+        {
+          type: "past", point: siteAt("rifle", "butt"), of: { type: "joint", bone: "rightUpperArm" }, along: UP,
+          maximum: -0.1, during: { type: "between", from: at("a", "makeReady", "ready"), to: { type: "film", bound: "end" } },
+        },
+        bore("rifle", SHOULDERS.ready.rise, { type: "between", from: at("a", "makeReady", "ready"), to: { type: "film", bound: "end" } }),
+      ],
     },
     {
       name: "rifle-present",
@@ -67,15 +81,25 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
           }),
         });
       },
-      promises: [
-        supported("presentRifle", "presented"),
-        {
-          type: "meet",
-          a: { type: "socket", socket: "gripLeft" },
-          b: { type: "site", prop: "rifle", site: "foreEnd" },
-          during: { type: "at", instants: [at("a", "presentRifle", "presented")] },
-        },
-      ],
+      promises: presented("right"),
+    },
+    {
+      // The same from the left shoulder: the grip goes to the left hand and the right shoulder ahead.
+      name: "rifle-present-left",
+      location: here(),
+      performers: [{ subject: "a", body: "m-average" }],
+      get props() { return [gun("rifle", 0.4)]; },
+      get composition() {
+        return held("a", "rifle", "left").play({
+          id: "presentRifle",
+          location: here(),
+          ...AutoMovieMotionHumanRifle.presentRifle({
+            ...DEFAULT_PRESENT,
+            rifle: "rifle", hand: "left", goal: shouldered("left", "aim"),
+          }),
+        });
+      },
+      promises: presented("left"),
     },
     {
       name: "rifle-fire",
@@ -109,7 +133,41 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
             at("a", "fireRifle", "break"),
           ],
         },
-        supported("fireRifle", "risen"),
+        ...supported("fireRifle", "risen"),
+        ...shot("a", "rifle"),
+      ],
+    },
+    {
+      // The same shot with a ball, which leaves the muzzle and flies toward the mark.
+      name: "rifle-fire-round",
+      location: here(),
+      performers: [{ subject: "a", body: "m-average" }],
+      get props() { return [gun("rifle", 0), ball()]; },
+      get composition() {
+        return held("a", "rifle")
+          .play({
+            id: "presentRifle",
+            location: here(),
+            ...AutoMovieMotionHumanRifle.presentRifle({ ...(stage.presentRifle ?? DEFAULT_PRESENT), rifle: "rifle" }),
+          })
+          .play({
+            id: "fireRifle",
+            location: here(),
+            ...AutoMovieMotionHumanRifle.fireRifle({
+              ...(stage.fireRifle ?? DEFAULT_FIRE), rifle: "rifle", shot: { prop: "ball", speed: 290, lock: 0.02 },
+            }),
+          });
+      },
+      promises: [
+        ...shot("a", "rifle"),
+        {
+          type: "order",
+          instants: [at("a", "fireRifle", "break"), at("a", "fireRifle", "launch"), at("a", "fireRifle", "risen")],
+        },
+        {
+          type: "travel", point: { type: "root", subject: "ball" },
+          from: at("a", "fireRifle", "launch"), to: at("a", "fireRifle", "risen"), along: AHEAD, minimum: 10,
+        },
       ],
     },
     {
@@ -144,7 +202,11 @@ export function rifleFeatures(stage: IRifleStage = {}): readonly IMotionFeatureC
             at("a", "misfireRifle", "misfire"),
           ],
         },
-        supported("misfireRifle", "misfire"),
+        ...supported("misfireRifle", "misfire"),
+        ...pressed("a", "rifle", "misfireRifle", "misfire"),
+        // The muzzle has sunk with the flinch and is back on the mark at the end.
+        bore("rifle", SHOULDERS.flinch.rise, { type: "at", instants: [at("a", "misfireRifle", "misfire")] }),
+        bore("rifle", 0, { type: "at", instants: [{ type: "film", bound: "end" }] }),
       ],
     },
     volley(stage),
@@ -234,12 +296,15 @@ function volley(stage: IRifleStage): IMotionFeatureCase {
         to: at("b", "fireRifle", "break"),
         minimum: FIRE,
       },
+      // The muzzle of the failed cap sinks and the one that fired is thrown up.
+      bore("rifle", SHOULDERS.flinch.rise, { type: "at", instants: [at("a", "fireRifle", "misfire")] }),
+      bore("rifleB", SHOULDERS.recoil.rise, { type: "at", instants: [at("b", "fireRifle", "risen")] }),
     ],
   };
 }
 
-/** The soldier stands and takes the rifle by its grip in the right hand. */
-function held(subject: string, prop: string): AutoMovieMotionHumanChainCore {
+/** The soldier stands and takes the rifle by its grip in the trigger hand. */
+function held(subject: string, prop: string, hand: AutoMovieHumanSide = "right"): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject(subject)
     .play({
       id: "stand",
@@ -249,22 +314,90 @@ function held(subject: string, prop: string): AutoMovieMotionHumanChainCore {
     .play({
       id: "pickUp",
       location: here(),
-      ...AutoMovieMotionHumanHandling.pickUp({ prop, handle: "grip", hand: "right", lift: 0, reach: 0.35, gripClosed: 0 }),
+      ...AutoMovieMotionHumanHandling.pickUp({ prop, handle: "grip", hand, lift: 0, reach: 0.35, gripClosed: 0 }),
     });
 }
 
-/** The support hand holds the rifle at an instant of an action. */
-function supported(
-  action: string,
-  event: string,
-): IMotionFeatureCase["promises"][number] {
-  return {
-    type: "contact",
-    part: "leftHand",
-    kind: "grip",
-    with: "rifle",
-    open: true,
+/** Both hands hold the rifle at an instant of an action. */
+function supported(action: string, event: string): readonly IMotionFeaturePromise[] {
+  return (["leftHand", "rightHand"] as const).map((part) => ({
+    type: "contact", part, kind: "grip", with: "rifle", open: true,
     during: { type: "at", instants: [at("a", action, event)] },
+  }));
+}
+
+/** The rifle is in the shoulder of the trigger hand, on the mark, from `presented` to the end. */
+function presented(hand: AutoMovieHumanSide): readonly IMotionFeaturePromise[] {
+  const during = {
+    type: "between", from: at("a", "presentRifle", "presented"), to: { type: "film", bound: "end" },
+  } as const;
+  return [
+    ...supported("presentRifle", "presented"),
+    {
+      type: "meet",
+      a: { type: "socket", socket: hand === "right" ? "gripLeft" : "gripRight" },
+      b: siteAt("rifle", "foreEnd"),
+      during: { type: "at", instants: [at("a", "presentRifle", "presented")] },
+    },
+    {
+      type: "apart", a: siteAt("rifle", "butt"),
+      b: { type: "joint", bone: hand === "right" ? "rightUpperArm" : "leftUpperArm" }, maximum: 0.1, during,
+    },
+    bore("rifle", 0, during),
+    // The shoulder of the supporting hand is ahead of the one that takes the butt.
+    {
+      type: "past", point: { type: "joint", bone: hand === "right" ? "leftUpperArm" : "rightUpperArm" },
+      of: { type: "joint", bone: hand === "right" ? "rightUpperArm" : "leftUpperArm" }, along: AHEAD, minimum: 0.05, during,
+    },
+  ];
+}
+
+/** The finger lies on the trigger and draws it back in a rifle that keeps to the mark. */
+function pressed(subject: string, prop: string, action: string, event: string): readonly IMotionFeaturePromise[] {
+  return [
+    {
+      type: "travel", point: siteAt(prop, "trigger"), from: at(subject, action, "start"), to: at(subject, action, event),
+      along: AHEAD, maximum: -TRIGGER + SITE,
+    },
+    {
+      type: "meet", on: "surface", a: { type: "region", region: "indexPadRight", subject }, b: siteAt(prop, "trigger"),
+      during: { type: "at", instants: [at(subject, action, event)] },
+    },
+  ];
+}
+
+/** What one shot does to the rifle. */
+function shot(subject: string, prop: string): readonly IMotionFeaturePromise[] {
+  return [
+    ...pressed(subject, prop, "fireRifle", "break"),
+    bore(prop, 0, { type: "between", from: at(subject, "fireRifle", "start"), to: at(subject, "fireRifle", "break") }),
+    // The kick throws the muzzle up and drives the butt into the shoulder, and the bore comes back.
+    bore(prop, SHOULDERS.recoil.rise, { type: "at", instants: [at(subject, "fireRifle", "risen")] }),
+    {
+      type: "travel", point: siteAt(prop, "butt"), from: at(subject, "fireRifle", "break"), to: at(subject, "fireRifle", "risen"),
+      along: AHEAD, maximum: -SITE,
+    },
+    bore(prop, 0, { type: "at", instants: [{ type: "film", bound: "end" }] }),
+  ];
+}
+
+/** The muzzle looks straight ahead, raised by these degrees. */
+function bore(prop: string, degrees: number, during: IMotionFeatureCase.Span): IMotionFeaturePromise {
+  const angle: number = (degrees * Math.PI) / 180;
+  return {
+    type: "faces", point: siteAt(prop, "muzzle"), toward: { x: 0, y: Math.sin(angle), z: Math.cos(angle) }, maximum: 2, during,
+  };
+}
+
+/** A ball in the barrel, which leaves by the muzzle. */
+function ball(): IAutoMovieMotionPerformance.IProp {
+  return {
+    ...AutoMovieMotionHumanObject.prop({
+      id: "ball", location: here(), fixed: false,
+      subject: AutoMovieArchetypeStageCartridgeProp.create({ location: here(), id: "ball" }, 1),
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
+    }),
+    mounted: { prop: "rifle", point: "muzzle", offset: { position: { x: 0, y: -0.03, z: 0 }, rotation: IDENTITY } },
   };
 }
 
@@ -297,45 +430,39 @@ function rifle(
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-const BORE_FORWARD: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
-  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
-  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
-);
+const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
-function buttGoal(y: number, pitchDegrees: number): IAutoMovieMotionFrameTarget {
-  return {
-    type: "offset",
-    of: { type: "root" },
-    transform: {
-      position: { x: -0.14, y, z: 0.02 },
-      rotation: AutoMovieGeometryQuaternion.multiply(
-        AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(pitchDegrees),
-        BORE_FORWARD,
-      ),
-    },
-  };
-}
+const { FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
 
-const AIM_GOAL: IAutoMovieMotionFrameTarget = buttGoal(1.4, 0);
+const { SHOULDERS } = AutoMovieMotionHumanRifle;
+
+/** Metres the trigger is drawn, the travel of the rifle's own trigger. */
+const TRIGGER = 0.006;
+
+/** The butt in a shoulder and the bore on a mark far down the range on the line of a level gaze. */
+const shouldered = (side: AutoMovieHumanSide, at: keyof typeof SHOULDERS): IAutoMovieMotionFrameTarget =>
+  AutoMovieMotionHumanRifle.shouldered(side, {
+    type: "proportional", of: { type: "place", name: "shoulder", side }, axes: "world", z: { metres: 100 },
+  }, SHOULDERS[at]);
 
 const DEFAULT_MAKE_READY: NonNullable<IRifleStage["makeReady"]> = {
-  goal: buttGoal(1.22, -25),
-  yaw: -20,
+  goal: shouldered("right", "ready"),
+  blade: 20,
   raise: 0.5,
   hold: 0.5,
 };
 
 const DEFAULT_PRESENT: NonNullable<IRifleStage["presentRifle"]> = {
-  goal: AIM_GOAL,
-  yaw: -25,
+  goal: shouldered("right", "aim"),
+  blade: 25,
   raise: 0.6,
   hold: 0.5,
 };
 
 const DEFAULT_FIRE: NonNullable<IRifleStage["fireRifle"]> = {
-  goal: AIM_GOAL,
-  recoil: buttGoal(1.42, -8),
-  yaw: -25,
+  goal: shouldered("right", "aim"),
+  recoil: shouldered("right", "recoil"),
+  blade: 25,
   press: 0.12,
   rise: 0.08,
   recover: 0.25,
@@ -343,11 +470,11 @@ const DEFAULT_FIRE: NonNullable<IRifleStage["fireRifle"]> = {
 };
 
 const DEFAULT_MISFIRE: NonNullable<IRifleStage["misfireRifle"]> = {
-  goal: AIM_GOAL,
-  yaw: -25,
+  goal: shouldered("right", "aim"),
+  blade: 25,
   press: 0.12,
   hold: 0.4,
-  misfire: { goal: buttGoal(1.38, 4), recover: 0.36 },
+  misfire: { goal: shouldered("right", "flinch"), recover: 0.36 },
 };
 
 const RIFLE_LOCATION = here();

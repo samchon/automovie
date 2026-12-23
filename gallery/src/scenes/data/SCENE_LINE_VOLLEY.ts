@@ -129,12 +129,12 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
           }),
           act(
             "makeReady",
-            { rifle, hand: "right", goal, yaw: -25, raise: 0.45, hold: 0.4 },
+            { rifle, hand: "right", goal, blade: 25, raise: 0.45, hold: 0.4 },
             { sync: { of: "officer", event: "makeReady", latency: "reaction" } },
           ),
           act(
             "presentRifle",
-            { rifle, hand: "right", goal, yaw: -25, raise: 0.45, hold: 0.5 },
+            { rifle, hand: "right", goal, blade: 25, raise: 0.45, hold: 0.5 },
             { sync: { of: "officer", event: "present", latency: "reaction" } },
           ),
           act(
@@ -143,7 +143,7 @@ export const SCENE_LINE_VOLLEY: IScene = scene(
               rifle,
               hand: "right",
               goal,
-              yaw: -25,
+              blade: 25,
               hold: 0.4,
               press: 0.12,
               rise: 0.08,
