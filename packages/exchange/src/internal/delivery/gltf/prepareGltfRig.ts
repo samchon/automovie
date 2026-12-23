@@ -9,12 +9,19 @@ import type {
 } from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
+import { GLTF_JOINT_FIELDS } from "./GLTF_JOINT_FIELDS";
+import { GLTF_SKELETON_FIELDS } from "./GLTF_SKELETON_FIELDS";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfJoint } from "./IGltfJoint";
 import type { IGltfJointSource } from "./IGltfJointSource";
 import type { IGltfRig } from "./IGltfRig";
 
-/** Lower a placement's rigid joint frames. Skeletal rest scale is ignored by FK. */
+/**
+ * Lower a placement's rigid joint frames. Skeletal rest scale is ignored by FK.
+ *
+ * Every joint without a parent hangs from the placement's node, which is the common
+ * root that glTF 2.0, section 3.7.3 "Skins", asks for.
+ */
 export function prepareGltfRig(
   asset: IGltfAsset,
   model: IAutoMovieModel,
@@ -28,21 +35,18 @@ export function prepareGltfRig(
   const skeleton: IAutoMovieModel["skeleton"] = model.skeleton;
   if (!skeleton) return rig;
   const entries: Map<string, IGltfJointSource> = new Map();
-  let roots: number = 0;
   for (const bone of skeleton.bones) {
     if (entries.has(bone.bone)) return invalid(bone.bone);
-    if (bone.parent === null) ++roots;
     entries.set(bone.bone, bone);
+    drivers(bone, GLTF_JOINT_FIELDS, [...path, "joint", bone.bone]);
   }
-  if (roots !== 1) return invalid(skeleton.id);
+  if (entries.size === 0) return invalid(skeleton.id);
   for (const helper of skeleton.helpers ?? []) {
     if (entries.has(helper.bone)) return invalid(helper.bone);
     entries.set(helper.bone, { ...helper, stretch: true });
-    if (helper.follow || helper.segmentTwist || helper.closure)
-      driver([...path, "joint", helper.bone]);
+    drivers(helper, GLTF_JOINT_FIELDS, [...path, "joint", helper.bone]);
   }
-  if (skeleton.drivers?.length) driver([...path, "drivers"]);
-  if (skeleton.floors?.length) driver([...path, "floors"]);
+  drivers(skeleton, GLTF_SKELETON_FIELDS, path);
   // Walk unresolved ancestry only once. Bound the explicit stack by the
   // number of entries, including a child-first cycle in a malformed source.
   const stack: string[] = [];
@@ -72,7 +76,7 @@ export function prepareGltfRig(
         "binding",
         JSON.stringify(path),
         name,
-        "A uniquely rooted acyclic skeleton",
+        "An acyclic skeleton of uniquely named joints",
         "A joint is missing, duplicated or cyclic.",
         "Resolve the complete rig.",
       ),
@@ -80,6 +84,11 @@ export function prepareGltfRig(
     return rig;
   }
 
+  /**
+   * @todo `IAutoMovieMeshSkin.rollHelpers` keeps joints of a rig in a skin. Once the
+   *   interface moves them to the skeleton's helpers, the tables above report them,
+   *   and this function, `IGltfRig.roll` and its use in `bindGltfSkin` go.
+   */
   function roll(
     helper: IAutoMovieSkinRollHelper,
     owner: readonly string[],
@@ -88,6 +97,24 @@ export function prepareGltfRig(
     const parent: IGltfJoint | undefined = rig.bones.get(helper.parent);
     driver([...owner, "joint", helper.name]);
     return parent && append(helper.name, helper.rest, parent, owner, false);
+  }
+
+  /** Reports every field of a record that has to run at play time. */
+  function drivers<T extends object>(
+    record: T,
+    fields: { readonly [K in keyof T]-?: string },
+    source: readonly string[],
+  ): void {
+    for (const field of Object.keys(fields) as (keyof T & string)[]) {
+      const value: unknown = record[field];
+      if (
+        fields[field] === "driver" &&
+        value !== undefined &&
+        value !== null &&
+        !(Array.isArray(value) && value.length === 0)
+      )
+        driver([...source, field]);
+    }
   }
 
   function driver(source: string[]): void {

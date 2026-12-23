@@ -36,6 +36,8 @@ import { describe, onTestFinished, test } from "vitest";
 import { AutoMovieExport } from "../../../index";
 import { checkGltfFiles } from "../../../internal/test/export/checkGltfFiles";
 import { createExportModel } from "../../../internal/test/export/createExportModel";
+import type { IGltfAsset } from "./IGltfAsset";
+import { prepareGltfRig } from "./prepareGltfRig";
 
 function transform(x: number, scale: number = 1): IAutoMovieTransform {
   return {
@@ -302,6 +304,49 @@ describe("joint hierarchy and inverse binds", (): void => {
     base!.getParentNode()!.setTranslation([4, 0, 0]);
     assert.equal(base!.getWorldTranslation()[0], 15);
     assert.equal(child!.getWorldTranslation()[0], 16);
+  });
+
+  test("exports two linked wagons as two roots of one skin", async (): Promise<void> => {
+    const model: IAutoMovieModel = createExportModel();
+    const mesh: IAutoMovieMesh = triangle(model);
+    // The interface names joints by human words only, so the wagons are "hips" and "chest".
+    model.skeleton = { id: "train", bones: [
+      { bone: "hips", parent: null, rest: transform(1), constraint: null },
+      { bone: "chest", parent: null, rest: transform(5), constraint: null },
+    ] };
+    mesh.skin = {
+      joints: ["hips", "chest"],
+      boneIndices: [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    };
+    const doc: Document = await read(model, "glb");
+    const [front, rear]: Node[] = doc.getRoot().listSkins()[0]!.listJoints();
+    assert.equal(front!.getParentNode(), rear!.getParentNode());
+    assert.equal(rear!.getWorldTranslation()[0] - front!.getWorldTranslation()[0], 4);
+  });
+
+  test("reports each driving field of a joint once, with its name", async (): Promise<void> => {
+    const model: IAutoMovieModel = createExportModel();
+    triangle(model);
+    model.skeleton = {
+      id: "rig", bones: [{ bone: "hips", parent: null, rest: transform(1), constraint: null }],
+      helpers: [
+        { bone: "tongueRoot", parent: "hips", rest: transform(2), slide: null, closure: null,
+          constraint: { flexion: null, abduction: null, twist: null }, follow: { source: "hips", terms: [] } },
+      ],
+      floors: [],
+    };
+    const outcomes: IAutoMovieExportOutcome[] = [];
+    const errors: IAutoMovieExportError[] = [];
+    prepareGltfRig(
+      { nodes: [{ name: "p0" }] } as unknown as IGltfAsset, model, 0, ["model", "m"], "m.glb", outcomes, errors,
+    );
+    assert.deepEqual(errors, []);
+    assert.deepEqual(
+      outcomes.filter(({ feature }: IAutoMovieExportOutcome): boolean => feature === "driver")
+        .map(({ source }: IAutoMovieExportOutcome): readonly string[] => source),
+      [["model", "m", "joint", "tongueRoot", "follow"]],
+    );
   });
 
   test("rejects duplicate and cyclic joints before attempting attachment FK", async (): Promise<void> => {
