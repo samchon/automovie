@@ -234,7 +234,10 @@ export namespace AutoMovieMotionHumanMachine {
       { effector: { type: "foot", side }, end: from },
       ...(release === undefined ? [] : [{ effector: { type: "foot" as const, side }, target: entered(side), start: back }]),
     ]);
-    const common = { name: "legCurl", set: props, machine, lowers: "back", balance: "free" } as const;
+    const common = {
+      name: "legCurl", set: props, lowers: "back", balance: "free",
+      layers: (clock: exerciseClock.IClock) => machineParts(machine, clock, { leaves: release !== undefined }),
+    } as const;
     if (body.type === "seated") {
       const { back, lean = 0 } = body;
       // Level thighs under a trunk that leans back.
@@ -279,7 +282,7 @@ export namespace AutoMovieMotionHumanMachine {
   function seated(name: string, props: IHandled, lean: number): IAutoMovieMotionHumanPlay {
     const sits: stagedExercise.IPosition = { posture: { pitch: -lean, joints: FLAT } };
     return stagedExercise({
-      name, set: props, machine: props, elbow: towardHip, lowers: "back", ends: "seated", balance: "free",
+      name, set: props, layers: moves(props, towardHip), lowers: "back", ends: "seated", balance: "free",
       rest: sits, effort: sits,
       contacts: () => [...FEET, { effector: { type: "pelvis", point: "seat" } }],
     });
@@ -291,8 +294,15 @@ export namespace AutoMovieMotionHumanMachine {
   ): IAutoMovieMotionHumanPlay {
     const stands: stagedExercise.IPosition = { posture: { pitch: 0, joints: { ...FLAT, ...bothKnees(knees) } } };
     return stagedExercise({
-      name, set: props, machine: props, elbow, lowers: "back", ends: "standing",
+      name, set: props, layers: moves(props, elbow), lowers: "back", ends: "standing",
       rest: stands, effort: stands, contacts: () => FEET,
+    });
+  }
+
+  /** The machine that the hands of a set hold. */
+  function moves(props: IHandled, elbow: machineParts.ISet["elbow"]): NonNullable<stagedExercise.IProps["layers"]> {
+    return (clock) => machineParts(props, clock, {
+      leaves: props.release !== undefined, ...(elbow === undefined ? {} : { elbow }),
     });
   }
 

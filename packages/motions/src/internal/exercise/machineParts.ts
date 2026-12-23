@@ -1,13 +1,13 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanDriveKey,
-  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanMechanism } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
 import type { exerciseClock } from "./exerciseClock";
+import type { IExerciseLayers } from "./IExerciseLayers";
 import type { IExerciseMachine } from "./IExerciseMachine";
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
@@ -25,7 +25,7 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  */
 export function machineParts(
   machine: IExerciseMachine, clock: exerciseClock.IClock, set: machineParts.ISet,
-): machineParts.IHeld {
+): IExerciseLayers {
   const { on, hands, travels } = machine;
   const { repetitions, held, first, closes } = clock;
   const { leaves, elbow } = set;
@@ -69,22 +69,5 @@ export namespace machineParts {
 
     /** Where each elbow bends; as it was entered when absent. */
     readonly elbow?: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanReach.IElbow;
-  }
-
-  /** One group of operations laid over the body. */
-  export interface IPart {
-    readonly type: "inputs";
-    readonly name: string;
-    readonly as?: string;
-    readonly over?: readonly string[];
-  }
-
-  /** The additions to a play. */
-  export interface IHeld {
-    /** To add to the law's parts. */
-    readonly parts: readonly IPart[];
-
-    /** To add to the binding's groups. */
-    readonly groups: Readonly<Record<string, readonly IAutoMovieMotionHumanOperand<string>[]>>;
   }
 }

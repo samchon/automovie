@@ -9,9 +9,8 @@ import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locom
 import { exerciseClock } from "./exerciseClock";
 import { exerciseLoad } from "./exerciseLoad";
 import type { IExerciseLoad } from "./IExerciseLoad";
-import type { IExerciseMachine } from "./IExerciseMachine";
+import type { IExerciseLayers } from "./IExerciseLayers";
 import type { IExerciseMove } from "./IExerciseMove";
-import { machineParts } from "./machineParts";
 import type { repeatedExercise } from "./repeatedExercise";
 import { barOnFloor } from "./places/barOnFloor";
 import { BETWEEN_SHOULDERS } from "./places/BETWEEN_SHOULDERS";
@@ -63,8 +62,7 @@ export function stagedExercise(props: stagedExercise.IProps): IAutoMovieMotionHu
       ...(set.release === undefined ? [] : [{ time: "end", at: "entered" as const }]),
     ],
   });
-  const machine = props.machine === undefined ? undefined
-    : machineParts(props.machine, clock, { leaves: set.release !== undefined, elbow: props.elbow });
+  const layers = props.layers?.(clock);
   const passed = (
     stages: readonly { name: string; at?: stagedExercise.Position | ((n: number) => stagedExercise.IPosition | undefined) }[],
     n: number,
@@ -101,7 +99,7 @@ export function stagedExercise(props: stagedExercise.IProps): IAutoMovieMotionHu
     law: {
       type: "human", timing: { type: "input" },
       base: { type: "input", name: "stance", operation: "support" },
-      parts: [...load.parts, ...(machine?.parts ?? [])],
+      parts: [...load.parts, ...(layers?.parts ?? [])],
       policy: {
         decisive: clock.decisive,
         interrupts: props.ends === "standing" ? { stand: cut, walk: cut, workout: cut, exercise: cut } : {},
@@ -120,7 +118,7 @@ export function stagedExercise(props: stagedExercise.IProps): IAutoMovieMotionHu
         }),
         ...load.operands,
       },
-      ...(machine === undefined ? {} : { groups: machine.groups }),
+      ...(layers === undefined ? {} : { groups: layers.groups }),
     },
   };
 }
@@ -229,11 +227,8 @@ export namespace stagedExercise {
     /** The way of a weight held in both hands; it rides the hands when absent. */
     readonly weight?: IWeight;
 
-    /** The machine that moves along, for a set with an `enter`; none when absent. */
-    readonly machine?: IExerciseMachine;
-
-    /** Where each elbow bends while the hands hold the machine; as it was entered when absent. */
-    readonly elbow?: machineParts.ISet["elbow"];
+    /** What lies over the body and its weight, such as a machine that moves along; nothing when absent. */
+    layers?(clock: exerciseClock.IClock): IExerciseLayers;
 
     /** Whether the centre of mass stays over the supports; `static` when absent. */
     readonly balance?: "static" | "free";

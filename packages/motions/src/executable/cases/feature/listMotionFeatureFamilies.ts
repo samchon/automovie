@@ -123,6 +123,7 @@ const FAMILIES: readonly Family[] = [
   ["barbell", async () => (await import("./barbellFeatures")).barbellFeatures()],
   ["benchSet", async () => (await import("./benchSetFeatures")).benchSetFeatures()],
   ["machineSet", async () => (await import("./machineSetFeatures")).machineSetFeatures()],
+  ["loaded", async () => (await import("./loadedFeatures")).loadedFeatures()],
   ["hang", async () => (await import("./hangFeatures")).hangFeatures()],
   ["oneLeg", async () => (await import("./oneLegFeatures")).oneLegFeatures()],
   ["plyometric", async () => (await import("./plyometricFeatures")).plyometricFeatures()],

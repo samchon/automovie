@@ -529,6 +529,11 @@ export namespace MotionInventory {
       climbUp: "climbUp",
       dropDown: "dropDown",
     },
+    AutoMovieMotionHumanLoaded: {
+      farmersCarry: "farmersCarry",
+      medicineBallSlam: "medicineBallSlam",
+      turkishGetUp: "turkishGetUp",
+    },
     AutoMovieMotionHumanLocomotion: {
       travel: "travel",
       navigate: "navigate",
