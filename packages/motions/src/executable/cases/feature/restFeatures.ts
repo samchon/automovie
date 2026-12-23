@@ -1,0 +1,164 @@
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone } from "@automovie/interface";
+
+import { sided } from "../../../internal/social-act/sided";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
+import { AutoMovieMotionHumanRest as Rest } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRest";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import {
+  actingApart, actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder,
+  actingPast,
+} from "./actingCase";
+
+/** The hands keep their place on the body, and the body stands the way the manner says. */
+export function restFeatures(): readonly IMotionFeatureCase[] {
+  return [...folding(), ...akimbo(), boasting(), ...behind(), ...clasping()];
+}
+
+/** The under hand is in before the top arm closes over it, and goes last. */
+function folding(): readonly IMotionFeatureCase[] {
+  const cases = [
+    ["defensive", "right", "ribs", "upperArm"],
+    ["confident", "left", "elbow", "upperArm"],
+    ["cold", "right", "ribs", "ribs"],
+  ] as const;
+  return cases.map(([manner, topArm, underOn, topOn]) => {
+    const under: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(topArm);
+    return actingCase(`rest-crossed-arms-${manner}`, Rest.crossedArms({ ...Rest.CROSSED_ARMS[manner], topArm }), [
+      actingOrder("tucked", "stroke", "strokeLeave", "uncrossed"),
+      actingMeets(sided("palm", under), sided(underOn, topArm), actingDuring("tucked", "uncrossed")),
+      actingMeets(sided("palm", topArm), sided(topOn, under), STANDS),
+      // One forearm lies on the other, on the side away from the body.
+      actingPast(sided("forearm", topArm), "ahead", sided("forearm", under), STANDS),
+      actingApart(sided("palm", topArm), sided(topOn, under), actingAt("tucked", "uncrossed"), { minimum: 0.05 }),
+      ...(manner === "cold" ? [
+        // The first shiver goes one way and then the other.
+        swung("chest", "flexion", 1 / 72, 1.2), swung("chest", "flexion", 3 / 72, -1.2),
+        actingBends("chest", "flexion", "stroke", 14),
+      ] : []),
+      ...(manner === "confident" ? [actingBends("chest", "flexion", "stroke", -6)] : []),
+    ]);
+  });
+}
+
+/** Both palms are on the hips with the elbows out, and the thumbs point the asked way. */
+function akimbo(): readonly IMotionFeatureCase[] {
+  const { assertive, exasperated, catchingBreath } = Rest.HANDS_ON_HIPS;
+  const { retract: _, ...stays } = assertive;
+  return [
+    actingCase("rest-hands-on-hips-assertive", Rest.handsOnHips(assertive), [
+      actingOrder("stroke", "strokeLeave"), ...onHips(STANDS, "back"), actingBends("chest", "flexion", "stroke", -6),
+      ...SIDES.map((side) => actingApart(sided("palm", side), sided("hip", side), actingAt("end"), { minimum: 0.02 })),
+    ]),
+    // The hands stay to the end when no way back is given.
+    actingCase("rest-hands-on-hips-kept", Rest.handsOnHips(stays), onHips(actingDuring("stroke", "end"), "back")),
+    actingCase("rest-hands-on-hips-exasperated", Rest.handsOnHips({ ...exasperated, feet: { weight: { side: "left", share: 0.7 } } }), [
+      actingOrder("stroke", "strokeLeave"), ...onHips(STANDS, "back"),
+      // The hip juts to the performer's left, and one sigh lifts the shoulders and lets them go.
+      { type: "travel", along: LEFT, point: { type: "joint", bone: "hips" }, from: actingEvent("start"), to: actingEvent("stroke"), minimum: 0.02 },
+      ...SIDES.flatMap((side) => [swung(`${side}Shoulder`, "abduction", 1 / 2, 7), swung(`${side}Shoulder`, "abduction", 1, 0)]),
+    ]),
+    actingCase("rest-hands-on-hips-catching-breath", Rest.handsOnHips(catchingBreath), [
+      actingOrder("stroke", "strokeLeave"), ...onHips(STANDS, "ahead"),
+      // The trunk hangs ahead of the hips and heaves five times.
+      { type: "past", point: { type: "joint", bone: "neck" }, of: { type: "joint", bone: "hips" }, along: AHEAD, during: STANDS, minimum: 0.1 },
+      ...Array.from({ length: 5 }, (_, i) => i).flatMap((i) => [
+        swung("chest", "flexion", (2 * i + 1) / 10, -6), swung("chest", "flexion", (2 * i + 2) / 10, 0),
+      ]),
+    ]),
+  ];
+}
+
+/** One foot goes out, the chest and the chin come up, and the foot comes back. */
+function boasting(): IMotionFeatureCase {
+  return actingCase("rest-boast-akimbo", Rest.boastAkimbo(Rest.BOAST_AKIMBO), [
+    actingOrder("loaded", "stroke", "strokeLeave", "released"), ...onHips(STANDS, "back"), ...widened(),
+    actingBends("chest", "flexion", "stroke", -12), actingBends("head", "flexion", "stroke", -10),
+  ]);
+}
+
+/** The hands go round the hips, meet at the small of the back and part again. */
+function behind(): readonly IMotionFeatureCase[] {
+  const { promenade, paradeRest } = Rest.HANDS_BEHIND_BACK;
+  const ROUND: IMotionFeatureCase.IAt = actingAt("passed", "parted");
+  const round: readonly IMotionFeaturePromise[] = [
+    actingPast("palmLeft", "left", "hipLeft", ROUND), actingPast("palmRight", "right", "hipRight", ROUND),
+    actingPast("palmLeft", "behind", "hipLeft", ROUND), actingPast("palmRight", "behind", "hipRight", ROUND),
+  ];
+  return [
+    actingCase("rest-hands-behind-back-promenade", Rest.handsBehindBack({ ...promenade, outer: "right" }), [
+      actingOrder("passed", "stroke", "strokeLeave", "parted"), ...round,
+      actingMeets("handBackLeft", "lowerBack", STANDS), actingMeets("palmRight", "wristLeft", STANDS),
+      // The outer fingers hold the wrist.
+      { type: "bend", bone: "rightMiddleProximal", axis: "flexion", since: actingEvent("passed"), during: STANDS, minimum: 10 },
+      // The head turns to one side and then to the other.
+      swung("head", "twist", 1 / 4, 14), swung("head", "twist", 3 / 4, -14),
+    ]),
+    actingCase("rest-hands-behind-back-parade", Rest.handsBehindBack({ ...paradeRest, outer: "left" }), [
+      actingOrder("loaded", "passed", "stroke", "strokeLeave", "released", "parted"), ...round, ...widened(),
+      actingMeets("handBackRight", "lowerBack", STANDS), actingMeets("handBackLeft", "palmRight", STANDS),
+      actingMoves("palmRight", "stroke", "strokeLeave", { maximum: SITE }),
+    ]),
+  ];
+}
+
+/** The upper palm lies on the back of the lower hand at the asked height. */
+function clasping(): readonly IMotionFeatureCase[] {
+  const { formal, nervous } = Rest.CLASPED_HANDS_FRONT;
+  const { count, degrees } = nervous.rub;
+  return [
+    actingCase("rest-clasped-hands-front-formal", Rest.claspedHandsFront({ ...formal, over: "right" }), [
+      actingOrder("stroke", "strokeLeave"), actingMeets("palmRight", "handBackLeft", STANDS),
+      actingPast("palmLeft", "below", "abdomen", STANDS, 0.05), actingPast("palmLeft", "ahead", "abdomen", STANDS),
+      actingMoves("palmRight", "stroke", "strokeLeave", { maximum: SITE }),
+    ]),
+    actingCase("rest-clasped-hands-front-nervous", Rest.claspedHandsFront({ ...nervous, over: "left" }), [
+      actingOrder("stroke", "strokeLeave"), actingMeets("palmLeft", "handBackRight", STANDS),
+      actingPast("palmRight", "above", "abdomen", STANDS), actingPast("palmRight", "ahead", "abdomen", STANDS),
+      // The upper thumb bends and stretches once for each rub.
+      ...Array.from({ length: count }, (_, i) => i).flatMap((i) => [
+        swung("leftThumbProximal", "flexion", (2 * i + 1) / (2 * count), degrees),
+        swung("leftThumbProximal", "flexion", (2 * i + 2) / (2 * count), 0),
+      ]),
+    ]),
+  ];
+}
+
+/** Both palms on the hips, each elbow farther out than its hand, the fingers opposite the thumbs. */
+function onHips(during: IMotionFeatureCase.Span, thumbs: "back" | "ahead"): readonly IMotionFeaturePromise[] {
+  return SIDES.flatMap((side) => [
+    actingMeets(sided("palm", side), sided("hip", side), during),
+    actingPast(sided("elbow", side), side, sided("palm", side), during, 0.05),
+    actingPast(sided("middleTip", side), thumbs === "back" ? "ahead" : "behind", sided("thumbTip", side), during),
+  ]);
+}
+
+/** The left foot stands farther out while the stance is kept, and is back where it was at the end. */
+function widened(): readonly IMotionFeaturePromise[] {
+  return [
+    { type: "travel", along: LEFT, point: { type: "region", region: "soleLeft" }, from: actingEvent("start"), to: actingEvent("stroke"), minimum: 0.1 },
+    actingMoves("soleRight", "start", "end", { maximum: SITE }),
+    actingMoves("soleLeft", "stroke", "strokeLeave", { maximum: SITE }),
+    actingMoves("soleLeft", "start", "end", { maximum: SITE }),
+  ];
+}
+
+/** A joint has turned by these degrees since `stroke` at a share of the time the stance is kept. */
+function swung(
+  bone: AutoMovieHumanoidBone,
+  axis: IMotionFeaturePromise.IBend["axis"],
+  share: number,
+  degrees: number,
+): IMotionFeaturePromise {
+  return {
+    type: "bend", bone, axis, since: actingEvent("stroke"), minimum: degrees - ANGLE, maximum: degrees + ANGLE,
+    during: { type: "at", instants: [{ type: "share", from: actingEvent("stroke"), to: actingEvent("strokeLeave"), share }] },
+  };
+}
+
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+const STANDS: IMotionFeatureCase.IBetween = actingDuring("stroke", "strokeLeave");
+const LEFT = { x: 1, y: 0, z: 0 } as const;
+const AHEAD = { x: 0, y: 0, z: 1 } as const;
+const { FILM_REFINEMENT_ANGLE: ANGLE, FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
