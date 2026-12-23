@@ -17,7 +17,7 @@ import {
   AutoMovieMotionHumanSecondary,
 } from "@automovie/motions";
 
-import { adult } from "./adult";
+import { adult, WOMAN } from "./adult";
 
 /**
  * @todo The compiler has no build step that writes the position of a
@@ -97,7 +97,7 @@ export function mugBeat(): IAutoMovieMotionPerformance {
     ),
     { at: PLACE, yaw: HEADING },
   );
-  stage.actor("ana", adult("ana", adult.WOMAN), {
+  stage.actor("ana", adult("ana", WOMAN), {
     at: { x: 0, y: 0, z: -1.6 },
     seed: "mugBeat",
     layers: [AutoMovieMotionHumanSecondary.breath()],

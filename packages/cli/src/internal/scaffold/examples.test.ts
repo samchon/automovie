@@ -9,10 +9,11 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import { basename, resolve } from "node:path";
 import { afterAll, beforeAll, describe, test } from "vitest";
 
-import { adult } from "../../../scaffold/production/src/examples/adult";
+import { adult, WOMAN } from "../../../scaffold/production/src/examples/adult";
 import { findingReport } from "../../../scaffold/production/src/examples/findingReport";
 
 /** The shipped folder of examples. */
@@ -20,6 +21,9 @@ const EXAMPLES: string = resolve(
   __dirname,
   "../../../scaffold/production/src/examples",
 );
+
+/** The shipped folder of the starter's own sources. */
+const SOURCES: string = resolve(EXAMPLES, "..");
 
 /** Frames read in each second of a beat. */
 const RATE: number = 24;
@@ -90,10 +94,20 @@ describe("the examples of a new production", (): void => {
     });
   }
 
+  // The commands of a production load its modules through Node, which removes
+  // types and compiles nothing. The transform of this test would hide the fault.
+  for (const file of readdirSync(SOURCES, { encoding: "utf8", recursive: true }))
+    if (file.endsWith(".ts"))
+      test(`Node loads ${file} by removing its types`, (): void => {
+        assert.doesNotThrow((): void => {
+          stripTypeScriptTypes(readFileSync(resolve(SOURCES, file), "utf8"));
+        });
+      });
+
   test("findingReport names the place, the fix and the accepted values", (): void => {
     const location = { file: "src/beat.ts", line: 7, column: 3 };
     const stage = new AutoMoviePerformanceBuilder({ id: "refused", location });
-    stage.actor("ana", adult("ana", adult.WOMAN), {
+    stage.actor("ana", adult("ana", WOMAN), {
       actions: AutoMovieMotionHumanChain.subject("ana", location).play(
         AutoMovieMotionHumanEveryday.stand({ hold: 1, sway: -0.01 }),
       ).actions,

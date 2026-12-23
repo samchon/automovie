@@ -11,7 +11,7 @@ import {
   AutoMovieMotionHumanSocial,
 } from "@automovie/motions";
 
-import { adult } from "./adult";
+import { adult, MAN, WOMAN } from "./adult";
 
 /**
  * @todo The compiler has no build step that writes the position of a
@@ -126,12 +126,12 @@ export function socialDuet(): IAutoMovieMotionPerformance {
   );
 
   const stage = new AutoMoviePerformanceBuilder({ id: "socialDuet", location });
-  stage.actor("ana", adult("ana", adult.WOMAN), {
+  stage.actor("ana", adult("ana", WOMAN), {
     seed: "socialDuet-ana",
     layers: [AutoMovieMotionHumanSecondary.breath()],
     actions: together[0].actions,
   });
-  stage.actor("ben", adult("ben", adult.MAN), {
+  stage.actor("ben", adult("ben", MAN), {
     at: { x: 0, y: 0, z: WAIT },
     facing: "ana",
     seed: "socialDuet-ben",

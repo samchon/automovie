@@ -15,7 +15,7 @@ import {
   AutoMovieMotionHumanSecondary,
 } from "@automovie/motions";
 
-import { adult } from "./adult";
+import { adult, WOMAN } from "./adult";
 
 /**
  * @todo The compiler has no build step that writes the position of a
@@ -67,7 +67,7 @@ export function livingBeat(): IAutoMovieMotionPerformance {
     AutoMovieArchetypePhone.create({ location, model: "iphone16" }, 1),
     { held: { subject: "ana", side: "right", site: "grip" } },
   );
-  stage.actor("ana", adult("ana", adult.WOMAN), {
+  stage.actor("ana", adult("ana", WOMAN), {
     seed: "livingBeat",
     layers: WAITING,
     actions: AutoMovieMotionHumanChain.subject("ana", location)

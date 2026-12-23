@@ -21,7 +21,7 @@ import {
   AutoMovieMotionHumanSecondary,
 } from "@automovie/motions";
 
-import { adult } from "./adult";
+import { adult, MAN, WOMAN } from "./adult";
 
 /**
  * @todo The compiler has no build step that writes the position of a
@@ -148,7 +148,7 @@ const OPENING: NonNullable<IAutoMovieMotionHumanPlayChange["posture"]> = {
  */
 export function dialogueShot(): IAutoMovieSequence {
   const stage = new AutoMoviePerformanceBuilder({ id: "dialogue", location });
-  stage.actor("ana", adult("ana", adult.WOMAN), {
+  stage.actor("ana", adult("ana", WOMAN), {
     facing: "ben",
     seed: "dialogue-ana",
     layers: TALKING,
@@ -184,7 +184,7 @@ export function dialogueShot(): IAutoMovieSequence {
           }),
       ).actions,
   });
-  stage.actor("ben", adult("ben", adult.MAN), {
+  stage.actor("ben", adult("ben", MAN), {
     at: { x: 0, y: 0, z: APART },
     facing: "ana",
     seed: "dialogue-ben",
