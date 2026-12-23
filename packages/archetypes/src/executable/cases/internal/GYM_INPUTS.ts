@@ -1,3 +1,11 @@
+/** One authored column, from which the maker's machines below differ. */
+const CABLE_COLUMN = {
+  height: 2.2, width: 0.7, depth: 0.75, tube: 0.06, mass: 180,
+  stackMass: 90, selected: 20, stackWidth: 0.3, stackDepth: 0.15, stackHeight: 0.9, ratio: 2,
+  low: 0.25, high: 1.95, reach: 0.18, pulley: 0.12, cable: 0.006, hang: 0.2, draw: 2,
+  handleLength: 0.13, handleDiameter: 0.032, yoke: 0.09,
+} as const;
+
 /** Synthetic assembly measurements for declaration and furnishing cases. */
 export const GYM_INPUTS = {
   climbingRope: { anchor: 5, length: 4, mass: 3.6, diameter: 0.04 },
@@ -56,6 +64,44 @@ export const GYM_INPUTS = {
     tube: {
       kind: "tube", length: 1.2, stretch: 0.9, diameter: 0.012, handleLength: 0.13,
       handleDiameter: 0.032, strap: 0.12, mass: 0.35, color: "#2f7d4f",
+    },
+  },
+  /**
+   * `crossover` is 2.39 m high, 3.81 m wide and 0.72 m deep, 340 kg with two
+   * stacks of 197.5 pounds, a ratio of 2:1 and a slide from 7 to 76 inches.
+   * `pulldown` is 2.21 m high and 1.067 m wide with a stack of 310 pounds and a
+   * ratio of 1:1. The other figures are authored for the cases.
+   *
+   * @reference https://www.lifefitness.com/en-us/catalog/strength-training/cable-machines-functional-trainers/adjustable-cable-crossover,
+   *   specifications of the adjustable cable crossover, read 2026-12-23.
+   * @reference https://bellsofsteel.us/products/lat-pulldown-low-row-machine,
+   *   specifications of the weight stack version, read 2026-12-23.
+   */
+  cableMachine: {
+    column: CABLE_COLUMN,
+    crossover: {
+      ...CABLE_COLUMN, height: 2.39, width: 0.51, depth: 0.72, mass: 340, spacing: 3.3,
+      stackMass: 89.6, low: 0.178, high: 1.93, hang: 0.15,
+    },
+    pulldown: {
+      height: 2.21, width: 1.067, depth: 0.75, tube: 0.06, mass: 230,
+      stackMass: 140.6, selected: 45, stackWidth: 0.3, stackDepth: 0.15, stackHeight: 0.9, ratio: 1,
+      low: 2.05, high: 2.05, reach: 0.4, pulley: 0.12, cable: 0.006, hang: 0.2, draw: 1,
+      handleLength: 1.2, handleDiameter: 0.028, hands: 0.9, hand: 0.1,
+      seat: {
+        height: 0.5, width: 0.4, depth: 0.35, thickness: 0.06, ahead: 0.35,
+        knees: { rise: 0.24, ahead: 0.14, diameter: 0.12 },
+      },
+    },
+    row: {
+      height: 1.8, width: 0.7, depth: 0.75, tube: 0.06, mass: 170,
+      stackMass: 90, selected: 40, stackWidth: 0.3, stackDepth: 0.15, stackHeight: 0.7, ratio: 1,
+      low: 0.45, high: 0.45, reach: 0.5, pulley: 0.12, cable: 0.006, hang: 0.1, draw: 0.95,
+      handleLength: 0.5, handleDiameter: 0.028, hands: 0.36, hand: 0.1,
+      seat: {
+        height: 0.35, width: 0.36, depth: 0.4, thickness: 0.06, ahead: 1,
+        plates: { ahead: 0.36, rise: 0.3, width: 0.13, length: 0.3, thickness: 0.01, gap: 0.2, tilt: 20 },
+      },
     },
   },
   dumbbell: { kind: "fixed", handle: 0.13, diameter: 0.03, squat: 0.8, mass: 8 },

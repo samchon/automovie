@@ -3,6 +3,7 @@ import { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchety
 import { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
 import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
 import { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
 import { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
 import { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
 import { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
@@ -232,6 +233,39 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       faces("tread", "y"),
     ],
+  },
+  "gym-cable-crossover": {
+    create: () => AutoMovieArchetypeCableMachine.create({ location: { file: "src/executable/cases/gymCases.ts", line: 243, column: 57 }, ...GYM_INPUTS.cableMachine.crossover }),
+    promises: [
+      FLOOR,
+      spans("y", "height"),
+      {
+        name: "the two columns stand as wide as their maker states",
+        read: { type: "extent", along: "x" },
+        equals: 3.81,
+        within: 1e-9,
+      },
+      {
+        name: "the left handle is taken from the user's side",
+        read: { type: "angle", from: { site: "leftGrip", axis: "y" }, to: "z" },
+        equals: 180,
+        within: 1e-6,
+      },
+    ],
+  },
+  "gym-cable-pulldown": {
+    create: () => AutoMovieArchetypeCableMachine.create({ location: { file: "src/executable/cases/gymCases.ts", line: 260, column: 57 }, ...GYM_INPUTS.cableMachine.pulldown }),
+    promises: [
+      FLOOR,
+      spans("y", "height"),
+      spans("x", "width", ["foot-front", "foot-rear"]),
+      atHeight("seat", dimension("seatHeight")),
+      faces("seat", "y"),
+    ],
+  },
+  "gym-cable-row": {
+    create: () => AutoMovieArchetypeCableMachine.create({ location: { file: "src/executable/cases/gymCases.ts", line: 271, column: 57 }, ...GYM_INPUTS.cableMachine.row }),
+    promises: [FLOOR, spans("y", "height"), atHeight("seat", dimension("seatHeight")), faces("seat", "y")],
   },
   "gym-dumbbell-light": {
     create: () =>

@@ -1,0 +1,238 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { CABLE_MACHINE_UNITS } from "../../internal/strength-equipment/CABLE_MACHINE_UNITS";
+import { createCableMachine } from "../../internal/strength-equipment/createCableMachine";
+
+/**
+ * A machine that lifts a stack of weights by a cable: an adjustable column, a
+ * crossover of two, a pulldown or a seated row.
+ */
+export namespace AutoMovieArchetypeCableMachine {
+  /**
+   * Declares one cable machine from its measures.
+   *
+   * It stands on the floor with its front post on the origin line. The user is at
+   * `-Z`, facing `+Z` toward it, with the left hand at `+X`. At rest the handle
+   * hangs under the pulley. The ball `aim` turns the cable any way about the
+   * pulley's axle and `draw` runs it out, which raises the stack by the draw over
+   * `ratio`. A `high` above `low` lets the pulley slide up the column.
+   *
+   * One declaration makes every machine of this family: `spacing` puts two
+   * columns up, `seat.knees` makes a pulldown and `seat.plates` a row.
+   *
+   * @param params The machine's own measures.
+   * @param seed Optional seed recorded with these inputs.
+   * @returns A model declaration for the compiler.
+   */
+  export function create(
+    params: AutoMovieArchetypeCableMachine.IParams,
+    seed?: number,
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeCableMachine.Affordance,
+    AutoMovieArchetypeCableMachine.Dimension
+  > {
+    return createCableMachine(params, seed);
+  }
+
+  /**
+   * The affordance ids. Of a machine with one column:
+   *
+   * - `carriage`: the pulley's slide up the column, metres above `low`; present
+   *   when `high` is above `low`.
+   * - `aim`: the ball the cable turns on at the pulley. A positive flexion lifts it
+   *   toward the user.
+   * - `draw`: how far the handle is run out, metres.
+   * - `stack`: how far the chosen plates are raised; it follows `draw`.
+   * - `grip`: the handle, for one hand or two together.
+   * - `leftGrip`, `rightGrip`: in its place with `hands`, one for each hand.
+   *
+   * With `spacing` each of the first four has a `left` and a `right` one, the left
+   * column at `+X`, and `leftGrip` and `rightGrip` are the two handles.
+   *
+   * With a `seat`:
+   *
+   * - `seat`: the seat, its sitter facing the column.
+   * - `kneeHold`: the roller over the thighs.
+   * - `leftFoot`, `rightFoot`: the plates the soles press on.
+   */
+  export type Affordance =
+    | "carriage" | "aim" | "draw" | "stack" | "grip"
+    | "leftCarriage" | "leftAim" | "leftDraw" | "leftStack" | "leftGrip"
+    | "rightCarriage" | "rightAim" | "rightDraw" | "rightStack" | "rightGrip"
+    | "seat" | "kneeHold" | "leftFoot" | "rightFoot";
+
+  /**
+   * Every dimension, described at the parameters. Those of a seat, its roller and
+   * its plates start with `seat`, `pad` and `plate`. The last four follow from
+   * the others: the carriage's way, the stack's way, and the heights of the
+   * plates that rise and that stay.
+   */
+  export type Dimension =
+    | "height" | "width" | "depth" | "tube" | "mass" | "spacing"
+    | "stackMass" | "selected" | "stackWidth" | "stackDepth" | "stackHeight" | "ratio"
+    | "low" | "high" | "reach" | "pulley" | "cable" | "hang" | "draw"
+    | "handleLength" | "handleDiameter" | "yoke" | "hands" | "hand"
+    | "seatHeight" | "seatWidth" | "seatDepth" | "seatThickness" | "seatAhead"
+    | "padRise" | "padAhead" | "padDiameter"
+    | "plateAhead" | "plateRise" | "plateWidth" | "plateLength" | "plateThickness"
+    | "plateGap" | "plateTilt"
+    | "shift" | "lift" | "lifted" | "resting";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieModelUnit>
+  > = CABLE_MACHINE_UNITS;
+
+  /** Every size is the author's, so no dimension has a band. */
+  export const BANDS = {} as const;
+
+  /** One machine. Lengths are in metres. */
+  export interface IParams {
+    readonly location: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `cableMachine` when absent. */
+    id?: string;
+
+    /** From the floor to the top of a column. */
+    height: number;
+
+    /** Length of a column's feet across the machine. */
+    width: number;
+
+    /** From the front of the front post to the back of the rear one. */
+    depth: number;
+
+    /** Side of the square tube of the frame. */
+    tube: number;
+
+    /** The whole machine with its stacks, kilograms. */
+    mass: number;
+
+    /** Between the middles of two columns; absent for one column. */
+    spacing?: number;
+
+    /** One whole stack, kilograms. */
+    stackMass: number;
+
+    /** The plates above the pin, which the cable lifts, kilograms. */
+    selected: number;
+
+    /** Across a stack. */
+    stackWidth: number;
+
+    /** Through a stack, front to back. */
+    stackDepth: number;
+
+    /** Height of a whole stack. */
+    stackHeight: number;
+
+    /**
+     * Metres the handle runs for each metre of the stack. The hand feels the
+     * chosen weight over this: 1 all of it, 2 half.
+     */
+    ratio: number;
+
+    /** Height of the pulley's axle at the bottom of its slide. */
+    low: number;
+
+    /** Its height at the top; equal to `low` for a fixed pulley. */
+    high: number;
+
+    /** From the front post's middle forward to the pulley's axle. */
+    reach: number;
+
+    /** Diameter of the pulley. */
+    pulley: number;
+
+    /** Diameter of the cable. */
+    cable: number;
+
+    /** From the pulley's axle down to the handle's axis at rest. */
+    hang: number;
+
+    /** Greatest length the handle is run out. */
+    draw: number;
+
+    /** Length of the handle: a palm for a single grip, more for a bar. */
+    handleLength: number;
+
+    /** Diameter of the handle. */
+    handleDiameter: number;
+
+    /** From the end of the cable to the handle's axis along its two straps; absent, the cable ends on the handle. */
+    yoke?: number;
+
+    /** Between the middles of two hands on one handle; with one column only. */
+    hands?: number;
+
+    /** Length one hand takes of the handle, stated with `hands`. */
+    hand?: number;
+
+    /** A seat before the column; with one column only. */
+    seat?: ISeat;
+  }
+
+  /** The seat, its sitter facing the column. */
+  export interface ISeat {
+    /** From the floor to the top of the seat. */
+    height: number;
+
+    /** Across the seat. */
+    width: number;
+
+    /** Front to back. */
+    depth: number;
+
+    /** Thickness of the pad. */
+    thickness: number;
+
+    /** From the front post's middle to the seat's front edge. */
+    ahead: number;
+
+    /** A roller that holds the thighs down, for a pulldown. */
+    knees?: IKnees;
+
+    /** Two plates for the feet, for a row. */
+    plates?: IPlates;
+  }
+
+  /** The roller over the thighs. */
+  export interface IKnees {
+    /** From the seat's top up to the roller's axis. */
+    rise: number;
+
+    /** From the seat's front edge toward the column to the roller's axis. */
+    ahead: number;
+
+    /** Diameter of the roller. */
+    diameter: number;
+  }
+
+  /** The two plates the feet press on. */
+  export interface IPlates {
+    /** From the front post's middle to the plates' faces. */
+    ahead: number;
+
+    /** From the floor to a plate's middle. */
+    rise: number;
+
+    /** Across one plate. */
+    width: number;
+
+    /** Along the sole. */
+    length: number;
+
+    /** Thickness of a plate. */
+    thickness: number;
+
+    /** Free width between the plates, which the cable passes. */
+    gap: number;
+
+    /** Angle a plate leans back from upright, degrees. */
+    tilt: number;
+  }
+}

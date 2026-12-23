@@ -3,6 +3,7 @@ export * from "./AutoMovieArchetypeBalancePole";
 export * from "./AutoMovieArchetypeBarbell";
 export * from "./AutoMovieArchetypeBench";
 export * from "./AutoMovieArchetypeBoxingGlove";
+export * from "./AutoMovieArchetypeCableMachine";
 export * from "./AutoMovieArchetypeClimbingRope";
 export * from "./AutoMovieArchetypeDumbbell";
 export * from "./AutoMovieArchetypeExerciseBike";
