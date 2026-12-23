@@ -138,7 +138,7 @@ export function chooseViewpoints(
     const [side, up]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = across(normal);
     for (let k: number = 0; k < candidates; ++k) {
       const rise: number = 1 - (1 - facing) * ((k + 0.5) / candidates);
-      const turn: number = 2 * Math.PI * (((k + 0.5) * PLASTIC ** -1) % 1);
+      const turn: number = 2 * Math.PI * (((k + 0.5) / PLASTIC) % 1);
       const flat: number = Math.sqrt(Math.max(0, 1 - rise * rise));
       const away: AutoMovieVector3Tuple = [0, 1, 2].map(
         (axis: number): number =>
@@ -150,7 +150,7 @@ export function chooseViewpoints(
       const far: number = Math.min(reach.maximum, free - clearance);
       const near: number = Math.max(reach.minimum, clearance);
       if (far < near || far <= 0) continue;
-      const depth: number = far - (far - near) * (((k + 0.5) * PLASTIC ** -2) % 1);
+      const depth: number = far - (far - near) * (((k + 0.5) / (PLASTIC * PLASTIC)) % 1);
       const eye: AutoMovieVector3Tuple = [
         point[0] + away[0] * depth, point[1] + away[1] * depth, point[2] + away[2] * depth,
       ];
@@ -203,7 +203,7 @@ export function chooseViewpoints(
 const PLASTIC: number = 1.324717957244746;
 
 /** Share of a distance within which two ray lengths are one: 2^-40. */
-const RAY_ROUNDING: number = 2 ** -40;
+const RAY_ROUNDING: number = 9.094947017729282e-13;
 
 function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
