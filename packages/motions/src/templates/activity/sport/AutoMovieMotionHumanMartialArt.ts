@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
+import { martialForm } from "../../../internal/sport/martialForm";
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
@@ -40,18 +41,110 @@ export namespace AutoMovieMotionHumanMartialArt {
   type Simple = "horseStance" | "frontStance" | "wingChunStance";
   type Linked = Exclude<IAutoMovieMotionHumanMartialArt.Kind, Simple | "chokuZuki" | "taiChiPush">;
 
+  /** A form that brings its own feet, body and arms, for any performer. */
+  export interface INamed {
+    kind: IAutoMovieMotionHumanMartialArt.Kind;
+
+    /** The foot that steps; the left one when absent. */
+    lead?: AutoMovieHumanSide;
+
+    /**
+     * Seconds a horse, front or wing chun stance is held; 1 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    hold?: number;
+
+    /**
+     * Punches of a choku-zuki series; 4 when absent.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    count?: number;
+
+    /** The shape of both hands, in place of the form's own. */
+    hands?: IAutoMovieMotionHumanHand.Shape;
+
+    /** The pace, in place of the form's own; each part alone. */
+    seconds?: martialForm.ISeconds;
+
+    manner?: IAutoMovieMotionManner;
+
+    /** Seconds for a cut to standing or the next form from relax. */
+    blend?: number;
+
+    /** Only a form of the author's own states its postures. */
+    ready?: never;
+  }
+
+  /** A named form, or one whose feet and postures are the author's own. */
+  export type IForm = INamed | IStaged;
+
   /** The two punch postures include the opposite fist's withdrawal to its chamber. */
-  export type IForm = IStep & (
+  export type IStaged = IStep & (
     | { kind: Simple; hold: number; hands: IAutoMovieMotionHumanHand.Shape }
     | { kind: "chokuZuki"; count: number; extend: number; pause: number; left: Key; right: Key }
     | { kind: "taiChiPush"; push: number; draw: number; extended: Key }
     | { kind: Linked; hands: IAutoMovieMotionHumanHand.Shape; outward: IBeat; inward: IBeat }
   );
 
-  /** Step out, hold or transfer weight on the planted soles, then step back. */
-  export function martialArt(
-    p: IForm,
-  ): IAutoMovieMotionHumanPlay {
+  /**
+   * Play a solo martial form from a quiet stand and return to it.
+   *
+   * One foot steps to the stance, the arms take the form's guard, punches or push over
+   * both planted soles, and the foot steps back to where it stood. A kind alone brings
+   * the whole form, in shares of the performer; `ready` with its companions stages one
+   * of the author's own.
+   *
+   * @param p The form, the foot that steps and the pace.
+   * @returns The form, decided at `ready`. Another form may follow from `relax`.
+   */
+  export function martialArt(p: IForm): IAutoMovieMotionHumanPlay {
+    const { lead = "left" } = p;
+    const { phases, keys, target, heading, hands } = p.ready === undefined
+      ? { heading: undefined, ...martialForm({
+          kind: p.kind, lead, hold: p.hold ?? 1, count: p.count ?? 4,
+          ...(p.hands === undefined ? {} : { hands: p.hands }), ...(p.seconds === undefined ? {} : { seconds: p.seconds }),
+        }) }
+      : { heading: undefined, target: p.target, ...staged(p) };
+    const lift = p.ready === undefined ? {} : { lift: p.lift };
+    const foot = { type: "foot", side: lead, point: "sole" } as const;
+    const cut: IAutoMovieMotionHumanInterruptRow = {
+      kind: "inertialize", window: { start: "relax", end: 1 }, entry: 0,
+      ...(p.blend === undefined ? {} : { blend: p.blend }),
+    };
+    return {
+      name: "martialArt",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "stance", operation: "support" },
+        parts: [{ type: "inputs", name: "hands", over: ["base"] }],
+        policy: { decisive: "ready" },
+      },
+      binding: {
+        family: p.kind,
+        timing: { phases, ...(p.manner === undefined ? {} : { manner: p.manner }) },
+        ...(p.blend === undefined ? {} : { interrupts: { stand: [cut], martialArt: [cut] } }),
+        operands: {
+          stance: Base.support<string>({
+            keys, ends: "standing",
+            contacts: [
+              { effector: { type: "foot", side: lead === "left" ? "right" : "left", point: "sole" } },
+              { effector: foot, end: "step", ...lift },
+              { effector: foot, target, start: "ready", end: "relax", ...(heading === undefined ? {} : { heading }), ...lift },
+              { effector: foot, start: "returned", ...lift,
+                target: { type: "site", site: lead === "left" ? "soleLeft" : "soleRight" } },
+            ],
+          }),
+        },
+        groups: { hands },
+      },
+    };
+  }
+
+  /** The clock, the keys and the hands of a form whose postures are the author's own. */
+  function staged(p: IStaged): Pick<martialForm.IPlayed, "phases" | "keys" | "hands"> {
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
       { name: "shift", length: p.shift, event: false },
       { name: "step", length: p.enter },
@@ -85,40 +178,9 @@ export namespace AutoMovieMotionHumanMartialArt {
     phases.push({ name: "relax", length: p.exit }, { name: "returned", length: p.settle });
     keys.push({ time: "end", posture: "entered" });
     const shape = p.kind === "chokuZuki" ? "fist" : p.kind === "taiChiPush" ? "flat" : p.hands;
-    const foot = { type: "foot", side: p.lead, point: "sole" } as const;
-    const cut: IAutoMovieMotionHumanInterruptRow = {
-      kind: "inertialize", window: { start: "relax", end: 1 }, entry: 0,
-      ...(p.blend === undefined ? {} : { blend: p.blend }),
-    };
     return {
-      name: "martialArt",
-      law: {
-        type: "human", timing: { type: "input" },
-        base: { type: "input", name: "stance", operation: "support" },
-        parts: [{ type: "inputs", name: "hands", over: ["base"] }],
-        policy: { decisive: "ready" },
-      },
-      binding: {
-        family: p.kind,
-        timing: { phases, ...(p.manner === undefined ? {} : { manner: p.manner }) },
-        ...(p.blend === undefined ? {} : { interrupts: { stand: [cut], martialArt: [cut] } }),
-        operands: {
-          stance: Base.support<string>({
-            keys, ends: "standing",
-            contacts: [
-              { effector: { type: "foot", side: p.lead === "left" ? "right" : "left", point: "sole" } },
-              { effector: foot, end: "step", lift: p.lift },
-              { effector: foot, target: p.target, start: "ready", end: "relax", lift: p.lift },
-              { effector: foot, start: "returned", lift: p.lift,
-                target: { type: "site", site: p.lead === "left" ? "soleLeft" : "soleRight" } },
-            ],
-          }),
-        },
-        groups: {
-          hands: (["left", "right"] as const).map((side) =>
-            Hand.shape({ side, shape, start: "start", end: "end" })),
-        },
-      },
+      phases, keys,
+      hands: (["left", "right"] as const).map((side) => Hand.shape({ side, shape, start: "start", end: "end" })),
     };
   }
 }
