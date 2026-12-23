@@ -1,3 +1,5 @@
+import type { IAutoMovieHumanDentition } from "./IAutoMovieHumanDentition";
+
 /**
  * Euclidean three-dimensional distances on the resting mouth with closed lips,
  * in millimetres, following the [FaceBase inter-landmark
@@ -27,4 +29,7 @@ export interface IAutoMovieHumanMouth {
    * @maximum 25
    */
   lowerVermilionHeight: number;
+
+  /** Teeth behind the lips. Without them the published means of adults hold. */
+  dentition?: IAutoMovieHumanDentition;
 }

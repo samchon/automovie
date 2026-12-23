@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryRandom,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanPigmentation,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
@@ -17,6 +18,8 @@ import type {
   IAutoMovieTextureReference,
 } from "@automovie/interface";
 
+import type { IHumanEyeGlobeSource } from "../head/eye-globe/IHumanEyeGlobeSource";
+import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { partitionHumanEyeGlobeCharts } from "../skin-charts/partitionHumanEyeGlobeCharts";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
@@ -85,7 +88,7 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  * `sources` maps them back. Triangle order, poses and contact stay the same.
  *
  * @param prepared The immutable prepared skin.
- * @param author Authored pigmentation and finish.
+ * @param author Authored pigmentation and finish, and the head whose eyeballs were measured.
  * @param size Image edge in pixels. The texel on the face is 0.16 mm at 4096
  *   pixels and grows as the edge shrinks.
  * @throws {RangeError} For a value outside the contracts, or an image too small
@@ -96,12 +99,17 @@ export function prepareHumanTexturedSkin(
     IAutoMovieHumanPreparedSkin,
     "bodyMesh" | "coordinates" | "eyeMeshes" | "model" | "mouth" | "owners" | "restBones" | "revision"
   >,
-  author: { appearance?: { skin?: IAutoMovieHumanSkinAppearance }; pigmentation?: IAutoMovieHumanPigmentation },
+  author: {
+    appearance?: { skin?: IAutoMovieHumanSkinAppearance };
+    pigmentation?: IAutoMovieHumanPigmentation;
+    head?: IHumanEyeGlobeSource;
+  },
   size: number = 4096,
 ): IHumanTexturedSkin {
   const finish: IAutoMovieHumanSkinAppearance | undefined = author.appearance?.skin;
+  const globe: IAutoMovieHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(author.head?.face?.eyeGlobe);
   const read: ReturnType<typeof prepareHumanSkinAppearance> =
-    prepareHumanSkinAppearance(prepared, undefined, finish !== undefined);
+    prepareHumanSkinAppearance(prepared, undefined, finish !== undefined, globe);
   const paint: IHumanSkinPaint | undefined = read(author.pigmentation, finish);
   const { bodyMesh, model }: typeof prepared = prepared;
   // The conjunctiva goes on from the eyeball and takes the colour of its corners.
@@ -167,10 +175,10 @@ export function prepareHumanTexturedSkin(
   if (author.pigmentation !== undefined && prepared.eyeMeshes.length > 0) {
     const sclera: [number, number, number] = rgb(material(model, "human.eye"));
     iris = carry(
-      "iris", bakeHumanIris(author.pigmentation.iris, sclera, IRIS_SIZE), IRIS_SIZE, "srgb",
-      [author.pigmentation.iris, String(sclera[0]), String(sclera[1]), String(sclera[2])],
+      "iris", bakeHumanIris(author.pigmentation.iris, sclera, IRIS_SIZE, globe), IRIS_SIZE, "srgb",
+      [author.pigmentation.iris, ...[...sclera, globe.radial, globe.limbusRadius, globe.pupilRadius].map(String)],
     );
-    film = carry("film", bakeHumanEyeGloss(IRIS_SIZE), IRIS_SIZE, "linear", []);
+    film = carry("film", bakeHumanEyeGloss(IRIS_SIZE, globe), IRIS_SIZE, "linear", [globe.radial, globe.limbusRadius].map(String));
   }
   return {
     model: {
@@ -188,7 +196,7 @@ export function prepareHumanTexturedSkin(
             );
         return eye === undefined
           ? part
-          : { ...part, geometry: { type: "mesh", mesh: layGlobe(eye) } };
+          : { ...part, geometry: { type: "mesh", mesh: layGlobe(eye, globe) } };
       }),
       materials: model.materials.map((
         entry: IAutoMovieMaterial,
@@ -276,7 +284,7 @@ function rgb(entry: IAutoMovieMaterial): [number, number, number] {
 }
 
 /** A globe laid on the iris image, its own vertex colours left out. */
-function layGlobe(eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh {
+function layGlobe(eye: IAutoMovieHumanPreparedSkinEye, globe: IAutoMovieHumanEyeGlobe.IDimensions): IAutoMovieMesh {
   const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(eye.mesh);
   const positions: ArrayLike<number> = buffers?.positions ?? eye.mesh.positions;
   const indices: ArrayLike<number> | null = buffers?.indices ?? eye.mesh.indices;
@@ -285,6 +293,7 @@ function layGlobe(eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh {
       eye.bone === "leftEye" ? "left" : "right",
       positions,
       indices,
+      globe,
     );
   }
   const uvs: Float32Array = unwrapHumanGlobe(positions);

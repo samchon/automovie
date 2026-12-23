@@ -1,4 +1,5 @@
-import { humanEyeGlobeDimensions } from "../head/eye-globe/humanEyeGlobeDimensions";
+import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
+
 import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
@@ -12,10 +13,10 @@ import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
  * other channels are one. Bytes are linear.
  *
  * @param size Image edge, pixels.
+ * @param globe Eyeball of the person.
  * @returns RGB bytes in row order.
  */
-export function bakeHumanEyeGloss(size: number): Uint8Array {
-  const { limbusRadius, radial }: typeof humanEyeGlobeDimensions = humanEyeGlobeDimensions;
+export function bakeHumanEyeGloss(size: number, { limbusRadius, radial }: Pick<IAutoMovieHumanEyeGlobe.IDimensions, "limbusRadius" | "radial">): Uint8Array {
   const scale: number = (radial / limbusRadius) / (HUMAN_GLOBE_FRONT * size);
   const film: number = HUMAN_GLOSS_ROUGHNESS.cornea / HUMAN_GLOSS_ROUGHNESS.sclera;
   const half: number = size / 2;

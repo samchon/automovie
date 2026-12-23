@@ -69,6 +69,20 @@ describe("humanHandBonesOf", () => {
     assert.throws(() => humanHandBonesOf([0, 0, 0], { ...GIVEN, thumb: 0 }, "female", 1, []));
   });
 
+  test("a measured finger keeps its own length and leaves the others at the share of the middle one", (): void => {
+    const length = (hand: IAutoMovieHumanHandBones.IOutput, name: IAutoMovieHumanHandBones.Finger): number => {
+      const [knuckle, pip, dip, tip] = hand.fingers[name].centres;
+      assert.ok(knuckle && pip && dip && tip);
+      return distance(knuckle, pip) + distance(pip, dip) + distance(dip, tip);
+    };
+    const at = (given: Partial<IAutoMovieHumanHandMeasures>): IAutoMovieHumanHandBones.IOutput =>
+      humanHandBonesOf([4, 8, 6], { ...GIVEN, ...given }, "female", 1, []);
+    const [usual, short, long] = [at({}), at({ ring: 60 }), at({ ring: 90 })];
+    assert.ok(Math.abs(length(long, "Ring") / length(short, "Ring") - 1.5) <= TOLERANCE);
+    for (const name of ["Index", "Middle", "Little"] as const)
+      assert.deepEqual(long.fingers[name].centres, usual.fingers[name].centres);
+  });
+
   test("splits the thumb's length between its proximal and distal phalanges", () => {
     const hand: IAutoMovieHumanHandBones.IOutput = humanHandBonesOf([0, 0, 0], GIVEN, "male", 1, []);
     const [, mcp, ip, tip]: AutoMovieVector3Tuple[] = hand.thumb.centres;

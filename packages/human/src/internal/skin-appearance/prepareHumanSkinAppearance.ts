@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanIrisColor,
+  IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanPigmentation,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanSkinAppearance,
@@ -56,6 +57,7 @@ import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
  * @param imaged Whether an image over the skin colours the vermilion and the
  *   beds of the nails (`bakeHumanSkinMarks`). The vertices then keep the skin
  *   under the lips and the light free edge all over a nail.
+ * @param globe Eyeball of the person. Without it the mean of adults holds.
  * @throws RangeError for a value outside the admitted contracts.
  * @throws Error when the generation behind the reader has been replaced.
  */
@@ -63,6 +65,7 @@ export function prepareHumanSkinAppearance(
   skin: IHumanSkinAppearanceSkin,
   profile?: IHumanSkinAppearanceProfile,
   imaged: boolean = false,
+  globe?: IAutoMovieHumanEyeGlobe.IDimensions,
 ): (
   pigmentation?: IAutoMovieHumanPigmentation,
   appearance?: Pick<IAutoMovieHumanSkinAppearance, "oiliness" | "seed" | "flush" | "eyeShade">,
@@ -160,7 +163,7 @@ export function prepareHumanSkinAppearance(
         eye: IAutoMovieHumanPreparedSkinEye,
       ): IHumanIrisPaint => ({
         name: eye.name,
-        factors: paintHumanIris(readPreparedMeshBuffers(eye.mesh)?.positions ?? eye.mesh.positions, palette),
+        factors: paintHumanIris(readPreparedMeshBuffers(eye.mesh)?.positions ?? eye.mesh.positions, palette, globe),
       }));
       iris = color;
       if (profile) ++profile.irises;

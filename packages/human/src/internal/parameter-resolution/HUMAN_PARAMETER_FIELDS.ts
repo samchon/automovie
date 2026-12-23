@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
 import { readHumanHairDesign } from "../hair-style/readHumanHairDesign";
+import { HUMAN_PARAMETER_DENTITION } from "./HUMAN_PARAMETER_DENTITION";
 import { HUMAN_PARAMETER_HAIR_COLOR } from "./HUMAN_PARAMETER_HAIR_COLOR";
 import { HUMAN_PARAMETER_SKIN_MARK } from "./HUMAN_PARAMETER_SKIN_MARK";
 import type { IHumanParameterLayout } from "./IHumanParameterLayout";
@@ -133,6 +134,15 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
             palpebralFissureLength: { type: "range", min: 10, max: 50 },
             palpebralFissureHeight: { type: "range", min: 3, max: 20 },
           }),
+          eyeGlobe: {
+            type: "group", optional: true, fields: {
+              diameter: { type: "range", min: 15, max: 32, optional: true },
+              axialLength: { type: "range", min: 15, max: 36, optional: true },
+              cornealRadius: { type: "range", min: 5, max: 12, optional: true },
+              irisDiameter: { type: "range", min: 7, max: 16, optional: true },
+              pupilDiameter: { type: "range", min: 1, max: 9, optional: true },
+            },
+          },
           intercanthalWidth: { type: "range", min: 10, max: 60 },
           nose: {
             type: "group", fields: {
@@ -146,6 +156,7 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
               width: { type: "range", min: 15, max: 90 },
               upperVermilionHeight: { type: "range", min: 1, max: 25 },
               lowerVermilionHeight: { type: "range", min: 1, max: 25 },
+              dentition: { type: "group", optional: true, fields: HUMAN_PARAMETER_DENTITION },
             },
           },
         },

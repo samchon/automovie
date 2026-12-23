@@ -1,7 +1,6 @@
 import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { humanEyeGlobeDimensions } from "../../head/eye-globe/humanEyeGlobeDimensions";
 import { lapHumanSkin } from "../limb/lapHumanSkin";
 import { placeHumanSketches } from "../limb/placeHumanSketches";
 import { smoothHumanShare } from "../limb/smoothHumanShare";
@@ -53,12 +52,12 @@ export function drawHumanHead(
   return { detail: DETAIL, rows, start: middle(rows[0]!), end: carry(tube.at(to, 0)) };
 }
 
-function sinkUnderLids([x, y, z]: AutoMovieVector3Tuple, { eye, beside, lap, shell }: IHumanLidOpening): AutoMovieVector3Tuple {
+function sinkUnderLids([x, y, z]: AutoMovieVector3Tuple, { eye, radius, beside, lap, shell }: IHumanLidOpening): AutoMovieVector3Tuple {
   if (z < eye[2]) return [x, y, z];
   const [left, up]: [number, number] = [x - eye[0], y - eye[1]];
   const share: number = beside(left, up);
   if (share >= 1) return [x, y, z];
-  const floor: number = eye[2] + shell(humanEyeGlobeDimensions.radial - FLOOR, left, up);
+  const floor: number = eye[2] + shell(radius - FLOOR, left, up);
   return [x, y, z - lapHumanSkin((1 - share) / (1 - lap)) - (1 - smoothHumanShare(share / lap)) * Math.max(0, z - floor)];
 }
 

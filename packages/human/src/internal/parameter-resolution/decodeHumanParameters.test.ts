@@ -22,6 +22,19 @@ test("keeps the measured folds and bowl on their own side across a neutral save"
   assert.equal(AutoMovieHumanParameters.admit(input).success, false);
 });
 
+test("keeps the measured fingers, teeth and eyeballs and refuses an impossible tooth", (): void => {
+  const input: IAutoMovieHumanParameters = createHumanParameterExample();
+  input.head.face.eyeGlobe = { diameter: 24.5, pupilDiameter: 3 };
+  input.head.face.mouth.dentition = { overbite: -1, upper: { canine: { width: 8 } } };
+  const valid: ReturnType<typeof AutoMovieHumanParameters.decode> = AutoMovieHumanParameters.decode(JSON.stringify(input));
+  assert.ok(valid.success);
+  assert.deepEqual(valid.value.parameters, input);
+  input.head.face.mouth.dentition.upper!.canine!.width = 0;
+  const invalid: ReturnType<typeof AutoMovieHumanParameters.decode> = AutoMovieHumanParameters.decode(JSON.stringify(input));
+  assert.equal(invalid.success, false);
+  assert.deepEqual(invalid.errors.map(({ path }) => path), ["$.head.face.mouth.dentition.upper.canine.width"]);
+});
+
 test("admits independent pigmentation and appearance without losing a fractional expected count", (): void => {
   const input: IAutoMovieHumanParameters = createHumanParameterExample();
   input.pigmentation = { melanin: 0.2, eumelaninShare: 0.4, haemoglobin: 0.012, iris: "green" };

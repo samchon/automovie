@@ -102,7 +102,7 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
       if (!result.success) return result;
       const prepared = restore(result.value.archive, preparation);
       try {
-        const { model, losses } = dressHumanSkin(prepared, author, size);
+        const { model, losses } = dressHumanSkin(prepared, { ...author, head: preparation.parameters.head }, size);
         const id = context.digest({ bind: preparation.identity, author, size });
         // The registry copies enumerable data. Carry the typed slots beside
         // each view so cloning never invokes the lazy number[] accessors.

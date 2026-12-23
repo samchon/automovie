@@ -1,9 +1,9 @@
 import { AutoMovieGeometryMeshBuildingOperations as Mesh } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieVector2 } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanEyeGlobe, IAutoMovieVector2 } from "@automovie/interface";
 
 import { prepareHumanGlobeRadius } from "../eye-rig/prepareHumanGlobeRadius";
 import { humanEyeGlobeDerive } from "../head/eye-globe/humanEyeGlobeDerive";
-import { humanEyeGlobeDimensions } from "../head/eye-globe/humanEyeGlobeDimensions";
+import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { humanEyelidRule } from "../head/eyelid/humanEyelidRule";
 
 /**
@@ -17,9 +17,10 @@ import { humanEyelidRule } from "../head/eyelid/humanEyelidRule";
  */
 export function registerHumanEye(
   centre: AutoMovieVector3Tuple, pocket: readonly AutoMovieVector3Tuple[],
+  globe: IAutoMovieHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(),
 ): { positions: number[]; indices: number[] } {
-  const { radial, limbusRadius, cornealRadius } = humanEyeGlobeDimensions;
-  const { axial, cornealCentre, apex } = humanEyeGlobeDerive();
+  const { radial, limbusRadius, cornealRadius } = globe;
+  const { axial, cornealCentre, apex } = humanEyeGlobeDerive(globe);
   const step = (radius: number): number => 4 * Math.asin(Math.sqrt(SAG / (2 * radius)));
   const segments: number = 4 * Math.ceil(Math.PI / (2 * step(radial)));
   const sclera: number = Math.PI - Math.asin(limbusRadius / radial);

@@ -1,0 +1,25 @@
+import type { IAutoMovieHumanEyeGlobe, IAutoMovieHumanEyeGlobeMeasures } from "@automovie/interface";
+
+import { HUMAN_EYE_GLOBE_MEAN } from "./HUMAN_EYE_GLOBE_MEAN";
+
+/**
+ * Complete the measures of a person's eyeballs by the published means.
+ *
+ * @throws {RangeError} When the iris is as wide as the cornea's sphere or the
+ *   eyeball, or the pupil as wide as the iris.
+ */
+export function resolveHumanEyeGlobe(
+  { diameter, irisDiameter, pupilDiameter, axialLength, cornealRadius }: IAutoMovieHumanEyeGlobeMeasures = {},
+): IAutoMovieHumanEyeGlobe.IDimensions {
+  const half = (whole: number | undefined, mean: number): number => (whole === undefined ? mean : whole / 2);
+  const globe: IAutoMovieHumanEyeGlobe.IDimensions = {
+    radial: half(diameter, HUMAN_EYE_GLOBE_MEAN.radial),
+    axialLength: axialLength ?? HUMAN_EYE_GLOBE_MEAN.axialLength,
+    cornealRadius: cornealRadius ?? HUMAN_EYE_GLOBE_MEAN.cornealRadius,
+    limbusRadius: half(irisDiameter, HUMAN_EYE_GLOBE_MEAN.limbusRadius),
+    pupilRadius: half(pupilDiameter, HUMAN_EYE_GLOBE_MEAN.pupilRadius),
+  };
+  if (!(globe.limbusRadius < Math.min(globe.cornealRadius, globe.radial) && globe.pupilRadius < globe.limbusRadius))
+    throw new RangeError("The pupil, the iris and the cornea of an eye do not fit into each other.");
+  return globe;
+}

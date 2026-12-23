@@ -29,11 +29,12 @@ import type { IHumanBodySkin } from "../body-weights/IHumanBodySkin";
 import type { IHumanBodySkinInput } from "../body-weights/IHumanBodySkinInput";
 import { bindHumanBodySkin } from "../body-weights/bindHumanBodySkin";
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
-import { paintHumanEyeGlobe } from "../eye-rig/paintHumanEyeGlobe";
 import { prepareHumanCalfTargets } from "../muscle-bellies/prepareHumanCalfTargets";
 import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
+import { HUMAN_IRIS_PALETTE } from "../skin-appearance/HUMAN_IRIS_PALETTE";
 import { HUMAN_MOUTH_MATERIALS } from "../skin-appearance/HUMAN_MOUTH_MATERIALS";
+import { paintHumanIris } from "../skin-appearance/paintHumanIris";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { alignHumanSkinJoints } from "./alignHumanSkinJoints";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
@@ -324,7 +325,7 @@ export function prepareHumanSkin(
     return {
       bone,
       name: piece.name,
-      mesh: { ...mesh, colors: paintHumanEyeGlobe(mesh.positions) },
+      mesh: { ...mesh, colors: Array.from(paintHumanIris(mesh.positions, HUMAN_IRIS_PALETTE.brown, options.eyeGlobe)) },
     };
   });
   lap("eyes");

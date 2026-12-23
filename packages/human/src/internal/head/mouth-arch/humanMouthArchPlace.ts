@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_CROWN } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CROWN";
-import { HUMAN_MOUTH_PRIOR_OVERBITE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_OVERBITE";
 import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
 import { humanMouthArchBeta } from "./humanMouthArchBeta";
 import { humanMouthArchContact } from "./humanMouthArchContact";
@@ -38,6 +37,7 @@ import { humanMouthArchWalk } from "./humanMouthArchWalk";
  * @param start Forward place of the upper arch's front, mm.
  * @param edge The upper incisal edge `[x, y]`, mm.
  * @param cant Slope of the occlusal plane, rise per millimetre backward.
+ * @param overbite Vertical overlap of the incisors, mm. The upper jaw takes none.
  * @param jaw Which jaw.
  * @returns The jaw's teeth, the +Z (anatomical right) side first.
  */
@@ -48,6 +48,7 @@ export function humanMouthArchPlace(
   start: number,
   edge: IAutoMovieHumanMouthArch.PlaceEdge,
   cant: number,
+  overbite: number,
   jaw: "upper" | "lower",
 ): IAutoMovieHumanToothPlacement[] {
   const front: number = humanMouthArchBeta(upper, 0);
@@ -122,7 +123,7 @@ export function humanMouthArchPlace(
       const tip: number =
         edge[1] +
         cant * (edge[0] - (x + axis[0] * (crown.height - contact))) +
-        (jaw === "lower" ? HUMAN_MOUTH_PRIOR_OVERBITE * overlap : 0);
+        overbite * overlap;
       out.push({
         name: `${jaw}.${side > 0 ? "right" : "left"}.${crown.name}`,
         crown,

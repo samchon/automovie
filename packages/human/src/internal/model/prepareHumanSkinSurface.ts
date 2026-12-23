@@ -2,12 +2,14 @@ import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanHeadIdentity,
   IAutoMovieModelProducts,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
+import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
 import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouthSac";
 import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
@@ -54,14 +56,15 @@ export function prepareHumanSkinSurface(
   try {
     const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(input.parameters);
     const sex: "female" | "male" = humanBodyAnatomySexOf(input.parameters);
-    const { sketches, face: drawn } = sketchHumanSkin(joints, measures, humanHeadAnatomyResolve(input.parameters, measures));
+    const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(input.parameters, measures);
+    const { sketches, face: drawn } = sketchHumanSkin(joints, measures, head);
     // The lining of the mouth fits the person's own teeth and tongue.
-    const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(drawn, joints, sex);
+    const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(drawn, joints, sex, head.face.mouth.dentition);
     const surface: IHumanSurface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, { ...sketches, "mouth.sac": turn(sketchHumanMouthSac(face.mouth)) });
     sealHumanLips(drawn.mouth, surface.positions);
     return { success: true, value: registerHumanSurface({
       surface,
-      face, skeleton, bind, sex, feet: input.parameters.extremities?.feet,
+      face, skeleton, bind, sex, eyeGlobe: resolveHumanEyeGlobe(head.face.eyeGlobe), feet: input.parameters.extremities?.feet,
       options: { revision: identity, contact: construction.detail === "contact", ...(jaw && { jaw }) },
     }) };
   } catch (error) {

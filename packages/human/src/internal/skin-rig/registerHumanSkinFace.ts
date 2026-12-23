@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieHumanDentition,
   IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanOralAnatomy,
 } from "@automovie/interface";
@@ -14,11 +15,13 @@ import type { IHumanFace } from "../profile-loft/face/IHumanFace";
  *
  * @param face Landmarks and borders of the lips on the person: millimetres left, up and forward.
  * @param joints Joints of the person with the jaw, in the same space.
+ * @param dentition Teeth of the person. Without them the means of adults hold.
  */
 export function registerHumanSkinFace(
   { landmarks, vermilion }: Pick<IHumanFace, "landmarks" | "vermilion">,
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
   sex: "female" | "male",
+  dentition?: IAutoMovieHumanDentition,
 ): { faceLandmarks: IAutoMovieHumanFaceLandmarks; mouth: IAutoMovieHumanOralAnatomy } {
   if (!joints.jaw) throw new RangeError("Missing joint: jaw");
   const turn = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [z, y, 0 - x];
@@ -44,6 +47,7 @@ export function registerHumanSkinFace(
     menton: [menton[0], menton[1]],
     cervical: [cervical[0], cervical[1]],
     sex: sex === "female" ? 1 : -1,
+    ...(dentition && { dentition }),
     gonion: place("gonion")[0],
     jaw: [jaw[0], jaw[1]],
     contact: () => stomion[1],

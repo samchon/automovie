@@ -3,7 +3,6 @@ import type {
   IAutoMovieHumanMouthPrior,
 } from "@automovie/interface";
 
-import { HUMAN_MOUTH_PRIOR_INTERMOLAR } from "../mouth-prior/HUMAN_MOUTH_PRIOR_INTERMOLAR";
 import { HUMAN_MOUTH_ARCH_BETA } from "./HUMAN_MOUTH_ARCH_BETA";
 import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
 import { humanMouthArchShape } from "./humanMouthArchShape";
@@ -13,17 +12,19 @@ import { humanMouthArchWalk } from "./humanMouthArchWalk";
  * The upper arch through the contact points: its half length is the
  * quadrant's arch perimeter, the sum of its crown widths, and its first
  * molars' mesiobuccal cusps, a quarter of the molar past its mesial contact
- * and a quarter of its depth outside the curve, stand the adult intermolar
- * width apart. Two conditions fix width and depth. For a fixed depth/width
+ * and a quarter of its depth outside the curve, stand their own
+ * distance apart. Two conditions fix width and depth. For a fixed depth/width
  * ratio every sampled chord scales with width, so its unit-width length fixes
  * width directly. Bisection retains the original ratio interval, up to 60
  * iterations and 2000-chord cusp walk.
  *
  * @param teeth One quadrant's crowns from the central incisor back.
+ * @param intermolar Distance between the first molars' mesiobuccal cusps, mm.
  * @returns The arch.
  */
 export function humanMouthArch(
   teeth: readonly IAutoMovieHumanMouthPrior.ITooth[],
+  intermolar: number,
 ): IAutoMovieHumanMouthArch.IArch {
   const total: number = teeth.reduce(
     (s: number, t: IAutoMovieHumanMouthPrior.ITooth): number => s + t.width,
@@ -72,7 +73,7 @@ export function humanMouthArch(
     if (
       (step.lateral +
       buccal * step.out[0]) * 2 >
-      HUMAN_MOUTH_PRIOR_INTERMOLAR
+      intermolar
     )
       lo = r;
     else hi = r;

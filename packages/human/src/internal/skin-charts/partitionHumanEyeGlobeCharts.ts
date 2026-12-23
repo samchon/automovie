@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
 
-import { humanEyeGlobeDimensions } from "../head/eye-globe/humanEyeGlobeDimensions";
 import { HUMAN_CANONICAL_UV_CHARTS } from "./HUMAN_CANONICAL_UV_CHARTS";
 import type { IHumanCanonicalChartEntry } from "./IHumanCanonicalChartEntry";
 import type { IHumanEyeChartPartition } from "./IHumanEyeChartPartition";
@@ -12,8 +12,7 @@ import type { IHumanEyeChartPartition } from "./IHumanEyeChartPartition";
  *
  * Follows the strict face-membership and disjoint/exhaustive partition checks
  * of `google/GNM@786bc242b0c37c40009c585baf5de4a3ee1c4539` (Apache-2.0),
- * `gnm/shape/gnm_udim.py:32-127`, while preserving AutoMovie's biometric
- * limbus ratio from `humanEyeGlobeDimensions`.
+ * `gnm/shape/gnm_udim.py:32-127`, with the person's own limbus.
  *
  * A triangle joins the corneal exterior chart iff all three of its corners lie
  * on the anterior corneal cap (`x > 0` and `hypot(y, z) <= limbusRadius`).
@@ -23,11 +22,13 @@ import type { IHumanEyeChartPartition } from "./IHumanEyeChartPartition";
  * @param side Wearer side (`"left"` or `"right"`).
  * @param positions Eye globe rest positions about its centre, local frame, metres.
  * @param indices Flat triangle vertex indices, three per triangle.
+ * @param globe Eyeball of the person.
  */
 export function partitionHumanEyeGlobeCharts(
   side: "left" | "right",
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
+  globe: Pick<IAutoMovieHumanEyeGlobe.IDimensions, "limbusRadius" | "radial">,
 ): IHumanEyeChartPartition {
   if (positions.length % 3 !== 0 || indices.length % 3 !== 0)
     throw new RangeError("Eye globe chart partition requires aligned triangle mesh arrays.");
@@ -42,7 +43,7 @@ export function partitionHumanEyeGlobeCharts(
     throw new RangeError("Eye globe chart partition requires a positive globe radius.");
 
   const limbusRadius: number =
-    (humanEyeGlobeDimensions.limbusRadius * equator) / humanEyeGlobeDimensions.radial;
+    (globe.limbusRadius * equator) / globe.radial;
   const limbusSquared: number = limbusRadius * limbusRadius;
   const cornealVertex: Uint8Array = new Uint8Array(vertexCount);
   for (let v: number = 0; v < vertexCount; ++v) {

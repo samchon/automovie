@@ -166,6 +166,7 @@ export function humanHeadAnatomyResolve(
         left: eye(given.face?.eyePair?.left),
         right: eye(given.face?.eyePair?.right),
       },
+      ...(given.face?.eyeGlobe && { eyeGlobe: given.face.eyeGlobe }),
       intercanthalWidth:
         given.face?.intercanthalWidth ?? of(HUMAN_HEAD_ANATOMY_FACE.intercanthalWidth),
       nose: {
@@ -181,6 +182,7 @@ export function humanHeadAnatomyResolve(
         lowerVermilionHeight:
           given.face?.mouth?.lowerVermilionHeight ??
           of(HUMAN_HEAD_ANATOMY_FACE.lowerVermilionHeight),
+        ...(given.face?.mouth?.dentition && { dentition: given.face.mouth.dentition }),
       },
     },
     earPair: {

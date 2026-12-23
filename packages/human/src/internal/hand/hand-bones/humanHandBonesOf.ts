@@ -131,8 +131,9 @@ export function humanHandBonesOf(
     IAutoMovieHumanHandBones.Finger,
     IAutoMovieHumanHandBones.IDigit
   >;
+  const taken: readonly (number | undefined)[] = [given.index, undefined, given.ring, given.little];
   for (let index: number = 0; index < NAMES.length; index++) {
-    const length: number = external * prior.external[index]!;
+    const length: number = taken[index] ?? external * prior.external[index]!;
     const web: number = WEB[index]! * length;
     const first: number = web + prior.joints[index]![0]! * length;
     const second: number = web + prior.joints[index]![1]! * length;

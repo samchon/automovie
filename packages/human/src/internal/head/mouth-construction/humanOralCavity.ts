@@ -8,7 +8,6 @@ import type {
 
 import { smoothstep5 } from "../../skin-rig/smoothstep5";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
-import { HUMAN_MOUTH_PRIOR_PALATE_INDEX } from "../mouth-prior/HUMAN_MOUTH_PRIOR_PALATE_INDEX";
 
 /**
  * Derive the cavity behind the vestibule from the placed teeth and tongue.
@@ -16,16 +15,18 @@ import { HUMAN_MOUTH_PRIOR_PALATE_INDEX } from "../mouth-prior/HUMAN_MOUTH_PRIOR
  * Its sections stand at the canine, the premolar, both molars and the root of
  * the tongue. The sides lie one mucosa outside the crowns, and the floor one
  * mucosa under the tongue. The palate rises from the necks of the incisors to
- * its vault over the first molars (`HUMAN_MOUTH_PRIOR_PALATE_INDEX`), at least
+ * its vault over the first molars, at least
  * one mucosa over the resting dorsum. ESTIMATE: the rise is a smooth step, and
  * behind the second molar the velum falls on a straight line to one mucosa over
  * the root of the tongue, between the lingual faces of the second molars.
  *
  * @param at Finds an upper tooth of the right side by name.
+ * @param index Height of the vault over the occlusal plane against the distance between the first molars.
  */
 export function humanOralCavity(
   at: (tooth: string) => IAutoMovieHumanToothPlacement,
   tongue: IAutoMovieHumanTongueRest,
+  index: number,
 ): Pick<IAutoMovieHumanOralAnatomy, "cavity" | "pharynx" | "palate"> {
   const mucosa: number = HUMAN_MOUTH_PRIOR_MUCOSA;
   const [incisor, molar, last] = [at("centralIncisor"), at("firstMolar"), at("secondMolar")];
@@ -33,7 +34,7 @@ export function humanOralCavity(
   const palate: AutoMovieVector2Tuple = [
     molar.neck[0],
     Math.max(
-      occlusal + HUMAN_MOUTH_PRIOR_PALATE_INDEX * 2 * molar.neck[2],
+      occlusal + index * 2 * molar.neck[2],
       tongue.dorsum + mucosa,
     ),
   ];

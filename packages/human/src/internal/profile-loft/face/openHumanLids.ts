@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
-import { humanEyeGlobeDimensions } from "../../head/eye-globe/humanEyeGlobeDimensions";
+import { resolveHumanEyeGlobe } from "../../head/eye-globe/resolveHumanEyeGlobe";
 import { smoothHumanShare } from "../limb/smoothHumanShare";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 
@@ -56,7 +56,7 @@ export function openHumanLids(eye: AutoMovieVector3Tuple, { face }: IAutoMovieHu
     const medial: number = CARUNCLE * length * smoothHumanShare((middle[0] - left - length / 4) / (length / 4));
     return deep - Math.max(0, off - bend) * bend / Math.sqrt(radius * radius - bend * bend) + medial;
   };
-  const { radial } = humanEyeGlobeDimensions;
+  const { radial } = resolveHumanEyeGlobe(face.eyeGlobe);
   const edge = (share: number, lid: "upper" | "lower", off: (course: number) => number, short: number, low: number): AutoMovieVector3Tuple => {
     const t: number = Math.min(1, Math.max(0, share)) ** SKEW;
     const course: number = Math.max(0, 4 * t * (1 - t)) ** FULLNESS;
@@ -74,7 +74,7 @@ export function openHumanLids(eye: AutoMovieVector3Tuple, { face }: IAutoMovieHu
   const rim: readonly AutoMovieVector3Tuple[] = (["upper", "lower"] as const).flatMap((lid) =>
     Array.from({ length: POINTS + 1 }, (_, i) => margin((1 - Math.cos(Math.PI * i / POINTS)) / 2, lid)));
   return {
-    eye, shell, middle, breadth, margin, lap: LAP,
+    eye, radius: radial, shell, middle, breadth, margin, lap: LAP,
     beside: (left, up) => {
       const share: number = (left - inside) / length;
       if (share > 0 && share < 1 && up < margin(share, "upper")[1] && up > margin(share, "lower")[1]) return 0;

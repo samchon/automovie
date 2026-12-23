@@ -1,6 +1,5 @@
-import type { IAutoMovieHumanPigmentation } from "@automovie/interface";
+import type { IAutoMovieHumanEyeGlobe, IAutoMovieHumanPigmentation } from "@automovie/interface";
 
-import { humanEyeGlobeDimensions } from "../head/eye-globe/humanEyeGlobeDimensions";
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
@@ -18,14 +17,15 @@ import { sampleHumanSclera } from "./sampleHumanSclera";
  * @param iris Authored iris category.
  * @param sclera Linear albedo of the prepared eye material.
  * @param size Image edge, pixels.
+ * @param globe Eyeball of the person.
  * @returns RGB bytes in row order.
  */
 export function bakeHumanIris(
   iris: IAutoMovieHumanPigmentation["iris"],
   sclera: readonly [number, number, number],
   size: number,
+  { limbusRadius, pupilRadius, radial }: Pick<IAutoMovieHumanEyeGlobe.IDimensions, "limbusRadius" | "pupilRadius" | "radial">,
 ): Uint8Array {
-  const { limbusRadius, pupilRadius, radial }: typeof humanEyeGlobeDimensions = humanEyeGlobeDimensions;
   // The front hemisphere's radius `rho` lies `HUMAN_GLOBE_FRONT rho / radial` from the centre.
   const scale: number = (radial / limbusRadius) / (HUMAN_GLOBE_FRONT * size);
   const pupil: number = pupilRadius / limbusRadius;

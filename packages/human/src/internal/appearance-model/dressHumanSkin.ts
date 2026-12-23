@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
 } from "@automovie/interface";
 
+import type { IHumanEyeGlobeSource } from "../head/eye-globe/IHumanEyeGlobeSource";
 import type { IHumanTexturedSkin } from "../skin-appearance/IHumanTexturedSkin";
 import { prepareHumanTexturedSkin } from "../skin-appearance/prepareHumanTexturedSkin";
 import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
@@ -18,14 +19,14 @@ import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
  * model itself.
  *
  * @param prepared Immutable prepared skin, before or after its archive.
- * @param author Authored pigmentation and appearance.
+ * @param author Authored pigmentation and appearance, and the head whose eyeballs were measured.
  * @param size Edge of the skin images in pixels.
  * @throws {RangeError} For a value outside the contracts, hair or lashes that
  *   cannot be made, or an image too small for the face.
  */
 export function dressHumanSkin(
   prepared: IAutoMovieHumanPreparedSkin,
-  author: { appearance?: IHumanAppearanceSource; pigmentation?: IAutoMovieHumanPigmentation },
+  author: { appearance?: IHumanAppearanceSource; pigmentation?: IAutoMovieHumanPigmentation; head?: IHumanEyeGlobeSource },
   size?: number,
 ): IHumanAppearanceModel {
   const bare: boolean =

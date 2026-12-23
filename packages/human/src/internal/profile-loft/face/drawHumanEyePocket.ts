@@ -1,7 +1,6 @@
 import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { humanEyeGlobeDimensions } from "../../head/eye-globe/humanEyeGlobeDimensions";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 
 /** Tear film between the eyeball and its hollow, in millimetres. */
@@ -16,8 +15,8 @@ const POINTS: number = 16;
  * the lids reaches past its sides to both corners of the opening. There the
  * hollow follows the shell on which the back edges of the lids lie.
  */
-export function drawHumanEyePocket({ eye: [left, up, ahead], middle, half, shell }: IHumanLidOpening): AutoMovieGeometryLoftAssembly.ISketch {
-  const radius: number = humanEyeGlobeDimensions.radial + FILM;
+export function drawHumanEyePocket({ eye: [left, up, ahead], radius: globe, middle, half, shell }: IHumanLidOpening): AutoMovieGeometryLoftAssembly.ISketch {
+  const radius: number = globe + FILM;
   const across: number = Math.max(radius, half[0]);
   return {
     detail: DETAIL, start: [left, up, ahead - radius], end: [left, up, ahead + radius],

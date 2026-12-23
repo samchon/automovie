@@ -1,5 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanSharedSkeleton,
 } from "@automovie/interface";
@@ -30,11 +31,13 @@ export function registerHumanSurface(input: {
   /** Stations of the same skeleton in the posture of the surface. */
   readonly bind: readonly IAutoMovieHumanSharedSkeleton.ILine[];
   readonly sex: "female" | "male";
+  /** Eyeballs of the person. Without them the mean of adults holds. */
+  readonly eyeGlobe?: IAutoMovieHumanEyeGlobe.IDimensions;
   /** Measured feet. Without them the survey's proportions for the sex hold. */
   readonly feet?: IAutoMovieHumanExtremityDimensions["feet"];
   readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "jaw">;
 }): IRegisteredHumanConstruction.IPacked {
-  const { surface, face, skeleton, bind, sex, feet, options } = input;
+  const { surface, face, skeleton, bind, sex, eyeGlobe, feet, options } = input;
   const { positions, indices, charts } = surface;
   const owners: string[] = humanSurfaceOwners(surface.parts);
   const drawn: Float64Array = new Float64Array(positions.length);
@@ -60,13 +63,13 @@ export function registerHumanSurface(input: {
     const points: AutoMovieVector3Tuple[] = [];
     for (let i = 0; i < positions.length; i += 3)
       if (mesh.coordinates[i] === owner) points.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
-    return { name, ...registerHumanEye([x / 1000, y / 1000, z / 1000], points) };
+    return { name, ...registerHumanEye([x / 1000, y / 1000, z / 1000], points, eyeGlobe) };
   });
 
   return {
     skeleton, bind, mesh, frames,
     options: {
-      ...options, ...face, leftFrames, eyePieces, diagnostics: [],
+      ...options, ...face, leftFrames, eyePieces, ...(eyeGlobe && { eyeGlobe }), diagnostics: [],
       mouthPieces: buildHumanMouthPieces(face.mouth),
     },
   };

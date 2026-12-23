@@ -1,5 +1,6 @@
 import type { IAutoMovieHumanPair } from "../anatomy/IAutoMovieHumanPair";
 import type { IAutoMovieHumanArmIdentity } from "./IAutoMovieHumanArmIdentity";
+import type { IAutoMovieHumanFingerLengths } from "./IAutoMovieHumanFingerLengths";
 import type { IAutoMovieHumanLegIdentity } from "./IAutoMovieHumanLegIdentity";
 
 /**
@@ -10,12 +11,12 @@ import type { IAutoMovieHumanLegIdentity } from "./IAutoMovieHumanLegIdentity";
  * and does not belong here.
  */
 export interface IAutoMovieHumanExtremityDimensions {
-  /** Independently supplied left and right hand lengths and breadth. */
+  /** Independently supplied left and right hand lengths and breadth, with the lengths of single fingers where they were taken. */
   hands?: IAutoMovieHumanPair<
     Pick<
       IAutoMovieHumanArmIdentity,
       "handLength" | "palmLength" | "thumbLength" | "handBreadth"
-    >
+    > & IAutoMovieHumanFingerLengths
   >;
 
   /** Independently supplied left and right foot dimensions. */
