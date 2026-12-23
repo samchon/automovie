@@ -1,6 +1,6 @@
 # `@automovie/exchange`
 
-Decode glTF, GLB and VRM models, GLB, VRMA and BVH motion, WAVE audio, PPM images and TrueType fonts. Export generated models, selections or scenes to glTF or GLB with supported rigs, morphs and bound animation. A hard-cut production yields one document per selected shot occurrence and a timeline. Write a finished cut as an OpenTimelineIO file for an editing application. Your application owns file and network access.
+Decode glTF, GLB and VRM models, GLB, VRMA and BVH motion, MIDI and MusicXML scores, WAVE audio, PPM images and TrueType fonts. Export generated models, selections or scenes to glTF or GLB with supported rigs, morphs and bound animation. A hard-cut production yields one document per selected shot occurrence and a timeline. Write a finished cut as an OpenTimelineIO file for an editing application. Your application owns file and network access.
 
 ## Install
 
@@ -57,6 +57,28 @@ export function readTake(
 Keep the result under `receipt.key`. The key is a digest of what was read, your choices and the converted motion, so it changes only when one of them does. Pass `file` to pin the path, digest and size of the source. Other bytes are then refused.
 
 Convert FBX to GLB first, for example with Blender. Record the original file, converter, stack, interval, unit and losses in `file.conversion`.
+
+## Inspect a model
+
+`AutoMovieIngestGltf.inspect(bytes)` reads any glTF, GLB or VRM file, whatever body it shows. It returns the nodes, skins, declared joint maps and takes, and lists in `findings` what may not serve your use. Pass `resolveResource` when the file refers to external buffers or images.
+
+Match the nodes to the joints of your rig with `AutoMovieIngestJoints`. `bind` takes the pairs of names that you state and reports the missing and ambiguous ones. `propose` reads the naming conventions of a rig and returns pairs to confirm. `humanoid` is the rig of the human body. Declare your own joints and conventions for any other body.
+
+For a document that glTF Transform has already parsed, `AutoMovieIngestDocument.skeletons` returns the rest and bind of every joint in every skin.
+
+## Read a score
+
+`AutoMovieIngestMidi.decode(bytes)` returns one score for each piece in the file, and `AutoMovieIngestMusicXml.decode(text)` returns the score of an uncompressed document. A score keeps the notes as written. Its `played` list gives the bars in performance order, with repeats and jumps taken. Check `unsupported` for what was not interpreted.
+
+A meter such as 6/4 may have two beats or six. The score marks it `ambiguous` and reads it as six until you pass `grouping`.
+
+The `read` functions return only the sounded MIDI keys and report the rest in `unsupported`.
+
+## Read pictures and fonts
+
+`AutoMovieIngestPpmImage.decodeAll` reads every image of a binary PPM file at its stored depth. `decode` reads a single 8-bit image. Both need the transfer convention and size limits.
+
+`AutoMovieIngestFont.decode` returns the outlines, metrics and kerning of a TrueType font. Pass `languages` to choose the language of its names, and `script` and `language` to choose its kerning. `names` lists every name in every language.
 
 ## Write an asset
 
