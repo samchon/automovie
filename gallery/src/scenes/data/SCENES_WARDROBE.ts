@@ -1,7 +1,7 @@
-import type { AutoMovieMotionHumanSeatedTransitions } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
 
@@ -11,17 +11,6 @@ const SIT_TIMING = { descent: 0.55, forward: 0.35, settle: 0.4 } as const;
 const THREAD_TIMING = { approach: 0.45, passage: 0.65, recover: 0.4 } as const;
 const ZIP_TIMING = { approach: 0.35, stroke: 0.55, recover: 0.35 } as const;
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-/**
- * A rise from the 0.42 m chair, about popliteal height, on the rise law's
- * published clock (IAutoMovieMotionHumanRise): `2 (1 + 0.6 (1 - r))` seconds
- * at `r = 1`, seat-off by 45 % of it and standing at 85 %.
- */
-const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
-  seatOff: 0.9,
-  standing: 1.7,
-  seconds: 2,
-};
 
 /** One complete wardrobe change and restoration using the displayed props. */
 export const SCENES_WARDROBE: readonly IScene[] = [
@@ -89,7 +78,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           side: "right",
           ...THREAD_TIMING,
         }),
-        act("rise", RISE),
+        act("rise", SCENE_GESTURES.rise),
         act("stand", { hold: 0.35 }),
         act("everydaySit", { seat: seat("chair"), ...SIT_TIMING, hold: 0.8 }),
         act("thread", {
@@ -98,7 +87,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           side: "right",
           ...THREAD_TIMING,
         }),
-        act("rise", RISE),
+        act("rise", SCENE_GESTURES.rise),
         act("putDown", {
           type: "world",
           prop: "shoe",

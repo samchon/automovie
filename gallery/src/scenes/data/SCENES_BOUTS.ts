@@ -4,9 +4,9 @@ import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { SceneFight } from "./SceneFight";
 
-const { act, arm, at, mutual, person, scene, sheathed, staged }: typeof SceneBuild =
+const { act, arm, at, mutual, person, scene, sheathed, staged, site }: typeof SceneBuild =
   SceneBuild;
-const { BOXING, MISS, ORTHODOX, against, answer, hit, site }: typeof SceneFight = SceneFight;
+const { BOXING, MISS, ORTHODOX, against, answer, hit }: typeof SceneFight = SceneFight;
 
 const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
 

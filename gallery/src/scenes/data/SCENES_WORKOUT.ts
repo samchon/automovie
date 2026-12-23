@@ -1,6 +1,5 @@
 import { AutoMovieArchetypeSled } from "@automovie/archetypes";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSite,
@@ -17,6 +16,8 @@ import type {
 
 import type { IScene } from "../structures/IScene";
 import { MAT_SHAPES } from "./MAT_SHAPES";
+import { BOX_STEP_PATTERN } from "./BOX_STEP_PATTERN";
+import { danceSteps } from "./danceSteps";
 import { SceneBuild } from "./SceneBuild";
 import { SceneExercise } from "./SceneExercise";
 import { TAKE_OFF } from "./TAKE_OFF";
@@ -80,42 +81,6 @@ const SLED_STEPS = {
   lift: 0.05,
 };
 
-function danceStepTarget(
-  side: AutoMovieHumanSide,
-  dx: number,
-  dz: number,
-): IAutoMovieMotionFrameTarget {
-  return {
-    type: "proportional",
-    of: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" },
-    axes: "heading",
-    x: { metres: dx },
-    z: { metres: dz },
-  };
-}
-
-function danceSteps(
-  pattern: readonly (readonly [AutoMovieHumanSide, number, number])[],
-  count: number,
-): readonly [
-  AutoMovieMotionHumanWorkout.IStep,
-  ...AutoMovieMotionHumanWorkout.IStep[],
-] {
-  const build = (index: number): AutoMovieMotionHumanWorkout.IStep => {
-    const [side, dx, dz] = pattern[index % pattern.length]!;
-    return {
-      leave: `leave${index + 1}`,
-      time: `beat${index + 1}`,
-      side,
-      target: danceStepTarget(side, dx, dz),
-    };
-  };
-  const first = build(0);
-  const rest: AutoMovieMotionHumanWorkout.IStep[] = [];
-  for (let i = 1; i < count; i++) rest.push(build(i));
-  return [first, ...rest];
-}
-
 const STEP_TOUCH_RIGHT = [
   ["right", -0.25, 0],
   ["left", -0.25, 0],
@@ -128,15 +93,6 @@ const STEP_TOUCH_LEFT = [
   ["right", 0.25, 0],
   ["right", 0, 0],
   ["left", 0, 0],
-] as const;
-
-const BOX_STEP_PATTERN = [
-  ["left", 0, 0.25],
-  ["right", 0.15, 0.25],
-  ["left", 0.15, 0.25],
-  ["right", 0.15, 0],
-  ["left", 0, 0],
-  ["right", 0, 0],
 ] as const;
 
 const ROPE_CROUCH: IAutoMovieMotionHumanExerciseKey.IKey = {

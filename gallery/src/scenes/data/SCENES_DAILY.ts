@@ -9,7 +9,6 @@ import {
   AutoMovieMotionHumanPace,
   AutoMovieMotionHumanReach,
   type AutoMovieMotionHumanReaction,
-  type AutoMovieMotionHumanSeatedTransitions,
   AutoMovieMotionHumanSocial,
 } from "@automovie/motions";
 
@@ -30,17 +29,6 @@ const BEN_MUG: IAutoMovieVector3 = { x: 0.45, y: DINING_TOP, z: 1.38 };
 
 /** A desk's top above the floor, metres: the middle of its band. */
 const DESK_TOP: number = 0.74;
-
-/**
- * A rise from a chair at popliteal height on the rise law's published clock
- * (IAutoMovieMotionHumanRise): `2 (1 + 0.6 (1 - r))` seconds at `r = 1`,
- * seat-off by 45 % of it and standing at 85 %.
- */
-const RISE: AutoMovieMotionHumanSeatedTransitions.IRise = {
-  seatOff: 0.9,
-  standing: 1.7,
-  seconds: 2,
-};
 
 /**
  * A jolt from the front that sends a performer facing +Z back a recovery step:
@@ -164,19 +152,6 @@ const STROLL = { stride: 1.05, armSwing: 0.8 } as const;
 const TRUDGE = { stride: 0.8, armSwing: 0.5 } as const;
 const SEAT_TIMING = { descent: 0.5, forward: 0.5, settle: 0.5 } as const;
 
-const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { shares: { shoulderHalfWidth: -0.5 } },
-  y: { metres: -0.05 },
-  z: { shares: { forearm: 0.9 } },
-  facing: {
-    y: { x: 0, y: 0, z: -1 },
-    z: { x: 0, y: 1, z: 0 },
-  },
-};
-
 const SELFIE_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
   of: { type: "link", link: "chest" },
@@ -202,17 +177,6 @@ const FAN_TO: IAutoMovieMotionFrameTarget = {
   y: { metres: 0.04 },
   z: { metres: 0.14 },
 };
-
-const ONE_KNEE = {
-  kind: "one",
-  knee: "right",
-  step: 0.5,
-  lower: 0.5,
-  settle: 0.5,
-  hands: 0.5,
-  hold: 1,
-  posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
-} as const;
 
 /** Each of the three kisses of a farewell. */
 const FAREWELL_KISS = { approach: 0.45, hold: 0.32, withdraw: 0.45 } as const;
@@ -485,7 +449,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           head: 18,
-          target: PHONE_FRAME,
+          target: SCENE_GESTURES.phoneRead,
         }),
         act("pickUp", {
           prop: "mugB",
@@ -582,7 +546,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           },
         }),
         // The thinker's pose is a standing rest, so she gets up first.
-        act("rise", RISE),
+        act("rise", SCENE_GESTURES.rise),
         act("thinking", { hold: 1.5, approach: 0.35 }),
       ]),
       person("eli", "m2", 1, 0.15, 0, [
@@ -599,7 +563,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           arrival: "atEar",
           strokeSeconds: 0,
         }),
-        act("rise", RISE),
+        act("rise", SCENE_GESTURES.rise),
         act("approach", {
           target: { kind: "prop", subject: "switch", point: "press" },
           at: 0.15,
@@ -898,7 +862,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           head: 18,
-          target: PHONE_FRAME,
+          target: SCENE_GESTURES.phoneRead,
         }),
         act("gestureThumbsUp", SCENE_GESTURES.sign),
       ]),
@@ -1013,7 +977,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           head: 18,
-          target: PHONE_FRAME,
+          target: SCENE_GESTURES.phoneRead,
         }),
         act("stand", { hold: 0.6 }),
         act(
@@ -1079,7 +1043,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           STUMBLE_BACK,
           { sync: { of: "fr-bang", event: "start", offset: 0.1 } },
         ),
-        act("kneelBriefly", ONE_KNEE),
+        act("kneelBriefly", SCENE_GESTURES.oneKnee),
         act("look", {
           target: { type: "site", entity: "ray", site: "face" },
           cue: "seen",

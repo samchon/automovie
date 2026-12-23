@@ -91,30 +91,6 @@ const TURN_BEATS: number = 4;
 const HURRY = { stride: 1.1, armSwing: 1.2 } as const;
 const SEAT_TIMING = { descent: 0.5, forward: 0.5, settle: 0.5 } as const;
 
-const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { shares: { shoulderHalfWidth: -0.5 } },
-  y: { metres: -0.05 },
-  z: { shares: { forearm: 0.9 } },
-  facing: {
-    y: { x: 0, y: 0, z: -1 },
-    z: { x: 0, y: 1, z: 0 },
-  },
-};
-
-const ONE_KNEE = {
-  kind: "one",
-  knee: "right",
-  step: 0.5,
-  lower: 0.5,
-  settle: 0.5,
-  hands: 0.5,
-  hold: 1,
-  posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
-} as const;
-
 const OVER_SHOULDER_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
   rests: "abdomen",
   on: "yoke",
@@ -958,7 +934,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           { anchor: "rescue-seen" },
         ),
         act("hurry", { to: to(0, 1), ...HURRY }),
-        act("kneelBriefly", ONE_KNEE),
+        act("kneelBriefly", SCENE_GESTURES.oneKnee),
         act(
           "walk",
           { to: to(0, -4.3) },
@@ -1233,7 +1209,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           head: 18,
-          target: PHONE_FRAME,
+          target: SCENE_GESTURES.phoneRead,
         }),
         act("walk", { to: to(-1.15, -0.2), face: 90 }),
         act("openDoor", {

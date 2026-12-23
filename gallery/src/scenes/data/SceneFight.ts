@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanDefend,
 } from "@automovie/interface";
 import type { AutoMovieMotionHumanGuard, AutoMovieMotionHumanStrike } from "@automovie/motions";
@@ -20,11 +19,6 @@ export namespace SceneFight {
   /** Every fighter of these scenes leads with the left, also where a step has left the feet level. */
   export const ORTHODOX = { lead: "left" } as const satisfies { lead: AutoMovieHumanSide };
 
-  /** A region of another performer, followed as they move. */
-  export function site(entity: string, region: AutoMovieHumanoidRegion): IAutoMovieMotionFrameTargetSite {
-    return { type: "site", entity, site: region };
-  }
-
   /** A blow passes this far from what it is aimed at, metres: a stage distance the camera does not show. */
   export const MISS = { type: "miss", clearance: 0.12 } as const satisfies AutoMovieMotionHumanStrike.INamedBlow["outcome"];
 
@@ -41,7 +35,7 @@ export namespace SceneFight {
     region: AutoMovieHumanoidRegion,
     outcome: AutoMovieMotionHumanStrike.INamedBlow["outcome"] = { type: "stop" },
   ): Pick<AutoMovieMotionHumanStrike.INamedBlow, "target" | "outcome"> {
-    return { target: site(entity, region), outcome };
+    return { target: SceneBuild.site(entity, region), outcome };
   }
 
   /**
@@ -97,8 +91,8 @@ export namespace SceneFight {
       hold,
       withdraw: 0.35,
       holds: [
-        { kind: "bear", effector: { type: "hand", side: "left", surface: "palm" }, on: site(partner, "nape") },
-        { kind: "bear", effector: { type: "hand", side: "right", surface: "palm" }, on: site(partner, "nape") },
+        { kind: "bear", effector: { type: "hand", side: "left", surface: "palm" }, on: SceneBuild.site(partner, "nape") },
+        { kind: "bear", effector: { type: "hand", side: "right", surface: "palm" }, on: SceneBuild.site(partner, "nape") },
       ],
     };
   }

@@ -10,8 +10,8 @@ import type { SceneBuildTypes } from "./SceneBuildTypes";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { SceneFight } from "./SceneFight";
 
-const { act, at, person, scene }: typeof SceneBuild = SceneBuild;
-const { MISS, ORTHODOX, clinch, hit, site }: typeof SceneFight = SceneFight;
+const { act, at, person, scene, site }: typeof SceneBuild = SceneBuild;
+const { MISS, ORTHODOX, clinch, hit }: typeof SceneFight = SceneFight;
 
 const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
 

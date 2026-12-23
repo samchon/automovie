@@ -5,8 +5,8 @@ import { SceneTakes } from "./SceneTakes";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { SceneFight } from "./SceneFight";
 
-const { act, at, person }: typeof SceneBuild = SceneBuild;
-const { against, answer, clinch, hit, site }: typeof SceneFight = SceneFight;
+const { act, at, person, site }: typeof SceneBuild = SceneBuild;
+const { against, answer, clinch, hit }: typeof SceneFight = SceneFight;
 
 const SPARRING: SceneBuild.Composition = {
   version: 3,

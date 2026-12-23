@@ -54,8 +54,8 @@ const {
   staged,
   to,
   world,
+  site,
 }: typeof SceneBuild = SceneBuild;
-const { site }: typeof SceneFight = SceneFight;
 
 /** The stock ox's one measured walking speed in m/s (Catavitello et al., 2018, Table 1). */
 const OX_WALK: number = 0.71;

@@ -1,15 +1,10 @@
-import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 import { AutoMovieMotionHumanFrame, AutoMovieMotionHumanPace as Pace } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, at, person, scene, to }: typeof SceneBuild = SceneBuild;
-
-function faceOf(entity: string): IAutoMovieMotionFrameTarget {
-  return { type: "site", entity, site: "face" };
-}
+const { act, at, person, scene, to, site }: typeof SceneBuild = SceneBuild;
 
 /**
  * The scenes that show how actions compose: one performed over another on
@@ -78,7 +73,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           until: { type: "share", ratio: 0.5 },
         }),
         act("run", { to: to(-3, -1), pace: Pace.JOG }),
-        act("look", { target: faceOf("noa"), rise: 0.3, hold: 0.6, fall: 0.3 }),
+        act("look", { target: site("noa", "face"), rise: 0.3, hold: 0.6, fall: 0.3 }),
         act("checkWatch", SCENE_GESTURES.watch),
         act("walk", { to: to(-3, -4.2) }),
       ]),
@@ -89,7 +84,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act("walk", { to: to(0, 4) }),
         act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
         act("casualStretch", SCENE_GESTURES.neckRoll),
-        act("look", { target: faceOf("max"), rise: 0.3, hold: 0.6, fall: 0.3 }),
+        act("look", { target: site("max", "face"), rise: 0.3, hold: 0.6, fall: 0.3 }),
         act("checkWatch", SCENE_GESTURES.watch),
         act("run", { to: to(-3.5, 4), pace: Pace.JOG }),
       ]),
@@ -188,7 +183,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           pace: Pace.SLOW,
           limp: { side: "right", share: 0.15 },
         }),
-        act("look", { target: faceOf("rae"), rise: 0.3, hold: 0.6, fall: 0.3 }),
+        act("look", { target: site("rae", "face"), rise: 0.3, hold: 0.6, fall: 0.3 }),
         act("beckon", SCENE_GESTURES.beckon),
         act("shakeHead", SCENE_GESTURES.shakeHead),
         act("walk", {
@@ -196,7 +191,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
           pace: Pace.SLOW,
           limp: { side: "right", share: 0.15 },
         }),
-        act("look", { target: faceOf("rae"), rise: 0.3, hold: 0.6, fall: 0.3 }),
+        act("look", { target: site("rae", "face"), rise: 0.3, hold: 0.6, fall: 0.3 }),
         act("shrug", SCENE_GESTURES.shrug),
       ]),
       person("tom", "m2", 1, 3, 180, [
@@ -210,7 +205,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         act("shrug", SCENE_GESTURES.shrug),
         act("shrug", SCENE_GESTURES.shrug),
         act("walk", { to: to(1, 3.7) }),
-        act("look", { target: faceOf("uma"), rise: 0.3, hold: 0.6, fall: 0.3 }),
+        act("look", { target: site("uma", "face"), rise: 0.3, hold: 0.6, fall: 0.3 }),
         act("fistPump", SCENE_GESTURES.shakenFist),
       ]),
       person("uma", "f2", 1, 1.6, 0, [

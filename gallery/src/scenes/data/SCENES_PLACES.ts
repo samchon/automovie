@@ -4,13 +4,9 @@ import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, object, person, scene, to, world }: typeof SceneBuild = SceneBuild;
+const { act, object, person, scene, to, world, site }: typeof SceneBuild = SceneBuild;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-function faceOf(entity: string): IAutoMovieMotionFrameTarget {
-  return { type: "site", entity, site: "face" };
-}
 
 const PHONE_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
@@ -118,7 +114,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           to: { type: "site", site: "cheekRight" },
         }),
         act("look", {
-          target: faceOf("trv"),
+          target: site("trv", "face"),
           rise: 0.35,
           hold: 0.8,
           fall: 0.35,
@@ -230,7 +226,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("openDoor", { door: "door", handle: "push", hand: "right", duration: 1.5, reach: 0.4 }),
         act("shrug", SCENE_GESTURES.shrug),
         act("look", {
-          target: faceOf("bea"),
+          target: site("bea", "face"),
           rise: 0.3,
           hold: 0.35,
           fall: 0.3,
@@ -249,7 +245,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           target: PHONE_TARGET,
         }),
         act("look", {
-          target: faceOf("ada"),
+          target: site("ada", "face"),
           rise: 0.2,
           hold: 0.2,
           fall: 0.2,
@@ -406,7 +402,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           start: STAIRS.start,
         }),
         act("look", {
-          target: faceOf("eve"),
+          target: site("eve", "face"),
           rise: 0.35,
           hold: 0.8,
           fall: 0.35,
@@ -457,7 +453,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           ],
         }),
         act("look", {
-          target: faceOf("eve"),
+          target: site("eve", "face"),
           rise: 0.35,
           hold: 0.8,
           fall: 0.35,

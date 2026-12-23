@@ -6,11 +6,9 @@ import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { ScenePistol } from "./ScenePistol";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
-import { SceneFight } from "./SceneFight";
 
-const { act, arm, at, counter, object, person, scene, sheathed, staged, to }: typeof SceneBuild =
+const { act, arm, at, counter, object, person, scene, sheathed, staged, to, site }: typeof SceneBuild =
   SceneBuild;
-const { site }: typeof SceneFight = SceneFight;
 
 /** A short lunge that recovers at once, metres. */
 const LUNGE: number = 0.35;

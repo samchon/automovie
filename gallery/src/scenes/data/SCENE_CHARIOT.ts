@@ -1,10 +1,9 @@
-import { GALLERY_GAITS } from "../../playground/data/GALLERY_GAITS";
-import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
 import type { IAutoMovieMotionFrameTargetAimed, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
+import { chariotWheeler } from "./chariotWheeler";
 import { SceneBuild } from "./SceneBuild";
 import { sceneFrame } from "./sceneFrame";
 
@@ -47,18 +46,6 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
     },
   },
 };
-
-/** One harnessed wheel horse matching the pole head's height and route. */
-function wheeler(subject: string, x: number, pole: IAutoMovieVector3): IPlaygroundComposition.IObject {
-  const shoulder: number = AutoMovieArchetypeHorse.BODY.lengths.trunk * pole.y / 2;
-  return {
-    ...SceneBuild.harnessedHorse(subject, x, CHARIOT.z + pole.z - shoulder, 0, {
-      withersHeight: pole.y,
-    }),
-    gait: GALLERY_GAITS.equine,
-    trajectory: RUN,
-  };
-}
 
 const CHARIOT_ABOUT: SceneBuild.IAbout = {
   id: "chariot",
@@ -156,8 +143,8 @@ export const SCENE_CHARIOT: IScene = SceneBuild.lazyScene(
       ],
       [
         CHARIOT,
-        wheeler("near", 0.6, pole),
-        wheeler("off", -0.6, pole),
+        chariotWheeler(CHARIOT, "near", 0.6, pole),
+        chariotWheeler(CHARIOT, "off", -0.6, pole),
         {
           ...object("bow", "createBow", "horseBow", 0, 0, 0, 0, {
             model: "warrior",

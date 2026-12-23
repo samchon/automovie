@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanRun,
@@ -82,30 +81,6 @@ const STROLL = { stride: 1.05, armSwing: 0.8 } as const;
 const HURRY = { stride: 1.1, armSwing: 1.2 } as const;
 const TRUDGE = { stride: 0.8, armSwing: 0.5 } as const;
 const SWAGGER = { elbows: 15, armSwing: 1.35 } as const;
-
-const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { shares: { shoulderHalfWidth: -0.5 } },
-  y: { metres: -0.05 },
-  z: { shares: { forearm: 0.9 } },
-  facing: {
-    y: { x: 0, y: 0, z: -1 },
-    z: { x: 0, y: 1, z: 0 },
-  },
-};
-
-const ONE_KNEE = {
-  kind: "one",
-  knee: "right",
-  step: 0.5,
-  lower: 0.5,
-  settle: 0.5,
-  hands: 0.5,
-  hold: 1,
-  posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
-} as const;
 
 /** A right-hand salute at the right temple with the upper arm held level. */
 const SALUTE: IAutoMovieMotionHumanGesture.IStroke = {
@@ -214,7 +189,7 @@ export const SCENES_STREET: readonly IScene[] = [
         act("flinch", { ...SCENE_GESTURES.flinch, intensity: 0.4 }),
         act("rest", { left: "hip", right: "hip", hold: 1.5, approach: 0.35 }),
         act("walk", { to: to(-2, 1), ...LIMP }),
-        act("kneelBriefly", ONE_KNEE),
+        act("kneelBriefly", SCENE_GESTURES.oneKnee),
         act("flinch", { ...SCENE_GESTURES.flinch, intensity: 0.4 }),
       ]),
       person("e", "m1", -4, 2, 90, [
@@ -292,7 +267,7 @@ export const SCENES_STREET: readonly IScene[] = [
                 recover: 0.45,
                 hand: "right",
                 head: 18,
-                target: PHONE_FRAME,
+                target: SCENE_GESTURES.phoneRead,
               }),
             ],
           },
@@ -331,7 +306,7 @@ export const SCENES_STREET: readonly IScene[] = [
           recover: 0.45,
           hand: "right",
           head: 18,
-          target: PHONE_FRAME,
+          target: SCENE_GESTURES.phoneRead,
         }),
       ]),
     ],
@@ -368,7 +343,7 @@ export const SCENES_STREET: readonly IScene[] = [
                 recover: 0.45,
                 hand: "right",
                 head: 18,
-                target: PHONE_FRAME,
+                target: SCENE_GESTURES.phoneRead,
               }),
             ],
           },

@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGesture,
 } from "@automovie/interface";
@@ -14,6 +15,8 @@ import {
   AutoMovieMotionHumanGestureRestless as Restless,
   AutoMovieMotionHumanFace as Face,
   type AutoMovieMotionHumanReaction as Reaction,
+  type AutoMovieMotionHumanSeatedTransitions as Seated,
+  type AutoMovieMotionHumanStandingTransitions as Standing,
 } from "@automovie/motions";
 
 /** The seconds most of these gestures take to come up, stay and go. */
@@ -112,6 +115,26 @@ export const SCENE_GESTURES = {
   trunkGives: { rise: 0.12, hold: 0.15, recover: 0.45, lean: 11.25, shift: 0.05 },
   headGives: { rise: 0.12, hold: 0.15, recover: 0.45, yaw: 45, roll: 8 },
 
+  /** With `rise`, from a seat as high as the back of the knee. */
+  rise: { seatOff: 0.9, standing: 1.7, seconds: 2 },
+
+  /** With `kneelBriefly`: down on the right knee. */
+  oneKnee: {
+    kind: "one", knee: "right", step: 0.5, lower: 0.5, settle: 0.5, hands: 0.5, hold: 1,
+    posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
+  },
+
+  /** Where a phone is held before the breast to be read, its screen toward the eyes. */
+  phoneRead: {
+    type: "proportional",
+    of: { type: "link", link: "chest" },
+    axes: "heading",
+    x: { shares: { shoulderHalfWidth: -0.5 } },
+    y: { metres: -0.05 },
+    z: { shares: { forearm: 0.9 } },
+    facing: { y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: 1, z: 0 } },
+  },
+
   /** With `gesture`; the scene states the target. */
   point: { ...EASY, kind: "point", side: "right" },
 
@@ -148,6 +171,9 @@ export const SCENE_GESTURES = {
   cover: Reaction.IStartle;
   trunkGives: Omit<Reaction.ITrunk, "target">;
   headGives: Omit<Reaction.IHead, "target">;
+  rise: Seated.IRise;
+  oneKnee: Parameters<typeof Standing.kneelBriefly>[0];
+  phoneRead: IAutoMovieMotionFrameTarget;
   point: Omit<IAutoMovieMotionHumanGesture.IPoint, "target">;
   touchFace: IAutoMovieMotionHumanGesture.ITouchFace;
 };

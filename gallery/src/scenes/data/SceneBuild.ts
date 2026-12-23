@@ -3,8 +3,10 @@ import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
   IAutoMovieBodyMeasure,
   IAutoMovieMotionFrameTargetProportional,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionTarget,
@@ -84,6 +86,17 @@ export namespace SceneBuild {
    */
   export function to(x: number, z: number): IAutoMovieVector3 {
     return { x, y: 0, z };
+  }
+
+  /**
+   * A region of a performer as a motion target, followed as they move.
+   *
+   * @param entity The performer.
+   * @param region The region.
+   * @returns The target.
+   */
+  export function site(entity: string, region: AutoMovieHumanoidRegion): IAutoMovieMotionFrameTargetSite {
+    return { type: "site", entity, site: region };
   }
 
   /**
