@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionError } from "@automovie/interface";
 
-/** Group dependent refusals after their first dropped action in each preparation. */
+/**
+ * Group dependent refusals after their first dropped action in each preparation.
+ *
+ * @todo Waits for a motion finding in `interface` that names its declaration by
+ *   its path in the authored tree. Then that path replaces the performer, the
+ *   act and the instance as the group.
+ */
 export function reportMotionFindings(
   errors: readonly IAutoMovieMotionError[],
   write: (line: string) => void,

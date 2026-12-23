@@ -10,9 +10,13 @@ import { parseJsonFile } from "../file/parseJsonFile";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { DOCTOR_OPTIONS } from "./DOCTOR_OPTIONS";
 import type { IDoctorModule } from "./IDoctorModule";
+import type { IDoctorTimes } from "./IDoctorTimes";
 import type { IPreparationReport } from "./IPreparationReport";
 import { inspectDoctorScene } from "./inspectDoctorScene";
 import { observeDoctorPreparation } from "./observeDoctorPreparation";
+import { planDoctorTimes } from "./planDoctorTimes";
+import { readDoctorNumber } from "./readDoctorNumber";
+import { requestDoctorTimes } from "./requestDoctorTimes";
 
 /** Load Node-compatible subjects and report all selected mounts, including refusals. */
 export async function runDoctorCommand(
@@ -31,6 +35,11 @@ export async function runDoctorCommand(
     file === undefined
       ? null
       : parseJsonFile(await readFile(path.resolve(root, file), "utf8"), file);
+  const limit: string | undefined = options.get("budget-ms")?.[0];
+  const budget: number | undefined =
+    limit === undefined
+      ? undefined
+      : readDoctorNumber("budget-ms", limit, "zero");
   const render: typeof Render = AutoMovieHostProduction.loadModule(
     root,
     "@automovie/render",
@@ -39,7 +48,10 @@ export async function runDoctorCommand(
     globalThis as IAutoMoviePreparationHost;
   const previous: IAutoMoviePreparationHost["__automovieMotionProgress"] =
     host.__automovieMotionProgress;
-  const report: IPreparationReport = observeDoctorPreparation(console.log);
+  const report: IPreparationReport = observeDoctorPreparation(
+    console.log,
+    budget,
+  );
   host.__automovieMotionProgress = report.observe;
   let success: boolean = true;
   try {
@@ -59,6 +71,7 @@ export async function runDoctorCommand(
       console.log(`subject ${name}`);
       const subjectReport: IPreparationReport = observeDoctorPreparation(
         console.log,
+        budget,
       );
       host.__automovieMotionProgress = subjectReport.observe;
       const start: number = performance.now();
@@ -66,7 +79,16 @@ export async function runDoctorCommand(
         const scene: Render.IAutoMovieRenderDrawScene =
           await offered[name]!.create();
         try {
-          if (!(await inspectDoctorScene(scene, render, console.log)))
+          const times: IDoctorTimes =
+            requestDoctorTimes(options, scene.durationSeconds) ??
+            planDoctorTimes(
+              scene,
+              render.AutoMovieRenderScrub.frameTimes(
+                scene.fps,
+                scene.durationSeconds,
+              ),
+            );
+          if (!(await inspectDoctorScene(scene, render, times, console.log)))
             success = false;
         } finally {
           scene.dispose();

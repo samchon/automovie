@@ -6,7 +6,7 @@ import { DOCTOR_OPTIONS } from "./DOCTOR_OPTIONS";
 export const DOCTOR_COMMAND: IHostCommand = {
   name: "doctor",
   summary:
-    "Compile subjects in Node and report slow actions, preparation errors and scene findings at frame zero.",
+    "Compile subjects in Node and report preparation times, preparation errors and scene findings.",
   forms: ["doctor [options]"],
   options: DOCTOR_OPTIONS,
   async run({ root, args }: IHostCommandContext): Promise<number> {
