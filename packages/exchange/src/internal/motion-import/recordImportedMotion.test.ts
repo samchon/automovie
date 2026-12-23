@@ -183,6 +183,11 @@ describe("imported motion receipts", (): void => {
         compiler.close();
       }
     });
-    for (const height of heights) assert.ok(Math.abs(height - 0.05) < 0.02, `${height}`);
+    // The right leg is straight at the first second, so the foot stands at the rest of its
+    // figure: 0.05 m on the source and 0.05 m times `legs` on the target. A contact of the
+    // source may hold it at 0.05 m, so it is at most 0.3 * 0.05 m away. The rest is rounding
+    // of the file's 32-bit metres, whose step at 1 m is 2^-23.
+    for (const height of heights)
+      assert.ok(Math.abs(height - 0.05) <= 0.3 * 0.05 + 4 * 2 ** -23, `${height}`);
   });
 });
