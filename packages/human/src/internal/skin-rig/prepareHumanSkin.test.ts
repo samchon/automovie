@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { deserialize, serialize } from "node:v8";
 import { describe, test } from "vitest";
-import { AutoMovieGeometryModelValidationOperations as Validation } from "@automovie/geometry";
+import {
+  AutoMovieGeometryModelValidationOperations as Validation,
+  AutoMovieGeometrySkinKeys,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHelperPose,
@@ -663,6 +668,38 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     }
     assert.ok(worst <= 1e-9, `a vertex skins ${worst} m off its located point`);
     instance.dispose();
+  });
+
+  test("a preparation that finds its stages kept gives the same archive", (): void => {
+    const frames: ReturnType<typeof createHumanSkinTubeFrames> = createHumanSkinTubeFrames();
+    const face: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+    const mesh: ReturnType<typeof syntheticMesh> = syntheticMesh();
+    const kept: Map<string, Buffer> = new Map();
+    const ran: string[] = [];
+    const archive = (): Uint8Array => {
+      const prepared: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.prepare(mesh, frames, {
+        ...face,
+        // An answer returns as a file would give it, and the input is what it was then.
+        keep: <I, O>(stage: string, run: (input: I) => O, input: I): O => {
+          const name: string = createHash("sha256")
+            .update(AutoMovieGeometrySkinKeys.describe([stage, input]))
+            .digest("hex");
+          const known: Buffer | undefined = kept.get(name);
+          if (known !== undefined) return deserialize(known) as O;
+          ran.push(stage);
+          const answer: O = run(input);
+          kept.set(name, serialize(answer));
+          return answer;
+        },
+      });
+      return AutoMovieHumanPreparedSkin.encode(
+        prepared, "sha256:" + "0".repeat(64), 64 * 1024 ** 2,
+      );
+    };
+    const first: Uint8Array = archive();
+    assert.deepEqual(ran, ["body", "face", "contact"]);
+    assert.deepEqual(archive(), first);
+    assert.equal(ran.length, 3);
   });
 
   test.each([false, true])("the body rig uses 8-slot linear twist helpers and preserves its joint palette with contact %s", (contact: boolean): void => {
