@@ -3,11 +3,16 @@ import type {
   IAutoMovieExportAdmission,
   IAutoMovieExportError,
   IAutoMovieExportModel,
+  IAutoMovieExportOutcome,
   IAutoMovieExportReport,
   IAutoMovieExportRequest,
+  IAutoMovieExportResource,
   IAutoMovieExportSource,
   IAutoMovieExportTimeline,
   IAutoMovieGarmentLayer,
+  IAutoMovieImage,
+  IAutoMovieMaterial,
+  IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieRestFrame,
   IAutoMovieResult,
@@ -18,10 +23,107 @@ import { admitExport } from "../internal/delivery/admission/admitExport";
 import { garmentExport } from "../internal/delivery/admission/garmentExport";
 import { garmentSource as bindGarmentSource } from "../internal/delivery/admission/garmentSource";
 import { captureEditedShape } from "../internal/delivery/shape/captureEditedShape";
+import { garmentSurfaces as stateGarmentSurfaces } from "../internal/delivery/surface/garmentSurfaces";
+import { surfaceSource } from "../internal/delivery/surface/surfaceSource";
 import { writeExportTimeline } from "../internal/delivery/timeline/writeExportTimeline";
 
 /** Portable delivery of admitted models and staged performances. */
 export namespace AutoMovieExport {
+  /**
+   * Bind recorded surfaces of any kind, such as a flag, water or cloth, to a model.
+   *
+   * Rest evaluation writes the surfaces at `second`. A clip writes their motion as morph
+   * targets. It keeps only the recorded seconds that the `position-m` budget of `morph`
+   * requires and reports the greatest distance of the others. Without that budget a
+   * second is left out only where the motion between its neighbours is straight.
+   */
+  export function surfaces(props: ISurfaces): IAutoMovieExportSource {
+    return surfaceSource(props);
+  }
+
+  /**
+   * State the layers of an outfit as surfaces, to export them in motion or beside others.
+   *
+   * @param times Recorded seconds in order, inside the interval of every layer.
+   */
+  export function garmentSurfaces(
+    layers: readonly IAutoMovieGarmentLayer[],
+    times: readonly number[],
+  ): ISurface[] {
+    return stateGarmentSurfaces(layers, times);
+  }
+
+  /** Recorded surfaces that form one model. */
+  export interface ISurfaces {
+    /** Model ID of the request. */
+    readonly model: string;
+
+    /** Revision that identifies the complete record. */
+    readonly revision: string;
+
+    /**
+     * Surfaces with distinct identifiers. Those with one material ID need equal materials.
+     *
+     * @minItems 1
+     */
+    readonly surfaces: readonly ISurface[];
+
+    /** Recorded second that rest evaluation writes. Every surface must cover it. */
+    readonly second: number;
+
+    /**
+     * Name of the motion. Its clock starts at the earliest second of all surfaces. Omit
+     * to permit rest evaluation only.
+     */
+    readonly clip?: string;
+
+    /** Embedded images of the materials. */
+    readonly images?: readonly IAutoMovieImage[];
+
+    /** External images of the materials. */
+    readonly resources?: readonly IAutoMovieExportResource[];
+  }
+
+  /** A surface whose vertices a producer has recorded. */
+  export interface ISurface {
+    /**
+     * Identity within the model.
+     *
+     * @minLength 1
+     */
+    readonly id: string;
+
+    /** Name for the reader, or null. */
+    readonly name: string | null;
+
+    /** Whole material. The recipient's extensions decide what the file can hold. */
+    readonly material: IAutoMovieMaterial;
+
+    /** First and last second at which the surface exists. */
+    readonly interval: {
+      readonly start: number;
+      readonly end: number;
+    };
+
+    /** Recorded seconds in increasing order. */
+    readonly times: readonly number[];
+
+    /**
+     * Read the surface at a second of its interval, or null if none is recorded. The
+     * arrays may be reused by the next call.
+     */
+    readonly sample: (second: number) => ISurfaceSample | null;
+  }
+
+  /** A surface at one second. */
+  export interface ISurfaceSample {
+    /** Vertices in world metres, without a skin, a morph or a contact field. */
+    readonly mesh: IAutoMovieMesh;
+
+    /** What the producer knows and the surface does not state. */
+    readonly lost?: readonly IAutoMovieExportOutcome[];
+  }
+
   /**
    * Bind an outfit to a production module's model and revision. Acquisition
    * samples the layers at the chosen second for each independent delivery.

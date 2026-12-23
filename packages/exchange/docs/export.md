@@ -190,9 +190,18 @@ Exchange writes these defaults as the `weights` of each placement's glTF node an
 
 Imported appearances need further conversion support. Choose a staged scene to include cameras and lights.
 
+### Export recorded surfaces
+
+Call `AutoMovieExport.surfaces({ model, revision, surfaces, second, clip })` to export a flag, a curtain, water or any other surface that a producer has recorded in world metres. Each surface gives its ID, whole material, interval, recorded seconds and a `sample` function. Pass the result to `AutoMovieExport.admit` as the source.
+
+- With `evaluation: { type: "rest" }` the file holds the surfaces at `second`. A surface with more recorded seconds then needs the grant `{ feature: "animation", loss: "unsupported", source: null }`.
+- With `evaluation: { type: "clips", clips: [{ id: clip, start, end }] }` it holds their motion as morph targets. Seconds count from the earliest start of all surfaces. Set a sampled `position-m` budget on `morph` and grant `{ feature: "morph", loss: "approximated", source: null }` to leave out seconds that the drawn motion passes within that distance. The report gives the greatest distance. Nothing is stated about the time between two recorded seconds.
+
+Budget eight bytes per array entry of every recorded second in `limits.captureBytes`. All seconds of a clip need the same vertices, triangles and coordinates. Export a surface that tears in separate spans.
+
 ### Snapshot fitted garments
 
-Call `AutoMovieExport.garment(request, layers, t)` with a model request and the layers used for display. Use `evaluation: { type: "rest" }` and a revision identifying the outfit and production second `t`. Choose a second within every layer's accepted interval. Give each layer a distinct subject and match its recorded material ID to its finish. Layers sharing a material ID must share one opaque finish.
+Call `AutoMovieExport.garment(request, layers, t)` with a model request and the layers used for display. Use `evaluation: { type: "rest" }` and a revision identifying the outfit and production second `t`. Choose a second within every layer's accepted interval. Give each layer a distinct subject and match its recorded material ID to its finish. Layers sharing a material ID must share one finish. The alpha of its color becomes the opacity. For an outfit in motion, pass `AutoMovieExport.garmentSurfaces(layers, times)` with the recorded seconds to `AutoMovieExport.surfaces`.
 
 For `automovie export --module`, export the same model request as `exportRequest` and declare `export const exportSource = AutoMovieExport.garmentSource(exportRequest, layers, t)`. Rebind the source when the outfit, time or revision changes. Each acquisition samples the recorded histories independently.
 
