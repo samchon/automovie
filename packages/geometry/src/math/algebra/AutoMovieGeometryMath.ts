@@ -33,6 +33,7 @@ import {
 
 import {
   adjacentFloat64 as adjacentFloat64Implementation,
+  atan2Binary64 as atan2Binary64Implementation,
   cosBinary64 as cosBinary64Implementation,
   decomposeFiniteBinary64 as decomposeFiniteBinary64Implementation,
   expBinary64 as expBinary64Implementation,
@@ -2027,6 +2028,17 @@ export namespace AutoMovieGeometryMath {
    */
   export function cos(angle: number): number {
     return cosBinary64Implementation(angle);
+  }
+
+  /**
+   * Evaluate the angle of a direction identically on every IEEE 754 binary64 host, with
+   * the special cases of `Math.atan2`. The error is below two units in the last place.
+   *
+   * @returns The angle in radians from the positive `x` toward the positive `y`, from
+   *   minus to plus pi.
+   */
+  export function atan2(y: number, x: number): number {
+    return atan2Binary64Implementation(y, x);
   }
 
   /**

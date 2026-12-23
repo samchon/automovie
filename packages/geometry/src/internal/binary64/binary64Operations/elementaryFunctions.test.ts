@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { atan2Binary64 } from "./atan2Binary64";
+import { atanBinary64 } from "./atanBinary64";
 import { cosBinary64 } from "./cosBinary64";
 import { expBinary64 } from "./expBinary64";
 import { sinBinary64 } from "./sinBinary64";
@@ -53,6 +55,15 @@ function units(got: number, wanted: bigint): number {
   const place: bigint = exact(view.getFloat64(0)) - exact(Math.abs(got));
   const error: bigint = exact(got) - wanted;
   return Number((1000n * (error < 0n ? -error : error)) / place) / 1000;
+}
+
+/** An angle moved by the exact turn from it to a direction. */
+function turned(angle: number, y: number, x: number): bigint {
+  const at: bigint = exact(angle);
+  const sine: bigint = series(at, 1n, 2n, -1n);
+  const cosine: bigint = series(at, 0n, 2n, -1n);
+  const across: bigint = exact(y) * cosine - exact(x) * sine;
+  return at + (across << BITS) / (exact(x) * cosine + exact(y) * sine);
 }
 
 /** Angles of every size, and those next to the zeros of both functions. */
@@ -112,13 +123,42 @@ describe("expBinary64", () => {
   });
 });
 
+describe("atanBinary64 and atan2Binary64", () => {
+  test("stay within one unit in the last place of the exact angle, or two after a quotient", (): void => {
+    for (let i: number = -200; i <= 200; ++i) {
+      const y: number = i * 0.0171 + 0.001;
+      const x: number = ((i * 37) % 101) * 0.0213 + 0.0007;
+      const steep: number = y * 2 ** (i / 4 | 0);
+      assert.ok(units(atanBinary64(steep), turned(atanBinary64(steep), steep, 1)) < 1, `atan ${steep}`);
+      assert.ok(units(atan2Binary64(y, x), turned(atan2Binary64(y, x), y, x)) < 2, `atan2 ${y} ${x}`);
+    }
+  });
+
+  test("take the quarter from the signs, of zeros and infinities too", (): void => {
+    const quarter: number = Math.PI / 4;
+    const rows: readonly (readonly [y: number, x: number, angle: number])[] = [
+      [1, 1, quarter], [1, -1, 3 * quarter], [-1, -1, -3 * quarter], [-1, 1, -quarter],
+      [0, 1, 0], [-0, 1, -0], [0, -1, Math.PI], [-0, -1, -Math.PI], [0, 0, 0], [-0, 0, -0], [0, -0, Math.PI], [-0, -0, -Math.PI],
+      [1, 0, Math.PI / 2], [-1, -0, -Math.PI / 2], [1e300, -1e-300, Math.PI / 2], [1e-300, -1e300, Math.PI], [5, Infinity, 0],
+      [-5, -Infinity, -Math.PI], [Infinity, -5, Math.PI / 2], [Infinity, Infinity, quarter], [-Infinity, -Infinity, -3 * quarter],
+    ];
+    for (const [y, x, angle] of rows) assert.ok(Object.is(atan2Binary64(y, x), angle), `${y} ${x} ${atan2Binary64(y, x)}`);
+    assert.ok(Object.is(atanBinary64(-0), -0));
+    assert.equal(atanBinary64(-Infinity), -Math.PI / 2);
+    for (const [y, x] of [[NaN, 1], [1, NaN]] as const) assert.ok(Number.isNaN(atan2Binary64(y, x)));
+    assert.ok(Number.isNaN(atanBinary64(NaN)));
+  });
+});
+
 test("the elementary functions give the bits of fdlibm on every host", (): void => {
-  const out: DataView = new DataView(new ArrayBuffer(24 * ANGLES.length));
+  const out: DataView = new DataView(new ArrayBuffer(40 * ANGLES.length));
   for (const [i, x] of ANGLES.entries()) {
-    out.setFloat64(24 * i, sinBinary64(x));
-    out.setFloat64(24 * i + 8, cosBinary64(x));
-    out.setFloat64(24 * i + 16, expBinary64(x % 700));
+    out.setFloat64(40 * i, sinBinary64(x));
+    out.setFloat64(40 * i + 8, cosBinary64(x));
+    out.setFloat64(40 * i + 16, expBinary64(x % 700));
+    out.setFloat64(40 * i + 24, atanBinary64(x));
+    out.setFloat64(40 * i + 32, atan2Binary64(x, 300 - i));
   }
   // The digest of the same values from V8's own fdlibm in Node 24.18.
-  assert.equal(createHash("sha256").update(new Uint8Array(out.buffer)).digest("hex"), "0e289c198d53bb45344dc6f9a166aeec3409dd5e168534fa35f459cda2408aa8");
+  assert.equal(createHash("sha256").update(new Uint8Array(out.buffer)).digest("hex"), "ce7aafa82425b3d5f865d0e335ac4a80d945aef0cc9db1d3f898b3b29b901551");
 });
