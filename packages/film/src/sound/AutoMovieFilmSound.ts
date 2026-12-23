@@ -36,6 +36,7 @@ import { lipSyncWindowFrames as lipSyncWindowFramesInternal } from "../internal/
 import { measureLipSyncLag as measureLipSyncLagInternal } from "../internal/lip-sync/measureLipSyncLag";
 import { createLoudnessMeter as createLoudnessMeterInternal } from "../internal/loudness-metering/createLoudnessMeter";
 import { masterProductionSound as masterProductionSoundInternal } from "../internal/sound-limiting/masterProductionSound";
+import { dialogueEnvelopeJaws as dialogueEnvelopeJawsInternal } from "../internal/sound-mixing/dialogueEnvelopeJaws";
 import { dialogueEnvelopeJaw as dialogueEnvelopeJawInternal } from "../internal/sound-mixing/dialogueEnvelopeJaw";
 import { dialogueFrameLevels as dialogueFrameLevelsInternal } from "../internal/sound-mixing/dialogueFrameLevels";
 import { speechEndFrame as speechEndFrameInternal } from "../internal/sound-mixing/speechEndFrame";
@@ -93,6 +94,14 @@ export namespace AutoMovieFilmSound {
     source: string,
   ): void {
     return assertRasterInputInternal(pcm, width, height, source);
+  }
+
+  /**
+   * Computes the jaw opening of every frame of a line from its linear RMS
+   * levels, measured against the loudness of the line itself.
+   */
+  export function dialogueEnvelopeJaws(levels: ArrayLike<number>): number[] {
+    return dialogueEnvelopeJawsInternal(levels);
   }
 
   /** Computes a dialogue jaw opening from one frame's linear RMS level. */
