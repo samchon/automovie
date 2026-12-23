@@ -1,0 +1,23 @@
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+
+type Dimension = AutoMovieArchetypeBed.Dimension;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+
+/** The undercarriage of a care bed, for the declaration to spread. */
+export interface ICareUndercarriage {
+  /** Wheels, forks, chassis and columns. */
+  parts: Node<IAutoMovieModelElement>[];
+
+  /** Where the chassis and the columns stand. */
+  connections: Node<IAutoMovieModelConnection>[];
+
+  /** The lift, its middle stage and each caster's swivel and roll. */
+  joints: Node<IAutoMovieModelJoint<AutoMovieArchetypeBed.CareJoint>>[];
+}

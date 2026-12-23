@@ -2,29 +2,29 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Seven saved kinds of bed lead to six producers, the single and the double sharing one. Every producer hands the compiler the same bed family with its own kind chosen.
+Seven saved kinds of bed lead to six producers, the single and the double sharing one. Every producer hands the compiler the same bed family with its own kind chosen, and either the published sizes or a specimen's. What a kind does not declare, such as a mattress of a framed bed that gives, is missing here too.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The body is a switch on the kind. The kind narrows the recipe's type and nothing is converted.
+The body is a switch on the kind, which narrows the recipe's type. Behind it a raised platform keeps the least height of its base by a constraint written for that model, and a care bed's column takes its length from a formula of that model.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bed test builds every kind twice from one seed, here and in the kind's own family, and finds them equal. It also doubles each banded maximum and sees it refused by name.
+The bed test builds every kind twice from one seed, here and in the kind's own family, and finds them equal. It also doubles each banded maximum and sees it refused by name. It has not run since the beds took a build and a specimen's sizes.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/furniture/AutoMovieArchetypeBed.ts#AutoMovieArchetypeBed.IProducers.single
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The single bed's entry is the platform bed's own function. The key does not fix the kind; the author still writes `single` among the parameters.
+The single bed's entry is the platform bed's own function. The key does not fix the kind; the author still writes `single` among the parameters. The published single is one size, and any other bed for one is a specimen.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -34,7 +34,7 @@ Reading this entry returns a function and calls nothing. Its declaration appears
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bed test calls the platform bed for a single and compares it with the saved recipe. It does not look the function up in this table.
+The bed test looks the function up in this table and finds the platform bed's own. The test is written and has not run.
 
 - satisfied: false
 
@@ -42,9 +42,9 @@ The bed test calls the platform bed for a single and compares it with the saved 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A double comes from the function that also makes the single. What parts them is the kind in the parameters and the trade size drawn for it.
+A double comes from the function that also makes the single. What parts them is the kind in the parameters and its one trade size, which a specimen's sizes replace.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -54,7 +54,7 @@ There is no wrapper around the platform bed here, so the entry cannot widen or w
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The double is one of the seven kinds that the bed test builds from its own family and from the recipe with equal results.
+The bed test finds the platform bed's own function at this key too. The test is written and has not run.
 
 - satisfied: false
 
@@ -74,7 +74,7 @@ It names the mattress family's `create` and nothing more.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Equality of the loose mattress and the recipe's mattress kind is checked in the bed test for the seeds it tries.
+The bed test finds the mattress family's own function here. The test is written and has not run.
 
 - satisfied: false
 
@@ -82,9 +82,9 @@ Equality of the loose mattress and the recipe's mattress kind is checked in the 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Care beds with raised rails are declared by the function found here. An author who wants a moving backrest will not find one behind it.
+The function found here declares a care bed with its lift, its backrest and its dropping rails as joints.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -94,7 +94,7 @@ Rails, litter and casters are all laid out in the hospital bed's family. The tab
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The hospital case measures the rails of the very family this entry names, and the bed test equates that family with the saved kind.
+The bed test finds the hospital bed's own function here. The test is written and has not run.
 
 - satisfied: false
 
@@ -102,9 +102,9 @@ The hospital case measures the rails of the very family this entry names, and th
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The stretcher's function stands under this key. It declares the litter on fixed casters and no siderails.
+The stretcher's function stands under this key. It declares a litter that lifts over swivelling casters, and siderails where the build has them.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -114,7 +114,7 @@ Nothing is prepared for the stretcher before its function runs, neither a size n
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The stretcher case reads the declared heights from the gurney family itself. Its agreement with the recipe is part of the bed test.
+The bed test finds the stretcher's own function here. The test is written and has not run.
 
 - satisfied: false
 
@@ -134,7 +134,7 @@ Counting slats is the compiler's work behind the crib's declaration, and the ent
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The crib that the bed cases measure for gaps comes from the family named here. The bed test finds the saved kind equal to it.
+The bed test finds the crib's own function here. The test is written and has not run.
 
 - satisfied: false
 
@@ -142,9 +142,9 @@ The crib that the bed cases measure for gaps comes from the family named here. T
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Two berths on four posts are declared by the function at this key. The ladder that a real bunk has is missing there too.
+Two berths on four posts, with a ladder on the climbing side, are declared by the function at this key.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -154,6 +154,6 @@ The guard's height and the climbing gap are written in the bunk bed's family. Th
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bed test runs the bunk both ways for the same seed. The guard and the gap are measured in the bed cases.
+The bed test finds the bunk bed's own function here. The test is written and has not run.
 
 - satisfied: false

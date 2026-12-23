@@ -3,9 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
+import { BED_BUILD } from "../../internal/bed-geometry/BED_BUILD";
 import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
 import { createBedArchetype } from "../../internal/bed-geometry/createBedArchetype";
 import { AutoMovieArchetypeBunkBed } from "./AutoMovieArchetypeBunkBed";
@@ -174,9 +176,16 @@ export namespace AutoMovieArchetypeBed {
    * and `rearRightLift`, hook grips near the corners of the lower frame or the
    * side boards, `+Y` down, left `+X`, front `+Z`. A crib has the same four
    * under its flat lower side rails. The other kinds state in their own types
-   * why they have none.
+   * why they have none. A bunk adds its `ladder` and each `rung0`, `rung1` and so
+   * on, and a care bed its joints, {@link CareJoint}, {@link CareRail} and the
+   * hospital bed's `backrestTurn`.
    */
   export type Affordance =
+    | CareJoint
+    | CareRail
+    | "backrestTurn"
+    | "ladder"
+    | `rung${number}`
     | "frontLeftLift"
     | "frontRightLift"
     | "rearLeftLift"
@@ -184,10 +193,22 @@ export namespace AutoMovieArchetypeBed {
     | "surface"
     | "leftSide"
     | "rightSide"
-    | "leftRail"
-    | "rightRail"
     | "upper"
     | "guard";
+
+  /**
+   * The joints under a care bed: the `lift` of the litter, positive up, the
+   * middle stage of its columns, which follows by half, and each caster's
+   * `Swivel` about the upright and `Roll` about its axle. Casters 1 and 3 stand
+   * on `+X`, 1 and 2 at the foot.
+   */
+  export type CareJoint =
+    | "lift"
+    | "liftStage"
+    | `caster${1 | 2 | 3 | 4}${"Swivel" | "Roll"}`;
+
+  /** A siderail's hold and its drop, positive down. */
+  export type CareRail = `${"left" | "right"}Rail${"" | "Drop"}`;
 
   /**
    * The saved bed dimensions use metres, except `mass` in kilograms.
@@ -224,8 +245,8 @@ export namespace AutoMovieArchetypeBed {
   export type Mattress = "single" | "double";
 
   /**
-   * Saved bed kind, optional loose-mattress catalogue size and applicable band
-   * dimensions.
+   * Saved bed kind, optional loose-mattress catalogue size, where its sizes come
+   * from, its build and the dimensions of that kind.
    */
   export type IParams = IMattressParams | IFramedBedParams;
 
@@ -236,19 +257,227 @@ export namespace AutoMovieArchetypeBed {
 
     /**
      * Loose-mattress catalogue size. A seed draws an omitted one; without a
-     * seed it is required.
+     * seed it is required. A specimen states its width and length instead.
      */
     size?: Mattress;
+
+    /** How the mattress gives under a weight; rigid when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
   }
 
   /** Any other bed, which has no loose-mattress catalogue size. */
-  export interface IFramedBedParams extends ISharedParams {
+  export type IFramedBedParams = {
+    [K in keyof IBuild]: IFramedBedParamsOf<K>;
+  }[keyof IBuild];
+
+  /** One framed bed's settings, with the build of its own kind. */
+  export interface IFramedBedParamsOf<
+    K extends keyof IBuild,
+  > extends ISharedParams {
     /** Selects the named construction and its applicable dimensions. */
-    kind: Exclude<Kind, "mattress">;
+    kind: K;
 
     /** Never present: only a loose mattress has a catalogue size. */
     size?: never;
+
+    /** What this bed is made to, over {@link BUILD}. */
+    build?: Partial<IBuild[K]>;
   }
+
+  /** What a platform bed is made to, metres unless stated. */
+  export interface IPlatformBuild {
+    /** From the mattress's top to the headboard's. */
+    headboardRise: number;
+
+    /** The headboard along the bed. */
+    headboardThickness: number;
+
+    /** The radius of a foot. */
+    footRadius: number;
+
+    /** From the base's faces in to a foot's middle. */
+    footInset: number;
+
+    /** From the head and the foot end in to a grip's middle. */
+    gripInset: number;
+
+    /** The thickness of the boards that hang along a raised bed's sides. */
+    sideBoard: number;
+
+    /** How far those boards hang below the base. */
+    sideBoardDrop: number;
+
+    /** The least height of a raised base. */
+    leastBase: number;
+
+    /** The base's density against the wood's. */
+    baseDensity: number;
+
+    /** The mattress's density against the wood's. */
+    mattressDensity: number;
+  }
+
+  /** What a bunk bed is made to, metres unless stated. */
+  export interface IBunkBuild {
+    /** The side of a corner post. */
+    post: number;
+
+    /** The diameter of a guardrail. */
+    bar: number;
+
+    /** The depth of the frame under a mattress. */
+    base: number;
+
+    /** The thickest upper mattress that the guard must rise above. */
+    guardMattress: number;
+
+    /** The guard's top above that mattress. */
+    guardRise: number;
+
+    /** What the climbing side's guard leaves open to the foot's post. */
+    guardGap: number;
+
+    /** The diameter of the ladder's stile and rungs. */
+    rung: number;
+
+    /** The longest step from rung to rung. */
+    rungSpacing: number;
+
+    /** From the lower frame's side in to a lift grip. */
+    gripSide: number;
+
+    /** From the lower frame's end in to a lift grip. */
+    gripEnd: number;
+
+    /** A mattress's density against the wood's. */
+    mattressDensity: number;
+  }
+
+  /** What a crib is made to, metres unless stated. */
+  export interface ICribBuild {
+    /** The diameter of a slat. */
+    slat: number;
+
+    /** The diameter of a top rail and the width of a lower one. */
+    bar: number;
+
+    /** The side of a corner post. */
+    post: number;
+
+    /** The thickness of the support and the lower rails. */
+    deck: number;
+
+    /** The widest clear gap between slats. */
+    slatGap: number;
+
+    /** From the end of a lower rail in to a lift grip's middle. */
+    gripInset: number;
+
+    /** The mattress's density against the frame's. */
+    mattressDensity: number;
+  }
+
+  /** What stands under the litter of a care bed, metres unless stated. */
+  export interface ICareBuild {
+    /** The litter's lowest height, where the lift ends below. */
+    lowest: number;
+
+    /** The litter's highest height, where the lift ends above. */
+    highest: number;
+
+    /** A caster's diameter. */
+    caster: number;
+
+    /** A caster's width. */
+    casterWidth: number;
+
+    /** From a caster's top to the chassis. */
+    casterRoom: number;
+
+    /** From a caster's swivel to its axle, along the floor. */
+    casterTrail: number;
+
+    /** The radius of the arm that holds a caster on its inner side. */
+    casterArm: number;
+
+    /** The chassis's height. */
+    chassis: number;
+
+    /** The outer radius of a column's fixed stage. */
+    column: number;
+
+    /** From the bed's middle to a column, a share of the overall length. */
+    columnPlace: number;
+
+    /** From the floor to a column's foot. */
+    columnFloor: number;
+
+    /** The wall of a column's two outer stages. */
+    columnWall: number;
+
+    /** The play between two stages. */
+    columnPlay: number;
+
+    /** The depth of the frame the columns raise. */
+    deck: number;
+
+    /** The mattress's density against the frame's. */
+    mattressDensity: number;
+  }
+
+  /** What a hospital bed is made to, metres unless stated. */
+  export interface IHospitalBuild extends ICareBuild {
+    /** From the bed's middle to a caster, a share of the patient surface's width. */
+    casterSpread: number;
+
+    /** The thickness of the panels under the mattress. */
+    panel: number;
+
+    /** The backrest's share of the patient surface's length. */
+    backrest: number;
+
+    /** Degrees the backrest turns up. */
+    backrestTurn: number;
+  }
+
+  /** What a stretcher is made to, metres unless stated. */
+  export interface IGurneyBuild extends ICareBuild {
+    /** Siderails outside the patient surface, or `null` for none. */
+    siderail: ISiderail | null;
+  }
+
+  /** A stretcher's siderail, metres. */
+  export interface ISiderail {
+    /** Its top above the mattress when raised. */
+    rise: number;
+
+    /** Its thickness. */
+    thickness: number;
+  }
+
+  /** What each framed kind is made to, beside its measurements. */
+  export interface IBuild {
+    /** A platform bed for one. */
+    single: IPlatformBuild;
+
+    /** A platform bed for two. */
+    double: IPlatformBuild;
+
+    /** A hospital bed. */
+    hospital: IHospitalBuild;
+
+    /** A stretcher. */
+    gurney: IGurneyBuild;
+
+    /** A crib. */
+    crib: ICribBuild;
+
+    /** A bunk bed. */
+    bunk: IBunkBuild;
+  }
+
+  /** The build a bed takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = BED_BUILD;
 
   /**
    * Band dimensions by saved kind. The loose-mattress catalogue owns its width
@@ -261,11 +490,18 @@ export namespace AutoMovieArchetypeBed {
   /**
    * The parameters every bed shares: its id and an override for any of its
    * dimensions, in that dimension's unit. An override out of its band is
-   * refused, and each dimension left out is drawn from the seed.
+   * refused, and each dimension left out is drawn from the seed. A specimen has
+   * no bands and states every dimension of its kind.
    */
   interface ISharedParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `bed` when absent. */
     id?: string;
+
+    /**
+     * Whether the sizes are the published ones or a specimen's of the author's
+     * own; published when absent.
+     */
+    sizes?: "published" | "specimen";
   }
 }

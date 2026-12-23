@@ -2,10 +2,11 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createBunkBedArchetype } from "../../internal/bed-geometry/createBunkBedArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 
-/** Constructs two stacked mattress surfaces with fixed upper guards. */
+/** Constructs two stacked mattress surfaces with upper guards and a ladder. */
 export namespace AutoMovieArchetypeBunkBed {
   /**
-   * Build a bunk bed with two 0.90 by 2.00 metre mattresses.
+   * Build a bunk bed, by the published sizes with two 0.90 by 2.00 metre
+   * mattresses.
    *
    * @param params Optional ID and fixed dimensions from the bunk bands. The ID
    *   defaults to `bed`.
@@ -51,10 +52,13 @@ export namespace AutoMovieArchetypeBunkBed {
    * - `upper`: the upper mattress's top, framed like `surface`; the upper
    *   mattress rests `gap` above the lower one.
    * - `guard`: the continuous guardrail along the upper bed's `-X` side, a bar a
-   *   hand grips in a power grip round its 30 mm, its top 130 mm above the
+   *   hand grips in a power grip round it, its top the build's `guardRise` above the
    *   thickest upper mattress. It runs between the posts, framed at its middle
    *   with `+X` along `+Z` and `+Y` pointing out along `-X`; any turn about it
    *   is the same grasp.
+   * - `ladder`: the ladder's upright stile at the foot of the `+X` side, a bar
+   *   along `+Y`, and `rung0`, `rung1` and so on from the floor up, bars along
+   *   `+Z` to the foot's post.
    * - `frontLeftLift`, `frontRightLift`, `rearLeftLift`, `rearRightLift`: hook
    *   grips under the lower frame's long edges near the corners, `+Y` down, left
    *   `+X`, front `+Z`, where two people lift the bed.
@@ -63,6 +67,8 @@ export namespace AutoMovieArchetypeBunkBed {
     | "frontLeftLift"
     | "frontRightLift"
     | "guard"
+    | "ladder"
+    | `rung${number}`
     | "leftSide"
     | "rearLeftLift"
     | "rearRightLift"
@@ -71,10 +77,10 @@ export namespace AutoMovieArchetypeBunkBed {
     | "upper";
 
   /**
-   * Optional ID and fixed applicable bunk dimensions, including mattress
-   * thickness and empty bed mass.
+   * Optional ID, build and bunk dimensions, published or a specimen's, including
+   * mattress thickness and empty bed mass.
    */
-  export type IParams = Pick<
+  export interface IParams extends Pick<
     AutoMovieArchetypeBed.IParams,
     | "location"
     | "id"
@@ -87,5 +93,9 @@ export namespace AutoMovieArchetypeBunkBed {
     | "clearance"
     | "gap"
     | "mass"
-  >;
+    | "sizes"
+  > {
+    /** What it is made to, over `AutoMovieArchetypeBed.BUILD.bunk`. */
+    build?: Partial<AutoMovieArchetypeBed.IBunkBuild>;
+  }
 }

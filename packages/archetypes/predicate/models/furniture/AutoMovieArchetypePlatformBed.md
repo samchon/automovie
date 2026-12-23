@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A base with a mattress and a headboard stands flat on the floor, or on four feet once the author states a foot height. Only the raised one has side boards with grips under the corners, for a bed without a gap cannot be lifted.
+A base with a mattress and a headboard stands flat on the floor, or on four feet once the author states a foot height. Only the raised one has side boards with grips under the corners, for a bed without a gap cannot be lifted. The two trade sizes are published; any other bed is a specimen whose sizes the author states. The mattress does not give.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The base fills the height that the mattress and the feet leave. The headboard rises an authored 0.4 m over the sleeping height, and the feet drop to the floor by a cast.
+The base fills the height that the mattress and the feet leave, and the feet drop to the floor by a cast. The headboard's rise, the feet, the boards, the grips and the densities are inputs with authored defaults. A raised base keeps a least height by a constraint written for this model in `drawBed.ts`.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bed test adds feet and grips only with a foot height. The lifting cases keep the mattress's top at its height on feet and let no part cross the hand under a grip.
+The bed test adds feet and grips only with a foot height. The lifting cases keep the mattress's top at its height on feet and let no part cross the hand under a grip. A specimen has an author's own width, feet and headboard; that case is written and has not run.
 
-- satisfied: true
+- satisfied: false

@@ -28,6 +28,7 @@ export function createMattressArchetype(
         id: "mattress",
         shape: { type: "box", width, height: thickness, depth: length },
         color: "#e7e3da",
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
     ],
     connections: [

@@ -48,11 +48,19 @@ export namespace AutoMovieArchetypeMattress {
   export type Affordance = "leftSide" | "rightSide" | "surface";
 
   /**
-   * Optional ID, UK catalogue size, fixed thickness in metres and mass in
-   * kilograms.
+   * Optional ID, thickness in metres, mass in kilograms, how it gives, and a UK
+   * catalogue size or a specimen's own width and length.
    */
   export type IParams = Pick<
-    AutoMovieArchetypeBed.IParams,
-    "location" | "id" | "size" | "thickness" | "mass"
+    AutoMovieArchetypeBed.IMattressParams,
+    | "location"
+    | "id"
+    | "size"
+    | "sizes"
+    | "width"
+    | "length"
+    | "thickness"
+    | "mass"
+    | "squeeze"
   >;
 }

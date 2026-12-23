@@ -52,11 +52,14 @@ export namespace AutoMovieArchetypeCrib {
     | "surface";
 
   /**
-   * Optional scene ID and fixed crib values in the admitted interior, frame,
-   * thickness and mass bands.
+   * Optional scene ID, build and crib values in the admitted interior, frame,
+   * thickness and mass bands or a specimen's.
    */
-  export type IParams = Pick<
+  export interface IParams extends Pick<
     AutoMovieArchetypeBed.IParams,
-    "location" | "id" | "width" | "length" | "height" | "rail" | "thickness" | "mass"
-  >;
+    "location" | "id" | "width" | "length" | "height" | "rail" | "thickness" | "mass" | "sizes"
+  > {
+    /** What it is made to, over `AutoMovieArchetypeBed.BUILD.crib`. */
+    build?: Partial<AutoMovieArchetypeBed.ICribBuild>;
+  }
 }

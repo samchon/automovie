@@ -8,12 +8,12 @@ A mattress lies on a support at its lowest setting inside four slatted frames. T
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each frame states one slat and the widest pitch that the crib rule allows, and the compiler finds the fewest slats that keep it. The producer never counts them. A lifting grip lies an authored 0.1 m from the end of its rail.
+Each frame states one slat and the widest gap its build allows, and the compiler finds the fewest slats that keep it. The slat, rails, posts, support, gap and the grips' places are inputs, by default authored but for the rule's 6 cm gap. Sizes outside the regulation's are a specimen's, stated in full.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bed cases check that no gap between slats or beside a post exceeds 2 3/8 inches in any row, that the support lies 26 inches under the rails and that the rails top 35. A lifting case keeps every part out of the hand's way under the lower rails.
+The bed cases check that no gap between slats or beside a post exceeds 2 3/8 inches in any row, that the support lies 26 inches under the rails and that the rails top 35. A lifting case keeps every part out of the hand's way under the lower rails. A specimen has an author's own sizes, slats and gap; that case is written and has not run.
 
-- satisfied: true
+- satisfied: false

@@ -80,6 +80,17 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
+test("names each kind's own family in the producer table", (): void => {
+  const { PRODUCERS } = AutoMovieArchetypeBed;
+  assert.equal(PRODUCERS.single, AutoMovieArchetypePlatformBed.create);
+  assert.equal(PRODUCERS.double, AutoMovieArchetypePlatformBed.create);
+  assert.equal(PRODUCERS.mattress, AutoMovieArchetypeMattress.create);
+  assert.equal(PRODUCERS.hospital, AutoMovieArchetypeHospitalBed.create);
+  assert.equal(PRODUCERS.gurney, AutoMovieArchetypeGurney.create);
+  assert.equal(PRODUCERS.crib, AutoMovieArchetypeCrib.create);
+  assert.equal(PRODUCERS.bunk, AutoMovieArchetypeBunkBed.create);
+});
+
 test("adds feet and lift grips to a platform bed only with a foot height", (): void => {
   const build = (feet: {
     footHeight?: number;
