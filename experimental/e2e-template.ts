@@ -37,6 +37,11 @@ function main(): void {
     pnpm(production, ["install", "--no-frozen-lockfile"]);
     pnpm(production, ["run", "build"]);
 
+    // The new production builds with its starter's packages alone. The cases
+    // then add the rest of the SDK through the catalog it was given.
+    addSdkPackages(production, [...archives.keys()]);
+    pnpm(production, ["install", "--no-frozen-lockfile"]);
+
     // An SDK user runs, composes and authors motion through the installed
     // package entries alone: the repository's SDK cases type-check against
     // the installed declarations and run against the installed packages.
@@ -46,6 +51,19 @@ function main(): void {
   } finally {
     fs.rmSync(temporary, { recursive: true });
   }
+}
+
+/** Declare every SDK package the production does not declare yet. */
+function addSdkPackages(production: string, names: readonly string[]): void {
+  const file: string = path.join(production, "package.json");
+  const manifest: {
+    dependencies: Record<string, string>;
+    devDependencies: Record<string, string>;
+  } = JSON.parse(fs.readFileSync(file, "utf8"));
+  for (const name of names)
+    if (manifest.devDependencies[name] === undefined)
+      manifest.dependencies[name] ??= "catalog:automovie";
+  fs.writeFileSync(file, JSON.stringify(manifest, null, 2));
 }
 
 /** Check the launcher tarball outside every SDK dependency tree. */

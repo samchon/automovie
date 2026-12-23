@@ -14,7 +14,6 @@ import {
   AutoMovieMotionHumanGrammar,
   AutoMovieMotionHumanSecondary,
 } from "@automovie/motions";
-import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
 import { sdkAssertTake } from "./internal/sdkAssertTake";
@@ -42,8 +41,7 @@ import { sdkBody } from "./internal/sdkBody";
  *    printed.
  */
 export function test_sdk_motion_compose(): void {
-  TestValidator.equals(
-    "the grammar names its operators",
+  assert.deepEqual(
     AutoMovieMotionHumanGrammar.operators
       .map((operator: { name: string }): string => operator.name)
       .filter((name: string): boolean =>

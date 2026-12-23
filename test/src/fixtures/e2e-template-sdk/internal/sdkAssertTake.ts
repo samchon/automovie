@@ -3,7 +3,6 @@ import type {
   IAutoMovieCompilerMotion,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
 /**
@@ -89,10 +88,10 @@ export function sdkAssertTake(
         reverse.get(key) !== pose || mixed.get(key) !== pose,
     )
     .map(([key]: [string, string]): string => key);
-  TestValidator.equals(
-    `${label}: reverse and shuffled reads return the forward poses`,
+  assert.deepEqual(
     differing,
     [],
+    `${label}: reverse and shuffled reads return the forward poses`,
   );
 
   const report: ReturnType<typeof compiler.motion.audit.check> =

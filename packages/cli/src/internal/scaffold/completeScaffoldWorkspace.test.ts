@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
-import path from "node:path";
 import { test } from "vitest";
 import { parse, YAMLParseError } from "yaml";
 
 import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
 
-const DIRECTORY: string = path.resolve("workspace");
 const CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   automovie: {
     "@automovie/compiler": "^3.0.0",
@@ -29,9 +27,8 @@ test("workspace completion keeps the original anchor users and default catalog",
   ].join("\n");
   const completed: string = completeScaffoldWorkspace(
     source,
-    DIRECTORY,
     CATALOGS,
-    () => undefined,
+    () => new Map(),
   );
   const originalSdk: Record<string, string> = { "@automovie/compiler": "2.1.0" };
   const parsed: unknown = parse(completed);
@@ -55,43 +52,52 @@ test("workspace completion resolves only unowned SDK siblings and preserves a no
     "overrides:",
     '  "@automovie/motions": "2.0.0"',
     '  "@automovie/assets": link:../shared/assets',
+    "  automovie: file:../launcher/cli",
     "",
   ].join("\r\n");
   const catalogs: typeof CATALOGS = {
-    automovie: { ...CATALOGS.automovie, "@automovie/viewer": "^3.0.0" },
+    automovie: {
+      ...CATALOGS.automovie,
+      "@automovie/viewer": "^3.0.0",
+      automovie: "^3.0.0",
+    },
   };
-  const asked: string[] = [];
+  const asked: (readonly string[])[] = [];
   const completed: string = completeScaffoldWorkspace(
     source,
-    DIRECTORY,
     catalogs,
-    (directories: ReadonlySet<string>, name: string): string => {
-      asked.push(name);
-      assert.deepEqual(
-        [...directories],
-        [path.resolve(DIRECTORY, "../sdk"), path.resolve(DIRECTORY, "../shared")],
-      );
-      return "link:../shared/viewer";
+    (specifiers: readonly string[]): ReadonlyMap<string, string> => {
+      asked.push(specifiers);
+      return new Map([
+        ["@automovie/viewer", "link:../sdk/viewer"],
+        ["@automovie/motions", "link:../sdk/motions"],
+        ["automovie", "link:../sdk/cli"],
+      ]);
     },
   );
   const parsed: unknown = parse(completed);
-  assert.deepEqual(asked, ["@automovie/viewer"]);
+  // Only the SDK's own packages lead to siblings, and one search serves all.
+  assert.deepEqual(asked, [
+    ["link:../sdk/compiler", "2.0.0", "file:../launcher/cli"],
+  ]);
   assert.deepEqual(parsed, {
     catalogs: {
       automovie: {
         "@automovie/compiler": "link:../sdk/compiler",
         "@automovie/motions": "^3.0.0",
-        "@automovie/viewer": "link:../shared/viewer",
+        "@automovie/viewer": "link:../sdk/viewer",
+        automovie: "^3.0.0",
       },
     },
     overrides: {
       "@automovie/motions": "2.0.0",
       "@automovie/assets": "link:../shared/assets",
+      automovie: "file:../launcher/cli",
     },
   });
   const unchanged: string = completed.replaceAll("\n", "\r\n");
   assert.equal(
-    completeScaffoldWorkspace(unchanged, DIRECTORY, catalogs, () => {
+    completeScaffoldWorkspace(unchanged, catalogs, () => {
       assert.fail("A complete workspace has no unowned entries to resolve.");
     }),
     unchanged,
@@ -103,7 +109,7 @@ test("workspace completion refuses malformed YAML or catalog mappings before res
     assert.fail("Malformed settings must be refused before lookup.");
   };
   assert.throws(
-    () => completeScaffoldWorkspace("catalogs: [\n", DIRECTORY, CATALOGS, refuseLookup),
+    () => completeScaffoldWorkspace("catalogs: [\n", CATALOGS, refuseLookup),
     YAMLParseError,
   );
   const malformed: readonly [string, RegExp][] = [
@@ -113,7 +119,7 @@ test("workspace completion refuses malformed YAML or catalog mappings before res
   ];
   for (const [source, reason] of malformed)
     assert.throws(
-      () => completeScaffoldWorkspace(source, DIRECTORY, CATALOGS, refuseLookup),
+      () => completeScaffoldWorkspace(source, CATALOGS, refuseLookup),
       reason,
     );
 });

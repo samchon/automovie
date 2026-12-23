@@ -75,12 +75,13 @@ describe("renderScaffoldWorkspace", (): void => {
     });
   });
 
-  test("completes missing catalog entries, linking an SDK package found beside a linked one", (): void => {
+  test("completes missing catalog entries, linking an SDK package found by name beside a linked one", (): void => {
     withPackage((root: string): void => {
       const directory: string = path.join(root, "film");
       // The engine is linked from ../sdk/compiler; motions sits beside it, so it
       // is linked too. The default catalog's yaml is missing and takes its range.
-      write(root, "sdk/motions/package.json", { name: "@automovie/motions" });
+      write(root, "sdk/compiler/package.json", { name: "@automovie/compiler" });
+      write(root, "sdk/actions/package.json", { name: "@automovie/motions" });
       const source: string = [
         "catalogs:",
         "  automovie:",
@@ -91,7 +92,7 @@ describe("renderScaffoldWorkspace", (): void => {
         catalogs: {
           automovie: {
             "@automovie/compiler": "link:../sdk/compiler",
-            "@automovie/motions": "link:../sdk/motions",
+            "@automovie/motions": "link:../sdk/actions",
           },
           default: { yaml: "^2.0.0" },
         },
@@ -105,6 +106,7 @@ describe("renderScaffoldWorkspace", (): void => {
 
   test("takes the catalog range when the sibling folder names another package", (): void => {
     withPackage((root: string): void => {
+      write(root, "sdk/compiler/package.json", { name: "@automovie/compiler" });
       write(root, "sdk/motions/package.json", { name: "@someone/motions" });
       const source: string = [
         "catalogs:",

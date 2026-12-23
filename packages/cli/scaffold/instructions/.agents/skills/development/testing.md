@@ -19,7 +19,7 @@ Exercise real code at the boundary named in the test. Keep internals intact. Use
 
 ## Files and runs
 
-Write each case as an exported `test_*` function in a `test_*.ts` file under `test/features/`. Assert with `TestValidator` from `@nestia/e2e`. Keep helpers in other files, such as under `test/helpers/`.
+Write each case as an exported `test_*` function in a `test_*.ts` file under `test/features/`. Assert with `node:assert/strict`. Keep helpers in other files, such as under `test/helpers/`.
 
 Run `pnpm test`, or select files by name with `pnpm test --include <term>` or `--exclude <term>`. A run with no matched case fails, as does an import or test failure. Report the executed cases and totals.
 

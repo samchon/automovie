@@ -48,12 +48,12 @@ export namespace AutoMovieCliScaffold {
    *
    * A new workspace adds member patterns. Both new layouts include the
    * `automovie` catalog for SDK packages, pnpm's default catalog for
-   * third-party packages and the build policy of the scaffold's own
-   * dependencies. For an existing file, add only missing catalog entries, and
+   * third-party packages and the build policy of both. The catalogs offer every
+   * SDK package and what those packages need beside them. For an existing file, add only missing catalog entries, and
    * the requested member when no pattern covers it; default-catalog entries go
    * to a top-level `catalog` when the file keeps its default catalog there, and
-   * to `catalogs.default` otherwise. Compatible linked SDK siblings supply
-   * missing scoped entries when no override owns them. Return the original text
+   * to `catalogs.default` otherwise. SDK packages found beside a local one
+   * supply missing SDK entries when no override owns them. Return the original text
    * when nothing is missing.
    *
    * @param input A `create` request for a new layout or a `complete` request

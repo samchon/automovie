@@ -4,17 +4,18 @@
 // - `generated/scaffold.json`: every file the scaffold ships, planned from the
 //   files Git tracks, with its source in this package and its installed path;
 // - `generated/skills`: the repository skill pages that plan names;
-// - `generated/pnpm-workspace.json`: the default-catalog ranges of the
-//   scaffold's third-party dependencies, read from the repository's own
-//   pnpm-workspace.yaml, with its build policy for those dependencies. The
-//   `automovie` catalog lists names only; its range is the CLI's own
-//   version, read at creation.
+// - `generated/pnpm-workspace.json`: the names of every published SDK package,
+//   the default-catalog ranges of the third-party packages the starters depend
+//   on or the SDK takes as peers, read from the repository's own
+//   pnpm-workspace.yaml, and its build policy for all of them. The range of an
+//   SDK package is the CLI's own version, read at creation.
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -57,6 +58,15 @@ writeFileSync(
   JSON.stringify(layers, null, 2),
 );
 
+/** The fields read from a repository or starter manifest. */
+interface IManifest {
+  name: string;
+  private?: boolean;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+}
+
 /** The files of a folder that Git tracks, relative to it, with `/`. */
 function listTracked(directory: string): string[] {
   return execFileSync("git", ["ls-files", "-z"], {
@@ -74,41 +84,65 @@ const workspace: {
   catalogs: Record<string, Record<string, string>>;
   allowBuilds: Record<string, boolean>;
 } = parse(readFileSync(resolve(ROOT, "pnpm-workspace.yaml"), "utf8"));
+const published: IManifest[] = readdirSync(resolve(ROOT, "packages"))
+  .map((folder: string): string =>
+    resolve(ROOT, "packages", folder, "package.json"),
+  )
+  .filter(existsSync)
+  .map((file: string): IManifest => JSON.parse(readFileSync(file, "utf8")))
+  .filter((manifest: IManifest): boolean => manifest.private !== true);
+const automovie: Set<string> = new Set(
+  published.map((manifest: IManifest): string => manifest.name),
+);
+
+// A production may add any SDK package, so its catalogs also offer what those
+// packages expect beside them.
+const needed: Set<string> = new Set(
+  published
+    .flatMap((manifest: IManifest): string[] =>
+      Object.keys(manifest.peerDependencies ?? {}),
+    )
+    .filter((name: string): boolean => !automovie.has(name)),
+);
 // SDK packages use the `automovie` catalog. Every other package uses the
 // default catalog (`catalog:`), so a production never sees this repository's
-// own catalog names; its range is the one repository catalog entry naming it.
-const automovie: Set<string> = new Set();
-const defaults: Record<string, string> = {};
+// own catalog names.
 for (const layer of ["production", "workspace"]) {
-  const manifest: Record<string, Record<string, string> | undefined> =
-    JSON.parse(readFileSync(resolve(SCAFFOLD, layer, "package.json"), "utf8"));
-  for (const [key, specifier] of Object.entries({
+  const manifest: IManifest = JSON.parse(
+    readFileSync(resolve(SCAFFOLD, layer, "package.json"), "utf8"),
+  );
+  for (const [name, specifier] of Object.entries({
     ...manifest.dependencies,
     ...manifest.devDependencies,
   })) {
-    if (specifier === "catalog:automovie") {
-      automovie.add(key);
-      continue;
-    }
-    if (specifier !== "catalog:")
+    const expected: string = automovie.has(name)
+      ? "catalog:automovie"
+      : "catalog:";
+    if (specifier !== expected)
       throw new Error(
-        `scaffold/${layer}/package.json: ${key} must use catalog:automovie or the default catalog:`,
+        `scaffold/${layer}/package.json: ${name} must use ${expected}`,
       );
-    const ranges: Set<string> = new Set(
-      Object.values(workspace.catalogs).flatMap(
-        (catalog: Record<string, string>): string[] =>
-          catalog[key] === undefined ? [] : [catalog[key]],
-      ),
-    );
-    if (ranges.size !== 1)
-      throw new Error(
-        `scaffold/${layer}/package.json: ${key} needs exactly one range in the pnpm-workspace.yaml catalogs, found ${ranges.size}`,
-      );
-    defaults[key] = [...ranges][0]!;
+    if (!automovie.has(name)) needed.add(name);
   }
 }
-// Build policy only for packages the scaffold itself depends on; the
-// repository's policy for its own tools never reaches a production.
+// The range of a third-party package is the one repository catalog entry
+// naming it.
+const defaults: Record<string, string> = {};
+for (const name of [...needed].sort()) {
+  const ranges: Set<string> = new Set(
+    Object.values(workspace.catalogs).flatMap(
+      (catalog: Record<string, string>): string[] =>
+        catalog[name] === undefined ? [] : [catalog[name]],
+    ),
+  );
+  if (ranges.size !== 1)
+    throw new Error(
+      `${name} needs exactly one range in the pnpm-workspace.yaml catalogs, found ${ranges.size}`,
+    );
+  defaults[name] = [...ranges][0]!;
+}
+// Build policy only for packages the catalogs offer; the repository's policy
+// for its own tools never reaches a production.
 const dependencies: Set<string> = new Set([
   ...automovie,
   ...Object.keys(defaults),
