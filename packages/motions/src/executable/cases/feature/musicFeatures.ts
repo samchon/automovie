@@ -1,7 +1,5 @@
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBody,
-  IAutoMovieMotionHumanConduct,
   IAutoMovieMotionHumanInstrumentStroke,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
@@ -13,47 +11,32 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanMusic } from "../../../templates/performance/music/AutoMovieMotionHumanMusic";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
+import { socialActCase } from "../internal/socialActCase";
 import { toolCaseContact } from "../internal/toolCaseContact";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Ictus = IAutoMovieMotionHumanInstrumentStroke.IIctus;
-type ConductBase = Pick<AutoMovieMotionHumanMusic.IConduct, "frame" | "size" | "rise" | "lead">;
 
 interface IMusicStage {
   baton?: IAutoMovieBody;
-  conduct?: ConductBase & {
-    down: Ictus;
-    up: Ictus;
-    out: Ictus;
-    inward: Ictus;
-  };
 }
 
 /**
- * A held baton beats a bar: its ictuses come in order, the point travels from
- * one to the next and the hand keeps the grip.
+ * A held baton beats a bar: its tip is at the place of each beat when the beat comes, in
+ * the order of the meter, and the hand keeps the grip.
  */
 export function musicFeatures(stage: IMusicStage = {}): readonly IMotionFeatureCase[] {
-  return METERS.map(([meter, beats]): IMotionFeatureCase => {
-    const ictuses: string[] = Array.from(
-      { length: beats },
-      (_, i) => `beat.${i + 1}`,
-    );
+  return BARS.map(({ bar, places }): IMotionFeatureCase => {
+    const ictuses: string[] = places.map((_, i) => `beat.${i + 1}`);
     return {
-      name: `music-conduct-${beats}-beats`,
+      name: `music-conduct-${places.length}-beats`,
       location: here(),
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
         return [baton(stage.baton ?? DEFAULT_BATON_BODY)];
       },
       get composition() {
-        const figure = stage.conduct ?? DEFAULT_CONDUCT;
-        const params: AutoMovieMotionHumanMusic.IConduct = meter === "2/4"
-          ? { baton: "baton", bars: 1, bpm: 96, frame: figure.frame, size: figure.size, rise: figure.rise, lead: figure.lead, meter, down: figure.down, up: figure.up }
-          : meter === "3/4"
-            ? { baton: "baton", bars: 1, bpm: 96, frame: figure.frame, size: figure.size, rise: figure.rise, lead: figure.lead, meter, down: figure.down, out: figure.out, up: figure.up }
-            : { baton: "baton", bars: 1, bpm: 96, frame: figure.frame, size: figure.size, rise: figure.rise, lead: figure.lead, meter, down: figure.down, inward: figure.inward, out: figure.out, up: figure.up };
         return AutoMovieMotionHumanChain.subject("a")
           .play({
             id: "stand",
@@ -68,21 +51,22 @@ export function musicFeatures(stage: IMusicStage = {}): readonly IMotionFeatureC
           .play({
             id: "conduct",
             location: here(),
-            ...AutoMovieMotionHumanMusic.conduct(params),
+            ...AutoMovieMotionHumanMusic.conduct({
+              baton: "baton", bars: 1, bpm: 96, size: SIZE, rise: 0.35, lead: 0.45,
+              frame: { left: socialActCase.world(-CENTRE.x, CENTRE.y, CENTRE.z), right: socialActCase.world(CENTRE.x, CENTRE.y, CENTRE.z) },
+              ...bar,
+            }),
           });
       },
       promises: [
         { type: "order", instants: ictuses },
-        ...ictuses.slice(1).map(
-          (ictus, i): IMotionFeaturePromise => ({
-            type: "travel",
-            point: { type: "site", prop: "baton", site: "tip" },
-            from: ictuses[i]!,
-            to: ictus,
-            measure: "distance",
-            minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
-          }),
-        ),
+        // The inward side of the right hand is the performer's left, +X.
+        ...places.map(({ inward, up }, i): IMotionFeaturePromise => ({
+          type: "meet",
+          a: { type: "site", prop: "baton", site: "tip" },
+          b: { type: "world", point: { x: CENTRE.x + SIZE * inward, y: CENTRE.y + SIZE * up, z: CENTRE.z } },
+          during: { type: "at", instants: [ictuses[i]!] },
+        })),
         {
           type: "contact",
           part: "rightHand",
@@ -146,44 +130,38 @@ function baton(body: IAutoMovieBody): IAutoMovieMotionPerformance.IProp {
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const QUARTER_X: IAutoMovieQuaternion = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
 
-/** Each meter and its beats in a bar. */
-const METERS: readonly (readonly [
-  IAutoMovieMotionHumanConduct.Meter,
-  number,
-])[] = [
-  ["2/4", 2],
-  ["3/4", 3],
-  ["4/4", 4],
+/** The centre of the right hand's figure and its half size, in metres. */
+const CENTRE = { x: -0.2, y: 1.25, z: 0.4 } as const;
+const SIZE = 0.14;
+
+/** Authored places of the beats: the first is the lowest, the last goes up, and those between go to the sides. */
+const DOWN: Ictus = { inward: 0, up: -1 };
+const INWARD: Ictus = { inward: 0.9, up: -0.4 };
+const OUT: Ictus = { inward: -1, up: -0.3 };
+const LIFT: Ictus = { inward: -0.2, up: 0.7 };
+
+/** A bar of seven eighths felt in two, two and three. */
+const SEVEN = [
+  DOWN, { inward: -0.2, up: -0.6 }, INWARD, { inward: 0.6, up: -0.1 }, OUT, { inward: -0.7, up: 0 }, LIFT,
+] as const satisfies readonly Ictus[];
+
+/** Each bar as it is asked for and the places of its beats in their order. */
+const BARS: readonly {
+  readonly bar:
+    | Pick<Extract<AutoMovieMotionHumanMusic.IConduct, { meter: "2/4" }>, "meter" | "down" | "up">
+    | Pick<Extract<AutoMovieMotionHumanMusic.IConduct, { meter: "3/4" }>, "meter" | "down" | "out" | "up">
+    | Pick<Extract<AutoMovieMotionHumanMusic.IConduct, { meter: "4/4" }>, "meter" | "down" | "inward" | "out" | "up">
+    | Pick<Extract<AutoMovieMotionHumanMusic.IConduct, { ictuses: unknown }>, "ictuses">;
+  readonly places: readonly Ictus[];
+}[] = [
+  { bar: { meter: "2/4", down: DOWN, up: LIFT }, places: [DOWN, LIFT] },
+  { bar: { meter: "3/4", down: DOWN, out: OUT, up: LIFT }, places: [DOWN, OUT, LIFT] },
+  { bar: { meter: "4/4", down: DOWN, inward: INWARD, out: OUT, up: LIFT }, places: [DOWN, INWARD, OUT, LIFT] },
+  { bar: { ictuses: SEVEN }, places: SEVEN },
 ];
 
 /** Synthetic authored conducting baton body mass. */
 const DEFAULT_BATON_BODY: IAutoMovieBody = {
   mass: 0.015,
   centerOfMass: { x: 0, y: 0, z: 0.08 },
-};
-
-/** Synthetic authored frontal conducting frame and beat ictuses. */
-const DEFAULT_CONDUCT_FRAME = {
-  type: "world" as const,
-  transform: {
-    position: { x: -0.2, y: 1.25, z: 0.4 },
-    rotation: IDENTITY,
-  },
-};
-
-const DEFAULT_CONDUCT: NonNullable<IMusicStage["conduct"]> = {
-  frame: {
-    left: {
-      type: "world",
-      transform: { position: { x: 0.2, y: 1.25, z: 0.4 }, rotation: IDENTITY },
-    },
-    right: DEFAULT_CONDUCT_FRAME,
-  },
-  size: 0.14,
-  rise: 0.35,
-  lead: 0.45,
-  down: { inward: 0, up: -0.1 },
-  inward: { inward: 0.12, up: -0.02 },
-  out: { inward: -0.14, up: 0.02 },
-  up: { inward: -0.04, up: 0.14 },
 };

@@ -55,7 +55,7 @@ export namespace musicPlay {
     /** Seconds to come out of it. */
     release: number;
 
-    /** What the body does on the beat; the usual moves of the instrument when absent. */
+    /** What the body does on the beat; the row of the instrument in `AutoMovieMotionHumanMusic.MOVES` when absent, and for a wind the moves of its intensity. */
     moves?: readonly Groove.IMove[];
 
     /** How much of the moves is shown, from 0 to 1; all of it when absent. */

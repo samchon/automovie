@@ -1,9 +1,11 @@
 import type {
+  AutoMovieFacialRegion,
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionFrameTargetString,
   IAutoMovieMotionHumanDriveKey,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanInstrumentStroke,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartPressSites,
@@ -17,17 +19,21 @@ import type {
 import { besides } from "../../../internal/gesture/besides";
 import { CELLO_POSITIONS } from "../../../internal/music/CELLO_POSITIONS";
 import { DRUM_GROOVES } from "../../../internal/music/DRUM_GROOVES";
-import type { DrumSurface } from "../../../internal/music/DrumSurface";
+import { DECK_POSES } from "../../../internal/music/DECK_POSES";
 import { GUITAR_SHAPES } from "../../../internal/music/GUITAR_SHAPES";
+import type { IConsoleWork } from "../../../internal/music/IConsoleWork";
 import type { IDrumGroove } from "../../../internal/music/IDrumGroove";
 import type { IGuitarStop } from "../../../internal/music/IGuitarStop";
 import type { ISungPassage } from "../../../internal/music/ISungPassage";
 import type { IWindHold } from "../../../internal/music/IWindHold";
 import type { IWindIntensity } from "../../../internal/music/IWindIntensity";
+import type { IWindKey } from "../../../internal/music/IWindKey";
 import { PERFORMANCE_MOVES } from "../../../internal/music/PERFORMANCE_MOVES";
 import { SINGING_STYLES } from "../../../internal/music/SINGING_STYLES";
 import { WIND_HOLDS } from "../../../internal/music/WIND_HOLDS";
 import { WIND_INTENSITIES } from "../../../internal/music/WIND_INTENSITIES";
+import { besideMouth } from "../../../internal/music/besideMouth";
+import { deckWork } from "../../../internal/music/deckWork";
 import { musicPlay } from "../../../internal/music/musicPlay";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { AutoMovieMotionHumanContact as Contact } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanContact";
@@ -58,22 +64,27 @@ type Press = IAutoMovieMotionHumanPartPressSites.IContact<string>;
  * first beat and ends half a beat after the last one.
  */
 export namespace AutoMovieMotionHumanMusic {
-  /** One point per beat, in the baton hand's frontal frame. */
-  export type IConduct = Omit<Stroke.IBeatFigure, "ictuses"> & {
-    down: Point;
-    up: Point;
-  } & (
-    | { meter: "2/4" }
-    | { meter: "3/4"; out: Point }
-    | { meter: "4/4"; inward: Point; out: Point }
+  /** What the body does on the beat with each instrument where the author states no `moves`. */
+  export const MOVES = PERFORMANCE_MOVES;
+
+  /**
+   * One point per beat, in the baton hand's frontal frame: the named beats of three common
+   * meters, or the `ictuses` of a bar of any other meter in their order.
+   */
+  export type IConduct = Omit<Stroke.IBeatFigure, "ictuses"> & (
+    | { meter: "2/4"; down: Point; up: Point }
+    | { meter: "3/4"; down: Point; out: Point; up: Point }
+    | { meter: "4/4"; down: Point; inward: Point; out: Point; up: Point }
+    | { meter?: undefined; ictuses: Stroke.IBeatFigure["ictuses"] }
   );
 
   /**
-   * Order the authored ictuses by meter. The held baton decides the hand.
+   * Beat bars of any meter. The held baton decides the hand.
    * @see Max Rudolf, The Grammar of Conducting, third edition, 1995.
    */
   export function conduct(p: IConduct): IAutoMovieMotionHumanPlay {
-    const ictuses: Stroke.IBeatFigure["ictuses"] = p.meter === "2/4" ? [p.down, p.up]
+    const ictuses: Stroke.IBeatFigure["ictuses"] = p.meter === undefined ? p.ictuses
+        : p.meter === "2/4" ? [p.down, p.up]
         : p.meter === "3/4" ? [p.down, p.out, p.up]
         : [p.down, p.inward, p.out, p.up];
     const figure = Stroke.beatFigure({ ...p, ictuses });
@@ -97,8 +108,14 @@ export namespace AutoMovieMotionHumanMusic {
   /** Travel is ordered from the frog side to the tip side for a down-bow. */
   export interface IBow extends Omit<IAutoMovieMotionHumanInstrumentStroke.IBowHair, "string"> {
     violin: string;
-    string: "string1" | "string4";
+
+    /** The site of the string on the instrument, such as `string1`, the highest one of a violin. */
+    string: string;
     direction: "down" | "up";
+
+    /** The hand that holds the bow; the right when absent. */
+    hand?: AutoMovieHumanSide;
+
     /** Seconds to reach the waiting position, lower, sound and lift clear. */
     approach: number;
     lower: number;
@@ -106,13 +123,14 @@ export namespace AutoMovieMotionHumanMusic {
     recover: number;
   }
 
-  /** Draw the hair across the selected outer string, reversing the stroke on an up-bow. */
+  /** Draw the hair across one string, reversing the stroke on an up-bow. */
   export function bowViolin(p: IBow): IAutoMovieMotionHumanPlay {
+    const { hand = "right" }: typeof p = p;
     return {
       name: "bowViolin",
       law: {
         type: "human", timing: { type: "input" },
-        base: Base.entered({ require: { held: [{ prop: p.bow, side: "right" }] } }),
+        base: Base.entered({ require: { held: [{ prop: p.bow, side: hand }] } }),
         parts: [{ type: "input", name: "bow", operation: "drawAcross", over: ["base"] }],
         policy: { decisive: "contact" },
       },
@@ -124,7 +142,7 @@ export namespace AutoMovieMotionHumanMusic {
           { name: "lift", length: p.recover, fixed: true },
         ] },
         operands: { bow: Stroke.bowHair({
-          hand: "right", bow: p.bow,
+          hand, bow: p.bow,
           string: { type: "site", entity: p.violin, site: p.string },
           tilt: p.tilt, sounding: p.sounding, clearance: p.clearance,
           travel: p.direction === "down" ? p.travel : [p.travel[1], p.travel[0]],
@@ -324,7 +342,7 @@ export namespace AutoMovieMotionHumanMusic {
      */
     raise: Readonly<Record<AutoMovieHumanSide, number>>;
 
-    /** Degrees each pedal goes down. */
+    /** Degrees each pedal goes down. The whole travel of the hi-hat's pedal shuts its cymbals. */
     pedals: { readonly kick: number; readonly hiHat: number };
   }
 
@@ -332,7 +350,12 @@ export namespace AutoMovieMotionHumanMusic {
    * Play a groove at a drum kit from its seat, with a stick in each hand.
    *
    * Each stick is up one part of the beat before its stroke. The feet stay on the
-   * pedals: the ball of the foot goes down with the plate and comes up with it.
+   * pedals: the ball of the foot goes down with the plate and comes up with it. The
+   * hi-hat is held shut through a groove that names no part to close it on.
+   *
+   * The half beat ahead of the first bar plays the end of the bar before it, and the last
+   * bar plays up to the half beat before its end, that stroke included, so passages join
+   * on to each other.
    *
    * @param p The kit, the sticks, the groove and how far everything travels.
    * @returns The passage.
@@ -341,19 +364,17 @@ export namespace AutoMovieMotionHumanMusic {
     const groove: IDrumGroove = typeof p.groove === "string" ? DRUM_GROOVES[p.groove] : p.groove;
     const bar: number = groove.meter * groove.parts;
     const clock = Groove.clock({ ...p, count: p.bars * groove.meter, parts: groove.parts });
-    const { at, total } = clock;
-    // The half beat ahead of the first bar plays the end of the bar before it. A stroke
-    // on the seam itself has no time to be raised and is left out.
+    const { at, total, last } = clock;
+    const half: number = groove.parts / 2;
+    // Every part of the music after its opening instant, through its last one.
     const spread = (row: readonly number[]): readonly number[] =>
-      Array.from({ length: p.bars + 1 }, (_, n) => row.map((part) => (n - 1) * bar + part))
-        .flat()
-        .filter((part) => part > -groove.parts / 2 && part < total);
+      Array.from({ length: total + half }, (_, n) => n + 1 - half)
+        .filter((part) => row.includes((part + bar) % bar));
     const stick = (hand: AutoMovieHumanSide): Operand => {
-      const strokes: readonly { part: number; on: DrumSurface }[] = groove.sticks
-        .filter((row) => row.hand === hand)
-        .flatMap(({ on, at: row }) => spread(row).map((part) => ({ part, on })))
-        .sort((a, b) => a.part - b.part);
-      const goal = (part: number, on: DrumSurface, raised: boolean): Stage => {
+      const rows = groove.sticks.filter((row) => row.hand === hand);
+      const strokes: readonly { part: number; on: string }[] = spread(rows.flatMap((row) => row.at))
+        .flatMap((part) => rows.filter((row) => row.at.includes((part + bar) % bar)).map(({ on }) => ({ part, on })));
+      const goal = (part: number, on: string, raised: boolean): Stage => {
         const surface: IAutoMovieMotionFrameTarget = {
           type: "site", entity: p.kit,
           site: p.crashOnBeatOne === true && hand === "right" && part === 0 ? "crashCymbal" : on,
@@ -374,13 +395,23 @@ export namespace AutoMovieMotionHumanMusic {
         stages: strokes.flatMap(({ part, on }) => [goal(part, on, true), goal(part, on, false)]),
       });
     };
-    const pedal = (side: AutoMovieHumanSide, joint: string, row: readonly number[], degrees: number): readonly Operand[] => {
+    // The plate is down from the first instant of the music to its last one.
+    const held = (degrees: number): readonly IAutoMovieMotionHumanDriveKey<string>[] => [
+      { time: "start", travel: 0, stop: true }, { time: at(-half), travel: degrees, stop: true },
+      { time: last, travel: degrees, stop: true }, { time: "end", travel: 0, stop: true },
+    ];
+    const struck = (row: readonly number[], degrees: number): readonly IAutoMovieMotionHumanDriveKey<string>[] => {
       const keys: IAutoMovieMotionHumanDriveKey<string>[] = [];
       for (const part of spread(row)) {
         // Strokes two parts apart share the moment the plate is up.
         if (keys[keys.length - 1]?.time !== at(part - 1)) keys.push({ time: at(part - 1), travel: 0 });
-        keys.push({ time: at(part), travel: degrees }, { time: at(part + 1), travel: 0 });
+        keys.push({ time: at(part), travel: degrees }, { time: part < total ? at(part + 1) : "end", travel: 0 });
       }
+      return keys;
+    };
+    const pedal = (
+      side: AutoMovieHumanSide, joint: string, keys: readonly IAutoMovieMotionHumanDriveKey<string>[],
+    ): readonly Operand[] => {
       return [
         Foot.plant<string>({
           side, point: "ball", target: { type: "site", entity: p.kit, site: joint }, track: "live",
@@ -393,8 +424,8 @@ export namespace AutoMovieMotionHumanMusic {
       name: "playDrumKit", music: p, clock, base: "seated", moves: PERFORMANCE_MOVES.drums,
       held: [{ prop: p.leftStick, side: "left" }, { prop: p.rightStick, side: "right" }],
       work: [
-        ...pedal("right", "kickPedal", groove.kick, p.pedals.kick),
-        ...pedal("left", "hiHatPedal", groove.hiHat, p.pedals.hiHat),
+        ...pedal("right", "kickPedal", struck(groove.kick, p.pedals.kick)),
+        ...pedal("left", "hiHatPedal", groove.hiHat.length === 0 ? held(p.pedals.hiHat) : struck(groove.hiHat, p.pedals.hiHat)),
         stick("left"), stick("right"),
       ],
     });
@@ -420,17 +451,27 @@ export namespace AutoMovieMotionHumanMusic {
     intensity?: keyof typeof WIND_INTENSITIES | IWindIntensity;
 
     /**
-     * What the fingers of the right hand hold down on each beat, read over and over:
-     * the valves of a trumpet, 1 to 3, or the fingers on the keys, 1 for the index.
+     * What the fingers of the other hand hold down on each beat, read over and over:
+     * the valves of a trumpet, 1 to 3, or the fingers on the keys, 1 for the index. With
+     * `keys` it counts their rows.
      */
     fingering: readonly (readonly number[])[];
 
-    /** Metres a trumpet's valve goes down, or degrees a finger closes on its key. */
+    /**
+     * The key each finger presses, in the order `fingering` counts them, for an instrument
+     * whose keys have sites; those of the instrument when absent.
+     */
+    keys?: readonly IWindKey[];
+
+    /**
+     * Metres a valve or a key goes down. For a flute or a saxophone without `keys`, degrees
+     * a finger closes over the row it lies on.
+     */
     press: number;
 
     /**
-     * Where the mouthpiece's +Y and +Z point, +Z ahead of the player and +X to the
-     * left; the usual slant of the instrument when absent.
+     * Where the mouthpiece's +Y and +Z point, +Z the way the player's face looks, +Y to the
+     * crown and +X to the left; the usual slant of the instrument when absent.
      */
     facing?: IAutoMovieMotionFrameTargetProportional.IFacing;
   }
@@ -438,15 +479,18 @@ export namespace AutoMovieMotionHumanMusic {
   /**
    * Play phrases on a flute, a saxophone or a trumpet, each on one breath.
    *
-   * The mouthpiece stays at the lips from the first breath to the last note, so the
-   * bell goes with the head and the trunk. The chest fills on the beat before a
-   * phrase and empties through it.
+   * The mouthpiece stays at the lips from the first breath to the last note, at one slant
+   * to the face, so the bell goes with the head and the trunk. The chest fills on the half
+   * beat before a phrase and empties through it.
    *
    * @param p The instrument, the phrases, the fingers and the way of playing.
    * @returns The passage.
+   * @todo Waits for the models of a flute and a saxophone to give each key a site. Then the
+   *   fingers press those as they press valves, and no joint of a finger is turned here.
    */
   export function playWindInstrument(p: IPlayWind): IAutoMovieMotionHumanPlay {
-    const { mouthpiece, holder, facing, keys }: IWindHold = WIND_HOLDS[p.instrumentKind];
+    const { mouthpiece, holder, facing, over, keys }: IWindHold = WIND_HOLDS[p.instrumentKind];
+    const pressed: readonly IWindKey[] | undefined = p.keys ?? keys;
     const intensity: IWindIntensity = typeof p.intensity === "object"
       ? p.intensity
       : WIND_INTENSITIES[p.intensity ?? "expressive"];
@@ -481,28 +525,27 @@ export namespace AutoMovieMotionHumanMusic {
             type: "goal", start: "upbeat", end: clock.last,
             goal: {
               effector: { type: "held", prop: p.prop, site: mouthpiece },
-              target: { type: "proportional", of: { type: "site", site: "mouth" }, axes: "heading", facing: p.facing ?? facing },
+              target: besideMouth({ facing: p.facing ?? facing }),
               align: "frame", track: "live",
             },
           }],
         }),
-        ...(keys === undefined
-          ? [Hand.pressSites<string>({
-            side: player, start: "start", end: "end",
-            contacts: beats.flatMap(({ time, close, fingers }) => fingers.map((valve): Press => ({
-              digit: (["indexTip", "middleTip", "ringTip"] as const)[valve - 1]!,
-              target: { type: "site", entity: p.prop, site: `valve${valve}` },
-              drive: `valve${valve}`, travel: p.press, time, hold: close,
-            }))),
-          })]
-          : [
+        ...(pressed !== undefined
+          ? pressing(player, beats.flatMap(({ time, close, fingers }) => fingers.map((index): Press => {
+            const { digit, site, drive }: IWindKey = pressed[index - 1]!;
+            return {
+              digit, target: { type: "site", entity: p.prop, site }, travel: p.press, time, hold: close,
+              ...(drive === undefined ? {} : { drive }),
+            };
+          })))
+          : over === undefined ? [] : [
             Reach.arm<string>({
               side: player, back: "end",
               stages: [{
                 type: "goal", start: "upbeat", end: clock.last,
                 goal: {
                   effector: { type: "hand", side: player, surface: "middlePad" },
-                  target: { type: "site", entity: p.prop, site: keys }, align: "contact", track: "live",
+                  target: { type: "site", entity: p.prop, site: over }, align: "contact", track: "live",
                 },
               }],
             }),
@@ -518,16 +561,28 @@ export namespace AutoMovieMotionHumanMusic {
     });
   }
 
+  /** The presses of one hand, which has nothing to do where every string or valve is open. */
+  function pressing(side: AutoMovieHumanSide, contacts: readonly Press[]): readonly Operand[] {
+    return contacts.length === 0 ? [] : [Hand.pressSites<string>({ side, start: "start", end: "end", contacts })];
+  }
+
   /** The hand positions of `playCello`, in semitones above the open string. */
   export const POSITIONS = CELLO_POSITIONS;
 
-  /** Where the left hand is, and the finger of that position that stops the string; an open string when absent. */
+  /**
+   * Where the hand on the neck is, and the finger of that position that stops the string,
+   * an open string when absent; or any semitone above the open string and the finger on it.
+   */
   export type ICelloStop = {
     [Position in keyof typeof CELLO_POSITIONS]: {
       position: Position;
       finger?: keyof (typeof CELLO_POSITIONS)[Position];
     };
-  }[keyof typeof CELLO_POSITIONS];
+  }[keyof typeof CELLO_POSITIONS] | {
+    position?: undefined;
+    semitone: number;
+    finger: IAutoMovieMotionHumanHand.DigitSurface;
+  };
 
   /** One stroke of the bow on one stopped note. */
   export type ICelloPhrase = ICelloStop & {
@@ -554,13 +609,16 @@ export namespace AutoMovieMotionHumanMusic {
 
     /** Degrees the forearm rolls either way in a vibrato. */
     rock: number;
+
+    /** The hand that holds the bow; the right when absent. The other one stops the strings. */
+    bowHand?: AutoMovieHumanSide;
   }
 
   /**
    * Play notes on a cello held between the knees, one stroke of the bow for each.
    *
    * The bow lies on the string from the first beat of a note to half a beat before
-   * the next. The left hand has the next note a quarter of a beat ahead. The sitter
+   * the next. The hand on the neck has the next note a quarter of a beat ahead. The sitter
    * already has the cello between the knees with its pin on the floor.
    *
    * @param p The cello, the bow, the notes and the stroke.
@@ -569,8 +627,12 @@ export namespace AutoMovieMotionHumanMusic {
   export function playCello(p: IPlayCello): IAutoMovieMotionHumanPlay {
     const count: number = p.phrases.reduce((sum, { beats }) => sum + beats, 0);
     const clock = Groove.clock({ ...p, count, parts: 4 });
-    const { at } = clock;
+    const { at, total } = clock;
+    const { bowHand = "right" }: typeof p = p;
+    const neckHand: AutoMovieHumanSide = Side.other(bowHand);
     const stops: Readonly<Record<string, Readonly<Record<string, number>>>> = CELLO_POSITIONS;
+    const semitone = (note: ICelloStop): number =>
+      note.position === undefined ? note.semitone : stops[note.position]![note.finger!]!;
     const notes = p.phrases.map((phrase, index) => {
       const from: number = p.phrases.slice(0, index).reduce((sum, { beats }) => sum + beats * 4, 0);
       return { ...phrase, from, to: from + phrase.beats * 4 };
@@ -578,34 +640,32 @@ export namespace AutoMovieMotionHumanMusic {
     const { travel } = p.bowing;
     return musicPlay({
       name: "playCello", music: p, clock, base: "seated", moves: PERFORMANCE_MOVES.cello,
-      held: [{ prop: p.bow, side: "right" }],
+      held: [{ prop: p.bow, side: bowHand }],
       work: [
         ...([["leftLowerLeg", "upperBoutLeft"], ["rightLowerLeg", "upperBoutRight"], ["chest", "chestContact"]] as const)
           .map(([part, point]): Operand => Contact.hold<string>({
             part, kind: "bear", support: { kind: "prop", subject: p.cello, point }, start: "start", end: "end",
           })),
-        Hand.pressSites<string>({
-          side: "left", start: "start", end: "end",
-          contacts: notes.flatMap(({ string, position, finger, from, to }): Press[] => finger === undefined ? [] : [{
-            digit: finger, travel: 0, time: at(from - 1), hold: at(to - 2),
-            target: { type: "string", entity: p.cello, site: `string${string}`, fret: stops[position]![finger]! },
-          }]),
-        }),
+        ...pressing(neckHand, notes.flatMap((note): Press[] => note.finger === undefined ? [] : [{
+          digit: note.finger, travel: 0, time: at(note.from - 1), hold: at(note.to - 2),
+          target: { type: "string", entity: p.cello, site: `string${note.string}`, fret: semitone(note) },
+        }])),
         ...notes.flatMap(({ string, direction, vibrato, from, to }): Operand[] => [
           {
             type: "drawAcross",
             props: {
-              side: "right", edge: { prop: p.bow, from: "hairFrog", to: "hairTip" },
+              side: bowHand, edge: { prop: p.bow, from: "hairFrog", to: "hairTip" },
               bar: { type: "site", entity: p.cello, site: `string${string}` },
               at: p.bowing.sounding, tilt: p.bowing.tilt, clearance: p.bowing.clearance,
               travel: direction === "down" ? travel : [travel[1], travel[0]],
               // The elbow rises to the low strings with the plane of the bow.
               elbow: { type: "forearmLevel" },
-              ready: at(from - 1), start: at(from), end: at(to - 2), lifted: at(to - 1),
+              ready: at(from - 1), start: at(from), end: at(to - 2), lifted: to - 2 < total ? at(to - 1) : "end",
             },
           },
           ...(vibrato === undefined ? [] : [Pose.add<string>({
-            angles: { leftLowerArm: [0, 0, p.rock] }, start: at(from), end: at(to - 2),
+            angles: neckHand === "left" ? { leftLowerArm: [0, 0, p.rock] } : { rightLowerArm: [0, 0, p.rock] },
+            start: at(from), end: at(to - 2),
             repeat: { count: vibrato, opposite: true },
           })]),
         ]),
@@ -624,7 +684,10 @@ export namespace AutoMovieMotionHumanMusic {
     /** Sing it at full voice; false when absent. */
     belt?: boolean;
 
-    /** The words, which move the mouth; the face of the style opens it when absent. */
+    /**
+     * The words, which alone move the lips, the jaw and the tongue while they are sung; the
+     * face of the style opens the mouth when absent.
+     */
     speech?: IAutoMovieMotionSpeechLine;
   }
 
@@ -653,7 +716,13 @@ export namespace AutoMovieMotionHumanMusic {
     | {
       mode: "stand";
 
-      /** Degrees the stand tips toward the singer at full voice; it stays upright when absent. */
+      /**
+       * Degrees the stand tips toward its own +Z, which faces the singer, at full voice; it
+       * stays upright when absent.
+       * A song that opens at full voice has the stand in hand halfway through its first
+       * `change` and tips it over the rest, and one that ends so is upright again halfway
+       * through `release`, before the hands let go.
+       */
       tilt?: number;
     }
   );
@@ -663,7 +732,9 @@ export namespace AutoMovieMotionHumanMusic {
    *
    * In the hand, it comes away from the lips at full voice while the head goes back,
    * and the free palm goes out with the phrase. On a stand, both hands hold it by
-   * the clip and the shaft and it may tip over its foot, which stays where it is.
+   * the clip and the shaft and it may tip over its foot, which stays where it is. The
+   * microphone is then as far from the lips as the stand was set, and both palms are on
+   * it, so the `distance` and the `palm` of the style belong to a microphone in the hand.
    *
    * @param p The microphone, the style and the passages.
    * @returns The song.
@@ -679,16 +750,48 @@ export namespace AutoMovieMotionHumanMusic {
       next: index + 1 < p.passages.length ? `change.${index + 2}` : "release",
       closed: index + 1 < p.passages.length ? `phrase.${index + 2}` : "end",
     }));
+    const tilt: number | undefined = p.mode === "stand" ? p.tilt : undefined;
+    const opens: boolean = tilt !== undefined && p.passages[0].belt === true;
+    const closes: boolean = tilt !== undefined && p.passages[p.passages.length - 1]!.belt === true;
     const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
-      ...passages.flatMap(({ seconds, leave, reached }) => [
-        { name: leave, length: { ...parts, of: seconds, take: "lead" as const }, event: false },
-        { name: reached, length: { ...parts, of: seconds, take: "rest" as const } },
-      ]),
-      { name: "release", length: p.release },
+      ...passages.flatMap(({ seconds, leave, reached }, index): IAutoMovieMotionHumanPhases.IPhase<string>[] => {
+        const change = { ...parts, of: seconds, take: "lead" } as const;
+        return [
+          ...(opens && index === 0
+            ? [
+              { name: leave, length: { ...change, lead: p.change / 2 }, event: false },
+              { name: "taken", length: { ...change, lead: p.change / 2 } },
+            ]
+            : [{ name: leave, length: change, event: false }]),
+          { name: reached, length: { ...parts, of: seconds, take: "rest" } },
+        ];
+      }),
+      { name: "release", length: closes ? p.release / 2 : p.release },
+      ...(closes ? [{ name: "stood", length: p.release / 2 }] : []),
     ];
     const hand: AutoMovieHumanSide = p.mode === "handheld" ? p.hand ?? "right" : "right";
     const free: AutoMovieHumanSide = Side.other(hand);
     const stand: IAutoMovieMotionFrameTarget = { type: "root", entity: p.microphone };
+    // The foot stays; the shaft comes over it.
+    const tipped = (degrees: number, window: Pick<Stage, "start" | "end">): Stage => ({
+      ...window, type: "goal",
+      goal: {
+        effector: { type: "held", prop: p.microphone },
+        target: {
+          type: "proportional", of: { type: "kept", of: stand, from: WORLD, to: WORLD }, axes: "of", pitch: degrees,
+        },
+        align: "frame",
+      },
+    });
+    const looked = passages.map(({ look, leave, reached, next, closed }) => ({ face: look.face, leave, reached, next, closed }));
+    // Passages in a row without words, whose mouth the face opens.
+    const wordless: (typeof looked)[] = [];
+    for (const [index, look] of looked.entries()) {
+      if (passages[index]!.speech !== undefined) continue;
+      const row = wordless[wordless.length - 1];
+      if (row !== undefined && row[row.length - 1] === looked[index - 1]) row.push(look);
+      else wordless.push([look]);
+    }
     return supportedPlay({
       name: "singWithMicrophone", phases, decisive: "phrase.1",
       ...(p.manner === undefined ? {} : { manner: p.manner }),
@@ -703,18 +806,10 @@ export namespace AutoMovieMotionHumanMusic {
           ...(speech === undefined ? [] : [Speech.speak<string>({ start: reached, speech })]),
         ]),
         // One face for the whole song: it goes from the look of a passage to that of the next.
-        FaceExpression.expression<string>({
-          face: {
-            type: "keys",
-            keys: [
-              { time: passages[0]!.leave, target: passages[0]!.look.face, weight: 0 },
-              ...passages.flatMap(({ look, reached, next }) => [
-                { time: reached, target: look.face, weight: 1 }, { time: next, target: look.face, weight: 1 },
-              ]),
-              { time: "end", target: passages[passages.length - 1]!.look.face, weight: 0 },
-            ],
-          },
-        }),
+        // Words have the mouth to themselves, so with words it is a row of its own.
+        ...(wordless.length === 1 && wordless[0]!.length === looked.length
+          ? [songFace(looked)]
+          : [songFace(looked, ["upperFace", "eyes", "midFace"]), ...wordless.map((row) => songFace(row, ["lowerFace", "jaw", "tongue"]))]),
         ...(p.mode === "handheld"
           ? [
             Reach.arm<string>({
@@ -723,12 +818,10 @@ export namespace AutoMovieMotionHumanMusic {
                 type: "goal", start: reached, end: next,
                 goal: {
                   effector: { type: "held", prop: p.microphone, site: "head" },
-                  // Ahead of the lips and a little below, pointing up at them.
-                  target: {
-                    type: "proportional", of: { type: "site", site: "mouth" }, axes: "heading",
-                    z: { metres: look.distance },
-                    facing: { y: { x: 0, y: 0.6, z: -1 }, z: { x: 0, y: 1, z: 0.6 } },
-                  },
+                  // Straight ahead of the lips, pointing up at them.
+                  target: besideMouth({
+                    ahead: look.distance, facing: { y: { x: 0, y: 0.6, z: -1 }, z: { x: 0, y: 1, z: 0.6 } },
+                  }),
                   align: "frame", track: "live",
                 },
               })),
@@ -743,25 +836,40 @@ export namespace AutoMovieMotionHumanMusic {
           : [
             ...(["clip", "shaftGrip"] as const).map((site, index): Operand => Grip.on<string>({
               target: { type: "site", entity: p.microphone, site }, side: index === 0 ? hand : free,
-              start: "start", time: "phrase.1", release: "release", back: "end", take: false,
-              ...(index === 1 || p.tilt === undefined ? {} : {
-                stages: passages.slice(1).map(({ belt, reached, next }): Stage => ({
-                  type: "goal", start: reached, end: next,
-                  goal: {
-                    effector: { type: "held", prop: p.microphone },
-                    // The foot stays; the shaft comes over it.
-                    target: {
-                      type: "proportional",
-                      of: { type: "kept", of: stand, from: WORLD, to: WORLD },
-                      axes: "of", pitch: belt === true ? p.tilt! : 0,
-                    },
-                    align: "frame",
-                  },
-                })),
+              start: "start", time: opens ? "taken" : "phrase.1", release: closes ? "stood" : "release", back: "end",
+              take: false,
+              ...(index === 1 || tilt === undefined ? {} : {
+                stages: [
+                  // The stand is upright as it is taken, so a quiet first passage leaves it.
+                  ...passages.slice(opens ? 0 : 1).map(({ belt, reached, next }) =>
+                    tipped(belt === true ? tilt : 0, { start: reached, end: next })),
+                  ...(closes ? [tipped(0, { start: "stood" })] : []),
+                ],
               }),
             })),
           ]),
       ],
+    });
+  }
+
+  /** A row of faces from nothing to nothing, each held through its passage, in some regions or all. */
+  function songFace(
+    row: readonly Readonly<Record<"leave" | "reached" | "next" | "closed", string> & Pick<ISungPassage, "face">>[],
+    mask?: readonly AutoMovieFacialRegion[],
+  ): Operand {
+    const [first, last] = [row[0]!, row[row.length - 1]!];
+    return FaceExpression.expression<string>({
+      ...(mask === undefined ? {} : { mask }),
+      face: {
+        type: "keys",
+        keys: [
+          { time: first.leave, target: first.face, weight: 0 },
+          ...row.flatMap(({ face, reached, next }) => [
+            { time: reached, target: face, weight: 1 }, { time: next, target: face, weight: 1 },
+          ]),
+          { time: last.closed, target: last.face, weight: 0 },
+        ],
+      },
     });
   }
 
@@ -788,25 +896,16 @@ export namespace AutoMovieMotionHumanMusic {
   }
 
   /** What a disc jockey does over some bars. */
-  export type DjStage = "cue" | "scratch" | "eqBuild" | "dropHype";
+  export type DjStage = deckWork.Stage;
 
-  /** How far the parts of the deck and the hand in the air go. */
-  export interface IDjTravels {
-    /** Degrees the record goes to and fro under the hand in a scratch. */
-    scratch: number;
+  /** How far the parts of the deck go. */
+  export type IDjTravels = deckWork.ITravels;
 
-    /** Degrees it is nudged while it is cued. */
-    nudge: number;
+  /** How the body goes with each stage. */
+  export type IDjPoses = deckWork.IPoses;
 
-    /** Metres the crossfader goes across. */
-    crossfader: number;
-
-    /** Metres the channel fader comes up in a build. */
-    fader: number;
-
-    /** Degrees the low knob is turned down in a build; it is back on the drop. */
-    knob: number;
-  }
+  /** The poses of `djTurntableMix`: the ear to the cup, the lean of a build, and the arm and the bounce of a drop. */
+  export const DJ_POSES: IDjPoses = DECK_POSES;
 
   /** An author's travels for a common console. */
   export const DJ_TRAVELS: IDjTravels = { scratch: 40, nudge: 10, crossfader: 0.05, fader: 0.04, knob: -120 };
@@ -815,105 +914,95 @@ export namespace AutoMovieMotionHumanMusic {
   export interface IDjMix extends musicPlay.IMusic {
     deck: string;
 
-    /** Headphones round the neck, whose left cup is held to the ear while cueing; the bare hand cups it when absent. */
+    /**
+     * Headphones round the neck, whose left cup goes to the ear while cueing and back; the
+     * bare hand cups the ear when absent. They have the sites `leftCup`, `leftEarSeat` and
+     * `neckWear`.
+     */
     headphones?: string;
 
-    /** What is done, in order. */
-    stages: readonly DjStage[];
+    /**
+     * What is done, in order: a named stage, or what an author has the hands, the joints of
+     * the console and the body do, which works any console.
+     */
+    stages: readonly (DjStage | IConsoleWork)[];
 
     /** Bars of four beats for each stage; 2 when absent. */
     barsPerStage?: number;
 
-    /** The travels; `DJ_TRAVELS` when absent. */
+    /** The travels of the named stages; `DJ_TRAVELS` when absent. */
     travels?: IDjTravels;
+
+    /** The poses of the named stages; `DJ_POSES` when absent. */
+    poses?: IDjPoses;
   }
 
   /**
    * Mix records at a deck: cue the next one, scratch, build up and let it drop.
    *
    * The hands change places on the first beat of a stage and leave on its last. Both
-   * keep their knob, fader or record between them. On the drop the right arm goes up
-   * and stays there, pumping with the beat.
+   * keep their knob, fader or record between them, and every joint is home on that last
+   * beat. On the drop the right arm goes up and stays there, pumping with the beat.
    *
    * @param p The deck, the stages and how far everything travels.
    * @returns The set.
    */
   export function djTurntableMix(p: IDjMix): IAutoMovieMotionHumanPlay {
-    const span: number = (p.barsPerStage ?? 2) * 16;
-    const travels: IDjTravels = p.travels ?? DJ_TRAVELS;
-    const clock = Groove.clock({ ...p, count: (p.stages.length * span) / 4, parts: 4 });
-    const { at } = clock;
+    const beats: number = (p.barsPerStage ?? 2) * 4;
+    const clock = Groove.clock({ ...p, count: p.stages.length * beats, parts: 4 });
+    const { at, total } = clock;
     const drives = new Map<string, IAutoMovieMotionHumanDriveKey<string>[]>();
-    const drive = (articulation: string, keys: readonly IAutoMovieMotionHumanDriveKey<string>[]): void => {
-      drives.set(articulation, [...(drives.get(articulation) ?? []), ...keys]);
-    };
     const work: Operand[] = p.stages.flatMap((stage, index): readonly Operand[] => {
-      const from: number = index * span;
-      const [start, on, off, back] = [at(from), at(from + 4), at(from + span - 4), at(from + span)] as const;
-      const grip = (side: AutoMovieHumanSide, entity: string, site: string): Operand => Grip.on<string>({
-        target: { type: "site", entity, site }, side, start, time: on, release: off, back, take: false,
-      });
-      // The record or the fader goes away on the beat and is home half a beat later.
-      const shuttle = (travel: number, every: number): readonly IAutoMovieMotionHumanDriveKey<string>[] =>
-        Array.from({ length: (span - 8) / every + 1 }, (_, n) => ({
-          time: at(from + 4 + n * every), travel: n % 2 === 0 ? 0 : travel,
-        }));
-      const window = { start: on, end: back, rise: { start: on, end: at(from + 8) }, fall: { start: off, end: back } };
-      switch (stage) {
-        case "cue":
-          drive("rightPlatter", shuttle(travels.nudge, 4));
-          return [
-            grip("right", p.deck, "rightPlatter"),
-            p.headphones === undefined
-              ? Reach.arm<string>({
-                side: "left", start, back,
-                stages: [{
-                  type: "goal", start: on, end: off,
-                  goal: {
-                    effector: { type: "hand", side: "left", surface: "palm" },
-                    target: { type: "site", site: "earLeft" }, align: "contact", track: "live",
-                  },
-                }],
-              })
-              : Grip.on<string>({
-                target: { type: "site", entity: p.headphones, site: "leftCup" }, side: "left",
-                start, time: on, release: off, back, take: false,
-              }),
-            // The ear goes to the cup.
-            Pose.add<string>({ ...window, angles: { neck: [4, -8, 0], head: [4, -8, 0] } }),
-          ];
-        case "scratch":
-          drive("rightPlatter", shuttle(travels.scratch, 1));
-          drive("crossfader", shuttle(travels.crossfader, 2));
-          return [grip("right", p.deck, "rightPlatter"), grip("left", p.deck, "crossfader")];
-        case "eqBuild":
-          for (const [joint, travel] of [["eqLowRight", travels.knob], ["channelFaderRight", travels.fader]] as const)
-            drive(joint, [
-              { time: on, travel: 0 }, { time: at(from + span - 5), travel, stop: true }, { time: off, travel: 0 },
-            ]);
-          return [
-            grip("left", p.deck, "eqLowRight"), grip("right", p.deck, "channelFaderRight"),
-            ...besides({ start: on, reached: at(from + span - 5), leave: off, end: back, lean: 12 }),
-          ];
-        case "dropHype":
-          drive("crossfader", [
-            { time: on, travel: 0 }, { time: at(from + 6), travel: travels.crossfader, stop: true },
-            { time: at(from + span - 6), travel: travels.crossfader, stop: true }, { time: off, travel: 0 },
-          ]);
-          return [
-            grip("left", p.deck, "crossfader"),
-            Reach.arm<string>({
-              side: "right", start, back,
-              stages: Array.from({ length: (span - 8) / 2 + 1 }, (_, n): Stage => ({
-                type: "goal", start: at(from + 4 + n * 2), goal: palm("right", [0.3, n % 2 === 0 ? 1.7 : 1.4, 0.4]),
-              })),
+      const { hands = {}, joints = {}, body, moves = [] }: IConsoleWork = typeof stage === "string"
+        ? deckWork({
+          stage, beats, travels: p.travels ?? DJ_TRAVELS, poses: p.poses ?? DJ_POSES, headphones: p.headphones,
+        })
+        : stage;
+      const from: number = index * beats * 4;
+      const when = (beat: number): string => at(from + (beat - 1) * 4);
+      const [start, on, off, back] = [when(1), when(2), when(beats), at(Math.min(from + beats * 4, total))] as const;
+      for (const [articulation, keys] of Object.entries(joints))
+        drives.set(articulation, [
+          ...(drives.get(articulation) ?? []),
+          ...keys.map(({ beat, travel, stop }) => ({ time: when(beat), travel, ...(stop === undefined ? {} : { stop }) })),
+        ]);
+      const works = (side: AutoMovieHumanSide, hand: IConsoleWork.Hand): Operand => {
+        if ("site" in hand)
+          return Grip.on<string>({
+            target: { type: "site", entity: hand.prop ?? p.deck, site: hand.site }, side,
+            start, time: on, release: off, back,
+            ...(hand.lifted === undefined ? {} : {
+              stages: [{
+                type: "goal", start: when(3), end: when(beats - 0.5),
+                goal: {
+                  effector: { type: "held", prop: hand.prop ?? p.deck, site: hand.lifted.via },
+                  target: hand.lifted.to, align: "contact", track: "live",
+                },
+              }],
             }),
-            ...Groove.over({
-              beats: clock.windows.slice(from / 4 + 1, (from + span) / 4 - 1),
-              moves: [{ type: "bounce", knee: 25, pitch: 4 }, Groove.nod({ degrees: 10 })],
-            }),
-          ];
-      }
+            ...(hand.place === undefined ? { take: false } : { place: hand.place }),
+          });
+        return Reach.arm<string>({
+          side, start, back,
+          stages: "touch" in hand
+            ? [{
+              type: "goal", start: on, end: off,
+              goal: {
+                effector: { type: "hand", side, surface: "palm" }, target: hand.touch, align: "contact", track: "live",
+              },
+            }]
+            : Array.from({ length: (beats - 2) * 2 + 1 }, (_, n): Stage => ({
+              type: "goal", start: when(2 + n / 2), goal: palm(side, hand.palms[n % hand.palms.length]!),
+            })),
+        });
+      };
+      const { there = 3, ...attitude }: NonNullable<IConsoleWork["body"]> = body ?? {};
+      return [
+        ...(hands.left === undefined ? [] : [works("left", hands.left)]),
+        ...(hands.right === undefined ? [] : [works("right", hands.right)]),
+        ...besides({ ...attitude, start: on, reached: when(there), leave: off, end: back }),
+        ...Groove.over({ beats: clock.windows.slice(index * beats + 1, (index + 1) * beats - 1), moves }),
+      ];
     });
     return musicPlay({
       name: "djTurntableMix", music: p, clock, moves: PERFORMANCE_MOVES.deck, held: [],

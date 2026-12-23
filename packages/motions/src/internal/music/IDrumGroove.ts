@@ -1,7 +1,5 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import type { DrumSurface } from "./DrumSurface";
-
 /** What the four limbs of a drummer play in one bar. */
 export interface IDrumGroove {
   /** Even parts of a beat the strokes are counted in. */
@@ -13,7 +11,9 @@ export interface IDrumGroove {
   /** The strokes of the sticks, by the part of the bar, at least two parts apart for one hand. */
   readonly sticks: readonly {
     readonly hand: AutoMovieHumanSide;
-    readonly on: DrumSurface;
+
+    /** The site of the kit it strikes. */
+    readonly on: string;
     readonly at: readonly number[];
   }[];
 
