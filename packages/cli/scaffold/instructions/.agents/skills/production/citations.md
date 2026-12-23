@@ -17,7 +17,7 @@ A citation check finds a subject no event uses, an event no scene plays and a sc
 - Delete an entry whose relation the production does not keep.
 - Add checklists the layers answer under `docs/contracts/story/principles/`, in `common.md` for all layers or in a file with the layer's name.
 
-A config written for the `long` or `short` route, or with native claims, stays valid. No update needs a rewrite.
+A config written for the `long` or `short` route, or with native claims, stays valid. No update needs a rewrite of the config. On those two routes a newer `@automovie/evidence` can report [files an older one passed over](reorganization.md#new-citation-errors-after-an-update).
 
 A relation whose citing or cited files do not exist yet is inactive and reports nothing. After changing folders, compare the active claims the report counts with those you expect.
 
