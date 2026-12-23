@@ -20,7 +20,7 @@ function light(type: IAutoMovieLight["type"], shadow: IMediumLightShadow["kind"]
     shadow:
       shadow === null
         ? null
-        : { kind: shadow, map: new THREE.Texture(), views: shadow === "point" ? [] : [{ matrix: new THREE.Matrix4(), tile: new THREE.Vector4(0, 0, 1, 1) }], bias: 0, near: 0.1, far: 10 },
+        : { kind: shadow, map: new THREE.Texture(), views: shadow === "point" || shadow === "cube" ? [] : [{ matrix: new THREE.Matrix4(), tile: new THREE.Vector4(0, 0, 1, 1) }], bias: 0, near: 0.1, far: 10 },
   };
 }
 
@@ -45,6 +45,7 @@ describe("buildMediumShader", (): void => {
       light("spot", "vsm"),
       light("spot", "basic"),
       light("point", "point"),
+      light("point", "cube"),
       light("point", null),
       light("area", null),
     ];
@@ -59,12 +60,14 @@ describe("buildMediumShader", (): void => {
       light("spot", "vsm"),
       light("spot", "basic"),
       light("point", "point"),
+      light("point", "cube"),
     ]);
     const types: Map<string, string> = declared(shader);
     assert.equal(types.get("uShadow0"), "sampler2DShadow");
     assert.equal(types.get("uShadow1"), "sampler2D");
     assert.equal(types.get("uShadow2"), "sampler2D");
     assert.equal(types.get("uShadow3"), "samplerCubeShadow");
+    assert.equal(types.get("uShadow4"), "samplerCube");
     assert.match(shader, /float shadow0\(vec3 x\)/u);
     assert.match(shader, /float shadow3\(vec3 x\)/u);
   });

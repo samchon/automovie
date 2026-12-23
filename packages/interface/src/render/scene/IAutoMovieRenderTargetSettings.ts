@@ -1,4 +1,5 @@
 import type { AutoMovieToneMapping } from "../../cinematics/AutoMovieToneMapping";
+import type { IAutoMovieSceneShadows } from "../../scene/IAutoMovieSceneShadows";
 
 /**
  * Admitted raster, shadow and beauty-color configuration that changes render
@@ -31,7 +32,7 @@ export interface IAutoMovieRenderTargetSettings {
   pixelRatio: number;
 
   /** Shadow filter, or `none` when no shadow map is rendered. */
-  shadowType: "none" | "pcf" | "vsm";
+  shadowType: "none" | IAutoMovieSceneShadows["type"];
 
   /** Beauty-pass tone-mapping curve. */
   toneMapping: AutoMovieToneMapping;

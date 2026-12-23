@@ -28,6 +28,26 @@ function flatValues({ views }: IMediumLightShadow): Record<string, unknown> {
   };
 }
 
+/** Find the place `x` in a cube: its direction from the light and its depth there. */
+function around(visible: string): () => string {
+  return (): string => `vec3 v = x - uPosition#;
+  vec3 a = abs(v);
+  float z = max(max(a.x, a.y), a.z);
+  float near = uNearFar#.x;
+  float far = uNearFar#.y;
+  if (z < near || z > far) return 1.0;
+  vec4 c = vec4(normalize(v), far * (z - near) / (z * (far - near)) + uBias#);
+  ${visible}`;
+}
+
+function aroundUniforms(): string {
+  return "uniform vec2 uNearFar#;";
+}
+
+function aroundValues({ near, far }: IMediumLightShadow): Record<string, unknown> {
+  return { uNearFar: new THREE.Vector2(near, far) };
+}
+
 /**
  * How the haze reads each kind of shadow map: the sampler, the uniforms beside
  * the map and its bias, and the visible share at `x`, for a count of views.
@@ -38,7 +58,7 @@ function flatValues({ views }: IMediumLightShadow): Record<string, unknown> {
  */
 export const MEDIUM_SHADOWS: {
   readonly [Kind in IMediumLightShadow["kind"]]: {
-    readonly sampler: "sampler2D" | "sampler2DShadow" | "samplerCubeShadow";
+    readonly sampler: "sampler2D" | "sampler2DShadow" | "samplerCube" | "samplerCubeShadow";
     readonly uniforms: (views: number) => string;
     readonly visible: (views: number) => string;
     readonly values: (shadow: IMediumLightShadow) => Record<string, unknown>;
@@ -68,16 +88,14 @@ export const MEDIUM_SHADOWS: {
   },
   point: {
     sampler: "samplerCubeShadow",
-    uniforms: (): string => "uniform vec2 uNearFar#;",
-    visible: (): string => `vec3 v = x - uPosition#;
-  vec3 a = abs(v);
-  float z = max(max(a.x, a.y), a.z);
-  float near = uNearFar#.x;
-  float far = uNearFar#.y;
-  if (z < near || z > far) return 1.0;
-  return texture(uShadow#, vec4(normalize(v), far * (z - near) / (z * (far - near)) + uBias#));`,
-    values: ({ near, far }: IMediumLightShadow): Record<string, unknown> => ({
-      uNearFar: new THREE.Vector2(near, far),
-    }),
+    uniforms: aroundUniforms,
+    visible: around("return texture(uShadow#, c);"),
+    values: aroundValues,
+  },
+  cube: {
+    sampler: "samplerCube",
+    uniforms: aroundUniforms,
+    visible: around("return c.w <= texture(uShadow#, c.xyz).r ? 1.0 : 0.0;"),
+    values: aroundValues,
   },
 };

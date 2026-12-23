@@ -31,7 +31,8 @@ export const SPOT_LIGHT: ILightKind<IAutoMovieSpotLight, THREE.SpotLight> = {
   },
   shadow: (light: THREE.SpotLight): THREE.SpotLightShadow => light.shadow,
   frameShadow: (): boolean => false,
-  filters: ["pcf", "vsm"],
+  sourceWidth: (size: number): number => size,
+  filters: ["pcf", "vsm", "soft"],
   faces: 1,
   areaTables: false,
   medium: {

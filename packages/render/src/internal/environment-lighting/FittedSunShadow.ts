@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { readLightRay } from "../light-kinds/readLightRay";
 import type { ISunShadowPart } from "./ISunShadowPart";
+import { SHADOW_SOURCES } from "./SHADOW_SOURCES";
 import { SUN_SHADOW_PARTS } from "./SUN_SHADOW_PARTS";
 import { planSunShadow } from "./planSunShadow";
 import { readShadowExtents } from "./readShadowExtents";
@@ -108,8 +109,9 @@ export class FittedSunShadow extends THREE.LightShadow<THREE.OrthographicCamera>
     );
     const toLight: THREE.Matrix4 = axes.clone().transpose();
     const { x: columns, y: rows } = this.getFrameExtents();
-    // Keep the filter of one tile out of the next.
-    const inset: number = Math.min(0.25, (Math.ceil(this.radius) + 1) / this.mapSize.x);
+    // Keep the filter of one tile out of the next. The soft filter does so itself.
+    const blur: number = SHADOW_SOURCES.get(this)?.blur ?? this.radius;
+    const inset: number = Math.min(0.25, (Math.ceil(blur) + 1) / this.mapSize.x);
     const share: number = 1 - 2 * inset;
 
     let root: THREE.Object3D = light;
@@ -137,7 +139,7 @@ export class FittedSunShadow extends THREE.LightShadow<THREE.OrthographicCamera>
       receivers: extents.receivers,
       resolution: Math.max(2, this.mapSize.x * share),
     });
-    const reach: number = 0.5 * (1 + this.radius);
+    const reach: number = 0.5 * (1 + blur);
     this.used = plan.length;
     this.offset = plan[0]!.texel * reach;
     this.parts.forEach((part: IPartView, index: number): void => {

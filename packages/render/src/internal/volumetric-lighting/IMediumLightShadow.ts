@@ -6,9 +6,10 @@ import * as THREE from "three";
 export interface IMediumLightShadow {
   /**
    * `"pcf"`: a compare-mode depth map; `"vsm"`: a variance moments map;
-   * `"basic"`: a plain depth map; `"point"`: a compare-mode depth cube.
+   * `"basic"`: a plain depth map; `"point"`: a compare-mode depth cube;
+   * `"cube"`: a plain depth cube.
    */
-  kind: "pcf" | "vsm" | "basic" | "point";
+  kind: "pcf" | "vsm" | "basic" | "point" | "cube";
 
   /**
    * The texture to sample.

@@ -107,7 +107,7 @@ describe("collectMediumLights", (): void => {
     assert.deepEqual([pcf.bias, pcf.near, pcf.far], [-0.002, 0.25, 40]);
   });
 
-  test("reads a point light's cube depth only from a comparing cube target", (): void => {
+  test("reads a point light's depth only from a cube target, by whether it compares", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const cube: THREE.PointLight = new THREE.PointLight();
     cube.castShadow = true;
@@ -125,5 +125,7 @@ describe("collectMediumLights", (): void => {
     assert.equal(shadow.map, cube.shadow.map.depthTexture);
     assert.deepEqual(shadow.views, []);
     assert.equal(flatRead!.shadow, null);
+    cube.shadow.map.depthTexture.compareFunction = null;
+    assert.equal(collectMediumLights(scene, true)[0]!.shadow?.kind, "cube");
   });
 });

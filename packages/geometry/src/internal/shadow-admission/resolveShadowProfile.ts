@@ -1,6 +1,7 @@
 import type {
   IAutoMovieLight,
   IAutoMovieResolveShadowProfile,
+  IAutoMovieSceneShadows,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
@@ -12,7 +13,7 @@ export function resolveShadowProfile(
 ): IAutoMovieResolveShadowProfile.IResult {
   // A pass with no shadow policy draws no shadow map.
   const enabled: boolean = props.shadows?.enabled ?? false;
-  const type: "pcf" | "vsm" = props.shadows?.type ?? "pcf";
+  const type: IAutoMovieSceneShadows["type"] = props.shadows?.type ?? "pcf";
   const out: IAutoMovieViolationCollector =
     new AutoMovieGeometryViolationCollector();
   const { filters }: IAutoMovieResolveShadowProfile.IProps = props;

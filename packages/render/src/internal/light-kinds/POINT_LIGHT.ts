@@ -17,8 +17,9 @@ export const POINT_LIGHT: ILightKind<IAutoMoviePointLight, THREE.PointLight> = {
   },
   shadow: (light: THREE.PointLight): THREE.PointLightShadow => light.shadow,
   frameShadow: (): boolean => false,
+  sourceWidth: (size: number): number => size,
   // The variance filter of three.js blurs one plane, not a cube.
-  filters: ["pcf"],
+  filters: ["pcf", "soft"],
   faces: 6,
   areaTables: false,
   medium: {

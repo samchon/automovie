@@ -24,11 +24,14 @@ export function readMediumLightShadow(
   const depth: THREE.DepthTexture | null = map.depthTexture;
   const compares: boolean = depth !== null && depth.compareFunction !== null;
   const moments: boolean = map.texture.format === THREE.RGFormat;
-  if (kind.faces === 6 && !compares) return null;
+  if (kind.faces === 6 && moments) return null;
   const texture: THREE.Texture | null = moments ? map.texture : depth;
   if (texture === null) return null;
   return {
-    kind: kind.faces === 6 ? "point" : moments ? "vsm" : compares ? "pcf" : "basic",
+    kind:
+      kind.faces === 6
+        ? compares ? "point" : "cube"
+        : moments ? "vsm" : compares ? "pcf" : "basic",
     map: texture,
     views:
       kind.faces === 6

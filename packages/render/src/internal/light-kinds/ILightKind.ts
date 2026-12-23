@@ -35,6 +35,12 @@ export interface ILightKind<
    */
   frameShadow(light: Light, declared: IAutoMovieLight["shadow"]): boolean;
 
+  /**
+   * The width that a declared `sourceSize` means to the soft shadow filter: in
+   * metres, or `2 tan(A / 2)` for an angle.
+   */
+  sourceWidth(size: number): number;
+
   /** Shadow filters that three.js draws for this kind. */
   readonly filters: readonly IAutoMovieSceneShadows["type"][];
 

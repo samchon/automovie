@@ -27,6 +27,7 @@ export const AREA_LIGHT: ILightKind<IAutoMovieAreaLight, THREE.RectAreaLight> = 
   },
   shadow: (): null => null,
   frameShadow: (): boolean => false,
+  sourceWidth: (size: number): number => size,
   filters: [],
   faces: 1,
   areaTables: true,

@@ -4,6 +4,7 @@ import type * as THREE from "three";
 import type { ILightKind } from "../light-kinds/ILightKind";
 import { readLightKind } from "../light-kinds/readLightKind";
 import { SHADOW_MAP_REQUESTS } from "./SHADOW_MAP_REQUESTS";
+import { setShadowSource } from "./setShadowSource";
 
 /** Write a staged light's shadow casting and shadow map settings. */
 export function applyLightShadow(
@@ -12,9 +13,12 @@ export function applyLightShadow(
 ): void {
   built.castShadow = light.castShadow ?? false;
   const kind: ILightKind | null = readLightKind(built);
-  const shadow: ReturnType<ILightKind["shadow"]> = kind?.shadow(built) ?? null;
-  if (kind === null || shadow === null) return;
+  if (kind === null) return;
+  // The frame may give the light another shadow, so it comes first.
   const changed: boolean = kind.frameShadow(built, light.shadow);
+  const shadow: ReturnType<ILightKind["shadow"]> = kind.shadow(built);
+  if (shadow === null) return;
+  setShadowSource(shadow, kind.sourceWidth(light.shadow?.sourceSize ?? 0));
   if (light.shadow === undefined) {
     if (changed) shadow.camera.updateProjectionMatrix();
     return;

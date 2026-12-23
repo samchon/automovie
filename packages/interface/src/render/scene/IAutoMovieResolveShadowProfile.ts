@@ -61,7 +61,7 @@ export namespace IAutoMovieResolveShadowProfile {
     /** Effective global shadow enablement. A null policy is disabled. */
     enabled: boolean;
     /** Effective filtering mode. */
-    type: "pcf" | "vsm";
+    type: IAutoMovieSceneShadows["type"];
     /** Casting lights. Empty on a disabled pass, and excludes area lights. */
     casters: ICaster[];
   }
@@ -72,7 +72,7 @@ export namespace IAutoMovieResolveShadowProfile {
     light: string;
     /** Depth raster faces: six for a point light, one for directional or spot. */
     depthFaces: number;
-    /** Fullscreen filtering submissions: two for VSM and zero for PCF. */
+    /** Fullscreen filtering submissions: two for VSM and zero otherwise. */
     filterDraws: number;
   }
 }
