@@ -153,20 +153,11 @@ export namespace IScene {
     /** The skill of each named performer, by subject id. */
     proficiency?: Record<string, IPlaygroundComposition.Proficiency>;
 
-    /** Where that take's cast starts, where the bodies set the distances, by subject id. */
-    performers?: Record<
-      string,
-      Pick<IPlaygroundComposition.IPerformer, "x" | "z" | "yaw">
-    >;
-
     /**
-     * Placements and dimensions adjusted for that take's cast, such as a cane's
-     * height, by subject id. The dimensions replace the scene's own.
+     * The scene as it is staged for this take's bodies, where its places and
+     * dimensions follow their measures. The scene's own composition when absent.
      */
-    objects?: Record<
-      string,
-      Partial<Pick<IPlaygroundComposition.IObject, "x" | "y" | "z" | "yaw" | "params">>
-    >;
+    staging?: IPlaygroundComposition;
   }
 
   /** The camera a scene opens with. */

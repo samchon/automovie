@@ -85,10 +85,7 @@ const CHARGE_SWORD: IAutoMovieRigidTransform = {
 /** The partner dance's tempo, beats a minute: the dance law's default `BPM`. */
 const DANCE_BPM: number = 120;
 
-/**
- * Beats each turn of the partner dance takes, one pivot step a beat: four, as
- * the dance captures turn (`danceCases`); no measured turn backs a default.
- */
+/** Beats each turn of the partner dance takes, one pivot step a beat: one bar of four, the scene's choice. */
 const TURN_BEATS: number = 4;
 
 const HURRY = { stride: 1.1, armSwing: 1.2 } as const;

@@ -749,20 +749,19 @@ export namespace SceneBuild {
    * A scene record whose distances and fitted dimensions follow the measures of
    * its cast, such as two fencers a blade apart or a cane as high as a hip.
    *
-   * A take with other bodies is staged again from their measures. It takes the
-   * places and the dimensions of that staging and keeps every action.
+   * A take with other bodies is staged again from their measures.
    *
    * @param about What the record says of the scene.
    * @param seed The seed every draw starts from.
    * @param bodies Each performer's body, by subject id.
-   * @param stage Stages the scene for a cast.
+   * @param stage Stages the scene for a cast, with the session that measured it.
    * @returns The record.
    */
   export function staged<Subject extends string>(
     about: IAbout,
     seed: string,
     bodies: Readonly<Record<Subject, string>>,
-    stage: (cast: Readonly<Record<Subject, IMember>>) => IStage,
+    stage: (cast: Readonly<Record<Subject, IMember>>, compiler: AutoMovieCompiler) => IStage,
   ): IScene {
     return lazyScene(about, (compiler: AutoMovieCompiler): IScene => {
       function cast(chosen: Readonly<Record<string, string>>): Record<Subject, IMember> {
@@ -780,31 +779,16 @@ export namespace SceneBuild {
           ),
         ) as Record<Subject, IMember>;
       }
-      const { performers, objects, mutuals }: IStage = stage(cast({}));
-      const record: IScene = scene(about, seed, performers, objects, mutuals);
+      function record(chosen: Readonly<Record<string, string>>): IScene {
+        const { performers, objects, mutuals }: IStage = stage(cast(chosen), compiler);
+        return scene(about, seed, performers, objects, mutuals);
+      }
+      const own: IScene = record({});
       return {
-        ...record,
-        takes: record.takes.map((take: IScene.ITake): IScene.ITake => {
-          if (take.bodies === undefined) return take;
-          const restaged: IStage = stage(cast(take.bodies));
-          return {
-            ...take,
-            performers: Object.fromEntries(
-              restaged.performers.map(({ subject, x, z, yaw }) => [subject, { x, z, yaw }]),
-            ),
-            objects: Object.fromEntries(
-              (restaged.objects ?? []).map(({ subject, x, y, z, yaw, params }) => [
-                subject,
-                {
-                  x,
-                  z,
-                  yaw,
-                  ...(y === undefined ? {} : { y }),
-                  ...(params === undefined ? {} : { params }),
-                },
-              ]),
-            ),
-          };
+        ...own,
+        takes: own.takes.map((take: IScene.ITake): IScene.ITake => {
+          const staging = take.bodies === undefined ? null : record(take.bodies).composition;
+          return staging === null ? take : { ...take, staging };
         }),
       };
     });

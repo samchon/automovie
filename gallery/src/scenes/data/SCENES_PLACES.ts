@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieBodyMeasure, IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
@@ -55,11 +55,12 @@ const KNOCK: IAutoMovieMotionFrameTarget = world(0.05, 1.4, 0.97);
 const KERB: Pick<IAutoMovieVector3, "x" | "z"> = { x: 2, z: 0.31 };
 
 /**
- * How far a standing person's toes lie ahead of their floor point, metres (an
- * estimate across the site's bodies), from which a climb measures where its
- * stairs or ladder begin.
+ * How far a standing person's toes lie ahead of their floor point, metres, from
+ * which a climb measures where its stairs or ladder begin.
  */
-const TOE: number = 0.2;
+function toes({ footLength, heel }: IAutoMovieBodyMeasure): number {
+  return footLength - heel;
+}
 
 /**
  * The flight climbed on the stairs-and-ladder scene: the stairs are placed with
@@ -386,7 +387,7 @@ export const SCENES_PLACES: readonly IScene[] = [
       ),
     ],
   ),
-  scene(
+  SceneBuild.staged(
     {
       id: "stairs-and-ladder",
       title: "Stairs and ladder",
@@ -397,8 +398,9 @@ export const SCENES_PLACES: readonly IScene[] = [
       needs: [],
     },
     "climb",
-    [
-      person("dot", "f1", -1.5, 0, 0, [
+    { dot: "f1", eve: "m1", fin: "m2" },
+    ({ dot, eve, fin }) => ({ performers: [
+      person("dot", dot.body, -1.5, 0, 0, [
         act("climbStairs", {
           pattern: "stepOverStep",
           count: STAIRS.count,
@@ -417,7 +419,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 2 } }),
       ]),
-      person("eve", "m1", 0.5, 0, 0, [
+      person("eve", eve.body, 0.5, 0, 0, [
         act("climbLadder", {
           ladder: "ladder",
           rungs: LADDER.rungs,
@@ -428,7 +430,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           seconds: LADDER_SECONDS,
         }),
       ]),
-      person("fin", "m2", 2, -1, 0, [
+      person("fin", fin.body, 2, -1, 0, [
         // Stop 0.285 m before the kerb's near side (`KERB`), so every cast's
         // toes stand short of it: the step over refuses a foot that already
         // stands over the obstacle.
@@ -465,15 +467,14 @@ export const SCENES_PLACES: readonly IScene[] = [
         }),
         act("gestureThumbsUp", SCENE_GESTURES.sign),
       ]),
-    ],
-    [
+    ], objects: [
       {
         ...object(
           "stairs",
           "createStairs",
           undefined,
           -1.5,
-          TOE + STAIRS.start,
+          toes(dot.measure) + STAIRS.start,
           0,
           0,
           {
@@ -493,7 +494,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           "createLadder",
           "fixed",
           0.5,
-          TOE + LADDER.start,
+          toes(eve.measure) + LADDER.start,
           180,
           0,
           {
@@ -510,7 +511,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         ...object("kerb", "createKerb", "kerb", KERB.x, KERB.z, 180),
         fixed: true,
       },
-    ],
+    ] }),
   ),
 ];
 

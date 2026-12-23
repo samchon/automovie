@@ -1,5 +1,6 @@
 import { AutoMovieMotionHumanFrame, type AutoMovieMotionHumanFloor } from "@automovie/motions";
 import type {
+  IAutoMovieBodyMeasure,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanThighTrap,
@@ -93,24 +94,36 @@ const SHOT: IShotVelocity = { speed: 18, lift: 1 };
 /** The striker's receiving mark for the throw-in. */
 const RECEIVING_MARK: ReturnType<typeof to> = to(0, 3);
 
-/** The striker's displayed chest mark as he faces the incoming header. */
-const CHEST_MARK: IAutoMovieVector3 = { x: 0, y: 1.23, z: 2.84 };
-
 /**
- * Where the throw-in's ball passes, world metres: a quarter metre before the
- * midfielder's forehead toward the thrower, 1.6 m up for a stature of 1.70 m
- * (the scene's choice).
+ * Where the striker takes the header on the chest as he faces it back at his
+ * mark: below the chest's joint, as he leans back, and on the breast.
+ *
+ * @todo Waits for `chestTrap` to take a site of the performer. Then the breast
+ *   itself replaces this world point.
  */
-const THROW_AT: IAutoMovieVector3 = { x: -0.25, y: 1.6, z: 0 };
+function chestMark({ chestHeight, chestDepth }: IAutoMovieBodyMeasure): IAutoMovieVector3 {
+  return { x: 0, y: 0.9 * chestHeight, z: RECEIVING_MARK.z - 0.6 * chestDepth };
+}
 
 /**
- * Seconds from the throw-in's release to its ball passing {@link THROW_AT},
+ * Where the throw-in's ball passes: a quarter metre before the midfielder's
+ * forehead toward the thrower (the scene's choice).
+ *
+ * @todo Waits for `throwIn` to take a place that a partner's body gives. Then
+ *   the place before her forehead replaces this world point.
+ */
+function throwMark({ eyeHeight }: IAutoMovieBodyMeasure): IAutoMovieVector3 {
+  return { x: -0.25, y: eyeHeight, z: 0 };
+}
+
+/**
+ * Seconds from the throw-in's release to its ball passing {@link throwMark},
  * where the header meets it: 0.67 s, the scene's choice, near the flight a
  * throw-in rising at its 30 degrees takes over the 2.75 m from the thrower.
  */
 const THROW_FLIGHT: number = 0.67;
 
-/** The 6 m/s nod-on and its height at the authored chest mark. */
+/** How fast the nod-on leaves the forehead, metres per second (the scene's choice). */
 const NOD_SPEED: number = 6;
 
 /** Seconds each foot of the waiting keeper's shuffle takes. The scene keeps him unhurried, at just under three steps a second. */
@@ -167,15 +180,20 @@ const FIVE_A_SIDE_ABOUT: SceneBuild.IAbout = {
 
 /** The sport scenes of football, basketball, gymnastics and swimming. */
 export const SCENES_FIELD: readonly IScene[] = [
-  SceneBuild.lazyScene(
+  SceneBuild.staged(
     FIVE_A_SIDE_ABOUT,
-    (compiler) => {
+    "five-a-side",
+    { ali: "m1", bea: "f1", cyr: "m2", dag: "m1" },
+    ({ ali, bea, cyr, dag }, compiler) => {
+      const breast: IAutoMovieVector3 = chestMark(cyr.measure);
+      const forehead: IAutoMovieVector3 = throwMark(bea.measure);
       const nodTarget: IAutoMovieVector3 = {
-        ...CHEST_MARK,
-        z: CHEST_MARK.z - stockBallRadius("football", compiler),
+        ...breast,
+        z: breast.z - stockBallRadius("football", compiler),
       };
+      /** @todo Waits for `header` to take a partner's breast and the seconds of the flight. Then the strike's own launch replaces this solved one. */
       const nodResult = compiler.motion.physics.ballistic({
-        from: THROW_AT,
+        from: forehead,
         to: nodTarget,
         speed: NOD_SPEED,
         constraint: "horizontal",
@@ -183,11 +201,9 @@ export const SCENES_FIELD: readonly IScene[] = [
       if (!nodResult.success)
         throw new Error(nodResult.errors.map((error) => error.reason).join("\n"));
       const nod = nodResult.value;
-      return scene(
-        FIVE_A_SIDE_ABOUT,
-        "five-a-side",
-        [
-          person("ali", "m1", -3, -5.4, 0, [
+      return {
+        performers: [
+          person("ali", ali.body, -3, -5.4, 0, [
             act("jog", { to: to(-3, 0), face: 90 }),
             act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
             act("look", {
@@ -209,7 +225,7 @@ export const SCENES_FIELD: readonly IScene[] = [
               "throwIn",
               {
                 prop: "ball",
-                at: THROW_AT,
+                at: forehead,
                 flightDuration: THROW_FLIGHT,
               },
               { anchor: "fs-throw" },
@@ -219,7 +235,7 @@ export const SCENES_FIELD: readonly IScene[] = [
           ]),
           // She faces between the thrower and the striker, so the nod-on turns
           // the ball through her heading.
-          person("bea", "f1", 2.5, -2, 270, [
+          person("bea", bea.body, 2.5, -2, 270, [
             act("jog", { to: to(0.5, -3) }),
             act("jog", { to: to(0, 0), face: 315 }),
             act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
@@ -228,7 +244,6 @@ export const SCENES_FIELD: readonly IScene[] = [
               {
                 ball: "ball",
                 target: { kind: "point", at: nodTarget, frame: "world" },
-                // The header test's own lean and recovery spans.
                 impact: 0.4,
                 recovery: 0.5,
                 speed: NOD_SPEED,
@@ -247,13 +262,13 @@ export const SCENES_FIELD: readonly IScene[] = [
             act("jog", { to: to(0.9, 2.6) }),
             act("cheer", SCENE_GESTURES.cheer),
           ]),
-          person("cyr", "m2", 2, 1, 0, [
+          person("cyr", cyr.body, 2, 1, 0, [
             act("jog", { to: to(2.3, 4) }),
             act("jog", { to: RECEIVING_MARK, face: 180 }),
             act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
             act(
               "chestTrap",
-              { ball: "ball", point: CHEST_MARK, impact: 0.28, recovery: 0.035 },
+              { ball: "ball", point: breast, impact: 0.28, recovery: 0.035 },
               {
                 sync: {
                   of: "fs-header",
@@ -283,7 +298,7 @@ export const SCENES_FIELD: readonly IScene[] = [
               { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } },
             ),
           ]),
-          person("dag", "m1", 0, 11, 180, [
+          person("dag", dag.body, 0, 11, 180, [
             act("clap", { ...SCENE_GESTURES.clap, repeat: { ...SCENE_GESTURES.clap.repeat, count: 2 } }),
             act("gesture", { ...SCENE_GESTURES.point, target: AutoMovieMotionHumanFrame.of({ target: at("bea", "face") }) }),
             // The keeper shuffles across the goal mouth half a metre at a time.
@@ -295,6 +310,7 @@ export const SCENES_FIELD: readonly IScene[] = [
             act("stopPalm", SCENE_GESTURES.stopPalm),
             act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
             act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
+            /** @todo Waits for `goalkeeperDive` to take the place the hands reach. Then the ball's way past the goal replaces this launch. */
             act("goalkeeperDiveRight", {
               feet: "both", push: 0.21, velocity: { x: 2.65, y: 1.36, z: -0.1 },
               friction: 0.55, settle: 0.62,
@@ -304,8 +320,8 @@ export const SCENES_FIELD: readonly IScene[] = [
         ],
         // The ball on the touchline before the thrower's feet; the traps carry
         // it on to the striker's.
-        [object("ball", "createSphericalBall", "football", -2.7, 0)],
-      );
+        objects: [object("ball", "createSphericalBall", "football", -2.7, 0)],
+      };
     },
   ),
   scene(

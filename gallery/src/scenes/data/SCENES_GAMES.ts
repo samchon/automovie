@@ -2,6 +2,7 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieMotionHumanPace as Pace } from "@automovie/motions";
 
 import type {
+  IAutoMovieBodyMeasure,
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanEffectorGoal,
@@ -244,18 +245,20 @@ const YARD_THROW_SECONDS: number = 0.5;
 const YARD_PASS_SECONDS: number = 0.6;
 
 /**
- * Where the relay's outgoing runner holds the open right palm for the
- * upsweep, from the pelvis along the runner's root frame (`+X` left, `+Y` up,
- * `+Z` ahead, metres): beside and behind the right hip. No study places it;
- * it is the point the relay template's own test plays.
+ * Where the relay's outgoing runner holds the open palm for the upsweep, from
+ * the pelvis along the runner's root frame (`+X` left, `+Y` up, `+Z` ahead,
+ * metres): beside and behind the hip on that side, with the elbow bent.
+ *
+ * No study places it; it is the scene's choice, in shares of the runner's arm.
+ *
+ * @param side The receiving hand.
+ * @param runner The runner's measures.
+ * @returns The palm's place.
  */
-const RELAY_PALM_RIGHT: IAutoMovieVector3 = { x: -0.2, y: 0.1, z: -0.3 };
-
-/** The opposite lane receives with the same offset beside its left hip. */
-const RELAY_PALM_LEFT: IAutoMovieVector3 = {
-  ...RELAY_PALM_RIGHT,
-  x: -RELAY_PALM_RIGHT.x,
-};
+function relayPalm(side: "left" | "right", runner: IAutoMovieBodyMeasure): IAutoMovieVector3 {
+  const reach: number = SceneBuild.arm(runner);
+  return { x: (side === "left" ? 0.35 : -0.35) * reach, y: 0.18 * reach, z: -0.52 * reach };
+}
 
 /**
  * A two-foot leap to a floor spot, then the landing.
@@ -288,8 +291,8 @@ function leap(
 /**
  * A standing tucked salto to a floor spot, forward or back, then the landing.
  *
- * The 0.7 m apex, half-second push and 90-degree crouch match the tucked
- * somersault and its travelling variant in the aerial jump tests.
+ * The 0.7 m apex, half-second push and 90-degree crouch are the scene's choice
+ * of a trained gymnast's standing tuck.
  *
  * @param way The salto's row: head forward or back.
  * @param x The landing spot, world metres.
@@ -338,8 +341,19 @@ function spot(
   };
 }
 
-/** The planted circle mark and accelerating heel-ball turns for each throw. */
-function hammerTurn(count: number, release: boolean): AutoMovieMotionHumanSport.IHammer {
+/**
+ * The planted circle mark and accelerating heel-ball turns for each throw, laid
+ * out for the thrower's own feet and hips.
+ *
+ * @todo Waits for the engine to hold a foot by a contact whose pivot moves from
+ *   the heel to the ball. Then the turns state only their angles, and no place
+ *   of a foot stands here.
+ */
+function hammerTurn(
+  { footLength, hipHalfWidth }: IAutoMovieBodyMeasure,
+  count: number,
+  release: boolean,
+): AutoMovieMotionHumanSport.IHammer {
   const posture = (yaw: number, pitch: number): IAutoMovieMotionHumanExerciseKey.IKey => ({
     yaw, pitch, roll: 0, lift: 0,
     joints: {
@@ -354,14 +368,14 @@ function hammerTurn(count: number, release: boolean): AutoMovieMotionHumanSport.
   // foot faces `-156 deg`, placing the ball `L` ahead of the heel along that
   // heading; pivoting on the ball back to `0 deg` places the next heel `L`
   // behind that ball, and the right foot plants at its standing offset.
-  const footLen: number = 0.2236;
+  const footLen: number = 0.92 * footLength;
   const ballYawRad: number = (-156 * Math.PI) / 180;
   const ballDx: number = footLen * Math.sin(ballYawRad);
   const ballDz: number = footLen * Math.cos(ballYawRad);
   const stepDx: number = ballDx;
   const stepDz: number = ballDz - footLen;
-  const startHeelX: number = 0.0905;
-  const startHeelZ: number = -0.0675;
+  const startHeelX: number = hipHalfWidth;
+  const startHeelZ: number = -0.28 * footLength;
   const makeTurn = (index: number): IAutoMovieMotionHumanHammerTurn.ITurn => {
     const yaw: number = -360 * index;
     const pace: number = release ? 1 - index * 0.12 : 1;
@@ -374,7 +388,7 @@ function hammerTurn(count: number, release: boolean): AutoMovieMotionHumanSport.
     return {
       heel: { seconds: 0.38 * pace, posture: posture(yaw - 156, 16), target: spot(hx, hz, yaw - 65) },
       ball: { seconds: 0.38 * pace, posture: posture(yaw - 316, 13), target: spot(bx, bz, yaw - 242) },
-      plant: { seconds: 0.16 * pace, posture: posture(yaw - 360, 11), target: spot(nextHx - 0.181, nextHz + 0.149, yaw - 360) },
+      plant: { seconds: 0.16 * pace, posture: posture(yaw - 360, 11), target: spot(nextHx - 2 * hipHalfWidth, nextHz + 0.61 * footLength, yaw - 360) },
     };
   };
   const firstTurn = makeTurn(0);
@@ -841,6 +855,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           ascend: 0.35,
         }),
         act("stand", { hold: 4.5, sway: 0 }),
+        /** @todo Waits for `goalkeeperDive` to take the place the hands reach. Then the ball's way into the goal replaces this launch. */
         act(
           "goalkeeperDiveLeft",
           { feet: "both", push: 0.2, velocity: { x: -2.35, y: 1.2, z: -0.14 }, friction: 0.55, settle: 0.62 },
@@ -1081,8 +1096,9 @@ export const SCENES_GAMES: readonly IScene[] = [
           "fosburyFlop",
           {
             takeoffFoot: "right",
-            // This athlete's authored launch and the mat's response. The
-            // flight solver fits the arrival against the real receiving face.
+            // The athlete's authored launch, and the mat's response. The flight
+            // is fitted to come down on the mat's own face.
+            /** @todo Waits for `fosburyFlop` to take the bar to clear. Then the least launch over it replaces this velocity. */
             push: 0.16,
             velocity: { x: 3.8, y: 4.6, z: 0.15 },
             twists: 0.5,
@@ -1127,7 +1143,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       object("mat", "createLandingMat", "highJump", 2.2, 0, 90, 0, { mass: 450 }),
     ],
   ),
-  scene(
+  SceneBuild.staged(
     {
       id: "relay",
       title: "Relay",
@@ -1144,11 +1160,12 @@ export const SCENES_GAMES: readonly IScene[] = [
       view: "side",
     },
     "relay",
-    [
+    { r1: "m1", r2: "f1", r3: "m2", r4: "f2" },
+    ({ r1, r2, r3, r4 }) => ({ performers: [
       // Each pass is run as both runners sprint off together over a 10 m leg
       // in adjacent lanes, timed so the outgoing palm lies squarely inside the
       // incoming runner's reach across all body and proficiency takes.
-      person("r1", "m1", -7, 0, 90, [
+      person("r1", r1.body, -7, 0, 90, [
         act("athletics", { ...SPRINT_START, hold: 1.3 }),
         act(
           "sprint",
@@ -1173,7 +1190,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("walk", { to: to(8, -1.4), face: 90 }),
         act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 2 } }),
       ]),
-      person("r2", "f1", -6.96, 0.42, 90, [
+      person("r2", r2.body, -6.96, 0.42, 90, [
         // The receiver is on their feet before the first runner starts.
         act("stand", { hold: 0.5 }),
         act(
@@ -1186,7 +1203,7 @@ export const SCENES_GAMES: readonly IScene[] = [
                 partner: "r1",
                 time: 3.9,
                 hand: "left",
-                palm: RELAY_PALM_LEFT,
+                palm: relayPalm("left", r2.measure),
                 approach: 0.35,
                 back: 0.35,
                 hold: 0.3,
@@ -1216,7 +1233,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
         act("walk", { to: to(18.34, 2), face: 90 }),
       ]),
-      person("r3", "m2", 3.39, 0, 90, [
+      person("r3", r3.body, 3.39, 0, 90, [
         SceneExercise.row("armCircles", 1, [0.7, 0, 0.7]),
         act("stand", { hold: 0.5 }),
         act(
@@ -1229,7 +1246,7 @@ export const SCENES_GAMES: readonly IScene[] = [
                 partner: "r2",
                 time: 6.25,
                 hand: "right",
-                palm: RELAY_PALM_RIGHT,
+                palm: relayPalm("right", r3.measure),
                 approach: 0.35,
                 back: 0.35,
                 hold: 0.3,
@@ -1259,7 +1276,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("rest", { left: "hip", right: "hip", hold: 1.8, approach: 0.35 }),
         act("walk", { to: to(26.19, -1.4), face: 90 }),
       ]),
-      person("r4", "f2", 13.88, 0.42, 90, [
+      person("r4", r4.body, 13.88, 0.42, 90, [
         SceneExercise.row("armCircles", 1, [0.7, 0, 0.7]),
         SceneExercise.row("legSwings", 1, [0.4, 0, 0.5], "right"),
         act("stand", { hold: 0.5 }),
@@ -1273,7 +1290,7 @@ export const SCENES_GAMES: readonly IScene[] = [
                 partner: "r3",
                 time: 8.15,
                 hand: "left",
-                palm: RELAY_PALM_LEFT,
+                palm: relayPalm("left", r4.measure),
                 approach: 0.35,
                 back: 0.35,
                 hold: 0.3,
@@ -1284,7 +1301,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 2 } }),
         act("cheer", SCENE_GESTURES.cheer),
       ]),
-    ],
+    ] }),
   ),
   scene(
     {
@@ -1498,7 +1515,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
     ],
   ),
-  scene(
+  SceneBuild.staged(
     {
       id: "throwing-circle",
       title: "Throwing circle",
@@ -1509,15 +1526,16 @@ export const SCENES_GAMES: readonly IScene[] = [
       needs: [],
     },
     "throwing-circle",
-    [
-      person("thr", "m2", 0, -2.2, 0, [
+    { thr: "m2" },
+    ({ thr }) => ({ performers: [
+      person("thr", thr.body, 0, -2.2, 0, [
         act("walk", { to: to(0, 0), face: 0 }),
         SceneExercise.row("armCircles", 2, [0.7, 0, 0.7]),
-        act("hammerTurn", hammerTurn(2, false)),
+        act("hammerTurn", hammerTurn(thr.measure, 2, false)),
         act("walk", { to: to(0, 0), face: 0 }),
         act("stand", { hold: 0.4 }),
         act("pickUp", { prop: "hammer", hand: "right", handle: "handle", along: 0.65, lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-        act("hammerTurn", hammerTurn(3, true), { anchor: "hammer-release" }),
+        act("hammerTurn", hammerTurn(thr.measure, 3, true), { anchor: "hammer-release" }),
         act("look", {
           target: { type: "site", entity: "hammer", site: "head" },
           rise: 0.35,
@@ -1527,8 +1545,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } }),
       ]),
     ],
-    [object("hammer", "createHammerThrow", "men", -0.35, 0.32, 0, 0, {
+    objects: [object("hammer", "createHammerThrow", "men", -0.35, 0.32, 0, 0, {
       handleDiameter: 0.012, handleWidth: 0.11, wireDiameter: 0.003,
-    })],
+    })] }),
   ),
 ];
