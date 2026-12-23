@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryMapMetric } from "@automovie/interface";
 
-import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
 import { createRecoveryMapMetric } from "./createRecoveryMapMetric";
 
 describe("createRecoveryMapMetric", (): void => {
@@ -18,7 +17,7 @@ describe("createRecoveryMapMetric", (): void => {
   const reduced: number[][] = [[3], [4]];
 
   test("factors the reduced camera rows into the camera block of the metric", (): void => {
-    const metric: IAutoMovieRecoveryMapMetric = createRecoveryMapMetric(triangles, reduced, [[1, 1, 1]], [1], chart.budget);
+    const metric: IAutoMovieRecoveryMapMetric = createRecoveryMapMetric(triangles, reduced, [[1, 1, 1]], [1]);
     assert.equal(metric.width, 4);
     // The camera covector 10 whitens to ±2 and the point covector stays as it
     // is, so the whitened squared length is 4 + 1 + 4 + 4.
@@ -29,12 +28,12 @@ describe("createRecoveryMapMetric", (): void => {
 
   test("divides by the original column scales", (): void => {
     // Doubling every column scale halves every whitened component.
-    const unit = createRecoveryMapMetric(triangles, reduced, [[1, 1, 1]], [1], chart.budget).whiten({
+    const unit = createRecoveryMapMetric(triangles, reduced, [[1, 1, 1]], [1]).whiten({
       indices: [0, 1, 2, 3],
       values: [10, 1, 2, 2],
       offset: 0,
     });
-    const doubled = createRecoveryMapMetric(triangles, reduced, [[2, 2, 2]], [2], chart.budget).whiten({
+    const doubled = createRecoveryMapMetric(triangles, reduced, [[2, 2, 2]], [2]).whiten({
       indices: [0, 1, 2, 3],
       values: [10, 1, 2, 2],
       offset: 0,
@@ -45,15 +44,11 @@ describe("createRecoveryMapMetric", (): void => {
   });
 
   test("inverts its covector whitening", (): void => {
-    const metric: IAutoMovieRecoveryMapMetric = createRecoveryMapMetric(triangles, reduced, [[1, 2, 4]], [3], chart.budget);
+    const metric: IAutoMovieRecoveryMapMetric = createRecoveryMapMetric(triangles, reduced, [[1, 2, 4]], [3]);
     const physical: number[] = [10, -1, 2, 6];
     const whitened = metric.whiten({ indices: [0, 1, 2, 3], values: physical, offset: 0 }).values;
     metric.toPhysicalCovector(whitened).forEach((value: number, at: number): void =>
       assert.ok(Math.abs(value - physical[at]) <= 64 * Number.EPSILON, `component ${at}`),
     );
-  });
-
-  test("refuses reduced rows beyond the linear entry budget", (): void => {
-    assert.throws(() => createRecoveryMapMetric(triangles, reduced, [[1, 1, 1]], [1], { ...chart.budget, maxLinearEntries: 1 }));
   });
 });

@@ -68,19 +68,17 @@ describe("refineRecoveryResection", (): void => {
     assert.ok(refined.initialCost <= 1e-12, `${refined.initialCost}`);
   });
 
-  test("refuses a short or unpaired population, an unbounded design and a landmark behind the camera", (): void => {
-    const run = (points: [number, number, number][], pixels: [number, number][], pose: IAutoMovieRecoveryMapPose, entries: number): unknown =>
-      refineRecoveryResection(pose, points, pixels, chart.matrix, fixture.input.policy, { ...fixture.input.budget, maxLinearEntries: entries }, (): void => {});
+  test("refuses a short or unpaired population and a landmark behind the camera", (): void => {
+    const run = (points: [number, number, number][], pixels: [number, number][], pose: IAutoMovieRecoveryMapPose): unknown =>
+      refineRecoveryResection(pose, points, pixels, chart.matrix, fixture.input.policy, fixture.input.budget, (): void => {});
     // Two pixels give four coordinates for the six unknowns of the pose.
-    assert.throws(() => run(fixture.points.slice(0, 2), fixture.pixels[2].slice(0, 2), truth, 12000), { termination: "missingEvidence" });
+    assert.throws(() => run(fixture.points.slice(0, 2), fixture.pixels[2].slice(0, 2), truth), { termination: "missingEvidence" });
     // The first three points lie on one line, about which the camera can turn.
-    assert.throws(() => run(fixture.points.slice(0, 3), fixture.pixels[2].slice(0, 3), truth, 12000), { termination: "singular" });
+    assert.throws(() => run(fixture.points.slice(0, 3), fixture.pixels[2].slice(0, 3), truth), { termination: "singular" });
     const triangle: number[] = [0, 5, 9];
-    assert.doesNotThrow(() => run(triangle.map((at) => fixture.points[at]!), triangle.map((at) => fixture.pixels[2][at]!), truth, 12000));
-    assert.throws(() => run(fixture.points, fixture.pixels[2].slice(0, 39), truth, 12000), /paired points required/u);
-    // Forty observations need (2 * 40 + 6) * 6 = 516 entries.
-    assert.throws(() => run(fixture.points, fixture.pixels[2], truth, 515), { termination: "exhausted" });
+    assert.doesNotThrow(() => run(triangle.map((at) => fixture.points[at]!), triangle.map((at) => fixture.pixels[2][at]!), truth));
+    assert.throws(() => run(fixture.points, fixture.pixels[2].slice(0, 39), truth), /paired points required/u);
     const behind: IAutoMovieRecoveryMapPose = { ...truth, translation: [truth.translation[0], truth.translation[1], -40] };
-    assert.throws(() => run(fixture.points, fixture.pixels[2], behind, 12000), /initial nonpositive landmark depth/u);
+    assert.throws(() => run(fixture.points, fixture.pixels[2], behind), /initial nonpositive landmark depth/u);
   });
 });

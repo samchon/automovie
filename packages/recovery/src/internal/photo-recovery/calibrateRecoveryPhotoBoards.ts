@@ -62,7 +62,7 @@ export function calibrateRecoveryPhotoBoards(
       errors: [recoveryFinding(path, "refused", reason)],
     };
   }
-  if (![width, height, budget.maxObservations, budget.maxLinearEntries,
+  if (![width, height, budget.maxObservations,
     budget.maxResectionTrials, budget.maxRefinementIterations, budget.maxSingularSweeps]
     .every((v: number): boolean => Number.isSafeInteger(v) && v > 0))
     return refuse("$input.budget", "Calibration needs positive safe integer dimensions and work limits.");
@@ -93,8 +93,6 @@ export function calibrateRecoveryPhotoBoards(
   const needed: number = Math.ceil(matrixUnknowns / 2);
   let observations: number = 0;
   let trainingCount: number = 0;
-  let trainingCorners: number = 0;
-  let largest: number = 0;
   const captures: Set<string> = new Set<string>();
   for (const [i, board] of boards.entries()) {
     const path: string = `$input.boards[${i}]`;
@@ -106,11 +104,7 @@ export function calibrateRecoveryPhotoBoards(
     captures.add(board.capture);
     if (board.anchors.length < 4 || board.heldOut?.length === 0)
       return refuse(path, "Each view needs four anchors and each validation split needs unused corners.");
-    largest = Math.max(largest, board.anchors.length);
-    if (board.heldOut === null) {
-      trainingCount++;
-      trainingCorners += board.anchors.length;
-    }
+    if (board.heldOut === null) trainingCount++;
     const sites: Set<string> = new Set<string>();
     for (const set of [board.anchors, board.heldOut ?? []])
       for (const { site, pixel } of set) {
@@ -127,15 +121,6 @@ export function calibrateRecoveryPhotoBoards(
   }
   if (trainingCount < needed || trainingCount === boards.length)
     return refuse("$input.boards", `Supply at least ${needed} training orientations and one held-out capture.`);
-  const unknownCount: number = 6 * trainingCount + columns.length;
-  const entries: number = Math.max(
-    81,
-    18 * largest,
-    (2 * largest + 6) * 6,
-    (2 * trainingCorners + unknownCount) * unknownCount,
-  );
-  if (entries > budget.maxLinearEntries)
-    return refuseRecoveryCameraBudget("$input.budget.maxLinearEntries", entries, budget.maxLinearEntries, "Board design exceeds dense storage.");
   let path: string = "$input.boards";
   try {
     const bent: IRecoveryPhotoLens | undefined = model.straight

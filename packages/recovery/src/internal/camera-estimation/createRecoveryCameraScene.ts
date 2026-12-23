@@ -12,7 +12,6 @@ import type {
   IAutoMovieRecoverySceneAttempt,
   IAutoMovieRecoverySceneCandidate,
   IAutoMovieRecoverySceneCheckpoint,
-  IAutoMovieRecoverySceneFeasibleRouting,
   IAutoMovieRecoverySceneQueue,
   IAutoMovieRecoverySceneWork,
   IAutoMovieRecoveryTrackLinkage,
@@ -23,26 +22,13 @@ import type {
 import {
   fitRecoveryResectionConsensus,
 } from "../camera-pose-estimation/fitRecoveryResectionConsensus";
-import {
-  assertRecoverySceneLinearRetention,
-} from "../camera-scene/assertRecoverySceneLinearRetention";
 import { collectRecoverySceneSupport } from "../camera-scene/collectRecoverySceneSupport";
 import {
   completeRecoverySceneCheckpoint,
 } from "../camera-scene/completeRecoverySceneCheckpoint";
 import {
-  createRecoverySceneSeedReportObserver,
-} from "../camera-scene/createRecoverySceneSeedReportObserver";
-import {
   describeRecoverySceneRegistration,
 } from "../camera-scene/describeRecoverySceneRegistration";
-import {
-  prepareRecoverySceneFeasibleRouting,
-} from "../camera-scene/prepareRecoverySceneFeasibleRouting";
-import {
-  prepareRecoverySceneReportCapacity,
-} from "../camera-scene/prepareRecoverySceneReportCapacity";
-import { spendRecoverySceneWork } from "../camera-scene/spendRecoverySceneWork";
 import { chooseRecoverySceneSeeds } from "../camera-tracks/chooseRecoverySceneSeeds";
 import type { IRecoverySceneSeed } from "../camera-tracks/IRecoverySceneSeed";
 import { linkRecoveryCameraTracks } from "../image-descriptors/linkRecoveryCameraTracks";
@@ -91,31 +77,6 @@ export function createRecoveryCameraScene(
     if (result.success) return { ...result, value: restoreRecoveryCameraScene(result.value, order) };
     return { ...result, value: result.value && restoreRecoveryCameraScene(result.value, order) };
   }
-  // An absent request keeps the original post-seed ledger allocation. An
-  // explicit request owns the same single ledger before its setup charge.
-  const routingWork: IAutoMovieRecoverySceneWork | null =
-    feasible === undefined
-      ? null
-      : {
-          cameraAttempts: 0,
-          resectionTrials: 0,
-          triangulations: 0,
-          triangulationRefusals: 0,
-          jointFits: 0,
-          jointIterationAttempts: 0,
-          linearWork: 0,
-        };
-  const routed: ReturnType<typeof prepareRecoverySceneFeasibleRouting> | null =
-    routingWork === null
-      ? null
-      : prepareRecoverySceneFeasibleRouting(
-          input.budget,
-          feasible!,
-          routingWork,
-        );
-  if (routed?.success === false) return routed;
-  let routing: IAutoMovieRecoverySceneFeasibleRouting | null = routed?.value ??
-    null;
   let callbackFailed: boolean = false;
   const notify: AutoMovieRecoveryBudgetCallback.Progress =
     (
@@ -123,15 +84,6 @@ export function createRecoveryCameraScene(
       completed: number,
       total: number,
     ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
-      if (routing !== null) {
-          const charged: ReturnType<typeof spendRecoverySceneWork> = spendRecoverySceneWork(
-            routingWork!,
-            routing.execution,
-            "linearWork",
-            32,
-          );
-          if (!charged.success) return charged;
-      }
       try {
         return checkpoint(phase, completed, total);
       } catch (error: unknown) {
@@ -142,7 +94,7 @@ export function createRecoveryCameraScene(
   const linkage: ReturnType<typeof linkRecoveryCameraTracks> = linkRecoveryCameraTracks(
     features,
     pairs,
-    routing?.execution ?? input.budget,
+    input.budget,
   );
   if (!linkage.success) return linkage;
   const linked: IAutoMovieRecoveryTrackLinkage = linkage.value;
@@ -154,23 +106,20 @@ export function createRecoveryCameraScene(
     ),
   );
   const measured: Map<string, IAutoMovieRecoveryCameraPairEstimate> = new Map();
-  // Every growth starts from the same capacity and charges one ledger.
-  const capacity: IAutoMovieRecoverySceneFeasibleRouting | null = routing;
-  const work: IAutoMovieRecoverySceneWork = routingWork ?? {
+  // All growths count into one record.
+  const work: IAutoMovieRecoverySceneWork = {
     cameraAttempts: 0,
     resectionTrials: 0,
     triangulations: 0,
     triangulationRefusals: 0,
     jointFits: 0,
-    jointIterationAttempts: 0,
-    linearWork: 0,
+    jointIterations: 0,
   };
   function grow(
     { views: seedViews, estimate: seed }: IRecoverySceneSeed,
     open: ReadonlySet<number>,
     interruption?: IAutoMovieResult.IFailure<unknown, IAutoMovieRecoveryError>,
   ): ReturnType<typeof createRecoveryCameraScene> {
-    routing = capacity;
     const result: IAutoMovieRecoveryCameraSceneEstimate = {
       schema: "automovie-recovery-camera-scene-estimate-v1",
       objectId: input.objectId,
@@ -197,7 +146,7 @@ export function createRecoveryCameraScene(
       seedViews: [...seedViews],
       seed,
       policy: { ...input.policy },
-      budget: routing?.declared ?? { ...input.budget },
+      budget: { ...input.budget },
       gauge: "first-camera-unit-seed-baseline",
       metricScale: "unknown",
       poses: input.views.map((): null => null),
@@ -236,19 +185,18 @@ export function createRecoveryCameraScene(
     function finish(): IAutoMovieResult.ISuccess<IAutoMovieRecoveryCameraSceneEstimate, IAutoMovieRecoveryError> {
       return { success: true, value: publish() };
     }
-    function budgetRefusal(
+    /** Keep what is registered and say that the caller ended the growth. */
+    function stop(
       errors: readonly IAutoMovieRecoveryError[],
       attempt?: IAutoMovieRecoverySceneAttempt,
     ): IAutoMovieResult.IFailure<IAutoMovieRecoveryCameraSceneEstimate, IAutoMovieRecoveryError> {
-      if (errors.some(({ kind }): boolean => kind === "cancelled"))
-        return { success: false, value: publish(), errors };
       const reasons: string[] = errors.map(({ reason }): string => reason);
       if (attempt !== undefined) {
-        attempt.outcome = "budget-exhausted";
+        attempt.outcome = "cancelled";
         attempt.errors = errors;
         attempt.reasons = reasons;
       }
-      result.stopReason = "budget-exhausted";
+      result.stopReason = "cancelled";
       result.errors = errors;
       result.refusalReasons.push(...reasons);
       return { success: false, value: publish(), errors };
@@ -280,7 +228,7 @@ export function createRecoveryCameraScene(
         input.views.length,
       );
     }
-    if (interruption !== undefined) return { ...interruption, value: publish() };
+    if (interruption !== undefined) return stop(interruption.errors);
     if (seed.pose === null) {
       result.refusalReasons.push("seed-pair-refused");
       return finish();
@@ -297,29 +245,6 @@ export function createRecoveryCameraScene(
       translation: [...seed.pose.translation],
     };
     try {
-      if (routing !== null) {
-        const reserved: ReturnType<typeof prepareRecoverySceneReportCapacity> =
-          prepareRecoverySceneReportCapacity(routing, result.work);
-        if (!reserved.success) {
-          if (
-            reserved.errors.some(({ kind }): boolean => kind === "scene-budget")
-          )
-            return budgetRefusal(reserved.errors);
-          result.errors = reserved.errors;
-          result.refusalReasons.push(
-            ...reserved.errors.map(({ reason }): string => reason),
-          );
-          return finish();
-        }
-        routing = reserved.value;
-      }
-      const observer: ReturnType<typeof createRecoverySceneSeedReportObserver> =
-        createRecoverySceneSeedReportObserver(
-          result,
-          result.work,
-          routing?.execution ?? input.budget,
-        );
-      if (!observer.success) return budgetRefusal(observer.errors);
       const initial: ReturnType<typeof completeRecoverySceneCheckpoint> =
         completeRecoverySceneCheckpoint(
           initialPoses,
@@ -327,20 +252,19 @@ export function createRecoveryCameraScene(
           linked.tracks,
           charts,
           input.policy,
-          routing?.execution ?? input.budget,
+          input.budget,
           result.work,
           (): ReturnType<typeof notify> => notify("scene-seed-component", 0, 1),
-          observer.value,
+          (_points: number, _observations: number, report: IAutoMovieRecoverySceneAttempt["joint"]): undefined => {
+            if (report !== null) result.refusedSeedJoint = report;
+          },
           undefined,
-          routing?.feasible,
-          routing?.reporting,
+          feasible,
           seedViews,
         );
       if (!initial.success) {
         if (initial.errors.some(({ kind }): boolean => kind === "cancelled"))
-          return { ...initial, value: publish() };
-        if (initial.errors.some(({ kind }): boolean => kind === "scene-budget"))
-          return budgetRefusal(initial.errors);
+          return stop(initial.errors);
         result.errors = initial.errors;
         result.refusalReasons.push(
           ...initial.errors.map(({ reason }): string => reason),
@@ -387,7 +311,7 @@ export function createRecoveryCameraScene(
           result.registeredViews.length,
           input.views.length,
         );
-        if (polled?.success === false) return { ...polled, value: publish() };
+        if (polled?.success === false) return stop(polled.errors);
         const attempt: IAutoMovieRecoverySceneAttempt = {
           viewIndex: item.view,
           revision: result.revision,
@@ -400,30 +324,8 @@ export function createRecoveryCameraScene(
           proposedObservations: null,
         };
         try {
-          const started: ReturnType<typeof spendRecoverySceneWork> = spendRecoverySceneWork(
-            result.work,
-            routing?.execution ?? input.budget,
-            "cameraAttempts",
-            1,
-          );
-          if (!started.success) return budgetRefusal(started.errors, attempt);
+          result.work.cameraAttempts++;
           result.attempts.push(attempt);
-          // The nine-column pose design, its factors and six-coordinate
-          // resection scratch are bounded before candidate coordinate arrays.
-          const retained: ReturnType<typeof assertRecoverySceneLinearRetention> = assertRecoverySceneLinearRetention(
-            routing?.execution ?? input.budget,
-            result.registeredViews.length,
-            result.landmarks.reduce(
-              (
-                sum: number,
-                landmark: (typeof result.landmarks)[number],
-              ): number => sum + landmark.observations.length,
-              0,
-            ),
-            result.landmarks.length,
-            128 * item.candidates.length + 2048,
-          );
-          if (!retained.success) return budgetRefusal(retained.errors, attempt);
           const resected: ReturnType<typeof fitRecoveryResectionConsensus> =
             fitRecoveryResectionConsensus(
               item.candidates.map(
@@ -439,22 +341,16 @@ export function createRecoveryCameraScene(
               charts[item.view]!.matrix,
               charts[item.view]!.inverse,
               input.policy,
-              routing?.execution ?? input.budget,
+              input.budget,
               (): ReturnType<typeof notify> =>
                 notify(
                   "scene-resection",
-                  result.work.resectionTrials,
-                  (routing?.execution ?? input.budget).maxTotalResectionTrials,
-                ),
-              (): ReturnType<typeof spendRecoverySceneWork> =>
-                spendRecoverySceneWork(
-                  result.work,
-                  routing?.execution ?? input.budget,
-                  "resectionTrials",
-                  1,
+                  result.registeredViews.length,
+                  input.views.length,
                 ),
             );
           const resection: IAutoMovieRecoveryResectionConsensus = resected.value;
+          result.work.resectionTrials += resection.trials;
           attempt.resection = {
             candidates: item.candidates.length,
             inliers: resection.indices.length,
@@ -468,7 +364,7 @@ export function createRecoveryCameraScene(
             converged: resection.refinement?.converged ?? null,
             refusalReasons: resection.refusalReasons.slice(),
           };
-          if (!resected.success) return budgetRefusal(resected.errors, attempt);
+          if (!resected.success) return stop(resected.errors, attempt);
           if (resection.pose === null) {
             attempt.reasons = resection.refusalReasons.slice();
             continue;
@@ -484,7 +380,7 @@ export function createRecoveryCameraScene(
               linked.tracks,
               charts,
               input.policy,
-              routing?.execution ?? input.budget,
+              input.budget,
               result.work,
               (): ReturnType<typeof notify> =>
                 notify(
@@ -503,8 +399,7 @@ export function createRecoveryCameraScene(
                 return undefined;
               },
               undefined,
-              routing?.feasible,
-              routing?.reporting,
+              feasible,
               seedViews,
             );
           const proposal: IAutoMovieRecoverySceneCheckpoint | null = checkpointResult.value;
@@ -517,11 +412,7 @@ export function createRecoveryCameraScene(
             if (
               checkpointResult.errors.some(({ kind }): boolean => kind === "cancelled")
             )
-              return { ...checkpointResult, value: publish() };
-            if (
-              checkpointResult.errors.some(({ kind }): boolean => kind === "scene-budget")
-            )
-              return budgetRefusal(checkpointResult.errors, attempt);
+              return stop(checkpointResult.errors, attempt);
             attempt.errors = checkpointResult.errors;
             attempt.reasons =
               checkpointResult.errors.map(({ reason }): string => reason);

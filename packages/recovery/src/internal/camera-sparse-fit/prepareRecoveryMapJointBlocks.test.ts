@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapElimination,
   IAutoMovieRecoveryMapJointBlock,
   IAutoMovieRecoveryMapJointPreparation,
@@ -10,18 +9,7 @@ import type {
 import { prepareRecoveryMapJointBlocks } from "./prepareRecoveryMapJointBlocks";
 
 describe("prepareRecoveryMapJointBlocks", (): void => {
-  const budget: IAutoMovieRecoveryCameraMapBudget = {
-    maxPixels: 100,
-    maxDescriptorPairs: 100,
-    maxTracks: 10,
-    maxObservations: 20,
-    maxResectionTrials: 4,
-    minimumResectionTrials: 1,
-    maxLocalRefinements: 1,
-    maxRefinementIterations: 3,
-    maxLinearEntries: 1000,
-    maxSingularSweeps: 96,
-  };
+  const budget: { readonly maxSingularSweeps: number } = { maxSingularSweeps: 96 };
   // Each landmark coordinate and the camera column have one observing row.
   const block: IAutoMovieRecoveryMapJointBlock = {
     cameraRows: [[0], [0], [0], [5]],
@@ -63,13 +51,7 @@ describe("prepareRecoveryMapJointBlocks", (): void => {
     );
   });
 
-  test("admits the local entry bound inclusively", (): void => {
-    // Seven local rows of five columns.
-    assert.doesNotThrow(() => prepareRecoveryMapJointBlocks([block], 1e-8, { ...budget, maxLinearEntries: 35 }, false));
-    assert.throws(
-      () => prepareRecoveryMapJointBlocks([block], 1e-8, { ...budget, maxLinearEntries: 34 }, false),
-      { termination: "exhausted" },
-    );
+  test("refuses a map without landmarks", (): void => {
     assert.throws(() => prepareRecoveryMapJointBlocks([], 1e-8, budget, false), /joint blocks required/u, "no landmark");
   });
 

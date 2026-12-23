@@ -25,7 +25,6 @@ export function triangulateRecoverySceneTrack(
 ): IAutoMovieRecoverySceneTriangulation {
   if (
     observations.length < 2 ||
-    observations.length * 8 > budget.maxLinearEntries ||
     new Set(
       observations.map(
         (observation: IAutoMovieRecoveryMapObservation): number =>

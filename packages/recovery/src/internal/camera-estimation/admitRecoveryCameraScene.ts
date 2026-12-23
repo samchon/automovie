@@ -11,7 +11,7 @@ import { assertRecoveryCameraSeedControls } from "./assertRecoveryCameraSeedCont
 import { prepareRecoveryCameraViewSet } from "./prepareRecoveryCameraViewSet";
 
 /**
- * Admit at least two fixed RGB8 views within the scene's view cap, and return
+ * Admit at least two fixed RGB8 views, up to the caller's view cap, and return
  * supplied corrected pinhole charts in source order.
  */
 export function admitRecoveryCameraScene(
@@ -33,27 +33,16 @@ export function admitRecoveryCameraScene(
       "invalid-camera-scene: the seed names two different views", "Name two supplied views or leave the choice to the evidence.",
     );
   const budget: typeof input.budget = input.budget;
-  if (
-    [
-      budget.maxViews,
-      budget.maxCameraAttempts,
-      budget.maxTotalResectionTrials,
-      budget.maxTriangulations,
-      budget.maxJointFits,
-      budget.maxLinearWork,
-      budget.maxResidentLinearEntries,
-      budget.maxSeedPairs ?? 1,
-    ].some((limit: number): boolean => limit < 1) ||
-    budget.maxViews < 2
-  )
+  const { maxViews, maxSeedPairs } = budget;
+  if ((maxViews !== undefined && maxViews < 2) || (maxSeedPairs !== undefined && maxSeedPairs < 1))
     return refuseRecoveryAdmission(
-      "$input.budget", budget, "At least two views and positive incremental work limits.",
-      "invalid-camera-scene: invalid view or incremental work budget",
-      "Allow at least two views and a positive amount of each kind of work.",
+      "$input.budget", budget, "At least two views and one seed pair where a limit is given.",
+      "invalid-camera-scene: invalid view or seed pair limit",
+      "Allow at least two views and one seed pair, or leave the limits out.",
     );
-  if (input.views.length > budget.maxViews)
+  if (maxViews !== undefined && input.views.length > maxViews)
     return refuseRecoveryAdmission(
-      "$input.views", input.views.length, "At most " + budget.maxViews + " views.",
+      "$input.views", input.views.length, "At most " + maxViews + " views.",
       "invalid-camera-scene: views exceed the view budget", "Reduce the view count or increase maxViews.",
     );
   const seed: ReturnType<typeof assertRecoveryCameraSeedControls> =

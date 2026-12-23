@@ -111,7 +111,7 @@ export namespace AutoMovieRecoveryPhotoCalibration {
     minimumRatio: number;
     /** Maximum reprojection discrepancy at any of the three sites, in corrected pixels. */
     tolerancePx: number;
-    budget: Pick<IBudget, "maxLinearEntries" | "maxSingularSweeps">;
+    budget: Pick<IBudget, "maxSingularSweeps">;
   }
 
   /**

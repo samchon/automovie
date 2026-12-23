@@ -45,14 +45,11 @@ export function solveRecoveryPointPose(
   rays: readonly Readonly<AutoMovieVector3Tuple>[],
   points: readonly Readonly<AutoMovieVector3Tuple>[],
   minimumRatio: number,
-  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxLinearEntries" | "maxSingularSweeps">,
+  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
 ): IAutoMovieRecoveryResectionDesign.IMinimum[] {
   const count: number = points.length;
   if (count < 3)
     throw new RecoverySolverRefusal("missingEvidence", "camera-resection: at least three points required");
-  // Three rows of nine columns per point.
-  if (27 * count > budget.maxLinearEntries)
-    throw new RecoverySolverRefusal("exhausted", "camera-resection: the design exceeds its linear entries");
   const { maxSingularSweeps } = budget;
   const centre: number[] = [0, 1, 2].map(
     (k: number): number => points.reduce((sum: number, point: Readonly<AutoMovieVector3Tuple>): number => sum + point[k]! / count, 0),

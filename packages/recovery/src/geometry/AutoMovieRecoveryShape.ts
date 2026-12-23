@@ -161,7 +161,7 @@ export namespace AutoMovieRecoveryShape {
     ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
   ): IAutoMovieResult<
     IAutoMovieRecoveryMeshSections,
-    | IAutoMovieRecoveryError.IInterruption
+    | IAutoMovieRecoveryError.ICancelled
     | IAutoMovieRecoveryError.IAdmission
     | IAutoMovieRecoveryError.IUndecided,
     IAutoMovieRecoveryMeshSections | null
@@ -197,7 +197,7 @@ export namespace AutoMovieRecoveryShape {
     input: IAutoMovieRecoverySectionObservation.IInput,
   ): IAutoMovieResult<
     IAutoMovieRecoverySectionObservation.IResult,
-    IAutoMovieRecoveryError.IInterruption,
+    IAutoMovieRecoveryError.ICancelled,
     null
   > {
     return observeRecoverySection(input);
@@ -213,7 +213,7 @@ export namespace AutoMovieRecoveryShape {
     input: IAutoMovieRecoverySourceSlabsObservation.IInput,
   ): IAutoMovieResult<
     IAutoMovieRecoverySlabObservation[],
-    IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission,
+    IAutoMovieRecoveryError.ICancelled | IAutoMovieRecoveryError.IAdmission,
     IAutoMovieRecoverySlabObservation[] | null
   > {
     return observeRecoverySourceSlabs(input);
@@ -229,7 +229,7 @@ export namespace AutoMovieRecoveryShape {
     input: IAutoMovieRecoverySourceTerminalsObservation.IInput,
   ): IAutoMovieResult<
     IAutoMovieRecoverySourceTerminal[],
-    IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission,
+    IAutoMovieRecoveryError.ICancelled | IAutoMovieRecoveryError.IAdmission,
     IAutoMovieRecoverySourceTerminal[] | null
   > {
     return observeRecoverySourceTerminals(input);

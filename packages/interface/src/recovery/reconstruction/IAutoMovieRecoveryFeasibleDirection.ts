@@ -105,7 +105,4 @@ export interface IAutoMovieRecoveryFeasibleDirection {
 
   /** Actual bounded pairwise transfers. */
   iterations: number;
-
-  /** Conservative scalar visits, including certificate reconstruction. */
-  work: number;
 }

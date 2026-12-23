@@ -38,7 +38,6 @@ export function createRecoveryFeasibleDiagnostics(
         ? null
         : encodeRecoveryDiagnosticNumber(fit.complementarity),
     normalKktQualified: fit.normalKktQualified,
-    directionWork: encodeRecoveryDiagnosticNumber(fit.directionWork),
     lastDirection:
       direction === null
         ? null
@@ -83,7 +82,6 @@ export function createRecoveryFeasibleDiagnostics(
             roundoffLimited: direction.roundoffLimited,
             certified: direction.certified,
             iterations: encodeRecoveryDiagnosticNumber(direction.iterations),
-            work: encodeRecoveryDiagnosticNumber(direction.work),
           },
     lastSqp:
       sqp === null
@@ -155,7 +153,6 @@ export function createRecoveryFeasibleDiagnostics(
                     reason: tightening.reason,
                   },
             correctionFailure: sqp.correctionFailure,
-            work: encodeRecoveryDiagnosticNumber(sqp.work),
           },
     trials: {
       baseline: encodeRecoveryDiagnosticNumber(trials.baseline),
@@ -170,7 +167,6 @@ export function createRecoveryFeasibleDiagnostics(
       nondecreasing: encodeRecoveryDiagnosticNumber(trials.nondecreasing),
       armijo: encodeRecoveryDiagnosticNumber(trials.armijo),
       lastFailure: trials.lastFailure,
-      work: encodeRecoveryDiagnosticNumber(trials.work),
     },
   };
 }

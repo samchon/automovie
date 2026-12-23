@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieQrDesignReduction,
   IAutoMovieRecoveryCameraMapBudget,
@@ -7,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
+import { reduceRecoveryDesign } from "../least-squares/reduceRecoveryDesign";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /**
@@ -17,16 +17,11 @@ export function factorRecoveryMapDesign(
   design: readonly (readonly number[])[],
   right: readonly number[],
   minimumRatio: number,
-  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps" | "maxLinearEntries">,
+  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
 ): IAutoMovieRecoveryMapDesignFactor {
   const width: number = design[0]?.length ?? 0;
   if (width < 1 || design.length !== right.length)
     throw new Error("camera-map: inadmissible local design dimensions");
-  if ((design.length + width) * width > budget.maxLinearEntries)
-    throw new RecoverySolverRefusal(
-      "exhausted",
-      "camera-map: the local design exceeds its linear entries",
-    );
   const scales: number[] = new Array<number>(width).fill(0);
   for (const row of design) {
     if (row.length !== width)
@@ -48,10 +43,7 @@ export function factorRecoveryMapDesign(
   }
   const compressed: IAutoMovieQrDesignReduction | null =
     rows.length >= 2 * width
-      ? AutoMovieGeometryMath.reduceQrDesign(rows, right, {
-          maxEntries: budget.maxLinearEntries,
-          maxWork: rows.length * width * (width + 1),
-        })
+      ? reduceRecoveryDesign(rows, right)
       : null;
   const solveRows: number[][] = compressed?.rows ?? rows;
   const solveRight: readonly number[] = compressed?.right ?? right;

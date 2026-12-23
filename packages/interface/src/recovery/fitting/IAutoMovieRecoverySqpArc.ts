@@ -17,7 +17,7 @@ export interface IAutoMovieRecoverySqpArc {
   /** Original ordered constraint rows, excluding objective row zero. */
   selected: number[];
 
-  /** Latest scalar certificate and conservative work. */
+  /** Latest scalar certificate. */
   report: IAutoMovieRecoverySqpReport;
 
   /**

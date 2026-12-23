@@ -115,7 +115,7 @@ export function createRecoveryCameraEstimate(
   };
   const refusalReasons: string[] = [];
   function interrupted(
-    failure: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IInterruption>,
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.ICancelled>,
     consensus: IAutoMovieRecoveryCameraPairEstimate["consensus"],
   ): IAutoMovieResult.IFailure<IAutoMovieRecoveryCameraPairEstimate, IAutoMovieRecoveryError> {
     const [firstReason, ...rest] = [

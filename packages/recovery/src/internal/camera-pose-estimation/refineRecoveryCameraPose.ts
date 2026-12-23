@@ -88,7 +88,6 @@ export function refineRecoveryCameraPose(
           },
           policy.minimumDesignRatio,
           {
-            maxLinearEntries: (firstPoints.length + UNKNOWNS) * UNKNOWNS,
             maxSingularSweeps: policy.maxSweeps,
           },
         );

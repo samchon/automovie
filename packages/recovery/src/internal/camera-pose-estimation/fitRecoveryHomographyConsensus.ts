@@ -37,7 +37,7 @@ export function fitRecoveryHomographyConsensus(
     completed: number,
     total: number,
   ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
-): IAutoMovieResult<IAutoMovieRecoveryHomographyConsensusFitting.IResult, IAutoMovieRecoveryError.IInterruption, null> {
+): IAutoMovieResult<IAutoMovieRecoveryHomographyConsensusFitting.IResult, IAutoMovieRecoveryError.ICancelled, null> {
   if (first.length !== second.length)
     throw new Error("camera-homography: paired points required");
   if (first.length < 4)

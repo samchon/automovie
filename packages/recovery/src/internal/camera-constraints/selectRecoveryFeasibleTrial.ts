@@ -21,8 +21,7 @@ export function selectRecoveryFeasibleTrial<State>(
   remaining: number,
   trials: IAutoMovieRecoveryFeasibleTrials,
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
-  charge: AutoMovieRecoveryBudgetCallback.Charge,
-): IAutoMovieResult<IAutoMovieRecoveryFeasibleTrialSelection<State>, IAutoMovieRecoveryError.IInterruption, null> {
+): IAutoMovieResult<IAutoMovieRecoveryFeasibleTrialSelection<State>, IAutoMovieRecoveryError.ICancelled, null> {
   if (
     remaining < 1 ||
     baseline.length < 1 ||
@@ -32,10 +31,6 @@ export function selectRecoveryFeasibleTrial<State>(
     throw new Error(
       "camera-feasible: bounded actual comparison and descent slopes required",
     );
-  const trialWork: number = 128 + 12 * baseline.length;
-  const prepared: ReturnType<typeof charge> = charge(256);
-  if (prepared?.success === false) return prepared;
-  trials.work += 256;
   let used: number = 0,
     qualified: number = 0;
   const best: IAutoMovieRecoveryFeasibleCandidate<State>[] = [];
@@ -45,14 +40,11 @@ export function selectRecoveryFeasibleTrial<State>(
     correction: readonly number[] | null,
     slope: number,
     path: "baseline" | "nominal" | "numerical" | "corrected" | "half",
-  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleCandidate<State>, IAutoMovieRecoveryError.IInterruption, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleCandidate<State>, IAutoMovieRecoveryError.ICancelled, null> {
     if (used >= remaining)
       throw new Error("camera-feasible: actual comparison horizon exceeded");
     const polled: ReturnType<typeof checkpoint> = checkpoint();
     if (polled?.success === false) return polled;
-    const charged: ReturnType<typeof charge> = charge(trialWork);
-    if (charged?.success === false) return charged;
-    trials.work += trialWork;
     used++;
     trials[path]++;
     const increment: number[] = step.map((value: number, at: number): number =>
@@ -60,16 +52,8 @@ export function selectRecoveryFeasibleTrial<State>(
         ? amount * value
         : amount * value + amount * amount * correction[at]!,
     );
-    const retracted: ReturnType<typeof problem.retract> = problem.retract(
-      state,
-      increment,
-    );
-    if (!retracted.success) return retracted;
-    const trial: State = retracted.value;
-    const trialCost: ReturnType<typeof problem.evaluate> = problem.evaluate(
-      trial,
-    );
-    if (trialCost !== null && typeof trialCost === "object") return trialCost;
+    const trial: State = problem.retract(state, increment);
+    const trialCost: number | null = problem.evaluate(trial);
     const candidate: IAutoMovieRecoveryFeasibleCandidate<State> = {
       state: trial,
       cost: trialCost,
@@ -116,9 +100,8 @@ export function selectRecoveryFeasibleTrial<State>(
     let acceleratedQualified: boolean = mixed.qualified;
     let correction: number[] | null = null;
     if (!mixed.qualified && used < remaining && arc.correct !== null) {
-      const values: ReturnType<NonNullable<typeof problem.constraintValues>> =
+      const values: number[] | null =
         problem.constraintValues?.(mixed.state, arc.selected) ?? null;
-      if (values !== null && "success" in values) return values;
       correction = values === null ? null : arc.correct(values);
       if (values === null) {
         arc.report.correctionAttempted = true;

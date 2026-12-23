@@ -20,7 +20,7 @@ import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBracke
 /** Attach measured source components to observed section port identities. */
 export function observeRecoverySourceSlabs(
   input: IAutoMovieRecoverySourceSlabsObservation.IInput,
-): IAutoMovieResult<IAutoMovieRecoverySlabObservation[], IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoverySlabObservation[] | null> {
+): IAutoMovieResult<IAutoMovieRecoverySlabObservation[], IAutoMovieRecoveryError.ICancelled | IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoverySlabObservation[] | null> {
   if (!input.pairs.length) return { success: true, value: [] };
   const region: (
     query: IAutoMovieRecoveryEventRegion.IQuery,

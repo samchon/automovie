@@ -26,9 +26,6 @@ describe("selectRecoveryFeasibleTrial", (): void => {
       /** Checkpoints reached immediately before actual evaluations. */
       checkpoints: number;
 
-      /** Source work charges, without measuring host latency. */
-      work: number;
-
       /** Actual requests to the one-use authored curvature action. */
       corrections: number;
 
@@ -52,7 +49,6 @@ describe("selectRecoveryFeasibleTrial", (): void => {
       const increments: (readonly number[])[] = [];
       const baselineVector: number[] = [baseline];
       let checkpoints: number = 0,
-        work: number = 0,
         corrections: number = 0,
         retractions: number = 0;
       const trials: IAutoMovieRecoveryFeasibleTrials = {
@@ -66,7 +62,6 @@ describe("selectRecoveryFeasibleTrial", (): void => {
         nondecreasing: 0,
         armijo: 0,
         lastFailure: null,
-        work: 0,
       };
       function costAt(x: number): number {
         return (
@@ -91,11 +86,11 @@ describe("selectRecoveryFeasibleTrial", (): void => {
         linearize: (): never => {
           throw new Error("selector must reuse the caller's current model");
         },
-        retract: (x: number, step: readonly number[]): ReturnType<IAutoMovieRecoveryFeasibleProblem<number>["retract"]> => {
+        retract: (x: number, step: readonly number[]): number => {
           increments.push(step);
           retractions++;
           if (mode === "retract-throw" && retractions === 2) throw marker;
-          return { success: true, value: x + step[0] };
+          return x + step[0];
         },
         constraintValues: (): number[] | null => {
           if (mode === "measure-throw") throw marker;
@@ -140,7 +135,6 @@ describe("selectRecoveryFeasibleTrial", (): void => {
                 correctionSupported: false,
                 correctionTightening: null,
                 correctionFailure: null,
-                work: 0,
               },
             };
       const directionsBefore: string = JSON.stringify({
@@ -161,17 +155,12 @@ describe("selectRecoveryFeasibleTrial", (): void => {
           (): undefined => {
             if (++checkpoints === 2 && mode === "checkpoint-throw") throw marker;
           },
-          (amount: number): undefined => {
-            if (mode === "charge-throw" && work > 256) throw marker;
-            work += amount;
-          },
         ));
       return {
         selected,
         trials,
         states,
         checkpoints,
-        work,
         corrections,
         increments,
         directionsUnchanged:
@@ -310,7 +299,6 @@ describe("selectRecoveryFeasibleTrial", (): void => {
       "retract-throw",
       "evaluate-throw",
       "checkpoint-throw",
-      "charge-throw",
     ]) {
       let original: boolean = false;
       try {
@@ -326,7 +314,6 @@ describe("selectRecoveryFeasibleTrial", (): void => {
           !row.selected.stalled &&
           row.checkpoints === row.selected.iterations &&
           row.states.length === row.selected.iterations &&
-          row.work === row.trials.work &&
           row.directionsUnchanged &&
           row.selected.increment ===
             row.increments[row.states.indexOf(row.selected.state)] &&
@@ -400,7 +387,6 @@ describe("selectRecoveryFeasibleTrial", (): void => {
       nondecreasing: 0,
       armijo: 0,
       lastFailure: null,
-      work: 0,
     };
     function sideCost(x: readonly number[]): number {
       return 0.5 * (x[0] - 1) ** 2 + 0.75 * x[1] ** 2;
@@ -431,7 +417,6 @@ describe("selectRecoveryFeasibleTrial", (): void => {
         correctionSupported: false,
         correctionTightening: null,
         correctionFailure: null,
-        work: 0,
       },
     };
     const sideInitial: number[] = [0, e];
@@ -444,8 +429,8 @@ describe("selectRecoveryFeasibleTrial", (): void => {
           linearize: (): never => {
             throw new Error("same-model comparison required");
           },
-          retract: (x: number[], p: readonly number[]): ReturnType<IAutoMovieRecoveryFeasibleProblem<number[]>["retract"]> =>
-            ({ success: true, value: x.map((value: number, at: number): number => value + p[at]) }),
+          retract: (x: number[], p: readonly number[]): number[] =>
+            x.map((value: number, at: number): number => value + p[at]),
         },
         sideInitial,
         sideCost(sideInitial),
@@ -455,7 +440,6 @@ describe("selectRecoveryFeasibleTrial", (): void => {
         -mixture[0] + s * mixture[1],
         2,
         sideTrials,
-        (): undefined => undefined,
         (): undefined => undefined,
       ));
     const tiltedState: number[] = [tilted[0], e + tilted[1]];

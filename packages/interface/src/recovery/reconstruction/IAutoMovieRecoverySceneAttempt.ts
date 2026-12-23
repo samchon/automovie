@@ -5,7 +5,7 @@ import type {
 import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 
 /**
- * Ledger entry for one charged registration transaction against an accepted
+ * Record of one registration transaction against an accepted
  * scene revision. The entry retains the stage diagnostics and proposed
  * populations after success or refusal.
  */
@@ -27,7 +27,7 @@ export interface IAutoMovieRecoverySceneAttempt {
     | "accepted"
     | "resection-refused"
     | "joint-refused"
-    | "budget-exhausted";
+    | "cancelled";
 
   /** Available stage-specific reasons retained for the attempt. */
   reasons: string[];

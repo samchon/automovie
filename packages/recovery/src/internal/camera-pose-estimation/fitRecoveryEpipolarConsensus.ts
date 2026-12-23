@@ -44,7 +44,7 @@ export function fitRecoveryEpipolarConsensus(
     completed: number,
     total: number,
   ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
-): IAutoMovieResult<IAutoMovieRecoveryEpipolarConsensusFitting.IResult, IAutoMovieRecoveryError.IInterruption, null> {
+): IAutoMovieResult<IAutoMovieRecoveryEpipolarConsensusFitting.IResult, IAutoMovieRecoveryError.ICancelled, null> {
   if (firstPoints.length !== secondPoints.length)
     throw new Error("camera-design: paired points required");
   if (firstPoints.length < SAMPLE_SIZE)

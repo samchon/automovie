@@ -3,7 +3,6 @@ export type * from "./IAutoMovieMeshCriticalVertex";
 export type * from "./IAutoMovieMeshPlaneCut";
 export type * from "./IAutoMovieMeshPlaneIntersection";
 export type * from "./IAutoMovieRecoveryBoundaryCut";
-export type * from "./IAutoMovieRecoveryCurvatureAdmission";
 export type * from "./IAutoMovieRecoveryCurvatureReport";
 export type * from "./IAutoMovieRecoveryDirectedEdgeIncidence";
 export type * from "./IAutoMovieRecoveryDiskBoundaryPreparation";

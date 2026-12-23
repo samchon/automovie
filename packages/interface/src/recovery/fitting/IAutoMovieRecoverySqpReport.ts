@@ -39,7 +39,7 @@ export interface IAutoMovieRecoverySqpReport {
   /** Whether a nonzero selected physical equality residual was corrected once. */
   refinementAttempted: boolean;
 
-  /** Nominal coefficient min(1, physical SQP norm squared), before support work. */
+  /** Nominal coefficient min(1, physical SQP norm squared). */
   nominalMixWeight: number | null;
 
   /** Whether nominal mixing required the bounded original-row segment branch. */
@@ -78,7 +78,4 @@ export interface IAutoMovieRecoverySqpReport {
     | "correction-too-large"
     | "correction-equality-unresolved"
     | null;
-
-  /** Conservative visits charged before scans, factorization and correction. */
-  work: number;
 }

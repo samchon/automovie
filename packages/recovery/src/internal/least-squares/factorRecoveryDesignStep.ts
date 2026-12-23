@@ -18,7 +18,7 @@ import type { IRecoveryLeastSquaresStep } from "./IRecoveryLeastSquaresStep";
 export function factorRecoveryDesignStep(
   design: { readonly rows: readonly (readonly number[])[]; readonly right: readonly number[] },
   minimumRatio: number,
-  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps" | "maxLinearEntries">,
+  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
 ): IRecoveryDesignStep {
   const factor: IAutoMovieRecoveryMapDesignFactor =
     factorRecoveryMapDesign(design.rows, design.right, minimumRatio, budget);

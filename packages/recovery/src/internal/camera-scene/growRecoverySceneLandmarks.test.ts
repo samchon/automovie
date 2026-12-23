@@ -29,7 +29,7 @@ describe("growRecoverySceneLandmarks", (): void => {
     requireRecoveryValue(linkRecoveryCameraTracks(fixture.features, fixture.pairs, fixture.input.budget)).tracks;
   const poses: (IAutoMovieRecoveryMapPose | null)[] = fixture.poses.map((pose: IAutoMovieRecoveryMapPose, at: number) => (at < 3 ? pose : null));
   function ledger(): IAutoMovieRecoverySceneWork {
-    return { cameraAttempts: 0, resectionTrials: 0, triangulations: 0, triangulationRefusals: 0, jointFits: 0, jointIterationAttempts: 0, linearWork: 0 };
+    return { cameraAttempts: 0, resectionTrials: 0, triangulations: 0, triangulationRefusals: 0, jointFits: 0, jointIterations: 0 };
   }
   function identity(track: Pick<IAutoMovieRecoveryLinkedTrack, "observations">): number {
     const first = track.observations[0];

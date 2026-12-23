@@ -34,11 +34,14 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
    */
   status: "accepted-sparse-component" | "seed-only" | "refused";
 
-  /** Reason the seed or incremental registration ended. */
+  /**
+   * Reason the seed or incremental registration ended. After `cancelled` the
+   * views registered so far are kept and `registration` names the others.
+   */
   stopReason:
     | "all-registered"
     | "no-qualified-growth"
-    | "budget-exhausted"
+    | "cancelled"
     | "seed-refused";
 
   /** Available global termination reasons for the seed or extension process. */
@@ -64,10 +67,7 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
   /** Admitted scene thresholds for point geometry, resection and joint fitting. */
   policy: IAutoMovieRecoveryCameraSceneInput["policy"];
 
-  /**
-   * Original admitted limits for the scene, including per-fit and cumulative
-   * work.
-   */
+  /** Original admitted limits for the scene and for each fit. */
   budget: IAutoMovieRecoveryCameraSceneInput["budget"];
 
   /**

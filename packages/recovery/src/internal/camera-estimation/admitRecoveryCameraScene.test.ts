@@ -46,27 +46,14 @@ describe("admitRecoveryCameraScene", (): void => {
       assertRecoveryAdmissionFailure(admitRecoveryCameraScene({ ...source, seedViews }), /two different views/u, seedViews.join());
   });
 
-  test("refuses a view budget below two and every nonpositive incremental limit", (): void => {
+  test("takes any number of views without a limit and refuses a senseless limit", (): void => {
     const source: IAutoMovieRecoveryCameraSceneInput = input();
-    const limits: (keyof IAutoMovieRecoveryCameraSceneInput["budget"])[] = [
-      "maxViews",
-      "maxCameraAttempts",
-      "maxTotalResectionTrials",
-      "maxTriangulations",
-      "maxJointFits",
-      "maxLinearWork",
-      "maxResidentLinearEntries",
-      "maxSeedPairs",
-    ];
-    for (const limit of limits)
-      assertRecoveryAdmissionFailure(admitRecoveryCameraScene({ ...source, budget: { ...source.budget, [limit]: 0 } }),
-        /invalid view or incremental work budget/u,
-        limit,
+    assert.equal(requireRecoveryValue(admitRecoveryCameraScene({ ...source, budget: { ...source.budget, maxViews: undefined } })).length, 5);
+    for (const limit of [{ maxViews: 1 }, { maxSeedPairs: 0 }])
+      assertRecoveryAdmissionFailure(admitRecoveryCameraScene({ ...source, budget: { ...source.budget, ...limit } }),
+        /invalid view or seed pair limit/u,
+        Object.keys(limit).join(),
       );
-    assertRecoveryAdmissionFailure(admitRecoveryCameraScene({ ...source, views: source.views.slice(0, 2), budget: { ...source.budget, maxViews: 1 } }),
-      /invalid view or incremental work budget/u,
-      "one-view cap",
-    );
   });
 
   test("bounds the seed pair and the whole set by their own pixel budgets", (): void => {

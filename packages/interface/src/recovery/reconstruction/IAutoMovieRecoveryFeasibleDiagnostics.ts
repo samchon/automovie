@@ -53,27 +53,20 @@ export interface IAutoMovieRecoveryFeasibleDiagnostics {
   normalKktQualified: boolean;
 
   /**
-   * Conservative direction, physical certificate, optional arc and generic
-   * fixed metadata visits; excludes selector visits and camera geometry.
-   */
-  directionWork: AutoMovieDiagnosticNumber;
-
-  /**
-   * Last baseline QP's21 scalar fields, including terminal checks; arithmetic
+   * Scalar fields of the last baseline QP, including terminal checks; arithmetic
    * qualification does not imply requested exact-gap or nonlinear convergence.
    */
   lastDirection: AutoMovieDiagnosticScalars<IAutoMovieRecoveryFeasibleDirectionReport> | null;
 
   /**
-   * Latest optional arc's20 fields and nullable five-field tightening record;
-   * it may predate the terminal QP/normal check.
+   * Fields of the latest optional arc with its tightening record; it may
+   * predate the terminal QP/normal check.
    */
   lastSqp: AutoMovieDiagnosticScalars<IAutoMovieRecoverySqpReport> | null;
 
   /**
-   * Whole-fit11-field path/outcome marginals and selector visits; no
-   * path-by-outcome table or selected-path labels. lastFailure can predate
-   * later progress.
+   * Path and outcome counts of the whole fit; no path-by-outcome table or
+   * selected-path labels. lastFailure can predate later progress.
    */
   trials: AutoMovieDiagnosticScalars<IAutoMovieRecoveryFeasibleTrials>;
 }

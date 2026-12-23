@@ -5,7 +5,6 @@ import type {
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeasibleJointOptions,
-  IAutoMovieRecoveryFeasibleReportCapacity,
   IAutoMovieRecoveryMapEvaluation,
   IAutoMovieRecoveryMapJointBlock,
   IAutoMovieRecoveryMapJointResult,
@@ -51,9 +50,7 @@ export function refineRecoveryCameraMap(
   policy: IAutoMovieRecoveryCameraMapPolicy,
   budget: IAutoMovieRecoveryCameraMapBudget,
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
-  charge: AutoMovieRecoveryBudgetCallback.Charge = (): undefined => undefined,
   feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
-  reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
   freedoms?: readonly AutoMovieRecoveryMapCameraFreedom[] | undefined,
 ): IAutoMovieResult<IAutoMovieRecoveryMapJointResult, IAutoMovieRecoveryError, null> {
   if (feasible !== undefined && freedoms !== undefined)
@@ -67,8 +64,6 @@ export function refineRecoveryCameraMap(
       budget,
       feasible,
       checkpoint,
-      charge,
-      reportCapacity,
     );
   const layout: IRecoveryMapCameraBlock[] = layoutRecoveryMapCameras(initialPoses.length, freedoms);
   if (initialPoses.length < 2 || intrinsics.length !== initialPoses.length)
@@ -135,19 +130,7 @@ export function refineRecoveryCameraMap(
       "missingEvidence",
       "camera-map: fewer pixel coordinates than unknowns of the map",
     );
-  const localEntries: number =
-    Math.max(2 * observationCount, 2 * layout.length + 3) * (cameraWidth + 4);
-  const reducedEntries: number =
-    (2 * observationCount + 2 * cameraWidth) * cameraWidth;
-  const sweepWork: number =
-    4 * (2 * observationCount + initial.landmarks.length) * cameraWidth * cameraWidth +
-    4 * budget.maxSingularSweeps * cameraWidth * cameraWidth * cameraWidth +
-    54 * budget.maxSingularSweeps * (observationCount + initial.landmarks.length);
-  if (
-    observationCount > budget.maxObservations ||
-    localEntries > budget.maxLinearEntries ||
-    reducedEntries > budget.maxLinearEntries
-  )
+  if (observationCount > budget.maxObservations)
     throw new RecoverySolverRefusal("exhausted", "camera-map: joint observation budget exceeded");
   function evaluate(state: IAutoMovieRecoveryMapState): IAutoMovieRecoveryMapEvaluation | null {
     const tangents: ([number, number, number][] | null)[] =
@@ -193,16 +176,12 @@ export function refineRecoveryCameraMap(
     }
     return { cost, squared, blocks };
   }
-  const charged: ReturnType<typeof charge> = charge(
-    2 * observationCount * (cameraWidth + 4) + 512,
-  );
-  if (charged?.success === false) return charged;
   const measured: IAutoMovieRecoveryMapEvaluation | null = evaluate(initial);
   if (measured === null)
     throw new RecoverySolverRefusal("seed", "camera-map: nonpositive initial landmark depth");
   let minimumCameraDesignRatio: number = Infinity,
     minimumPointDesignRatio: number = Infinity;
-  type Interruption = Extract<ReturnType<typeof checkpoint> | ReturnType<typeof charge>, { success: false }>;
+  type Interruption = Extract<ReturnType<typeof checkpoint>, { success: false }>;
   const fit: IRecoveryLeastSquaresFit<IAutoMovieRecoveryMapState, IAutoMovieRecoveryMapEvaluation, Interruption> =
     refineRecoveryLeastSquares(
       initial,
@@ -232,13 +211,9 @@ export function refineRecoveryCameraMap(
             },
           ),
         }),
-        poll: (stage: "model" | "trial"): Interruption | undefined => {
-          if (stage === "model") {
-            const polled: ReturnType<typeof checkpoint> = checkpoint();
-            if (polled?.success === false) return polled;
-          }
-          const spent: ReturnType<typeof charge> = charge(stage === "model" ? sweepWork : 768);
-          return spent?.success === false ? spent : undefined;
+        poll: (): Interruption | undefined => {
+          const polled: ReturnType<typeof checkpoint> = checkpoint();
+          return polled?.success === false ? polled : undefined;
         },
       },
       budget.maxRefinementIterations,

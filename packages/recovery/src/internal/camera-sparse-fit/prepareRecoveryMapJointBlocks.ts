@@ -10,40 +10,19 @@ import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatri
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /**
- * Prepare bounded original point blocks and the gauge-fixed reduced camera
+ * Prepare the original point blocks and the gauge-fixed reduced camera
  * design. Camera rows are empty where every camera is known.
  */
 export function prepareRecoveryMapJointBlocks(
   blocks: readonly IAutoMovieRecoveryMapJointBlock[],
   minimumRatio: number,
-  budget: IAutoMovieRecoveryCameraMapBudget,
+  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
   measureGradient: boolean,
 ): IAutoMovieRecoveryMapJointPreparation {
-  const totalRows: number = blocks.reduce(
-    (sum: number, block: (typeof blocks)[number]): number =>
-      sum + block.right.length,
-    0,
-  );
   const cameraWidth: number = blocks[0]?.cameraRows[0]?.length ?? -1;
   const localWidth: number = cameraWidth + 4;
-  const maximumLocalEntries: number =
-    blocks.reduce(
-      (maximum: number, block: (typeof blocks)[number]): number =>
-        Math.max(maximum, block.right.length + 3),
-      totalRows,
-    ) * localWidth;
-  const maximumReducedEntries: number =
-    (totalRows + 2 * cameraWidth) * cameraWidth;
   if (cameraWidth < 0)
     throw new Error("camera-map: joint blocks required");
-  if (
-    maximumLocalEntries > budget.maxLinearEntries ||
-    maximumReducedEntries > budget.maxLinearEntries
-  )
-    throw new RecoverySolverRefusal(
-      "exhausted",
-      "camera-map: the joint blocks exceed their linear entries",
-    );
   const cameraScales: number[] = new Array<number>(cameraWidth).fill(0);
   const pointScales: number[][] = [];
   let minimumPointDesignRatio: number = Infinity,

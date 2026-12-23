@@ -50,7 +50,7 @@ export function extractRecoveryMeshSections(
   ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
 ): IAutoMovieResult<
   IAutoMovieRecoveryMeshSections,
-  | IAutoMovieRecoveryError.IInterruption
+  | IAutoMovieRecoveryError.ICancelled
   | IAutoMovieRecoveryError.IAdmission
   | IAutoMovieRecoveryError.IUndecided,
   IAutoMovieRecoveryMeshSections | null
@@ -208,7 +208,7 @@ export function extractRecoveryMeshSections(
     requestedLevels.length,
   );
   if (start?.success === false) return start;
-  let stopped: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission> | undefined;
+  let stopped: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.ICancelled | IAutoMovieRecoveryError.IAdmission> | undefined;
   for (const coordinateMm of requestedLevels) {
     const plane: IAutoMoviePlaneFrame = moveRecoveryPlaneFrame(frame, coordinateMm);
     const contours: IAutoMovieMeshPlaneContour[] = slice(

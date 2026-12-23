@@ -50,7 +50,7 @@ describe("solveRecoveryMapJointStep", (): void => {
           right.push(0);
         }
       const factors = AutoMovieGeometryMath.decomposeSingularMatrix(normalized, {
-        maxEntries: budget.maxLinearEntries,
+        maxEntries: Number.MAX_SAFE_INTEGER,
         maxSweeps: 128,
         orthogonalityTolerance: 1e-12,
       });
@@ -90,13 +90,12 @@ describe("solveRecoveryMapJointStep", (): void => {
     assert.equal(damped.metric?.width, 4, "retained metric width");
   });
 
-  test("refuses unobservable or over-budget steps before damping", (): void => {
+  test("refuses unobservable steps before damping", (): void => {
     const design = blocks();
     const missing = design.map((block) => ({
       ...block,
       cameraRows: block.cameraRows.map((row: number[]): number[] => row.map((value: number, column: number): number => (column === 16 ? 0 : value))),
     }));
     assert.throws(() => solveRecoveryMapJointStep(missing, 1e-8, 1, budget), "an unobserved camera column");
-    assert.throws(() => solveRecoveryMapJointStep(design, 1e-8, 1, { ...budget, maxLinearEntries: 1000 }), "an exhausted linear budget");
   });
 });

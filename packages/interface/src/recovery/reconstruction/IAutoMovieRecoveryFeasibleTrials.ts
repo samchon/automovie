@@ -35,7 +35,4 @@ export interface IAutoMovieRecoveryFeasibleTrials {
 
   /** Latest actual rejection cause; null before any rejected trial. */
   lastFailure: string | null;
-
-  /** Generic trial-vector and fixed attribution visits, separately charged. */
-  work: number;
 }

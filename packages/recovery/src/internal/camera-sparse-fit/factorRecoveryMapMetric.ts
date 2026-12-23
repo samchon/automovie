@@ -18,7 +18,7 @@ export function factorRecoveryMapMetric(
   blocks: readonly IAutoMovieRecoveryMapJointBlock[],
   minimumRatio: number,
   damping: number,
-  budget: IAutoMovieRecoveryCameraMapBudget,
+  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
 ): IAutoMovieRecoveryMapMetricFit {
   if (damping < 0) throw new Error("camera-map: nonnegative damping required");
   const prepared: IAutoMovieRecoveryMapJointPreparation =
@@ -42,7 +42,6 @@ export function factorRecoveryMapMetric(
       damped.rows,
       prepared.pointScales,
       prepared.cameraScales,
-      budget,
     ),
   };
 }

@@ -289,7 +289,7 @@ export namespace AutoMovieRecoveryCameraGeometry {
     ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
   ): IAutoMovieResult<
     IAutoMovieRecoveryEpipolarConsensusFitting.IResult,
-    IAutoMovieRecoveryError.IInterruption,
+    IAutoMovieRecoveryError.ICancelled,
     null
   > {
     return fitRecoveryEpipolarConsensus(
@@ -320,7 +320,7 @@ export namespace AutoMovieRecoveryCameraGeometry {
     ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
   ): IAutoMovieResult<
     IAutoMovieRecoveryHomographyConsensusFitting.IResult,
-    IAutoMovieRecoveryError.IInterruption,
+    IAutoMovieRecoveryError.ICancelled,
     null
   > {
     return fitRecoveryHomographyConsensus(
@@ -350,7 +350,7 @@ export namespace AutoMovieRecoveryCameraGeometry {
     checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
     onProposal: AutoMovieRecoveryBudgetCallback.Checkpoint | undefined = undefined,
     onTrace?: ((event: IAutoMovieRecoveryResectionTrace) => void) | undefined,
-  ): IAutoMovieResult<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.IInterruption> {
+  ): IAutoMovieResult<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.ICancelled> {
     return fitRecoveryResectionConsensus(
       points,
       pixels,

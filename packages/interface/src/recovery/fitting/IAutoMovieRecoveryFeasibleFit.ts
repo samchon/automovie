@@ -74,12 +74,6 @@ export interface IAutoMovieRecoveryFeasibleFit<State> {
   complementarity: number | null;
 
   /**
-   * Combined conservative scalar visits in all direction solves and
-   * certificates.
-   */
-  directionWork: number;
-
-  /**
    * Last baseline pure-QP scalar stop and residuals, distinct from any applied
    * mixture or curvature step.
    */

@@ -39,7 +39,8 @@ describe("createRecoveryCameraScene", (): void => {
     assert.equal(result.value.descriptorComparisons, fixture.comparisons);
     assert.deepEqual(result.value.registeredViews, []);
     assert.deepEqual(result.value.landmarks, []);
-    assert.deepEqual(result.value.refusalReasons, []);
+    assert.deepEqual([result.value.stopReason, result.value.refusalReasons], ["cancelled", [stopped.errors[0]!.reason]]);
+    assert.ok(result.value.registration.every(({ status, reasons }): boolean => status === "not-attempted" && reasons.join() === "not-tried"));
     assert.equal(result.value.work.cameraAttempts, 0);
   });
 
@@ -219,20 +220,54 @@ describe("createRecoveryCameraScene", (): void => {
     );
   });
 
-  test("preserves scene checkpoints and defaults through explicit routing", (): void => {
+  test("a cancellation at any poll keeps the views registered so far and names the others", (): void => {
+    const fixture = createRecoverySceneNumericalFixture();
+    const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraScene(fixture.input));
+    const stopped: ReturnType<typeof recoveryCancellation> = recoveryCancellation("clock");
+    function run(last: number): { result: ReturnType<typeof createRecoveryCameraScene>; polls: number } {
+      let polls: number = 0;
+      const result: ReturnType<typeof createRecoveryCameraScene> = createRecoveryCameraScene(
+        fixture.input, fixture.features, charts, fixture.pairs, fixture.comparisons,
+        () => (++polls === last ? stopped : undefined),
+      );
+      return { result, polls };
+    }
+    const { result: whole, polls } = run(Infinity);
+    assert.ok(whole.success);
+    // A clock that never ends changes nothing.
+    assert.deepEqual(whole.value, requireRecoveryValue(createRecoveryCameraScene(
+      fixture.input, fixture.features, charts, fixture.pairs, fixture.comparisons, (): undefined => undefined,
+    )));
+    const reached: Set<number> = new Set();
+    for (let part: number = 0; part < 24; part++) {
+      const last: number = 1 + Math.floor((part * (polls - 1)) / 23);
+      const { result } = run(last);
+      assert.ok(!result.success && result.errors[0] === stopped.errors[0], `poll ${last}`);
+      if (result.value === null) continue;
+      const { poses, registeredViews, unregisteredViews, registration, stopReason } = result.value;
+      reached.add(registeredViews.length);
+      assert.equal(stopReason, "cancelled");
+      assert.deepEqual([...registeredViews, ...unregisteredViews].sort(), [0, 1, 2, 3, 4]);
+      for (const row of registration) {
+        assert.equal(row.status === "registered", poses[row.viewIndex] !== null);
+        assert.ok(row.status === "registered" || row.reasons.length > 0, `poll ${last}: view ${row.viewIndex}`);
+      }
+    }
+    assert.ok(reached.size >= 3, [...reached].join());
+  });
+
+  test("registers every view within hard pixel limits on request", (): void => {
     const fixture = createRecoverySceneNumericalFixture();
     fixture.input.seedViews = [0, 1];
     const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraScene(fixture.input));
     function request(): IAutoMovieRecoveryFeasibleJointOptions {
       return {
-        directionBudget: { maxIterations: 10000, maxEntries: 25000, maxWork: 10000000000 },
-        maxResidentLinearEntries: 250000,
+        maxDirectionIterations: 10000,
         sqpAcceleration: true,
         adaptiveRegularization: true,
         laggedLagrangianMetric: true,
       };
     }
-    const before: string = JSON.stringify({ features: fixture.features, pairs: fixture.pairs, poses: fixture.poses });
     const routed = requireRecoveryValue(createRecoveryCameraScene(
       fixture.input,
       fixture.features,
@@ -242,131 +277,32 @@ describe("createRecoveryCameraScene", (): void => {
       (): undefined => undefined,
       request(),
     ));
-    assert.ok(
-      routed.status === "accepted-sparse-component" &&
-        routed.seed.success &&
-        routed.seed.refusalReasons.length === 0 &&
-        routed.seed.consensus.inliers >= fixture.input.seedPolicy.minimumInliers &&
-        routed.seed.pose.gauge === "first-camera-unit-baseline" &&
-        routed.seed.pose.metricScale === "unknown" &&
-        routed.stopReason === "no-qualified-growth" &&
-        routed.registeredViews.join(",") === "0,1,2" &&
-        routed.landmarks.length === 48 &&
-        routed.joint?.converged === true &&
-        routed.joint.curvature !== undefined &&
-        routed.joint.regularization !== undefined &&
-        routed.joint.feasible?.normalKktQualified === true &&
-        routed.joint.feasible.lastDirection?.certified === true &&
-        routed.attempts[0]!.outcome === "accepted" &&
-        routed.attempts[0]!.joint?.curvature !== undefined &&
-        routed.attempts[0]!.joint?.feasible?.normalKktQualified === true &&
-        routed.attempts.some(
-          (attempt): boolean => attempt.outcome === "joint-refused" && attempt.reasons.includes("camera-feasible-capacity: resident"),
-        ) &&
-        routed.budget.maxResidentLinearEntries === 250000,
-      "explicit method uses both checkpoints without bypassing the original ceiling",
-    );
-    const boundedOptions: IAutoMovieRecoveryFeasibleJointOptions = { ...request(), maxResidentLinearEntries: 90000 };
-    const boundedInput: typeof fixture.input = { ...fixture.input, budget: { ...fixture.input.budget } };
-    let mutated: boolean = false;
-    const bounded = requireRecoveryValue(createRecoveryCameraScene(
-      boundedInput,
-      fixture.features,
-      charts,
-      fixture.pairs,
-      fixture.comparisons,
-      (): undefined => {
-        if (!mutated) {
-          mutated = true;
-          boundedOptions.directionBudget.maxEntries = 1;
-          boundedOptions.maxResidentLinearEntries = 1;
-          boundedOptions.laggedLagrangianMetric = false;
-          boundedInput.budget.maxJointFits = 1;
-          boundedInput.budget.maxResidentLinearEntries = 1;
-          boundedInput.budget.maxLinearWork = 1;
-        }
-      },
-      boundedOptions,
-    ));
-    assert.ok(
-      bounded.status === "seed-only" &&
-        bounded.registeredViews.join(",") === "0,1" &&
-        bounded.landmarks.length === 24 &&
-        bounded.poses.slice(2).every((pose): boolean => pose === null) &&
-        bounded.joint?.converged === true &&
-        bounded.joint.curvature !== undefined &&
-        bounded.joint.regularization !== undefined &&
-        bounded.joint.feasible?.normalKktQualified === true &&
-        bounded.joint.feasible.lastDirection?.certified === true &&
-        bounded.attempts.length === 1 &&
-        bounded.attempts[0]!.outcome === "joint-refused" &&
-        bounded.attempts[0]!.reasons.includes("camera-feasible-capacity: resident") &&
-        bounded.attempts[0]!.errors?.some(
-          (error): boolean => error.kind === "feasible-capacity" &&
-            error.value.resource === "resident" &&
-            error.value.required > error.value.limit,
-        ) &&
-        bounded.budget.maxJointFits === 32 &&
-        bounded.budget.maxResidentLinearEntries === 250000 &&
-        bounded.budget.maxLinearWork === 10000000000 &&
-        bounded.work.jointFits === 2 &&
-        bounded.work.triangulations >= 48 &&
-        bounded.work.linearWork > 256,
-      "candidate capacity refuses the entire proposal and keeps the owned method",
-    );
-    assert.ok(
-      bounded.landmarks.every((landmark): boolean => {
-        const observation = landmark.observations[0]!;
-        const id: number = fixture.identities[observation.viewIndex]![observation.featureIndex]!;
-        return (
-          landmark.observations.length === 2 &&
-          landmark.point.every((value: number, axis: number): boolean => nclose(value, fixture.points[id]![axis]!, 1e-4))
-        );
-      }) && before === JSON.stringify({ features: fixture.features, pairs: fixture.pairs, poses: fixture.poses }),
-      "every accepted point retains prescribed identity and geometry after rollback",
-    );
-    const tiny = requireRecoveryValue(createRecoveryCameraScene(
-      fixture.input,
-      fixture.features,
-      charts,
-      fixture.pairs,
-      fixture.comparisons,
-      (): undefined => undefined,
-      { ...request(), maxResidentLinearEntries: 1 },
-    ));
-    assert.ok(
-      tiny.stopReason === "seed-refused" &&
-        tiny.registeredViews.length === 0 &&
-        tiny.landmarks.length === 0 &&
-        tiny.refusalReasons.includes("camera-feasible-capacity: resident") &&
-        tiny.errors?.some(
-          (error): boolean => error.kind === "feasible-capacity" &&
-            error.value.resource === "resident" &&
-            error.value.limit === 1,
-        ) &&
-        tiny.work.jointFits === 1 &&
-        tiny.work.triangulations === 24 &&
-        tiny.work.linearWork > 256,
-      "seed capacity returns no unqualified checkpoint and preserves consumed work",
-    );
-    const exhausted = createRecoveryCameraScene(
-      { ...fixture.input, budget: { ...fixture.input.budget, maxLinearWork: 256 } },
-      fixture.features,
-      charts,
-      fixture.pairs,
-      fixture.comparisons,
-      (): undefined => undefined,
-      { ...request(), directionBudget: { maxIterations: 10000, maxEntries: 25000, maxWork: 256 } },
-    );
-    assert.ok(
-      !exhausted.success && exhausted.value?.stopReason === "budget-exhausted" &&
-        exhausted.value.work.linearWork === 256 && exhausted.value.landmarks.length === 0,
-      "aggregate exhaustion remains distinct from fit capacity",
-    );
     assert.deepEqual(
-      exhausted.errors.map(({ kind, value }) => [kind, value]),
-      [["scene-budget", { resource: "linearWork", required: 256, limit: 0 }]],
+      [routed.stopReason, routed.registeredViews, routed.landmarks.length, routed.attempts.map(({ outcome }): string => outcome)],
+      ["all-registered", [0, 1, 2, 3, 4], 72, ["accepted", "accepted", "accepted"]],
     );
+    for (const joint of [routed.joint, ...routed.attempts.map(({ joint }) => joint)])
+      assert.ok(
+        joint?.converged === true &&
+          joint.curvature !== undefined &&
+          joint.regularization !== undefined &&
+          joint.feasible?.normalKktQualified === true &&
+          joint.feasible.lastDirection?.certified === true,
+      );
+    assert.ok(routed.maximumReprojectionErrorPx! <= fixture.input.policy.maximumReprojectionErrorPx);
+    routed.poses.forEach((pose, at: number): void =>
+      assert.ok(
+        [...pose!.rotation, ...pose!.translation].every((value: number, axis: number): boolean =>
+          nclose(value, [...fixture.poses[at]!.rotation, ...fixture.poses[at]!.translation][axis]!, 1e-5)),
+        `camera ${at}`,
+      ),
+    );
+  });
+
+  test("passes an error of the callback on", (): void => {
+    const fixture = createRecoverySceneNumericalFixture();
+    fixture.input.seedViews = [0, 1];
+    const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraScene(fixture.input));
     const marker: Error = new Error("camera-map: callback is not a geometric refusal");
     let caught: unknown = null;
     try {
@@ -379,7 +315,6 @@ describe("createRecoveryCameraScene", (): void => {
         (phase: string): undefined => {
           if (phase === "scene-seed-component") throw marker;
         },
-        request(),
       );
     } catch (error: unknown) {
       caught = error;

@@ -148,7 +148,7 @@ export async function test_sdk_photo_recovery(): Promise<void> {
     },
     minimumRatio: 0.01,
     tolerancePx: 1e-9,
-    budget: { maxLinearEntries: 10, maxSingularSweeps: 32 },
+    budget: { maxSingularSweeps: 32 },
   });
   if (!registered.success) assert.fail(JSON.stringify(registered.errors));
   const h: number = restored.value.measures.waistHeight / 1000;

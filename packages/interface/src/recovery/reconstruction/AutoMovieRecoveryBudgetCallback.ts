@@ -2,21 +2,18 @@ import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryErr
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieRecoveryMapJointFit } from "../fitting/IAutoMovieRecoveryMapJointFit";
 
-/** Callbacks that can decline further scene work. */
+/** Callbacks through which a caller ends recovery early. */
 export namespace AutoMovieRecoveryBudgetCallback {
-  /** Work admission result or a callback with no independent ledger. */
-  export type IStatus = undefined | IAutoMovieResult<null, IAutoMovieRecoveryError.ISceneBudget>;
-
-  /** Status at a checkpoint that may also observe cancellation. */
-  export type ICheckpointStatus = undefined | IAutoMovieResult<null, IAutoMovieRecoveryError.IInterruption>;
-
-  /** Charge before starting the requested amount of work. */
-  export type Charge = (amount: number) => IStatus;
+  /** Nothing to continue, or the cancellation that stops the work. */
+  export type ICheckpointStatus = undefined | IAutoMovieResult<null, IAutoMovieRecoveryError.ICancelled>;
 
   /** Poll before starting the next fitting or growth step. */
   export type Checkpoint = () => ICheckpointStatus;
 
-  /** Report progress at one phase of a scene transaction. */
+  /**
+   * Report progress at one phase of a scene transaction. One phase can be
+   * reported many times with the same counts, since every trial polls it.
+   */
   export type Progress = (
     phase: string,
     completed: number,
@@ -28,5 +25,5 @@ export namespace AutoMovieRecoveryBudgetCallback {
     points: number,
     observations: number,
     report: IAutoMovieRecoveryMapJointFit | null,
-  ) => IStatus;
+  ) => ICheckpointStatus;
 }

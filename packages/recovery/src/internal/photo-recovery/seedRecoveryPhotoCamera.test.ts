@@ -78,7 +78,7 @@ describe("seedRecoveryPhotoCamera", (): void => {
     }
     assert.ok(!Calibration.locate({ ...input, view: { ...input.view, height: 500 } }).success);
     assert.ok(!Calibration.locate({ ...input, minimumRatio: 0 }).success);
-    assert.ok(!Calibration.locate({ ...input, budget: { maxLinearEntries: 9, maxSingularSweeps: 32 } }).success);
+    assert.ok(!Calibration.locate({ ...input, budget: { maxSingularSweeps: 0 } }).success);
     assert.ok(!Calibration.locate({ ...input, validation: foot }).success);
     const distance: Calibration.IDistance = {
       type: "standing-stature", revision: "measurement-1", distanceM: 1.6, uncertaintyM: 0.005,

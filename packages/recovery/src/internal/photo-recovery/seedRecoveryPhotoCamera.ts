@@ -13,7 +13,6 @@ import { solveRecoveryMapDesign } from "../camera-sparse-fit/solveRecoveryMapDes
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
-import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 import type { IRecoveryPhotoAnchor } from "./IRecoveryPhotoAnchor";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
@@ -37,7 +36,7 @@ import { sampleRecoveryPhotoLens } from "./sampleRecoveryPhotoLens";
  *   This seed cannot verify an external measurement.
  * @param minimumRatio Positive conditioning floor for the normalized rays.
  * @param tolerancePx Maximum allowed Euclidean image error at either anchor.
- * @param budget Workspace and Jacobi sweeps for the three-by-two solve.
+ * @param budget Jacobi sweeps for the three-by-two solve.
  * @returns A conditional seed or a diagnostic for this view hypothesis.
  */
 export function seedRecoveryPhotoCamera(
@@ -47,25 +46,17 @@ export function seedRecoveryPhotoCamera(
   scaleSource: IRecoveryPhotoSeed["scaleSource"],
   minimumRatio: number,
   tolerancePx: number,
-  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps" | "maxLinearEntries">,
+  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
 ): IAutoMovieResult<IRecoveryPhotoSeed, IAutoMovieRecoveryError, null> {
   if (
     minimumRatio <= 0 || minimumRatio > 1 ||
     tolerancePx < 0 ||
-    !Number.isSafeInteger(budget.maxSingularSweeps) || budget.maxSingularSweeps < 1 ||
-    !Number.isSafeInteger(budget.maxLinearEntries) || budget.maxLinearEntries < 1
+    !Number.isSafeInteger(budget.maxSingularSweeps) || budget.maxSingularSweeps < 1
   )
     return {
       success: false, value: null,
-      errors: [recoveryFinding("$input", "refused", "Check conditioning, pixel tolerance and workspace limits.")],
+      errors: [recoveryFinding("$input", "refused", "Check conditioning, pixel tolerance and the sweep limit.")],
     };
-  // The map solver budgets three data rows and two potential damping rows.
-  const entries: number = (3 + 2) * 2;
-  if (budget.maxLinearEntries < entries)
-    return refuseRecoveryCameraBudget(
-      "$input.budget.maxLinearEntries", entries, budget.maxLinearEntries,
-      "Insufficient workspace for two camera rays.",
-    );
   function refuse(
     reason: string,
   ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IDiagnostic> {

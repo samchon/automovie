@@ -25,7 +25,7 @@ import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
  */
 export function observeRecoverySourceTerminals(
   input: IAutoMovieRecoverySourceTerminalsObservation.IInput,
-): IAutoMovieResult<IAutoMovieRecoverySourceTerminal[], IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoverySourceTerminal[] | null> {
+): IAutoMovieResult<IAutoMovieRecoverySourceTerminal[], IAutoMovieRecoveryError.ICancelled | IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoverySourceTerminal[] | null> {
   if (!input.seeds.length) return { success: true, value: [] };
   const { prepared, heights }: typeof input = input;
   const uniqueHeights: number[] = [...new Set(heights)].sort(

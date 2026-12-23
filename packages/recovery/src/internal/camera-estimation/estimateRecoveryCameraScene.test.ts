@@ -102,7 +102,7 @@ describe("estimateRecoveryCameraScene", (): void => {
       ["fourth view missing bytes", (value) => (value.views[3].rgb8 = new Uint8Array(2))],
       ["fourth view invalid chart", (value) => (value.views[3].camera.focalPx[0] = 0)],
       ["zero view cap", (value) => (value.budget.maxViews = 0)],
-      ["zero linear work", (value) => (value.budget.maxLinearWork = 0)],
+      ["zero seed pairs", (value) => (value.budget.maxSeedPairs = 0)],
       ["invalid inherited policy", (value) => (value.policy.maximumDltNullRatio = 1)],
     ];
     for (const [label, mutate] of malformed) {
@@ -133,14 +133,7 @@ describe("estimateRecoveryCameraScene", (): void => {
       minimumResectionTrials: 1,
       maxLocalRefinements: 1,
       maxRefinementIterations: 1,
-      maxLinearEntries: 1,
       maxSingularSweeps: 1,
-      maxCameraAttempts: 1,
-      maxTotalResectionTrials: 1,
-      maxTriangulations: 1,
-      maxJointFits: 1,
-      maxLinearWork: 1,
-      maxResidentLinearEntries: 1,
     });
     input.seedBudget.maxPixels = 2;
     const estimate: IAutoMovieRecoveryCameraSceneEstimate = value(estimateRecoveryCameraScene(input));

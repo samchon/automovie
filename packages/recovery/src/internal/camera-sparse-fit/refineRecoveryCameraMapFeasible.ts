@@ -3,16 +3,12 @@ import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
-  IAutoMovieRecoveryCurvatureAdmission,
   IAutoMovieRecoveryCurvatureReport,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeasibleFit,
   IAutoMovieRecoveryFeasibleJointOptions,
   IAutoMovieRecoveryFeasibleMapLinearization,
-  IAutoMovieRecoveryFeasibleMapReporting,
   IAutoMovieRecoveryFeasibleModel,
-  IAutoMovieRecoveryFeasibleProblem,
-  IAutoMovieRecoveryFeasibleReportCapacity,
   IAutoMovieRecoveryMapCurvatureBlocks,
   IAutoMovieRecoveryMapCurvatureFit,
   IAutoMovieRecoveryMapJointBlock,
@@ -28,12 +24,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { countRecoveryMapCameraUnknowns } from "../camera-calibration/countRecoveryMapCameraUnknowns";
+import { isRecoveryMapIdentityGauge } from "../camera-calibration/isRecoveryMapIdentityGauge";
 import { layoutRecoveryMapCameras } from "../camera-calibration/layoutRecoveryMapCameras";
 import { moveRecoveryMapCameras } from "../camera-calibration/moveRecoveryMapCameras";
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
-import {
-  copyRecoveryUntiltedEstimate,
-} from "../camera-constraints/copyRecoveryUntiltedEstimate";
 import {
   createRecoveryFeasibleDiagnostics,
 } from "../camera-constraints/createRecoveryFeasibleDiagnostics";
@@ -41,15 +36,11 @@ import {
   predictRecoveryMapDecrease,
 } from "../camera-constraints/predictRecoveryMapDecrease";
 import {
-  prepareRecoveryFeasibleMapReporting,
-} from "../camera-constraints/prepareRecoveryFeasibleMapReporting";
-import {
   refineRecoveryFeasibleState,
 } from "../camera-constraints/refineRecoveryFeasibleState";
 import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
-import { admitRecoveryMapCurvature } from "./admitRecoveryMapCurvature";
 import { assembleRecoveryMapCurvature } from "./assembleRecoveryMapCurvature";
 import { factorRecoveryMapCurvature } from "./factorRecoveryMapCurvature";
 import { factorRecoveryMapMetric } from "./factorRecoveryMapMetric";
@@ -68,63 +59,54 @@ export function refineRecoveryCameraMapFeasible(
   budget: IAutoMovieRecoveryCameraMapBudget,
   options: IAutoMovieRecoveryFeasibleJointOptions,
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
-  charge: AutoMovieRecoveryBudgetCallback.Charge,
-  reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity,
 ): IAutoMovieResult<IAutoMovieRecoveryMapJointResult, IAutoMovieRecoveryError, null> {
   const lagged: boolean = options.laggedLagrangianMetric === true;
   if (lagged && options.sqpAcceleration !== true)
     throw new Error(
       "camera-curvature: lagged metric requires explicit SQP acceleration",
     );
-  const admitted: ReturnType<typeof prepareRecoveryFeasibleMapReporting> =
-    prepareRecoveryFeasibleMapReporting(
-      initialPoses,
-      initialLandmarks,
-      intrinsics,
-      budget,
-      options,
-      charge,
-      reportCapacity,
+  const cameras: number = initialPoses.length;
+  const observations: number = initialLandmarks.reduce(
+    (sum: number, landmark: IAutoMovieRecoveryMapLandmark): number =>
+      sum + landmark.observations.length,
+    0,
+  );
+  if (
+    cameras < 2 ||
+    initialLandmarks.length < 1 ||
+    intrinsics.length !== cameras ||
+    options.maxDirectionIterations < 1 ||
+    !isRecoveryMapIdentityGauge(initialPoses[0]!)
+  )
+    throw new Error(
+      "camera-feasible: calibrated cameras, landmarks and an identity first pose required",
     );
-  if (!admitted.success) return admitted;
-  const {
-    observations,
-    cameraWidth,
-    width,
-    adaptive,
-    agreementWork,
-    retained,
-    evaluationWork,
-    modelWork,
-    reporting,
-  }: IAutoMovieRecoveryFeasibleMapReporting = admitted.value;
-  const curvatureRequest: ReturnType<typeof admitRecoveryMapCurvature> | null = lagged
-    ? admitRecoveryMapCurvature(
-        cameraWidth,
-        initialLandmarks.length,
-        observations,
-        retained,
-        reporting.fitEntries,
-        budget.maxLinearEntries,
-        charge,
-      )
+  if (
+    initialLandmarks.length > budget.maxTracks ||
+    observations > budget.maxObservations
+  )
+    throw new RecoverySolverRefusal(
+      "exhausted",
+      "camera-feasible: joint observation budget exceeded",
+    );
+  const cameraWidth: number = countRecoveryMapCameraUnknowns(cameras);
+  const width: number = cameraWidth + 3 * initialLandmarks.length;
+  if (2 * observations < width)
+    throw new RecoverySolverRefusal(
+      "missingEvidence",
+      "camera-feasible: fewer pixel coordinates than unknowns of the map",
+    );
+  const adaptive: boolean = options.adaptiveRegularization === true;
+  const curvature: IAutoMovieRecoveryCurvatureReport | null = lagged
+    ? {
+        models: 0,
+        noSeed: 0,
+        attempted: 0,
+        supported: 0,
+        refused: 0,
+        latestReason: null,
+      }
     : null;
-  if (curvatureRequest?.success === false) return curvatureRequest;
-  const curvatureAdmission: IAutoMovieRecoveryCurvatureAdmission | null = curvatureRequest?.value ??
-    null;
-  const curvature: IAutoMovieRecoveryCurvatureReport | null =
-    curvatureAdmission === null
-      ? null
-      : {
-          eligible: curvatureAdmission.eligible,
-          models: 0,
-          capacity: 0,
-          noSeed: 0,
-          attempted: 0,
-          supported: 0,
-          refused: 0,
-          latestReason: null,
-        };
   let seed: IAutoMovieRecoveryUntiltedEstimate | null = null;
   const initial: IAutoMovieRecoveryMapState = structuredClone({
     poses: initialPoses.slice(),
@@ -174,16 +156,11 @@ export function refineRecoveryCameraMapFeasible(
       }
     return total;
   }
-  type Problem = IAutoMovieRecoveryFeasibleProblem<IAutoMovieRecoveryMapState>;
   const fitted: ReturnType<typeof refineRecoveryFeasibleState<IAutoMovieRecoveryMapState>> =
     refineRecoveryFeasibleState(
       {
         initial,
-        evaluate: (
-          state: IAutoMovieRecoveryMapState,
-        ): ReturnType<Problem["evaluate"]> => {
-          const charged: ReturnType<typeof charge> = charge(evaluationWork);
-          if (charged?.success === false) return charged;
+        evaluate: (state: IAutoMovieRecoveryMapState): number | null => {
           let cost: number = 0,
             square: number = 0;
           function observe(norm: number): void {
@@ -213,14 +190,8 @@ export function refineRecoveryCameraMapFeasible(
         },
         linearize: (
           state: IAutoMovieRecoveryMapState,
-        ): ReturnType<Problem["linearize"]> => {
-          const charged: ReturnType<typeof charge> = charge(modelWork);
-          if (charged?.success === false) return charged;
-          if (lagged) {
-            const counted: ReturnType<typeof charge> = charge(32);
-            if (counted?.success === false) return counted;
-            curvature!.models++;
-          }
+        ): IAutoMovieRecoveryFeasibleModel => {
+          if (curvature !== null) curvature.models++;
           const local: IAutoMovieRecoveryFeasibleMapLinearization =
             linearizeRecoveryFeasibleMap(state, intrinsics, policy);
           const solution: IAutoMovieRecoveryMapMetricFit =
@@ -250,15 +221,10 @@ export function refineRecoveryCameraMapFeasible(
           let metric: (typeof solution)["metric"] = solution.metric;
           let rows: IAutoMovieRecoveryFeasibleModel["rows"] | null = null;
           if (curvature !== null) {
-            if (!curvatureAdmission!.eligible) {
-              curvature.capacity++;
-              curvature.latestReason = "capacity";
-            } else if (seed === null) {
+            if (seed === null) {
               curvature.noSeed++;
               curvature.latestReason = "no-seed";
             } else {
-              const assembled: ReturnType<typeof charge> = charge(curvatureAdmission!.work);
-              if (assembled?.success === false) return assembled;
               curvature.attempted++;
               const blocks: IAutoMovieRecoveryMapCurvatureBlocks | null =
                 assembleRecoveryMapCurvature(
@@ -306,10 +272,8 @@ export function refineRecoveryCameraMapFeasible(
         retract: (
           state: IAutoMovieRecoveryMapState,
           step: readonly number[],
-        ): ReturnType<Problem["retract"]> => {
-          const charged: ReturnType<typeof charge> = charge(8 * (width + observations) + 256);
-          if (charged?.success === false) return charged;
-          const value: IAutoMovieRecoveryMapState = {
+        ): IAutoMovieRecoveryMapState => {
+          return {
             poses: moveRecoveryMapCameras(
               layoutRecoveryMapCameras(state.poses.length),
               state.poses,
@@ -329,16 +293,13 @@ export function refineRecoveryCameraMapFeasible(
               }),
             ),
           };
-          return { success: true, value };
         },
         constraintValues:
           options.sqpAcceleration === true
             ? (
                 state: IAutoMovieRecoveryMapState,
                 selected: readonly number[],
-              ): ReturnType<NonNullable<Problem["constraintValues"]>> => {
-                const charged: ReturnType<typeof charge> = charge(32 * (observations + width + selected.length));
-                if (charged?.success === false) return charged;
+              ): number[] | null => {
                 if (
                   selected.some(
                     (row: number, at: number): boolean =>
@@ -383,8 +344,7 @@ export function refineRecoveryCameraMapFeasible(
                 return values;
               }
             : undefined,
-        requestUntiltedEstimate:
-          curvatureAdmission?.eligible === true ? true : undefined,
+        requestUntiltedEstimate: lagged ? true : undefined,
         accepted:
           adaptive || lagged
             ? (
@@ -393,24 +353,9 @@ export function refineRecoveryCameraMapFeasible(
                 oldCost: number,
                 newCost: number,
                 estimate?: IAutoMovieRecoveryUntiltedEstimate | null,
-              ): ReturnType<NonNullable<Problem["accepted"]>> => {
-                if (curvatureAdmission?.eligible === true) {
-                  if (estimate === undefined)
-                    throw new Error(
-                      "camera-curvature: explicitly requested current estimate required",
-                    );
-                  const copied: ReturnType<typeof copyRecoveryUntiltedEstimate> = copyRecoveryUntiltedEstimate(
-                    estimate,
-                    width,
-                    observations + 1,
-                    charge,
-                  );
-                  if (!copied.success) return copied;
-                  seed = copied.value;
-                }
+              ): void => {
+                if (lagged) seed = estimate ?? null;
                 if (adaptive) {
-                  const charged: ReturnType<typeof charge> = charge(agreementWork);
-                  if (charged?.success === false) return charged;
                   if (
                     currentBase !== base ||
                     currentBlocks === null ||
@@ -447,24 +392,17 @@ export function refineRecoveryCameraMapFeasible(
       },
       budget.maxRefinementIterations,
       1e-8,
-      options.directionBudget,
+      options.maxDirectionIterations,
       checkpoint,
-      charge,
       options.sqpAcceleration === true
         ? {
             maxSweeps: budget.maxSingularSweeps,
             minimumSingularRatio: policy.minimumDesignSingularRatio,
-            maxEntries: options.directionBudget.maxEntries,
-            maxResidentEntries: reporting.fitEntries,
-            retainedEntries: curvatureAdmission?.retainedEntries ?? retained,
-            maxWork: options.directionBudget.maxWork,
           }
         : undefined,
     );
   if (!fitted.success) return fitted;
   const fit: IAutoMovieRecoveryFeasibleFit<IAutoMovieRecoveryMapState> = fitted.value;
-  const measured: ReturnType<typeof charge> = charge(evaluationWork);
-  if (measured?.success === false) return measured;
   const value: IAutoMovieRecoveryMapJointResult = {
     ...fit.state,
     report: {

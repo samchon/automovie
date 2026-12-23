@@ -24,7 +24,7 @@ describe("completeRecoverySceneCheckpoint", (): void => {
     requireRecoveryValue(linkRecoveryCameraTracks(fixture.features, fixture.pairs, fixture.input.budget)).tracks;
   const poses: (IAutoMovieRecoveryMapPose | null)[] = fixture.poses.map((pose: IAutoMovieRecoveryMapPose, at: number) => (at < 3 ? pose : null));
   function ledger(): IAutoMovieRecoverySceneWork {
-    return { cameraAttempts: 0, resectionTrials: 0, triangulations: 0, triangulationRefusals: 0, jointFits: 0, jointIterationAttempts: 0, linearWork: 0 };
+    return { cameraAttempts: 0, resectionTrials: 0, triangulations: 0, triangulationRefusals: 0, jointFits: 0, jointIterations: 0 };
   }
 
   test("accepts the exact component and keeps its generating poses", (): void => {
@@ -60,6 +60,7 @@ describe("completeRecoverySceneCheckpoint", (): void => {
     });
     assert.ok(result.maximumReprojectionErrorPx !== null && result.maximumReprojectionErrorPx <= 1e-6, `${result.maximumReprojectionErrorPx}`);
     assert.ok(work.jointFits >= 1, "at least one joint fit");
+    assert.ok(work.jointIterations >= result.joint!.iterations, "the iterations of every fit");
     const [first] = poses;
     assert.ok(first !== null);
     assert.ok(first.translation.every((value: number): boolean => value === 0), "the input poses are not mutated");
@@ -80,7 +81,7 @@ describe("completeRecoverySceneCheckpoint", (): void => {
     );
     const checkpoint: ReturnType<typeof completeRecoverySceneCheckpoint> = completeRecoverySceneCheckpoint(
       turned, [], tracks, charts, fixture.input.policy, fixture.input.budget, ledger(),
-      (): undefined => undefined, undefined, undefined, undefined, undefined, [2, 1],
+      (): undefined => undefined, undefined, undefined, undefined, [2, 1],
     );
     assert.ok(checkpoint.success, JSON.stringify(checkpoint.success ? null : checkpoint.errors));
     checkpoint.value.poses.forEach((pose: IAutoMovieRecoveryMapPose | null, at: number): void =>
@@ -100,7 +101,7 @@ describe("completeRecoverySceneCheckpoint", (): void => {
       assert.throws(
         () => completeRecoverySceneCheckpoint(
           poses, [], tracks, charts, fixture.input.policy, fixture.input.budget, ledger(),
-          (): undefined => undefined, undefined, undefined, undefined, undefined, anchors,
+          (): undefined => undefined, undefined, undefined, undefined, anchors,
         ),
         /two registered views must anchor the gauge/u,
       );

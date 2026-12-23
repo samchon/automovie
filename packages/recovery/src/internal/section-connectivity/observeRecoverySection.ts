@@ -22,7 +22,7 @@ import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceS
 /** Observe every contour on one fixed registered millimetre plane. */
 export function observeRecoverySection(
   input: IAutoMovieRecoverySectionObservation.IInput,
-): IAutoMovieResult<IAutoMovieRecoverySectionObservation.IResult, IAutoMovieRecoveryError.IInterruption, null> {
+): IAutoMovieResult<IAutoMovieRecoverySectionObservation.IResult, IAutoMovieRecoveryError.ICancelled, null> {
   let interrupted: AutoMovieRecoveryBudgetCallback.ICheckpointStatus;
   const {
     coordinateMm,

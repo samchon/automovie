@@ -20,8 +20,6 @@ import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMa
 import {
   triangulateRecoverySceneTrack,
 } from "../camera-tracks/triangulateRecoverySceneTrack";
-import { assertRecoverySceneLinearRetention } from "./assertRecoverySceneLinearRetention";
-import { spendRecoverySceneWork } from "./spendRecoverySceneWork";
 
 /** Propose new landmarks and observations from the supplied registered poses. */
 export function growRecoverySceneLandmarks(
@@ -33,24 +31,7 @@ export function growRecoverySceneLandmarks(
   budget: IAutoMovieRecoveryCameraSceneBudget,
   work: IAutoMovieRecoverySceneWork,
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
-): IAutoMovieResult<IAutoMovieRecoverySceneGrowth, IAutoMovieRecoveryError.IInterruption, null> {
-  const activeCount: number = poses.reduce(
-    (sum: number, pose: IAutoMovieRecoveryMapPose | null): number =>
-      sum + (pose === null ? 0 : 1),
-    0,
-  );
-  let observationCount: number = initial.reduce(
-    (sum: number, landmark: IAutoMovieRecoveryMapLandmark): number =>
-      sum + landmark.observations.length,
-    0,
-  );
-  const initialCapacity: ReturnType<typeof assertRecoverySceneLinearRetention> = assertRecoverySceneLinearRetention(
-    budget,
-    activeCount,
-    observationCount,
-    initial.length,
-  );
-  if (!initialCapacity.success) return initialCapacity;
+): IAutoMovieResult<IAutoMovieRecoverySceneGrowth, IAutoMovieRecoveryError.ICancelled, null> {
   const landmarks: IAutoMovieRecoveryMapLandmark[] = initial.map(
     (
       landmark: IAutoMovieRecoveryMapLandmark,
@@ -112,46 +93,18 @@ export function growRecoverySceneLandmarks(
             projected.pixel[1] - observation.pixel[1],
           ) <= policy.maximumReprojectionErrorPx
         ) {
-          const capacity: ReturnType<typeof assertRecoverySceneLinearRetention> = assertRecoverySceneLinearRetention(
-            budget,
-            activeCount,
-            observationCount + 1,
-            landmarks.length,
-          );
-          if (!capacity.success) return capacity;
           existing.observations.push({
             ...observation,
             pixel: [...observation.pixel],
           });
           retained.add(observation.viewIndex);
           addedObservations++;
-          observationCount++;
         }
       }
       continue;
     }
     if (observations.length < 2) continue;
-    // Original rows, rotated/left columns, right bases and point/ray scratch
-    // require fewer than 64k+128 scalar slots for this four-column design.
-    const scratch: ReturnType<typeof assertRecoverySceneLinearRetention> = assertRecoverySceneLinearRetention(
-      budget,
-      activeCount,
-      observationCount,
-      landmarks.length,
-      64 * observations.length + 128,
-    );
-    if (!scratch.success) return scratch;
-    const triangulation: ReturnType<typeof spendRecoverySceneWork> =
-      spendRecoverySceneWork(work, budget, "triangulations", 1);
-    if (!triangulation.success) return triangulation;
-    const charged: ReturnType<typeof spendRecoverySceneWork> = spendRecoverySceneWork(
-      work,
-      budget,
-      "linearWork",
-      (2 * observations.length + 4) * 16 * (budget.maxSingularSweeps + 1) +
-        observations.length * observations.length,
-    );
-    if (!charged.success) return charged;
+    work.triangulations++;
     const candidate: IAutoMovieRecoverySceneTriangulation =
       triangulateRecoverySceneTrack(
         observations,
@@ -165,13 +118,6 @@ export function growRecoverySceneLandmarks(
       refusedTracks.push({ id: track.id, reasons: candidate.reasons });
       continue;
     }
-    const capacity: ReturnType<typeof assertRecoverySceneLinearRetention> = assertRecoverySceneLinearRetention(
-      budget,
-      activeCount,
-      observationCount + observations.length,
-      landmarks.length + 1,
-    );
-    if (!capacity.success) return capacity;
     const landmark: IAutoMovieRecoveryMapLandmark = {
       id: track.id,
       point: candidate.point,
@@ -188,7 +134,6 @@ export function growRecoverySceneLandmarks(
     byId.set(track.id, landmark);
     addedLandmarks++;
     addedObservations += observations.length;
-    observationCount += observations.length;
   }
   const count: number = landmarks.reduce(
     (sum: number, landmark: IAutoMovieRecoveryMapLandmark): number =>

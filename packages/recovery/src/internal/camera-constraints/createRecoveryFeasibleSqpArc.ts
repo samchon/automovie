@@ -1,12 +1,9 @@
 import type {
-  AutoMovieRecoveryBudgetCallback,
-  IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeasibleModel,
   IAutoMovieRecoverySqpArc,
   IAutoMovieRecoverySqpMix,
   IAutoMovieRecoverySqpOptions,
   IAutoMovieRecoverySqpTightening,
-  IAutoMovieResult,
   IAutoMovieSimplexAtom,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
@@ -26,8 +23,7 @@ export function createRecoveryFeasibleSqpArc(
   tilted: readonly number[],
   tolerance: number,
   options: IAutoMovieRecoverySqpOptions,
-  charge: AutoMovieRecoveryBudgetCallback.Charge,
-): IAutoMovieResult<IAutoMovieRecoverySqpArc, IAutoMovieRecoveryError.ISceneBudget, null> {
+): IAutoMovieRecoverySqpArc {
   const n: number = model.width,
     m: number = model.rows.length;
   const result: IAutoMovieRecoverySqpArc = {
@@ -56,16 +52,13 @@ export function createRecoveryFeasibleSqpArc(
       correctionSupported: false,
       correctionTightening: null,
       correctionFailure: null,
-      work: 0,
     },
   };
-  function fail(
-    reason: string,
-  ): IAutoMovieResult<IAutoMovieRecoverySqpArc, IAutoMovieRecoveryError.ISceneBudget, null> {
+  function fail(reason: string): IAutoMovieRecoverySqpArc {
     result.report.reason = reason;
     result.step = null;
     result.correct = null;
-    return { success: true, value: result };
+    return result;
   }
   if (
     n < 1 ||
@@ -77,10 +70,6 @@ export function createRecoveryFeasibleSqpArc(
     tolerance <= 0 ||
     tolerance >= 1 ||
     options.maxSweeps <= 0 ||
-    options.maxEntries <= 0 ||
-    options.maxResidentEntries <= 0 ||
-    options.retainedEntries < 0 ||
-    options.maxWork < 0 ||
     options.minimumSingularRatio <= 0 ||
     options.minimumSingularRatio >= 1
   )
@@ -92,42 +81,13 @@ export function createRecoveryFeasibleSqpArc(
     for (const entry of values) value = Math.hypot(value, entry);
     return value;
   }
-  function spend(
-    amount: number,
-  ): IAutoMovieResult<null, IAutoMovieRecoveryError.ISceneBudget> | null {
-    if (amount < 0 || amount > options.maxWork - result.report.work)
-      return null;
-    const charged: ReturnType<typeof charge> = charge(amount);
-    if (charged?.success === false) return charged;
-    result.report.work += amount;
-    return { success: true, value: null };
-  }
-  const scanned: ReturnType<typeof spend> = spend(8 * m);
-  if (scanned === null) return fail("auxiliary-work-unavailable");
-  if (!scanned.success) return scanned;
-  let Z: number = 0,
-    physicalZ: number = 0,
-    H: number = 0;
+  let H: number = 0;
   for (let at: number = 0; at < m; at++) {
-    Z += model.rows[at]!.indices.length;
-    physicalZ += model.physicalRows[at]!.indices.length;
     if (weights[at]! < 0)
       throw new Error("camera-sqp: nonnegative baseline weights required");
     if (at > 0 && weights[at]! > 0) H++;
   }
   result.report.selectedRows = H;
-  const base: number = 2 * (Z + physicalZ) + 3 * m + 2 * n + 128;
-  const initialExtra: number = 32 * n + 16 * m + 1024;
-  if (
-    base + initialExtra > options.maxEntries ||
-    options.retainedEntries + initialExtra > options.maxResidentEntries
-  )
-    return fail("auxiliary-capacity-unavailable");
-  const initialized: ReturnType<typeof spend> = spend(
-    16 * (Z + physicalZ + n + m),
-  );
-  if (initialized === null) return fail("auxiliary-work-unavailable");
-  if (!initialized.success) return initialized;
   const map: Int32Array = new Int32Array(n).fill(-1);
   const c: number[] = new Array<number>(n).fill(0);
   const coordinates: number[] = [];
@@ -160,23 +120,6 @@ export function createRecoveryFeasibleSqpArc(
   const q: number = coordinates.length;
   result.report.coordinates = q;
   if (H > q) return fail("working-rows-dependent-or-wide");
-  const extra: number = initialExtra + 3 * q * H + 2 * H * H + 32 * H;
-  const reserve: number =
-    192 * options.maxSweeps * (q + H) * H * H +
-    256 * q * H * H +
-    1024 * (Z + physicalZ + n + m + H * H) +
-    512 * n * n +
-    8192;
-  if (
-    base + extra > options.maxEntries ||
-    options.retainedEntries + extra > options.maxResidentEntries ||
-    q * H > options.maxEntries ||
-    H * H > options.maxEntries
-  )
-    return fail("auxiliary-capacity-unavailable");
-  const reserved: ReturnType<typeof spend> = spend(reserve);
-  if (reserved === null) return fail("auxiliary-work-unavailable");
-  if (!reserved.success) return reserved;
   let factor: IAutoMovieSingularDecomposition | null = null;
   const z: number[] = new Array<number>(n);
   for (let axis: number = 0; axis < n; axis++) z[axis] = -c[axis]!;
@@ -358,7 +301,7 @@ export function createRecoveryFeasibleSqpArc(
   result.report.reason = mixture.numericalSupported
     ? "full-affine-qp-numerical-mixture"
     : "full-affine-qp-mixed";
-  if (factor === null) return { success: true, value: result };
+  if (factor === null) return result;
   const retainedFactor: NonNullable<typeof factor> = factor;
   const mixedNorm: number = length(mixed);
   const tightening: IAutoMovieRecoverySqpTightening =
@@ -429,5 +372,5 @@ export function createRecoveryFeasibleSqpArc(
     result.report.correctionSupported = true;
     return answer;
   };
-  return { success: true, value: result };
+  return result;
 }

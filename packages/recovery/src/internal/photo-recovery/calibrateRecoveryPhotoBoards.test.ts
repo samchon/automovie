@@ -19,7 +19,6 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     ...recoveryStereoChart.budget,
     maxPixels: 1,
     maxObservations: 120,
-    maxLinearEntries: 12_000,
     maxResectionTrials: 32,
     maxRefinementIterations: 40,
   };
@@ -174,7 +173,7 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
         return { capture: String(k), anchors, heldOut: k === 4 ? heldOut : null };
       },
     );
-    const wide: typeof budget = { ...budget, maxObservations: 150, maxLinearEntries: 60_000, maxRefinementIterations: 60 };
+    const wide: typeof budget = { ...budget, maxObservations: 150, maxRefinementIterations: 60 };
     const found: IRecoveryPhotoCalibration = requireRecoveryValue(
       calibrateRecoveryPhotoBoards(views, 1280, 960, { ...policy, model: "fisheye", supportPx: 12 }, wide),
     );
@@ -330,7 +329,7 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     assert.ok(!repeated.success);
     assert.match(repeated.errors[0]!.reason, /distinct capture/u);
     const over: ReturnType<typeof calibrate> = calibrateRecoveryPhotoBoards(views, 1280, 960, policy, {
-      ...budget, maxLinearEntries: 100,
+      ...budget, maxObservations: 10,
     });
     assert.ok(!over.success);
     assert.equal(over.errors[0]!.kind, "camera-budget");

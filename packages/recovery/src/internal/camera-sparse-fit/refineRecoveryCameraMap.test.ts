@@ -33,9 +33,8 @@ describe("refineRecoveryCameraMap", (): void => {
     return actual.every((value: number, at: number): boolean => Math.abs(value - expected[at]) <= tolerance);
   }
 
-  test("stops on the gradient at the exact state after charging one sweep", (): void => {
-    let charged: number = 0,
-      checkpoints: number = 0;
+  test("stops on the gradient at the exact state after one poll", (): void => {
+    let checkpoints: number = 0;
     const fit: ReturnType<typeof refineRecoveryCameraMap> = refineRecoveryCameraMap(
       fixture.poses,
       landmarks(),
@@ -45,9 +44,6 @@ describe("refineRecoveryCameraMap", (): void => {
       (): undefined => {
         checkpoints++;
       },
-      (work: number): undefined => {
-        charged += work;
-      },
     );
     assert.ok(fit.success);
     const result: IAutoMovieRecoveryMapJointResult = fit.value;
@@ -55,9 +51,7 @@ describe("refineRecoveryCameraMap", (): void => {
       [result.report.termination, result.report.converged, result.report.iterations, result.report.acceptedSteps, result.report.observationCount],
       ["gradient", true, 0, 0, 18],
     );
-    // The evaluation charge 2 * 18 * (11 + 4) + 512 = 1052 and one sweep:
-    // 4 * 42 * 121 + 4 * 64 * 1331 + 54 * 64 * 24 = 444008.
-    assert.deepEqual([charged, checkpoints], [1052 + 444008, 1]);
+    assert.equal(checkpoints, 1);
   });
 
   test("returns perturbed landmarks to their generating points", (): void => {
@@ -103,7 +97,7 @@ describe("refineRecoveryCameraMap", (): void => {
         return { viewIndex, featureIndex: id, pixel: [(matrix[0]! * x! + matrix[1]! * y!) / z! + matrix[2]!, (matrix[4]! * y!) / z! + matrix[5]!] };
       }),
     }));
-    const fit = refineRecoveryCameraMap(poses, seen, poses.map((): number[] => matrix), policy, { ...budget, maxLinearEntries: 1e6, maxObservations: 50 }, (): undefined => undefined);
+    const fit = refineRecoveryCameraMap(poses, seen, poses.map((): number[] => matrix), policy, { ...budget, maxObservations: 50 }, (): undefined => undefined);
     assert.ok(fit.success && fit.value.report.converged);
     fit.value.landmarks.forEach((landmark): void => assert.ok(near(landmark.point, fixture.points[landmark.id]!, 1e-4), `point ${landmark.id}`));
   });
@@ -117,7 +111,7 @@ describe("refineRecoveryCameraMap", (): void => {
         observations: [0, 1].map((viewIndex: number): IAutoMovieRecoveryMapObservation => ({ viewIndex, featureIndex: 0, pixel: [...fixture.pixels[viewIndex + 1]![0]!] })),
       },
     ];
-    const fit = refineRecoveryCameraMap(known, seen, intrinsics.slice(1, 3), policy, budget, (): undefined => undefined, undefined, undefined, undefined, ["fixed", "fixed"]);
+    const fit = refineRecoveryCameraMap(known, seen, intrinsics.slice(1, 3), policy, budget, (): undefined => undefined, undefined, ["fixed", "fixed"]);
     assert.ok(fit.success && fit.value.report.converged);
     assert.ok(near(fit.value.landmarks[0]!.point, fixture.points[0]!, 1e-6), `${fit.value.landmarks[0]!.point}`);
     assert.deepEqual(fit.value.poses, known, "known cameras stay");

@@ -3,10 +3,8 @@ import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryCameraSceneBudget,
-  IAutoMovieRecoveryCheckpointReporting,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeasibleJointOptions,
-  IAutoMovieRecoveryFeasibleReportCapacity,
   IAutoMovieRecoveryMapJointFit,
   IAutoMovieRecoveryMapJointResult,
   IAutoMovieRecoveryMapLandmark,
@@ -24,13 +22,8 @@ import type {
 
 import { refineRecoveryCameraMap } from "../camera-sparse-fit/refineRecoveryCameraMap";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
-import { assertRecoverySceneLinearRetention } from "./assertRecoverySceneLinearRetention";
 import { evaluateRecoveryScenePoint } from "./evaluateRecoveryScenePoint";
 import { growRecoverySceneLandmarks } from "./growRecoverySceneLandmarks";
-import {
-  prepareRecoveryCheckpointReportCapacity,
-} from "./prepareRecoveryCheckpointReportCapacity";
-import { spendRecoverySceneWork } from "./spendRecoverySceneWork";
 
 /**
  * Complete a detached candidate scene in the gauge of two registered views.
@@ -54,7 +47,6 @@ export function completeRecoverySceneCheckpoint(
     | ((trace: IAutoMovieRecoverySceneCheckpointTrace) => void)
     | undefined,
   feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
-  reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
   anchors?: readonly [number, number] | undefined,
 ): IAutoMovieResult<
   IAutoMovieRecoverySceneCheckpoint,
@@ -91,35 +83,13 @@ export function completeRecoverySceneCheckpoint(
   const indices: Map<number, number> = new Map(
     active.map((view: number, at: number): [number, number] => [view, at]),
   );
-  const admission: ReturnType<typeof prepareRecoveryCheckpointReportCapacity> | undefined =
-    feasible === undefined || reportCapacity !== undefined
-      ? undefined
-      : prepareRecoveryCheckpointReportCapacity(
-          poses[origin]!,
-          budget,
-          feasible,
-          work,
-        );
-  if (admission?.success === false) return admission;
-  const prepared: IAutoMovieRecoveryCheckpointReporting | undefined = admission?.value;
-  const method: IAutoMovieRecoveryFeasibleJointOptions | undefined =
-    prepared?.feasible ?? feasible;
-  const reporting: IAutoMovieRecoveryFeasibleReportCapacity | undefined =
-    method === undefined ? undefined : (reportCapacity ?? prepared!.reporting);
-  const execution: IAutoMovieRecoveryCameraSceneBudget =
-    reporting === undefined || reportCapacity !== undefined
-      ? budget
-      : {
-          ...budget,
-          maxResidentLinearEntries: reporting.sceneEntries,
-        };
   const grown: ReturnType<typeof growRecoverySceneLandmarks> = growRecoverySceneLandmarks(
     tracks,
     initialLandmarks,
     poses,
     charts,
     policy,
-    execution,
+    budget,
     work,
     checkpoint,
   );
@@ -162,20 +132,7 @@ export function completeRecoverySceneCheckpoint(
       lastJoint,
     );
     if (proposed?.success === false) return refuse(proposed.errors, count);
-    const capacity: ReturnType<typeof assertRecoverySceneLinearRetention> = assertRecoverySceneLinearRetention(
-      execution,
-      active.length,
-      count,
-      proposal.landmarks.length,
-    );
-    if (!capacity.success) return refuse(capacity.errors, count);
-    const charged: ReturnType<typeof spendRecoverySceneWork> = spendRecoverySceneWork(
-      work,
-      execution,
-      "jointFits",
-      1,
-    );
-    if (!charged.success) return refuse(charged.errors, count);
+    work.jointFits++;
     const compact: IAutoMovieRecoveryMapLandmark[] = proposal.landmarks.map(
       (
         landmark: IAutoMovieRecoveryMapLandmark,
@@ -210,20 +167,14 @@ export function completeRecoverySceneCheckpoint(
       compact,
       active.map((view: number): number[] => charts[view]!.matrix),
       policy,
-      execution,
-      (): ReturnType<typeof checkpoint> => {
-        const iteration: ReturnType<typeof spendRecoverySceneWork> =
-          spendRecoverySceneWork(work, execution, "jointIterationAttempts", 1);
-        return iteration.success ? checkpoint() : iteration;
-      },
-      (amount: number): ReturnType<typeof spendRecoverySceneWork> =>
-        spendRecoverySceneWork(work, execution, "linearWork", amount),
-      method,
-      reporting,
+      budget,
+      checkpoint,
+      feasible,
     );
     if (!fit.success) return refuse(fit.errors, count);
     const refined: IAutoMovieRecoveryMapJointResult = fit.value;
     lastJoint = refined.report;
+    work.jointIterations += lastJoint.iterations;
     onTrace?.(
       structuredClone({
         phase: "after-joint",
@@ -311,7 +262,7 @@ export function completeRecoverySceneCheckpoint(
       nextPoses,
       charts,
       policy,
-      execution,
+      budget,
       work,
       checkpoint,
     );

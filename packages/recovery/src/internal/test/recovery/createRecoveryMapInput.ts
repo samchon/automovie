@@ -80,7 +80,6 @@ export function createRecoveryMapInput(
       minimumResectionTrials: 32,
       maxLocalRefinements: 8,
       maxRefinementIterations: 100,
-      maxLinearEntries: 12000,
       maxSingularSweeps: 64,
     },
   };

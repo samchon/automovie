@@ -8,8 +8,6 @@ export type * from "./IAutoMovieRecoveryDomainLedgerMember";
 export type * from "./IAutoMovieRecoveryDomainLedgerUnattributed";
 export type * from "./IAutoMovieRecoveryEventDomainCompilation";
 export type * from "./IAutoMovieRecoveryFeasibleMapLinearization";
-export type * from "./IAutoMovieRecoveryFeasibleMapReporting";
-export type * from "./IAutoMovieRecoveryFeasibleMapWork";
 export type * from "./IAutoMovieRecoveryMapCurvatureBlocks";
 export type * from "./IAutoMovieRecoveryMapDesignFactor";
 export type * from "./IAutoMovieRecoveryMapElimination";

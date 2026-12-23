@@ -1,9 +1,6 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type {
-  IAutoMovieRecoveryCameraMapBudget,
-  IAutoMovieRecoveryMapMetric,
-} from "@automovie/interface";
+import type { IAutoMovieRecoveryMapMetric } from "@automovie/interface";
 
+import { reduceRecoveryDesign } from "../least-squares/reduceRecoveryDesign";
 import { createRecoveryMapTriangularMetric } from "./createRecoveryMapTriangularMetric";
 
 /** Retain the scaled upper arrowhead factor of a point-first bundle QR. */
@@ -12,16 +9,10 @@ export function createRecoveryMapMetric(
   reduced: readonly (readonly number[])[],
   pointScales: readonly (readonly number[])[],
   cameraScales: readonly number[],
-  budget: IAutoMovieRecoveryCameraMapBudget,
 ): IAutoMovieRecoveryMapMetric {
-  const cameraWidth: number = cameraScales.length;
-  const camera: number[][] = AutoMovieGeometryMath.reduceQrDesign(
+  const camera: number[][] = reduceRecoveryDesign(
     reduced,
     new Array<number>(reduced.length).fill(0),
-    {
-      maxEntries: budget.maxLinearEntries,
-      maxWork: reduced.length * cameraWidth * (cameraWidth + 1),
-    },
   ).rows;
   return createRecoveryMapTriangularMetric(
     triangles,

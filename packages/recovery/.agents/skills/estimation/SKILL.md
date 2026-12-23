@@ -64,6 +64,10 @@ Begin with the simplest supported model and add a term only when coverage and he
 
 Admit a lens only on a disk where a sufficient bound, evaluated with outward rounding, proves the correction strictly monotone. A failed bound leaves the lens undecided, not rejected. Invert a point by fixed-point contraction, then check the forward residual on the encoded and decoded pixel and that its radius stays inside the disk.
 
-## Budget and cancellation
+## Limits and cancellation
 
-Charge pixels, tensors, design entries, trials and sweeps against the caller's budget before allocating them. Poll cancellation between bounded units of work. On a stop, return a typed diagnostic with the observations already completed and the last committed map or accepted metaball field. Claim no pose that has not passed its checks. A refused lens calibration returns no lens.
+Limit only what has a meaning for the result: observations, random trials with the confidence they reach, iterations and sweeps. When a limit is reached, report it with the reached confidence or the last change and keep what was found. Never count arithmetic or scalar slots by hand.
+
+Time is the caller's. Poll cancellation once for each trial, iteration, track and view. On a stop, return a typed diagnostic with the observations already completed and the last committed map or accepted metaball field, and name every view that was not tried. Claim no pose that has not passed its checks. A refused lens calibration returns no lens.
+
+State the bytes of large matrices by a function of the sizes that a test compares with the arrays really allocated.

@@ -32,7 +32,7 @@ describe("refineRecoveryLeastSquares", (): void => {
         factorRecoveryDesignStep(
           { rows: jacobian(x), right: at.residuals.map((value: number): number => -value) },
           1e-12,
-          { maxLinearEntries: 1000, maxSingularSweeps: 64 },
+          { maxSingularSweeps: 64 },
         ),
       move: (x: number[], step: number[]): number[] => x.map((value: number, at: number): number => value + step[at]!),
       ...(poll === undefined ? {} : { poll }),

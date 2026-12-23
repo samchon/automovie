@@ -82,7 +82,7 @@ export function factorRecoveryMapJointStep(
         minimumPointDesignRatio,
         gradient: gradient!,
         ...(retainMetric
-          ? { metric: createRecoveryMapMetric(eliminated.triangular, eliminated.rows, pointScales, cameraScales, budget) }
+          ? { metric: createRecoveryMapMetric(eliminated.triangular, eliminated.rows, pointScales, cameraScales) }
           : {}),
       },
     };

@@ -39,7 +39,7 @@ export function describeRecoverySceneRegistration(
           status: "not-attempted",
           candidates,
           lastAttempt,
-          reasons: ["seed-component-unavailable"],
+          reasons: [result.stopReason === "cancelled" ? "not-tried" : "seed-component-unavailable"],
         };
       if (candidates < result.policy.minimumResectionInliers)
         return {
@@ -51,6 +51,7 @@ export function describeRecoverySceneRegistration(
         };
       if (
         lastAttempt !== null &&
+        result.attempts[lastAttempt]!.outcome !== "cancelled" &&
         result.attempts[lastAttempt]!.revision === result.revision
       )
         return {
@@ -66,8 +67,8 @@ export function describeRecoverySceneRegistration(
         candidates,
         lastAttempt,
         reasons: [
-          result.stopReason === "budget-exhausted"
-            ? "scene-work-budget-exhausted-before-attempt"
+          result.stopReason === "cancelled"
+            ? "not-tried"
             : "no-remaining-qualified-transaction",
         ],
       };

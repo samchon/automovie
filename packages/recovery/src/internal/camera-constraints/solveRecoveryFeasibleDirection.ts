@@ -6,61 +6,50 @@ import type {
   IAutoMovieRecoveryFeasibleDirection,
   IAutoMovieResult,
   IAutoMovieSimplexAtom,
-  IAutoMovieSimplexBudget,
   IAutoMovieSimplexMinimum,
 } from "@automovie/interface";
 
 import { measureRecoveryFeasibleArithmetic } from "./measureRecoveryFeasibleArithmetic";
 
-/** Solve the tilted direction model in a common metric chart. */
+/**
+ * Solve the tilted direction model in a common metric chart.
+ *
+ * @param maxIterations Most pairwise transfers of the convex solve.
+ * @param checkpoint Asked before each transfer, so a long solve can be
+ *   cancelled.
+ */
 export function solveRecoveryFeasibleDirection(
   width: number,
   rows: readonly IAutoMovieSimplexAtom[],
   tolerance: number,
-  budget: IAutoMovieSimplexBudget,
-  charge: AutoMovieRecoveryBudgetCallback.Charge = (): undefined => undefined,
-): IAutoMovieResult<IAutoMovieRecoveryFeasibleDirection, IAutoMovieRecoveryError.ISceneBudget, null> {
-  const metadataWork: number = 4 * rows.length;
-  if (metadataWork >= budget.maxWork)
-    throw new Error("camera-feasible: bounded metadata admission required");
-  const sized: ReturnType<typeof charge> = charge(metadataWork);
-  if (sized?.success === false) return sized;
+  maxIterations: number,
+  checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint = (): undefined => undefined,
+): IAutoMovieResult<IAutoMovieRecoveryFeasibleDirection, IAutoMovieRecoveryError.ICancelled, null> {
   if (rows[0]?.offset !== 0)
     throw new Error(
       "camera-feasible: objective first and feasible constraint offsets required",
     );
-  let totalIndices: number = 0;
   for (let at: number = 0; at < rows.length; at++) {
     const row: IAutoMovieSimplexAtom = rows[at]!;
     if (row.offset < 0)
       throw new Error(
         "camera-feasible: objective first and feasible constraint offsets required",
       );
-    totalIndices += row.indices.length;
   }
-  const certificateWork: number =
-    256 * totalIndices + 1024 * rows.length + 128 * width + 1024;
-  if (
-    metadataWork + certificateWork >= budget.maxWork ||
-    width + 128 >= budget.maxEntries
-  )
-    throw new Error("camera-feasible: complete certificate work required");
-  const solved: IAutoMovieResult<IAutoMovieSimplexMinimum, IAutoMovieRecoveryError.ISceneBudget, null> =
+  const solved: IAutoMovieResult<IAutoMovieSimplexMinimum, IAutoMovieRecoveryError.ICancelled, null> =
     AutoMovieGeometryMath.minimizeSimplexQuadratic(
       width,
       rows,
       tolerance,
       {
-        ...budget,
-        maxWork: budget.maxWork - metadataWork - certificateWork,
-        maxEntries: budget.maxEntries - width - 128,
+        maxIterations,
+        maxWork: Number.MAX_SAFE_INTEGER,
+        maxEntries: Number.MAX_SAFE_INTEGER,
       },
-      { charge },
+      { charge: (): ReturnType<typeof checkpoint> => checkpoint() },
     );
   if (!solved.success) return solved;
   const solution: IAutoMovieSimplexMinimum = solved.value;
-  const charged: ReturnType<typeof charge> = charge(certificateWork);
-  if (charged?.success === false) return charged;
   const reconstruction: IAutoMovieRecoveryFeasibleArithmetic =
     measureRecoveryFeasibleArithmetic(rows, solution);
   const agg: number[] = solution.aggregate;
@@ -197,7 +186,6 @@ export function solveRecoveryFeasibleDirection(
       ((solution.converged && rowsQualified) ||
         (roundoffCandidate && reconstructionRowsQualified)),
     iterations: solution.iterations,
-    work: metadataWork + solution.work + certificateWork,
   };
   return { success: true, value };
 }

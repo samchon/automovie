@@ -79,7 +79,7 @@ export function checkObliqueProjection(
     ],
     // Two normalized rays have ratio about 0.099. Keep one decimal order
     // of margin above the conditioning floor on this exact synthetic rig.
-    minimumRatio: 0.01, tolerancePx: 1e-9, budget: { maxLinearEntries: 10, maxSingularSweeps: 32 },
+    minimumRatio: 0.01, tolerancePx: 1e-9, budget: { maxSingularSweeps: 32 },
   };
   // A different yaw leaves both vertical anchors unchanged. Only the
   // third marker distinguishes the two camera hypotheses.

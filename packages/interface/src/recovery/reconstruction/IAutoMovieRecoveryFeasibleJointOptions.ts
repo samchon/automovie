@@ -1,22 +1,7 @@
-import type { IAutoMovieSimplexBudget } from "../..";
-
-/**
- * Explicit opt-in resource limits for the experimental feasible joint method.
- * Internal scene routing snapshots these fields before callbacks, bounds them
- * by original scene ceilings and resets numerical seeds in every closure fit.
- */
+/** Explicit request for the feasible joint method. */
 export interface IAutoMovieRecoveryFeasibleJointOptions {
-  /**
-   * Per-direction pairwise iteration, input-plus-scratch scalar and visit
-   * ceilings.
-   */
-  directionBudget: IAutoMovieSimplexBudget;
-
-  /**
-   * Maximum simultaneous logical joint/model/direction scalars, excluding JS
-   * overhead and images.
-   */
-  maxResidentLinearEntries: number;
+  /** Maximum pairwise transfers of the convex solve for one direction. */
+  maxDirectionIterations: number;
 
   /**
    * Select SQP mixing/curvature and same-base qualified full/half cost
@@ -32,7 +17,7 @@ export interface IAutoMovieRecoveryFeasibleJointOptions {
   adaptiveRegularization?: boolean;
 
   /**
-   * Select a separately admitted lagged fixed-untilted-dual local curvature
+   * Select a lagged fixed-untilted-dual local curvature
    * metric after the first GN model; true requires sqpAcceleration. Absence
    * preserves the current metric policy.
    */

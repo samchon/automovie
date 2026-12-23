@@ -5,7 +5,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieRecoveryResectionDesign } from "@
 import { solveRecoveryPointPose } from "./solveRecoveryPointPose";
 
 describe("solveRecoveryPointPose", (): void => {
-  const budget = { maxLinearEntries: 12000, maxSingularSweeps: 64 };
+  const budget = { maxSingularSweeps: 64 };
   function aim(point: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple {
     const length: number = Math.hypot(...point);
     return [point[0] / length, point[1] / length, point[2] / length];

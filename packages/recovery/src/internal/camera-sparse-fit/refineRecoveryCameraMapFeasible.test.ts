@@ -21,8 +21,7 @@ describe("refineRecoveryCameraMapFeasible", (): void => {
   const intrinsics: number[][] = fixture.input.views.map((view: IAutoMovieRecoveryCameraView): number[] => requireRecoveryValue(createRecoveryCameraChart(view)).matrix);
   const { policy, budget } = fixture.input;
   const options: IAutoMovieRecoveryFeasibleJointOptions = {
-    directionBudget: { maxIterations: 100_000, maxEntries: 10_000_000, maxWork: 1e13 },
-    maxResidentLinearEntries: 10_000_000,
+    maxDirectionIterations: 100_000,
   };
   function landmarks(offset: number): IAutoMovieRecoveryMapLandmark[] {
     return Array.from(
@@ -36,7 +35,7 @@ describe("refineRecoveryCameraMapFeasible", (): void => {
   }
   function refine(offset: number): IAutoMovieRecoveryMapJointResult {
     const result: ReturnType<typeof refineRecoveryCameraMapFeasible> =
-      refineRecoveryCameraMapFeasible(fixture.poses, landmarks(offset), intrinsics, policy, budget, options, (): undefined => undefined, (): undefined => undefined);
+      refineRecoveryCameraMapFeasible(fixture.poses, landmarks(offset), intrinsics, policy, budget, options, (): undefined => undefined);
     assert.ok(result.success);
     return result.value;
   }
@@ -85,9 +84,22 @@ describe("refineRecoveryCameraMapFeasible", (): void => {
           budget,
           { ...options, laggedLagrangianMetric: true },
           (): undefined => undefined,
-          (): undefined => undefined,
         ),
       /lagged metric requires explicit SQP acceleration/u,
     );
+  });
+
+  test("refuses a moved first camera, too few pixels and a count over its limit", (): void => {
+    const run = (
+      poses: Parameters<typeof refineRecoveryCameraMapFeasible>[0],
+      points: IAutoMovieRecoveryMapLandmark[],
+      limits: typeof budget,
+    ): unknown => refineRecoveryCameraMapFeasible(poses, points, intrinsics, policy, limits, options, (): undefined => undefined);
+    const moved: typeof fixture.poses = [{ ...fixture.poses[0]!, translation: [0, 0, 1] }, ...fixture.poses.slice(1)];
+    assert.throws(() => run(moved, landmarks(0), budget), /identity first pose required/u);
+    // Three points give 18 pixel coordinates for 11 + 9 unknowns.
+    assert.throws(() => run(fixture.poses, landmarks(0).slice(0, 3), budget), { termination: "missingEvidence" });
+    assert.throws(() => run(fixture.poses, landmarks(0), { ...budget, maxObservations: 119 }), { termination: "exhausted" });
+    assert.throws(() => run(fixture.poses, landmarks(0), { ...budget, maxTracks: 39 }), { termination: "exhausted" });
   });
 });

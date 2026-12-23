@@ -1,39 +1,23 @@
 /**
- * Cumulative scene work charged across seed-component construction and
- * camera-extension attempts. Charges remain when a detached transaction is
- * refused.
+ * What a scene run did, counted over all components and refused transactions.
+ * The counts describe the run and limit nothing.
  */
 export interface IAutoMovieRecoverySceneWork {
-  /** Number of registration transactions admitted to the attempt ledger. */
+  /** Registration transactions begun. */
   cameraAttempts: number;
 
-  /**
-   * Three-point proposals charged before evaluation across candidate
-   * registrations.
-   */
+  /** Three-point proposals drawn in all registrations. */
   resectionTrials: number;
 
-  /** New-point designs charged during landmark growth, including retries. */
+  /** New points solved for during growth, including retries. */
   triangulations: number;
 
-  /** Attempted point designs that returned no qualified finite point. */
+  /** Attempted points that returned no qualified finite point. */
   triangulationRefusals: number;
 
-  /**
-   * Detached joint-fit calls charged, including seed completion and repeated
-   * closure fits.
-   */
+  /** Joint fits begun, including seed completion and repeated closure fits. */
   jointFits: number;
 
-  /**
-   * Joint refinement checkpoints charged, including a check that can stop on
-   * convergence.
-   */
-  jointIterationAttempts: number;
-
-  /**
-   * Charged model units for point and joint work and applicable diagnostics and
-   * checkpoints.
-   */
-  linearWork: number;
+  /** Accepted and rejected iterations of all joint fits that returned. */
+  jointIterations: number;
 }

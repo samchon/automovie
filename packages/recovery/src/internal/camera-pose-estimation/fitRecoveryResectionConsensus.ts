@@ -52,7 +52,7 @@ export function fitRecoveryResectionConsensus(
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
   onProposal: AutoMovieRecoveryBudgetCallback.Checkpoint = (): undefined => undefined,
   onTrace?: ((event: IAutoMovieRecoveryResectionTrace) => void) | undefined,
-): IAutoMovieResult<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.IInterruption> {
+): IAutoMovieResult<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.ICancelled> {
   if (points.length !== pixels.length)
     throw new Error("camera-map: paired resection population required");
   const emit: ((event: IAutoMovieRecoveryResectionTrace) => void) | undefined =
@@ -143,8 +143,8 @@ export function fitRecoveryResectionConsensus(
     };
   }
   function refuse(
-    failure: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IInterruption>,
-  ): IAutoMovieResult.IFailure<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.IInterruption> {
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.ICancelled>,
+  ): IAutoMovieResult.IFailure<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.ICancelled> {
     return {
       ...failure,
       value: finish(failure.errors.map(({ reason }): string => reason)),
@@ -153,7 +153,7 @@ export function fitRecoveryResectionConsensus(
   /** Refit on the own support until it stays, or until an earlier one returns. */
   function settle(
     start: Pick<ICandidate, "pose" | "score">,
-  ): ICandidate | IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IInterruption> {
+  ): ICandidate | IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.ICancelled> {
     const seen: Set<string> = new Set();
     let at: ICandidate = { ...start, refinement: null, stable: false };
     while (at.score.indices.length > SAMPLE_SIZE) {

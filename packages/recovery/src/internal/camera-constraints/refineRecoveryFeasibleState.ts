@@ -11,10 +11,8 @@ import type {
   IAutoMovieRecoverySqpArc,
   IAutoMovieRecoverySqpOptions,
   IAutoMovieRecoverySqpReport,
-  IAutoMovieRecoveryUntiltedEstimate,
   IAutoMovieResult,
   IAutoMovieSimplexAtom,
-  IAutoMovieSimplexBudget,
 } from "@automovie/interface";
 
 import { createRecoveryFeasibleSqpArc } from "./createRecoveryFeasibleSqpArc";
@@ -22,18 +20,20 @@ import { selectRecoveryFeasibleTrial } from "./selectRecoveryFeasibleTrial";
 import { solveRecoveryFeasibleDirection } from "./solveRecoveryFeasibleDirection";
 
 /**
- * Refine a caller-defined feasible state under bounded full and half trials,
- * model work and its original gates.
+ * Refine a caller-defined feasible state under bounded full and half trials
+ * and its original gates.
+ *
+ * @param maxDirectionIterations Most pairwise transfers of the convex solve for
+ *   one direction.
  */
 export function refineRecoveryFeasibleState<State>(
   problem: IAutoMovieRecoveryFeasibleProblem<State>,
   maxTrials: number,
   tolerance: number,
-  directionBudget: IAutoMovieSimplexBudget,
+  maxDirectionIterations: number,
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
-  charge: AutoMovieRecoveryBudgetCallback.Charge,
   acceleration?: IAutoMovieRecoverySqpOptions,
-): IAutoMovieResult<IAutoMovieRecoveryFeasibleFit<State>, IAutoMovieRecoveryError.IInterruption, null> {
+): IAutoMovieResult<IAutoMovieRecoveryFeasibleFit<State>, IAutoMovieRecoveryError.ICancelled, null> {
   if (maxTrials < 1 || tolerance <= 0 || tolerance >= 1)
     throw new Error("camera-feasible: termination and trial limits required");
   if (
@@ -44,17 +44,13 @@ export function refineRecoveryFeasibleState<State>(
       "camera-feasible: requested estimate requires an accepted owner",
     );
   let state: State = problem.initial;
-  const evaluated: ReturnType<typeof problem.evaluate> = problem.evaluate(
-    state,
-  );
-  if (evaluated !== null && typeof evaluated === "object") return evaluated;
+  const evaluated: number | null = problem.evaluate(state);
   if (evaluated === null)
     throw new Error("camera-feasible: actual feasible initial state required");
   let cost: number = evaluated;
   const initialCost: number = cost;
   let iterations: number = 0,
-    acceptedSteps: number = 0,
-    directionWork: number = 0;
+    acceptedSteps: number = 0;
   let stationarity: number | null = null,
     complementarity: number | null = null;
   let stationarityScale: number | null = null,
@@ -73,16 +69,11 @@ export function refineRecoveryFeasibleState<State>(
     nondecreasing: 0,
     armijo: 0,
     lastFailure: null,
-    work: 0,
   };
   let termination: IAutoMovieRecoveryFeasibleFit<State>["termination"] =
     "iteration-budget";
   while (true) {
-    const prepared: ReturnType<typeof problem.linearize> = problem.linearize(
-      state,
-    );
-    if ("success" in prepared) return prepared;
-    const model: IAutoMovieRecoveryFeasibleModel = prepared;
+    const model: IAutoMovieRecoveryFeasibleModel = problem.linearize(state);
     if (
       model.rows.length !== model.physicalRows.length ||
       model.rows.length < 1
@@ -90,30 +81,16 @@ export function refineRecoveryFeasibleState<State>(
       throw new Error(
         "camera-feasible: matching complete metric and physical populations required",
       );
-    const metadataWork: number = 4 * model.physicalRows.length;
-    const metadata: ReturnType<typeof charge> = charge(metadataWork);
-    if (metadata?.success === false) return metadata;
-    let physicalEntries: number = 0;
-    for (let at: number = 0; at < model.physicalRows.length; at++)
-      physicalEntries += model.physicalRows[at]!.indices.length;
-    const physicalWork: number =
-      16 * physicalEntries +
-      8 * model.width +
-      16 * model.physicalRows.length +
-      32;
-    const physical: ReturnType<typeof charge> = charge(physicalWork);
-    if (physical?.success === false) return physical;
     const directionResult: ReturnType<typeof solveRecoveryFeasibleDirection> =
       solveRecoveryFeasibleDirection(
         model.width,
         model.rows,
         tolerance * tolerance,
-        directionBudget,
-        charge,
+        maxDirectionIterations,
+        checkpoint,
       );
     if (!directionResult.success) return directionResult;
     const direction: IAutoMovieRecoveryFeasibleDirection = directionResult.value;
-    directionWork += direction.work + physicalWork + metadataWork;
     lastDirection = {
       termination: direction.termination,
       gamma: direction.gamma,
@@ -135,7 +112,6 @@ export function refineRecoveryFeasibleState<State>(
       roundoffLimited: direction.roundoffLimited,
       certified: direction.certified,
       iterations: direction.iterations,
-      work: direction.work,
     };
     objectiveMultiplier = direction.multipliers[0]!;
     const gradient: number[] = new Array<number>(model.width).fill(0);
@@ -228,27 +204,14 @@ export function refineRecoveryFeasibleState<State>(
       problem.constraintValues !== undefined &&
       maxTrials - iterations >= 2
     ) {
-      const arcResult: ReturnType<typeof createRecoveryFeasibleSqpArc> = createRecoveryFeasibleSqpArc(
+      arc = createRecoveryFeasibleSqpArc(
         model,
         direction.multipliers,
         step,
         tolerance,
-        {
-          ...acceleration,
-          maxWork: Math.max(
-            0,
-            Math.min(
-              acceleration.maxWork,
-              directionBudget.maxWork - direction.work,
-            ),
-          ),
-        },
-        charge,
+        acceleration,
       );
-      if (!arcResult.success) return arcResult;
-      arc = arcResult.value;
       lastSqp = arc.report;
-      directionWork += arc.report.work;
       if (arc.step !== null) {
         mixedSlope = model.physicalRows[0]!.indices.reduce(
           (sum: number, axis: number, entry: number): number =>
@@ -269,7 +232,6 @@ export function refineRecoveryFeasibleState<State>(
         maxTrials - iterations,
         trials,
         checkpoint,
-        charge,
       );
     if (!selection.success) return selection;
     const selected: IAutoMovieRecoveryFeasibleTrialSelection<State> = selection.value;
@@ -280,12 +242,12 @@ export function refineRecoveryFeasibleState<State>(
     }
     if (selected.increment === null)
       throw new Error("camera-feasible: selected actual increment required");
-    let notified: ReturnType<NonNullable<typeof problem.accepted>>;
-    if (problem.requestUntiltedEstimate === true) {
-      const estimateCharge: ReturnType<typeof charge> = charge(32);
-      if (estimateCharge?.success === false) return estimateCharge;
-      directionWork += 32;
-      const estimate: IAutoMovieRecoveryUntiltedEstimate | null =
+    if (problem.requestUntiltedEstimate === true)
+      problem.accepted!(
+        state,
+        selected.increment,
+        cost,
+        selected.cost,
         arc?.report.qualified === true
           ? {
               width: model.width,
@@ -293,17 +255,9 @@ export function refineRecoveryFeasibleState<State>(
               selected: arc.selected,
               multipliers: arc.multipliers,
             }
-          : null;
-      notified = problem.accepted!(
-        state,
-        selected.increment,
-        cost,
-        selected.cost,
-        estimate,
+          : null,
       );
-    } else notified =
-      problem.accepted?.(state, selected.increment, cost, selected.cost);
-    if (notified?.success === false) return notified;
+    else problem.accepted?.(state, selected.increment, cost, selected.cost);
     state = selected.state;
     cost = selected.cost;
     acceptedSteps++;
@@ -322,7 +276,6 @@ export function refineRecoveryFeasibleState<State>(
     stationarityScale,
     normalKktQualified,
     complementarity,
-    directionWork,
     lastDirection,
     lastSqp,
     trials,

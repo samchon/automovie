@@ -15,7 +15,7 @@ export function solveRecoveryMapDesign(
   right: readonly number[],
   minimumRatio: number,
   damping: number,
-  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps" | "maxLinearEntries">,
+  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
 ): IAutoMovieRecoveryMapDesignFit {
   if (damping < 0)
     throw new Error("camera-map: nonnegative damping required");

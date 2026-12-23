@@ -5,10 +5,12 @@ import type {
   IAutoMovieRecoveryFeasibleFit,
   IAutoMovieRecoveryFeasibleModel,
   IAutoMovieRecoveryFeasibleProblem,
+  IAutoMovieRecoverySqpOptions,
   IAutoMovieRecoveryUntiltedEstimate,
   IAutoMovieSimplexAtom,
 } from "@automovie/interface";
 
+import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import { refineRecoveryFeasibleState } from "./refineRecoveryFeasibleState";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
@@ -41,7 +43,7 @@ describe("refineRecoveryFeasibleState", (): void => {
         fromMetric: (u: readonly number[]): number[] => u.slice(),
         toPhysicalCovector: (u: readonly number[]): number[] => u.slice(),
       }),
-      retract: (x: number, u: readonly number[]): ReturnType<IAutoMovieRecoveryFeasibleProblem<number>["retract"]> => ({ success: true, value: x + u[0] }),
+      retract: (x: number, u: readonly number[]): number => x + u[0],
       requestUntiltedEstimate: true,
       accepted: (
         ...args: [
@@ -63,20 +65,10 @@ describe("refineRecoveryFeasibleState", (): void => {
         multiplierCount = current?.multipliers.length ?? 0;
       },
     };
-    const direction: Parameters<typeof refineRecoveryFeasibleState>[3] = {
-      maxIterations: 10000,
-      maxEntries: 10000,
-      maxWork: 10000000,
-    };
-    const auxiliary: NonNullable<
-      Parameters<typeof refineRecoveryFeasibleState>[6]
-    > = {
-      maxEntries: 10000,
-      maxResidentEntries: 100000,
-      retainedEntries: 0,
+    const direction: number = 10000;
+    const auxiliary: IAutoMovieRecoverySqpOptions = {
       maxSweeps: 64,
       minimumSingularRatio: 1e-8,
-      maxWork: 10000000,
     };
     const qualified: NonNullable<ReturnType<typeof refineRecoveryFeasibleState<number>>["value"]> =
       requireRecoveryValue(refineRecoveryFeasibleState(
@@ -84,7 +76,6 @@ describe("refineRecoveryFeasibleState", (): void => {
         2,
         1e-8,
         direction,
-        (): undefined => undefined,
         (): undefined => undefined,
         auxiliary,
       ));
@@ -126,7 +117,6 @@ describe("refineRecoveryFeasibleState", (): void => {
         1e-8,
         direction,
         (): undefined => undefined,
-        (): undefined => undefined,
         auxiliary,
       ));
     assert.equal(
@@ -149,7 +139,6 @@ describe("refineRecoveryFeasibleState", (): void => {
         1e-8,
         direction,
         (): undefined => undefined,
-        (): undefined => undefined,
         auxiliary,
       ));
     assert.equal(
@@ -167,17 +156,15 @@ describe("refineRecoveryFeasibleState", (): void => {
         1e-8,
         direction,
         (): undefined => undefined,
-        (): undefined => undefined,
         auxiliary,
       ));
     assert.equal(
       argumentsCount === 4 &&
         estimateState === 0 &&
         nclose(requested.state, absent.state, 1e-15) &&
-        requested.directionWork === absent.directionWork + 32 &&
-        requested.trials.work === absent.trials.work,
+        JSON.stringify(requested.trials) === JSON.stringify(absent.trials),
       true,
-      "absent request preserves four arguments and numerical work",
+      "absent request preserves four arguments and the trials",
     );
     notifications = 0;
     const initial: NonNullable<ReturnType<typeof refineRecoveryFeasibleState<number>>["value"]> =
@@ -186,7 +173,6 @@ describe("refineRecoveryFeasibleState", (): void => {
         1,
         1e-8,
         direction,
-        (): undefined => undefined,
         (): undefined => undefined,
         auxiliary,
       ));
@@ -200,7 +186,6 @@ describe("refineRecoveryFeasibleState", (): void => {
         1e-8,
         direction,
         (): undefined => undefined,
-        (): undefined => undefined,
         auxiliary,
       ));
     evaluations = 0;
@@ -211,7 +196,6 @@ describe("refineRecoveryFeasibleState", (): void => {
         1,
         1e-8,
         direction,
-        (): undefined => undefined,
         (): undefined => undefined,
         auxiliary,
       ));
@@ -229,26 +213,7 @@ describe("refineRecoveryFeasibleState", (): void => {
       "no selection has no borrowed handoff",
     );
     const marker: Error = new Error("estimate-precommit");
-    let checkpointed: boolean = false,
-      wrapperError: boolean = false,
-      callbackError: boolean = false;
-    try {
-      requireRecoveryValue(refineRecoveryFeasibleState(
-        problem,
-        1,
-        1e-8,
-        direction,
-        (): undefined => {
-          checkpointed = true;
-        },
-        (work: number): undefined => {
-          if (checkpointed && work === 32) throw marker;
-        },
-        auxiliary,
-      ));
-    } catch (error: unknown) {
-      wrapperError = error === marker;
-    }
+    let callbackError: boolean = false;
     try {
       requireRecoveryValue(refineRecoveryFeasibleState(
         {
@@ -261,26 +226,58 @@ describe("refineRecoveryFeasibleState", (): void => {
         1e-8,
         direction,
         (): undefined => undefined,
-        (): undefined => undefined,
         auxiliary,
       ));
     } catch (error: unknown) {
       callbackError = error === marker;
     }
     assert.equal(
-      wrapperError && callbackError && notifications === 0,
+      callbackError && notifications === 0,
       true,
       "precommit original errors are propagated",
     );
   });
 
+  test("returns the cancellation of any poll without a further evaluation", (): void => {
+    let evaluations: number = 0;
+    const problem: IAutoMovieRecoveryFeasibleProblem<number> = {
+      initial: 0,
+      evaluate: (x: number): number => {
+        evaluations++;
+        return Math.cosh(x - 1);
+      },
+      linearize: (x: number): IAutoMovieRecoveryFeasibleModel => {
+        const rows: IAutoMovieSimplexAtom[] = [
+          { indices: [0], values: [Math.sinh(x - 1)], offset: 0 },
+          { indices: [0], values: [1], offset: 2 - x },
+        ];
+        return { width: 1, rows, physicalRows: rows, fromMetric: (u: readonly number[]): number[] => u.slice() };
+      },
+      retract: (x: number, u: readonly number[]): number => x + u[0],
+    };
+    let polls: number = 0;
+    const whole: ReturnType<typeof refineRecoveryFeasibleState<number>> = refineRecoveryFeasibleState(problem, 40, 1e-8, 10000, (): undefined => {
+      polls++;
+    });
+    assert.ok(whole.success && whole.value.acceptedSteps > 1);
+    const stopped: ReturnType<typeof recoveryCancellation> = recoveryCancellation("fit");
+    for (let last: number = 1; last <= polls; last += 7) {
+      let count: number = 0,
+        before: number = 0;
+      const ended: ReturnType<typeof refineRecoveryFeasibleState<number>> = refineRecoveryFeasibleState(problem, 40, 1e-8, 10000, () => {
+        if (++count < last) return undefined;
+        before = evaluations;
+        return stopped;
+      });
+      assert.ok(!ended.success && ended.errors[0] === stopped.errors[0]);
+      assert.deepEqual([count, evaluations], [last, before]);
+    }
+  });
+
   test("distinguishes constrained optima, outward stalling and curvature", (): void => {
     interface IRecoveryFeasibleObservation {
-      /** Combined work callbacks, without inventing elapsed or CPU units. */
-      work: number;
-
-      /** Actual nonlinear trial callbacks, accepted and rejected combined. */
-      checkpoints: number;
+      /** Evaluated states: the initial one and every accepted or rejected trial. */
+      evaluations: number;
     }
 
     interface IRecoveryFeasibleSpecification {
@@ -437,10 +434,8 @@ describe("refineRecoveryFeasibleState", (): void => {
                 value.slice(),
             };
           },
-          retract: (state: number[], step: readonly number[]): ReturnType<IAutoMovieRecoveryFeasibleProblem<number[]>["retract"]> =>
-            ({ success: true, value: state.map(
-              (value: number, axis: number): number => value + step[axis],
-            ) }),
+          retract: (state: number[], step: readonly number[]): number[] =>
+            state.map((value: number, axis: number): number => value + step[axis]),
           constraintValues: (
             state: number[],
             selected: readonly number[],
@@ -458,22 +453,21 @@ describe("refineRecoveryFeasibleState", (): void => {
         problem: IAutoMovieRecoveryFeasibleProblem<number[]>,
         at: number,
       ): IAutoMovieRecoveryFeasibleFit<number[]> => {
-        const row: (typeof observed)[number] = {
-          work: 0,
-          checkpoints: 0,
-        };
+        const row: IRecoveryFeasibleObservation = { evaluations: 0 };
         observed.push(row);
         return requireRecoveryValue(refineRecoveryFeasibleState(
-          { ...problem, accepted: notify(at) },
+          {
+            ...problem,
+            evaluate: (state: number[]): number | null => {
+              row.evaluations++;
+              return problem.evaluate(state);
+            },
+            accepted: notify(at),
+          },
           100,
           1e-8,
-          { maxIterations: 10000, maxEntries: 10000, maxWork: 10000000 },
-          (): undefined => {
-            row.checkpoints++;
-          },
-          (work: number): undefined => {
-            row.work += work;
-          },
+          10000,
+          (): undefined => undefined,
         ));
       },
     );
@@ -482,26 +476,24 @@ describe("refineRecoveryFeasibleState", (): void => {
         problem: IAutoMovieRecoveryFeasibleProblem<number[]>,
         at: number,
       ): IAutoMovieRecoveryFeasibleFit<number[]> => {
-        const row: IRecoveryFeasibleObservation = { work: 0, checkpoints: 0 };
+        const row: IRecoveryFeasibleObservation = { evaluations: 0 };
         observed.push(row);
         return requireRecoveryValue(refineRecoveryFeasibleState(
-          { ...problem, accepted: notify(3 + at) },
+          {
+            ...problem,
+            evaluate: (state: number[]): number | null => {
+              row.evaluations++;
+              return problem.evaluate(state);
+            },
+            accepted: notify(3 + at),
+          },
           100,
           1e-8,
-          { maxIterations: 10000, maxEntries: 10000, maxWork: 10000000 },
-          (): undefined => {
-            row.checkpoints++;
-          },
-          (work: number): undefined => {
-            row.work += work;
-          },
+          10000,
+          (): undefined => undefined,
           {
             maxSweeps: 64,
             minimumSingularRatio: 1e-8,
-            maxEntries: 10000,
-            maxResidentEntries: 10000,
-            retainedEntries: 0,
-            maxWork: 10000000,
           },
         ));
       },
@@ -536,9 +528,8 @@ describe("refineRecoveryFeasibleState", (): void => {
         result.stationarity !== null &&
         result.complementarity !== null &&
         result.complementarity <= 1e-8 &&
-        result.iterations === observed[at].checkpoints &&
+        result.iterations === observed[at].evaluations - 1 &&
         result.acceptedSteps === notifications[at] &&
-        result.directionWork + result.trials.work === observed[at].work &&
         result.trials.baseline +
           result.trials.nominal +
           result.trials.numerical +
@@ -566,14 +557,11 @@ describe("refineRecoveryFeasibleState", (): void => {
             width: 1,
             fromMetric: (step: readonly number[]): number[] => step.slice(),
           }),
-          retract: (s: number[], d: readonly number[]): ReturnType<IAutoMovieRecoveryFeasibleProblem<number[]>["retract"]> => ({ success: true, value: [
-            s[0] + d[0],
-          ] }),
+          retract: (s: number[], d: readonly number[]): number[] => [s[0] + d[0]],
         },
         100,
         1e-8,
-        { maxIterations: 100, maxEntries: 1000, maxWork: 10000 },
-        (): undefined => undefined,
+        100,
         (): undefined => undefined,
       ));
     const exhausted: IAutoMovieRecoveryFeasibleFit<number[]> =
@@ -581,8 +569,7 @@ describe("refineRecoveryFeasibleState", (): void => {
         problems[2],
         1,
         1e-8,
-        { maxIterations: 10000, maxEntries: 10000, maxWork: 10000000 },
-        (): undefined => undefined,
+        10000,
         (): undefined => undefined,
       ));
     const incompleteCheck: boolean =
@@ -623,6 +610,7 @@ describe("refineRecoveryFeasibleState", (): void => {
         const problem: IAutoMovieRecoveryFeasibleProblem<number[]> = {
           initial,
           evaluate: (state: number[]): number | null => {
+            count++;
             if (
               (state[0] ** 2 + state[1] ** 2) / 4 > 1 ||
               (kind === "outside" && 10000 * state[1] ** 2 > 0.001)
@@ -665,10 +653,10 @@ describe("refineRecoveryFeasibleState", (): void => {
                 value.slice(),
             };
           },
-          retract: (state: number[], step: readonly number[]): ReturnType<IAutoMovieRecoveryFeasibleProblem<number[]>["retract"]> => ({ success: true, value: [
+          retract: (state: number[], step: readonly number[]): number[] => [
             state[0] + step[0],
             state[1] + step[1],
-          ] }),
+          ],
           constraintValues: (
             state: number[],
             selected: readonly number[],
@@ -688,26 +676,17 @@ describe("refineRecoveryFeasibleState", (): void => {
               problem,
               limit,
               1e-8,
-              { maxIterations: 10000, maxEntries: 10000, maxWork: 10000000 },
-              (): undefined => {
-                count++;
-              },
+              10000,
               (): undefined => undefined,
-              {
-                maxSweeps: 64,
-                minimumSingularRatio: 1e-8,
-                maxEntries: 10000,
-                maxResidentEntries: 10000,
-                retainedEntries: 0,
-                maxWork: 10000000,
-              },
+              { maxSweeps: 64, minimumSingularRatio: 1e-8 },
             ));
           records.push(fit);
-          trials.push(count);
+          // The first evaluation is that of the initial state.
+          trials.push(count - 1);
           limits.push(limit);
         } catch (error: unknown) {
           if (kind !== "throw" || limit !== 3) throw error;
-          originalError = error === marker && count === 2;
+          originalError = error === marker && count === 3;
         }
       }
     assert.equal(
@@ -766,8 +745,7 @@ describe("refineRecoveryFeasibleState", (): void => {
       for (const accelerated of [false, true]) {
         const states: number[] = [],
           evaluations: number[] = [];
-        let trials: number = 0,
-          measurements: number = 0;
+        let measurements: number = 0;
         const problem: IAutoMovieRecoveryFeasibleProblem<number> = {
           initial: -0.5,
           evaluate: (state: number): number | null => {
@@ -798,8 +776,7 @@ describe("refineRecoveryFeasibleState", (): void => {
               ],
             };
           },
-          retract: (state: number, step: readonly number[]): ReturnType<IAutoMovieRecoveryFeasibleProblem<number>["retract"]> =>
-            ({ success: true, value: state + step[0] }),
+          retract: (state: number, step: readonly number[]): number => state + step[0],
           constraintValues: (
             state: number,
             selected: readonly number[],
@@ -813,26 +790,13 @@ describe("refineRecoveryFeasibleState", (): void => {
             problem,
             100,
             1e-8,
-            { maxIterations: 10000, maxEntries: 10000, maxWork: 10000000 },
-            (): undefined => {
-              trials++;
-            },
+            10000,
             (): undefined => undefined,
-            accelerated
-              ? {
-                  maxSweeps: 64,
-                  minimumSingularRatio: 1e-8,
-                  maxEntries: 10000,
-                  maxResidentEntries: 10000,
-                  retainedEntries: 0,
-                  maxWork: 10000000,
-                }
-              : undefined,
+            accelerated ? { maxSweeps: 64, minimumSingularRatio: 1e-8 } : undefined,
           ));
         fits.push(fit);
         checks.push(
           fit.iterations === fit.acceptedSteps + fit.trials.qualifiedUnselected &&
-            trials === fit.iterations &&
             measurements === 0 &&
             evaluations.length === fit.iterations + 1 &&
             evaluations.every((value: number): boolean => value <= 0) &&
