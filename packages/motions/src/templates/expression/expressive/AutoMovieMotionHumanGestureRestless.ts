@@ -16,6 +16,7 @@ import { digitBend } from "../../../internal/gesture/digitBend";
 import { gesturePlay } from "../../../internal/gesture/gesturePlay";
 import { handGesture } from "../../../internal/gesture/handGesture";
 import { handPhrase } from "../../../internal/gesture/handPhrase";
+import { readPlace } from "../../../internal/gesture/readPlace";
 import { twoStepGesture } from "../../../internal/gesture/twoStepGesture";
 import type { handDigits } from "../../../internal/hand/handDigits";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
@@ -38,7 +39,8 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  * Snaps, drummed fingers, tapping feet and stretches.
  *
  * Each plays with free hands over whatever stand or seat the performer entered
- * on, except the tap of a standing foot, which shifts the weight first. Named
+ * on, except the tap of a standing foot, which shifts the weight first. Each hand
+ * has a place of its own, which the author changes in part or as a whole. Named
  * manners are exported values spread into the parameters.
  *
  * @example
@@ -59,6 +61,7 @@ export namespace AutoMovieMotionHumanGestureRestless {
    */
   export function snapFingers(props: ISnap): IAutoMovieMotionHumanPlay {
     const { side, count, press, snap, reload, flickDegrees, approach, hold, retract, manner, body } = props;
+    const at: IHandPlace = { ...SNAPPING, ...props.at };
     const wrist = side === "left" ? "leftHand" : "rightHand";
     const last: string = `snap${count}`;
     const leave: string = hold === undefined ? last : `${last}Leave`;
@@ -68,11 +71,11 @@ export namespace AutoMovieMotionHumanGestureRestless {
         const way = n === 1 ? approach : reload;
         return [
           {
-            name: `press${n}`, hold: press, hands: [{ side, at: SNAPPING, fingers: pressed(side) }],
+            name: `press${n}`, hold: press, hands: [{ side, at, fingers: pressed(side) }],
             ...(way === undefined ? {} : { approach: way }),
           },
           {
-            name: `snap${n}`, approach: snap, hands: [{ side, at: SNAPPING, fingers: STRUCK }],
+            name: `snap${n}`, approach: snap, hands: [{ side, at, fingers: STRUCK }],
             ...(n === count && hold !== undefined ? { hold } : {}),
           },
         ];
@@ -128,6 +131,9 @@ export namespace AutoMovieMotionHumanGestureRestless {
 
     /** Degrees the wrist flicks with the strike. */
     readonly flickDegrees: number;
+
+    /** What differs from the snap's own place and turn of the hand; nothing when absent. */
+    readonly at?: Partial<IHandPlace>;
   }
 
   /** Snaps by their meaning. The numbers are authored choices. */
@@ -157,7 +163,13 @@ export namespace AutoMovieMotionHumanGestureRestless {
     ];
   }
 
-  /** The middle finger on the ball of the thumb, which has slipped out from under it. */
+  /**
+   * The middle finger on the ball of the thumb, which has slipped out from under it.
+   *
+   * @todo Waits for a digit that closes until it meets its own hand, a contact that leaves
+   *   its place on the skin and its turn free. Then the middle finger strikes the ball of
+   *   the thumb of every hand, and its three angles go.
+   */
   const STRUCK: handDigits.Fingers = [
     { type: "pose", digit: "thumb", flexion: [10, 10, 5] },
     { type: "pose", digit: "index", flexion: [20, 30, 15] },
@@ -425,7 +437,9 @@ export namespace AutoMovieMotionHumanGestureRestless {
         ...(watch === undefined ? [] : [
           {
             name: "glance", approach: watch.lift, hold: watch.read,
-            hands: [{ side: watch.wrist, fingers: "eased", at: READING }],
+            hands: [{
+              side: watch.wrist, surface: "handBack", fingers: "eased", at: readPlace(watch.wrist, { ...READING, ...watch.at }),
+            }],
           },
           { name: "resumed", approach: watch.lift, hands: waiting.filter((hand) => hand.side === watch.wrist) },
         ] satisfies readonly Beat[]),
@@ -492,6 +506,12 @@ export namespace AutoMovieMotionHumanGestureRestless {
 
       /** Seconds the watch is read. */
       readonly read: number;
+
+      /**
+       * What differs from the place before the chest where the wrist is read; nothing when
+       * absent. The back of the wrist is turned to the eyes from every place.
+       */
+      readonly at?: Partial<Omit<IHandPlace, "palm">>;
     };
 
     /**
@@ -529,10 +549,8 @@ export namespace AutoMovieMotionHumanGestureRestless {
     ],
   } as const satisfies Record<string, readonly Hand[]>;
 
-  /** The back of the wrist turned to the eyes. */
-  const READING: IHandPlace = {
-    out: 0.1, up: 0.25, ahead: 0.95, fingers: { x: -1, y: 0.05, z: 0.1 }, palm: { x: 0, y: -1, z: 0.35 },
-  };
+  /** Before the chest, the forearm across it. */
+  const READING: Omit<IHandPlace, "palm"> = { out: 0.1, up: 0.25, ahead: 0.95, fingers: { x: -1, y: 0.05, z: 0.1 } };
 
   /**
    * Stretch the way one does at a desk or on waking.
@@ -613,16 +631,10 @@ export namespace AutoMovieMotionHumanGestureRestless {
     if (props.form === "backArch") return handGesture("casualStretch", props, SIDES.map((side): Hand => ({
       side, fingers: "eased", touch: true, at: { type: "site", site: sided("kidney", side) },
     })), undefined, arched);
-    const { swayDegrees } = props;
+    const { swayDegrees, from, to } = props;
     return twoStepGesture("casualStretch", props,
-      SIDES.map((side): Hand => ({ side, fingers: "clasped", at: { out: 0.12, up: 0, ahead: 0.9, ...FOLDED } })),
-      SIDES.map((side): Hand => ({
-        side,
-        at: {
-          from: { region: "crown" }, out: 0.12, up: 1, ahead: 0,
-          fingers: { x: -1, y: 0, z: 0 }, palm: { x: 0, y: 1, z: 0 },
-        },
-      })),
+      SIDES.map((side): Hand => ({ side, fingers: "clasped", at: { ...LACED_LOW, ...from } })),
+      SIDES.map((side): Hand => ({ side, at: { ...LACED_HIGH, ...to } })),
       [
         ...arched,
         AutoMovieMotionHumanPose.add<string>({
@@ -634,7 +646,7 @@ export namespace AutoMovieMotionHumanGestureRestless {
 
   /** The parameters of {@link casualStretch}. */
   export type IStretch =
-    | (twoStepGesture.ITwoStep & {
+    | (twoStepGesture.ITwoStep & IPushedPlaces & {
         readonly hold: number;
 
         /** Joined hands pushed up over the head with the palms up. */
@@ -657,6 +669,15 @@ export namespace AutoMovieMotionHumanGestureRestless {
       })
     | IShoulderRoll
     | INeckRoll;
+
+  /** The two places of joined hands that are pushed out. */
+  export interface IPushedPlaces {
+    /** What differs from the place before the body where the hands are joined; nothing when absent. */
+    readonly from?: Partial<IHandPlace>;
+
+    /** What differs from the place they are pushed to; nothing when absent. */
+    readonly to?: Partial<IHandPlace>;
+  }
 
   /** The head rolled round on the neck: down to the chest, over one side, to the back and over the other. */
   export interface INeckRoll extends Pick<Gesture, "manner" | "body"> {
@@ -755,8 +776,20 @@ export namespace AutoMovieMotionHumanGestureRestless {
     },
   } as const satisfies Record<string, IStretch>;
 
-  /** Palms turned to the body with the fingers across. */
-  const FOLDED = { fingers: { x: -1, y: 0.2, z: 0 }, palm: { x: 0, y: 0, z: -1 } } as const;
+  /**
+   * The laced hands of a stretch and of cracked knuckles: folded before the body, the palms
+   * to it, then over the crown with the palms up or ahead with the palms out.
+   *
+   * @todo Waits for a joining of the fingers that can name a hand of the acting performer
+   *   without the performer's own name, as the laced hands of `joinedHands` do. Then one
+   *   hand has the place, both close on each other, and the second place and the bent
+   *   digits of `clasped` go.
+   */
+  const LACED_LOW: IHandPlace = { out: 0.12, up: 0, ahead: 0.9, fingers: { x: -1, y: 0.2, z: 0 }, palm: { x: 0, y: 0, z: -1 } };
+  const LACED_HIGH: IHandPlace = {
+    from: { region: "crown" }, out: 0.12, up: 1, ahead: 0, fingers: { x: -1, y: 0, z: 0 }, palm: { x: 0, y: 1, z: 0 },
+  };
+  const LACED_OUT: IHandPlace = { out: 0.12, up: 0.1, ahead: 1.8, fingers: { x: -1, y: 0, z: 0 }, palm: { x: 0, y: 0, z: 1 } };
 
   /**
    * Crack the knuckles: joined hands pushed out palms first, or one hand pressed
@@ -768,16 +801,14 @@ export namespace AutoMovieMotionHumanGestureRestless {
    */
   export function crackKnuckles(props: ICrack): IAutoMovieMotionHumanPlay {
     if (props.form === "interlacedPush") return twoStepGesture("crackKnuckles", props,
-      SIDES.map((side): Hand => ({ side, fingers: "clasped", at: { out: 0.12, up: 0.1, ahead: 0.75, ...FOLDED } })),
-      SIDES.map((side): Hand => ({
-        side,
-        at: { out: 0.12, up: 0.1, ahead: 1.8, fingers: { x: -1, y: 0, z: 0 }, palm: { x: 0, y: 0, z: 1 } },
-      })));
+      SIDES.map((side): Hand => ({ side, fingers: "clasped", at: { ...LACED_LOW, up: 0.1, ahead: 0.75, ...props.from } })),
+      SIDES.map((side): Hand => ({ side, at: { ...LACED_OUT, ...props.to } })));
     const { fist, repeat, pressMetres } = props;
+    const pressed: IHandPlace = { ...PRESSED_FIST, ...props.at };
     return handGesture("crackKnuckles", props, [
       {
         side: fist, surface: "fist", fingers: "fist", events: "crack",
-        at: { ...PRESSED_FIST, up: 0.05 }, to: { ...PRESSED_FIST, up: 0.05, upMetres: -pressMetres },
+        at: pressed, to: { ...pressed, upMetres: (pressed.upMetres ?? 0) - pressMetres },
       },
       {
         side: other(fist), fingers: "eased", touch: true,
@@ -788,7 +819,7 @@ export namespace AutoMovieMotionHumanGestureRestless {
 
   /** The parameters of {@link crackKnuckles}. */
   export type ICrack =
-    | (twoStepGesture.ITwoStep & {
+    | (twoStepGesture.ITwoStep & IPushedPlaces & {
         readonly hold: number;
 
         /** Both hands joined and pushed ahead with the palms out. */
@@ -810,6 +841,9 @@ export namespace AutoMovieMotionHumanGestureRestless {
          * @exclusiveMinimum 0
          */
         readonly pressMetres: number;
+
+        /** What differs from the fist's own place before the first press; nothing when absent. */
+        readonly at?: Partial<IHandPlace>;
       });
 
   /** Getting down to business. The numbers are authored choices. */
@@ -823,7 +857,7 @@ export namespace AutoMovieMotionHumanGestureRestless {
     },
   } as const satisfies Record<string, DistributedOmit<ICrack, "fist">>;
 
-  const PRESSED_FIST = {
-    out: 0.05, ahead: 1, fingers: { x: -0.7, y: 0, z: 0.7 }, palm: { x: 0, y: -1, z: 0 },
-  } as const satisfies IHandPlace;
+  const PRESSED_FIST: IHandPlace = {
+    out: 0.05, up: 0.05, ahead: 1, fingers: { x: -0.7, y: 0, z: 0.7 }, palm: { x: 0, y: -1, z: 0 },
+  };
 }

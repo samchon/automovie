@@ -15,6 +15,7 @@ import type {
 
 import { CARRIAGE_FACES } from "../../../internal/carriage/CARRIAGE_FACES";
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
+import { readPlace } from "../../../internal/gesture/readPlace";
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanCarriage as Carriage } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanCarriage";
@@ -734,8 +735,8 @@ export namespace AutoMovieMotionHumanGait {
         moments: [{
           name: "checkWatch", after: 0.2, rise: 0.35, hold: 0.4, fall: 0.35, gaze: { target: { type: "site", site: "wristLeft" }, recruit: "head" },
           hands: [{
-            side: "left", fingers: "eased",
-            at: { out: 0.1, up: 0.05, ahead: 0.95, fingers: { x: -1, y: 0.05, z: 0.1 }, palm: { x: 0, y: -1, z: 0.35 } },
+            side: "left", surface: "handBack", fingers: "eased",
+            at: readPlace("left", { out: 0.1, up: 0.05, ahead: 0.95, fingers: { x: -1, y: 0.05, z: 0.1 } }),
           }],
         }],
       },

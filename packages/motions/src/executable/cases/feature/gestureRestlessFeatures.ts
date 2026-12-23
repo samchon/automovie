@@ -1,5 +1,5 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
-import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
@@ -16,14 +16,20 @@ export function gestureRestlessFeatures(): readonly IMotionFeatureCase[] {
   return [...snapping(), drumming(), ...tapping(), ...waiting(), ...stretching(), ...cracking()];
 }
 
-/** The middle finger is on the thumb before each snap and in the palm at it. */
+/** The middle finger is on the thumb before each snap and in the palm at it. The call for attention is snapped over the shoulder. */
 function snapping(): readonly IMotionFeatureCase[] {
   return (["eureka", "attention", "rhythm"] as const).map((manner, i) => {
     const side: AutoMovieHumanSide = i % 2 === 0 ? "right" : "left";
     const { count, snap, flickDegrees } = Restless.SNAPS[manner];
     const each: readonly string[] = Array.from({ length: count }, (_, n) => String(n + 1));
-    return actingCase(`gesture-snap-${manner}`, Restless.snapFingers({ ...Restless.SNAPS[manner], side, approach: 0.35 }), [
+    return actingCase(`gesture-snap-${manner}`, Restless.snapFingers({
+      ...Restless.SNAPS[manner], side, approach: 0.35,
+      ...(manner === "attention" ? { at: { from: { side: "shoulder" }, out: 0.4, up: 0.6, ahead: 0.6 } } : {}),
+    }), [
       actingOrder(...each.flatMap((n) => [`press${n}`, `press${n}Leave`, `snap${n}`])),
+      ...(manner === "attention"
+        ? [actingPast(sided("palm", side), "above", sided("shoulder", side), actingAt("press1"), 0.1)]
+        : []),
       ...each.flatMap((n): IMotionFeaturePromise[] => [
         actingMeets(sided("middlePad", side), sided("thumbPad", side), actingDuring(`press${n}`, `press${n}Leave`)),
         actingApart(sided("middleTip", side), sided("thumbTip", side), actingAt(`snap${n}`), { minimum: 0.03 }),
@@ -99,10 +105,20 @@ function waiting(): readonly IMotionFeatureCase[] {
       actingMeets("palmLeft", "upperArmRight", actingAt("stroke", "resumed")),
       actingMeets("palmRight", "upperArmLeft", actingAt("stroke", "resumed")),
       { type: "height", bones: ["rightToes"], during: actingAt("up1"), minimum: 0.02 },
-      // The watch comes up, its back to the eyes, and the head turns to it.
-      actingPast("handBackLeft", "above", "palmLeft", actingAt("glance"), 0.005),
+      // The watch comes up with its face to the eyes, which are above it and behind, and the head turns to it.
+      looksUp({ x: 0, y: 0.9, z: -0.436 }),
       { type: "aim", bone: "head", at: { type: "region", region: "wristLeft" }, during: actingAt("glance"), maximum: 40 },
       actingShows("mouthPucker", "stroke", 0.2),
+    ]),
+    // Read low before the belly, where the eyes are straight above it.
+    actingCase("gesture-impatient-wait-low", Restless.impatientWait({
+      ...hips, side: "right", watch: { ...crossed.watch, at: { up: -0.5, ahead: 0.7 } },
+    }), [
+      actingOrder("stroke", "glance", "glanceLeave", "resumed", "sighed"),
+      looksUp({ x: 0, y: 1, z: 0 }),
+      { type: "aim", bone: "head", at: { type: "region", region: "wristLeft" }, during: actingAt("glance"), maximum: 40 },
+      actingMeets("palmRight", "hipRight", actingDuring("stroke", "sighed")),
+      actingMeets("palmLeft", "hipLeft", actingAt("stroke", "resumed")),
     ]),
     actingCase("gesture-impatient-wait-hips", Restless.impatientWait({ ...hips, side: "left" }), [
       actingOrder("stroke", "up1", "tap1", "up6", "tap6", "sighed"),
@@ -115,6 +131,11 @@ function waiting(): readonly IMotionFeatureCase[] {
       },
     ]),
   ];
+}
+
+/** The back of the left wrist is turned to the eyes, which lie this way from it. */
+function looksUp(toward: IAutoMovieVector3): IMotionFeaturePromise {
+  return { type: "faces", point: { type: "region", region: "handBackLeft" }, toward, during: actingAt("glance"), maximum: 15 };
 }
 
 function stretching(): readonly IMotionFeatureCase[] {
@@ -188,6 +209,14 @@ function cracking(): readonly IMotionFeatureCase[] {
       actingApart("palmLeft", "palmRight", STANDS, { maximum: 0.12 }),
       actingPast("palmLeft", "ahead", "handBackLeft", STANDS, 0.005),
       actingPast("palmLeft", "ahead", "shoulderLeft", STANDS, 0.35),
+    ]),
+    actingCase("gesture-crack-knuckles-push-low", Restless.crackKnuckles({
+      ...interlacedPush, to: { up: -0.6, ahead: 1.4, palm: { x: 0, y: -0.5, z: 1 } },
+    }), [
+      actingApart("palmLeft", "palmRight", STANDS, { maximum: 0.12 }),
+      actingPast("palmLeft", "ahead", "handBackLeft", STANDS, 0.005),
+      // The author pushes them out below the chest.
+      actingPast("chestLeft", "above", "palmLeft", STANDS, 0.05),
     ]),
     actingCase("gesture-crack-knuckles-press", Restless.crackKnuckles({ ...singleHandPress, fist: "left" }), [
       actingOrder("stroke", "crack1", "crack2", "crack3", "strokeEnd", "strokeLeave"),
