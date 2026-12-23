@@ -2,12 +2,22 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An open oval wall and a cap over it form the shell, at the author's width, height, depth and mass. Each hand's place is declared as a ray onto the side wall, and the compiler finds where it lands.
+An open oval wall and a cap over it form the shell, at the author's width, height, depth and mass. Each hand's place is declared as a ray onto the side wall, and the compiler finds where it lands. There are no vents, straps or padding, and the shell is not matched to a head.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The wall's scale at the seam is interpolated between its two stated scales so that wall and cap meet; that is the outline's own proportion. There are no vents, straps or padding, and the shell is not matched to a head.
+The inner wall lies the stated thickness inside the outer one on both axes. The shell's width where wall and cap meet is worked out by the source between the two stated widths above and below.
+
+What is hidden: `seam` in `createCyclingHelmetArchetype.ts` interpolates the taper at the seat's height. A cut of one surface at a height in the engine replaces it, and the outline's shares in `CYCLING_HELMET_*.ts` become parameters.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The helmet spans its three measures, the head seats under the cap, and the two side holds mirror each other on the wall.
+The helmet spans its three measures, the head seats under the cap, and the two side holds mirror each other on the wall. Lines from the middle to just before and just past the inner face find the stated thickness at the front and at the side.
+
+What is unproven: `divingCases.ts` has not run since the wall was made even; a run that passes repairs this section.
+
+- satisfied: false

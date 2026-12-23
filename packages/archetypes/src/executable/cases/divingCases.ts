@@ -7,6 +7,20 @@ import { AutoMovieArchetypeSnorkel } from "../../models/props/equipment/AutoMovi
 import { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { refusalCases } from "./internal/refusalCases";
+
+/** At the helmet's front and side, half a millimetre before and past its inner face. */
+const HELMET_WALLS = ([
+  ["front", "z", WEARABLE_INPUTS.helmet.depth],
+  ["side", "x", WEARABLE_INPUTS.helmet.width],
+] as const).map(([name, axis, span]) => {
+  const inner = span / 2 - WEARABLE_INPUTS.helmet.thickness;
+  return {
+    name,
+    inside: { y: 1e-4, [axis]: inner - 5e-4 },
+    through: { y: 1e-4, [axis]: inner + 5e-4 },
+  };
+});
 
 /** Some parts span one of the model's dimensions along one axis. */
 function spans(
@@ -72,13 +86,42 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
         least: { read: { type: "dimension", id: "width" } },
       },
       {
-        name: "the face seats 2 cm behind the lens, as the facade states",
-        read: { type: "distance", from: { at: {} }, to: { site: "wear" }, along: "z" },
-        equals: -0.02,
+        name: "the face seats 5 mm behind the lens, as the facade states",
+        read: { type: "distance", from: { parts: ["lens"], align: { z: "min" } }, to: { site: "wear" }, along: "z" },
+        equals: -0.005,
         within: 1e-9,
+      },
+      ...(["left", "right"] as const).map((side): IArchetypePromise => ({
+        name: `the strap is fast to the skirt's ${side}`,
+        read: { type: "gap", from: ["strap"], to: [`skirt-${side}`] },
+        equals: 0,
+        within: 1e-6,
+      })),
+      {
+        name: "nothing stands between the lens and the back of the strap",
+        read: { type: "crossings", from: { at: { z: -0.02 } }, to: { at: { z: -0.15 } } },
+        equals: 0,
+      },
+      {
+        name: "the strap goes round behind a head",
+        read: { type: "crossings", from: { at: { z: -0.15 } }, to: { at: { z: -0.3 } }, parts: ["strap"] },
+        least: 1,
       },
     ],
   },
+  ...refusalCases((change: Partial<Record<AutoMovieArchetypeDiveMask.Dimension, number>>) =>
+    AutoMovieArchetypeDiveMask.create({
+      location: { file: "src/executable/cases/divingCases.ts", line: 100, column: 5 },
+      ...WEARABLE_INPUTS.diveMask,
+      ...change,
+    }), {
+    "gear-dive-mask-strap-taller-than-its-skirt": [{ strapHeight: 0.1 }, "The strap meets the skirt's sides."],
+    "gear-dive-mask-skirt-closed": [{ skirtThickness: 0.035 }, "The skirt is open to the face."],
+    "gear-dive-mask-skirt-closed-across": [
+      { width: 0.02, height: 0.1, skirtThickness: 0.004 },
+      "The skirt is open to the face from side to side.",
+    ],
+  }),
   "gear-snorkel": {
     create: () =>
       AutoMovieArchetypeSnorkel.create({
@@ -126,14 +169,39 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the blade begins where the foot pocket ends",
         read: {
           type: "distance",
-          from: { parts: ["pocket"], align: { z: "max" } },
+          from: { parts: ["toe"], align: { z: "max" } },
           to: { parts: ["blade"], align: { z: "min" } },
           along: "z",
         },
         equals: 0,
         within: 1e-9,
       },
+      {
+        name: "a foot goes in through the opening to the toes",
+        read: { type: "crossings", from: { at: { x: 0.01, y: 0.04, z: 0 } }, to: { at: { x: 0.01, y: 0.04, z: 0.24 } } },
+        equals: 0,
+      },
+      {
+        name: "the ankle rises out of the pocket",
+        read: { type: "crossings", from: { at: { x: 0.01, y: 0.02, z: 0.03 } }, to: { at: { x: 0.01, y: 0.3, z: 0.03 } } },
+        equals: 0,
+      },
+      {
+        name: "the ankle seats a foot's height over the sole",
+        read: { type: "distance", from: { parts: ["sole"], align: { y: "max" } }, to: { site: "wear" }, along: "y" },
+        equals: { read: { type: "dimension", id: "footHeight" } },
+        within: 1e-9,
+      },
     ],
+  },
+  "gear-swim-fin-blade-thicker-than-its-pocket": {
+    create: () =>
+      AutoMovieArchetypeSwimFin.create({
+        location: { file: "src/executable/cases/divingCases.ts", line: 190, column: 7 },
+        ...WEARABLE_INPUTS.swimFin,
+        bladeThickness: 0.1,
+      }),
+    refused: "The blade grows out of the pocket's toe.",
   },
   "gear-scuba-set": {
     create: () =>
@@ -171,6 +239,18 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("y", "height"),
       spans("z", "depth"),
       onFace("the head seats under the dome, a shell below the top", "wear", "shell", "y", "min"),
+      ...HELMET_WALLS.flatMap(({ name, inside, through }): IArchetypePromise[] => [
+        {
+          name: `the head has room up to the stated wall at the ${name}`,
+          read: { type: "crossings", from: { at: { y: 1e-4 } }, to: { at: inside } },
+          equals: 0,
+        },
+        {
+          name: `the wall is no thinner than stated at the ${name}`,
+          read: { type: "crossings", from: { at: { y: 1e-4 } }, to: { at: through } },
+          least: 1,
+        },
+      ]),
       {
         name: "one hand takes each side of the shell",
         read: {

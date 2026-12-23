@@ -56,15 +56,14 @@ export function createCyclingHelmetArchetype(
     y: Amount, scale: Amount, inner: boolean,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelRoundSection, Dimension> => {
     const outer = { operator: "*", left: 0.5, right: scale } as const;
-    const share = inner ? {
-      operator: "-", left: outer, right: { operator: "/", left: thickness, right: width },
-    } as const : outer;
+    // The wall is as thick at the front and back as at the sides.
+    const radius = (span: Amount): Amount => {
+      const outside: Amount = { operator: "*", left: outer, right: span };
+      return inner ? { operator: "-", left: outside, right: thickness } : outside;
+    };
     return {
       y,
-      radius: {
-        x: { operator: "*", left: share, right: width },
-        z: { operator: "*", left: share, right: depth },
-      },
+      radius: { x: radius(width), z: radius(depth) },
       segments: CYCLING_HELMET_SECTORS,
     };
   };

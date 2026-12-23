@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { DIVE_MASK_REFERENCE } from "../../../internal/wearable-geometry/DIVE_MASK_REFERENCE";
 import { DIVE_MASK_UNITS } from "../../../internal/wearable-geometry/DIVE_MASK_UNITS";
 import { createDiveMaskArchetype } from "../../../internal/wearable-geometry/createDiveMaskArchetype";
 
@@ -13,9 +14,11 @@ export namespace AutoMovieArchetypeDiveMask {
    * A diving mask over the eyes and nose. Its origin is the lens' centre, `+Z`
    * out of the face and `+Y` up. `wear` is the skirt's inside, `+Y` toward the
    * face, which seats on the face over the eyes and nose; `nose` is the nose
-   * pocket a hand pinches to equalize.
+   * pocket a hand pinches to equalize. A hollow skirt stands behind the lens, and
+   * the strap runs from its sides round the back of the head.
    *
-   * @param params The mask's authored size and mass.
+   * @param params The lens's authored size, the mask's mass and any size of its
+   *   skirt and strap.
    * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
    */
@@ -34,7 +37,7 @@ export namespace AutoMovieArchetypeDiveMask {
    * The affordance ids. The mask's origin is the lens's centre, `+Z` out of the
    * face and `+Y` up:
    *
-   * - `wear`: the skirt's inside, 2 cm behind the lens, a socket whose `+Y`
+   * - `wear`: the skirt's inside, 5 mm behind the lens's back, a socket whose `+Y`
    *   points back toward the face along `-Z` and whose `+X` runs along `X`. It
    *   seats on the wearer's face over the eyes and nose.
    * - `nose`: the nose pocket at the lens's bottom edge, 1 cm forward, an
@@ -43,10 +46,36 @@ export namespace AutoMovieArchetypeDiveMask {
   export type Affordance = "wear" | "nose";
 
   /** The lens' width and height, and the mask's mass. */
-  export type Dimension = "width" | "height" | "mass";
+  export type LensDimension = "width" | "height" | "mass";
 
-  /** Source location, optional scene identity and required positive dimensions. */
-  export interface IParams extends Record<Dimension, number> {
+  /**
+   * The rest of the mask, metres:
+   *
+   * - `lensDepth`: the lens in its frame, from front to back.
+   * - `skirtDepth`, `skirtThickness`: the hollow skirt behind it.
+   * - `strapReach`: from the skirt back to the inside of the strap, behind the
+   *   wearer's head.
+   * - `strapHeight`, `strapThickness`: the strap's section.
+   */
+  export type ShapeDimension =
+    | "lensDepth"
+    | "skirtDepth"
+    | "skirtThickness"
+    | "strapReach"
+    | "strapHeight"
+    | "strapThickness";
+
+  /** Every dimension of a mask. */
+  export type Dimension = LensDimension | ShapeDimension;
+
+  /** The authored skirt, strap and lens depth of a mask that states none. */
+  export const REFERENCE: Readonly<Record<ShapeDimension, number>> =
+    DIVE_MASK_REFERENCE;
+
+  /** Source location, optional scene identity and positive dimensions. */
+  export interface IParams
+    extends Record<LensDimension, number>,
+      Partial<Record<ShapeDimension, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 

@@ -2,12 +2,20 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-One pocket block and one flat blade are declared from the author's sizes, with the foot's seat in the pocket.
+A hollow foot pocket of sole, sides, toe, heel wall and roof is declared from the author's sizes, open above the ankle, with the blade ahead of the toe and the ankle's seat inside. The rubber is stiff: neither the pocket nor the blade bends, and no thrust is claimed.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The blade simply begins at the pocket's front face. The pocket is solid and the blade does not bend, so neither the foot's fit nor the kick's thrust is claimed.
+The author gives blade and mass, and may give the pocket's inside, its wall and the blade's thickness, which are authored figures otherwise. Outside sizes are the inside and two walls. The roof over half the foot and the heel wall's six tenths of the height are fixed design shares.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The blade spans its length and width and begins where the pocket ends.
+The blade spans its length and width and begins where the pocket ends. Lines into the opening and up from the ankle meet nothing, the ankle seats a foot's height over the sole, and a blade thicker than the pocket is refused.
+
+What is unproven: `divingCases.ts` has not run since the pocket was hollowed; a run that passes repairs this section.
+
+- satisfied: false

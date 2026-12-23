@@ -9,4 +9,10 @@ export const DIVE_MASK_UNITS: Readonly<
   width: "m",
   height: "m",
   mass: "kg",
+  lensDepth: "m",
+  skirtDepth: "m",
+  skirtThickness: "m",
+  strapReach: "m",
+  strapHeight: "m",
+  strapThickness: "m",
 };
