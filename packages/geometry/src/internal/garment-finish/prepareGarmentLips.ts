@@ -1,62 +1,28 @@
-import type { IAutoMovieGarmentTopology } from "@automovie/interface";
-
-import type { IGarmentStencil } from "./IGarmentStencil";
-import type { IGarmentSurface } from "./IGarmentSurface";
+import type { IGarmentDrawing } from "./IGarmentDrawing";
 import { garmentLineKey } from "./garmentLineKey";
-import { refineGarmentSurface } from "./refineGarmentSurface";
 
 /**
- * Prepare the visible surface of a sewn cloth from its solved points.
+ * Give every free edge of a drawn cloth a round lip.
  *
- * Every face is divided `levels` times along the curve of the cloth. The solved surface is
- * the middle of its outermost cloth, and every free edge gets a round lip from there to
- * the inner face of the plies that its finish states. The surface is for a picture.
- * Contacts, strains and coverage stay those of the solved cloth.
+ * The surface is the middle of the outermost cloth. The lip runs from there to the inner
+ * face of the plies that the edge's finish states.
  *
  * @param thickness Metres of one cloth.
  * @param tolerance Metres by which the flat faces of a lip may miss its round.
- * @returns The surface's faces and flat coordinates, and a function that takes the
- *   solved points, three coordinates each, and returns the positions of its vertices.
+ * @returns The faces and flat coordinates with the lips, and a function that takes the
+ *   points of the drawing and returns the positions of all vertices.
  */
-export function finishGarment(
-  { flat, particles, indices, masses, rims, corners = [], plies, folds = [] }: IAutoMovieGarmentTopology,
+export function prepareGarmentLips(
+  { surface: { points, count, indices: inner, flat }, stacks }: IGarmentDrawing,
   thickness: number,
-  levels: number,
   tolerance: number,
-): {
-  indices: number[];
-  uvs: number[];
-  place: (points: ArrayLike<number>) => Float64Array;
-} {
-  let surface: IGarmentSurface = {
-    points: particles, flat: flat.flatMap(({ x, y }) => [x, y]), indices, count: masses.length,
-    creases: new Set(folds.flatMap(({ degrees, edges }) =>
-      degrees ? edges.map(([a, b]) => garmentLineKey(particles[a]!, particles[b]!)) : [])),
-    corners: new Set(corners),
-  };
-  /** Cloths at each point of a rim. Where two pieces meet, those of the thicker one. */
-  const stacks: Map<number, number> = new Map(rims.flatMap((rim) => rim.particles.map((point): [number, number] => [point, 1])));
-  if (plies) for (const [i, point] of particles.entries())
-    if (stacks.has(point)) stacks.set(point, Math.max(stacks.get(point)!, plies[i]!));
-  const stages: (readonly IGarmentStencil[])[] = [];
-  for (let level: number = 0; level < levels; ++level) {
-    const { surface: next, added, divided } = refineGarmentSurface(surface);
-    // A new point of an edge has the finish of the line it divides.
-    for (const [i, ends] of divided.entries()) {
-      const [a, b]: (number | undefined)[] = ends.map((point) => stacks.get(point));
-      if (a !== undefined && b !== undefined) stacks.set(surface.count + i, Math.min(a, b));
-    }
-    surface = next;
-    stages.push(added);
-  }
-  const { points, count } = surface;
-  const faces: number[] = [...surface.indices];
-  const uvs: number[] = [...surface.flat];
-
+): { indices: number[]; uvs: number[]; place: (xyz: Float64Array) => Float64Array } {
+  const faces: number[] = [...inner];
+  const uvs: number[] = [...flat];
   // A free line belongs to one face, and keeps the cloth on its left.
   const lines: Map<string, [number, number] | null> = new Map();
-  for (let i: number = 0; i < faces.length; ++i) {
-    const [a, b]: [number, number] = [faces[i]!, faces[i % 3 === 2 ? i - 2 : i + 1]!];
+  for (let i: number = 0; i < inner.length; ++i) {
+    const [a, b]: [number, number] = [inner[i]!, inner[i % 3 === 2 ? i - 2 : i + 1]!];
     const key: string = garmentLineKey(points[a]!, points[b]!);
     lines.set(key, lines.has(key) ? null : [a, b]);
   }
@@ -88,19 +54,8 @@ export function finishGarment(
       [left, right] = [from + i, to + i];
     }
   }
-  const inner: readonly number[] = surface.indices;
 
-  return { indices: faces, uvs, place: (solved) => {
-    const xyz: Float64Array = new Float64Array(3 * count);
-    for (let i: number = 0; i < 3 * masses.length; ++i) xyz[i] = solved[i]!;
-    let at: number = 3 * masses.length;
-    for (const stage of stages)
-      for (const stencil of stage)
-        for (let axis: number = 0; axis < 3; ++axis) {
-          let sum: number = 0;
-          for (const [point, weight] of stencil) sum += weight * xyz[3 * point + axis]!;
-          xyz[at++] = sum;
-        }
+  return { indices: faces, uvs, place: (xyz) => {
     const positions: Float64Array = new Float64Array(3 * (drawn + lips.size * turns));
     for (let v: number = 0; v < drawn; ++v)
       for (let axis: number = 0; axis < 3; ++axis) positions[3 * v + axis] = xyz[3 * points[v]! + axis]!;

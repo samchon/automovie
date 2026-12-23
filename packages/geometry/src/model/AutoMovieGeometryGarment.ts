@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { coarsenGarment } from "../internal/garment-cut/coarsenGarment";
-import { finishGarment } from "../internal/garment-finish/finishGarment";
+import { finishGarments } from "../internal/garment-finish/finishGarments";
 import { installCut } from "../internal/garment-cut/installCut";
 import { readGarmentSite } from "../internal/garment-cut/readGarmentSite";
 
@@ -33,20 +33,23 @@ export namespace AutoMovieGeometryGarment {
   }
 
   /**
-   * Prepare a sewn cloth for a picture. Its faces are divided `levels` times along the curve
-   * of the cloth, and its free edges are as thick as their finish states. Contacts, strains
-   * and coverage stay those of the solved cloth.
+   * Prepare the cloths of one wearer for a picture. Their faces are divided `levels` times
+   * along the curve of the cloth, and their free edges are as thick as their finish states.
+   * Cloths worn over each other must be prepared together, or their curves may cross.
+   * Contacts, strains and coverage stay those of the solved cloth.
    *
-   * @param thickness Metres of one cloth.
-   * @param tolerance Metres by which the flat faces of an edge may miss its round.
-   * @returns The faces and flat coordinates in metres, and a function that takes the solved
-   *   particles, three coordinates each, and returns the positions of the vertices.
+   * @param layers The cloths, each with the metres of its thickness.
+   * @param tolerance Metres by which the flat faces of an edge may miss its round, and by
+   *   which two cloths may miss their distance.
+   * @returns The faces and flat coordinates in metres of each surface, and a function that
+   *   takes the solved particles of each cloth, three coordinates each, and returns the
+   *   positions of the vertices of each surface.
    */
   export function prepareFinish(
-    topology: IAutoMovieGarmentTopology,
-    { thickness, levels, tolerance }: { thickness: number; levels: number; tolerance: number },
-  ): ReturnType<typeof finishGarment> {
-    return finishGarment(topology, thickness, levels, tolerance);
+    layers: readonly { readonly topology: IAutoMovieGarmentTopology; readonly thickness: number }[],
+    { levels, tolerance }: { levels: number; tolerance: number },
+  ): ReturnType<typeof finishGarments> {
+    return finishGarments(layers, levels, tolerance);
   }
 
   /**

@@ -2,7 +2,7 @@ import type { IAutoMovieGarmentTopology } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { finishGarment } from "./finishGarment";
+import { finishGarments } from "./finishGarments";
 
 const THICKNESS: number = 0.001;
 const TOLERANCE: number = 1e-5;
@@ -37,10 +37,19 @@ function sheet(cells: number, place: (x: number, y: number) => [number, number, 
     plies: flat.map(({ y }) => y === 0 ? plies : 1),
   } };
 }
+/** The drawing of one cloth by itself. */
+function finish(topology: IAutoMovieGarmentTopology, levels: number, tolerance: number): {
+  indices: number[];
+  uvs: number[];
+  place: (points: readonly number[]) => Float64Array;
+} {
+  const { surfaces, place } = finishGarments([{ topology, thickness: THICKNESS }], levels, tolerance);
+  return { ...surfaces[0]!, place: (points) => place([points])[0]! };
+}
 const vertices = (positions: Float64Array): [number, number, number][] =>
   Array.from({ length: positions.length / 3 }, (_, i) => [positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!]);
 
-describe("finishGarment", () => {
+describe("finishGarments", () => {
   it("draws no point of a cylinder farther from it than its curve allows, and none of the solved ones elsewhere", () => {
     const radius: number = 0.1;
     // A quarter turn of a sleeve.
@@ -48,7 +57,7 @@ describe("finishGarment", () => {
       [radius * Math.sin(x * Math.PI / 2), y * 0.1, radius * Math.cos(x * Math.PI / 2)];
     const error = (levels: number): number => {
       const { topology, points } = sheet(6, place);
-      const { indices, place: draw } = finishGarment(topology, THICKNESS, levels, TOLERANCE);
+      const { indices, place: draw } = finish(topology, levels, TOLERANCE);
       const positions: Float64Array = draw(points);
       for (let i: number = 0; i < points.length; ++i) assert.equal(positions[i], points[i]);
       let most: number = 0;
@@ -68,7 +77,7 @@ describe("finishGarment", () => {
 
   it("keeps a flat cloth flat within its corners, and as large as it was cut", () => {
     const { topology, points } = sheet(3, (x, y) => [x, y, 0]);
-    const { indices, uvs, place } = finishGarment(topology, THICKNESS, 2, TOLERANCE);
+    const { indices, uvs, place } = finish(topology, 2, TOLERANCE);
     const positions: Float64Array = place(points);
     let area: number = 0;
     for (let i: number = 0; i < indices.length; i += 3) {
@@ -86,7 +95,7 @@ describe("finishGarment", () => {
   it("makes an edge as thick to the inner side as its plies, and closed but for its last line", () => {
     for (const plies of [1, 3]) {
       const { topology, points } = sheet(3, (x, y) => [x, y, 0], plies);
-      const { indices, place } = finishGarment(topology, THICKNESS, 1, TOLERANCE);
+      const { indices, place } = finish(topology, 1, TOLERANCE);
       const positions: Float64Array = place(points);
       const depth = (y: number): number => vertices(positions)
         .filter((one) => Math.abs(one[0] - 0.5) < 0.1 && Math.abs(one[1] - y) < 0.01)
@@ -111,7 +120,7 @@ describe("finishGarment", () => {
     const { topology, points } = sheet(2, (x, y) => [x, y, 0], 3);
     const radius: number = 2.5 * THICKNESS / 2;
     for (const tolerance of [1e-4, 1e-5]) {
-      const { indices, place } = finishGarment(topology, THICKNESS, 0, tolerance);
+      const { indices, place } = finish(topology, 0, tolerance);
       const all: [number, number, number][] = vertices(place(points));
       let most: number = 0;
       for (let i: number = 0; i < indices.length; ++i) {
@@ -122,5 +131,24 @@ describe("finishGarment", () => {
       }
       assert.ok(most > 0 && most <= tolerance * (1 + 1e-9), `${most}`);
     }
+  });
+
+  it("keeps two cloths on their sides where their curves would cross", () => {
+    const gap: number = 0.0015;
+    // The lower cloth runs level and then falls, so its curve rises over the level part.
+    const lower = sheet(6, (x, y) => [x, y, x < 0.6 ? 0 : -0.05]);
+    const upper = sheet(6, (x, y) => [x, y, gap]);
+    const heights = (positions: Float64Array): number[] => vertices(positions).map(([, , z]) => z);
+    const alone: number[] = heights(finish(lower.topology, 1, TOLERANCE).place(lower.points));
+    assert.ok(Math.max(...alone) > gap);
+    const { place } = finishGarments(
+      [upper, lower].map(({ topology }) => ({ topology, thickness: THICKNESS })), 1, TOLERANCE);
+    const [above, below]: Float64Array[] = place([upper.points, lower.points]);
+    // Both sheets divide alike, so equal vertices lie over each other. The lips follow them.
+    const drawn: number = 13 * 13;
+    const [high, low]: number[][] = [heights(above!), heights(below!)];
+    for (let i: number = 0; i < drawn; ++i) assert.ok(high[i]! - low[i]! >= THICKNESS - TOLERANCE, `${i}: ${high[i]! - low[i]!}`);
+    for (const [positions, { points }] of [[above!, upper], [below!, lower]] as const)
+      for (let i: number = 0; i < points.length; ++i) assert.equal(positions[i], points[i]);
   });
 });
