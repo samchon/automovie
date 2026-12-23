@@ -2,7 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-One sphere stands for the ball, hollow for the kinds played with air or a thin shell and solid for the rest. Seams, panels and dimples are not modelled, and squash on impact belongs to the contact data, not to the shape.
+One sphere stands for the ball, a thin shell for the inflated, celluloid, tennis and padel balls and solid for the rest. `SPHERICAL_BALL_HOLLOW.ts` lists them by hand because a sphere cannot state its wall, and so the squash ball, whose wall is thick, turns as a solid one; a stated wall thickness repairs both. Seams, panels and dimples are not modelled, and squash on impact belongs to the contact data, not to the shape.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

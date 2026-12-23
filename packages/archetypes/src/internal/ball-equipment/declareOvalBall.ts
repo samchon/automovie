@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeOvalBall } from "../../models/sport/equipment/Au
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { declareBallSites } from "./declareBallSites";
 
-/** A round-ended ball resting on the floor, its long axis along X. */
+/** A ball swelling from two ends to its middle, resting on the floor along X. */
 export function declareOvalBall(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeOvalBall.Dimension>,
   params: AutoMovieArchetypeOvalBall.IParams,
@@ -19,8 +19,6 @@ export function declareOvalBall(
   const diameter = { dimension: "diameter" } as const;
   const mass = { dimension: "mass" } as const;
   const radius = ({ operator: "*", left: { dimension: "diameter" }, right: 1 / 2 } as const);
-  // The round ends' centres stand one radius inside the drawn length's ends.
-  const end = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "length" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "diameter" }, right: side * -0.5 } } as const);
   return {
     type: "model",
     location: params.location,
@@ -32,12 +30,17 @@ export function declareOvalBall(
         id: "ball",
         color: BALL_BUILD_COLORS[kind],
         shape: {
-          type: "strut",
-          radius,
-          from: { part: null, offset: { x: end(-1) } },
-          to: { part: null, offset: { x: end(1) } },
-          round: true,
+          type: "ellipsoid",
+          radii: {
+            x: { operator: "*", left: { dimension: "length" }, right: 1 / 2 },
+            y: radius,
+            z: radius,
+          },
+          latitudes: 16,
+          longitudes: 32,
         },
+        // @todo Only a sphere takes `hollow`. A shell's inertia for any closed
+        // shape, from a stated wall, replaces the solid's here.
       },
     ],
     stands: true,

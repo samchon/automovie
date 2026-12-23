@@ -2,7 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This ball is a sphere about the origin rather than on the ground, because it is played afloat. Floating is left to the scene's water and the compiler.
+This ball is a sphere about the origin rather than on the ground, because it is played afloat. It is a thin shell, as an inflated ball is. Floating is left to the scene's water and the compiler.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
