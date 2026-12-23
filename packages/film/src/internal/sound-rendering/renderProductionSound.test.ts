@@ -770,8 +770,8 @@ describe("renderProductionSound", (): void => {
       });
     }
     // The integrated loudness alone, without a true-peak pass nothing reads.
-    const placedLoudness: (pcm: Float32Array) => number | null =
-      measureIntegratedLoudness;
+    const placedLoudness = (pcm: Float32Array): number | null =>
+      measureIntegratedLoudness(pcm, 48_000);
 
     const quiet: IAutoMovieRenderedProductionSound = mix(tone(3, -31));
     const quietLevelled: number | null = placedLoudness(quiet.pcm);
@@ -800,7 +800,7 @@ describe("renderProductionSound", (): void => {
 
     const mono: Float32Array = tone(3, -34 + 10 * Math.log10(2));
     const monoMeter: IAutoMovieLoudnessMeter =
-      createLoudnessMeter(1);
+      createLoudnessMeter(1, 48_000);
     monoMeter.push(mono);
     const monoLufs: number | null = monoMeter.measure().integratedLufs;
     const dual: IAutoMovieRenderedProductionSound = mix(mono);

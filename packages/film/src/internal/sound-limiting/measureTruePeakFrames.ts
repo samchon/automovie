@@ -1,20 +1,9 @@
 import { TRUE_PEAK_HALF_PHASE } from "./TRUE_PEAK_HALF_PHASE";
+import { TRUE_PEAK_L1_BOUND } from "./TRUE_PEAK_L1_BOUND";
 import { TRUE_PEAK_QUARTER_PHASE } from "./TRUE_PEAK_QUARTER_PHASE";
 import { TRUE_PEAK_TAP_COUNT } from "./TRUE_PEAK_TAP_COUNT";
 import { TRUE_PEAK_THREE_QUARTER_PHASE } from "./TRUE_PEAK_THREE_QUARTER_PHASE";
 import { readPaddedTruePeakWindow } from "./readPaddedTruePeakWindow";
-
-const TRUE_PEAK_L1_BOUND: number = ((): number => {
-  let qSum: number = 0;
-  let hSum: number = 0;
-  let tSum: number = 0;
-  for (let tap: number = 0; tap < TRUE_PEAK_TAP_COUNT; ++tap) {
-    qSum += Math.abs(TRUE_PEAK_QUARTER_PHASE[tap]!);
-    hSum += Math.abs(TRUE_PEAK_HALF_PHASE[tap]!);
-    tSum += Math.abs(TRUE_PEAK_THREE_QUARTER_PHASE[tap]!);
-  }
-  return Math.max(qSum, hSum, tSum) * (1 + 1e-12);
-})();
 
 /**
  * Write each frame's peak over both channels, the sample and the interpolants

@@ -20,7 +20,7 @@ function stereo(mono: Float32Array): Float32Array {
 }
 
 function measure(channels: 1 | 2, ...chunks: ArrayLike<number>[]): IAutoMovieLoudnessMeter.IMeasurement {
-  const state: ILoudnessMeterState = createLoudnessMeterState(channels, true);
+  const state: ILoudnessMeterState = createLoudnessMeterState(channels, 48_000, true);
   for (const chunk of chunks) pushLoudnessSamples(state, chunk);
   return measureLoudnessState(state);
 }
@@ -46,7 +46,7 @@ describe("measureLoudnessState", (): void => {
   test("weighs channels by one, so mono reads 10 log10 2 below dual mono", (): void => {
     // Only the integrated loudness is read, so neither meter tracks true peak.
     function loudness(channels: 1 | 2, samples: Float32Array): number {
-      const state: ILoudnessMeterState = createLoudnessMeterState(channels, false);
+      const state: ILoudnessMeterState = createLoudnessMeterState(channels, 48_000, false);
       pushLoudnessSamples(state, samples);
       return measureLoudnessState(state).integratedLufs!;
     }
@@ -61,7 +61,7 @@ describe("measureLoudnessState", (): void => {
 
   test("measures a prefix without consuming the pending frame or the peak history", (): void => {
     const reference: Float32Array = stereo(sine(48_000, 1000, 10 ** (-23 / 20), 0));
-    const state: ILoudnessMeterState = createLoudnessMeterState(2, true);
+    const state: ILoudnessMeterState = createLoudnessMeterState(2, 48_000, true);
     pushLoudnessSamples(state, reference.subarray(0, 12_345));
     const prefix: IAutoMovieLoudnessMeter.IMeasurement = measureLoudnessState(state);
     assert.equal(prefix.sampleFrames, 6_172);

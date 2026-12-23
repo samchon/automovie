@@ -120,7 +120,7 @@ describe("masterProductionSound", (): void => {
       ["silent", new Float32Array(4)],
     ] as const) {
       const meter: IAutoMovieLoudnessMeter =
-        createLoudnessMeter(2);
+        createLoudnessMeter(2, rate);
       meter.push(pcm);
       const expected: IAutoMovieLoudnessMeter.IMeasurement = meter.measure();
       const master: IAutoMovieRenderedProductionSound =

@@ -21,7 +21,7 @@ export function masterProductionSound(
 ): IAutoMovieRenderedProductionSound {
   const { loudness }: IAutoMovieRenderedProductionSound = props.rendered;
   const mix: Float32Array = props.rendered.pcm;
-  const mixLufs: number | null = measureIntegratedLoudness(mix);
+  const mixLufs: number | null = measureIntegratedLoudness(mix, props.plan.sampleRate);
   const pcm: Float32Array = mix.slice();
   let gainDb: number = 0;
   let limiterGainDb: number = 0;
@@ -37,13 +37,13 @@ export function masterProductionSound(
         pcm[index] = mix[index]! * factor;
       const limited: ReturnType<typeof limitTruePeak> = limitTruePeak({
         pcm,
-        sampleRate: 48_000,
+        sampleRate: props.plan.sampleRate,
         ceilingDbtp: loudness.ceilingDbtp,
         lookAheadSeconds: TRUE_PEAK_LIMITER.lookAheadSeconds,
         releaseSeconds: TRUE_PEAK_LIMITER.releaseSeconds,
       });
       limiterGainDb = limited.gainDb;
-      const integratedLufs: number | null = measureIntegratedLoudness(pcm);
+      const integratedLufs: number | null = measureIntegratedLoudness(pcm, props.plan.sampleRate);
       measured = {
         integratedLufs,
         truePeakDbtp: peakDecibels(

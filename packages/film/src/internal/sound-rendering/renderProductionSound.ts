@@ -199,7 +199,7 @@ export function renderProductionSound(
     const shaped: Float32Array = source.map((value: number, at: number): number =>
       value * edgeEnvelope(at, source.length, SPEECH_EDGE_SAMPLES));
     const levelled: ReturnType<typeof levelProductionDialogueLine> =
-      levelProductionDialogueLine(shaped, targets.dialogueLufs);
+      levelProductionDialogueLine(shaped, props.plan.sampleRate, targets.dialogueLufs);
     if (levelled === null) {
       errors.push(productionSoundFinding(
         "range", `$input.plan.dialogue[${index}]`, line.id,

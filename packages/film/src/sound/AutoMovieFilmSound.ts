@@ -259,10 +259,10 @@ export namespace AutoMovieFilmSound {
   ): IAutoMovieHumanVisemeWeights {
     return sampleDialogueVisemeWeightsInternal(props);
   }
-  /** Create a streaming ITU-R BS.1770-5 meter for mono or stereo PCM. */
+  /** Create a streaming ITU-R BS.1770-5 meter for 48 kHz mono or stereo PCM. */
   export function createLoudnessMeter(
     channels: 1 | 2,
   ): IAutoMovieLoudnessMeter {
-    return createLoudnessMeterInternal(channels);
+    return createLoudnessMeterInternal(channels, 48_000);
   }
 }
