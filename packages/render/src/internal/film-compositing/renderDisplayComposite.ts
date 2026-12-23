@@ -4,14 +4,19 @@ import { captureFramebufferRestore } from "../raster-processing/captureFramebuff
 import { readFramebufferDestinationEncoding } from "../raster-processing/readFramebufferDestinationEncoding";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IDisplayCompositor } from "./IDisplayCompositor";
+import type { IDisplayFlat } from "./IDisplayFlat";
+import type { IDisplayFrame } from "./IDisplayFrame";
 import { assertDisplayCompositorOpen } from "./assertDisplayCompositorOpen";
 import { captureDisplaySource } from "./captureDisplaySource";
 import { copyDisplayToTexture } from "./copyDisplayToTexture";
+import { mixShares } from "./mixShares";
 
 /**
- * Draw one fade of `outgoing`, or a dissolve of two complementary sources,
- * mixed at `alpha` into the renderer's target, independently attempting
- * host-state restoration after a source, copy or composite failure. An
+ * Mix one picture or more and any plain colours, whose weights sum to one, into
+ * the renderer's target, independently attempting host-state restoration after
+ * a source, copy or composite failure. Each source joins the mean of those
+ * before it, so two display copies serve any number; every mix before the last
+ * rounds to display bytes once more. An
  * aggregate keeps the original failure first. The previous canvas picture is
  * saved before the sources draw and its restoration is attempted after a
  * failed composite; a failed restoration cannot guarantee the previous display
@@ -23,10 +28,8 @@ import { copyDisplayToTexture } from "./copyDisplayToTexture";
 export function renderDisplayComposite(
   compositor: IDisplayCompositor,
   renderer: THREE.WebGLRenderer,
-  outgoing: () => void,
-  incoming: (() => void) | null,
-  alpha: number,
-  transparent: boolean = false,
+  frames: readonly IDisplayFrame[],
+  flats: readonly IDisplayFlat[],
 ): void {
   assertDisplayCompositorOpen(compositor);
   const target: ReturnType<THREE.WebGLRenderer["getRenderTarget"]> =
@@ -52,49 +55,54 @@ export function renderDisplayComposite(
     renderer.setRenderTarget(null);
     copyDisplayToTexture(renderer, backing);
     backingSaved = true;
-    renderer.setClearColor(clearColor, clearAlpha);
-    renderer.clear(true, true, true);
-    outgoing();
-    captureDisplaySource(renderer, sources[0]);
-    if (incoming !== null) {
+    const shares: number[] = mixShares(
+      [...frames, ...flats].map(
+        ({ weight }: IDisplayFrame | IDisplayFlat): number => weight,
+      ),
+    );
+    const last: number = shares.length - 1;
+    capture(frames[0]!, sources[0]);
+    for (let index: number = 1; index <= last; ++index) {
+      const flat: IDisplayFlat | undefined = flats[index - frames.length];
+      if (flat === undefined) {
+        restoreFramebuffer();
+        renderer.setRenderTarget(null);
+        capture(frames[index]!, sources[1]);
+      }
       restoreFramebuffer();
-      renderer.setRenderTarget(null);
-      renderer.setClearColor(clearColor, clearAlpha);
-      renderer.clear(true, true, true);
-      incoming();
-      captureDisplaySource(renderer, sources[1]);
+      if (index < last) fillCanvas();
+      renderer.autoClear = false;
+      // The display source already resolved its view, including float-output hosts.
+      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.toneMappingExposure = 1;
+      const onCanvas: boolean = target === null || index < last;
+      const uniforms: THREE.RawShaderMaterial["uniforms"] = material.uniforms;
+      uniforms.outgoing!.value = sources[0];
+      uniforms.incoming!.value = sources[1];
+      uniforms.alpha!.value = shares[index]!;
+      uniforms.plain!.value = flat !== undefined;
+      if (flat !== undefined)
+        (uniforms.plainBytes!.value as THREE.Vector4).set(...flat.bytes);
+      uniforms.copyBacking!.value = false;
+      uniforms.sourcePremultiplied!.value = premultiplied;
+      uniforms.outputPremultiplied!.value = onCanvas && premultiplied;
+      uniforms.outputSRGB!.value = destinationSRGB && !onCanvas;
+      renderer.render(scene, camera);
+      if (index === last) break;
+      copyDisplayToTexture(renderer, sources[0]);
+      renderer.autoClear = autoClear;
+      renderer.toneMapping = toneMapping;
+      renderer.toneMappingExposure = exposure;
     }
-    restoreFramebuffer();
-    renderer.autoClear = false;
-    // The display source already resolved its view, including float-output hosts.
-    renderer.toneMapping = THREE.NoToneMapping;
-    renderer.toneMappingExposure = 1;
-    const uniforms: THREE.RawShaderMaterial["uniforms"] = material.uniforms;
-    uniforms.outgoing!.value = sources[0];
-    uniforms.incoming!.value = sources[1];
-    uniforms.alpha!.value = alpha;
-    uniforms.fade!.value = incoming === null;
-    uniforms.fadeTransparent!.value = transparent;
-    uniforms.copyBacking!.value = false;
-    uniforms.sourcePremultiplied!.value = premultiplied;
-    uniforms.outputPremultiplied!.value = target === null && premultiplied;
-    uniforms.outputSRGB!.value = destinationSRGB;
-    renderer.render(scene, camera);
   } catch (error) {
     primary = { error };
   }
   const operations: (() => void)[] = [
     (): void => {
       if (!backingSaved || (target === null && primary === undefined)) return;
-      renderer.setRenderTarget(null);
       // Restore the complete saved canvas, even when the source or destination
-      // used only a scissored viewport. Public setters use logical pixel units.
-      renderer.setViewport(
-        new THREE.Vector4(0, 0, compositor.width, compositor.height).divideScalar(
-          renderer.getPixelRatio(),
-        ),
-      );
-      renderer.setScissorTest(false);
+      // used only a scissored viewport.
+      fillCanvas();
       renderer.autoClear = false;
       renderer.toneMapping = THREE.NoToneMapping;
       renderer.toneMappingExposure = 1;
@@ -118,4 +126,21 @@ export function renderDisplayComposite(
   ];
   if (primary === undefined) restoreRenderModeState(operations);
   else restoreRenderModeState(operations, primary);
+
+  function capture(frame: IDisplayFrame, into: THREE.FramebufferTexture): void {
+    renderer.setClearColor(clearColor, clearAlpha);
+    renderer.clear(true, true, true);
+    frame.draw();
+    captureDisplaySource(renderer, into);
+  }
+  /** Select the whole canvas; the public setters use logical pixel units. */
+  function fillCanvas(): void {
+    renderer.setRenderTarget(null);
+    renderer.setViewport(
+      new THREE.Vector4(0, 0, compositor.width, compositor.height).divideScalar(
+        renderer.getPixelRatio(),
+      ),
+    );
+    renderer.setScissorTest(false);
+  }
 }

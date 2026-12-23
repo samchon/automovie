@@ -1,6 +1,7 @@
 import type {
   IAutoMovieFilmBeautyComposition,
   IAutoMovieFilmBeautyLayer,
+  IAutoMovieFilmColorLayer,
   IAutoMovieFilmOptics,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -84,16 +85,24 @@ export class AutoMovieRenderFilmResponseStage {
   }
 
   /**
-   * Resolve a builder-sampled beauty layer list into one explicit compositor.
+   * Name the sources one sampled film picture is mixed from.
    *
-   * One fractional layer means color over black, while two complementary layers
-   * retain the existing cross-dissolve. Invalid weights and cardinalities are
-   * refused by name instead of being clamped or rendered as an opaque shot.
+   * The weights of the layers sum to one. A lone picture below full weight is
+   * what a fade samples: opaque black, or with `transparent` a fully
+   * transparent pixel, takes the rest. A fade to any other colour states that
+   * colour as a layer. A weight outside [0, 1], an empty list and any other sum
+   * are refused by name instead of being clamped or rendered as an opaque shot.
    */
   public static resolveBeautyComposition<
     Layer extends IAutoMovieFilmBeautyLayer,
-  >(layers: readonly Layer[]): IAutoMovieFilmBeautyComposition<Layer> {
-    return resolveFilmBeautyCompositionImplementation(layers);
+  >(
+    layers: readonly (Layer | IAutoMovieFilmColorLayer)[],
+    transparent: boolean = false,
+  ): IAutoMovieFilmBeautyComposition<Layer> {
+    return resolveFilmBeautyCompositionImplementation<Layer>(
+      layers,
+      transparent,
+    );
   }
 
   /** The stage's targets, programs and shared uniform values. */

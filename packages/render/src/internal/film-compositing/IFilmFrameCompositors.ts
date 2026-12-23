@@ -5,12 +5,12 @@ import type { IDisplayCompositor } from "./IDisplayCompositor";
  */
 export interface IFilmFrameCompositors {
   /**
-   * The compositor of a fade toward black or transparency.
+   * The compositor of one picture and plain colours, such as a fade.
    */
   fade: IDisplayCompositor;
 
   /**
-   * The compositor of a dissolve between two layers.
+   * The compositor of two pictures or more, such as a dissolve.
    */
   dissolve: IDisplayCompositor;
 }
