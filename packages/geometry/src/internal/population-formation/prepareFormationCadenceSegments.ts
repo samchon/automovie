@@ -27,7 +27,7 @@ export function prepareFormationCadenceSegments(
       return {
         start: cue.start,
         end: cue.end,
-        gait: cue.gait ?? cue.action,
+        gait: cue.gait ?? null,
         distance: Math.hypot(
           cue.to.translation.x - cue.from.translation.x,
           cue.to.translation.z - cue.from.translation.z,

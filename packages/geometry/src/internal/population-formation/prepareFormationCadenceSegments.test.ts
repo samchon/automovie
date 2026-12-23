@@ -61,6 +61,12 @@ describe("prepareFormationCadenceSegments", () => {
     assert.equal(distance(0), 0);
   });
 
+  test("reads a cue that names no gait as one without a gait, whatever its action says", () => {
+    const { gait: _, ...unnamed }: IAutoMovieFormationMotion = MARCH;
+    const segments = prepareFormationCadenceSegments([unnamed], "unit")(2);
+    assert.deepEqual(segments.map((segment) => segment.gait), [null, null]);
+  });
+
   test("reads overlapping cues by traversal", () => {
     // The second cue starts before the first ends, so the prefix cache is skipped.
     const overlapping = prepareFormationCadenceSegments([MARCH, { ...MARCH, id: "again", start: 2, end: 4 }], "unit");

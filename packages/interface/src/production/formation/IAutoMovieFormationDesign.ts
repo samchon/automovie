@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieModelLod } from "../subject/IAutoMovieModelLod";
-import type { AutoMovieFormationCapability } from "./AutoMovieFormationCapability";
 import type { IAutoMovieFormationBlock } from "./IAutoMovieFormationBlock";
 import type { IAutoMovieFormationLayout } from "./IAutoMovieFormationLayout";
 
@@ -65,12 +64,11 @@ export interface IAutoMovieFormationDesign {
   seed: number;
 
   /**
-   * Unique intended formation behaviors for source/review coordination.
-   *
-   * These labels are not a permission boundary and do not prove that
-   * source implemented or avoided a motion.
+   * What the author intends the unit to do, in the author's words, for whoever
+   * reviews the source. No program reads these notes: they permit nothing and
+   * prove nothing about the motion.
    */
-  capabilities: AutoMovieFormationCapability[];
+  capabilities: string[];
 
   /** Slots promoted to named hero actors. */
   heroOverrides: Array<IAutoMovieFormationDesign.IHeroOverride>;

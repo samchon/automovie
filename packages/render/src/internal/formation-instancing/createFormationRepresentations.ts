@@ -86,26 +86,26 @@ export function createFormationRepresentations(
         for (const material of new Set(tier.materials))
           readFormationCycleDeformation(cycle).install(material);
     }
-    const repertoire: Set<string> = new Set(
-      [...representations.values()].flatMap(
-        (tier: IFormationTierRepresentation): string[] =>
-          tier.cycle === null ? [] : [...tier.cycle.takes.keys()],
-      ),
-    );
-    if (errors.length === 0 && repertoire.size !== 0)
-      for (const [index, cue] of (input.motions ?? []).entries())
-        if (
-          cue.formation === input.formation.id &&
-          cue.gait !== undefined &&
-          repertoire.has(cue.gait) === false
-        )
+    if (errors.length === 0)
+      for (const [index, cue] of (input.motions ?? []).entries()) {
+        const gait: string | undefined = cue.gait;
+        if (cue.formation !== input.formation.id || gait === undefined) continue;
+        // Every tier that cycles is drawn at some distance, so each must carry the gait.
+        const lacking: string[] = [...representations]
+          .filter(
+            ([, { cycle }]: [string, IFormationTierRepresentation]): boolean =>
+              cycle !== null && cycle.takes.has(gait) === false,
+          )
+          .map(([tier]: [string, IFormationTierRepresentation]): string => tier);
+        if (lacking.length !== 0)
           errors.push({
             domain: "constraint", kind: "coverage", severity: "error",
-            path: `$input.motions[${index}].gait`, value: cue.gait,
-            expected: "A gait in the formation's runtime repertoire",
-            reason: `Formation "${input.formation.id}" cue "${cue.id}" calls for gait "${cue.gait}", which no runtime model of this unit declares.`,
-            fix: "Use a gait declared by the formation's models.",
+            path: `$input.motions[${index}].gait`, value: gait,
+            expected: "A gait every tier of the formation that cycles declares",
+            reason: `Formation "${input.formation.id}" cue "${cue.id}" calls for gait "${gait}", which the runtime model of tier ${lacking.join(", ")} does not declare.`,
+            fix: "Use a gait every tier's model declares, or declare this gait in the named tiers.",
           });
+      }
   } catch (error) {
     reportSceneRetirement(
       [(): void => disposeFormationRepresentations(representations.values())],
