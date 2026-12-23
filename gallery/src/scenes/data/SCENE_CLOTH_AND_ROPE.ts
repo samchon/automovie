@@ -12,11 +12,6 @@ const TOP = SceneBuild.COUNTER_TOP;
 const BAR = 1.067;
 const ROTATION = { x: 0, y: 0, z: 0, w: 1 };
 
-/** Take coordinates are authored in world metres. */
-function at(x: number, y: number, z: number): IAutoMovieMotionFrameTargetWorld {
-  return { type: "world", transform: { position: { x, y, z }, rotation: ROTATION } };
-}
-
 function textile(
   subject: string,
   producer: "createCloth" | "createCord",
@@ -53,7 +48,7 @@ function particle(row: number, column: number): number {
 }
 
 function spread(x: number, width: number, height: number, forward: number): AutoMovieMotionHumanTextile.Hands<IAutoMovieMotionFrameTargetWorld> {
-  return { left: at(x + width / 2, height, forward), right: at(x - width / 2, height, forward) };
+  return { left: SceneBuild.world(x + width / 2, height, forward), right: SceneBuild.world(x - width / 2, height, forward) };
 }
 
 const TOWEL_X = -3;
@@ -169,7 +164,7 @@ export const SCENE_CLOTH_AND_ROPE: IScene = SceneBuild.lazyScene(
         person("waver", "m1", 0, 0, 0, [
           act("pickUp", { prop: STAFF.subject, hand: "right", handle: "grip", lift: 0.06, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
           act("waveFlag", {
-            flag: FLAG.subject, staff: STAFF.subject, side: "right", frame: at(0, 0, 0),
+            flag: FLAG.subject, staff: STAFF.subject, side: "right", frame: SceneBuild.world(0, 0, 0),
             outward: { seconds: 0.45, pose: staffPose(grip, -0.4, 1.2, 0.29, 24) },
             inward: { seconds: 0.55, pose: staffPose(grip, -0.08, 1.26, 0.35, -24) },
             settle: { seconds: 0.45, pose: staffPose(grip, -0.24, 1.22, 0.3, 0) },
@@ -191,10 +186,10 @@ export const SCENE_CLOTH_AND_ROPE: IScene = SceneBuild.lazyScene(
           act("tieShoelace", {
             prop: lace.subject, approach: 0.5, hold: 0.46, withdraw: 0.42,
             grasp: { left: { particle: 20, at: laceGrips.left }, right: { particle: 60, at: laceGrips.right } },
-            cross: { seconds: 0.62, to: { left: at(ROPE_X - 0.08, laceHeight + 0.10, laceZ - 0.08),
-              right: at(ROPE_X + 0.10, laceHeight + 0.015, laceZ + 0.03) } },
-            thread: { seconds: 0.58, to: { left: at(ROPE_X - 0.07, laceHeight + 0.02, laceZ + 0.03),
-              right: at(ROPE_X + 0.06, laceHeight + 0.1, laceZ - 0.09) } },
+            cross: { seconds: 0.62, to: { left: SceneBuild.world(ROPE_X - 0.08, laceHeight + 0.10, laceZ - 0.08),
+              right: SceneBuild.world(ROPE_X + 0.10, laceHeight + 0.015, laceZ + 0.03) } },
+            thread: { seconds: 0.58, to: { left: SceneBuild.world(ROPE_X - 0.07, laceHeight + 0.02, laceZ + 0.03),
+              right: SceneBuild.world(ROPE_X + 0.06, laceHeight + 0.1, laceZ - 0.09) } },
             cinch: { seconds: 0.64, to: spread(ROPE_X, 0.6, laceHeight + 0.025, laceZ - 0.04) },
           }),
         ]),
@@ -203,7 +198,7 @@ export const SCENE_CLOTH_AND_ROPE: IScene = SceneBuild.lazyScene(
           act("pickUp", { prop: POLE.subject, hand: "right", handle: "shaft", along: 0.44, lift: 0, reach: 0.6, gripClosed: 0.2 }),
           act("walkWithLoad", {
             loads: [{ prop: POLE.subject, side: "right", pose: { position: { x: -0.24, y: 0.12, z: 0.32 }, rotation: ROTATION } }],
-            route: { target: at(BANNER_X, 0, 3) }, seconds: 3.2, hold: 1.2,
+            route: { target: SceneBuild.world(BANNER_X, 0, 3) }, seconds: 3.2, hold: 1.2,
           }),
         ]),
       ],

@@ -39,8 +39,6 @@ import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
-const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
-
 const FIST_BUMP_PARTICIPANTS = [
   { performer: "w1", action: "vl-bump-w1", side: "right", role: "initiator" },
   { performer: "w2", action: "vl-bump-w2", side: "right", role: "responder" },
@@ -117,10 +115,6 @@ function batterAddress(bat: string): AutoMovieMotionHumanSport.IBaseball {
     throw new Error("battingAddress did not return a batting stance");
   }
   return { ...params, first: "right", hand: "right", lift: 0.05 };
-}
-
-function worldFrame(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position, rotation: IDENTITY_ROTATION } };
 }
 
 /** Seat the real glove's wrist opening on the left hand, with its pocket on the palm side. */
@@ -774,7 +768,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             // Turn down the line before looking beyond the head's field of view.
             act("turnInPlace", { facing: { type: "yaw", yaw: 90 }, seconds: 5 }),
             act("look", {
-              target: worldFrame({ x: 40, y: 15, z: 0.6 }),
+              target: SceneBuild.world(40, 15, 0.6),
               rise: 0.35,
               hold: 0.9,
               fall: 0.35,

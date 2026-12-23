@@ -1,7 +1,6 @@
 import { AutoMovieMotionHumanFrame, type AutoMovieMotionHumanFloor } from "@automovie/motions";
 import type {
   IAutoMovieBodyMeasure,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanThighTrap,
   IAutoMovieVector3,
@@ -16,8 +15,6 @@ import { cartwheel, frontHandspring, handspringVault, roundOff } from "./tumblin
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
-
-const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
 
 const STANDING_GET_UP: {
   lead: "right";
@@ -37,10 +34,6 @@ const STANDING_GET_UP: {
     { stage: "stood", seconds: 0.8, posture: { trunk: { pitch: 0 } } },
   ],
 };
-
-function worldFrame(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position, rotation: IDENTITY_ROTATION } };
-}
 
 /**
  * The shot's aim: low inside the keeper's right post, his right lying toward
@@ -346,7 +339,7 @@ export const SCENES_FIELD: readonly IScene[] = [
         act("look", {
           recruit: "trunk",
           cue: "seen",
-          target: worldFrame({ x: 0, y: 3.05, z: -0.474 }),
+          target: SceneBuild.world(0, 3.05, -0.474),
           rise: 0.35,
           hold: 0.8,
           fall: 0.35,

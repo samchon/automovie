@@ -1,16 +1,9 @@
-import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 import type { AutoMovieMotionHumanCarrying } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, carrier, drawn, object, person, scene, seat, seated, to }: typeof SceneBuild = SceneBuild;
-
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
-}
+const { act, carrier, drawn, object, person, scene, seat, seated, to, world }: typeof SceneBuild = SceneBuild;
 
 /** Grip sites shared by every stage of the tray move. */
 const tray: AutoMovieMotionHumanCarrying.ITabletop = {

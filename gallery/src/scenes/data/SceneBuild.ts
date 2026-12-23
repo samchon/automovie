@@ -5,6 +5,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieBodyMeasure,
   IAutoMovieMotionFrameTargetProportional,
+  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
@@ -83,6 +84,18 @@ export namespace SceneBuild {
    */
   export function to(x: number, z: number): IAutoMovieVector3 {
     return { x, y: 0, z };
+  }
+
+  /**
+   * A place in the world without a turn, as a motion target.
+   *
+   * @param x To the left of a person facing +Z.
+   * @param y Up.
+   * @param z Forward.
+   * @returns The target.
+   */
+  export function world(x: number, y: number, z: number): IAutoMovieMotionFrameTargetWorld {
+    return { type: "world", transform: { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
   }
 
   /**

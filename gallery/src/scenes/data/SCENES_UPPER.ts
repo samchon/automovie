@@ -5,14 +5,9 @@ import { SceneBuild } from "./SceneBuild";
 import { AutoMovieMotionHumanFrame } from "@automovie/motions";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
+const { act, object, person, scene, world }: typeof SceneBuild = SceneBuild;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-/** A world-space frame target facing upward (+Y). */
-function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
-}
 
 /** The nail the carpenter drives, on the bench top ahead of the right hand. */
 const NAIL: IAutoMovieMotionFrameTarget = world(-0.1, SceneBuild.COUNTER_TOP, 0.4);

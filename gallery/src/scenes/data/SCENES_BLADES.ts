@@ -20,16 +20,8 @@ const {
   sheathe,
 }: typeof SceneBuild = SceneBuild;
 
-const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
-
 /** The range-counter shooter's mark downrange: a point at chest height ten metres ahead, world. */
-const DOWNRANGE: IAutoMovieMotionFrameTarget = {
-  type: "world",
-  transform: {
-    position: { x: 0, y: 1.4, z: 10 },
-    rotation: IDENTITY_ROTATION,
-  },
-};
+const DOWNRANGE: IAutoMovieMotionFrameTarget = SceneBuild.world(0, 1.4, 10);
 
 /** A blade held in the right hand. */
 function wielded(blade: string): { blade: string; side: AutoMovieHumanSide } {

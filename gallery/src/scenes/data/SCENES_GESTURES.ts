@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionFrameTargetSite, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanSocial } from "@automovie/motions";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
@@ -11,7 +7,7 @@ import { HUSH } from "./HUSH";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, mutual, object, person, scene, seat, to }: typeof SceneBuild =
+const { act, mutual, object, person, scene, seat, to, world }: typeof SceneBuild =
   SceneBuild;
 
 /** The portrait's subject at both exposure cues. */
@@ -20,14 +16,6 @@ const PORTRAIT: IAutoMovieMotionFrameTargetSite = {
   entity: "gil",
   site: "face",
 };
-
-/** A world-space target frame with neutral rotation. */
-function worldAt(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
-  return {
-    type: "world",
-    transform: { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-  };
-}
 
 /** The everyday scenes of emblems, habits and resting poses, and of social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
 export const SCENES_GESTURES: readonly IScene[] = [
@@ -483,7 +471,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.4,
           withdraw: 0.4,
           width: 0.07,
-          at: worldAt(0, 1.25, 0),
+          at: world(0, 1.25, 0),
           sides: { host: "right", guest: "right" },
         },
       }),
@@ -495,8 +483,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.4,
           withdraw: 0.4,
           sides: { host: "right", guest: "right", third: "right", fourth: "right" },
-          first: { width: 0.07, at: worldAt(0, 1.25, 0) },
-          second: { width: 0.07, at: worldAt(0, 1.25, 0) },
+          first: { width: 0.07, at: world(0, 1.25, 0) },
+          second: { width: 0.07, at: world(0, 1.25, 0) },
         },
       }),
     ],
@@ -546,7 +534,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           hold: 0.4,
           withdraw: 0.4,
           width: 0.07,
-          at: worldAt(0, 1.15, 0),
+          at: world(0, 1.15, 0),
           sides: { host: "right", guest: "right" },
           glasses: {
             host: { prop: "g1", rim: "lip" },
@@ -568,8 +556,8 @@ export const SCENES_GESTURES: readonly IScene[] = [
             third: { prop: "g3", rim: "lip" },
             fourth: { prop: "g4", rim: "lip" },
           },
-          first: { width: 0.07, at: worldAt(0, 1.15, 0) },
-          second: { width: 0.07, at: worldAt(0, 1.15, 0) },
+          first: { width: 0.07, at: world(0, 1.15, 0) },
+          second: { width: 0.07, at: world(0, 1.15, 0) },
         },
       }),
     ],

@@ -53,6 +53,7 @@ const {
   sheathed,
   staged,
   to,
+  world,
 }: typeof SceneBuild = SceneBuild;
 const { site }: typeof SceneFight = SceneFight;
 
@@ -63,10 +64,6 @@ const OX_WALK: number = 0.71;
 const SHOT: number = 4;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
-}
 
 const SIT_TIMING = { descent: 0.55, forward: 0.35, settle: 0.4 } as const;
 const CART_STEPS = { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 } as const;

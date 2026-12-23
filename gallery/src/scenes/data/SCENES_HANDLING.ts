@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type { AutoMovieHumanSide } from "@automovie/interface";
 import { AutoMovieMotionHumanFrame, AutoMovieMotionHumanPace } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
@@ -6,14 +6,8 @@ import { SceneBuild } from "./SceneBuild";
 import { TAKE_OFF } from "./TAKE_OFF";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, counter, object, person, scene, to }: typeof SceneBuild =
+const { act, counter, object, person, scene, to, world }: typeof SceneBuild =
   SceneBuild;
-
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
-}
 
 function lookAt(x: number, y: number, z: number, hold = 0.4) {
   return { target: world(x, y, z), rise: 0.3, hold, fall: 0.3 };

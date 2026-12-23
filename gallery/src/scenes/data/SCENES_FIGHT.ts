@@ -12,8 +12,6 @@ const { act, arm, at, counter, object, person, scene, sheathed, staged, to }: ty
   SceneBuild;
 const { site }: typeof SceneFight = SceneFight;
 
-const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
-
 /** A short lunge that recovers at once, metres. */
 const LUNGE: number = 0.35;
 
@@ -321,13 +319,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
     [-2.2, 0, 2.2].map(
       (x: number, i: number): SceneBuild.Performer => {
         const gun: string = `gun${i + 1}`;
-        const mark: IAutoMovieMotionFrameTarget = {
-          type: "world",
-          transform: {
-            position: { x, y: 1.4, z: 10 },
-            rotation: IDENTITY_ROTATION,
-          },
-        };
+        const mark: IAutoMovieMotionFrameTarget = SceneBuild.world(x, 1.4, 10);
         return person(`f${i + 1}`, ["m1", "f1", "m2"][i]!, x, 0, 0, [
           act("draw", { prop: gun, hand: "right", lift: 0.15, reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
           act("present", {

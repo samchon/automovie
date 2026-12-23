@@ -6,13 +6,9 @@ import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+const { act, object, person, scene, to, world }: typeof SceneBuild = SceneBuild;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
-}
 
 /** The stove counter's saucepan, whose inside depth sets the stirring plane. */
 const PAN_OBJECT: IPlaygroundComposition.IObject = {

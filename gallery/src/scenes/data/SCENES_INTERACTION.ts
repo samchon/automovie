@@ -5,13 +5,7 @@ import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
-const { act, counter, object, person, scene, to }: typeof SceneBuild = SceneBuild;
-
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
-}
+const { act, counter, object, person, scene, to, world }: typeof SceneBuild = SceneBuild;
 
 function lookAt(x: number, y: number, z: number, hold = 0.6) {
   return { target: world(x, y, z), rise: 0.3, hold, fall: 0.3 };
