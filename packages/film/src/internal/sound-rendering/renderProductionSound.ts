@@ -26,6 +26,7 @@ import { mixCue } from "./mixCue";
 import { mixEvent } from "./mixEvent";
 import { prepareSoundSampleClock } from "./prepareSoundSampleClock";
 import { productionSoundFinding } from "./productionSoundFinding";
+import { standInCue } from "./standInCue";
 
 /** Edge fade of a line of speech in samples: 5 ms at 48 kHz. */
 const SPEECH_EDGE_SAMPLES: number = 240;
@@ -57,14 +58,25 @@ export function renderProductionSound(
     const source: Float32Array<ArrayBufferLike> | undefined =
       props.assets?.get(cue.asset);
     if (!placed.success) errors.push(...placed.errors);
-    if (source === undefined)
-      errors.push(productionSoundFinding(
-        "coverage", `$input.plan.cues[${index}].asset`, cue.asset,
-        "An adopted recording for every cue.",
-        `Production sound cue "${cue.id}" names the audio asset "${cue.asset}", which was not supplied.`,
-        "Adopt the recording or remove the cue.",
-      ));
-    else if (placed.success)
+    if (source === undefined) {
+      warnings.push({
+        ...productionSoundFinding(
+          "coverage", `$input.plan.cues[${index}].asset`, cue.asset,
+          "An adopted recording for every cue.",
+          `Production sound cue "${cue.id}" names the audio asset "${cue.asset}", which was not supplied, so a stand-in of its bus is heard.`,
+          "Adopt the recording or remove the cue.",
+        ),
+        severity: "warning",
+      });
+      if (placed.success) {
+        const heard: Float32Array = standInCue(cue, placed.value, props.plan.sampleRate);
+        cues.push({
+          cue,
+          range: { ...placed.value, source: { start: 0, end: heard.length } },
+          source: heard,
+        });
+      }
+    } else if (placed.success)
       cues.push({ cue, range: placed.value, source });
     warnings.push(...(placed.warnings ?? []));
   }
@@ -191,7 +203,7 @@ export function renderProductionSound(
       cue.bus === "music" ? scoreEnvelope : undefined,
       sampleAtFrame,
     );
-  mixProductionRoomTone(pcm, props.plan);
+  warnings.push(...mixProductionRoomTone(pcm, props.plan));
   const lines: IAutoMovieRenderedProductionSound.ILoudness["lines"] = [];
   for (const { index, line, source, start } of dialogue) {
     // The line is measured and mixed from the same faded samples, so its level

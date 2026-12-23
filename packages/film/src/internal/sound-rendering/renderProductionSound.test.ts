@@ -188,23 +188,32 @@ describe("renderProductionSound", (): void => {
         assets: new Map([["public/bed.wav", source]]),
       }).pcm;
 
-    // Every cue whose recording is absent is named, and nothing sounds for it.
+    // Every cue whose recording is absent is named, and a stand-in is heard.
     const missingPlan: IAutoMovieProductionSoundPlan = plan({ gain });
     const missing = soundOutcome({
       plan: {
         ...missingPlan,
-        cues: (["ambience", "music", "effects"] as const).map((bus) => ({
+        cues: (["ambience", "music", "effects", "dialogue"] as const).map((bus) => ({
           ...missingPlan.cues[0]!, id: bus, bus, asset: `public/${bus}.wav`,
         })),
       },
     });
-    assert.equal(missing.success, false);
-    assert.deepEqual(missing.errors.map(({ path, value }) => [path, value]), [
-      ["$input.plan.cues[0].asset", "public/ambience.wav"],
-      ["$input.plan.cues[1].asset", "public/music.wav"],
-      ["$input.plan.cues[2].asset", "public/effects.wav"],
-    ], "each missing recording is an error at its cue");
-    assert.ok(missing.value.pcm.every((value: number): boolean => value === 0), "a missing recording adds no sound");
+    assert.equal(missing.success, true);
+    assert.deepEqual(missing.warnings?.map(({ path, value, severity }) => [path, value, severity]), [
+      ["$input.plan.cues[0].asset", "public/ambience.wav", "warning"],
+      ["$input.plan.cues[1].asset", "public/music.wav", "warning"],
+      ["$input.plan.cues[2].asset", "public/effects.wav", "warning"],
+      ["$input.plan.cues[3].asset", "public/dialogue.wav", "warning"],
+    ], "each missing recording is a warning at its cue");
+    const standIns: Float32Array<ArrayBufferLike>[] = (["ambience", "music", "effects", "dialogue"] as const).map(
+      (bus): Float32Array<ArrayBufferLike> =>
+        soundOutcome({ plan: { ...missingPlan, cues: [{ ...missingPlan.cues[0]!, bus }] } }).value.pcm,
+    );
+    standIns.forEach((pcm, index): void => {
+      assert.ok(pcm.some((value: number): boolean => Math.abs(value) > 1e-3), "a stand-in is audible");
+      for (const other of [...standIns.slice(0, index), played])
+        assert.notDeepEqual(pcm, other, "a stand-in is neither another bus nor the recording");
+    });
 
     // The bus decides ducking alone: the same samples play the same on each.
     for (const bus of ["music", "effects"] as const)

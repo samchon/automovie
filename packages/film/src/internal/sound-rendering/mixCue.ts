@@ -13,7 +13,7 @@ import { accumulateMixSample } from "./accumulateMixSample";
  * @param pcm The interleaved stereo mix.
  * @param cue The cue to mix.
  * @param range The cue's presentation span and source trim in samples.
- * @param source The adopted mono asset.
+ * @param source The adopted mono asset, or the sound that stands in for it.
  * @param scoreEnvelope Per-sample gain on the presentation clock, or undefined
  *   for unity.
  * @param sampleAtFrame The prepared conversion to the presentation clock.

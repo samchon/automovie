@@ -189,13 +189,19 @@ describe("mixProductionRoomTone", (): void => {
       [bed({ startFrame: 4, endFrame: 4 })],
       [bed({ startFrame: 6, endFrame: FRAMES + 1 })],
     ])
-      assert.throws((): void => mixProductionRoomTone(new Float32Array(RATE), plan(beds)), /Room tone "[ab]"/);
+      assert.throws((): void => { mixProductionRoomTone(new Float32Array(RATE), plan(beds)); }, /Room tone "[ab]"/);
   });
 
-  test("refuses, with the bed and the error, a tilt the filters cannot hold", (): void => {
-    assert.throws(
-      (): void => { mix([bed({ tiltDbPerOctave: -40 })]); },
-      /Room tone "a" asks for -40 dB per octave, but the closest filters miss an octave by [0-9.]+ dB/,
-    );
+  test("mixes a tilt the filters cannot hold and reports the bed with the error", (): void => {
+    const pcm: Float32Array = new Float32Array((2 * FRAMES * RATE) / 24);
+    const beds: IAutoMovieProductionRoomTone[] = [
+      bed({ startFrame: 6, tiltDbPerOctave: -24 }),
+      bed({ id: "b", endFrame: 6 }),
+    ];
+    const warnings = mixProductionRoomTone(pcm, plan(beds));
+    assert.deepEqual(warnings.map(({ path, severity }) => [path, severity]), [["$input.plan.roomTone[0].tiltDbPerOctave", "warning"]]);
+    assert.match(warnings[0]!.reason, /"a" asks for -24 dB per octave, but the closest filters miss an octave by [0-9.]+ dB/u);
+    assert.ok(pcm.every(Number.isFinite));
+    assert.notEqual(pcm[2 * 18_000], 0);
   });
 });

@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryRandom,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionRoomTone,
   IAutoMovieProductionSoundPlan,
@@ -11,6 +12,7 @@ import type {
 
 import { productionFrameBoundaryToGridTick } from "../production-clock/productionFrameBoundaryToGridTick";
 import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
+import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
 import type { IRoomToneBand } from "./IRoomToneBand";
 import type { IRoomTonePreparedBank } from "./IRoomTonePreparedBank";
@@ -49,15 +51,16 @@ const deriveSeed = AutoMovieGeometryRandom.deriveSeed;
  * nearest-tick rule.
  *
  * It refuses, naming the bed, an interval outside the film or not increasing,
- * beds that overlap, a seed that is not a safe integer, a repeated id and a
- * tilt steeper than the filters can hold.
+ * beds that overlap, a seed that is not a safe integer and a repeated id. A bed
+ * whose tilt is steeper than the filters can hold is mixed with the closest
+ * filters and returned as a warning with their error.
  * Parameter pcm: Interleaved stereo mix, changed in place.
  * Parameter plan: The plan whose `roomTone` beds are mixed.
  */
 export function mixProductionRoomTone(
   pcm: Float32Array,
   plan: IAutoMovieProductionSoundPlan,
-): void {
+): IAutoMovieConstraintError[] {
   const beds: IAutoMovieProductionRoomTone[] = [...(plan.roomTone ?? [])].sort(
     (
       a: IAutoMovieProductionRoomTone,
@@ -99,12 +102,19 @@ export function mixProductionRoomTone(
   const half: number = Math.floor(crossfade / 2);
   const banks: ReadonlyMap<number, IRoomTonePreparedBank> =
     prepareRoomToneBanks(beds, rate);
-  for (const bed of beds) {
+  const warnings: IAutoMovieConstraintError[] = [];
+  for (const [index, bed] of (plan.roomTone ?? []).entries()) {
     const { error }: IRoomTonePreparedBank = banks.get(bed.tiltDbPerOctave)!;
     if (!(error <= ROOM_TONE_TOLERANCE_DECIBELS))
-      throw new Error(
-        `Room tone "${bed.id}" asks for ${bed.tiltDbPerOctave} dB per octave, but the closest filters miss an octave by ${error.toFixed(2)} dB, and ${ROOM_TONE_TOLERANCE_DECIBELS} dB is allowed. Give it a flatter tilt.`,
-      );
+      warnings.push({
+        ...productionSoundFinding(
+          "range", `$input.plan.roomTone[${index}].tiltDbPerOctave`, bed.tiltDbPerOctave,
+          `Octave energies within ${ROOM_TONE_TOLERANCE_DECIBELS} dB of the tilt.`,
+          `Room tone "${bed.id}" asks for ${bed.tiltDbPerOctave} dB per octave, but the closest filters miss an octave by ${error.toFixed(2)} dB.`,
+          "Give the bed a flatter tilt.",
+        ),
+        severity: "warning",
+      });
   }
 
   beds.forEach((bed: IAutoMovieProductionRoomTone, index: number): void => {
@@ -279,4 +289,5 @@ export function mixProductionRoomTone(
       }
     }
   });
+  return warnings;
 }
