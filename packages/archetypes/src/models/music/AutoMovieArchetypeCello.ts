@@ -54,7 +54,12 @@ export namespace AutoMovieArchetypeCello {
     | "hairTip"
     | "tip";
 
-  /** Sizes in metres and the mass in kilograms. */
+  /**
+   * Sizes in metres and the mass in kilograms. `projection` is the height over
+   * the belly at which the fingerboard's line meets the bridge. The strings run
+   * clear of the board as long as it is below `bridgeHeight`, by how much the
+   * author decides.
+   */
   export type Dimension =
     | "bodyLength"
     | "lowerBout"
@@ -64,6 +69,8 @@ export namespace AutoMovieArchetypeCello {
     | "neckLength"
     | "neckWidth"
     | "endpinLength"
+    | "boardLength"
+    | "projection"
     | "bridgeHeight"
     | "stringSpacing"
     | "length"
@@ -88,7 +95,13 @@ export namespace AutoMovieArchetypeCello {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { cello: {}, bow: {} };
 
-  /** One authored size of each kind, in metres and kilograms; not measured. */
+  /**
+   * One size of each kind, in metres and kilograms. The projection of 81 mm is a
+   * luthier's figure for a full-size cello; every other value is authored, not
+   * measured.
+   *
+   * @reference https://cello.org/cnc/tim35.htm
+   */
   export const REFERENCE = {
     cello: {
       bodyLength: 0.755,
@@ -99,6 +112,8 @@ export namespace AutoMovieArchetypeCello {
       neckLength: 0.29,
       neckWidth: 0.045,
       endpinLength: 0.3,
+      boardLength: 0.58,
+      projection: 0.081,
       bridgeHeight: 0.09,
       stringSpacing: 0.012,
       mass: 4,

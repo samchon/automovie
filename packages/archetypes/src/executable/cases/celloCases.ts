@@ -39,6 +39,8 @@ const ringsFreely = (id: string): IArchetypePromise => ({
   least: 0.001,
 });
 
+const STRINGS = ["string1", "string2", "string3", "string4"] as const;
+
 /** What a cellist needs of the cello and bow. */
 export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
   "cello-rest": {
@@ -66,14 +68,17 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("belly", "z", "max", FRONT),
       partReaches("bridge", "z", "min", FRONT),
       partReaches("nut", "y", "min", NUT_HEIGHT),
-      ringsFreely("string1"),
-      ringsFreely("string4"),
+      ...STRINGS.map(ringsFreely),
       {
         name: "the strings lie side by side",
         read: { type: "gap", from: ["string2"], to: ["string3"] },
         least: 0.004,
       },
     ],
+  },
+  "cello-short-neck": {
+    create: () => instrument("cello", { neckLength: 0.15, boardLength: 0.45 }),
+    promises: STRINGS.map(ringsFreely),
   },
   "cello-bow": {
     create: () => instrument("bow"),

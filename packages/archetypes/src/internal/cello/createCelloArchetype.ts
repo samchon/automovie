@@ -18,6 +18,8 @@ const KINDS = {
     "neckLength",
     "neckWidth",
     "endpinLength",
+    "boardLength",
+    "projection",
     "bridgeHeight",
     "stringSpacing",
     "mass",

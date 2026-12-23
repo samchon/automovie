@@ -26,6 +26,9 @@ const EBONY = "#17110d";
 const STEEL = "#b9bcc2";
 const STRING = "#d8dbe0";
 
+/** Where the bridge stands up the body, as an authored share of its length. */
+const BRIDGE: number = 0.4;
+
 /** Turns a round part's own `+Y` to the model's `-X`, so it lies across. */
 const ACROSS = { z: 90 } as const;
 
@@ -40,8 +43,9 @@ const STRINGS = [
 /**
  * A cello standing on its endpin, belly toward `+Z`, the player behind it. The
  * highest string is on `+X`, the player's left. The strings run from the
- * tailpiece over the bridge and the nut to the pegs, the fingerboard under them
- * leaning back with the neck.
+ * tailpiece over the bridge and the nut to the pegs. The fingerboard and the
+ * neck behind it lean back on one straight line, which runs from the nut to the
+ * fingerboard's projection on the bridge.
  */
 export function declareCelloBody(
   params: AutoMovieArchetypeCello.IParams,
@@ -70,18 +74,34 @@ export function declareCelloBody(
   /** A height off the belly, in bridge heights. */
   const off = (value: number) => sum(front, scaled(value, bridgeHeight));
   const plate = scaled(0.05, bodyDepth);
-  const bridgeY = up(0.4);
+  const bridgeY = up(BRIDGE);
   const stringRadius = scaled(0.08, stringSpacing);
   const boardThickness = scaled(0.2, neckWidth);
+  const boardLength = quantity<Dimension>("boardLength");
+  /** The board's face where it meets the nut. */
+  const nutFoot = off(0.1);
+  /** How far the board's line rises off the belly for each metre from the nut. */
+  const lean = {
+    operator: "/",
+    left: difference<Dimension>(
+      sum<Dimension>(front, quantity<Dimension>("projection")),
+      nutFoot,
+    ),
+    right: sum<Dimension>(share(1 - BRIDGE), neckLength),
+  } as const;
+  /** The board's face this far below the nut. */
+  const face = (below: ReturnType<typeof share>) =>
+    sum<Dimension>(nutFoot, { operator: "*", left: lean, right: below });
+  const onNeck = (value: number) => scaled(value, neckLength);
   const neckHalf = scaled(0.3, neckWidth);
-  /** Middle of the neck behind a board whose face is this far off the belly. */
-  const neckZ = (face: number) =>
-    difference(off(face), sum(boardThickness, neckHalf));
+  /** Middle of the neck behind the board, this far below the nut. */
+  const neckZ = (below: ReturnType<typeof share>) =>
+    difference(face(below), sum(boardThickness, neckHalf));
   const nutTop = off(0.15);
   const nutEnd = sum(alongNeck(1), scaled(0.15, neckWidth));
   /** Middle of the pegbox, which leans back from the nut. */
   const pegboxZ = (value: number) =>
-    difference(neckZ(0.1), scaled(0.25 * value, neckLength));
+    difference(neckZ(onNeck(0)), onNeck(0.25 * value));
   const level = (
     y: ReturnType<typeof up>,
     halfWidth: ReturnType<typeof share>,
@@ -92,8 +112,8 @@ export function declareCelloBody(
       x: 0,
       other: z,
     });
-  const boardZ = (face: number) =>
-    difference(off(face), scaled(0.5, boardThickness));
+  const boardZ = (below: ReturnType<typeof share>) =>
+    difference(face(below), scaled(0.5, boardThickness));
   const upright = (z: ReturnType<typeof off>, wide: number, thick: number) =>
     chamferedSection(
       "xy",
@@ -109,7 +129,7 @@ export function declareCelloBody(
       scaled(0.04, waist),
       share(0.17),
       scaled(0.018, waist),
-      { x: scaled(0.32 * side, waist), y: share(0.4) },
+      { x: scaled(0.32 * side, waist), y: share(BRIDGE) },
     );
   const pegAt = (value: number, x: ReturnType<typeof share>) => ({
     x,
@@ -166,7 +186,7 @@ export function declareCelloBody(
               alongNeck(0.22),
               scaled(0.5, neckWidth),
               neckHalf,
-              neckZ(0.35),
+              neckZ(onNeck(0.78)),
             ),
           ],
         },
@@ -177,8 +197,8 @@ export function declareCelloBody(
         shape: {
           type: "loft",
           outer: [
-            level(up(1), scaled(0.5, neckWidth), neckHalf, neckZ(0.42)),
-            level(alongNeck(1), scaled(0.45, neckWidth), neckHalf, neckZ(0.1)),
+            level(up(1), scaled(0.5, neckWidth), neckHalf, neckZ(onNeck(1))),
+            level(alongNeck(1), scaled(0.45, neckWidth), neckHalf, neckZ(onNeck(0))),
           ],
         },
         color: VARNISH,
@@ -189,22 +209,16 @@ export function declareCelloBody(
           type: "loft",
           outer: [
             level(
-              up(0.55),
+              difference(alongNeck(1), boardLength),
               scaled(0.68, neckWidth),
               scaled(0.5, boardThickness),
-              boardZ(0.8),
-            ),
-            level(
-              up(1),
-              scaled(0.56, neckWidth),
-              scaled(0.5, boardThickness),
-              boardZ(0.42),
+              boardZ(scaled(1, boardLength)),
             ),
             level(
               alongNeck(1),
               scaled(0.5, neckWidth),
               scaled(0.5, boardThickness),
-              boardZ(0.1),
+              boardZ(onNeck(0)),
             ),
           ],
         },
@@ -222,7 +236,7 @@ export function declareCelloBody(
         shape: {
           type: "loft",
           outer: [
-            level(alongNeck(1), scaled(0.45, neckWidth), neckHalf, neckZ(0.1)),
+            level(alongNeck(1), scaled(0.45, neckWidth), neckHalf, neckZ(onNeck(0))),
             level(
               alongNeck(1.4),
               scaled(0.32, neckWidth),
@@ -416,7 +430,7 @@ export function declareCelloBody(
         direction: "normal",
         at: {
           part: "fingerboard",
-          offset: { y: alongNeck(0.5), z: off(0.26) },
+          offset: { y: alongNeck(0.5), z: face(onNeck(0.5)) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: neckWidth,
@@ -446,7 +460,7 @@ export function declareCelloBody(
         },
         grip: "precision" as const,
         aperture: scaled(2, stringRadius),
-        length: sum(share(0.6), neckLength),
+        length: { part: id },
       })),
     ],
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },

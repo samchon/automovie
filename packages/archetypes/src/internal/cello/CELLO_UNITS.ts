@@ -14,6 +14,8 @@ export const CELLO_UNITS: Readonly<
   neckLength: "m",
   neckWidth: "m",
   endpinLength: "m",
+  boardLength: "m",
+  projection: "m",
   bridgeHeight: "m",
   stringSpacing: "m",
   length: "m",
