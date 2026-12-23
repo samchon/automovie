@@ -160,7 +160,7 @@ describe("parseCapturePlanRequest", (): void => {
       ["pixels=0", 'Capture pixels "0" is not a whole number of at least 1'],
       ["smallest=200&pixels=39999", 'Capture pixels "39999" is not at least smallest squared (40000)'],
       ["reduction=cubic", 'Capture reduction "cubic" is not area or nearest'],
-      ["round=-a", 'Capture round "-a" is not a name of letters, digits, dots, underscores and hyphens'],
+      ["round=-a", 'Capture round "-a" is not a name that every file system can give one folder'],
       ["compare=a&tolerance=256", 'Capture tolerance "256" is not a number from 0 to 255'],
       ["threshold=101", 'Capture threshold "101" is not a number from 0 to 100'],
       ["window=-1", 'Capture window "-1" is not a whole number of at least 0'],

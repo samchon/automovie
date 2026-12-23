@@ -60,7 +60,7 @@ import { wholeCapturePlanNumber } from "./wholeCapturePlanNumber";
  * | `pixels`     | The reader's largest sheet area in pixels, at least `smallest` squared           | 1176000                  |
  * | `smallest`   | The smallest legible cell edge in pixels, at most `longest`                      | 200                      |
  * | `reduction`  | `area` or `nearest`                                                              | `area`                   |
- * | `round`      | A round name: letters, digits, `.`, `_`, `-`                                     | The unnamed capture      |
+ * | `round`      | A round name in any script, which every file system can give one folder           | The unnamed capture      |
  * | `compare`    | An earlier round's name, not `round`                                             | No comparison            |
  * | `tolerance`  | Bytes 0 to 255 of channel difference counted as unchanged, with `compare`        | 0                        |
  *

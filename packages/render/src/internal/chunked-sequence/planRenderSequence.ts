@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { frameName } from "../capture-guides/frameName";
-import { renderPathStem } from "../capture-layout/renderPathStem";
+import { portableFileName } from "../capture-layout/portableFileName";
 import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
 import { framePattern } from "../encoded-media/framePattern";
 import { productionSchedule } from "../production-scheduling/productionSchedule";
@@ -37,7 +37,7 @@ export function planRenderSequence(
       ...(entry.play.playbackRate === 1 ? {} : { playbackRate: entry.play.playbackRate }),
     });
   }
-  const stem: string = renderPathStem(id);
+  const stem: string = portableFileName(id);
   const frameDir: string = props.frameDir ?? `frames/${stem}`;
   const outputPath: string = props.outputPath ?? `${stem}.mp4`;
   const inputPattern: string = `${frameDir}/${framePattern()}`;
