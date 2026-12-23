@@ -117,7 +117,11 @@ export function resolveMaterial(
     const from = point(line.from, 0);
     const to = point(line.to, soft.links);
     if (!from || !to) return missing("The span needs resolved endpoints without unbound part motion or overhang.");
-    result = Soft.cord({ id, cord: soft, root: owner.frame, from, to, length: line.length, radius: line.radius });
+    // A cord is a row of balls, and the radius is only how close they come to other bodies. A flat line lies on
+    // them with its thickness. Left out: its width, so it neither rests on an edge nor covers more than a thread.
+    const radius = line.section ? line.section.thickness / 2 : line.radius;
+    if (radius === null) return missing("The selected span has neither a radius nor a section.");
+    result = Soft.cord({ id, cord: soft, root: owner.frame, from, to, length: line.length, radius });
     span = { length: line.length, last: soft.links, sites };
   }
   if (!result.success) return { success: false, value: null, errors: result.errors.map((issue) => ({

@@ -263,6 +263,44 @@ test("resolveMaterial admits separately named staff and flag models with matchin
   assert.equal(refused.success, false);
 });
 
+test("a soft line keeps its radius from other bodies and a flat one half its thickness", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const frame = { position: zero, rotation: { ...zero, w: 1 } };
+  const reader = preparePerformanceReader({
+    actions: [], cues: [], events: [], custody: [], contacts: [], interactions: [], simulations: [],
+  }, { start: 0, end: 1 }, ({ filmSecond }) => ({
+    success: true,
+    value: { filmSecond, shapes: [], effects: [], groupContacts: [], inHand: [], flights: [], performers: [] },
+  }));
+  const section = { width: 0.04, thickness: 0.002, across: { x: 1, y: 0, z: 0 } };
+  const cord = {
+    type: "cord" as const, owner: "pole", span: "strap", links: 4, mass: 0.05, friction: 0.4,
+    solver: {
+      fixedStepDuration: 1 / 120, referenceSpeed: 1, maxSteps: 120,
+      gravity: { x: 0, y: -9.80665, z: 0 }, drag: 1, iterations: 4,
+      stiffness: { structural: 0.95, shear: 0.7, bend: 0.12 },
+      compliance: { structural: 1e-6, shear: 1.5e-5, bend: 6e-4 },
+    },
+  };
+  const pole = { id: "pole", points: {}, frame, subject: { type: "reference" as const, target: "model" as const, id: "pole" } };
+  const strap = { id: "strap", points: {}, frame, soft: cord };
+  for (const [radius, flat, thickness] of [[0.003, null, 0.003], [null, section, 0.001], [null, null, null]] as const) {
+    const model = { product: () => ({ success: true, value: [{
+      id: "strap", length: 1.1, radius, section: flat,
+      from: { type: "part", part: null, at: zero }, to: { type: "part", part: null, at: { x: 1, y: 0, z: 0 } },
+    }] }) } as unknown as Pick<IAutoMovieCompilerModel, "product">;
+    const found = resolveMaterial(reader, [pole, strap], strap, cord, ["props", 1, "soft"],
+      { model, selection: { target: "performance", id: "scene", scope: [] } });
+    if (thickness === null) {
+      assert.equal(found.success, false);
+      continue;
+    }
+    assert.ok(found.success, JSON.stringify(found));
+    assert.ok(found.value.domain.type === "lattice");
+    assert.equal(found.value.domain.contact?.thickness, thickness);
+  }
+});
+
 test("timed material grips register moving hand anchors, hold during [start, end), release outside, and report softLoad", () => {
   const zero = { x: 0, y: 0, z: 0 };
   const rotation = { ...zero, w: 1 };
