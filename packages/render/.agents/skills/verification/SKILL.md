@@ -31,7 +31,8 @@ An in-memory test never uploads, so a changed buffer stays on the full path. Cal
 
 ## Playback checks
 
-- Play rigs with different joint hierarchies through the same placement code.
+Choose the rigs and cases under [expectations](../../../../../.agents/skills/development/testing/unit.md#expectations).
+
 - Read one clip in every seek order of the [work-count rules](../../../../../.agents/skills/development/testing/unit.md#work-count-guards), and count scene traversals, rig reads and buffer versions across frames.
 - Count the solves, searches and integrations that run while a frame is read, and require none under the [stage rules](../../../../../.agents/skills/optimization/work.md#stage).
 - Check both sides of the last regular frame and the exact end with a duration that is not a whole number of frames.
