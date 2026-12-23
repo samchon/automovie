@@ -386,21 +386,21 @@ export namespace IAutoMovieMotionHumanScene {
     settle?: number;
   }
 
-  /** Clear a mug from a counter and set it down for the next person. */
-  export interface IClearMug {
-    /** The mug's subject. */
-    mug: string;
+  /** Take a prop from where it stands and set it down elsewhere. */
+  export interface IClearAway {
+    /** The prop's subject. */
+    prop: string;
 
-    /** The mug's grip affordance. */
+    /** Its grip affordance. */
     handle: string;
 
     /** The carrying hand; the dominant hand when absent. */
     hand?: AutoMovieHumanSide;
 
-    /** Where the actor walks with the mug, when it is not already in reach. */
+    /** Where the actor walks with the prop; nowhere when absent. */
     walk?: IAutoMovieMotionHumanWalkParams;
 
-    /** Where the mug goes. */
+    /** Where the prop goes. */
     deposit: IDeposit;
   }
 
@@ -430,21 +430,21 @@ export namespace IAutoMovieMotionHumanScene {
     stow: IDeposit;
   }
 
-  /** A human partner's beat with a dog that has a cued attention window. */
-  export interface IDogPartner {
-    /** The dog's subject. */
-    dog: string;
+  /** An actor who comes up to a prop, an animal or a machine at a cue. */
+  export interface IApproachOnCue {
+    /** The subject of what is approached. */
+    prop: string;
 
-    /** The cue the partner answers, such as the dog's `attendOff`. */
+    /** The cue the actor answers, such as a dog's `attendOff`. */
     cue: ICue;
 
-    /** The contact site on the dog the partner approaches. */
+    /** The site on it that the actor approaches. */
     site: string;
 
     /** The touching hand; the hand that reaches the site with less strain when absent. */
     hand?: AutoMovieHumanSide;
 
-    /** Whether the partner touches the dog or only approaches. */
+    /** Whether the actor touches the site or only approaches. */
     touch: boolean;
   }
 }

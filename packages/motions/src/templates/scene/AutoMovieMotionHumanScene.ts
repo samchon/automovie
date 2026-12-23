@@ -31,6 +31,8 @@ export namespace AutoMovieMotionHumanScene {
       on: string;
       duration: number;
       seat: string;
+      /** How the body rests on the seat: across a saddle, or on a chair or a bench. */
+      posture: "astride" | "seat";
       feet: Record<AutoMovieHumanSide, string>;
       hands: Partial<Record<AutoMovieHumanSide, string>>;
     };
@@ -59,7 +61,7 @@ export namespace AutoMovieMotionHumanScene {
       binding: {
         timing: { phases: [{ name: "riding", length: ride.duration, fixed: true }] },
         operands: { seat: Base.ride({
-          site: site(ride.seat), posture: "astride",
+          site: site(ride.seat), posture: ride.posture,
           feet: { left: site(ride.feet.left), right: site(ride.feet.right) },
         }) },
         groups: { grips },
@@ -118,10 +120,10 @@ export namespace AutoMovieMotionHumanScene {
         .play({ id: "after", location, ...Everyday.look(look.after) });
   }
 
-  /** Move the same mug from its grip to the named receiver or world mark. */
-  export function clearMug(
+  /** Take a prop by its handle, carry it where a walk is stated, and leave it in a receiver or on a mark. */
+  export function clearAway(
     chain: Chain,
-    clear: IAutoMovieMotionHumanScene.IClearMug & Placed & {
+    clear: IAutoMovieMotionHumanScene.IClearAway & Placed & {
       hand: AutoMovieHumanSide;
       lift: number;
       pickUp?: Pick<Handling.IPickUp, "reach" | "gripClosed" | "liftOff" | "lifted" | "carry">;
@@ -129,7 +131,7 @@ export namespace AutoMovieMotionHumanScene {
     },
     anchor = "putDown",
   ): Chain {
-    const { location, mug: prop, handle, hand, lift, walk, deposit, pickUp, putDown } = clear;
+    const { location, prop, handle, hand, lift, walk, deposit, pickUp, putDown } = clear;
     const lifted = chain.play({
       id: "pickUp",
       location,
@@ -166,20 +168,26 @@ export namespace AutoMovieMotionHumanScene {
       : look.play({ id: "nod", location, ...Everyday.gesture(address.nod) });
   }
 
+  export type IApproachOnCue = Placed & {
+    /** What is approached: an animal, a machine or a thing. */
+    prop: string;
+    /** Its site that is approached, and patted where a touch is asked. */
+    site: string;
+    cue: Start;
+    /** Metres left between the performer and the site. */
+    gap: number;
+  } & ({ touch: false } | { touch: true; pat: Omit<Everyday.IPatSurface, "target"> });
+
   /** Approach the named site as the cue sounds, then optionally pat that same site. */
-  export function dogPartner(
-    chain: Chain,
-    props: Placed & { dog: string; site: string; cue: Start; gap: number } &
-      ({ touch: false } | { touch: true; pat: Omit<Everyday.IPatSurface, "target"> }),
-  ): Chain {
-    const { dog, site, location } = props;
+  export function approachOnCue(chain: Chain, props: IApproachOnCue): Chain {
+    const { prop, site, location } = props;
     const approach = chain.play({
       id: "approach", location,
-      ...Gait.approach({ target: { kind: "prop", subject: dog, point: site }, at: props.gap }),
+      ...Gait.approach({ target: { kind: "prop", subject: prop, point: site }, at: props.gap }),
     }).sync(props.cue);
     return props.touch ? approach.play({
       id: "touch", location,
-      ...Everyday.patSurface({ ...props.pat, target: { type: "site", entity: dog, site } }),
+      ...Everyday.patSurface({ ...props.pat, target: { type: "site", entity: prop, site } }),
     }) : approach;
   }
 }
