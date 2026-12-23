@@ -34,6 +34,7 @@ import { buildHumanCaptureHairMatrix } from "./capture/hair/buildHumanCaptureHai
 import { prepareHumanAppearanceMount } from "./capture/hair/prepareHumanAppearanceMount";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import { mountHumanCaptureFinish } from "./capture/mountHumanCaptureFinish";
+import { buildHumanOutfitMatrix } from "./capture/outfit/buildHumanOutfitMatrix";
 import { poseFromCaptureMatrix } from "./capture/poseFromCaptureMatrix";
 import { prepareHumanDrawSource } from "./capture/prepareHumanDrawSource";
 import { prepareHumanSkinPaint } from "./capture/skin-appearance/prepareHumanSkinPaint";
@@ -51,7 +52,7 @@ export function buildPreparedPoseMatrix(
   construction?: {
     readonly bitragionMm?: AutoMovieVector3Tuple;
   },
-  author?: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+  author?: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation"> & Partial<Pick<IAutoMovieHumanParameters, "body">>,
   appearance?: {
     readonly textured: IHumanTexturedSkin;
     readonly resolve: AutoMovieRenderTextureResolver;
@@ -129,6 +130,7 @@ export function buildPreparedPoseMatrix(
     pose === "hair-matrix" ||
     pose === "lash-matrix" ||
     pose === "underwear" ||
+    pose === "outfit" ||
     pose === "report-dressed" ||
     pose === "dressed" ||
     pose === "body-matrix" ||
@@ -163,6 +165,10 @@ export function buildPreparedPoseMatrix(
     try {
       if (pose === "underwear" || pose === "report-dressed")
         return light(buildHumanUnderwearMatrix(input, centre, size, prepareHumanUnderwearMount, pose));
+      if (pose === "outfit") {
+        if (author?.body === undefined) throw new Error("An outfit needs the person's body measures.");
+        return wear(buildHumanOutfitMatrix(input, author.body.anatomy, centre, size));
+      }
       if (pose === "dressed")
         return light(buildHumanDressedMatrix(input, centre, size, {
           ...(appearance === undefined ? {} : { textured: appearance.textured }),

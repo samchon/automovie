@@ -76,6 +76,9 @@ export namespace AutoMovieHumanGarmentWearer {
     /** Waist down to the seat. */
     readonly waistToSeat: number;
 
+    /** Outline of the side from the waist to the seat seen from the front, the mean of both sides. */
+    readonly waistToSeatSide: number;
+
     /** Waist down to the level of the thigh girth. */
     readonly waistToUpperLeg: number;
 

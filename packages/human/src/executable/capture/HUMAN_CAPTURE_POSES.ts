@@ -20,6 +20,7 @@ export const HUMAN_CAPTURE_POSES = [
   "contact-matrix-before",
   "contact-matrix",
   "underwear",
+  "outfit",
   "report",
   "report-dressed",
 ] as const;

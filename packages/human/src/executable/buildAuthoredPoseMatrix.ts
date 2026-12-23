@@ -24,7 +24,7 @@ import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
  * @param pose Pose matrix to draw.
  * @param prepared Immutable prepared skin.
  * @param phase Receives the name of each stage as it starts.
- * @param author Authored appearance and pigmentation.
+ * @param author Authored appearance and pigmentation, and the body that `outfit` is cut to.
  * @param construction Bitragion origin the action views aim at.
  */
 export async function buildAuthoredPoseMatrix(
@@ -32,7 +32,7 @@ export async function buildAuthoredPoseMatrix(
   pose: string,
   prepared: IAutoMovieHumanPreparedSkin,
   phase: (name: string) => void,
-  author: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+  author: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation"> & Partial<Pick<IAutoMovieHumanParameters, "body">>,
   construction?: { readonly bitragionMm?: AutoMovieVector3Tuple },
 ): Promise<IAutoMovieRenderDrawScene> {
   if (author.pigmentation === undefined && author.appearance?.skin === undefined)
