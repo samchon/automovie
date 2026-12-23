@@ -10,6 +10,7 @@ import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/Aut
 import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/skeletal/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import { INSPECTION_NAMED_VIEWPOINTS } from "./INSPECTION_NAMED_VIEWPOINTS";
+import { setMetricFrustum } from "../scene-assembly/setMetricFrustum";
 import type { IBoxFit } from "./IBoxFit";
 import type { IViewCameras } from "./IViewCameras";
 import { aimInspectionCamera } from "./aimInspectionCamera";
@@ -83,13 +84,14 @@ export function resolveInspectionView(
         placed.target.y - placed.position.y,
         placed.target.z - placed.position.z,
       );
-      const half: number = (view.metresPerPixel * props.height) / 2;
       const camera: THREE.OrthographicCamera =
         (cameras.orthographic ??= new THREE.OrthographicCamera());
-      camera.left = -half * aspect;
-      camera.right = half * aspect;
-      camera.top = half;
-      camera.bottom = -half;
+      setMetricFrustum(
+        camera,
+        props.width,
+        props.height,
+        view.metresPerPixel,
+      );
       const clips: { near: number; far: number } =
         view.clip ?? orthographicViewClips(distance);
       camera.near = clips.near;
@@ -199,10 +201,12 @@ export function resolveInspectionView(
     (cameras.orthographic ??= new THREE.OrthographicCamera());
   camera.near = fit.near;
   camera.far = fit.far;
-  camera.top = fit.half;
-  camera.bottom = -fit.half;
-  camera.right = fit.half * aspect;
-  camera.left = -fit.half * aspect;
+  setMetricFrustum(
+    camera,
+    props.width,
+    props.height,
+    (2 * fit.half) / props.height,
+  );
   camera.updateProjectionMatrix();
   aimInspectionCamera(
     camera,

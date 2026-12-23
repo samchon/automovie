@@ -5,6 +5,8 @@ import type {
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieResult,
   IAutoMovieSceneDisplay,
+  IAutoMovieSubjectBox,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -72,6 +74,37 @@ export namespace AutoMovieRenderSceneLayout {
     farMeters: number;
   }
 
+  /** A picture to scale of a scene seen from any direction. */
+  export interface IMetricViewProps {
+    /** Picture width in pixels, at least one. */
+    width: number;
+    /** Picture height in pixels, at least one. */
+    height: number;
+    /** Metres for each pixel, above zero. */
+    pixelPitchMeters: number;
+    /**
+     * Pixel at which the centre is drawn, from the top left corner; the middle
+     * of the picture when absent.
+     */
+    principalPointPx?: IAutoMovieRenderPixelPoint;
+    /** World point drawn at the principal point, metres. */
+    centerMeters: IAutoMovieVector3;
+    /** World direction the camera looks along, of any length above zero. */
+    direction: IAutoMovieVector3;
+    /**
+     * World direction that points up in the picture; +Y when absent. One along
+     * `direction` gives way to the world axis with the smallest share in it.
+     */
+    up?: IAutoMovieVector3;
+    /** World box of the scene, which the drawn depth encloses, metres. */
+    bounds: IAutoMovieSubjectBox;
+    /**
+     * Move the centre by at most half a pixel each way, so that world lines at
+     * whole multiples of the pitch fall on the edges between pixels.
+     */
+    alignPixels?: boolean;
+  }
+
   /** Inputs for capturing the supplied scene through an explicit camera. */
   export interface ICaptureMetricFrameProps {
     /** Borrowed renderer whose dimensions, framebuffer and raster are restored. */
@@ -99,17 +132,21 @@ export namespace AutoMovieRenderSceneLayout {
   }
 
   /**
-   * Construct a native camera for a supplied horizontal metric pixel chart.
-   * Pixel centres use column+0.5,row+0.5. Image U projects cos(a) X + sin(a) Z;
-   * image V projects negative Y, with pitch in metres per pixel and principal
-   * point in pixel-edge coordinates. No image distortion, pose estimation or
-   * resizing is performed. Distance and near/far only select orthographic depth
-   * admission; image scale is supplied independently by pitch. Native
-   * projection and inverse matrices must remain finite and nonsingular at the
-   * supplied gauge.
+   * Construct a native camera that draws a scene to scale.
+   *
+   * Pixel centres use column+0.5,row+0.5, with pitch in metres per pixel and the
+   * principal point in pixel-edge coordinates. A side view through the origin
+   * names its azimuth `a`: image U projects cos(a) X + sin(a) Z and image V
+   * negative Y, and distance and near/far only select what depth is drawn. A
+   * plan, a view along a slope or of a thing far from the origin names its
+   * direction, centre and the box of the scene (`IMetricViewProps`). No image
+   * distortion, pose estimation or resizing is performed. Native projection and
+   * inverse matrices must remain finite and nonsingular at the supplied gauge.
    */
   export function createMetricOrthographicCamera(
-    input: AutoMovieRenderSceneLayout.ICreateMetricOrthographicCameraProps,
+    input:
+      | AutoMovieRenderSceneLayout.ICreateMetricOrthographicCameraProps
+      | AutoMovieRenderSceneLayout.IMetricViewProps,
   ): THREE.OrthographicCamera {
     return createMetricOrthographicCameraInternal(input);
   }

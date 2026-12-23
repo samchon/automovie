@@ -126,3 +126,61 @@ test("frames a metric orthographic view at the requested metres per pixel", (): 
       message,
     );
 });
+
+test("draws a plan, a slope and a side view to scale at any centre", (): void => {
+  const bounds = {
+    min: { x: 295, y: 0, z: -206 },
+    max: { x: 305, y: 7, z: -194 },
+  };
+  const chart = {
+    width: 1600, height: 1200, pixelPitchMeters: 0.01,
+    centerMeters: { x: 300, y: 0, z: -200 }, bounds,
+  };
+  function pixel(
+    camera: THREE.OrthographicCamera,
+    x: number, y: number, z: number,
+  ): THREE.Vector3 {
+    const ndc: THREE.Vector3 = new THREE.Vector3(x, y, z).project(camera);
+    // Every point of the box lies between the clips.
+    assert.ok(Math.abs(ndc.z) < 1);
+    return new THREE.Vector3(((ndc.x + 1) * chart.width) / 2, ((1 - ndc.y) * chart.height) / 2, 0);
+  }
+  // From above, a wall of 4 m is 400 pixels long and the centre is the middle.
+  const plan: THREE.OrthographicCamera = AutoMovieRenderSceneLayout.createMetricOrthographicCamera({
+    ...chart, direction: { x: 0, y: -1, z: 0 },
+  });
+  assert.ok(nclose(pixel(plan, 298, 3, -200).distanceTo(pixel(plan, 302, 3, -200)), 400, 1e-6));
+  assert.ok(pixel(plan, 300, 0, -200).distanceTo(new THREE.Vector3(800, 600, 0)) < 1e-6);
+  // Seen square to a slope of 30 degrees, a rafter keeps its length.
+  const slope: THREE.OrthographicCamera = AutoMovieRenderSceneLayout.createMetricOrthographicCamera({
+    ...chart, direction: { x: 0.5, y: -Math.sqrt(3) / 2, z: 0 },
+  });
+  assert.ok(nclose(
+    pixel(slope, 300, 5, -200).distanceTo(pixel(slope, 300 - Math.sqrt(3), 4, -200)), 200, 1e-6,
+  ));
+  // The side view of the azimuth form is the free view along the same direction.
+  const angle: number = 0.37;
+  const old: THREE.OrthographicCamera = AutoMovieRenderSceneLayout.createMetricOrthographicCamera({
+    width: 320, height: 240, pixelPitchMeters: 0.0004, principalPointPx: { x: 133, y: 201 },
+    azimuthRadians: angle, distanceMeters: 1, nearMeters: 0.01, farMeters: 2,
+  });
+  const free: THREE.OrthographicCamera = AutoMovieRenderSceneLayout.createMetricOrthographicCamera({
+    width: 320, height: 240, pixelPitchMeters: 0.0004, principalPointPx: { x: 133, y: 201 },
+    centerMeters: { x: 0, y: 0, z: 0 },
+    direction: { x: Math.sin(angle), y: 0, z: -Math.cos(angle) },
+    bounds: { min: { x: -0.1, y: -0.1, z: -0.1 }, max: { x: 0.1, y: 0.1, z: 0.1 } },
+  });
+  const point: THREE.Vector3 = new THREE.Vector3(0.012, 0.033, -0.008);
+  const [a, b] = [old, free].map((camera: THREE.OrthographicCamera): THREE.Vector3 => point.clone().project(camera));
+  assert.ok(nclose(a!.x, b!.x, 1e-12) && nclose(a!.y, b!.y, 1e-12));
+  // Aligned, a line at a whole multiple of the pitch falls on a pixel edge.
+  const aligned: THREE.OrthographicCamera = AutoMovieRenderSceneLayout.createMetricOrthographicCamera({
+    ...chart, centerMeters: { x: 300.0037, y: 0, z: -200.0021 }, direction: { x: 0, y: -1, z: 0 }, alignPixels: true,
+  });
+  const edge: number = pixel(aligned, 298, 0, -200).x;
+  assert.ok(nclose(edge, Math.round(edge), 1e-6));
+  assert.throws(
+    (): unknown => AutoMovieRenderSceneLayout.createMetricOrthographicCamera({ ...chart, direction: { x: 0, y: 0, z: 0 } }),
+    /direction to look along/u,
+  );
+});
