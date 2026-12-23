@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieAreaLight,
   IAutoMovieChannel,
   IAutoMovieTransform,
   IAutoMovieClip,
@@ -137,6 +138,22 @@ describe("shot lighting resolution", () => {
       assert.deepEqual(result.errors[0]!.value, channel);
       assert.match(result.errors[0]!.reason, message);
     });
+
+  test("sizes an area light over time and refuses the size on a light without an area", () => {
+    const panel: IAutoMovieAreaLight = {
+      id: "panel", type: "area", transform: IDENTITY_TRANSFORM, color: sun.color, intensity: 5, width: 2, height: 1,
+    };
+    const closing: IAutoMovieClip = {
+      id: "close", name: null, duration: 2, loop: "none",
+      tracks: [{ channel: pointer("/lights/panel/width"), interpolation: "linear", times: [0, 2], values: [2, 0.5] }],
+    };
+    const sized = resolveShotLighting({ lights: [panel], clips: [closing], seconds: 1 });
+    assert.ok(sized.success);
+    assert.deepEqual(sized.value, [{ ...panel, width: 1.25 }]);
+    const refused = resolveShotLighting({ lights: [{ ...key, id: "panel" }], clips: [closing], seconds: 1 });
+    assert.ok(!refused.success);
+    assert.match(refused.errors[0]!.reason, /addresses "width".*point light does not carry/);
+  });
 
   test("retains an independent sampled write from a clip with a refused channel", () => {
     const valid = pointer("/lights/sun/intensity");
