@@ -18,6 +18,24 @@ export namespace AutoMovieKinematicsStretchOrder {
 
     /** What reads what. */
     readonly reads: IAutoMovieResolvedReads;
+
+    /**
+     * Contacts whose second is still to be found. The schedule holds a provisional second
+     * for them, which looks like any other. Empty when all are found.
+     */
+    readonly open: readonly IOpen[];
+  }
+
+  /** A contact with a body that moves, at a second that is still to be found. */
+  export interface IOpen {
+    /** Number of the moment of the contact. */
+    readonly moment: number;
+
+    /** Number of the moment at which the body that goes there leaves. */
+    readonly from: number;
+
+    /** Number of the last moment at which it can arrive. */
+    readonly to: number;
   }
 
   /** The time of one body between two moments at which it is cut. */
@@ -57,6 +75,11 @@ export namespace AutoMovieKinematicsStretchOrder {
    * So nothing is repeated until two bodies agree. What a contact does to a body
    * begins behind its moment, and only that stretch waits for the other body.
    * What is not finished when it is read is read from its base.
+   *
+   * A body that goes to a contact in `open` waits for its target up to `to`, because
+   * the second is found from the whole movement of the target until then. What hangs on
+   * the contact waits for the body that goes there. A wait that would close a ring is
+   * left out. The order is asked again when the second is found.
    *
    * It rests on names, joints and moments alone and is known before any base is
    * laid. Every body is covered over the time in which it exists. It has no

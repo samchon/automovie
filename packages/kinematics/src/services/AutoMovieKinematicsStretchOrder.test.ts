@@ -20,10 +20,10 @@ describe("Whose movement is settled first", (): void => {
     aim: { type: "frame", in: { type: "body", body: to, frame: "palm" }, frame: { type: "body", body, frame: "palm" }, hold: {} },
   });
   /** Two bodies of one rig in empty space with some wishes between them. */
-  const order = (goals: readonly IAutoMovieStagingStatement[]): readonly AutoMovieKinematicsStretchOrder.IStep[] => {
+  const read = (goals: readonly IAutoMovieStagingStatement[]): IAutoMovieResolvedStaging => {
     const person = PERSON_LIFTS_STAGING.bodies[1];
     assert.ok(person);
-    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
+    return acceptStaged(readStaged({
       ...PERSON_LIFTS_STAGING, bodies: [{ ...person, id: "one" }, { ...person, id: "two" }], end: at("last"),
       statements: [
         ...[["start", 0], ["early", 1], ["late", 2], ["last", 3]].map(([id, second]): IAutoMovieStagingStatement =>
@@ -31,8 +31,15 @@ describe("Whose movement is settled first", (): void => {
         ...goals,
       ],
     }));
+  };
+  const numberOf = (staging: IAutoMovieResolvedStaging, id: string): number => staging.moments.findIndex((moment) => moment.statement?.path.at(-1) === id);
+  const order = (
+    goals: readonly IAutoMovieStagingStatement[], open: readonly (readonly [moment: string, from: string, to: string])[] = [],
+  ): readonly AutoMovieKinematicsStretchOrder.IStep[] => {
+    const staging = read(goals);
     return acceptStaged(AutoMovieKinematicsStretchOrder.order({
       staging, schedule: cutStaged(staging, 3), reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+      open: open.map(([moment, from, to]) => ({ moment: numberOf(staging, moment), from: numberOf(staging, from), to: numberOf(staging, to) })),
     }));
   };
   const together = (steps: readonly AutoMovieKinematicsStretchOrder.IStep[]): number =>
@@ -52,6 +59,24 @@ describe("Whose movement is settled first", (): void => {
   test("two that go to each other at different moments follow the time", (): void => {
     const steps = order([goal("reaches", "one", "two", "early"), goal("answers", "two", "one", "late")]);
     assert.equal(together(steps), 1);
+    steps.forEach((step, index) => step.after.forEach((before) => assert.ok(before < index)));
+  });
+
+  test("a contact whose second is free waits for the target up to its last arrival", (): void => {
+    const goals = [goal("reaches", "one", "two", "early")];
+    const { moments } = read(goals);
+    /** The latest second of the target for which the step of the contact waits. */
+    const awaited = (steps: readonly AutoMovieKinematicsStretchOrder.IStep[]): number => {
+      const own = steps.find((step) => step.stretches.some((one) => one.body === 0 && moments[one.to]?.second === 1));
+      assert.ok(own);
+      return Math.max(...[...own.after].flatMap((index) => steps[index]?.stretches ?? []).filter((one) => one.body === 1).map((one) => moments[one.to]?.second ?? 3));
+    };
+    assert.equal(awaited(order(goals)), 1);
+    assert.ok(awaited(order(goals, [["early", "start", "late"]])) >= 2);
+  });
+
+  test("a free contact closes no ring between two that go to each other", (): void => {
+    const steps = order([goal("reaches", "one", "two", "early"), goal("answers", "two", "one", "late")], [["early", "start", "last"]]);
     steps.forEach((step, index) => step.after.forEach((before) => assert.ok(before < index)));
   });
 

@@ -14,6 +14,6 @@ Missing: the source of the ordering of a graph with its rings, and the proof tha
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieKinematicsStretchOrder.test.ts` lets one body go to another one, then both to each other at one moment and at two moments, and lets two bodies ignore each other. The tests cannot pass before the body exists.
+`AutoMovieKinematicsStretchOrder.test.ts` lets one body go to another one, then both to each other at one moment and at two moments, lets two bodies ignore each other, and leaves the second of a contact free, with and without a ring. The tests cannot pass before the body exists.
 
 - satisfied: false
