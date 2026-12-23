@@ -21,6 +21,8 @@ const RAMP: AutoMovieArchetypeRamp.IParams = {
   slope: 1 / 12,
   rise: 0.6,
   width: 1,
+  railHeight: 0.9,
+  railDiameter: 0.04,
   mass: 300,
 };
 const RUN: number = 0.6 * 12;
@@ -84,6 +86,19 @@ test("stands the landing on the floor at the top of the run, level with the rise
   // ADA 405.7.3: a landing 60 in (1525 mm) long.
   assert.ok(Math.abs(far - near0 - 1.525) <= 1e-12, `${far - near0}`);
   near(site(ramp, "landing").frame.translation, { x: 0, y: 0.6, z: (near0 + far) / 2 });
+});
+
+test("holds each rail's gripping top the rail height above the face, the whole width clear between them", (): void => {
+  const ramp = build();
+  const hyp: number = Math.hypot(RUN, 0.6);
+  for (const [id, sign] of [["leftRail", 1], ["rightRail", -1]] as const) {
+    const mid: IAutoMovieVector3 = site(ramp, id).frame.translation;
+    assert.ok(Math.abs(sign * mid.x - 0.02 - 0.5) <= 1e-12, `${id} ${mid.x}`);
+    // The grip's top lies the radius over the slope's cosine above its axis.
+    assert.ok(Math.abs(mid.y + (0.02 * hyp) / RUN - (mid.z / 12 + 0.9)) <= 1e-12, id);
+  }
+  const bare = build({ ...RAMP, rail: "none", railHeight: undefined, railDiameter: undefined });
+  assert.deepEqual(bare.parts.map(({ id }) => id).sort(), ["incline", "landing"]);
 });
 
 test("refuses a clear width below ADA 405.5's 915 mm minimum or nonpositive mass", (): void => {

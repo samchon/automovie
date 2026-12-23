@@ -1,19 +1,23 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
 import { RAMP_BANDS } from "../../../internal/building-access/RAMP_BANDS";
+import { RAMP_BUILD } from "../../../internal/building-access/RAMP_BUILD";
 import { RAMP_LANDING } from "../../../internal/building-access/RAMP_LANDING";
 import { RAMP_UNITS } from "../../../internal/building-access/RAMP_UNITS";
 import { createRampArchetype } from "../../../internal/building-access/createRampArchetype";
 
-/** Creates a straight incline with a level top landing. */
+/** Creates a straight incline with a level top landing and handrails. */
 export namespace AutoMovieArchetypeRamp {
   /**
    * Creates a straight ramp that rises along `+Z` from nominal floor level.
    *
    * The `slope` contact spans the incline from the floor line to `top`, with its
-   * normal inclined. `landing` covers the level platform beyond `top`.
+   * normal inclined. `landing` covers the level platform beyond `top`. Every
+   * rise of this family needs handrails on both sides, which stand outside the
+   * clear width unless `rail` leaves them out.
    *
-   * @param params Scene ID and any fixed rise, slope, width or total mass.
+   * @param params Scene ID, rail sides, and any fixed rise, slope, width, rail
+   *   size or total mass.
    * @param seed Compiler seed for free measurements and options. Supply all
    *   free inputs when no enclosing seed is available.
    * @returns A model declaration for the compiler.
@@ -28,30 +32,70 @@ export namespace AutoMovieArchetypeRamp {
     return createRampArchetype(params, seed);
   }
 
-  /** Fixed depth of the top landing along `+Z`, 1.525 m. */
+  /**
+   * Depth of the top landing along `+Z` where the author states none, 1.525 m,
+   * the least the accessibility standard takes.
+   */
   export const LANDING: number = RAMP_LANDING;
 
+  /** Handrail selection seen while facing uphill along `+Z`. */
+  export type Rail = "left" | "right" | "both" | "none";
+
+  /** What a ramp is made to, metres. */
+  export interface IBuild {
+    /** Depth of the top landing. */
+    landing: number;
+
+    /** The rail's level run past the foot and past the crest. */
+    extension: number;
+
+    /** The farthest one post stands from the next, along the slope. */
+    posts: number;
+  }
+
+  /** The build a ramp takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = RAMP_BUILD;
+
   /**
-   * Names three contacts for staging travel up the ramp.
+   * Names the contacts for staging travel up the ramp.
    *
    * `slope` is the full nominal inclined surface, `top` its uphill edge facing
-   * `-Z`, and `landing` the level surface beyond that edge.
+   * `-Z`, and `landing` the level surface beyond that edge. `leftRail` and
+   * `rightRail`, when present, are sloped bars on `+X` and `-X`. `leftHandrail`
+   * and `rightHandrail` are the same bars as the line a hand glides along, from
+   * the foot to the crest.
    */
-  export type Affordance = "slope" | "top" | "landing";
+  export type Affordance =
+    | "slope"
+    | "top"
+    | "landing"
+    | "leftRail"
+    | "rightRail"
+    | "leftHandrail"
+    | "rightHandrail";
 
   /**
    * Measurements of the flight and the full ramp body.
    *
    * `slope` is rise divided by horizontal run. `run` and inclined `length` are
    * compiler-resolved in metres. `rise` is the landing height in metres,
-   * `width` the width across the run in metres, and `mass` the whole model's
-   * kilograms.
+   * `width` the clear width across the run in metres, `railHeight` the vertical
+   * height above the face to the rail's top, `railDiameter` the diameter of rail
+   * and posts, and `mass` the whole model's kilograms.
    */
-  export type Dimension = "run" | "length" | "slope" | "rise" | "width" | "mass";
+  export type Dimension =
+    | "run"
+    | "length"
+    | "slope"
+    | "rise"
+    | "width"
+    | "railHeight"
+    | "railDiameter"
+    | "mass";
 
   /**
-   * A ratio for `slope`, metres for `run`, `length`, `rise` and `width`, and
-   * kilograms for `mass`.
+   * A ratio for `slope`, metres for `run`, `length`, `rise`, `width` and
+   * the rail, and kilograms for `mass`.
    */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -67,8 +111,14 @@ export namespace AutoMovieArchetypeRamp {
     width: number;
     mass: number;
 
+    /** Rail sides while facing uphill; both when absent. */
+    rail?: Rail;
+
     /** Scene-unique model ID. Defaults to `ramp`. */
     id?: string;
+
+    /** What the ramp is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
 
   /**

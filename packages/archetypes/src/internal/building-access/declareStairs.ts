@@ -1,6 +1,5 @@
 import type {
   IAutoMovieModelAnchor,
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
@@ -9,13 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
-import { STAIRS_CLEARANCE } from "./STAIRS_CLEARANCE";
-import { STAIRS_EXTENSION } from "./STAIRS_EXTENSION";
-import { STAIRS_LANDING } from "./STAIRS_LANDING";
 
 /**
- * A step for each riser but the last, which rises onto the landing. Each nosing
- * is the front edge of its step.
+ * A step for each riser but the last, which rises onto the landing: a block from
+ * the floor up to one riser above the last step. Each nosing is the front edge of
+ * its step.
  *
  * A rail runs above the nosing line from one tread before the first nosing to
  * the last, then level past it, with a post under each end. Its gripping top
@@ -27,6 +24,7 @@ import { STAIRS_LANDING } from "./STAIRS_LANDING";
 export function declareStairs(
   params: AutoMovieArchetypeStairs.IParams & Readonly<{ rail: AutoMovieArchetypeStairs.Rail }>,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStairs.Dimension>,
+  build: AutoMovieArchetypeStairs.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStairs.Affordance,
   AutoMovieArchetypeStairs.Dimension
@@ -48,7 +46,7 @@ export function declareStairs(
   const railDiameter = { dimension: "railDiameter" } as const;
   const mass = { dimension: "mass" } as const;
 
-  const landing: Length = { operator: "min", left: width, right: STAIRS_LANDING };
+  const landing = { dimension: "landing" } as const;
   const radius: Length = { operator: "*", left: 0.5, right: railDiameter };
   const fall: Length = { operator: "*", left: -1, right: riser };
   const back: Length = { operator: "*", left: -1, right: tread };
@@ -60,16 +58,31 @@ export function declareStairs(
   } as const;
   // Step `k` is a bar from the floor up to the height `k * riser` on the middle
   // of its tread, one riser and one tread beyond the step before. The landing
-  // stands at the last step's far edge.
+  // begins at the last step's far edge, one riser higher.
+  const crown = {
+    part: "step",
+    copy: "last",
+    align: { y: "max", z: "max" },
+    offset: { y: riser, z: { operator: "*", left: 0.5, right: landing } },
+  } as const;
   const parts: Node<IAutoMovieModelElement>[] = [
     {
       id: "landing",
       color,
       shape: {
-        type: "box",
-        width,
-        height: { operator: "*", left: steps, right: riser },
-        depth: landing,
+        type: "strut",
+        section: { width, depth: landing },
+        from: {
+          part: null,
+          cast: {
+            from: crown,
+            toward: { x: 0, y: -1, z: 0 },
+            stop: {
+              plane: { part: "step", copy: "last", align: { y: "min" } },
+            },
+          },
+        },
+        to: crown,
       },
     },
     {
@@ -90,12 +103,6 @@ export function declareStairs(
         },
         to: { part: null },
       },
-    },
-  ];
-  const connections: Node<IAutoMovieModelConnection>[] = [
-    {
-      parent: { part: "step", copy: "last", align: { y: "min", z: "max" } },
-      child: { part: "landing", align: { y: "min", z: "min" } },
     },
   ];
   const repeats: Node<IAutoMovieModelRepeat>[] = [
@@ -144,7 +151,7 @@ export function declareStairs(
     if (rail !== "both" && rail !== side) continue;
     const x: Length = {
       operator: "-",
-      left: -sign * STAIRS_CLEARANCE,
+      left: -sign * build.clearance,
       right: { operator: "*", left: sign, right: radius },
     };
     const foot = {
@@ -190,12 +197,12 @@ export function declareStairs(
     });
     const low = over({ ...foot, offset: { z: back } });
     const high = over(head);
-    const end = { ...high, offset: { z: STAIRS_EXTENSION } };
+    const end = { ...high, offset: { z: build.extension } };
     for (const [name, from, to] of [
       ["rail", low, high],
       ["rail-top", high, end],
       ["post-low", { ...foot, offset: { x, z: back } }, low],
-      ["post-high", { ...head, offset: { x, z: STAIRS_EXTENSION } }, end],
+      ["post-high", { ...head, offset: { x, z: build.extension } }, end],
     ] as const)
       parts.push({
         id: `${name}-${side}`,
@@ -233,7 +240,6 @@ export function declareStairs(
     name: "stairs",
     draw,
     parts,
-    connections,
     repeats,
     sites,
     physics: {
