@@ -43,8 +43,8 @@ function umbrellaSpan(axis: "x" | "z"): IArchetypePromise.Bound {
 /** The facts that make each container right beyond what every model keeps. */
 export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   "container-box-over-lifting-limit": {
-    create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 51, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 25.5 }, 3),
-    refused: "Value outside Payload rating of the selected carton design.",
+    create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 51, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 25.5, rating: AutoMovieArchetypeBox.LOAD }, 3),
+    refused: "The contents stay within the carton's rating.",
   },
   "container-box-two-hand-grips": {
     create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 55, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 10 }, 3),
@@ -341,7 +341,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-box-negative-load": {
     create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/containerCases.ts", line: 305, column: 19 },  width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: -1 }, 3),
-    refused: "Value outside Payload rating of the selected carton design.",
+    refused: "Value outside A carton holds nothing or something.",
   },
   "container-cup": {
     create: () =>

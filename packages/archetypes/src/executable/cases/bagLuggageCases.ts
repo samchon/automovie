@@ -36,7 +36,7 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
   "bag-luggage-suitcase-fitted": {
     create: () => AutoMovieArchetypeBag.create({ location: { file: "src/executable/cases/bagLuggageCases.ts", line: 35, column: 19 }, ...BAG.suitcase, model: "lufthansa", pull: "pull100", hoist: true, wheels: WHEELS, zip: ZIP }),
     promises: [
-      RESTING_PROMISE, ...WHEEL_FACTS, pullAt(-0.4), facingPromise("topHandle", "y", 0), facingPromise("sideHandle", "x", 0), facingPromise("zipPull", "y", 0),
+      RESTING_PROMISE, ...WHEEL_FACTS, pullAt(-0.4), facingPromise("handle", "y", 0), facingPromise("sideHandle", "x", 0), facingPromise("zipPull", "y", 0),
       { name: "fingers pass behind the side handle", read: { type: "gap", from: ["side-handle"], to: ["body"] }, least: 0.049 },
       { name: "the pull tab ends on the bag's top", read: { type: "distance", from: { parts: ["zip-pull"], align: { z: "max" } }, to: { parts: ["body"], align: { z: "max" } }, along: "z" }, least: 0 },
     ],
@@ -56,6 +56,9 @@ export const bagLuggageCases: Readonly<Record<string, IArchetypeCase>> = {
       facingPromise("leftStrapOpening", "z", 180), facingPromise("rightStrapOpening", "z", 180),
       ...["left", "right"].map((side): IArchetypePromise => (
         { name: `the ${side} strap leaves its clearance before the panel`, read: { type: "gap", from: [`strap-${side}`], to: ["body"] }, equals: { read: { type: "dimension", id: "strapClearance" } } }
+      )),
+      ...["left", "right"].map((side): IArchetypePromise => (
+        { name: `the ${side} opening runs along its strap`, read: { type: "size", site: `${side}StrapOpening`, of: "width" }, most: { read: { type: "size", site: `${side}Strap`, of: "length" } }, least: { read: { type: "dimension", id: "height" }, times: 0.7 } }
       )),
       { name: "the left strap is on the wearer's left", read: { type: "distance", from: { at: {} }, to: { site: "leftStrapOpening" }, along: "x" }, equals: { read: { type: "dimension", id: "width" }, times: -0.25 } },
       { name: "the right strap is on the wearer's right", read: { type: "distance", from: { at: {} }, to: { site: "rightStrapOpening" }, along: "x" }, equals: { read: { type: "dimension", id: "width" }, times: 0.25 } },

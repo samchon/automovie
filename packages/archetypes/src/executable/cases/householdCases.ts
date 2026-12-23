@@ -137,9 +137,11 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
         ...CONTAINER_INPUTS.bag.suitcase,
         model: "lufthansa",
         pull: "pull100",
-        load: 27.8,
+        mass: 3,
+        load: 29.1,
+        grossLimit: AutoMovieArchetypeBag.GROSS_LIMITS.iataPiece,
       }),
-    refused: "Value outside IATA's 32 kg piece limit",
+    refused: "The packed bag stays within its gross limit.",
   },
   "household-tote-overloaded-refused": {
     create: () =>
@@ -150,9 +152,40 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
           column: 7,
         },
         ...CONTAINER_INPUTS.bag.tote,
+        mass: 0.4,
         load: 16.1,
+        grossLimit: 16.4,
       }),
-    refused: "Value outside HSE INDG143 Figure 1",
+    refused: "The packed bag stays within its gross limit.",
+  },
+  "household-rucksack-heavy": {
+    create: () =>
+      AutoMovieArchetypeBag.create({
+        location: {
+          file: "src/executable/cases/householdCases.ts",
+          line: 163,
+          column: 7,
+        },
+        ...CONTAINER_INPUTS.bag.backpack,
+        mass: 1.5,
+        load: 20,
+        handleLength: 0.1,
+        handleClearance: 0.04,
+      }),
+    promises: [
+      ON_FLOOR,
+      {
+        name: "the packed rucksack weighs itself and its load",
+        read: { type: "mass" },
+        equals: 21.5,
+        within: 1e-9,
+      },
+      {
+        name: "its loop is as long as the author gave",
+        read: { type: "size", site: "handle", of: "length" },
+        equals: { read: { type: "dimension", id: "handleLength" } },
+      },
+    ],
   },
   "household-ashtray": {
     create: () =>

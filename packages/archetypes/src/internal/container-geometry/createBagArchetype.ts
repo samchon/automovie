@@ -1,4 +1,5 @@
 import type {
+  AutoMovieAcousticMaterial,
   IAutoMovieModelConnection,
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
@@ -36,14 +37,39 @@ const SIDES = [
   { id: "left", out: 1 },
   { id: "right", out: -1 },
 ] as const;
-const COLORS: Readonly<Record<AutoMovieArchetypeBag.Kind, string>> = {
-  tote: "#b08d57",
-  backpack: "#b08d57",
-  suitcase: "#3d4a5c",
-  briefcase: "#3d4a5c",
-  toolbox: "#c8a020",
-  handbag: "#b08d57",
-  duffel: "#b08d57",
+
+/** What each kind of bag looks and sounds like. */
+const COVERS: Readonly<
+  Record<
+    AutoMovieArchetypeBag.Kind,
+    { color: string; acoustic: AutoMovieAcousticMaterial }
+  >
+> = {
+  tote: { color: "#b08d57", acoustic: "soft" },
+  backpack: { color: "#b08d57", acoustic: "soft" },
+  suitcase: { color: "#3d4a5c", acoustic: "plastic" },
+  briefcase: { color: "#3d4a5c", acoustic: "soft" },
+  toolbox: { color: "#c8a020", acoustic: "metal" },
+  handbag: { color: "#b08d57", acoustic: "soft" },
+  duffel: { color: "#b08d57", acoustic: "soft" },
+};
+
+/**
+ * Length and clearance of the handle a bag has when its author gives none. A
+ * backpack's is a short webbing loop, authored.
+ */
+const HANDLES: Readonly<
+  Record<
+    Exclude<AutoMovieArchetypeBag.Kind, "tote">,
+    { length: number; clearance?: number }
+  >
+> = {
+  backpack: { length: 0.08, clearance: 0.03 },
+  suitcase: BAG_HANDLE,
+  briefcase: BAG_HANDLE,
+  toolbox: BAG_HANDLE,
+  duffel: BAG_HANDLE,
+  handbag: { length: BAG_HANDLE.length },
 };
 
 /** A retracted pull bar above a suitcase's top, and in from its back, metres. */
@@ -74,6 +100,13 @@ export function createBagArchetype(
       ? [declareBagWear()]
       : []),
   );
+  const body = {
+    type: "box",
+    width: dim("width"),
+    height: kind === "tote" ? BAG_WALL : dim("height"),
+    depth: dim("depth"),
+  } as const;
+  const loaded: boolean = params.load !== undefined;
   return {
     type: "model",
     location: params.location,
@@ -81,29 +114,26 @@ export function createBagArchetype(
     name: kind,
     draw: drawBag(params, seed),
     parts: [
-      {
-        id: "body",
-        shape: {
-          type: "box",
-          width: dim("width"),
-          height: kind === "tote" ? BAG_WALL : dim("height"),
-          depth: dim("depth"),
-        },
-        color: COLORS[kind],
-      },
+      { id: "body", shape: body, color: COVERS[kind].color },
+      // What the bag holds fills a closed bag and lies on a tote's bottom.
+      ...(loaded
+        ? [{ id: "contents", shape: body, mass: dim("load"), opacity: 0 }]
+        : []),
       ...fittings.parts,
     ],
     connections: [
       { parent: { part: null }, child: { part: "body", align: { y: "min" } } },
+      ...(loaded
+        ? [{ parent: { part: "body" }, child: { part: "contents" } }]
+        : []),
       ...fittings.connections,
     ],
     joints: fittings.joints,
     sites: fittings.sites,
     physics: {
-      mass: params.load === undefined ? dim("mass") : sum(dim("mass"), dim("load")),
+      mass: loaded ? sum(dim("mass"), dim("load")) : dim("mass"),
       material: "composite",
-      acoustic:
-        kind === "toolbox" ? "metal" : kind === "suitcase" ? "plastic" : "soft",
+      acoustic: COVERS[kind].acoustic,
     },
   };
 }
@@ -114,6 +144,12 @@ function drawBag(
 ): IAutoMovieModelDraw<Dimension> {
   const fixed: Partial<Record<Dimension, number>> = {};
   if (params.load !== undefined) fixed.load = params.load;
+  if (params.grossLimit !== undefined) fixed.grossLimit = params.grossLimit;
+  const handle = params.kind === "tote" ? undefined : HANDLES[params.kind];
+  const handleLength = params.handleLength ?? handle?.length;
+  const handleClearance = params.handleClearance ?? handle?.clearance;
+  if (handleLength !== undefined) fixed.handleLength = handleLength;
+  if (handleClearance !== undefined) fixed.handleClearance = handleClearance;
   if (params.width !== undefined) fixed.width = params.width;
   if (params.height !== undefined) fixed.height = params.height;
   if (params.depth !== undefined) fixed.depth = params.depth;
@@ -172,7 +208,24 @@ function drawBag(
     const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
       handleDiameter: authoredLimit("m", `Author-supplied ${kind} handle diameter`),
       mass: authoredLimit("kg", `Author-supplied ${kind} empty mass`),
+      load: {
+        minimum: 0,
+        maximum: null,
+        unit: "kg",
+        source: "A bag holds nothing or something.",
+      },
+      grossLimit: {
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "kg",
+        source: "A gross limit admits some mass.",
+      },
     };
+    if (kind !== "tote")
+      limits.handleLength = authoredLimit("m", `${kind} handle length`);
+    if (kind !== "tote" && kind !== "handbag")
+      limits.handleClearance = authoredLimit("m", `${kind} handle clearance`);
     if (
       kind === "tote" ||
       kind === "backpack" ||
@@ -201,10 +254,8 @@ function drawBag(
       limits.zipPullLength = authoredLimit("m", "Author-supplied pull length");
     }
 
-    const { load, ...sizes } = BAG_BANDS[kind];
     return {
-      // An empty bag has no load to draw.
-      bands: params.load === undefined ? sizes : { ...sizes, load },
+      bands: BAG_BANDS[kind],
       limits,
       ...(Object.keys(choices).length > 0 ? { choices } : {}),
     };
@@ -233,11 +284,21 @@ function drawBag(
   };
 }
 
-/** What the sizes of a tote's walls, a case's wheels and a zip's pull must leave. */
+/** What a tote's walls, a case's wheels, a zip's pull and a gross limit leave. */
 function constrainBag(
   params: AutoMovieArchetypeBag.IParams,
 ): IAutoMovieModelConstraint<Dimension>[] {
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [];
+  if (params.grossLimit !== undefined)
+    constraints.push({
+      terms: {
+        grossLimit: 1,
+        mass: -1,
+        ...(params.load === undefined ? {} : { load: -1 }),
+      },
+      minimum: 0,
+      reason: "The packed bag stays within its gross limit.",
+    });
   if (params.kind === "tote")
     constraints.push(
       {
@@ -285,8 +346,8 @@ function declareFittings(params: AutoMovieArchetypeBag.IParams): IBagFittings {
   const bar: Quantity = scaled(0.5, dim("handleDiameter"));
   const grip: IBagFittings = declareCarry(
     "handle",
-    sum(BAG_HANDLE.clearance, bar),
-    BAG_HANDLE.length,
+    sum(dim("handleClearance"), bar),
+    dim("handleLength"),
     bar,
   );
   switch (params.kind) {
@@ -298,7 +359,7 @@ function declareFittings(params: AutoMovieArchetypeBag.IParams): IBagFittings {
       );
     case "backpack":
       return join(
-        declareCarry("handle", 0.03, 0.08, bar),
+        declareCarry("handle", dim("handleClearance"), dim("handleLength"), bar),
         declareShoulderStraps(
           bar,
           params.wear === undefined ? undefined : dim("strapClearance"),
@@ -308,7 +369,7 @@ function declareFittings(params: AutoMovieArchetypeBag.IParams): IBagFittings {
       return declareCarry(
         "handle",
         difference(dim("handleDrop"), bar),
-        BAG_HANDLE.length,
+        dim("handleLength"),
         bar,
       );
     case "suitcase":
@@ -321,23 +382,18 @@ function declareFittings(params: AutoMovieArchetypeBag.IParams): IBagFittings {
 }
 
 /**
- * A suitcase's two hoisting handles: the top one, where the carry handle is,
- * and a second bar standing off the left (`+X`) face.
+ * A suitcase's second handle, a bar standing off the left (`+X`) face, by which
+ * and the top one two hands hoist it.
  */
 function declareBagHoist(): IBagFittings {
   const radius: Quantity = scaled(0.5, dim("handleDiameter"));
   const stand: Quantity = sum(
     scaled(0.5, dim("width")),
-    sum(BAG_HANDLE.clearance, radius),
+    sum(dim("handleClearance"), radius),
   );
-  const low: Quantity = difference(
-    scaled(0.5, dim("height")),
-    BAG_HANDLE.length / 2,
-  );
-  const high: Quantity = sum(
-    scaled(0.5, dim("height")),
-    BAG_HANDLE.length / 2,
-  );
+  const half: Quantity = scaled(0.5, dim("handleLength"));
+  const low: Quantity = difference(scaled(0.5, dim("height")), half);
+  const high: Quantity = sum(scaled(0.5, dim("height")), half);
   return {
     parts: [
       {
@@ -378,19 +434,6 @@ function declareBagHoist(): IBagFittings {
     joints: [],
     sites: [
       {
-        id: "topHandle",
-        kind: "handle",
-        symmetry: "round",
-        at: {
-          part: "handle",
-          axes: "model",
-          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
-        },
-        grip: "power",
-        aperture: dim("handleDiameter"),
-        length: BAG_HANDLE.length,
-      },
-      {
         id: "sideHandle",
         kind: "handle",
         symmetry: "round",
@@ -401,7 +444,7 @@ function declareBagHoist(): IBagFittings {
         },
         grip: "power",
         aperture: dim("handleDiameter"),
-        length: BAG_HANDLE.length,
+        length: dim("handleLength"),
       },
     ],
   };
@@ -416,8 +459,17 @@ function declareBagHoist(): IBagFittings {
 function declareBagWear(): IBagFittings {
   const radius: Quantity = scaled(0.5, dim("handleDiameter"));
   const clearance: Quantity = dim("strapClearance");
-  const high: Quantity = scaled(0.95, dim("height"));
-  const behind: Quantity = scaled(-1, sum(clearance, radius));
+  // The joins at a strap's two ends, whose facing sides bound the opening.
+  const join = (
+    strap: "strap-left" | "strap-right",
+    end: "low" | "high",
+    inward: 1 | -1,
+  ) =>
+    ({
+      part: `${strap}-join-${end}`,
+      axes: "model",
+      offset: { y: scaled(0.5 * inward, radius) },
+    }) as const;
   return {
     parts: [],
     connections: [],
@@ -436,8 +488,8 @@ function declareBagWear(): IBagFittings {
         depth: dim("height"),
       },
       ...[
-        { id: "leftShoulderLoop" as const, x: scaled(-0.25, dim("width")) },
-        { id: "rightShoulderLoop" as const, x: scaled(0.25, dim("width")) },
+        { id: "leftShoulderLoop" as const, strap: "strap-left" },
+        { id: "rightShoulderLoop" as const, strap: "strap-right" },
       ].map(
         (
           loop,
@@ -449,19 +501,18 @@ function declareBagWear(): IBagFittings {
           kind: "hook",
           symmetry: "none",
           at: {
-            part: "body",
-            align: { y: "min", z: "min" },
-            offset: { x: loop.x, y: high, z: behind },
+            part: loop.strap,
+            align: { y: "max" },
             axes: "model",
             facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
           },
           aperture: dim("handleDiameter"),
         }),
       ),
-      ...[
-        { id: "leftStrapOpening" as const, x: scaled(-0.25, dim("width")), up: 1 },
-        { id: "rightStrapOpening" as const, x: scaled(0.25, dim("width")), up: -1 },
-      ].map(
+      ...([
+        { id: "leftStrapOpening", strap: "strap-left", up: 1 },
+        { id: "rightStrapOpening", strap: "strap-right", up: -1 },
+      ] as const).map(
         (
           opening,
         ): IAutoMovieModelDeclaration.INode<
@@ -471,21 +522,21 @@ function declareBagWear(): IBagFittings {
           id: opening.id,
           kind: "aperture",
           at: {
-            part: "body",
-            align: { y: "min", z: "min" },
-            offset: {
-              x: opening.x,
-              y: scaled(0.55, dim("height")),
-              z: scaled(-0.5, clearance),
-            },
+            // Midway between the strap and the panel.
+            part: opening.strap,
             axes: "model",
+            offset: { z: sum(radius, scaled(0.5, clearance)) },
             facing: {
               out: { x: 0, y: 0, z: -1 },
               along: { x: 0, y: opening.up, z: 0 },
             },
           },
-          // The joins at the strap's two ends each take a quarter of a webbing.
-          width: difference(scaled(0.8, dim("height")), radius),
+          width: {
+            between: [
+              join(opening.strap, "low", 1),
+              join(opening.strap, "high", -1),
+            ],
+          },
           height: clearance,
         }),
       ),
@@ -600,7 +651,7 @@ function declareToteWalls(
           height: tall,
           depth: "z" in wall.edge ? BAG_WALL : reach,
         },
-        color: COLORS.tote,
+        color: COVERS.tote.color,
         ...sheetOf(sheet, "y", ["handle", "strap", "inside"]),
       }),
     ),

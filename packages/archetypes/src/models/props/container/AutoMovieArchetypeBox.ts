@@ -33,7 +33,10 @@ export namespace AutoMovieArchetypeBox {
     return createBoxArchetype(params, seed);
   }
 
-  /** Authored payload limit of this carton design, kilograms. */
+  /**
+   * An authored payload rating, kilograms, for the `rating` of a carton whose
+   * maker gives none.
+   */
   export const LOAD: number = BOX_LOAD;
 
   /**
@@ -73,7 +76,9 @@ export namespace AutoMovieArchetypeBox {
    *
    * - `width`, `height`, `depth`: along `+X`, `+Y` and `+Z`.
    * - `mass`: the empty carton, kilograms.
-   * - `load`: the contents, kilograms.
+   * - `load`: the contents, kilograms, filling a solid carton and lying on the
+   *   floor of one with flaps.
+   * - `rating`: the most the carton may hold, kilograms.
    * - `board`, `minorReach`: with flaps, the board's thickness and how far the
    *   side flaps reach over the top.
    */
@@ -83,6 +88,7 @@ export namespace AutoMovieArchetypeBox {
     | "depth"
     | "mass"
     | "load"
+    | "rating"
     | "board"
     | "minorReach";
 
@@ -113,10 +119,16 @@ export namespace AutoMovieArchetypeBox {
     id?: string;
 
     /**
-     * Added contents, from zero to 25 kilograms. Absent, the carton is empty and
-     * publishes no load.
+     * Added contents, kilograms. Absent, the carton is empty and publishes no
+     * load.
      */
     load?: number;
+
+    /**
+     * The payload the carton's maker rates it for, kilograms. A heavier `load` is
+     * refused. Absent, nothing limits the load.
+     */
+    rating?: number;
 
     /**
      * Add a round 36 mm-diameter handle supported by two mounts on each side.

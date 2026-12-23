@@ -8,7 +8,6 @@ import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMov
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { BOX_LOAD } from "./BOX_LOAD";
 import { BOX_UNITS } from "./BOX_UNITS";
 import { declareBoxFlaps } from "./declareBoxFlaps";
 
@@ -33,7 +32,7 @@ export function createBoxArchetype(
   AutoMovieArchetypeBox.Affordance,
   AutoMovieArchetypeBox.Dimension
 > {
-  const { location, id, sideHandles, flaps, load, ...fixed } = params;
+  const { location, id, sideHandles, flaps, load, rating, ...fixed } = params;
   const flapped = flaps === undefined ? undefined : declareBoxFlaps();
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -44,6 +43,11 @@ export function createBoxArchetype(
     right: { dimension: "load" },
   } as const;
   const bars: boolean = sideHandles === true;
+  const board = { dimension: "board" } as const;
+  // What the carton holds fills a solid one and lies on a hollow one's floor.
+  const held = flapped === undefined
+    ? ({ within: "box", shape: { type: "box", width, height, depth } } as const)
+    : ({ within: "boxFloor", shape: floorOf(width, depth, board) } as const);
   return {
     type: "model",
     location,
@@ -56,13 +60,23 @@ export function createBoxArchetype(
       fixed: {
         ...fixed,
         load,
+        rating,
         ...(flaps !== undefined
           ? { board: flaps.board, minorReach: flaps.minorReach }
           : {}),
       },
-      ...(flaps !== undefined
-        ? {
-            constraints: [
+      constraints: [
+        ...(rating !== undefined && load !== undefined
+          ? [
+              {
+                terms: { rating: 1, load: -1 },
+                minimum: 0,
+                reason: "The contents stay within the carton's rating.",
+              },
+            ]
+          : []),
+        ...(flaps !== undefined
+          ? [
               {
                 terms: { width: 1, minorReach: -2, board: -2 },
                 minimum: 0,
@@ -78,9 +92,9 @@ export function createBoxArchetype(
                 minimum: 0,
                 reason: "The walls stand apart around the hollow.",
               },
-            ],
-          }
-        : {}),
+            ]
+          : []),
+      ],
       limits: {
         ...(flaps !== undefined
           ? {
@@ -96,8 +110,12 @@ export function createBoxArchetype(
         depth: bars ? { ...LENGTH, minimum: BAR_LENGTH + 2 * MOUNT_RADIUS } : LENGTH,
         mass: { ...LENGTH, unit: "kg", source: "Empty carton and installed hardware." },
         load: {
-          minimum: 0, maximum: BOX_LOAD, unit: "kg",
-          source: "Payload rating of the selected carton design.",
+          minimum: 0, maximum: null, unit: "kg",
+          source: "A carton holds nothing or something.",
+        },
+        rating: {
+          minimum: 0, maximum: null, open: "minimum", unit: "kg",
+          source: "A carton's rating admits some contents.",
         },
       },
     },
@@ -111,11 +129,24 @@ export function createBoxArchetype(
             },
           ]
         : declareHollowCarton()),
+      ...(load === undefined
+        ? []
+        : [
+            {
+              id: "contents",
+              shape: held.shape,
+              mass: { dimension: "load" as const },
+              opacity: 0,
+            },
+          ]),
       ...(flapped === undefined ? [] : flapped.parts),
       ...(bars ? SIDES.flatMap(declareBar) : []),
     ],
     connections: [
       { parent: { part: null }, child: { part: "box", align: { y: "min" } } },
+      ...(load === undefined
+        ? []
+        : [{ parent: { part: held.within }, child: { part: "contents" } }]),
       ...(flapped === undefined
         ? []
         : [
@@ -210,6 +241,20 @@ export function createBoxArchetype(
   };
 }
 
+/** The board that closes a hollow carton's bottom inside its walls. */
+function floorOf(
+  width: IAutoMovieModelDeclaration.IQuantity<AutoMovieArchetypeBox.Dimension>,
+  depth: IAutoMovieModelDeclaration.IQuantity<AutoMovieArchetypeBox.Dimension>,
+  board: IAutoMovieModelDeclaration.IQuantity<AutoMovieArchetypeBox.Dimension>,
+) {
+  return {
+    type: "box",
+    width: difference(width, scaled(2, board)),
+    height: board,
+    depth: difference(depth, scaled(2, board)),
+  } as const;
+}
+
 /** Half a named dimension, signed. */
 function halfOf(
   dimension: IAutoMovieModelDeclaration.IQuantity<AutoMovieArchetypeBox.Dimension>,
@@ -261,12 +306,7 @@ function declareHollowCarton(): IAutoMovieModelDeclaration.INode<
     },
     {
       id: "boxFloor",
-      shape: {
-        type: "box",
-        width: difference(width, scaled(2, board)),
-        height: board,
-        depth: difference(depth, scaled(2, board)),
-      },
+      shape: floorOf(width, depth, board),
       color: "#b98d5b",
       surface: "paper",
     },

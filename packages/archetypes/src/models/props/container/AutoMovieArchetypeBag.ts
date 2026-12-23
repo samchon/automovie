@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { BAG_GROSS_LIMITS } from "../../../internal/container-geometry/BAG_GROSS_LIMITS";
 import { BAG_HANDLE } from "../../../internal/container-geometry/BAG_HANDLE";
 import { BAG_MODELS } from "../../../internal/container-geometry/BAG_MODELS";
 import { BAG_PULLS } from "../../../internal/container-geometry/BAG_PULLS";
@@ -23,11 +24,10 @@ export namespace AutoMovieArchetypeBag {
    * briefcase, a toolbox, a handbag or a duffel.
    *
    * The bag stands on its base at the origin, its wide face toward `+Z`; a
-   * suitcase's, a briefcase's, a toolbox's and a duffel's top handle is the
-   * Revised NIOSH Lifting Equation's optimal handle, applied, and a handbag's
-   * handle is that handle's bar and length standing its read drop above the
-   * top: a bar of its diameter band and its 11.5 cm length, standing its 5 cm
-   * clearance above the top; a backpack's straps are on its `-Z` face, against
+   * suitcase's, a briefcase's, a toolbox's and a duffel's top handle is as long
+   * and as clear of the top as the author gives, and without that as `HANDLE`;
+   * a handbag's stands its drop above the top. What a bag holds is a mass
+   * inside it. A backpack's straps are on its `-Z` face, against
    * the back of a wearer who faces `-Z`. A suitcase's pull handle is a part on
    * the `telescope` slider, so drawing it out raises it to the height it is
    * pulled at.
@@ -84,12 +84,16 @@ export namespace AutoMovieArchetypeBag {
 
   /**
    * The Revised NIOSH Lifting Equation's optimal handle's length and clearance,
-   * metres, applied to a suitcase's, a briefcase's, a toolbox's, a duffel's and
-   * a handbag's handle (Applications Manual, NIOSH 94-110, Table 6 note 1, p.
-   * 30, https://stacks.cdc.gov/view/cdc/209665/cdc_209665_DS1.pdf): at least
-   * 11.5 cm long, 5 cm clear of the top.
+   * metres (Applications Manual, NIOSH 94-110, Table 6 note 1, p. 30,
+   * https://stacks.cdc.gov/view/cdc/209665/cdc_209665_DS1.pdf): at least 11.5 cm
+   * long, 5 cm clear of the top. A suitcase, a briefcase, a toolbox, a duffel
+   * and a handbag have it unless `handleLength` and `handleClearance` say
+   * otherwise.
    */
   export const HANDLE: Readonly<IHandle> = BAG_HANDLE;
+
+  /** Published limits on a bag and its contents together, for `grossLimit`. */
+  export const GROSS_LIMITS: Readonly<{ iataPiece: number }> = BAG_GROSS_LIMITS;
 
   /**
    * The affordance ids:
@@ -110,8 +114,8 @@ export namespace AutoMovieArchetypeBag {
    * - `inside`: a tote's floor inside, on top of its bottom, an unrotated surface
    *   frame with `+Y` up, the inside width by the inside depth, where things
    *   put in the bag rest.
-   * - `topHandle`, `sideHandle`: with a suitcase's `hoist`, its top carry
-   *   handle and a second bar on the left (`+X`) face.
+   * - `sideHandle`: with a suitcase's `hoist`, a second bar on the left (`+X`)
+   *   face.
    * - `wheelSpinLeft`, `wheelSpinRight`: with `wheels`, each back wheel's spin.
    * - `zipSlide`, `zipTrack`, `zipPull`: with `zip`, the pull's slider along
    *   `+X`, the track it runs on and the pinched pull tab, across the top of a
@@ -133,7 +137,6 @@ export namespace AutoMovieArchetypeBag {
     | "pull"
     | "opening"
     | "inside"
-    | "topHandle"
     | "sideHandle"
     | "wheelSpinLeft"
     | "wheelSpinRight"
@@ -158,8 +161,15 @@ export namespace AutoMovieArchetypeBag {
    * - `handleDiameter`: a suitcase's, a briefcase's, a toolbox's, a duffel's or a
    *   handbag's handle bar, or a tote's or a backpack's handle and strap
    *   webbing.
+   * - `handleLength`: the carry handle's length between its two feet; every kind
+   *   but a tote.
+   * - `handleClearance`: the space under that handle; every kind but a tote and a
+   *   handbag, whose `handleDrop` gives it.
    * - `mass`: the empty bag, kilograms.
-   * - `load`: what the bag holds, kilograms.
+   * - `load`: what the bag holds, kilograms, filling a closed bag and lying on a
+   *   tote's bottom.
+   * - `grossLimit`: the most the bag and its contents may weigh together,
+   *   kilograms.
    * - `wheelDiameter`, `wheelWidth`: a suitcase's wheels, given in `wheels`.
    * - `zipPullLength`: a zip pull tab's length, given in `zip`.
    */
@@ -172,8 +182,11 @@ export namespace AutoMovieArchetypeBag {
     | "strapClearance"
     | "pullHeight"
     | "handleDiameter"
+    | "handleLength"
+    | "handleClearance"
     | "mass"
     | "load"
+    | "grossLimit"
     | "wheelDiameter"
     | "wheelWidth"
     | "zipPullLength";
@@ -197,7 +210,7 @@ export namespace AutoMovieArchetypeBag {
     /** Selects the suitcase. */
     kind: "suitcase";
 
-    /** Adds a second hoisting bar on the left face, and names the top one. */
+    /** Adds a second hoisting bar on the left face. */
     hoist?: boolean;
 
     /** Adds two wheels behind the back face, each in its own fork. */
@@ -366,10 +379,16 @@ export namespace AutoMovieArchetypeBag {
     id?: string;
 
     /**
-     * The mass of what the bag holds, kilograms: up to 16 for a tote, a
-     * backpack, a briefcase, a toolbox, a handbag or a duffel and 27.7 for a
-     * suitcase. Absent, the bag is empty and publishes no load.
+     * The mass of what the bag holds, kilograms. Absent, the bag is empty and
+     * publishes no load.
      */
     load?: number;
+
+    /**
+     * The most the bag and its load may weigh together, kilograms, as an airline
+     * or a lifting rule sets it, such as `GROSS_LIMITS.iataPiece`. A heavier
+     * packed bag is refused. Absent, nothing limits it.
+     */
+    grossLimit?: number;
   }
 }

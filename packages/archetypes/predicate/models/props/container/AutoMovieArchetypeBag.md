@@ -2,12 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Seven kinds of bag share one block-shaped body with the bars and straps they are carried by. Only a tote is hollow, and its walls go limp once a cloth is measured. A zip's pull slides along its track, but the closed bags never open. Straps of a backpack are stiff bars: flat on the panel, or held off it for an arm when the author gives a clearance.
+Seven kinds of bag share one block-shaped body with the bars and straps they are carried by, and a load fills the body with its own mass. In `container-geometry/createBagArchetype.ts` only a tote is hollow, so the other six never open although a zip's pull slides along its track, and a backpack's straps are stiff bars. Hollow bodies with a hinged lid or flap and straps of sheet replace them.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Bars stand over the body by sums of authored figures, and the load is added to the empty mass in the declaration. The wheel fork and the zip's pull each carry a constraint that says what they must leave free.
+Bars stand over the body by sums of the author's figures and the load is added to the empty mass in the declaration. The constraints on a tote's walls, on the space between a suitcase's wheels and on the length of a zip's pull are particular to this model. They leave `constrainBag` once the compiler checks that parts at rest lie clear of one another.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The luggage cases slide the zip on a suitcase and a tote, measure the gap behind a worn backpack's straps, and refuse wheels wider than the case and a pull longer than its place. Unit tests raise the handles by their clearance and refuse a bag whose size or weight nobody gave.
+The luggage cases slide the zip on a suitcase and a tote, measure the gap behind a worn backpack's straps, carry a rucksack with 20 kg in it and refuse wheels wider than the case and a pull longer than its place. Unit tests raise the handles by their clearance and refuse a bag whose size or weight nobody gave.
+
+- satisfied: true
