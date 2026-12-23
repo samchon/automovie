@@ -28,23 +28,27 @@ const LOCATION = here();
  * it stands. The posts stand a shoulder width apart at the height of the bent arms.
  */
 export function pushPullFeatures(): readonly IMotionFeatureCase[] {
-  return [...(["push", "pull", "drag"] as const).map(travelling), pressing()];
+  return [
+    ...(["push", "pull", "drag"] as const).map((way) => travelling(`push-pull-${way}`, way, Props.FORCES.LIGHT)),
+    travelling("push-pull-heavy", "push", Props.FORCES.MODERATE),
+    pressing(),
+  ];
 }
 
 /** The load goes the asked way with the body, both hands on it, and the trunk against its resistance. */
-function travelling(way: IAutoMovieMotionHumanPushPull.Way): IMotionFeatureCase {
+function travelling(name: string, way: IAutoMovieMotionHumanPushPull.Way, force: number): IMotionFeatureCase {
   const distance = 1.4;
   const direction: IAutoMovieVector3 = way === "pull" ? BACK : AHEAD;
   const during = actingDuring("roll", "release");
   const goes = { from: actingEvent("roll"), to: actingEvent("release"), along: direction, minimum: distance - SLIP, maximum: distance + SLIP };
-  return staged(`push-pull-${way}`, way === "drag" ? "behind" : "ahead", {
-    prop: "sled", way, force: Props.FORCES.LIGHT, to: { x: 0, y: 0, z: direction.z * distance },
+  return staged(name, way === "drag" ? "behind" : "ahead", {
+    prop: "sled", way, force, to: { x: 0, y: 0, z: direction.z * distance },
     steps: { lead: "right", length: 0.4, period: 0.65, swing: 0.65, lift: 0.05 }, ...SECONDS,
   }, [
     actingOrder("roll", "release"),
     { type: "travel", point: { type: "root" }, ...goes },
     { type: "travel", point: siteAt("sled", "left"), ...goes },
-    leaning(way === "pull" ? BACK : AHEAD, during),
+    leaning(way === "pull" ? BACK : AHEAD, force, during),
     ...SIDES.flatMap((side): readonly IMotionFeaturePromise[] => [
       touches(side, "sled", true, during),
       touches(side, "sled", false, actingAt("end")),
@@ -69,7 +73,7 @@ function pressing(): IMotionFeatureCase {
   }, [
     actingOrder("press", "release"),
     { type: "last", from: actingEvent("press"), to: actingEvent("release"), minimum: duration - frame, maximum: duration + frame },
-    leaning(AHEAD, during),
+    leaning(AHEAD, Props.FORCES.LIGHT, during),
     ...SIDES.flatMap((side): readonly IMotionFeaturePromise[] => {
       const palm = region(side === "left" ? "palmLeft" : "palmRight");
       const post = siteAt("sled", side);
@@ -92,10 +96,11 @@ function pressing(): IMotionFeatureCase {
  * A body leans until its weight balances the force on its hands: 45.5 N is a sixteenth
  * of the weight of 75 kg. Half of that is asked, for the trunk alone.
  */
-function leaning(along: IAutoMovieVector3, during: IMotionFeatureCase.IBetween): IMotionFeaturePromise {
+function leaning(along: IAutoMovieVector3, force: number, during: IMotionFeatureCase.IBetween): IMotionFeaturePromise {
   const quarter = (share: number): IMotionFeatureCase.IShare => ({ type: "share", from: during.from, to: during.to, share });
   return {
-    type: "past", as: "share", point: { type: "joint", bone: "neck" }, of: { type: "joint", bone: "hips" }, along, minimum: 1 / 32,
+    type: "past", as: "share", point: { type: "joint", bone: "neck" }, of: { type: "joint", bone: "hips" }, along,
+    minimum: force / WEIGHT / 2,
     during: { type: "between", from: quarter(0.25), to: quarter(0.75) },
   };
 }
@@ -152,6 +157,9 @@ function sled(
 const SIDES = ["left", "right"] as const;
 
 const BACK: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
+
+/** Newtons that a person of 75 kg weighs. */
+const WEIGHT: number = 75 * 9.81;
 
 /** Metres from the axis of a post to its face. */
 const RADIUS: number = 0.024;

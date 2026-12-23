@@ -10,6 +10,7 @@ import type {
 
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanTrunk as Trunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 
 /** Open a hand, move a load or press it in place. */
 export namespace AutoMovieMotionHumanPropActs {
@@ -66,7 +67,18 @@ export namespace AutoMovieMotionHumanPropActs {
     steps: IAutoMovieMotionHumanWalkParams.ISteps;
   }));
 
-  /** Declare the handle load independently of the performer's authored steps. */
+  /**
+   * Work against a load with both hands, on the way or on the spot.
+   *
+   * The body leans by the force to its own weight, into a load that is pushed or dragged
+   * and away from one that is pulled. The steps are the author's, so a heavy load goes
+   * as slowly as they say.
+   *
+   * @todo Waits for steps that follow from a load. Then the length and the period of
+   *   `steps` may be left out, and the force and the body decide them. The lean then takes
+   *   the height of the handles too: it answers a force at the height of the middle of the
+   *   body until then.
+   */
   export function pushPull(p: IPushPull): IAutoMovieMotionHumanPlay {
     const start = p.moves === false ? "press" : "roll";
     const route = p.moves === false ? undefined : Base.travel({
@@ -85,7 +97,10 @@ export namespace AutoMovieMotionHumanPropActs {
         type: "human", timing: { type: "input" },
         base: route === undefined ? Base.enteredStanding()
           : { type: "input", name: "travel", operation: "travel" },
-        parts: [{ type: "input", name: "load", operation: "custodyPush", over: ["base"] }],
+        parts: [
+          { type: "input", name: "lean", operation: "trunkLean", over: ["base"] },
+          { type: "input", name: "load", operation: "custodyPush", over: ["base", "lean"] },
+        ],
         policy: { decisive: p.moves === false ? "press" : "release" },
       },
       binding: {
@@ -102,6 +117,11 @@ export namespace AutoMovieMotionHumanPropActs {
         },
         operands: {
           ...(route === undefined ? {} : { travel: route }),
+          lean: Trunk.lean<string>({
+            start: "start", end: "end", rise: { start: "start", end: start }, fall: { start: "release", end: "end" },
+            toward: { type: "heading", azimuth: p.way === "pull" ? 180 : 0 },
+            angle: { type: "force", newtons: p.force, share: 1 }, share: "ankles",
+          }),
           load: Custody.push({
             carrier: p.prop, direction: p.way,
             handles: [

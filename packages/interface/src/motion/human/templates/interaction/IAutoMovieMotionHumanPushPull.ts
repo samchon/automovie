@@ -10,7 +10,8 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
  * - `drag`: the walk goes forward to `to` with the handles behind the body, the
  *   trunk leaning forward.
  *
- * A heavier load leans the trunk further and slows the walk. A load that does
+ * A heavier load leans the body further. The author states the steps, and with
+ * them how fast the walk goes. A load that does
  * not move (`moves: false`) is pressed for `duration` seconds standing in
  * place, both feet planted and the palms bearing on two named faces. A
  * stationary `pull` presses backward against a face that supports that
