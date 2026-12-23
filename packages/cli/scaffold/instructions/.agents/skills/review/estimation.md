@@ -60,7 +60,7 @@ When the request asks for a score, give each assessed axis one of these anchors.
 
 An 80 or 100 needs two supported effects. A 20 or 40 needs two supported losses. Otherwise score 60.
 
-Average judgments by axis, then axes by card. Report the judges' range beside each average. Leave unassessed axes unscored. Never rank editions by these scores.
+Average judgments by axis, then axes by card. When the work's last layer is assessed, each judge also gives one figure for the final experience from the same anchors. Average it over the judgments and report it apart from the cards, never derived from them. Report the judges' range beside each average. Leave unassessed axes unscored. Never rank editions by these scores.
 
 ## Comparison and report
 
