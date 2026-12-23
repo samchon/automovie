@@ -119,6 +119,10 @@ export const keyRingCases: Readonly<Record<string, IArchetypeCase>> = {
     { wireDiameter: 0.007 },
     "The wire passes the hole of each bow.",
   ),
+  "keyRing-more-than-one-turn": refusal(
+    { keyCount: 31 },
+    "The keys share one turn of the ring.",
+  ),
   "keyRing-keys-crowded": refusal(
     { keyThickness: 0.004 },
     "The keys hang side by side on the wire.",

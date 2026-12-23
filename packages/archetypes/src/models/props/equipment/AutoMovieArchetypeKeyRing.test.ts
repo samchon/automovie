@@ -35,6 +35,17 @@ describe("AutoMovieArchetypeKeyRing", (): void => {
     assert.ok(!compiles(bunch({ ...reference, keyCount: 3, wireDiameter: 0.007 })));
   });
 
+  test("refuses more keys than one turn of the ring holds", (): void => {
+    assert.ok(compiles(bunch({ ...reference, keyCount: 30 })));
+    assert.ok(!compiles(bunch({ ...reference, keyCount: 31 })));
+  });
+
+  test("hangs thicker keys when they stand further apart", (): void => {
+    const thick = { ...reference, keyCount: 3, keyThickness: 0.004 };
+    assert.ok(!compiles(bunch(thick)));
+    assert.ok(compiles(bunch({ ...thick, keyStep: 24 })));
+  });
+
   test("refuses keys too thick to hang side by side, but not one alone", (): void => {
     assert.ok(!compiles(bunch({ ...reference, keyCount: 3, keyThickness: 0.004 })));
     assert.ok(compiles(bunch({ ...reference, keyCount: 1, keyThickness: 0.004 })));

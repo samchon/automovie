@@ -84,6 +84,9 @@ export function createGamepadArchetype(
     location: params.location,
     id: params.id ?? "gamepad",
     name: "game controller",
+    // @todo Waits for the engine's statement that two parts stay clear of one
+    // another in every position of their joints. Then it replaces the rows
+    // that say "clear", "apart" and "above".
     draw: authoredDraw<Dimension>("gamepad", GAMEPAD_UNITS, params, seed, [
       {
         terms: { width: 0.9, stickSpread: -1, stickDiameter: -1 },
@@ -106,12 +109,13 @@ export function createGamepadArchetype(
         reason: "The d-pad and the buttons stand apart.",
       },
       {
-        terms: { bodyDepth: 0.35, dPadSize: -0.5, stickDiameter: -0.5 },
+        // A circle round the cross passes the corners of its arms.
+        terms: { controlGap: 1, dPadSize: -0.522, stickDiameter: -0.5 },
         minimum: 0,
         reason: "The left stick stands clear of the d-pad.",
       },
       {
-        terms: { bodyDepth: 0.35, buttonDiameter: -1.6, stickDiameter: -0.5 },
+        terms: { controlGap: 1, buttonDiameter: -1.6, stickDiameter: -0.5 },
         minimum: 0,
         reason: "The right stick stands clear of the buttons.",
       },
@@ -121,16 +125,34 @@ export function createGamepadArchetype(
         reason: "A pressed button stays proud of the body.",
       },
       {
-        terms: { stickHeight: 1, stickDiameter: -0.5 },
+        terms: { stickRise: 1, stickDip: -0.5, bodyHeight: -0.12 },
         minimum: 0,
-        reason: "A tilted stick's cap stays above the body.",
+        reason: "A tilted stick's cap stays above the keys.",
       },
       {
         terms: { width: 0.5, triggerWidth: -1.5 },
         minimum: 0,
         reason: "The two triggers stand side by side.",
       },
-    ]),
+    ], undefined, {
+      controlAcross: difference(controlSpread, scaled(0.5, stickSpread)),
+      controlAlong: scaled(0.35, bodyDepth),
+      controlGap: {
+        type: "distance",
+        offsets: ["controlAcross", "controlAlong"],
+      },
+      stickRise: {
+        type: "projection",
+        length: "stickHeight",
+        angle: "stickTilt",
+      },
+      stickLean: difference<Dimension>(90, stickTilt),
+      stickDip: {
+        type: "projection",
+        length: "stickDiameter",
+        angle: "stickLean",
+      },
+    }),
     stands: true,
     parts: [
       {

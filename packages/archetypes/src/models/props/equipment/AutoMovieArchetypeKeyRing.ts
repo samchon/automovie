@@ -35,19 +35,22 @@ export namespace AutoMovieArchetypeKeyRing {
 
   /**
    * What the author measures, and what the compiler reads from it: a key's
-   * angle to the line that parts it from the next, `keyLean`, its inner end's
-   * distance from the ring's centre, `keyRoot`, and half the room that leaves
-   * between two keys, `keyRoom`.
+   * turn from the line that parts it from the next, `keyHalfStep`, what is left
+   * of it to a right angle, `keyLean`, its inner end's distance from the ring's
+   * centre, `keyRoot`, half the room that leaves between two keys, `keyRoom`,
+   * and the part of it that a key's thickness takes, `keyEdge`.
    */
   export type Dimension =
     | AuthoredDimension
+    | "keyHalfStep"
     | "keyLean"
     | "keyRoot"
-    | "keyRoom";
+    | "keyRoom"
+    | "keyEdge";
 
   /**
-   * Sizes in metres, a key's swing either way in degrees and the mass in
-   * kilograms.
+   * Sizes in metres, the turn round the ring from one key to the next and a
+   * key's swing either way in degrees, and the mass in kilograms.
    */
   export type AuthoredDimension =
     | "ringDiameter"
@@ -55,6 +58,7 @@ export namespace AutoMovieArchetypeKeyRing {
     | "keyLength"
     | "keyWidth"
     | "keyThickness"
+    | "keyStep"
     | "swingTravel"
     | "mass";
 
@@ -86,6 +90,7 @@ export namespace AutoMovieArchetypeKeyRing {
     keyLength: 0.055,
     keyWidth: 0.022,
     keyThickness: 0.002,
+    keyStep: 12,
     swingTravel: 60,
     mass: 0.04,
   } as const satisfies Readonly<Record<AuthoredDimension, number>>;

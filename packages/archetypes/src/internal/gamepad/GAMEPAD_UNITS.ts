@@ -22,5 +22,11 @@ export const GAMEPAD_UNITS: Readonly<
   triggerWidth: "m",
   triggerLength: "m",
   triggerTravel: "degrees",
+  controlAcross: "m",
+  controlAlong: "m",
+  controlGap: "m",
+  stickRise: "m",
+  stickLean: "degrees",
+  stickDip: "m",
   mass: "kg",
 };

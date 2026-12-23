@@ -9,7 +9,9 @@ import { travelEndState } from "./internal/travelEndState";
 
 const G = AutoMovieArchetypeGamepad.REFERENCE;
 
-type Changes = Partial<Record<AutoMovieArchetypeGamepad.Dimension, number>>;
+type Changes = Partial<
+  Record<AutoMovieArchetypeGamepad.AuthoredDimension, number>
+>;
 
 const gamepad = (changes: Changes = {}) =>
   AutoMovieArchetypeGamepad.create({
@@ -179,11 +181,11 @@ export const gamepadCases: Readonly<Record<string, IArchetypeCase>> = {
     "The d-pad and the buttons stand apart.",
   ),
   "gamepad-stick-on-d-pad": refusal(
-    { dPadSize: 0.03 },
+    { stickSpread: 0.08, dPadSize: 0.028 },
     "The left stick stands clear of the d-pad.",
   ),
   "gamepad-stick-on-buttons": refusal(
-    { buttonDiameter: 0.01 },
+    { stickSpread: 0.085, buttonDiameter: 0.009 },
     "The right stick stands clear of the buttons.",
   ),
   "gamepad-sunk-button": refusal(
@@ -191,8 +193,12 @@ export const gamepadCases: Readonly<Record<string, IArchetypeCase>> = {
     "A pressed button stays proud of the body.",
   ),
   "gamepad-low-stick": refusal(
-    { stickHeight: 0.008 },
-    "A tilted stick's cap stays above the body.",
+    { stickHeight: 0.007 },
+    "A tilted stick's cap stays above the keys.",
+  ),
+  "gamepad-far-tilt": refusal(
+    { stickTilt: 45 },
+    "A tilted stick's cap stays above the keys.",
   ),
   "gamepad-wide-triggers": refusal(
     { triggerWidth: 0.06 },

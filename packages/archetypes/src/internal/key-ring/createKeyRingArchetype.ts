@@ -14,13 +14,11 @@ import { KEY_RING_UNITS } from "./KEY_RING_UNITS";
 
 type Dimension = AutoMovieArchetypeKeyRing.Dimension;
 
-/** Turn round the ring from one key to the next, degrees; authored. */
-const STEP = 12;
-
 /**
- * A split ring standing in the X and Y plane, its wire passing the bow of every
+ * A split ring held up in the X and Y plane, its wire passing the bow of every
  * key. The keys fan out from its lowest point, each square to the wire, and
- * swing about it.
+ * swing about it. The lowest key's tip lies at height zero. The ring hangs
+ * there from what holds it and does not balance on its keys.
  */
 export function createKeyRingArchetype(
   params: AutoMovieArchetypeKeyRing.IParams,
@@ -38,6 +36,7 @@ export function createKeyRingArchetype(
   /** The hole's edge that hangs on the wire, on the key's own middle line. */
   const hangs = difference(holeX, hole);
   const bladeLength = difference(keyLength, scaled(0.96, keyWidth));
+  const keyStep = quantity<Dimension>("keyStep");
   const count = params.keyCount;
   const keys = Array.from({ length: count }, (_, index) => index);
   return {
@@ -48,7 +47,7 @@ export function createKeyRingArchetype(
     draw: authoredDraw<Dimension>(
       "keyRing",
       KEY_RING_UNITS,
-      { ...params, keyLean: 90 - STEP / 2 },
+      params,
       seed,
       [
         {
@@ -61,10 +60,18 @@ export function createKeyRingArchetype(
           minimum: 0,
           reason: "The wire passes the hole of each bow.",
         },
+        // @todo Waits for the engine's statement that two parts stay clear of
+        // one another in every position of their joints. Then it replaces the
+        // row on the room between two keys, which sees them at rest only.
         ...(count > 1
           ? [
               {
-                terms: { keyRoom: 2, keyThickness: -1 },
+                terms: { keyStep: count },
+                maximum: 360,
+                reason: "The keys share one turn of the ring.",
+              },
+              {
+                terms: { keyRoom: 2, keyEdge: -1 },
                 minimum: 0,
                 reason: "The keys hang side by side on the wire.",
               },
@@ -78,7 +85,14 @@ export function createKeyRingArchetype(
           difference(ringRadius, scaled(0.55, wireDiameter)),
           scaled(0.08, keyWidth),
         ),
+        keyHalfStep: scaled(0.5, keyStep),
+        keyLean: difference<Dimension>(90, scaled(0.5, keyStep)),
         keyRoom: { type: "projection", length: "keyRoot", angle: "keyLean" },
+        keyEdge: {
+          type: "projection",
+          length: "keyThickness",
+          angle: "keyHalfStep",
+        },
       },
     ),
     stands: true,
@@ -114,7 +128,7 @@ export function createKeyRingArchetype(
       ...keys.flatMap((index) => {
         const parent = {
           part: "ring",
-          turn: { y: STEP * (index - (count - 1) / 2) },
+          turn: { y: scaled(index - (count - 1) / 2, keyStep) },
           reach: { z: difference(ringRadius, scaled(0.55, wireDiameter)) },
         };
         const facing = {
