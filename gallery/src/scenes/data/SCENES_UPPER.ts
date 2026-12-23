@@ -17,28 +17,6 @@ function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
 /** The nail the carpenter drives, on the bench top ahead of the right hand. */
 const NAIL: IAutoMovieMotionFrameTarget = world(-0.1, SceneBuild.COUNTER_TOP, 0.4);
 
-const NECK_ORBIT = {
-  enter: { duration: 0.35, angles: { head: [10, 12, 0] as const } },
-  peak: { duration: 0.35, angles: { head: [-8, 0, 0] as const } },
-  leave: { duration: 0.4, peak: 0.2, angles: { head: [10, -12, 0] as const } },
-};
-
-const SHOULDER_ORBIT = {
-  enter: {
-    duration: 0.35,
-    angles: { leftShoulder: [0, 10, 0] as const, rightShoulder: [0, 10, 0] as const },
-  },
-  peak: {
-    duration: 0.35,
-    angles: { leftShoulder: [0, -8, 0] as const, rightShoulder: [0, -8, 0] as const },
-  },
-  leave: {
-    duration: 0.4,
-    peak: 0.2,
-    angles: { leftShoulder: [0, 6, 0] as const, rightShoulder: [0, 6, 0] as const },
-  },
-};
-
 /**
  * Upper-body gestures, rests, touches and tool use in four everyday sequences:
  * a speaker's explanation, a worker's break at a bench, a hat chosen and worn,
@@ -116,20 +94,8 @@ export const SCENES_UPPER: readonly IScene[] = [
           hold: 0,
           hand: "right",
         }),
-        act("selfAction", {
-          kind: "neckRoll",
-          approach: 0.25,
-          settle: 0.2,
-          recover: 0.25,
-          orbits: [NECK_ORBIT, NECK_ORBIT],
-        }),
-        act("selfAction", {
-          kind: "shoulderRoll",
-          approach: 0.25,
-          settle: 0.2,
-          recover: 0.25,
-          orbits: [SHOULDER_ORBIT, SHOULDER_ORBIT],
-        }),
+        act("casualStretch", { ...SCENE_GESTURES.neckRoll, repeat: { ...SCENE_GESTURES.neckRoll.repeat, count: 2 } }),
+        act("casualStretch", { ...SCENE_GESTURES.shoulderRoll, repeat: { ...SCENE_GESTURES.shoulderRoll.repeat, count: 2 } }),
         act("rest", { left: "hip", hold: 0.8, approach: 0.35 }),
         act("touch", {
           approach: 0.35,

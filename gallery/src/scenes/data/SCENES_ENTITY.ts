@@ -445,7 +445,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
   study("bird-wing-binding", "Wings on a prepared course", "The prepared course carries the bird as both wings beat.", "createBird", {
     name: "AutoMovieMotionBird.bindWings", params: { course: BIRD_COURSE, wings: { ...WING, mode: "flap" } },
   }, 2),
-  study("bird-walk", "Pigeon walking", "The pigeon alternates its two contacts along a straight course.", "createBird", {
+  study("bird-walk", "Two-footed bird steps", "A bird alternates its two feet along a straight course with its head carried level.", "createBird", {
     name: "AutoMovieMotionBird.walk", params: {
       ground: { type: "plane", height: 0 },
       trajectory: {
@@ -456,6 +456,9 @@ export const SCENES_ENTITY: readonly IScene[] = [
       gait: {
         // A 0.4 s stride with the walk's 62.5% duty factor holds for 0.25 s.
         rows: [{ speed: 0.15, stride: 0.4, deviation: 0, stance: 0.25 }],
+        // @todo A walking pigeon keeps its head still in the world while the body passes under it, then
+        //   thrusts it ahead. `nod` pitches the head and moves it nowhere. Once the engine can hold a
+        //   link at a place in the world for a part of the stride, hold the head here.
         bob: 0, nod: { range: 0, timing: "bob" }, fold: { legs: 0 }, lift: { legs: 0.1 },
       },
     },

@@ -164,15 +164,6 @@ const STROLL = { stride: 1.05, armSwing: 0.8 } as const;
 const TRUDGE = { stride: 0.8, armSwing: 0.5 } as const;
 const SEAT_TIMING = { descent: 0.5, forward: 0.5, settle: 0.5 } as const;
 
-const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { shares: { shoulderHalfWidth: 0.4 } },
-  y: { metres: 0.05 },
-  z: { shares: { forearm: 0.85 } },
-};
-
 const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
   of: { type: "link", link: "chest" },
@@ -609,12 +600,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
       person("eli", "m2", 1, 0.15, 0, [
         act("everydaySit", { seat: seat("chairE"), ...SEAT_TIMING, hold: 0.5 }),
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("shift", { by: 0.1, seatOff: 0.16, seatContact: 0.71, seconds: 0.9 }),
         act("handToFace", {
           approach: 0.45,
@@ -734,12 +720,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             },
           ],
         }),
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
       ]),
     ],
   ),
@@ -834,12 +815,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("thinking", { hold: 1.1, approach: 0.35 }),
         act("stand", { hold: 0.75 }),
         act("shrug", SCENE_GESTURES.shrug),
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
       ]),
     ],
     [
@@ -1081,12 +1057,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("walk", { to: to(-0.5, 3) }),
       ]),
       person("ray", "m1", 0.5, 0, 0, [
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("stand", { hold: 3 }),
         act(
           "lieDown",

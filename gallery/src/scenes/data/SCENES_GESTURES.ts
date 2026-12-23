@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { type AutoMovieMotionHumanExpression, AutoMovieMotionHumanSocial } from "@automovie/motions";
+import { AutoMovieMotionHumanSocial } from "@automovie/motions";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IScene } from "../structures/IScene";
@@ -28,23 +28,6 @@ function worldAt(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
     transform: { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
 }
-
-/** Performer-relative wrist frame for reading a watch. */
-const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { shares: { shoulderHalfWidth: 0.4 } },
-  y: { metres: 0.05 },
-  z: { shares: { forearm: 0.85 } },
-};
-
-/** One full neck roll orbit. */
-const NECK_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
-  enter: { duration: 0.3, angles: { neck: [15, 0, 0] } },
-  peak: { duration: 0.3, angles: { neck: [0, 15, 0] } },
-  leave: { duration: 0.4, peak: 0.2, angles: { neck: [-10, 0, 0] } },
-};
 
 /** The everyday scenes of emblems, habits and resting poses, and of social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
 export const SCENES_GESTURES: readonly IScene[] = [
@@ -194,12 +177,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
             y: { metres: 0.03 },
           },
         }),
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
       ]),
       person("eli", "m1", 0.5, 0, 0, [
         act("blowNose", {
@@ -395,13 +373,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           rise: true,
           posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
         }),
-        act("selfAction", {
-          kind: "neckRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [NECK_ORBIT],
-        }),
+        act("casualStretch", SCENE_GESTURES.neckRoll),
         act("look", {
           target: { type: "site", entity: "ida", site: "face" },
           cue: "seen",
@@ -435,12 +407,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           ascend: 0.7,
         }),
         act("gesture", SCENE_GESTURES.touchFace),
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("walk", { to: to(1.8, 2) }),
       ]),
     ],

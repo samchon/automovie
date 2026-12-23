@@ -10,7 +10,6 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPace as Pace,
   AutoMovieMotionHumanReach,
-  type AutoMovieMotionHumanExpression,
   type AutoMovieMotionHumanReaction,
 } from "@automovie/motions";
 
@@ -85,15 +84,6 @@ const HURRY = { stride: 1.1, armSwing: 1.2 } as const;
 const TRUDGE = { stride: 0.8, armSwing: 0.5 } as const;
 const SWAGGER = { elbows: 15, armSwing: 1.35 } as const;
 
-const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { shares: { shoulderHalfWidth: 0.4 } },
-  y: { metres: 0.05 },
-  z: { shares: { forearm: 0.85 } },
-};
-
 const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
   of: { type: "link", link: "chest" },
@@ -121,12 +111,6 @@ const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {
     effector: { type: "hand", side: "right", surface: "fist" },
     target: { type: "site", site: "cheekRight" },
   },
-};
-
-const NECK_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
-  enter: { duration: 0.3, angles: { neck: [15, 0, 0] } },
-  peak: { duration: 0.3, angles: { neck: [0, 15, 0] } },
-  leave: { duration: 0.4, peak: 0.2, angles: { neck: [-10, 0, 0] } },
 };
 
 const ONE_KNEE = {
@@ -225,41 +209,20 @@ export const SCENES_STREET: readonly IScene[] = [
           hold: 0.8,
           fall: 0.35,
         }),
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("stroll", { to: to(4, -2), ...STROLL }),
       ]),
       person("b", "m1", 4, -1, 270, [
         act("hurry", { to: to(1.5, -1), ...HURRY }),
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("hurry", { to: to(-3, -1), ...HURRY }),
         act("raiseHand", { ...SCENE_GESTURES.raiseHand, hold: 1.5 }),
         act("hurry", { to: to(-5, -1), ...HURRY }),
       ]),
       person("c", "m2", -4, 0, 90, [
         act("jog", { to: to(3, 0) }),
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
-        act("selfAction", {
-          kind: "neckRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [NECK_ORBIT],
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
+        act("casualStretch", SCENE_GESTURES.neckRoll),
         act("jog", { to: to(-4, 0) }),
       ]),
       person("d", "f2", 4, 1, 270, [
@@ -480,12 +443,7 @@ export const SCENES_STREET: readonly IScene[] = [
         act("nod", SCENE_GESTURES.nod),
       ]),
       person("cut", "f1", 3.5, 3, 270, [
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("look", {
           recruit: "trunk",
           cue: "seen",

@@ -29,14 +29,6 @@ const PAN_OBJECT: IPlaygroundComposition.IObject = {
   fixed: true,
 };
 
-const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  y: { metres: 0.08 },
-  z: { shares: { forearm: 0.85 } },
-};
-
 const OVERARM_SWING = {
   start: "start",
   point: {
@@ -222,7 +214,7 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
         act("nod", SCENE_GESTURES.nod),
       ]),
       person("nel", "f2", 2, 6, 180, [
-        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("rubHands", SCENE_GESTURES.rubHands),
         act("raiseHand", SCENE_GESTURES.raiseHand),
         act("pickUp", { prop: "apple", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),

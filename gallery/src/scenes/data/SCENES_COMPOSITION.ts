@@ -7,20 +7,6 @@ import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, at, person, scene, to }: typeof SceneBuild = SceneBuild;
 
-const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  y: { metres: 0.08 },
-  z: { shares: { forearm: 0.85 } },
-};
-
-const NECK_ORBIT = {
-  enter: { duration: 0.35, angles: { head: [10, 12, 0] as const } },
-  peak: { duration: 0.35, angles: { head: [-8, 0, 0] as const } },
-  leave: { duration: 0.4, peak: 0.2, angles: { head: [10, -12, 0] as const } },
-};
-
 function faceOf(entity: string): IAutoMovieMotionFrameTarget {
   return { type: "site", entity, site: "face" };
 }
@@ -93,7 +79,7 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         }),
         act("run", { to: to(-3, -1), pace: Pace.JOG }),
         act("look", { target: faceOf("noa"), rise: 0.3, hold: 0.6, fall: 0.3 }),
-        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("walk", { to: to(-3, -4.2) }),
       ]),
       person("noa", "f2", 3, 2, 270, [
@@ -102,15 +88,9 @@ export const SCENES_COMPOSITION: readonly IScene[] = [
         }),
         act("walk", { to: to(0, 4) }),
         act("rest", { left: "hip", right: "hip", hold: 1.6, approach: 0.35 }),
-        act("selfAction", {
-          kind: "neckRoll",
-          approach: 0.25,
-          settle: 0.2,
-          recover: 0.25,
-          orbits: [NECK_ORBIT],
-        }),
+        act("casualStretch", SCENE_GESTURES.neckRoll),
         act("look", { target: faceOf("max"), rise: 0.3, hold: 0.6, fall: 0.3 }),
-        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("run", { to: to(-3.5, 4), pace: Pace.JOG }),
       ]),
     ],

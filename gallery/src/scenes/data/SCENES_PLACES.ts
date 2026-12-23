@@ -16,35 +16,15 @@ function faceOf(entity: string): IAutoMovieMotionFrameTarget {
   return { type: "site", entity, site: "face" };
 }
 
-const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
+const PHONE_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
   of: { type: "link", link: "chest" },
   axes: "heading",
   y: { metres: 0.08 },
   z: { shares: { forearm: 0.85 } },
-};
-
-const PHONE_TARGET: IAutoMovieMotionFrameTarget = {
-  ...WATCH_TARGET,
   facing: {
     y: { x: 0, y: 0, z: -1 },
     z: { x: 0, y: 1, z: 0 },
-  },
-};
-
-const SHOULDER_ORBIT = {
-  enter: {
-    duration: 0.35,
-    angles: { leftShoulder: [0, 10, 0] as const, rightShoulder: [0, 10, 0] as const },
-  },
-  peak: {
-    duration: 0.35,
-    angles: { leftShoulder: [0, -8, 0] as const, rightShoulder: [0, -8, 0] as const },
-  },
-  leave: {
-    duration: 0.4,
-    peak: 0.2,
-    angles: { leftShoulder: [0, 6, 0] as const, rightShoulder: [0, 6, 0] as const },
   },
 };
 
@@ -179,7 +159,7 @@ export const SCENES_PLACES: readonly IScene[] = [
       ]),
       // Near enough to take up the tote from the counter's corner by him and inside the attendant's opening gaze field.
       person("trv", "m2", -0.42, 0.3, 65, [
-        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("raiseHand", { ...SCENE_GESTURES.raiseHand, side: "left" }),
         // His grip closes a beat (the scene's 0.6 s) after the attendant's
         // fingers have opened.
@@ -277,7 +257,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           hold: 0.2,
           fall: 0.2,
         }),
-        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
+        act("checkWatch", SCENE_GESTURES.watch),
         // Only the wait may be interrupted by the beckon.
         act("stand", { hold: 4 }),
         act(
@@ -381,13 +361,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           rise: true,
           posture: {},
         }),
-        act("selfAction", {
-          kind: "shoulderRoll",
-          approach: 0.25,
-          settle: 0.2,
-          recover: 0.25,
-          orbits: [SHOULDER_ORBIT],
-        }),
+        act("casualStretch", SCENE_GESTURES.shoulderRoll),
         act("rest", { left: "hip", right: "hip", hold: 1, approach: 0.35 }),
         act("squareShoulders", SCENE_GESTURES.squareShoulders),
       ]),

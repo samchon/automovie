@@ -17,12 +17,6 @@ function lookAt(x: number, y: number, z: number, hold = 0.6) {
   return { target: world(x, y, z), rise: 0.3, hold, fall: 0.3 };
 }
 
-const NECK_ORBIT = {
-  enter: { duration: 0.35, angles: { head: [10, 12, 0] as const } },
-  peak: { duration: 0.35, angles: { head: [-8, 0, 0] as const } },
-  leave: { duration: 0.4, peak: 0.2, angles: { head: [10, -12, 0] as const } },
-};
-
 /** The floor below the counter's edge where the right hand's mug lands. */
 const FLOOR_RIGHT: IAutoMovieMotionFrameTarget = world(-0.2, 0, 0.3);
 
@@ -87,13 +81,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
             FEET,
           ],
         }),
-        act("selfAction", {
-          kind: "neckRoll",
-          approach: 0.25,
-          settle: 0.2,
-          recover: 0.25,
-          orbits: [NECK_ORBIT],
-        }),
+        act("casualStretch", SCENE_GESTURES.neckRoll),
         act("support", {
           stances: [
             FEET,
@@ -137,13 +125,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           recover: 0.45,
           duration: 2,
         }, { anchor: "push-light" }),
-        act("selfAction", {
-          kind: "neckRoll",
-          approach: 0.25,
-          settle: 0.2,
-          recover: 0.25,
-          orbits: [NECK_ORBIT],
-        }),
+        act("casualStretch", SCENE_GESTURES.neckRoll),
         act("pushPull", {
           prop: "sled",
           way: "push",

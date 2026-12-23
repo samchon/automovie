@@ -1,5 +1,6 @@
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const { act, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
 
@@ -90,18 +91,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
           settle: 0.4,
           hold: 0.7,
         }),
-        act("checkWatch", {
-          approach: 0.4,
-          hold: 0.8,
-          recover: 0.4,
-          target: {
-            type: "proportional",
-            of: { type: "link", link: "chest" },
-            axes: "heading",
-            y: { metres: 0.08 },
-            z: { shares: { forearm: 0.85 } },
-          },
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
         // A short shift to the left on the authored slide, then a rise
         // on the seated transitions' own cue seconds.
         act("shift", { by: 0.08, side: "left", seatOff: 0.16, seatContact: 0.71, seconds: 0.9 }),

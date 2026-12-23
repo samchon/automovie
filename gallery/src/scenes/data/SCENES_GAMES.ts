@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanHammerTurn,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPose,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type {
@@ -27,6 +26,7 @@ import { CATCHER_GLOVE } from "./CATCHER_GLOVE";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
+import { SceneExercise } from "./SceneExercise";
 import { sceneFrame } from "./sceneFrame";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
 import { TAKE_OFF } from "./TAKE_OFF";
@@ -428,98 +428,6 @@ const HORSE_STANCE_STEP: AutoMovieMotionHumanMartialArt.IStep = {
   ready: { posture: { both: { hip: 55, knee: 60 } } },
   exit: 0.5,
   settle: 0.3,
-};
-
-function standingWorkout(
-  kind: AutoMovieMotionHumanWorkout.Standing,
-  count: number,
-  effort: IAutoMovieMotionHumanPose.IBodyShape,
-  options: {
-    side?: AutoMovieHumanSide;
-    rest?: IAutoMovieMotionHumanPose.IBodyShape | "entered";
-    tempo: AutoMovieMotionHumanWorkout.IRepetition["tempo"];
-    pause?: number;
-  },
-): SceneBuild.Action {
-  return act("workout", {
-    kind,
-    count,
-    tempo: options.tempo,
-    pause: options.pause ?? 0,
-    effort,
-    rest: options.rest ?? "entered",
-    ...(options.side === undefined ? {} : { side: options.side }),
-  });
-}
-
-const ARM_CIRCLES_REST: IAutoMovieMotionHumanPose.IBodyShape = {
-  pitch: 0,
-  roll: 0,
-  yaw: 0,
-  joints: {
-    leftUpperArm: [0, 5, 0],
-    rightUpperArm: [0, 5, 0],
-    leftLowerArm: [3, 0, 0],
-    rightLowerArm: [3, 0, 0],
-  },
-};
-
-const ARM_CIRCLES_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
-  pitch: 0,
-  roll: 0,
-  yaw: 0,
-  joints: {
-    leftUpperArm: [175, 5, 0],
-    rightUpperArm: [175, 5, 0],
-    leftLowerArm: [3, 0, 0],
-    rightLowerArm: [3, 0, 0],
-  },
-};
-
-const LEG_SWINGS_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
-  pitch: 0,
-  roll: 0,
-  yaw: 0,
-  joints: {
-    rightUpperLeg: [60, 0, 0],
-    rightLowerLeg: [5, 0, 0],
-  },
-};
-
-const BLOCK_CHAMBER_REST: IAutoMovieMotionHumanPose.IBodyShape = {
-  pitch: 0,
-  roll: 0,
-  yaw: 0,
-  joints: {
-    leftUpperArm: [-10, 5, 0],
-    leftLowerArm: [90, 0, 0],
-    rightUpperArm: [60, 0, 0],
-    rightLowerArm: [140, 0, 0],
-  },
-};
-
-const LOW_BLOCK_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
-  pitch: 0,
-  roll: 0,
-  yaw: 0,
-  joints: {
-    leftUpperArm: [-10, 5, 0],
-    leftLowerArm: [90, 0, 0],
-    rightUpperArm: [30, 10, 0],
-    rightLowerArm: [10, 0, 0],
-  },
-};
-
-const RISING_BLOCK_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
-  pitch: 0,
-  roll: 0,
-  yaw: 0,
-  joints: {
-    leftUpperArm: [-10, 5, 0],
-    leftLowerArm: [90, 0, 0],
-    rightUpperArm: [100, 30, 0],
-    rightLowerArm: [100, 0, 0],
-  },
 };
 
 function stepGlove(
@@ -1542,15 +1450,9 @@ export const SCENES_GAMES: readonly IScene[] = [
     "jumps",
     [
       person("hj", "f1", -4, -1.5, 90, [
-        standingWorkout("legSwings", 4, LEG_SWINGS_EFFORT, {
-          side: "right",
-          tempo: { eccentricDuration: 0.4, bottomPauseDuration: 0, concentricDuration: 0.5 },
-        }),
+        SceneExercise.row("legSwings", 4, [0.4, 0, 0.5], "right"),
         act("stand", { hold: 0.3 }),
-        standingWorkout("armCircles", 1, ARM_CIRCLES_EFFORT, {
-          rest: ARM_CIRCLES_REST,
-          tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
-        }),
+        SceneExercise.row("armCircles", 1, [0.7, 0, 0.7]),
         act("stand", { hold: 1 }),
         act("clap", SCENE_GESTURES.clap, { anchor: "hj-clap" }),
         // The approach meets the bar on a curve, then passes the right
@@ -1584,10 +1486,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         ),
       ]),
       person("pv", "m1", -4, 4, 90, [
-        standingWorkout("armCircles", 2, ARM_CIRCLES_EFFORT, {
-          rest: ARM_CIRCLES_REST,
-          tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
-        }),
+        SceneExercise.row("armCircles", 2, [0.7, 0, 0.7]),
         act("athletics", { ...SPRINT_START, hold: 1 }),
         act("run", { to: to(1, 4), pace: Pace.SPRINT }),
         act("stand", { hold: 2 }),
@@ -1707,10 +1606,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("walk", { to: to(18.34, 2), face: 90 }),
       ]),
       person("r3", "m2", 3.39, 0, 90, [
-        standingWorkout("armCircles", 1, ARM_CIRCLES_EFFORT, {
-          rest: ARM_CIRCLES_REST,
-          tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
-        }),
+        SceneExercise.row("armCircles", 1, [0.7, 0, 0.7]),
         act("stand", { hold: 0.5 }),
         act(
           "sprint",
@@ -1753,14 +1649,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("walk", { to: to(26.19, -1.4), face: 90 }),
       ]),
       person("r4", "f2", 13.88, 0.42, 90, [
-        standingWorkout("armCircles", 1, ARM_CIRCLES_EFFORT, {
-          rest: ARM_CIRCLES_REST,
-          tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
-        }),
-        standingWorkout("legSwings", 1, LEG_SWINGS_EFFORT, {
-          side: "right",
-          tempo: { eccentricDuration: 0.4, bottomPauseDuration: 0, concentricDuration: 0.5 },
-        }),
+        SceneExercise.row("armCircles", 1, [0.7, 0, 0.7]),
+        SceneExercise.row("legSwings", 1, [0.4, 0, 0.5], "right"),
         act("stand", { hold: 0.5 }),
         act(
           "sprint",
@@ -1970,14 +1860,8 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       person("k2", "f1", 0, 0, 0, [
         act("frontStance", { ...MARTIAL_STEP, hands: "fist", hold: 0.5 }),
-        standingWorkout("lowBlock", 2, LOW_BLOCK_EFFORT, {
-          rest: BLOCK_CHAMBER_REST,
-          tempo: { eccentricDuration: 0.2, bottomPauseDuration: 0.3, concentricDuration: 0.3 },
-        }),
-        standingWorkout("risingBlock", 2, RISING_BLOCK_EFFORT, {
-          rest: BLOCK_CHAMBER_REST,
-          tempo: { eccentricDuration: 0.2, bottomPauseDuration: 0.3, concentricDuration: 0.3 },
-        }),
+        SceneExercise.row("lowBlock", 2, [0.2, 0.3, 0.3]),
+        SceneExercise.row("risingBlock", 2, [0.2, 0.3, 0.3]),
         act("martialArt", { ...HORSE_STANCE_STEP, kind: "horseStance", hands: "fist", hold: 1 }),
         act("karatePunches", {
           ...MARTIAL_STEP,
@@ -2002,14 +1886,8 @@ export const SCENES_GAMES: readonly IScene[] = [
           right: { posture: { trunk: { yaw: 10 } } },
         }),
         act("frontStance", { ...MARTIAL_STEP, hands: "fist", hold: 0.5 }),
-        standingWorkout("lowBlock", 2, LOW_BLOCK_EFFORT, {
-          rest: BLOCK_CHAMBER_REST,
-          tempo: { eccentricDuration: 0.2, bottomPauseDuration: 0.3, concentricDuration: 0.3 },
-        }),
-        standingWorkout("risingBlock", 2, RISING_BLOCK_EFFORT, {
-          rest: BLOCK_CHAMBER_REST,
-          tempo: { eccentricDuration: 0.2, bottomPauseDuration: 0.3, concentricDuration: 0.3 },
-        }),
+        SceneExercise.row("lowBlock", 2, [0.2, 0.3, 0.3]),
+        SceneExercise.row("risingBlock", 2, [0.2, 0.3, 0.3]),
         act("bow", SCENE_GESTURES.bow, { sync: { of: "mf-ready", event: "end" } }),
       ]),
       person("k3", "m2", 1.2, 0, 0, [
@@ -2048,10 +1926,7 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       person("thr", "m2", 0, -2.2, 0, [
         act("walk", { to: to(0, 0), face: 0 }),
-        standingWorkout("armCircles", 2, ARM_CIRCLES_EFFORT, {
-          rest: ARM_CIRCLES_REST,
-          tempo: { eccentricDuration: 0.7, bottomPauseDuration: 0, concentricDuration: 0.7 },
-        }),
+        SceneExercise.row("armCircles", 2, [0.7, 0, 0.7]),
         act("hammerTurn", hammerTurn(2, false)),
         act("walk", { to: to(0, 0), face: 0 }),
         act("stand", { hold: 0.4 }),

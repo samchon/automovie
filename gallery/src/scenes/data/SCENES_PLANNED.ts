@@ -23,6 +23,7 @@ import type { IScene } from "../structures/IScene";
 import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_BREAKAWAY } from "./SCENE_BREAKAWAY";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { SCENE_CANNON_CREW } from "./SCENE_CANNON_CREW";
 import { SCENE_CHARIOT } from "./SCENE_CHARIOT";
 import { SCENE_CHARIOT_DRIVE } from "./SCENE_CHARIOT_DRIVE";
@@ -63,14 +64,6 @@ const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
   return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
 }
-
-const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  y: { metres: 0.08 },
-  z: { shares: { forearm: 0.85 } },
-};
 
 const SIT_TIMING = { descent: 0.55, forward: 0.35, settle: 0.4 } as const;
 const CART_STEPS = { lead: "right", length: 0.55, period: 0.55, swing: 0.4, lift: 0.06 } as const;
@@ -576,7 +569,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       person("ben", "m1", 0.4, -0.6, 300, [act("stand", { hold: 1 }), heard()]),
       person("cal", "m2", -0.5, 0.4, 120, [act("stand", { hold: 1 }), heard()]),
       person("dee", "f2", 1.6, 1.4, 200, [
-        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("stand", { hold: 0.5 }),
         heard(),
       ]),
@@ -1399,15 +1392,34 @@ export const SCENES_PLANNED: readonly IScene[] = [
       id: "grappling",
       title: "Grappling rehearsal",
       summary:
-        "Two actors rehearse matched reaction cues. Each turns, crouches or settles to the floor on their own mark.",
+        "One actor steps in and holds the other behind the neck with both hands. Back on their marks, they rehearse the turn and the dip that answer the hold.",
       setting: "partner",
       roles: { ari: "actor", bez: "actor" },
       needs: [4942],
     },
     "grappling-rehearsal",
     [
-      person("ari", "m1", -1.45, 0, 20, [act("stand", { hold: 0.4, sway: 0 })]),
-      person("bez", "m2", 1.45, 0, -20, [act("stand", { hold: 0.4, sway: 0 })]),
+      person("ari", "m1", -1.45, 0, 20, [
+        act("walk", { to: to(0, -0.25), face: 0 }),
+        // Both hands behind the neck, the elbows before the collarbones.
+        act("clinch", {
+          partner: "bez", approach: 0.35, hold: 1.2, withdraw: 0.35,
+          holds: [
+            { kind: "bear", effector: { type: "hand", side: "left", surface: "palm" }, on: { type: "site", entity: "bez", site: "nape" } },
+            { kind: "bear", effector: { type: "hand", side: "right", surface: "palm" }, on: { type: "site", entity: "bez", site: "nape" } },
+          ],
+        }, { anchor: "gr-tie", sync: { of: "gr-set", event: "end" } }),
+        act("walk", { to: to(-1.45, 0), face: 20 }),
+        act("stand", { hold: 0.4, sway: 0 }),
+      ]),
+      person("bez", "m2", 1.45, 0, -20, [
+        act("walk", { to: to(0, 0.25), face: 180 }),
+        act("stand", { hold: 0.5, sway: 0 }, { anchor: "gr-set" }),
+        // Held until the hands come away.
+        act("stand", { hold: 4, sway: 0 }, { until: { type: "anchor-event", of: "gr-tie", event: "end" } }),
+        act("walk", { to: to(1.45, 0), face: -20 }),
+        act("stand", { hold: 0.4, sway: 0 }),
+      ]),
     ],
     [],
     [

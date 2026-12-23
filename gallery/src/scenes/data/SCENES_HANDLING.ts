@@ -52,22 +52,6 @@ const OVERARM_APPROACH = [
   { name: "deliver", length: 0.45, fixed: true, event: false },
 ] as const;
 
-const SHOULDER_ORBIT = {
-  enter: {
-    duration: 0.35,
-    angles: { leftShoulder: [0, 10, 0] as const, rightShoulder: [0, 10, 0] as const },
-  },
-  peak: {
-    duration: 0.35,
-    angles: { leftShoulder: [0, -8, 0] as const, rightShoulder: [0, -8, 0] as const },
-  },
-  leave: {
-    duration: 0.4,
-    peak: 0.2,
-    angles: { leftShoulder: [0, 6, 0] as const, rightShoulder: [0, 6, 0] as const },
-  },
-};
-
 /** The lower end of the call button's travel band, in metres. */
 const BUTTON_TRAVEL: number = 0.001;
 
@@ -119,13 +103,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
     "low-table-scramble",
     [
       person("ath", "m1", 0, -3, 0, [
-        act("selfAction", {
-          kind: "shoulderRoll",
-          approach: 0.25,
-          settle: 0.2,
-          recover: 0.25,
-          orbits: [SHOULDER_ORBIT],
-        }),
+        act("casualStretch", SCENE_GESTURES.shoulderRoll),
         act("run", { to: to(0, 0.04), pace: AutoMovieMotionHumanPace.JOG, face: 0 }),
         act("scramble", {
           on: { kind: "prop", subject: "table", point: "front" },

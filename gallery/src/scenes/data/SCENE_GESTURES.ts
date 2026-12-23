@@ -6,7 +6,8 @@ import {
   type AutoMovieMotionHumanGestureEmblem as Emblem,
   type AutoMovieMotionHumanGestureFeeling as Feeling,
   type AutoMovieMotionHumanGestureGreeting as Greeting,
-  type AutoMovieMotionHumanGestureRestless as Restless,
+  AutoMovieMotionHumanGestureRestless as Restless,
+  AutoMovieMotionHumanFace as Face,
 } from "@automovie/motions";
 
 /** The seconds most of these gestures take to come up, stay and go. */
@@ -63,6 +64,13 @@ export const SCENE_GESTURES = {
     count: 3, move: 0.25, rest: 0.65,
   },
 
+  /** One roll of the neck, and one of the shoulders. */
+  neckRoll: Restless.STRETCHES.neckRoll,
+  shoulderRoll: { ...Restless.STRETCHES.shoulderRoll, repeat: { ...Restless.STRETCHES.shoulderRoll.repeat, count: 1 } },
+
+  /** With `checkWatch`, on the left wrist. */
+  watch: { ...Face.WATCH_READS.neutral, wears: "left", approach: 0.45, recover: 0.45 },
+
   /** With `gesture`; the scene states the target. */
   point: { ...EASY, kind: "point", side: "right" },
 
@@ -92,6 +100,9 @@ export const SCENE_GESTURES = {
   snapFingers: Restless.ISnap;
   airQuotes: CoSpeech.IAirQuotes;
   enumerate: CoSpeech.IEnumerate;
+  neckRoll: Restless.IStretch;
+  shoulderRoll: Restless.IStretch;
+  watch: Face.IReadWatch;
   point: Omit<IAutoMovieMotionHumanGesture.IPoint, "target">;
   touchFace: IAutoMovieMotionHumanGesture.ITouchFace;
 };

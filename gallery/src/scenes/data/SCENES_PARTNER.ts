@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanMeeting,
-  IAutoMovieMotionHumanPose,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,7 +14,6 @@ import {
   AutoMovieMotionHumanMeeting,
   AutoMovieMotionHumanPace,
   AutoMovieMotionHumanReach,
-  type AutoMovieMotionHumanExpression,
   type AutoMovieMotionHumanReaction,
   type AutoMovieMotionHumanWorkout,
 } from "@automovie/motions";
@@ -25,6 +23,7 @@ import type { IScene } from "../structures/IScene";
 import { READY_BOUNCE } from "./READY_BOUNCE";
 import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
 import { SceneBuild } from "./SceneBuild";
+import { SceneExercise } from "./SceneExercise";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 
 const {
@@ -95,15 +94,6 @@ const TURN_BEATS: number = 4;
 const HURRY = { stride: 1.1, armSwing: 1.2 } as const;
 const SEAT_TIMING = { descent: 0.5, forward: 0.5, settle: 0.5 } as const;
 
-const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "proportional",
-  of: { type: "link", link: "chest" },
-  axes: "heading",
-  x: { shares: { shoulderHalfWidth: 0.4 } },
-  y: { metres: 0.05 },
-  z: { shares: { forearm: 0.85 } },
-};
-
 const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
   of: { type: "link", link: "chest" },
@@ -133,18 +123,6 @@ const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {
   },
 };
 
-const NECK_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
-  enter: { duration: 0.3, angles: { neck: [15, 0, 0] } },
-  peak: { duration: 0.3, angles: { neck: [0, 15, 0] } },
-  leave: { duration: 0.4, peak: 0.2, angles: { neck: [-10, 0, 0] } },
-};
-
-const SHOULDER_ORBIT: AutoMovieMotionHumanExpression.IOrbit = {
-  enter: { duration: 0.3, angles: { leftShoulder: [0, 12, 0], rightShoulder: [0, 12, 0] } },
-  peak: { duration: 0.3, angles: { leftShoulder: [12, 0, 0], rightShoulder: [12, 0, 0] } },
-  leave: { duration: 0.4, peak: 0.2, angles: { leftShoulder: [0, -6, 0], rightShoulder: [0, -6, 0] } },
-};
-
 const ONE_KNEE = {
   kind: "one",
   knee: "right",
@@ -154,15 +132,6 @@ const ONE_KNEE = {
   hold: 1,
   posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
 } as const;
-
-const CLOSED_HOLD_EFFORT: IAutoMovieMotionHumanPose.IBodyShape = {
-  joints: {
-    leftUpperArm: { flexion: 60, abduction: 70 },
-    leftLowerArm: { flexion: 80 },
-    rightUpperArm: { flexion: 70, abduction: 30 },
-    rightLowerArm: { flexion: 85 },
-  },
-};
 
 const OVER_SHOULDER_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
   rests: "abdomen",
@@ -540,18 +509,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "dance",
     [
       person("lea", "m1", 0, 0, 0, [
-        act("workout", {
-          kind: "closedHold",
-          count: 1,
-          tempo: {
-            eccentricDuration: 0.4,
-            bottomPauseDuration: 0.4,
-            concentricDuration: 0.4,
-          },
-          pause: 0,
-          effort: CLOSED_HOLD_EFFORT,
-          rest: "entered",
-        }),
+        SceneExercise.row("closedHold", 1, [0.4, 0.4, 0.4]),
         act("walk", { to: to(0, 0), face: 180 }),
         act("walk", { to: to(0, 0), face: 0 }),
         // The arch stays up while she turns under it, one beat a pivot step.
@@ -573,18 +531,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("nod", SCENE_GESTURES.nod, { anchor: "dance-nod" }),
       ]),
       person("fol", "f1", 0, 0.45, 180, [
-        act("workout", {
-          kind: "closedHold",
-          count: 1,
-          tempo: {
-            eccentricDuration: 0.4,
-            bottomPauseDuration: 0.4,
-            concentricDuration: 0.4,
-          },
-          pause: 0,
-          effort: CLOSED_HOLD_EFFORT,
-          rest: "entered",
-        }),
+        SceneExercise.row("closedHold", 1, [0.4, 0.4, 0.4]),
         act("walk", { to: to(0, 0.45), face: 0 }),
         act("walk", { to: to(0, 0.45), face: 180 }),
         // She turns under his raised left hand, her own right raised to it.
@@ -691,12 +638,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
         act(
           "checkWatch",
-          {
-            approach: 0.45,
-            hold: 0.8,
-            recover: 0.45,
-            target: WATCH_FRAME,
-          },
+          SCENE_GESTURES.watch,
           { anchor: "goodnight-watch" },
         ),
         act("look", {
@@ -850,39 +792,15 @@ export const SCENES_PARTNER: readonly IScene[] = [
     [
       person("tor", "m2", 0, -0.27, 8, [
         act("bow", { ...SCENE_GESTURES.bow, degrees: 30 }),
-        act("selfAction", {
-          kind: "shoulderRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [SHOULDER_ORBIT],
-        }),
-        act("selfAction", {
-          kind: "neckRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [NECK_ORBIT],
-        }),
+        act("casualStretch", SCENE_GESTURES.shoulderRoll),
+        act("casualStretch", SCENE_GESTURES.neckRoll),
         act("squareShoulders", SCENE_GESTURES.squareShoulders),
         act("stand", { hold: 1.5, sway: 0 }),
       ]),
       person("uke", "m1", 0.09, 0.27, 188, [
         act("bow", { ...SCENE_GESTURES.bow, degrees: 30 }),
-        act("selfAction", {
-          kind: "neckRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [NECK_ORBIT],
-        }),
-        act("selfAction", {
-          kind: "shoulderRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [SHOULDER_ORBIT],
-        }),
+        act("casualStretch", SCENE_GESTURES.neckRoll),
+        act("casualStretch", SCENE_GESTURES.shoulderRoll),
         act("squareShoulders", SCENE_GESTURES.squareShoulders),
         act("stand", { hold: 1.5, sway: 0 }),
       ]),
@@ -983,20 +901,8 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("stand", { hold: 0.3, sway: 0 }),
       ]),
       person("blue", "m2", -0.46, 0.82, 165, [
-        act("selfAction", {
-          kind: "shoulderRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [SHOULDER_ORBIT],
-        }),
-        act("selfAction", {
-          kind: "neckRoll",
-          approach: 0.4,
-          settle: 0.15,
-          recover: 0.4,
-          orbits: [NECK_ORBIT],
-        }),
+        act("casualStretch", SCENE_GESTURES.shoulderRoll),
+        act("casualStretch", SCENE_GESTURES.neckRoll),
         act(
           "handshake",
           {
@@ -1320,12 +1226,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "into-a-car",
     [
       person("drv", "m1", 1.6, -3.4, 0, [
-        act("checkWatch", {
-          approach: 0.45,
-          hold: 0.8,
-          recover: 0.45,
-          target: WATCH_FRAME,
-        }),
+        act("checkWatch", SCENE_GESTURES.watch),
         act("walk", { to: to(1.15, -0.2), face: 270 }),
         act("openDoor", {
           door: "car",
