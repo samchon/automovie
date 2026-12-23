@@ -59,7 +59,7 @@ describe("AutoMovieArchetypeSeesaw.beam", (): void => {
       [AutoMovieArchetypeSeesaw.create({ location, ...seesaw, length: seesaw.postWidth / 2 }), /length/],
       [AutoMovieArchetypeSeesaw.beam({ location, ...seesaw, length: 2 * seesaw.seatDepth }), /length/],
     ] as const) {
-      const result = compiler.model.compile<string, string>(declaration);
+      const result = compiler.model.compile(declaration);
       assert.ok(!result.success);
       assert.match(JSON.stringify(result.errors), reason);
     }
