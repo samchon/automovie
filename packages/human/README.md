@@ -26,10 +26,12 @@ const body = AutoMovieHumanCanonicalBody.prepare(params, {
 
 ## Upgrading an older production
 
-Two things change on a realistic skin that an older production already describes.
+Four things change on a realistic skin that an older production already describes.
 
 - `appearance.skin.seed` now also places the uneven colour of the face, so a production that states a seed gets another arrangement of the same strength. Leave the seed out to keep the arrangement of older versions.
 - The colour of the lips continues a few millimetres behind their edge, so the narrow gap between resting lips follows the person's own colour.
+- The lighter skin of palms and soles passes into the skin around it over a soft band. It ended at a hard edge before.
+- Freckles, moles and spots that overlap no longer become darker than the `contrast` or `severity` that you state for one of them.
 
 ## Learn more
 
