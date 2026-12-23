@@ -195,6 +195,17 @@ describe("prepareSkinCorrectives", (): void => {
     }
   });
 
+  test("a slot's displacements take its scale", (): void => {
+    const rotation: IAutoMovieQuaternion = turn(0, 0, 1, -1.2);
+    const plain: Float64Array = prepareSkinCorrectives(skinned(elbow(), 5), REST)(bend(rotation)).slice();
+    const scaled = prepareSkinCorrectives(skinned(elbow({ scales: [2, 0.5] }), 5), REST)(bend(rotation));
+    // Vertex 1 follows template vertex 0, which slot 0 carries alone.
+    assert.ok(plain.some((x: number): boolean => x !== 0));
+    close(scaled.subarray(3, 6), plain.slice(3, 6).map((x: number): number => 2 * x));
+    // Vertex 3 takes component z from template vertex 2, which slot 1 carries.
+    assert.ok(Math.abs(scaled[11]! - 0.5 * plain[11]!) < 1e-7);
+  });
+
   test("a skin at rest keeps its place, whatever the network says there", (): void => {
     // The template's own bind differs from this rest by a radian.
     const after: IAutoMovieQuaternion = turn(0, 0, 1, 1);

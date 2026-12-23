@@ -17,6 +17,7 @@ import { transferHumanTemplateVertices } from "../body-weights/transferHumanTemp
 import { HUMAN_BODY_CORRECTIVES_SOMA } from "./HUMAN_BODY_CORRECTIVES_SOMA";
 import type { IHumanBodyCorrectiveTemplate } from "./IHumanBodyCorrectiveTemplate";
 import { fitHumanTemplateJoints } from "./fitHumanTemplateJoints";
+import { measureHumanTemplateScales } from "./measureHumanTemplateScales";
 import { readHumanBodyCorrectiveTemplate } from "./readHumanBodyCorrectiveTemplate";
 
 const Q = AutoMovieGeometryQuaternion;
@@ -39,7 +40,8 @@ const PARTS: number = 1285;
  * (`transferHumanTemplateVertices`). At rest the template's twist joints turn
  * with their segments, as in NVIDIA SOMA-X (01ab5b5, Apache-2.0)
  * `soma/body/soma.py` `_repose_public_bind_pose`. In a pose the twist helpers
- * that carry the skin turn them.
+ * that carry the skin turn them. They grow with the limb
+ * (`measureHumanTemplateScales`).
  *
  * @param skin The skin of the weight transfer.
  * @param restBones The rest skeleton's resolved bones.
@@ -172,6 +174,7 @@ export function bindHumanBodyCorrectives(
       );
       return [x, y, z, w];
     }),
+    scales: measureHumanTemplateScales(slots, registration),
     carriers: slots.map(({ carrier }: IHumanBodyWeightSource.IJoint) => carrier),
     moved: Uint32Array.from(moved),
     places: {

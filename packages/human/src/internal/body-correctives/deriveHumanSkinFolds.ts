@@ -34,16 +34,22 @@ const SOURCE_VERTICES: number = 18_439;
  * They are the crotch, the armpits, the backs of the knees and the groins. Each
  * lies where the skin is met from its joint in the fold's direction.
  *
+ * A fold reaches as far as its limb is thick and long: across the limb by
+ * shares of the way from the joint to the skin, along it by a share of the
+ * segment, and across the crotch by a share of the way between the hips.
+ *
  * Diffusion spreads by the square of the edge length per pass, and that square
  * falls with the vertex count of the same body. The passes grow by it.
  *
  * @param skin The bound skin, facing outward.
  * @param restBones The rest skeleton's resolved bones.
  * @reference Humanoit ab8ca9cfab (MIT), `src/body/creases.js`, `makeFairing`:
- *   each fold's share, extent and range of bend. The source writes the places as
- *   coordinates of its own body, and evens the armpit and the crotch in every
- *   pose. Here both set in over its range for the groin, so the rest skin keeps
- *   its shape. The source's fold over the collar is left out: this skin has no
+ *   each fold's share, extent and range of bend. The source writes the places and
+ *   extents as metres of its own body. The shares are those extents on F1's
+ *   skin, version 133, where they were judged. The source also evens the
+ *   armpit and the crotch in every pose. Here both set in over its range for
+ *   the groin, so the rest skin keeps its shape. The source's fold over the
+ *   collar is left out: this skin has no
  *   crease there, and the passes cut a notch beside the neck.
  */
 export function deriveHumanSkinFolds(
@@ -64,10 +70,15 @@ export function deriveHumanSkinFolds(
   );
 
   const hips: number[] = placeOf("hips");
+  const crotch: IMeeting = meet([hips[0]!, hips[1]!, 0], [0, -1, 0]);
   const places: IAutoMovieMeshSkinCorrectives.IFold[] = [
     {
-      center: meet([hips[0]!, hips[1]!, 0], [0, -1, 0]),
-      radius: { x: 0.136, y: 0.085, z: 0.05 },
+      center: crotch.place,
+      radius: {
+        x: 1.163 * crotch.depth,
+        y: 0.727 * crotch.depth,
+        z: 0.259 * lengthOf("leftUpperLeg", "rightUpperLeg"),
+      },
       share: 0.48,
       swings: [
         swing("leftUpperLeg", "hips", "leftLowerLeg"),
@@ -81,26 +92,41 @@ export function deriveHumanSkinFolds(
     const arm: AutoMovieHumanoidBone = `${side}UpperArm`;
     const leg: AutoMovieHumanoidBone = `${side}UpperLeg`;
     const shin: AutoMovieHumanoidBone = `${side}LowerLeg`;
+    const armpit: IMeeting = meet(placeOf(arm), [0, -1, 0]);
+    const hollow: IMeeting = meet(placeOf(shin), [-1, 0, 0]);
+    const groin: IMeeting = meet(placeOf(leg), [1, 0, 0]);
     places.push(
       {
-        center: meet(placeOf(arm), [0, -1, 0]),
-        radius: { x: 0.124, y: 0.095, z: 0.074 },
+        center: armpit.place,
+        radius: {
+          x: 1.055 * armpit.depth,
+          y: 0.809 * armpit.depth,
+          z: 0.63 * armpit.depth,
+        },
         share: 0.75,
         swings: [swing(arm, "chest", `${side}LowerArm`)],
         from: 0.3,
         to: 0.91,
       },
       {
-        center: meet(placeOf(shin), [-1, 0, 0]),
-        radius: { x: 0.054, y: 0.084, z: 0.076 },
+        center: hollow.place,
+        radius: {
+          x: 0.914 * hollow.depth,
+          y: 0.213 * lengthOf(shin, `${side}Foot`),
+          z: 1.286 * hollow.depth,
+        },
         share: 0.57,
         swings: [swing(shin, leg, `${side}Foot`)],
         from: 0.45,
         to: 1.1,
       },
       {
-        center: meet(placeOf(leg), [1, 0, 0]),
-        radius: { x: 0.061, y: 0.093, z: 0.094 },
+        center: groin.place,
+        radius: {
+          x: 0.659 * groin.depth,
+          y: 0.213 * lengthOf(leg, shin),
+          z: 1.016 * groin.depth,
+        },
         share: 0.42,
         swings: [swing(leg, "hips", shin)],
         from: 0.3,
@@ -130,15 +156,20 @@ export function deriveHumanSkinFolds(
     return [x, y, z];
   }
 
+  function lengthOf(from: AutoMovieHumanoidBone, to: AutoMovieHumanoidBone): number {
+    const end: number[] = placeOf(to);
+    return Math.hypot(...placeOf(from).map((x: number, k: number): number => end[k]! - x));
+  }
+
   /** The skin first met from inside the body. */
-  function meet(origin: number[], direction: number[]): IAutoMovieVector3 {
+  function meet(origin: number[], direction: number[]): IMeeting {
     const travel: number | null = caster.nearest(origin, direction, Infinity);
     if (travel === null)
       throw new Error("A fold's joint lies outside the skin.");
     const [x, y, z]: number[] = origin.map(
       (value: number, k: number): number => value + travel * direction[k]!,
     );
-    return { x: x!, y: y!, z: z! };
+    return { place: { x: x!, y: y!, z: z! }, depth: travel };
   }
 
   /** A bone's turn away from its rest direction, towards its next joint. */
@@ -161,4 +192,10 @@ export function deriveHumanSkinFolds(
       axis: { x: x / length, y: y / length, z: z / length },
     };
   }
+}
+
+/** Where the skin is met from a joint, and how far from it. */
+interface IMeeting {
+  place: IAutoMovieVector3;
+  depth: number;
 }

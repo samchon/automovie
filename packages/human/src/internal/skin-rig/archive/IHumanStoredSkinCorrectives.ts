@@ -6,7 +6,7 @@ import type { IAutoMovieMeshSkinCorrectives } from "@automovie/interface";
  */
 export interface IHumanStoredSkinCorrectives extends Pick<
   IAutoMovieMeshSkinCorrectives,
-  "joints" | "swings" | "turns" | "carriers" | "folds"
+  "joints" | "swings" | "turns" | "scales" | "carriers" | "folds"
 > {
   /** One bit per skin vertex, lowest first, set where the network moves it. */
   movedBits: Uint8Array;

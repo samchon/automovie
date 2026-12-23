@@ -91,6 +91,38 @@ describe("deriveHumanSkinFolds", (): void => {
     assert.ok(Math.hypot(x + 1, y, z) < 1e-12);
   });
 
+  test("a fold reaches as far as its limb is thick and long", (): void => {
+    const half: IAutoMovieResolvedBone[] = bones().map((bone) => ({
+      ...bone,
+      worldPosition: {
+        x: bone.worldPosition.x / 2,
+        y: bone.worldPosition.y / 2,
+        z: bone.worldPosition.z / 2,
+      },
+    }));
+    const small = deriveHumanSkinFolds(
+      { positions: POSITIONS.map((x: number): number => x / 2), indices: INDICES, coincident: ALONE },
+      half,
+    );
+    derive(ALONE).places.forEach(({ radius }, i: number): void => {
+      const other = small.places[i]!.radius;
+      for (const k of ["x", "y", "z"] as const) {
+        assert.ok(radius[k] > 0);
+        assert.ok(Math.abs(other[k] - radius[k] / 2) < 1e-12, `fold ${i}, axis ${k}`);
+      }
+    });
+    // A longer shin stretches the fold behind the knee along it alone.
+    const long: IAutoMovieResolvedBone[] = bones().map((bone) =>
+      bone.bone === "leftFoot"
+        ? { ...bone, worldPosition: { ...bone.worldPosition, y: -0.3 } }
+        : bone,
+    );
+    const knee = derive(ALONE).places[2]!.radius;
+    const stretched = derive(ALONE, long).places[2]!.radius;
+    assert.ok(Math.abs(stretched.y - 2 * knee.y) < 1e-12);
+    assert.deepEqual([stretched.x, stretched.z], [knee.x, knee.z]);
+  });
+
   test("the passes grow with the skin's own places", (): void => {
     assert.equal(derive(ALONE).passes, 36);
     // Two copies of each place are one.

@@ -279,14 +279,15 @@ export function prepareSkinCorrectives(
     }
   }
 
-  /** Each used template vertex's blended turn to the skin's rest pose, 3 x 3. */
+  /** Each used template vertex's blended turn to the skin's rest pose and size, 3 x 3. */
   function blendTurns(): Float64Array {
     const out: Float64Array = new Float64Array(9 * points.length);
     for (let i: number = 0; i < points.length; ++i) {
       const v: number = points[i]!;
       const at: number = 9 * i;
       for (let k: number = blend.starts[v]!; k < blend.starts[v + 1]!; ++k) {
-        const w: number = blend.values[k]!;
+        const w: number =
+          blend.values[k]! * (correctives.scales?.[blend.columns[k]!] ?? 1);
         const s: number = 4 * blend.columns[k]!;
         const x: number = correctives.turns[s]!;
         const y: number = correctives.turns[s + 1]!;

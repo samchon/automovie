@@ -15,8 +15,8 @@ import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
  * at rest therefore keeps its stored positions.
  *
  * The template belongs to the network, so skins of any shape share it and its
- * displacements in metres. Only `joints`, `swings`, `turns`, `carriers`
- * and the vertex lists belong to one skin.
+ * displacements in metres. Only `joints`, `swings`, `turns`, `scales`,
+ * `carriers` and the vertex lists belong to one skin.
  *
  * Reference: NVIDIA SOMA-X (01ab5b5, Apache-2.0), `soma/correctives_model.py`,
  * `CorrectivesMLP.forward`.
@@ -43,6 +43,13 @@ export interface IAutoMovieMeshSkinCorrectives {
    * quaternion `[x, y, z, w]` per blend slot of the network's template.
    */
   turns: number[];
+
+  /**
+   * What each blend slot's displacements are multiplied by, above zero, for a
+   * skin whose part there is thicker or thinner than the template's. Omit to
+   * take the template's own metres.
+   */
+  scales?: number[];
 
   /**
    * The joint of the posed skeleton that carries each blend slot of the

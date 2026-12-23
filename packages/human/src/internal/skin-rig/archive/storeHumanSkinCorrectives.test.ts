@@ -27,6 +27,7 @@ test("corrective transfer keeps residual motion and sparse vertex order", (): vo
     joints: [],
     swings: [],
     turns: [],
+    scales: [0.5, 1.25],
     carriers: ["hips", "leftLowerArmTwist2"],
     moved: Uint32Array.of(0, 7, 8),
     places: rows([
