@@ -1,6 +1,8 @@
-import type { IAutoMoviePpmImageDecodeOptions } from "@automovie/interface";
+import type {
+  IAutoMoviePpmImageDecodeOptions,
+  IAutoMovieRgbImage,
+} from "@automovie/interface";
 
-import type { AutoMovieIngestPpmImage } from "../../image/AutoMovieIngestPpmImage";
 import { readPpmImage } from "./readPpmImage";
 
 /**
@@ -14,8 +16,8 @@ import { readPpmImage } from "./readPpmImage";
 export function decodePpmImages(
   bytes: Uint8Array,
   options: IAutoMoviePpmImageDecodeOptions,
-): AutoMovieIngestPpmImage.IImage[] {
-  const images: AutoMovieIngestPpmImage.IImage[] = [];
+): IAutoMovieRgbImage[] {
+  const images: IAutoMovieRgbImage[] = [];
   let at: number = 0;
   let left: number = options.maxPixels;
   do {

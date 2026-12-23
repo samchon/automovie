@@ -1,6 +1,7 @@
 import type {
   IAutoMoviePpmImageDecodeOptions,
   IAutoMovieRgb8Image,
+  IAutoMovieRgbImage,
 } from "@automovie/interface";
 
 import { decodePpmImage } from "../internal/ppm/decodePpmImage";
@@ -26,25 +27,7 @@ export namespace AutoMovieIngestPpmImage {
   }
 
   /** One image with its samples as stored. */
-  export interface IImage {
-    /** Columns in pixels. */
-    readonly width: number;
-
-    /** Rows in pixels. */
-    readonly height: number;
-
-    /** Sample of full intensity, from 1 to 65,535. */
-    readonly maximum: number;
-
-    /**
-     * Red, green and blue of each pixel, top row first, owned by the caller. They have 16
-     * bits when `maximum` is above 255.
-     */
-    readonly samples: Uint8Array | Uint16Array;
-
-    /** Transfer convention that the caller declared. */
-    readonly transfer: IAutoMovieRgb8Image["transfer"];
-  }
+  export type IImage = IAutoMovieRgbImage;
 
   /**
    * Reads the one image of a binary P6 file with maxval 255 under explicit size limits.

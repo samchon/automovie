@@ -6,10 +6,9 @@ import type {
 import { readPpmImage } from "./readPpmImage";
 
 /**
- * Decode a file of one raw P6 image with maxval 255 to its bytes.
+ * Decode a file of one raw P6 image with maxval 255 to its bytes. Another depth is
+ * an `IAutoMovieRgbImage` of `decodePpmImages`.
  *
- * @todo Waits for the interface: `IAutoMovieRgb8Image` must hold the maximum and
- *   samples of two bytes. Then every image of `readPpmImage` fits it.
  * @throws As `readPpmImage` does, and on another maxval or bytes after the
  *   image.
  */

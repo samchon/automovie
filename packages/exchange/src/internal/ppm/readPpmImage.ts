@@ -1,6 +1,7 @@
-import type { IAutoMoviePpmImageDecodeOptions } from "@automovie/interface";
-
-import type { AutoMovieIngestPpmImage } from "../../image/AutoMovieIngestPpmImage";
+import type {
+  IAutoMoviePpmImageDecodeOptions,
+  IAutoMovieRgbImage,
+} from "@automovie/interface";
 
 /**
  * Read the raw P6 image that starts at a byte of a file.
@@ -27,7 +28,7 @@ export function readPpmImage(
   bytes: Uint8Array,
   options: IAutoMoviePpmImageDecodeOptions,
   from: number,
-): { image: AutoMovieIngestPpmImage.IImage; end: number } {
+): { image: IAutoMovieRgbImage; end: number } {
   if (options.maxPixels <= 0 || options.maxHeaderBytes <= 0)
     throw new Error("PPM decoding requires positive pixel and header budgets");
   function whitespace(byte: number): boolean {
