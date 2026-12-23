@@ -97,6 +97,14 @@ function sleevesIn(stage?: IStage): IMotionFeatureCase {
           at("left", "sleeveClear"),
         ],
       },
+      {
+        // The collar's socket stays where the hand laid it, 16 cm above the chest's joint.
+        type: "apart",
+        a: { type: "site", prop: "jacket", site: "wear" },
+        b: { type: "joint", subject: "a", bone: "chest" },
+        during: { type: "at", instants: [at("jacketOn", "jacketWorn"), { type: "film", bound: "end" }] },
+        maximum: 0.17,
+      },
       ...(["right", "left"] as const).map((side) => ({
         type: "travel" as const,
         point: {

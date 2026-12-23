@@ -69,6 +69,23 @@ export function ringFeatures(stage: IRingStage = {}): readonly IMotionFeatureCas
           minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
         },
         {
+          // It lies on the first phalanx, two fifths from the knuckle.
+          type: "apart",
+          a: { type: "site", prop: "ring", site: "wear" },
+          b: { type: "joint", subject: "b", bone: "leftRingProximal" },
+          during: { type: "at", instants: ["strokeEnd", { type: "film", bound: "end" }] },
+          maximum: 0.03,
+        },
+        {
+          // The free palm is under the forearm while the ring goes on.
+          type: "past",
+          point: { type: "socket", subject: "a", socket: "palmLeft" },
+          of: { type: "joint", subject: "b", bone: "leftHand" },
+          along: { x: 0, y: -1, z: 0 },
+          during: { type: "between", from: "ready", to: "strokeEnd" },
+          minimum: 0.01,
+        },
+        {
           type: "contact",
           part: "rightHand",
           with: "ring",

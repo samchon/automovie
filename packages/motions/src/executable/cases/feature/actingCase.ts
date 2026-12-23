@@ -4,6 +4,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionPerformance,
   IAutoMovieMotionSpeechLine,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -37,11 +38,13 @@ export function actingCase(
   };
 }
 
-/** A play of one performer who sat down before it on a dining chair that fits them. */
+/** A play of one performer who sat down before it on a dining chair that fits them, with `more` props beside the chair and what they do `before` it. */
 export function actingSeatedCase(
   name: string,
   play: IAutoMovieMotionHumanPlay,
   promises: readonly IMotionFeaturePromise[],
+  more: readonly IAutoMovieMotionPerformance.IProp[] = [],
+  before: readonly IAutoMovieMotionHumanPlay[] = [],
 ): IMotionFeatureCase {
   return {
     name,
@@ -49,7 +52,8 @@ export function actingSeatedCase(
     performers: [{ subject: "a", body: "m-average" }],
     fitted: (body) => {
       const { chain, props } = satDown(body);
-      return { props, composition: chain.play({ id: "act", location: here(), ...play }) };
+      const ready = before.reduce((track, previous, i) => track.play({ id: `before${i + 1}`, location: here(), ...previous }), chain);
+      return { props: [...props, ...more], composition: ready.play({ id: "act", location: here(), ...play }) };
     },
     promises,
   };

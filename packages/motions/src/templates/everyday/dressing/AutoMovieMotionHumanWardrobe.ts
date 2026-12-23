@@ -27,6 +27,7 @@ import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
 import { besides } from "../../../internal/gesture/besides";
 import { gesturePlay } from "../../../internal/gesture/gesturePlay";
 import { handPhrase } from "../../../internal/gesture/handPhrase";
+import { ledPhrase } from "../../../internal/gesture/ledPhrase";
 import { handPlace } from "../../../internal/gesture/handPlace";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { sided } from "../../../internal/social-act/sided";
@@ -324,18 +325,21 @@ export namespace AutoMovieMotionHumanWardrobe {
 
   /** Seat a held hat at the crown with the opposite palm at the temple. */
   export function dressHat(p: IDressRow): IAutoMovieMotionHumanPlay {
-    return headwear("dressHat", p, HAT_BINDING);
+    return headwear("dressHat", p, HEADWEAR.hat);
   }
 
   /** Seat held glasses on the bridge while the other index finger steadies the ear. */
   export function dressGlasses(p: IDressRow): IAutoMovieMotionHumanPlay {
-    return headwear("dressGlasses", p, GLASSES_BINDING);
+    return headwear("dressGlasses", p, HEADWEAR.glasses);
   }
 
   /** Staged zipper timings in seconds. */
   export interface IZip extends Omit<IAutoMovieMotionHumanWardrobeSide, "kind" | "held">, IVisit {
     kind: "closeZip" | "openZip";
     stroke: number;
+
+    /** The slider's site on the garment, `zip` when absent. */
+    site?: string;
   }
 
   /** A held rigid helmet and its authored phase lengths. */
@@ -409,6 +413,16 @@ export namespace AutoMovieMotionHumanWardrobe {
     passage: number;
     /** Time to return the limb after passage. */
     recover: number;
+    /**
+     * The site the limb passes. When absent it is the sleeve opening of the side, such as
+     * `leftSleeveOpening`, or the `opening` of a shoe.
+     */
+    opening?: string;
+    /**
+     * The site of a shoe that the other hand holds. When absent it is `hold` on the way on,
+     * and `heelLeft` or `heelRight` of the holding hand on the way off.
+     */
+    grip?: string;
   }
 
   /** Pass an arm through a sleeve or a seated foot through a held shoe. */
@@ -430,9 +444,9 @@ export namespace AutoMovieMotionHumanWardrobe {
       AutoMovieMotionHumanReach.thread<string>({
         garment: prop, times: { opening, clear }, direction: on ? "on" : "off",
         limb: sleeve ? `${side}Arm` : `${side}Leg`,
-        opening: sleeve ? `${side}SleeveOpening` : "opening",
+        opening: p.opening ?? (sleeve ? `${side}SleeveOpening` : "opening"),
         ...(sleeve ? {} : { held: {
-          hand, site: on ? "hold" : hand === "left" ? "heelLeft" : "heelRight",
+          hand, site: p.grip ?? (on ? "hold" : hand === "left" ? "heelLeft" : "heelRight"),
         } }),
       }),
     ], sleeve ? { free: [side] } : {
@@ -441,30 +455,33 @@ export namespace AutoMovieMotionHumanWardrobe {
     });
   }
 
-  interface IHeadwearBinding {
+  /** Where a thing sits on the head, and how the free hand steadies it there. */
+  export interface IHeadwear {
+    /** The region that carries the `wear` site. */
     readonly site: AutoMovieHumanoidRegion;
+
+    /** The surface of the free hand and the region it touches, by its side. */
     readonly steadySurface: "palm" | "indexTip";
     readonly steadyRegion: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanoidRegion>>;
   }
 
-  const HAT_BINDING: IHeadwearBinding = {
-    site: "crown",
-    steadySurface: "palm",
-    steadyRegion: { left: "templeLeft", right: "templeRight" },
-  };
+  /** The seats of a hat and of glasses. */
+  export const HEADWEAR = {
+    hat: { site: "crown", steadySurface: "palm", steadyRegion: { left: "templeLeft", right: "templeRight" } },
+    glasses: { site: "noseBridge", steadySurface: "indexTip", steadyRegion: { left: "earLeft", right: "earRight" } },
+  } as const satisfies Record<IAutoMovieMotionHumanDress.Item, IHeadwear>;
 
-  const GLASSES_BINDING: IHeadwearBinding = {
-    site: "noseBridge",
-    steadySurface: "indexTip",
-    steadyRegion: { left: "earLeft", right: "earRight" },
-  };
-
-  /** Put on the selected headwear with a supporting contact at the stroke. */
-  export function dress(p: IDressRow & IAutoMovieMotionHumanDress.IParams): IAutoMovieMotionHumanPlay {
-    return headwear("dress", p, p.item === "hat" ? HAT_BINDING : GLASSES_BINDING);
+  /** An item of {@link HEADWEAR}, or a seat of its own such as a headband's on the brow. */
+  export interface IDress extends IDressRow {
+    readonly item: IAutoMovieMotionHumanDress.Item | IHeadwear;
   }
 
-  function headwear(name: string, p: IDressRow, binding: IHeadwearBinding): IAutoMovieMotionHumanPlay {
+  /** Put on anything worn on the head with a supporting contact at the stroke. */
+  export function dress(p: IDress): IAutoMovieMotionHumanPlay {
+    return headwear("dress", p, typeof p.item === "string" ? HEADWEAR[p.item] : p.item);
+  }
+
+  function headwear(name: string, p: IDressRow, binding: IHeadwear): IAutoMovieMotionHumanPlay {
     const { prop, hand, manner, setback, retreat } = p;
     return play(name, {
       phases: [
@@ -512,7 +529,7 @@ export namespace AutoMovieMotionHumanWardrobe {
       names: { zipHeld: "drive", strokeEnd: "driven", end: "relax" },
     }, "strokeEnd", [
       AutoMovieMotionHumanGrip.drive<string>({
-        target: { type: "site", entity: p.prop, site: "zip" },
+        target: { type: "site", entity: p.prop, site: p.site ?? "zip" },
         effector: { type: "hand", side: p.side, surface: "grip" },
         mechanism: { type: "slide", along: "x", travel: p.kind === "closeZip" ? "forwardStop" : "rest" },
         time: "zipHeld", holdEnd: "strokeEnd", release: "strokeEnd", end: "relax",
@@ -620,8 +637,7 @@ export namespace AutoMovieMotionHumanWardrobe {
   export type ISmallWear = ISock | IGloveOn | IGloveOff | IBelt;
 
   /**
-   * A sock drawn over the foot or off it, sitting. The cloth is not moved: the hands do the
-   * work on the foot and the leg.
+   * A sock drawn over the foot or off it, sitting.
    */
   export interface ISock extends IAutoMovieMotionHumanTemplateParams {
     readonly item: "sock";
@@ -630,11 +646,24 @@ export namespace AutoMovieMotionHumanWardrobe {
     /** The foot. */
     readonly side: AutoMovieHumanSide;
 
-    /** The shape that brings the foot to the hands, such as {@link SOCK_POSTURE} of that side. */
-    readonly drawn: IAutoMovieMotionHumanPose.IBodyShape;
+    /** The bend of the trunk over the foot, such as {@link SOCK_BEND}. */
+    readonly bent: IAutoMovieMotionHumanPose.IBodyShape;
+
+    /**
+     * Where the ankle lies while the hands work, +Y out of the skin that carries it. When
+     * absent it lies across the other thigh, half a hand from the knee.
+     */
+    readonly across?: IAutoMovieMotionFrameTarget;
 
     /** Hand lengths above the ankle where the cuff ends. */
     readonly cuffHands: number;
+
+    /**
+     * The soft sock and the place of its cuff that each hand holds from the first place to
+     * the last, such as a cloth whose far end is anchored to the toes and that lies against
+     * the foot and the leg. The hands work without it when absent.
+     */
+    readonly sock?: { readonly prop: string; readonly cuff: Readonly<Record<AutoMovieHumanSide, number>> };
 
     /**
      * Seconds of the weight off the foot, of the hands to the first place, of the cuff held
@@ -694,8 +723,7 @@ export namespace AutoMovieMotionHumanWardrobe {
   }
 
   /**
-   * A belt passed round the waist and buckled, or the reverse. The strap is not moved: the
-   * hands do the work on the waist.
+   * A belt passed round the waist and buckled, or the reverse.
    */
   export interface IBelt extends IAutoMovieMotionHumanTemplateParams {
     readonly item: "belt";
@@ -703,6 +731,21 @@ export namespace AutoMovieMotionHumanWardrobe {
 
     /** The hand that leads the tongue behind the back. */
     readonly hand: AutoMovieHumanSide;
+
+    /** The places of the hands that differ from {@link WAIST}, such as the buckle of a worn belt. */
+    readonly waist?: Partial<IWaist>;
+
+    /**
+     * The soft strap, such as a cord whose buckle end is anchored to the front of the hips,
+     * and the two places at its tongue that `hand` and then the other hand hold. They change
+     * over behind the back. The hands work without it when absent.
+     *
+     * The strap hangs by its anchors once the hands let go.
+     *
+     * @todo Waits for an anchor of a soft thing that begins at an instant of an act. Then the
+     *   buckled tongue stays in the buckle.
+     */
+    readonly strap?: { readonly prop: string; readonly tongue: Readonly<Record<"hand" | "other", number>> };
 
     /** Seconds to the hip, behind the back, round to the front, of each work at the buckle and back. Each is longer than 0. */
     readonly pace: Readonly<Record<"reach" | "behind" | "around" | "fasten" | "withdraw", number>>;
@@ -734,11 +777,8 @@ export namespace AutoMovieMotionHumanWardrobe {
     }
   }
 
-  /** The foot of a side drawn up across the other thigh over a bent back. The degrees are authored choices. */
-  export const SOCK_POSTURE = {
-    left: { pitch: 30, joints: { leftUpperLeg: { flexion: 95, abduction: 25, twist: 45 }, leftLowerLeg: { flexion: 105 } } },
-    right: { pitch: 30, joints: { rightUpperLeg: { flexion: 95, abduction: 25, twist: 45 }, rightLowerLeg: { flexion: 105 } } },
-  } as const satisfies Record<AutoMovieHumanSide, IAutoMovieMotionHumanPose.IBodyShape>;
+  /** The trunk over a foot that lies across the other thigh. The degrees are an authored choice. */
+  export const SOCK_BEND = { pitch: 30, joints: {} } as const satisfies ISock["bent"];
 
   const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
   const UNTURNED = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -749,7 +789,11 @@ export namespace AutoMovieMotionHumanWardrobe {
   }
 
   function socked(props: ISock): IAutoMovieMotionHumanPlay {
-    const { direction, side, drawn, cuffHands, pace, manner } = props;
+    const { direction, side, bent, cuffHands, sock, pace, manner } = props;
+    const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
+    const across: IAutoMovieMotionFrameTarget = props.across ?? {
+      type: "place", name: "segmentSkin", bone: `${other}UpperLeg`, child: `${other}LowerLeg`, inset: 0.5, outward: { x: 0, y: 0, z: 1 },
+    };
     /** The pads of both hands on the two sides of the foot or the leg. */
     const around = (bone: "Foot" | "LowerLeg", child: "Toes" | "Foot", inset: number): readonly IHandPhrase.IHand[] =>
       SIDES.map((hand) => ({
@@ -763,28 +807,37 @@ export namespace AutoMovieMotionHumanWardrobe {
     const heel: IHandPhrase.IBeat = { name: "atHeel", approach: pace.heel, hands: around("LowerLeg", "Foot", 0) };
     const shin: IHandPhrase.IBeat = { name: "atShin", hands: around("LowerLeg", "Foot", cuffHands) };
     const [first, last] = direction === "on" ? [toes, shin] : [shin, toes];
-    const { clock, operations } = handPhrase({
+    const { clock, operations } = ledPhrase({
       beats: [
         cue("footOff", pace.shift), { ...first, approach: pace.reach, hold: pace.open }, heel, { ...last, approach: pace.draw },
       ],
       retract: pace.withdraw, back: "handsBack",
-    });
+    }, sock === undefined ? [] : SIDES.map((hand) => ({ side: hand, prop: sock.prop, particle: sock.cuff[hand], from: first.name, to: last.name })));
     const foot = { type: "foot", side } as const;
     return supportedPlay({
       name: "donSocksGlovesBelt", decisive: last.name, ...(manner === undefined ? {} : { manner }),
       phases: [...clock.phases, { name: "handsBack", length: pace.lower }, { name: "footDown", length: pace.shift }],
       base: AutoMovieMotionHumanBase.support<string>({
         contacts: [
-          { effector: { type: "pelvis", point: "seat" } }, { effector: { type: "foot", side: AutoMovieMotionHumanSide.other(side) } },
+          { effector: { type: "pelvis", point: "seat" } }, { effector: { type: "foot", side: other } },
           { effector: foot, end: "footOff" }, { effector: foot, start: "footDown" },
         ],
         keys: [
-          { time: first.name, posture: drawn, stop: true }, { time: last.name, posture: drawn, stop: true },
+          { time: first.name, posture: bent, stop: true }, { time: last.name, posture: bent, stop: true },
           { time: "end", posture: "entered", stop: true },
         ],
         ends: "seated",
       }),
-      work: operations,
+      work: [
+        AutoMovieMotionHumanReach.leg<string>({
+          side, start: "footOff", back: "footDown",
+          stages: [{
+            type: "goal", start: first.name, end: "handsBack",
+            goal: { effector: { type: "shin", side, at: 1 }, target: across, align: "contact" },
+          }],
+        }),
+        ...operations,
+      ],
     });
   }
 
@@ -843,37 +896,65 @@ export namespace AutoMovieMotionHumanWardrobe {
     });
   }
 
+  /** The places of the hands about the waist. */
+  export interface IWaist {
+    /** The strap at the hip of the leading hand, and the change of hands behind the back. */
+    readonly hip: IHandPlace;
+    readonly back: IHandPlace;
+
+    /** The buckle, such as a frame of the belt that is worn. */
+    readonly front: IHandPlace;
+
+    /**
+     * How far beside the buckle a hand is, in shoulder half-widths to its own side: free,
+     * and with the tongue as it is brought, threaded and tucked.
+     */
+    readonly beside: Readonly<Record<"free" | "brought" | "threaded" | "tucked", number>>;
+  }
+
+  /** The waist of the performer with the buckle in the middle. The numbers are authored choices. */
+  export const WAIST = {
+    hip: { from: { side: "hip" }, out: 0.2, fingers: { x: 0, y: -0.7, z: -0.7 }, palm: { x: -1, y: 0, z: 0 } },
+    back: { from: { region: "lowerBack" }, out: 0.1, ahead: -0.12, fingers: { x: -1, y: 0, z: 0 }, palm: { x: 0, y: 0, z: 1 } },
+    front: { from: { region: "abdomen" }, up: -0.35, ahead: 0.15, fingers: { x: -0.7, y: 0, z: 0.7 }, palm: { x: 0, y: 0, z: -1 } },
+    beside: { free: 0.1, brought: 0.3, threaded: 0.5, tucked: 0.7 },
+  } as const satisfies IWaist;
+
   function belted(props: IBelt): IAutoMovieMotionHumanPlay {
-    const { direction, hand, pace, manner } = props;
+    const { direction, hand, strap, pace, manner } = props;
     const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
     const pinch = (side: AutoMovieHumanSide, at: IHandPlace): IHandPhrase.IHand => ({ side, surface: "indexPad", fingers: "eased", at });
+    const { hip, back, front, beside }: IWaist = { ...WAIST, ...props.waist };
     /** Before the buckle, this far to the hand's own side. */
-    const buckle = (side: AutoMovieHumanSide, out: number): IHandPhrase.IHand => pinch(side, {
-      from: { region: "abdomen" }, out, up: -0.35, ahead: 0.15, fingers: { x: -0.7, y: 0, z: 0.7 }, palm: { x: 0, y: 0, z: -1 },
-    });
-    const behind = (side: AutoMovieHumanSide, out: number): IHandPhrase.IHand => pinch(side, {
-      from: { region: "lowerBack" }, out, ahead: -0.12, fingers: { x: -1, y: 0, z: 0 }, palm: { x: 0, y: 0, z: 1 },
-    });
+    const buckle = (side: AutoMovieHumanSide, out: number): IHandPhrase.IHand => pinch(side, { ...front, out: (front.out ?? 0) + out });
     const steps: readonly IHandPhrase.IBeat[] = [
       {
         name: "atHip",
-        hands: [pinch(hand, { from: { side: "hip" }, out: 0.2, fingers: { x: 0, y: -0.7, z: -0.7 }, palm: { x: -1, y: 0, z: 0 } }), buckle(other, 0.1)],
+        hands: [pinch(hand, hip), buckle(other, beside.free)],
       },
       // The tongue goes from one hand to the other behind the back.
-      { name: "behindBack", hands: [behind(hand, 0.1), behind(other, 0.1)] },
-      { name: "atFront", hands: [buckle(hand, 0.1), buckle(other, 0.3)] },
-      { name: "threaded", hands: [buckle(other, 0.5)] },
+      { name: "behindBack", hands: [pinch(hand, back), pinch(other, back)] },
+      { name: "atFront", hands: [buckle(hand, beside.free), buckle(other, beside.brought)] },
+      { name: "threaded", hands: [buckle(other, beside.threaded)] },
       { name: "pinned", hands: [buckle(hand, 0)] },
-      { name: "tucked", hands: [buckle(other, 0.7)] },
+      { name: "tucked", hands: [buckle(other, beside.tucked)] },
     ];
     /** Seconds of the ways between two places, in the order of `on`. */
     const ways: readonly number[] = [pace.behind, pace.around, pace.fasten, pace.fasten, pace.fasten];
     const order = <T>(row: readonly T[]): readonly T[] => direction === "on" ? row : [...row].reverse();
     const approach: readonly number[] = [pace.reach, ...order(ways)];
-    const phrase = handPhrase({
+    /** The leading hand has the tongue on its side of the back, the other one from there on. */
+    const leads: readonly ledPhrase.ILead[] = strap === undefined ? [] : ([
+      { side: hand, particle: strap.tongue.hand, ends: ["atHip", "behindBack"] },
+      { side: other, particle: strap.tongue.other, ends: ["behindBack", "tucked"] },
+    ] as const).map(({ side, particle, ends }) => {
+      const [from, to] = order(ends);
+      return { side, prop: strap.prop, particle, from: from!, to: to! };
+    });
+    const phrase = ledPhrase({
       beats: order(steps).map((step, i) => ({ ...step, approach: approach[i]! })), retract: pace.withdraw,
       ...(manner === undefined ? {} : { manner }),
-    });
+    }, leads);
     return gesturePlay("donSocksGlovesBelt", phrase, direction === "on" ? "pinned" : "threaded", []);
   }
 

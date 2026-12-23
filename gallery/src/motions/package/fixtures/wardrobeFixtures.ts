@@ -51,7 +51,7 @@ function drape(): MotionFixture {
 
 function sock(direction: "on" | "off"): MotionFixture {
   return seated(act("donSocksGlovesBelt", {
-    item: "sock", direction, side: "left", drawn: Wardrobe.SOCK_POSTURE.left, cuffHands: 0.8,
+    item: "sock", direction, side: "left", bent: Wardrobe.SOCK_BEND, cuffHands: 0.8,
     pace: { shift: 0.4, reach: 0.9, open: 0.4, heel: 0.6, draw: 0.6, withdraw: 0.6, lower: 0.6 },
   }));
 }

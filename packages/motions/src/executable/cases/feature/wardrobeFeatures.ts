@@ -1,14 +1,18 @@
-import { AutoMovieArchetypeBag, AutoMovieArchetypeDressGlove, AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
+import { AutoMovieArchetypeBag, AutoMovieArchetypeCloth, AutoMovieArchetypeDressGlove, AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
 import type {
   AutoMovieHumanSide, IAutoMovieMotionFrameTarget, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { sided } from "../../../internal/social-act/sided";
 import { here } from "../../../internal/test/here";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanWardrobe as Wardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { AutoMovieMotionHumanEveryday as Everyday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { SOFT_SOLVER } from "../internal/SOFT_SOLVER";
 import { donned } from "../internal/donned";
 import { socialActCase } from "../internal/socialActCase";
+import { softHeld } from "../internal/softHeld";
+import { softStrand } from "../internal/softStrand";
 import {
   actingAt, actingDuring, actingEvent, actingOrder, actingPast, actingRises, actingSeatedCase,
 } from "./actingCase";
@@ -21,7 +25,7 @@ const { at, inHand, siteOf, withPartner, world } = socialActCase;
 /** A coat laid on someone else, small wear on and off, and packs and bags hung on the body and taken down. */
 export function wardrobeFeatures(): readonly IMotionFeatureCase[] {
   return [
-    drape(), sock("on"), sock("off"), gloveOn(), gloveOff(), belt("on"), belt("off"), packOn(), packOff(),
+    drape(), sock("on"), sock("off"), softSock("on"), softSock("off"), gloveOn(), gloveOff(), belt("on"), belt("off"), softBelt("on"), softBelt("off"), packOn(), packOff(),
     ...(["shoulder", "crossbody"] as const).flatMap((style) => [bagOn(style), bagOff(style)]),
   ];
 }
@@ -75,16 +79,50 @@ function sock(direction: "on" | "off"): IMotionFeatureCase {
   const near = (place: "soleLeft" | "heelLeft" | "shinLeft", event: string, maximum: number): readonly IMotionFeaturePromise[] =>
     SIDES.map((side) => ({ type: "apart", a: region(sided("indexPad", side)), b: region(place), during: actingAt(event), maximum }));
   return actingSeatedCase(`wardrobe-sock-${direction}`, Wardrobe.donSocksGlovesBelt({
-    item: "sock", direction, side: "left", drawn: Wardrobe.SOCK_POSTURE.left, cuffHands: 0.8,
+    item: "sock", direction, side: "left", bent: Wardrobe.SOCK_BEND, cuffHands: 0.8,
     pace: { shift: 0.4, reach: 0.9, open: 0.4, heel: 0.6, draw: 0.6, withdraw: 0.6, lower: 0.6 },
   }), [
     actingOrder("footOff", ...(onto ? ["atToes", "atHeel", "atShin"] : ["atShin", "atHeel", "atToes"]), "handsBack", "footDown"),
     { type: "contact", part: "seat", with: "chair", open: true, during: actingDuring("start", "end") },
     { type: "contact", part: "leftFoot", open: false, during: actingAt("atToes", "atHeel", "atShin") },
     actingRises("soleLeft", "start", "atHeel", { minimum: 0.2 }), actingRises("soleLeft", "atHeel", "end", { maximum: -0.2 }),
+    // The ankle lies over the other knee while the hands work.
+    { type: "apart", a: { type: "joint", bone: "leftFoot" }, b: { type: "joint", bone: "rightLowerLeg" }, during: actingAt("atToes", "atHeel", "atShin"), maximum: 0.25 },
     ...near("heelLeft", "atHeel", 0.12), ...near("shinLeft", "atShin", 0.25), ...near("soleLeft", "atToes", 0.2),
     { type: "end", base: "seated" },
   ]);
+}
+
+/** The rows of a sock laid open before the left foot: its toe end is on the toes, its cuff at the free end. */
+const SOCK = { width: 0.09, length: 0.3, columns: 3, rows: 7 } as const;
+
+/** Both hands keep the two corners of the cuff the whole way over the foot, or off it. */
+function softSock(direction: "on" | "off"): IMotionFeatureCase {
+  const { width, length, columns, rows } = SOCK;
+  const corner = columns * (rows - 1);
+  const [first, last] = direction === "on" ? ["atToes", "atShin"] : ["atShin", "atToes"];
+  const cloth = AutoMovieMotionHumanObject.textile({
+    // The toe end lies ahead, so that the first column is on the right.
+    id: "sock", location: LOCATION, frame: at(0.1, 0.09, 0.02, 180),
+    subject: AutoMovieArchetypeCloth.create({ location: LOCATION, id: "sock", model: "towel", width, length, thickness: 0.002, arealMass: 0.25 }),
+  }, {
+    columns, rows, friction: 0.5, solver: SOFT_SOLVER,
+    anchors: Array.from({ length: columns }, (_, particle) => ({
+      id: `toe${particle}`, particle, position: null,
+      binding: { kind: "actor-bone" as const, actor: "a", bone: "leftToes" as const, offset: { x: width * (particle / (columns - 1) - 0.5), y: 0.02, z: 0.05 } },
+    })),
+    colliders: [
+      { kind: "body-capsule", id: "foot", actor: "a", capsule: { from: "leftFoot", to: "leftToes", radius: 0.04 } },
+      { kind: "body-capsule", id: "shank", actor: "a", capsule: { from: "leftLowerLeg", to: "leftFoot", radius: 0.045 } },
+    ],
+  });
+  return actingSeatedCase(`wardrobe-soft-sock-${direction}`, Wardrobe.donSocksGlovesBelt({
+    item: "sock", direction, side: "left", bent: Wardrobe.SOCK_BEND, cuffHands: 0.8,
+    sock: { prop: "sock", cuff: { left: corner + columns - 1, right: corner } },
+    pace: { shift: 0.4, reach: 0.9, open: 0.4, heel: 0.6, draw: 0.6, withdraw: 0.6, lower: 0.6 },
+  }), [
+    actingOrder("footOff", first!, "atHeel", last!, "handsBack", "footDown"), ...SIDES.flatMap((side) => softHeld(side, "sock", first!, last!)),
+  ], [cloth]);
 }
 
 /** The flat left hand before the chest, its palm down and its fingers ahead and across. */
@@ -157,6 +195,26 @@ function belt(direction: "on" | "off"): IMotionFeatureCase {
       ]),
       { type: "apart", a: region("indexPadLeft"), b: region("indexPadRight"), during: actingAt("behindBack"), maximum: 0.12 },
       actingPast("palmRight", "right", "hipRight", actingAt("atHip")),
+    ],
+  });
+}
+
+/** The right hand takes the tongue behind the back, the left one brings it round to the buckle; and the reverse. */
+function softBelt(direction: "on" | "off"): IMotionFeatureCase {
+  const [length, particles] = [1.1, 23] as const;
+  const [first, last] = direction === "on" ? ["atHip", "tucked"] : ["tucked", "atHip"];
+  const [lead, follow] = direction === "on" ? ["right", "left"] as const : ["left", "right"] as const;
+  return workCase({
+    name: `wardrobe-soft-belt-${direction}`,
+    props: [softStrand({
+      id: "strap", bone: "hips", offset: { x: 0, y: 0.05, z: 0.13 }, root: { x: 0, y: 1, z: 0.13 }, length, diameter: 0.02, linearMass: 0.2, particles,
+    })],
+    play: Wardrobe.donSocksGlovesBelt({
+      item: "belt", direction, hand: "right", strap: { prop: "strap", tongue: { hand: particles - 1, other: particles - 2 } },
+      pace: { reach: 0.6, behind: 0.6, around: 0.8, fasten: 0.5, withdraw: 0.6 },
+    }),
+    promises: [
+      actingOrder(first!, "behindBack", last!), ...softHeld(lead, "strap", first!, "behindBack"), ...softHeld(follow, "strap", "behindBack", last!),
     ],
   });
 }

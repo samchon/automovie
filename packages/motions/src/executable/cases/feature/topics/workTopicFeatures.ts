@@ -13,6 +13,7 @@ export const workTopicFeatures: readonly MotionTopicFamily[] = [
   ["outdoor", async () => (await import("../outdoorFeatures")).outdoorFeatures()],
   ["face", async () => (await import("../faceFeatures")).faceFeatures()],
   ["wardrobe", async () => (await import("../wardrobeFeatures")).wardrobeFeatures()],
+  ["dressing", async () => (await import("../dressingFeatures")).dressingFeatures()],
   ["ritual",async () => (await import("../ritualFeatures")).ritualFeatures()],
   ["habit",async () => (await import("../habitFeatures")).habitFeatures()],
 ];
