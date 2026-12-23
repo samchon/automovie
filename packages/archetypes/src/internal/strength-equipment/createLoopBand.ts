@@ -178,7 +178,10 @@ export function createLoopBand(
             {
               id: "tread",
               kind: "surface",
-              at: { part, axes: "model", offset: { y: outside } },
+              at: {
+                part, axes: "model", offset: { y: outside },
+                facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+              },
               width,
               depth: scaled(2, outside),
             } satisfies Node<IAutoMovieModelSite<Affordance>>,

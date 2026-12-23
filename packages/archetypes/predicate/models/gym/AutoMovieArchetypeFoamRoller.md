@@ -14,6 +14,6 @@ Length, diameter, bore, weight and dent are the author's own, and an absent dent
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests lay a solid and a bored roller on the floor and read their lengths, tops and weights, read the place and the breadth of each hand's half, and see a bore as wide as the roller refused. The tests are written and not run.
+Tests lay a solid and a bored roller on the floor and read their lengths, tops and weights, read the place and the breadth of each hand's half, and see a bore as wide as the roller refused.
 
-- satisfied: false
+- satisfied: true

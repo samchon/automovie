@@ -20,6 +20,4 @@ What is missing: `createLeverMachine.ts` asks by hand that the arms swing beside
 
 Tests build a leg extension, a prone and a seated leg curl and a chest press. They follow the end of the lever round its axis at three places of the swing, find the selected plates risen by their share while the others and the seat stay, and read the weights. They read the roller, the grips, the bench without a back and the roller over the thighs, and see four refusals.
 
-What is unproven: `AutoMovieArchetypeLeverMachine.test.ts` has not run; a run that passes repairs this section.
-
-- satisfied: false
+- satisfied: true

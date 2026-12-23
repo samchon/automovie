@@ -14,6 +14,6 @@ Every length, angle and weight is the author's own. The height of the back over 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests read the seat, the back, both halves of the plate and the weights of the machine and of its sled. They run the sled up two slopes and find the feet along the slope while seat and handles stay. They weigh and seat discs on the pegs and see four refusals. The tests are written and not run.
+Tests read the seat, the back, both halves of the plate and the weights of the machine and of its sled. They run the sled up two slopes and find the feet along the slope while seat and handles stay. They weigh and seat discs on the pegs and see four refusals.
 
-- satisfied: false
+- satisfied: true

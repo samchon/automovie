@@ -14,6 +14,6 @@ Diameter, both thicknesses, weight, faces and friction are the author's own, and
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests read the plate on the floor, the pad on the plate, the tread's height and breadth and the weight, and see a plate as thick as the whole slider refused. The tests are written and not run.
+Tests read the plate on the floor, the pad on the plate, the tread's height and breadth and the weight, and see a plate as thick as the whole slider refused.
 
-- satisfied: false
+- satisfied: true

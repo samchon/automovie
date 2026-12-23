@@ -199,13 +199,27 @@ test("the regulation frame includes the rail diameter outside the bed", () => {
 
 test("every spring of a trampoline runs from the bed to its rail", () => {
   const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeTrampoline.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 200, column: 37 }, ...GYM_INPUTS.trampoline, springs: { side: 5, end: 3 } }, 1)));
-  const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["gap"], sites: [] }));
-  for (const [side, count] of [["left", 5], ["right", 5], ["front", 3], ["back", 3]] as const)
-    for (let index = 1; index <= count; ++index)
-      for (const held of ["bed", `rail-${side}`])
-        near(requireArchetypeFixture(reader.read({
-          type: "gap", state: {}, from: [`spring-${side}-${index}`], to: [held],
-        })).metres, 0);
+  const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
+  const middle = (axis: "x" | "y" | "z", part: string): number => {
+    const { low, high } = archetypeExtent(reader, axis, [part]);
+    return (low + high) / 2;
+  };
+  for (const [side, count, out, sign] of [
+    ["left", 5, "x", 1], ["right", 5, "x", -1], ["front", 3, "z", 1], ["back", 3, "z", -1],
+  ] as const) {
+    const bed = archetypeExtent(reader, out, ["bed"]);
+    const along = out === "x" ? "z" : "x";
+    const edge = archetypeExtent(reader, along, ["bed"]);
+    for (let index = 1; index <= count; ++index) {
+      const id = `spring-${side}-${index}`;
+      const spring = archetypeExtent(reader, out, [id]);
+      const inner = sign > 0 ? spring.low : spring.high;
+      assert.ok(inner > bed.low - 1e-9 && inner < bed.high + 1e-9, `${id} holds the bed`);
+      near(sign > 0 ? spring.high : spring.low, middle(out, `rail-${side}`));
+      near(middle("y", id), middle("y", `rail-${side}`));
+      assert.ok(middle(along, id) > edge.low - 1e-9 && middle(along, id) < edge.high + 1e-9, id);
+    }
+  }
   assert.equal(Object.keys(publication.model.masses).filter((id) => id.startsWith("spring-")).length, 16);
 });
 

@@ -14,6 +14,6 @@ Every length, both diameters and the weight are the author's own. The strap wind
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests read the length, both grips, the hanging clip and the weight. They turn the bar by a quarter, one and two turns and find the load raised by the arc, wind it up whole, and see both refusals. The tests are written and not run.
+Tests read the length, both grips, the hanging clip and the weight. They turn the bar by a quarter, one and two turns and find the load raised by the arc, wind it up whole, and see both refusals.
 
-- satisfied: false
+- satisfied: true

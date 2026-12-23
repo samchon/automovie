@@ -45,7 +45,9 @@ describe("AutoMovieArchetypeCurlBar", (): void => {
     assertNear(bare.site("sleeveLeft").x, bar.between / 2 + bar.collar, "bare");
     assertNear(loaded.site("sleeveRight").x, -(bar.between / 2 + bar.collar + discs.stack), "loaded");
     assert.equal(bare.affordance("sleeveLeft").rides, "spinLeft");
-    assert.deepEqual(loaded.affordance("spinLeft").parts, ["sleeve-left", "discs-left"]);
+    const turning = loaded.affordance("spinLeft").parts;
+    const named = loaded.model.parts.filter(({ id }) => turning?.includes(id)).map(({ name }) => name);
+    assert.deepEqual([...new Set(named)].sort(), ["discs-left", "sleeve-left"]);
   });
 
   test("refuses grips wider than the bar and a stack longer than its sleeve", (): void => {

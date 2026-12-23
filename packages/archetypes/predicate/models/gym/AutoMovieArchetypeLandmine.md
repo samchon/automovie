@@ -14,6 +14,6 @@ Every length, diameter, angle and weight is the author's own. The refusals are a
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests read the plate on the floor and the tube's two ends, raise, lower and swing the tube about its pin, and check that either end of a barbell goes into it. They see a tube without a wall and one inside its post refused. The tests are written and not run.
+Tests read the plate on the floor and the tube's two ends, raise, lower and swing the tube about its pin, and check that either end of a barbell goes into it. They see a tube without a wall and one inside its post refused.
 
-- satisfied: false
+- satisfied: true

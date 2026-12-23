@@ -14,6 +14,6 @@ Diameter, thickness, hole, weight and openings are the author's own and none has
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests build a bumper, a small iron plate and one with openings, and read their size, weight and footing. They check that the two holes run the same way one thickness apart, that a barbell offers each sleeve a seat past the discs it already carries, and that the holds lie on the rim at their angle. They see three impossible openings refused. The tests are written and not run.
+Tests build a bumper, a small iron plate and one with openings, and read their size, weight and footing. They check that the two holes run the same way one thickness apart, that a barbell offers each sleeve a seat past the discs it already carries, and that the holds lie on the rim at their angle. They see three impossible openings refused.
 
-- satisfied: false
+- satisfied: true
