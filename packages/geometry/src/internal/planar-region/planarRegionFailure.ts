@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { planarSegmentsMeet } from "../planar-intersection/planarSegmentsMeet";
+import { segmentsTouch } from "../planar-outline/segmentsTouch";
 import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
 import { planarRingFailure } from "./planarRingFailure";
 
@@ -55,7 +55,7 @@ export function planarRegionFailure(
       for (let a: number = 0; a < one.length; ++a)
         for (let b: number = 0; b < other.length; ++b)
           if (
-            planarSegmentsMeet(
+            segmentsTouch(
               one[a]!,
               one[(a + 1) % one.length]!,
               other[b]!,

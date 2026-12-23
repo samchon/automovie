@@ -62,9 +62,8 @@ export namespace AutoMovieGeometryLoftParameter {
   /**
    * Area centroid `[x, z]` of a simple closed polygon in mm.
    *
-   * Uses the shoelace decomposition into origin triangles. A twice-area
-   * magnitude below 1e-9 squared input units falls back to the vertex mean; an
-   * empty polygon returns the zero pair.
+   * A polygon without area gives the mean of its vertices, and an empty one gives
+   * NaN.
    */
   export function centroid(
     polygon: readonly (readonly [number, number])[],

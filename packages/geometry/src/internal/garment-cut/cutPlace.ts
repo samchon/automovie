@@ -24,7 +24,7 @@ export function cutPlace(
   let point: IAutoMovieVector2;
   let along: IAutoMovieVector2 = { x: 0, y: 1 };
   if (surface) {
-    const [x, y] = planarCentroid(place.points, "x", "y", 0);
+    const [x, y] = planarCentroid(place.points, "x", "y");
     point = { x, y };
   } else ({ point, along } = cutMiddle(place.points));
 

@@ -1,6 +1,6 @@
 import { intersectConvexPolygons as internalIntersectConvexPolygons } from "../internal/planar-intersection/intersectConvexPolygons";
 import { planarCross as internalPlanarCross } from "../internal/planar-intersection/planarCross";
-import { planarSegmentsMeet as internalPlanarSegmentsMeet } from "../internal/planar-intersection/planarSegmentsMeet";
+import { segmentsTouch as internalSegmentsTouch } from "../internal/planar-outline/segmentsTouch";
 import { pointInPlanarRing as internalPointInPlanarRing } from "../internal/planar-intersection/pointInPlanarRing";
 import { pointInTupleRing as internalPointInTupleRing } from "../internal/planar-intersection/pointInTupleRing";
 import { segmentsCrossProperly2D as internalSegmentsCrossProperly2D } from "../internal/planar-intersection/segmentsCrossProperly2D";
@@ -17,7 +17,7 @@ export namespace AutoMovieGeometryPlanarIntersectionOperations {
    */
   export const intersectConvexPolygons = internalIntersectConvexPolygons;
   export const planarCross = internalPlanarCross;
-  export const planarSegmentsMeet = internalPlanarSegmentsMeet;
+  export const planarSegmentsMeet = internalSegmentsTouch;
   export const pointInPlanarRing = internalPointInPlanarRing;
   export const pointInTupleRing = internalPointInTupleRing;
   export const segmentsCrossProperly2D = internalSegmentsCrossProperly2D;

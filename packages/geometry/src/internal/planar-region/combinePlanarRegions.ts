@@ -11,11 +11,12 @@ import {
   toMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { measurePlanarArea } from "../planar-area/measurePlanarArea";
+import { flatDoubledArea } from "../planar-area/flatDoubledArea";
+import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
+import { planarRounding } from "../planar-area/planarRounding";
 import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
 import type { IRegionEdge } from "./IRegionEdge";
 import type { IRegionPoint } from "./IRegionPoint";
-import { PLANAR_EPSILON } from "./PLANAR_EPSILON";
 import { joinCloseCorners } from "./joinCloseCorners";
 import { planarRegionFailure } from "./planarRegionFailure";
 import { regionPoint } from "./regionPoint";
@@ -117,8 +118,9 @@ export function combinePlanarRegions(
       if (last === undefined || apart(last, corner)) ring.push(corner);
     }
     while (ring.length > 1 && !apart(ring[0]!, ring.at(-1)!)) ring.pop();
-    const area: number = measurePlanarArea(ring);
-    if (ring.length < 3 || Math.abs(area) <= PLANAR_EPSILON) continue;
+    const area: number = measureDoubledPlanarArea(ring);
+    if (ring.length < 3 || Math.abs(area) <= flatDoubledArea(ring, "x", "y"))
+      continue;
     if (area > 0) outers.push({ ring, area });
     else holes.push(ring);
   }
@@ -148,5 +150,7 @@ export function combinePlanarRegions(
 
 /** Whether two corners are two corners of a ring. */
 function apart(a: IAutoMovieProfilePoint, b: IAutoMovieProfilePoint): boolean {
-  return Math.hypot(a.x - b.x, a.y - b.y) > PLANAR_EPSILON;
+  return (
+    Math.hypot(a.x - b.x, a.y - b.y) > planarRounding([a, b], "x", "y")
+  );
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
-import { planarSegmentsMeet } from "../planar-intersection/planarSegmentsMeet";
+import { segmentsTouch } from "../planar-outline/segmentsTouch";
 import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
 
 /**
@@ -23,7 +23,7 @@ export function bridgeIsClear(
     if (
       edge !== at &&
       edge !== (at + size - 1) % size &&
-      planarSegmentsMeet(
+      segmentsTouch(
         start,
         end,
         points[ring[edge]!]!,
@@ -37,7 +37,7 @@ export function bridgeIsClear(
       if (
         (other !== hole ||
           (edge !== from && edge !== (from + loop.length - 1) % loop.length)) &&
-        planarSegmentsMeet(
+        segmentsTouch(
           start,
           end,
           points[loop[edge]!]!,

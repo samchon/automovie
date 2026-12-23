@@ -6,7 +6,7 @@ import { orient2d } from "../convex-hull/hullQueries/orient2d";
  * Whether two closed segments share any point, by orientation signs.
  *
  * No tolerance applies: an end touches only when its orientation is zero.
- * `planarSegmentsMeet` is the tolerant test.
+ * `segmentsTouch` allows for rounded coordinates.
  */
 export function tupleSegmentsMeet(
   a: Readonly<AutoMovieVector2Tuple>,

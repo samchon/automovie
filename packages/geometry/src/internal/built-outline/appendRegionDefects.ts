@@ -3,9 +3,7 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import {
-  BUILT_PLANAR_EPSILON,
-} from "../built-environment-limits/BUILT_PLANAR_EPSILON";
+import { flatDoubledArea } from "../planar-area/flatDoubledArea";
 import {
   measureDoubledPlanarArea,
 } from "../planar-area/measureDoubledPlanarArea";
@@ -18,7 +16,7 @@ export function appendRegionDefects(
   collector: IAutoMovieViolationAppendSink,
 ): void {
   const area: number = measureDoubledPlanarArea(region);
-  if (Math.abs(area) <= BUILT_PLANAR_EPSILON)
+  if (Math.abs(area) <= flatDoubledArea(region, "x", "y"))
     collector.push("range", path, `${label} needs non-negligible area`, region);
   else if (polygonIsSimple(region) === false)
     collector.push("type", path, `${label} must not cross itself`, region);

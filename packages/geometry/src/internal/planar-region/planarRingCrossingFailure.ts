@@ -1,6 +1,6 @@
 import type { IAutoMoviePlanarPoint } from "@automovie/interface";
 
-import { planarSegmentsMeet } from "../planar-intersection/planarSegmentsMeet";
+import { segmentsTouch } from "../planar-outline/segmentsTouch";
 import { neighbouringRingEdges } from "./neighbouringRingEdges";
 
 /** Name the first pair of non-neighbouring edges of a ring that meet. */
@@ -12,7 +12,7 @@ export function planarRingCrossingFailure(
     for (let right: number = left + 1; right < ring.length; ++right)
       if (
         neighbouringRingEdges(ring.length, left, right) === false &&
-        planarSegmentsMeet(
+        segmentsTouch(
           ring[left]!,
           ring[(left + 1) % ring.length]!,
           ring[right]!,

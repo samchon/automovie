@@ -5,7 +5,7 @@ import type {
 import { rotateVector } from "../rotation/quaternion";
 import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
-import { PLANAR_EPSILON } from "../planar-region/PLANAR_EPSILON";
+import { flatDoubledArea } from "../planar-area/flatDoubledArea";
 import { add, scale } from "../vectors/vector3";
 import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
@@ -72,7 +72,7 @@ export function walkableRegions(
       else for (const ring of planPieces([...support.boundary], support.holes.map((h) => [...h]), surfaceId))
         for (const clip of clips) {
           const polygon = clip(ring);
-          if (Math.abs(area(polygon)) <= PLANAR_EPSILON) continue;
+          if (2 * Math.abs(area(polygon)) <= flatDoubledArea(polygon, "x", "z")) continue;
           patches.push({ surfaceId, availableStart, holes: [], boundary: polygon.map(({ x, z }) =>
             ({ x, y: group.height(x, z), z })) });
         }

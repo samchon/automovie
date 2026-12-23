@@ -1,7 +1,6 @@
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
-import { planarCross } from "../planar-intersection/planarCross";
-import { PLANAR_EPSILON } from "./PLANAR_EPSILON";
+import { planarSide } from "../planar-outline/planarSide";
 import { insideOrOnTriangle } from "./insideOrOnTriangle";
 
 /**
@@ -23,7 +22,7 @@ export function isEar(
   const previous: IAutoMovieProfilePoint = points[ring[previousAt]!]!;
   const corner: IAutoMovieProfilePoint = points[ring[at]!]!;
   const next: IAutoMovieProfilePoint = points[ring[nextAt]!]!;
-  if (planarCross(previous, corner, next) <= PLANAR_EPSILON) return false;
+  if (planarSide(previous, corner, next) !== 1) return false;
   return ring.every((vertex: number): boolean => {
     if (
       vertex === ring[previousAt] ||

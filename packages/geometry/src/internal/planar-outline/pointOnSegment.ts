@@ -1,6 +1,5 @@
 import type { IAutoMoviePlanarPoint } from "@automovie/interface";
-
-import { PLANAR_EPSILON } from "../planar-region/PLANAR_EPSILON";
+import { planarRounding } from "../planar-area/planarRounding";
 import { planarSide } from "./planarSide";
 
 export function pointOnSegment(
@@ -8,11 +7,12 @@ export function pointOnSegment(
   from: IAutoMoviePlanarPoint,
   to: IAutoMoviePlanarPoint,
 ): boolean {
+  const rounding: number = 2 * planarRounding([point, from, to], "x", "y");
   return (
-    planarSide(from, to, point) === 0 &&
-    point.x >= Math.min(from.x, to.x) - PLANAR_EPSILON &&
-    point.x <= Math.max(from.x, to.x) + PLANAR_EPSILON &&
-    point.y >= Math.min(from.y, to.y) - PLANAR_EPSILON &&
-    point.y <= Math.max(from.y, to.y) + PLANAR_EPSILON
+    point.x >= Math.min(from.x, to.x) - rounding &&
+    point.x <= Math.max(from.x, to.x) + rounding &&
+    point.y >= Math.min(from.y, to.y) - rounding &&
+    point.y <= Math.max(from.y, to.y) + rounding &&
+    planarSide(from, to, point) === 0
   );
 }
