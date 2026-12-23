@@ -114,7 +114,7 @@ export function decodeMidiScores(
           tempos.push({ tick, order: order++, micros });
         } else if (type === 0x58) {
           if (length !== 4) throw new Error(`Track ${track} has a time signature of ${length} bytes at tick ${tick}; it must be 4.`);
-          if (data[0]! === 0)
+          if (data[0] === 0)
             unsupported.push({ kind: "meter", track, tick, reason: "a time signature of no counts has no beats" });
           else meters.push({ tick, order: order++, numerator: data[0]!, denominator: 2 ** data[1]! });
         } else if (type === 0x2f) break;
