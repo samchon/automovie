@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
+import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { ATLATL_SPUR } from "./ATLATL_SPUR";
 import { BROOM_HEAD } from "./BROOM_HEAD";
 import { MOP_PAD } from "./MOP_PAD";
 import { LONG_IMPLEMENT_DRAW_BANDS } from "./LONG_IMPLEMENT_DRAW_BANDS";
@@ -40,6 +42,35 @@ export function drawLongImplement(
     upperGripHeight: { ...length, minimum: "lowerGripHeight", maximum: "length", open: "both" },
     lowerGripHeight: { ...length, minimum: head },
   } as const);
+  // An author's own thrower replaces the published specimen size by size.
+  const thrower = (of: "sling" | "atlatl") =>
+    statedOrPublished<LongImplementDrawDimension>(
+      LONG_IMPLEMENT_DRAW_BANDS[of],
+      LONG_IMPLEMENT_DRAW_UNITS,
+      params,
+    );
+  const sling = thrower("sling");
+  const atlatl = thrower("atlatl");
+  const lines: Partial<
+    Record<LongImplementDrawKind, IAutoMovieModelDraw<LongImplementDrawDimension>["constraints"]>
+  > = {
+    atlatl: [
+      {
+        // The length is the handle, the shaft and the spur's setback in one line.
+        terms: { length: 1, gripSetback: -1, spurSetback: -1 },
+        minimum: 0,
+        reason: "The spur stands beyond the handle.",
+      },
+    ],
+    sling: [
+      {
+        // Laid out, the length is one cord, the pouch and the other cord.
+        terms: { length: 1, pouchLength: -2 },
+        minimum: 0,
+        reason: "Each cord reaches from its end of the pouch to above the middle.",
+      },
+    ],
+  };
   const options: Record<LongImplementDrawKind, IAutoMovieModelOption<LongImplementDrawDimension>> = {
     broom: { limits: swept(BROOM_HEAD) },
     mop: { limits: swept(MOP_PAD) },
@@ -72,19 +103,27 @@ export function drawLongImplement(
     worm: { bands: LONG_IMPLEMENT_DRAW_BANDS.worm },
     trailHandspike: { bands: LONG_IMPLEMENT_DRAW_BANDS.trailHandspike },
     sling: {
-      bands: LONG_IMPLEMENT_DRAW_BANDS.sling,
-      limits: { mass, loop: length, knot: length },
+      bands: sling.bands,
+      limits: { ...sling.limits, mass, loop: length, knot: length },
     },
     atlatl: {
-      bands: LONG_IMPLEMENT_DRAW_BANDS.atlatl,
-      limits: { mass, thickness: length },
+      bands: atlatl.bands,
+      limits: {
+        ...atlatl.limits,
+        mass,
+        thickness: length,
+        spurRise: length,
+        spurLength: { ...length, maximum: "spurSetback", source: "The spur ends on the shaft." },
+        spurWidth: { ...length, maximum: "width", source: "The spur stands on the shaft." },
+      },
     },
   };
   return {
     family: "longTool",
     units: LONG_IMPLEMENT_DRAW_UNITS,
     seed,
-    fixed: params,
+    fixed: kind === "atlatl" ? { ...ATLATL_SPUR, ...params } : params,
     choices: { kind: { value: kind, options } },
+    constraints: lines[kind],
   };
 }

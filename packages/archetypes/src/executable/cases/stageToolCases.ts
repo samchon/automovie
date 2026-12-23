@@ -8,6 +8,71 @@ import { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipm
 import { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { refusalCases } from "./internal/refusalCases";
+
+/** A longer thrower of an author's own sizes. */
+function ownAtlatl(change: Partial<AutoMovieArchetypeStageAtlatl.IParams>) {
+  return AutoMovieArchetypeStageAtlatl.create({
+    ...LONG_TOOL_INPUTS.atlatl,
+    length: 0.8,
+    width: 0.045,
+    thickness: 0.016,
+    gripSetback: 0.14,
+    spurSetback: 0.05,
+    spurRise: 0.009,
+    spurLength: 0.03,
+    spurWidth: 0.01,
+    mass: 0.31,
+    ...change,
+  });
+}
+
+/** A shorter sling of an author's own sizes. */
+function ownSling(change: Partial<AutoMovieArchetypeStageSling.IParams>) {
+  return AutoMovieArchetypeStageSling.create({
+    ...LONG_TOOL_INPUTS.sling,
+    length: 1.3,
+    shaftDiameter: 0.008,
+    pouchLength: 0.2,
+    pouchWidth: 0.07,
+    loop: 0.03,
+    knot: 0.02,
+    mass: 0.11,
+    ...change,
+  });
+}
+
+/** The atlatl's spur stands its setback from the far end, its rise over the face. */
+const SPUR_PROMISES: readonly IArchetypePromise[] = [
+  {
+    name: "the spur's point stands its setback short of the far end",
+    read: {
+      type: "distance",
+      from: { site: "spur" },
+      to: { parts: ["shaft"], align: { y: "max" } },
+      along: "y",
+    },
+    equals: { read: { type: "dimension", id: "spurSetback" } },
+    within: 1e-9,
+  },
+  {
+    name: "the spur's point stands its rise above the shaft's face",
+    read: {
+      type: "distance",
+      from: { parts: ["shaft"], align: { z: "max" } },
+      to: { site: "spur" },
+      along: "z",
+    },
+    equals: { read: { type: "dimension", id: "spurRise" } },
+    within: 1e-9,
+  },
+  {
+    name: "the spur is as wide as stated",
+    read: { type: "extent", parts: ["spur"], along: "x" },
+    equals: { read: { type: "dimension", id: "spurWidth" } },
+    within: 1e-9,
+  },
+];
 
 /** One inch, metres. */
 const INCH: number = 0.0254;
@@ -68,8 +133,70 @@ export const stageToolCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "mass" } },
         within: 1e-9,
       },
+      ...SPUR_PROMISES,
     ],
   },
+  "stage-atlatl-of-an-authors-sizes": {
+    create: () => ownAtlatl({}),
+    promises: [
+      {
+        name: "the atlatl is its stated length",
+        read: { type: "extent", along: "y" },
+        equals: 0.8,
+        within: 1e-9,
+      },
+      {
+        name: "the handle runs to its stated setback",
+        read: { type: "size", site: "grip", of: "length" },
+        equals: 0.14,
+        within: 1e-9,
+      },
+      ...SPUR_PROMISES,
+    ],
+  },
+  ...refusalCases(ownAtlatl, {
+    "stage-atlatl-with-its-spur-on-the-handle": [
+      { length: 0.18 },
+      "The spur stands beyond the handle.",
+    ],
+    "stage-atlatl-with-a-spur-past-its-end": [
+      { spurLength: 0.06 },
+      "The spur ends on the shaft.",
+    ],
+    "stage-atlatl-with-a-spur-wider-than-its-shaft": [
+      { spurWidth: 0.05 },
+      "The spur stands on the shaft.",
+    ],
+  }),
+  "stage-sling-of-an-authors-sizes": {
+    create: () => ownSling({}),
+    promises: [
+      {
+        name: "the pouch is its stated length",
+        read: { type: "extent", parts: ["pouch"], along: "z" },
+        equals: 0.2,
+        within: 1e-9,
+      },
+      {
+        name: "the pouch is its stated width",
+        read: { type: "extent", parts: ["pouch"], along: "x" },
+        equals: 0.07,
+        within: 1e-9,
+      },
+      {
+        name: "the sling weighs its stated mass",
+        read: { type: "mass" },
+        equals: 0.11,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownSling, {
+    "stage-sling-with-cords-too-short-to-meet": [
+      { pouchLength: 0.7 },
+      "Each cord reaches from its end of the pouch to above the middle.",
+    ],
+  }),
   "stage-sling": {
     create: () => AutoMovieArchetypeStageSling.create(LONG_TOOL_INPUTS.sling, 1),
     promises: [

@@ -13,7 +13,8 @@
  * - `pouchLength`, `pouchWidth`: a sling's pouch.
  * - `width`: an atlatl's width at its spur end.
  * - `spurSetback`: an atlatl's spur from its far end; `gripSetback`: where its
- *   handle proper begins from the butt.
+ *   handle proper begins from the butt; `spurRise`: the spur's point above the
+ *   shaft's face, `spurLength`: from its point to its root, `spurWidth`: across.
  * - `mass`: kilograms.
  */
 export type LongImplementDrawDimension =
@@ -30,6 +31,9 @@ export type LongImplementDrawDimension =
   | "width"
   | "spurSetback"
   | "gripSetback"
+  | "spurRise"
+  | "spurLength"
+  | "spurWidth"
   | "loop"
   | "knot"
   | "thickness"
