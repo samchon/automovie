@@ -124,8 +124,8 @@ export namespace IAutoMovieGarmentCut {
   /**
    * The line of an edge or a mouth, or the outline of a surface, whose last
    * point joins the first. Its cloth lies to its left seen from the panel's
-   * outer side. A point drawn on a curved run may lie up to 5 mm off the
-   * sampled loop.
+   * outer side. A point drawn on a curved run may lie off the sampled loop by
+   * the run's own sag.
    */
   export interface ILine {
     readonly type: "line";
