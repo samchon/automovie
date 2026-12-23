@@ -60,7 +60,7 @@ describe("imported motion receipts", (): void => {
     const basis = { x: 0, y: 0, z: 0, w: 1 };
     const { reading }: IAutoMovieMotionImport = AutoMovieIngestMotion.readBvh(text, { metersPerUnit: 0.01, basis, maxValues: 100 });
     assert.deepEqual(reading, {
-      format: "bvh", version: 1, digest: sha256(text), byteLength: text.byteLength, resources: [], options: { metersPerUnit: 0.01, basis },
+      format: "bvh", version: 2, digest: sha256(text), byteLength: text.byteLength, resources: [], options: { metersPerUnit: 0.01, basis },
     });
   });
 

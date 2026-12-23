@@ -11,5 +11,5 @@ export const MOTION_READER_VERSIONS: Readonly<
 > = {
   gltf: 2,
   vrma: 2,
-  bvh: 1,
+  bvh: 2,
 };

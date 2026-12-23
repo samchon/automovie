@@ -46,7 +46,7 @@ ${rows.join("\n")}
 `;
 }
 
-function track(source: IAutoMovieMotionImport, path: "translation" | "rotation"): IAutoMovieTrack {
+function track(source: IAutoMovieMotionImport, path: "translation" | "rotation" | "scale"): IAutoMovieTrack {
   return source.takes[0]!.tracks.find(({ channel }): boolean => channel.kind === "node" && channel.path === path)!;
 }
 
@@ -173,6 +173,46 @@ Frame Time: 0.1
     assert.equal(source.takes[0]!.tracks.length, 2);
   });
 
+  test("reads a rider and a horse as two figures of one clock", (): void => {
+    const source: IAutoMovieMotionImport = read(`HIERARCHY
+ROOT Rider
+{
+  OFFSET 0 2 0
+  CHANNELS 1 Yposition
+  JOINT Head
+  {
+    OFFSET 0 1 0
+    CHANNELS 1 Yposition
+  }
+}
+ROOT Withers
+{
+  OFFSET 0 1 0
+  CHANNELS 1 Yposition
+}
+MOTION
+Frames: 2
+Frame Time: 0.1
+1 2 3
+4 5 6`);
+    assert.deepEqual(source.nodes.map(({ name, parent }): [string | null, string | null] => [name, parent]), [["Rider", null], ["Head", "node_0"], ["Withers", null]]);
+    assert.deepEqual(source.takes[0]!.tracks.map(({ values }): number[] => [values[1]!, values[4]!]), [[1, 4], [2, 5], [3, 6]]);
+  });
+
+  test("reads nine channels as three tracks, a missing scale axis as one", (): void => {
+    const source: IAutoMovieMotionImport = read(
+      single("Xposition Yposition Zposition Zrotation Xrotation Yrotation Zrotation Xscale Zscale", ["1 2 3 0 0 0 0 2 0.5"]),
+    );
+    assert.equal(source.takes[0]!.tracks.length, 3);
+    assert.deepEqual(track(source, "scale").values, [2, 1, 0.5]);
+  });
+
+  test("normalizes a basis that was typed with few digits", (): void => {
+    const source: IAutoMovieMotionImport = read(single("Zposition", ["5"]), { basis: { x: -0.707, y: 0, z: 0, w: 0.707 } });
+    const at: number[] = track(source, "translation").values;
+    for (const [i, value] of [1, 5, -2].entries()) assert.ok(nclose(at[i]!, value, 1e-12));
+  });
+
   test("proposes no bone for a name two joints share", (): void => {
     const { mapping }: IAutoMovieMotionImport = read(`HIERARCHY
 ROOT Hips
@@ -201,16 +241,15 @@ Frame Time: 0.1
     const good: string = single("Xrotation", ["1", "2"]);
     for (const metersPerUnit of [0, -1])
       assert.throws((): unknown => read(good, { metersPerUnit }), /metersPerUnit must be finite and positive/u);
-    assert.throws((): unknown => read(good, { basis: { x: 0, y: 0, z: 0, w: 2 } }), /basis must be a unit quaternion/u);
+    assert.throws((): unknown => read(good, { basis: { x: 0, y: 0, z: 0, w: 0 } }), /BVH basis has the length 0/u);
     assert.throws((): unknown => read(good, { maxValues: 4 }), /exceed maxValues/u);
     assert.throws((): unknown => read(single("Xrotation", ["1", "2"], "0 0 0", "0")), /Frame Time must give an increasing/u);
-    assert.throws((): unknown => read(single("Xscale", ["1"])), /Unsupported BVH channel Xscale on Hips/u);
+    assert.throws((): unknown => read(single("Xshear", ["1"])), /Unsupported BVH channel Xshear on Hips/u);
     assert.throws((): unknown => read(single("Xrotation", ["1 2"])), /data follows the declared motion rows/u);
     assert.throws((): unknown => read(good.replace("\n2\n", "\n")), /Unexpected end of BVH/u);
     assert.throws((): unknown => read(good.replace("OFFSET", "ORIGIN")), /BVH expected OFFSET/u);
-    assert.throws(
-      (): unknown => read(single("Xrotation Yrotation Zrotation Xposition Yposition Zposition Xrotation", ["0 0 0 0 0 0 0"])),
-      /Invalid BVH channel count for Hips/u,
-    );
+    for (const count of ["1000000000", "-1", "1.5"])
+      assert.throws((): unknown => read(good.replace("CHANNELS 1", `CHANNELS ${count}`)), /Invalid BVH channel count for Hips/u);
+    assert.throws((): unknown => read(good.replace("MOTION", "NOTION")), /expected ROOT or MOTION instead of NOTION/u);
   });
 });

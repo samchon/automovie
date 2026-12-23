@@ -41,6 +41,7 @@ export function bvhInput(bytes: Uint8Array): IBvhInput {
     next,
     expect,
     number,
+    remaining: (): number => text.length - token.lastIndex,
     done: (): boolean => token.exec(text) === null,
   };
 }
