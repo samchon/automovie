@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
 
@@ -17,7 +17,7 @@ function straight(
     {
       profile: (u: number): number => radius(u),
       scale,
-      frame: (u: number): IAutoMovieSweepFrame => ({
+      frame: (u: number): IAutoMovieOrientedPlane => ({
         origin: { x: 0, y: 0, z: length * u },
         x: { x: 1, y: 0, z: 0 },
         y: { x: 0, y: 1, z: 0 },

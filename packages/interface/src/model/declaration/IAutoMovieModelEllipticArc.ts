@@ -1,4 +1,4 @@
-import type { IAutoMovieProfilePoint } from "../../geometry/primitive/IAutoMovieProfilePoint";
+import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 
 /**
  * Points along a part of an ellipse, standing among the other points of an
@@ -12,13 +12,13 @@ import type { IAutoMovieProfilePoint } from "../../geometry/primitive/IAutoMovie
  */
 export interface IAutoMovieModelEllipticArc {
   /** The ellipse's centre, metres. */
-  center: IAutoMovieProfilePoint;
+  center: IAutoMovieVector2;
 
   /**
    * Semi-axes along X and Y, metres, both positive, or the one along X beside the
    * length once round the ellipse.
    */
-  radii: IAutoMovieProfilePoint | IAutoMovieModelEllipticArc.IGirth;
+  radii: IAutoMovieVector2 | IAutoMovieModelEllipticArc.IGirth;
 
   /**
    * First angle, degrees counterclockwise from `+X` on the circle the ellipse is

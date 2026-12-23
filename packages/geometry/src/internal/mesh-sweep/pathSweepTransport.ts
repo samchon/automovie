@@ -1,4 +1,4 @@
-import type { IAutoMovieSweepFrame, IAutoMovieSweepPath, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieOrientedPlane, IAutoMovieSweepPath, IAutoMovieVector3 } from "@automovie/interface";
 import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /** Expose an updated, framed transport as a path reader. */
@@ -23,7 +23,7 @@ export function pathSweepTransport(
       transport.tangent(u, out, 0);
       return vector(0);
     },
-    frame: (u: number): IAutoMovieSweepFrame => {
+    frame: (u: number): IAutoMovieOrientedPlane => {
       transport.frame(u, out, 0);
       return {
         origin: vector(0),

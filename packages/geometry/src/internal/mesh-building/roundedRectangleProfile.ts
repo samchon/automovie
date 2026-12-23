@@ -1,5 +1,5 @@
 import { type AutoMovieGeometryMeshBuildingOperations } from "../../operations/AutoMovieGeometryMeshBuildingOperations";
-import type { IAutoMovieProfilePoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { positive } from "../geometry-admission/positive";
 import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
@@ -14,7 +14,7 @@ import { weldPoints } from "../mesh-topology/weldPoints";
  */
 export function roundedRectangleProfile(
   props: AutoMovieGeometryMeshBuildingOperations.IRoundedRectangleProfile,
-): IAutoMovieProfilePoint[] {
+): IAutoMovieVector2[] {
   const halfX: number = props.width / 2;
   const halfY: number = props.height / 2;
   const radius: number = props.radius;
@@ -29,7 +29,7 @@ export function roundedRectangleProfile(
 
   const x: number = halfX - radius;
   const y: number = halfY - radius;
-  const ring: IAutoMovieProfilePoint[] = [{ x: halfX, y }];
+  const ring: IAutoMovieVector2[] = [{ x: halfX, y }];
   if (radius > 0) {
     for (let i: number = 1; i < segments; ++i) {
       const angle: number = (i / segments) * (Math.PI / 2);
@@ -43,12 +43,12 @@ export function roundedRectangleProfile(
 
   // A collapsed side puts its tangency on the mirror axis. Emit it once.
   for (let i: number = ring.length - (x === 0 ? 2 : 1); i >= 0; --i) {
-    const point: IAutoMovieProfilePoint = ring[i]!;
+    const point: IAutoMovieVector2 = ring[i]!;
     ring.push({ x: -point.x, y: point.y });
   }
   const skip: number = y === 0 ? 1 : 0;
   for (let i: number = ring.length - 1 - skip; i >= skip; --i) {
-    const point: IAutoMovieProfilePoint = ring[i]!;
+    const point: IAutoMovieVector2 = ring[i]!;
     ring.push({ x: point.x, y: -point.y });
   }
 
@@ -58,8 +58,8 @@ export function roundedRectangleProfile(
   const flat: number[] = ring.flatMap(({ x, y }): number[] => [x, y, 0]);
   if (weldPoints(flat, meshWeldDistance(flat)).some((point: number, i: number): boolean => point !== i))
     throw new Error("rounded profile points coincide within the mesh weld distance");
-  let a: IAutoMovieProfilePoint = ring[ring.length - 2]!;
-  let b: IAutoMovieProfilePoint = ring[ring.length - 1]!;
+  let a: IAutoMovieVector2 = ring[ring.length - 2]!;
+  let b: IAutoMovieVector2 = ring[ring.length - 1]!;
   for (const c of ring) {
     const turn: number =
       (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);

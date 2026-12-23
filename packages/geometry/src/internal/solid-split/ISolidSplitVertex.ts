@@ -1,5 +1,5 @@
 import type {
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -8,7 +8,7 @@ import type { SolidSplitScalar } from "./SolidSplitScalar";
 export interface ISolidSplitVertex {
   point: IAutoMovieVector3;
   normal: IAutoMovieVector3 | null;
-  uv: IAutoMoviePlanarPoint | null;
+  uv: IAutoMovieVector2 | null;
   color?: IAutoMovieVector3;
   relief?: number;
   distance: SolidSplitScalar;

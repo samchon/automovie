@@ -3,7 +3,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieGroundQueryPoint,
   IAutoMovieModel,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieResult,
   IAutoMovieVector3,
   IAutoMovieWorldBlock,
@@ -575,6 +575,6 @@ interface IPassage {
  */
 function toPlanarPoint(
   point: IAutoMovieGroundQueryPoint,
-): IAutoMoviePlanarPoint {
+): IAutoMovieVector2 {
   return { x: point.x, y: point.z };
 }

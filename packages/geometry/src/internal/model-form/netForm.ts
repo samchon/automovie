@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieMeshTarget, IAutoMovieModelShapeNet, IAutoMovieProfilePoint, IAutoMovieVector3,
+  IAutoMovieMeshTarget, IAutoMovieModelShapeNet, IAutoMovieVector2, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { emptyMeshTarget } from "../mesh-building/emptyMeshTarget";
@@ -12,7 +12,7 @@ import { netBed } from "./netBed";
 
 /** Sweep a rectangular thread once per crossing line. Only the two outer ends are capped. */
 export function netForm(shape: IAutoMovieModelShapeNet): IModelForm {
-  type Point = IAutoMovieProfilePoint;
+  type Point = IAutoMovieVector2;
   const { width, depth, lap = 0 } = shape;
   if (width <= 0 || depth <= 0) throw new RangeError("A net needs positive thread dimensions");
   const mesh: IAutoMovieMeshTarget = emptyMeshTarget();

@@ -2,7 +2,7 @@ import type {
   IAutoMovieBoundaryFace,
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltOpening,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieViolationAppendItemsSink,
 } from "@automovie/interface";
 
@@ -22,7 +22,7 @@ export function validateVoid(
   host: IAutoMovieBuiltBoundary | undefined,
   face: IAutoMovieBoundaryFace | undefined,
   collector: IAutoMovieViolationAppendItemsSink,
-): IAutoMoviePlanarPoint[] | null {
+): IAutoMovieVector2[] | null {
   if (opening.profile === undefined) return null;
   const profilePath: string = `${path}.profile`;
   if (host !== undefined && host.face === undefined)
@@ -62,7 +62,7 @@ export function validateVoid(
   // The region an arc encloses is the hull's, not the corner polygon's: two
   // corners and two half turns are a circle, which the corners alone call flat.
   if (collector.items.length !== before) return null;
-  const hull: IAutoMoviePlanarPoint[] = outlineHull(opening.profile);
+  const hull: IAutoMovieVector2[] = outlineHull(opening.profile);
   appendRegionDefects(
     hull,
     `${profilePath}.outline`,

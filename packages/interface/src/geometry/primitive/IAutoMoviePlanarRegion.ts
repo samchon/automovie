@@ -1,4 +1,4 @@
-import type { IAutoMovieProfilePoint } from "./IAutoMovieProfilePoint";
+import type { IAutoMovieVector2 } from "./IAutoMovieVector2";
 
 /**
  * One authored outer contour with optional holes in a common local XY metre
@@ -15,11 +15,11 @@ export interface IAutoMoviePlanarRegion {
    *
    * @minItems 3
    */
-  outer: readonly IAutoMovieProfilePoint[];
+  outer: readonly IAutoMovieVector2[];
 
   /**
    * Borrowed hole rings in declaration order, disjoint and strictly within the
    * outer ring. Omission or an empty list describes no voids.
    */
-  holes?: readonly (readonly IAutoMovieProfilePoint[])[] | undefined;
+  holes?: readonly (readonly IAutoMovieVector2[])[] | undefined;
 }

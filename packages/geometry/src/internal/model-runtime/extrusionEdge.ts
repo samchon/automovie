@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieModelAnchor, IAutoMovieModelOutlinePoint, IAutoMovieProfilePoint, IAutoMovieTransform,
+  IAutoMovieModelAnchor, IAutoMovieModelOutlinePoint, IAutoMovieVector2, IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { ellipsePoints } from "../model-form/ellipsePoints";
@@ -19,7 +19,7 @@ export function extrusionEdge(
   const dx: number = b.x - a.x;
   const dy: number = b.y - a.y;
   if (Math.hypot(dx, dy) <= 0) throw new RangeError("Zero length outline edge");
-  const sign: number = Math.sign(measurePlanarArea(ring.flatMap((p): IAutoMovieProfilePoint[] => {
+  const sign: number = Math.sign(measurePlanarArea(ring.flatMap((p): IAutoMovieVector2[] => {
     if ("x" in p) return [p];
     if ("center" in p) return ellipsePoints(p);
     throw new RangeError("Resolve all outline anchors before placing an edge station");

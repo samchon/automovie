@@ -1,4 +1,4 @@
-import type { IAutoMovieProfilePoint } from "../../geometry/primitive/IAutoMovieProfilePoint";
+import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieModelShapeTube } from "./IAutoMovieModelShapeTube";
 
 /**
@@ -16,7 +16,7 @@ export interface IAutoMovieModelShapeRing {
    *
    * @minItems 3
    */
-  profile: readonly IAutoMovieProfilePoint[];
+  profile: readonly IAutoMovieVector2[];
 
   /**
    * Flat sectors around the axis, over `arc`.

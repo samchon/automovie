@@ -1,6 +1,6 @@
 import type {
   IAutoMovieLocateSweepPoint,
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,7 +19,7 @@ export function locateSweepPoint(
   if (separation <= 0)
     throw new Error("sweep point location requires a positive separation");
   function plane(u: number): number {
-    const f: IAutoMovieSweepFrame = surface.frame(u);
+    const f: IAutoMovieOrientedPlane = surface.frame(u);
     return (
       (point.x - f.origin.x) * f.normal.x +
       (point.y - f.origin.y) * f.normal.y +
@@ -96,7 +96,7 @@ export function locateSweepPoint(
     );
   let best: ILocateSweepPointBest | null = null;
   for (const u of candidates) {
-    const f: IAutoMovieSweepFrame = surface.frame(u);
+    const f: IAutoMovieOrientedPlane = surface.frame(u);
     const d: IAutoMovieVector3 = {
       x: point.x - f.origin.x,
       y: point.y - f.origin.y,

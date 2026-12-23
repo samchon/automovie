@@ -3,7 +3,7 @@ import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieServicePenetration,
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
@@ -50,7 +50,7 @@ export function appendServiceSleeveOnFace(
       Math.abs(local.z) - face.thickness / 2,
     );
 
-  const corners: IAutoMoviePlanarPoint[] = sleeveCorners(local, sleeve.radius);
+  const corners: IAutoMovieVector2[] = sleeveCorners(local, sleeve.radius);
   if (!polygonInside(corners, face.outline))
     out.push(
       "type",

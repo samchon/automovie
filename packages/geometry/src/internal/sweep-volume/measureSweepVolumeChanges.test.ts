@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
 
@@ -12,7 +12,7 @@ describe("measureSweepVolumeChanges", () => {
     const reads: number[] = [];
     // The origin follows z = u^2 and the x axis tilts by u along z.
     const surface: Pick<IAutoMovieSweepSurface, "frame"> = {
-      frame: (u: number): IAutoMovieSweepFrame => {
+      frame: (u: number): IAutoMovieOrientedPlane => {
         reads.push(u);
         return {
           origin: { x: 0, y: 0, z: u * u },

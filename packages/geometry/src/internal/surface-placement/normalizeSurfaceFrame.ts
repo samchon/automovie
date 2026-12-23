@@ -1,6 +1,6 @@
 import type {
   IAutoMovieSurfaceFrame,
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -10,7 +10,7 @@ import { normalize } from "../vectors/vector3/normalize";
 
 export function normalizeSurfaceFrame(
   frame: IAutoMovieSurfaceFrame,
-): IAutoMovieSweepFrame {
+): IAutoMovieOrientedPlane {
   const normal: IAutoMovieVector3 = normalize(frame.normal);
   const candidate: IAutoMovieVector3 = normalize(frame.forward);
   const side: IAutoMovieVector3 = normalize(cross(normal, candidate));

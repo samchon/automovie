@@ -1,4 +1,4 @@
-import type { IAutoMovieProfilePoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 /**
  * A regular section of the given radius, in the sweep's own profile plane.
@@ -6,7 +6,7 @@ import type { IAutoMovieProfilePoint } from "@automovie/interface";
 export function section(
   radius: number,
   sides: number,
-): IAutoMovieProfilePoint[] {
+): IAutoMovieVector2[] {
   return Array.from(
     { length: sides },
     (_unused: unknown, index: number): { x: number; y: number } => {

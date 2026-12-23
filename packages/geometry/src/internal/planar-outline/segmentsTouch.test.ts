@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 import { segmentsTouch } from "./segmentsTouch";
 
-const p = (x: number, y: number): IAutoMoviePlanarPoint => ({ x, y }) as IAutoMoviePlanarPoint;
+const p = (x: number, y: number): IAutoMovieVector2 => ({ x, y }) as IAutoMovieVector2;
 
 describe("segmentsTouch", () => {
   test("detects a proper crossing and rejects separated segments", () => {
@@ -46,7 +46,7 @@ describe("segmentsTouch", () => {
 
   test("answers the same at any size", () => {
     for (const size of [1e-7, 1e7]) {
-      const at = (x: number, y: number): IAutoMoviePlanarPoint => p(size * x, size * y);
+      const at = (x: number, y: number): IAutoMovieVector2 => p(size * x, size * y);
       assert.equal(segmentsTouch(at(0, 0), at(2, 2), at(0, 2), at(2, 0)), true);
       assert.equal(segmentsTouch(at(0.1, 0.3), at(0.7, 2.1), at(0.3, 0.9), at(5, 0)), true);
       assert.equal(segmentsTouch(at(0, 0), at(2, 0), at(1, 1e-6), at(1, 1)), false);

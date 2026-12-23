@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
@@ -163,7 +163,7 @@ export function declarePadelCourt(
   const edge = (
     ends: Bind<number>,
     middle: Bind<number>,
-  ): readonly Bind<IAutoMovieProfilePoint>[] => [
+  ): readonly Bind<IAutoMovieVector2>[] => [
     { x: scaled(-1, reach), y: ends },
     { x: 0, y: middle },
     { x: reach, y: ends },

@@ -1,11 +1,11 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
 import { pointOnSegment } from "./pointOnSegment";
 
 export function pointInPolygon(
-  point: IAutoMoviePlanarPoint,
-  polygon: readonly IAutoMoviePlanarPoint[],
+  point: IAutoMovieVector2,
+  polygon: readonly IAutoMovieVector2[],
 ): boolean {
   for (let index: number = 0; index < polygon.length; ++index)
     if (

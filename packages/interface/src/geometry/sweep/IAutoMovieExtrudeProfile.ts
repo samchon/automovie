@@ -1,4 +1,4 @@
-import type { IAutoMovieProfilePoint } from "../primitive/IAutoMovieProfilePoint";
+import type { IAutoMovieVector2 } from "../primitive/IAutoMovieVector2";
 
 /** Data and callback contracts shared by the ExtrudeProfile operations. */
 export namespace IAutoMovieExtrudeProfile {
@@ -22,7 +22,7 @@ export namespace IAutoMovieExtrudeProfile {
    */
   export interface IProps {
     /** Strictly convex outline in local XY metres. */
-    profile: readonly IAutoMovieProfilePoint[];
+    profile: readonly IAutoMovieVector2[];
 
     /**
      * Positive extrusion depth along local Z, in metres.

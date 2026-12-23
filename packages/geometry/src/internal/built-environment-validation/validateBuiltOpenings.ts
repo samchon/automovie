@@ -3,7 +3,7 @@ import type {
   IAutoMovieBuiltBoundaryIndex,
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
@@ -20,7 +20,7 @@ export function validateBuiltOpenings(
   elementIds: ReadonlySet<string>,
   driven: Map<string, string>,
   collector: IAutoMovieViolationAppendSink.IPositiveTextItems,
-): Map<number, IAutoMoviePlanarPoint[]> {
+): Map<number, IAutoMovieVector2[]> {
   collectDeclaredIds(
     environment.openings,
     `${root}.openings`,
@@ -30,7 +30,7 @@ export function validateBuiltOpenings(
   const declared: Map<string, IAutoMovieBuiltBoundary> = new Map();
   for (const boundary of environment.boundaries)
     if (!declared.has(boundary.id)) declared.set(boundary.id, boundary);
-  const hulls: Map<number, IAutoMoviePlanarPoint[]> = new Map();
+  const hulls: Map<number, IAutoMovieVector2[]> = new Map();
   const triangulated: Map<number, [number, number][][]> = new Map();
   environment.openings.forEach(
     (opening: IAutoMovieBuiltOpening, index: number): void => {
@@ -50,7 +50,7 @@ export function validateBuiltOpenings(
           `opening fill element "${opening.fill}" does not resolve`,
           opening.fill,
         );
-      const hull: IAutoMoviePlanarPoint[] | null = validateVoid(
+      const hull: IAutoMovieVector2[] | null = validateVoid(
         opening,
         path,
         declared.get(opening.boundary),

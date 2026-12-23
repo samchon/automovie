@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMoviePlanarRegion, IAutoMovieProfilePoint } from "@automovie/interface";
+import type { IAutoMoviePlanarRegion, IAutoMovieVector2 } from "@automovie/interface";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { combinePlanarRegions } from "./combinePlanarRegions";
 import { subtractPlanarRegions } from "./subtractPlanarRegions";
@@ -11,7 +11,7 @@ const box = (x: number, y: number, width: number, height: number): IAutoMoviePla
 });
 const area = (regions: readonly IAutoMoviePlanarRegion[]): number =>
   regions.reduce((sum: number, { outer, holes }: IAutoMoviePlanarRegion): number =>
-    (holes ?? []).reduce((rest: number, hole: readonly IAutoMovieProfilePoint[]): number => rest - Math.abs(measurePlanarArea(hole)), sum + Math.abs(measurePlanarArea(outer))), 0);
+    (holes ?? []).reduce((rest: number, hole: readonly IAutoMovieVector2[]): number => rest - Math.abs(measurePlanarArea(hole)), sum + Math.abs(measurePlanarArea(outer))), 0);
 const combine = (...input: Parameters<typeof combinePlanarRegions>): IAutoMoviePlanarRegion[] => {
   const result = combinePlanarRegions(...input);
   assert.ok(result.success);
@@ -22,7 +22,7 @@ const combine = (...input: Parameters<typeof combinePlanarRegions>): IAutoMovieP
   return result.value;
 };
 const shape = (regions: readonly IAutoMoviePlanarRegion[]): number[][] =>
-  regions.map(({ outer, holes }: IAutoMoviePlanarRegion): number[] => [outer.length, ...(holes ?? []).map((hole: readonly IAutoMovieProfilePoint[]): number => hole.length)]);
+  regions.map(({ outer, holes }: IAutoMoviePlanarRegion): number[] => [outer.length, ...(holes ?? []).map((hole: readonly IAutoMovieVector2[]): number => hole.length)]);
 
 describe("combinePlanarRegions", () => {
   test("joins, intersects and subtracts two overlapping boxes", () => {
@@ -47,7 +47,7 @@ describe("combinePlanarRegions", () => {
   test("cuts an opening of any outline out of a gable", () => {
     const gable: IAutoMoviePlanarRegion = { outer: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 2, y: 5 }, { x: 0, y: 3 }] };
     const sides: number = 32;
-    const round: IAutoMovieProfilePoint[] = Array.from({ length: sides }, (_: unknown, i: number): IAutoMovieProfilePoint => ({ x: 2 + 0.5 * Math.cos((2 * Math.PI * i) / sides), y: 3 + 0.5 * Math.sin((2 * Math.PI * i) / sides) }));
+    const round: IAutoMovieVector2[] = Array.from({ length: sides }, (_: unknown, i: number): IAutoMovieVector2 => ({ x: 2 + 0.5 * Math.cos((2 * Math.PI * i) / sides), y: 3 + 0.5 * Math.sin((2 * Math.PI * i) / sides) }));
     const result = subtractPlanarRegions(gable, [{ outer: round }]);
     assert.ok(result.success);
     assert.deepEqual(shape(result.value), [[5, sides]]);

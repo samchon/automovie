@@ -5,7 +5,7 @@ import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
 import type {
   IAutoMoviePreparedSurfaceFrame,
   IAutoMovieSurfaceFrame,
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -66,7 +66,7 @@ export function prepareSurfaceFrame(
     if (alignment < 0) normal = scale(normal, -1);
   }
 
-  const basis: IAutoMovieSweepFrame = normalizeSurfaceFrame({
+  const basis: IAutoMovieOrientedPlane = normalizeSurfaceFrame({
     origin,
     forward: first,
     normal,

@@ -1,6 +1,6 @@
 import type {
   IAutoMovieModelShapeDome, IAutoMovieModelShapeEllipsoid, IAutoMovieModelShapeRing,
-  IAutoMovieModelShapeTorus, IAutoMovieModelShapeTube, IAutoMovieProfilePoint, IAutoMovieVector3,
+  IAutoMovieModelShapeTorus, IAutoMovieModelShapeTube, IAutoMovieVector2, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { planarCross } from "../planar-intersection/planarCross";
@@ -22,7 +22,7 @@ export function radialForms(
   const result: IModelForm[] = [];
   const plan = shape.type === "torus" ? torusPlan(shape) : undefined;
   const segments: number = "longitudes" in shape ? shape.longitudes : shape.segments ?? plan!.count;
-  const directions: IAutoMovieProfilePoint[] = radialDirections(segments, shape.arc,
+  const directions: IAutoMovieVector2[] = radialDirections(segments, shape.arc,
     "radii" in shape && typeof shape.radii === "string" ? shape.radii : "vertex");
   const full: boolean = directions.length === segments;
   switch (shape.type) {
@@ -68,7 +68,7 @@ export function radialForms(
       if (shape.winds && (shape.winds.after?.length || plan!.length > shape.winds.length))
         throw new RangeError("Resolve remaining rope length before winding the coil");
       const turns: number = plan!.turns;
-      const profile: IAutoMovieProfilePoint[] | undefined = shape.sides === undefined
+      const profile: IAutoMovieVector2[] | undefined = shape.sides === undefined
         ? undefined : radialDirections(shape.sides);
       for (let turn: number = 0; turn < turns; ++turn) {
         const y: number = turn * 2 * shape.tube;
@@ -77,7 +77,7 @@ export function radialForms(
           const b: IAutoMovieVector3 = place(directions[(i + 1) % directions.length]!, shape.radius, y);
           result.push(betweenForm(a, b, shape.tube, shape.round));
         }
-        if (profile) sectors(profile.map((p: IAutoMovieProfilePoint): IAutoMovieProfilePoint => ({
+        if (profile) sectors(profile.map((p: IAutoMovieVector2): IAutoMovieVector2 => ({
           x: shape.radius + p.x * shape.tube, y: y + p.y * shape.tube,
         })));
       }
@@ -99,7 +99,7 @@ export function radialForms(
         const angle: number = from + (to - from) * (j / rows);
         const radial: number = Math.abs(angle) === 90 ? 0 : Math.cos(angle * Math.PI / 180);
         const height: number = y * Math.sin(angle * Math.PI / 180);
-        rowsOfPoints.push(directions.map((p: IAutoMovieProfilePoint): IAutoMovieVector3 => ({
+        rowsOfPoints.push(directions.map((p: IAutoMovieVector2): IAutoMovieVector3 => ({
           x: p.x * x * radial, y: height, z: p.y * z * radial,
         })));
       }
@@ -126,7 +126,7 @@ export function radialForms(
   }
   return result;
 
-  function sectors(profile: readonly IAutoMovieProfilePoint[]): void {
+  function sectors(profile: readonly IAutoMovieVector2[]): void {
     for (let i: number = 0; i < directions.length - (full ? 0 : 1); ++i) {
       const points: IAutoMovieVector3[] = [];
       for (const p of profile) {
@@ -137,7 +137,7 @@ export function radialForms(
     }
   }
 
-  function place(d: IAutoMovieProfilePoint, radius: number, y: number): IAutoMovieVector3 {
+  function place(d: IAutoMovieVector2, radius: number, y: number): IAutoMovieVector3 {
     return { x: d.x * radius, y, z: d.y * radius };
   }
 }

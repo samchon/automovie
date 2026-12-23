@@ -1,7 +1,7 @@
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
   IAutoMovieResult,
   IAutoMovieRevolveProfile,
 } from "@automovie/interface";
@@ -31,7 +31,7 @@ export function revolveProfile(
   let vertices: number = 0;
   let triangles: number = 0;
   for (const [i, point] of profile.entries()) {
-    const previous: IAutoMovieProfilePoint | undefined = profile[i - 1];
+    const previous: IAutoMovieVector2 | undefined = profile[i - 1];
     if (point.x < 0 || (previous && previous.x === point.x &&
       (point.x === 0 || previous.y === point.y)))
       return refuseGeometry("surface", "Meridian radii must be nonnegative and each edge must sweep a surface.", {
@@ -53,7 +53,7 @@ export function revolveProfile(
   let length: number = 0;
   let prior: number = 0;
   for (const [i, point] of profile.entries()) {
-    const previous: IAutoMovieProfilePoint | undefined = profile[i - 1];
+    const previous: IAutoMovieVector2 | undefined = profile[i - 1];
     const base: number = positions.length / 3;
     if (previous) length += Math.hypot(point.x - previous.x, point.y - previous.y);
     if (point.x === 0) {
@@ -62,7 +62,7 @@ export function revolveProfile(
     } else {
       const circumference: number = 2 * Math.PI * point.x;
       for (let k: number = 0; k <= segments; ++k) {
-        const d: IAutoMovieProfilePoint = directions.value[k % segments]!;
+        const d: IAutoMovieVector2 = directions.value[k % segments]!;
         positions.push(point.x * d.x, point.y, point.x * d.y);
         uvs.push(circumference * ((segments - k) / segments), length);
       }

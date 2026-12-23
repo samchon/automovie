@@ -1,4 +1,4 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 import { planarRounding } from "../planar-area/planarRounding";
 
 /**
@@ -8,9 +8,9 @@ import { planarRounding } from "../planar-area/planarRounding";
  * and the cross product by that times the two differences.
  */
 export function planarSide(
-  from: IAutoMoviePlanarPoint,
-  to: IAutoMoviePlanarPoint,
-  point: IAutoMoviePlanarPoint,
+  from: IAutoMovieVector2,
+  to: IAutoMovieVector2,
+  point: IAutoMovieVector2,
 ): -1 | 0 | 1 {
   const cross: number =
     (to.x - from.x) * (point.y - from.y) - (to.y - from.y) * (point.x - from.x);

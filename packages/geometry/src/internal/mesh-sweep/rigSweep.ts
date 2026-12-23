@@ -3,7 +3,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigSweep,
   IAutoMovieSweep,
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieSweepSection,
   IAutoMovieSweepSurface,
   IAutoMovieVector3,
@@ -286,7 +286,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
     }
   }
   function writeFrame(
-    f: IAutoMovieSweepFrame,
+    f: IAutoMovieOrientedPlane,
     out: Float64Array,
     at: number,
   ): void {
@@ -378,7 +378,7 @@ export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {
     if (end !== undefined) ends.set([end.x, end.y, end.z], 6);
     const planes: Float64Array = new Float64Array(4 * s);
     knots.forEach((at: number, k: number): void => {
-      const f: IAutoMovieSweepFrame = surface.frame(at);
+      const f: IAutoMovieOrientedPlane = surface.frame(at);
       const q: IAutoMovieQuaternion = quaternionFromBasis(f.x, f.y, f.normal);
       planes.set([q.x, q.y, q.z, q.w], 4 * k);
     });

@@ -1,4 +1,4 @@
-import type { IAutoMoviePlanarPoint } from "./IAutoMoviePlanarPoint";
+import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 
 /**
  * Caller-owned componentwise extrema of a polygon in its planar coordinate
@@ -19,12 +19,12 @@ export namespace IAutoMoviePolygonBounds {
      * New componentwise lower corner in input planar units; Infinity components
      * for empty input.
      */
-    min: IAutoMoviePlanarPoint;
+    min: IAutoMovieVector2;
 
     /**
      * New componentwise upper corner in input planar units; -Infinity
      * components for empty input.
      */
-    max: IAutoMoviePlanarPoint;
+    max: IAutoMovieVector2;
   }
 }

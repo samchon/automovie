@@ -1,4 +1,4 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { flatDoubledArea } from "../planar-area/flatDoubledArea";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
@@ -11,15 +11,15 @@ import { planarRingCrossingFailure } from "./planarRingCrossingFailure";
  * corner doubling back along its edge, or a self-crossing; null when simple.
  */
 export function planarRingFailure(
-  ring: readonly IAutoMoviePlanarPoint[],
+  ring: readonly IAutoMovieVector2[],
   label: string,
 ): string | null {
   if (ring.length < 3) return `${label} needs at least three points`;
   const size: number = ring.length;
   const rounding: number = planarRounding(ring, "x", "y");
   for (let index: number = 0; index < size; ++index) {
-    const point: IAutoMoviePlanarPoint = ring[index]!;
-    const next: IAutoMoviePlanarPoint = ring[(index + 1) % size]!;
+    const point: IAutoMovieVector2 = ring[index]!;
+    const next: IAutoMovieVector2 = ring[(index + 1) % size]!;
     if (Math.hypot(next.x - point.x, next.y - point.y) <= rounding)
       return `${label}[${index}] repeats the point beside it`;
   }
@@ -31,9 +31,9 @@ export function planarRingFailure(
   )
     return `${label} encloses no area`;
   for (let index: number = 0; index < size; ++index) {
-    const previous: IAutoMoviePlanarPoint = ring[(index + size - 1) % size]!;
-    const point: IAutoMoviePlanarPoint = ring[index]!;
-    const next: IAutoMoviePlanarPoint = ring[(index + 1) % size]!;
+    const previous: IAutoMovieVector2 = ring[(index + size - 1) % size]!;
+    const point: IAutoMovieVector2 = ring[index]!;
+    const next: IAutoMovieVector2 = ring[(index + 1) % size]!;
     if (
       planarSide(previous, point, next) === 0 &&
       (point.x - previous.x) * (next.x - point.x) +

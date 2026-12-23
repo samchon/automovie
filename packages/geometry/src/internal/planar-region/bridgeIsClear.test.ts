@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieProfilePoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { bridgeIsClear } from "./bridgeIsClear";
 
 /** A 10 m square, counter-clockwise, around a clockwise 2 m hole at (4..6, 4..6). */
-const points: IAutoMovieProfilePoint[] = [
+const points: IAutoMovieVector2[] = [
   { x: 0, y: 0 },
   { x: 10, y: 0 },
   { x: 10, y: 10 },
@@ -19,7 +19,7 @@ const loops: number[][] = [
   [0, 1, 2, 3],
   [4, 5, 6, 7],
 ];
-const shapes: IAutoMovieProfilePoint[][] = loops.map((loop: number[]) => loop.map((i: number) => points[i]!));
+const shapes: IAutoMovieVector2[][] = loops.map((loop: number[]) => loop.map((i: number) => points[i]!));
 
 describe("bridgeIsClear", () => {
   test("accepts a bridge from an outer corner to the facing hole corner", () => {

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { planarRingCrossingFailure } from "./planarRingCrossingFailure";
 
 describe("planarRingCrossingFailure", () => {
-  const p = (x: number, y: number): IAutoMoviePlanarPoint => ({ x, y });
+  const p = (x: number, y: number): IAutoMovieVector2 => ({ x, y });
 
   it("names the first pair of edges of a bow tie that cross", () => {
     assert.equal(

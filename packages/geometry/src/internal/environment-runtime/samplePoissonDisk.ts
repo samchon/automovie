@@ -1,4 +1,4 @@
-import type { IAutoMoviePlanarPoint, IAutoMovieRandom } from "@automovie/interface";
+import type { IAutoMovieVector2, IAutoMovieRandom } from "@automovie/interface";
 
 const POISSON_CANDIDATES = 30;
 
@@ -23,14 +23,14 @@ export function samplePoissonDisk(
   depth: number,
   distance: number,
   random: IAutoMovieRandom,
-): IAutoMoviePlanarPoint[] {
+): IAutoMovieVector2[] {
   const cell: number = distance / Math.SQRT2;
   const columns: number = Math.floor(width / cell) + 1;
   const rows: number = Math.floor(depth / cell) + 1;
   // Bound the actual allocation, including the border cells of thin strips.
   if (columns * rows > 1_000_000) throw new RangeError("The planting exceeds one million cells");
   const grid: Int32Array = new Int32Array(columns * rows).fill(-1);
-  const points: IAutoMoviePlanarPoint[] = [];
+  const points: IAutoMovieVector2[] = [];
   const pool: number[] = [];
   let drawn: number = 0;
   const draw = (): number => random.float(drawn++);
@@ -38,14 +38,14 @@ export function samplePoissonDisk(
   add({ x: draw() * width, y: draw() * depth });
   while (pool.length !== 0) {
     const at: number = Math.floor(draw() * pool.length);
-    const center: IAutoMoviePlanarPoint = points[pool[at]!]!;
+    const center: IAutoMovieVector2 = points[pool[at]!]!;
     pool[at] = pool[pool.length - 1]!;
     pool.pop();
     for (let k: number = 0; k < POISSON_CANDIDATES; ++k) {
       // The square root spreads the candidates evenly over the disk's area.
       const radius: number = 2 * distance * Math.sqrt(draw());
       const angle: number = 2 * Math.PI * draw();
-      const candidate: IAutoMoviePlanarPoint = {
+      const candidate: IAutoMovieVector2 = {
         x: center.x + radius * Math.cos(angle),
         y: center.y + radius * Math.sin(angle),
       };
@@ -54,7 +54,7 @@ export function samplePoissonDisk(
   }
   return points;
 
-  function add(point: IAutoMoviePlanarPoint): void {
+  function add(point: IAutoMovieVector2): void {
     grid[
       Math.floor(point.y / cell) * columns + Math.floor(point.x / cell)
     ] = points.length;
@@ -62,7 +62,7 @@ export function samplePoissonDisk(
     points.push(point);
   }
 
-  function free(point: IAutoMoviePlanarPoint): boolean {
+  function free(point: IAutoMovieVector2): boolean {
     const { x, y } = point;
     if (x < 0 || y < 0 || x > width || y > depth) return false;
     const column: number = Math.floor(x / cell);

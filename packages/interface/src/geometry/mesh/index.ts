@@ -24,7 +24,6 @@ export type * from "./IAutoMovieMeshQueryHierarchyBranch";
 export type * from "./IAutoMovieMeshQueryHierarchyLeaf";
 export type * from "./IAutoMovieMeshSectionChain";
 export type * from "./IAutoMovieMeshSectionCut";
-export type * from "./IAutoMovieMeshSectionFrame";
 export type * from "./IAutoMovieMeshSelfContact";
 export type * from "./IAutoMovieMeshSeparationAttachment";
 export type * from "./IAutoMovieMeshSeparationOptions";

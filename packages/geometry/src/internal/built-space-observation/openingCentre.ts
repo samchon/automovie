@@ -4,7 +4,7 @@ import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVe
 import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltOpening,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,7 +26,7 @@ export function openingCentre(
 ): IAutoMovieVector3 | null {
   const face: IAutoMovieBuiltBoundary["face"] = boundary.face;
   if (face === undefined) return null;
-  let planar: IAutoMoviePlanarPoint;
+  let planar: IAutoMovieVector2;
   if (opening.profile === undefined) planar = outlineCentroid(face.outline);
   else {
     const box: IOpeningCentreBox = polygonBounds(outlineHull(opening.profile));

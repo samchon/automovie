@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { planarSide } from "./planarSide";
 
 void test("names the left side positive and the right side negative", (): void => {
-  const from: IAutoMoviePlanarPoint = { x: 0, y: 0 };
-  const to: IAutoMoviePlanarPoint = { x: 1, y: 0 };
+  const from: IAutoMovieVector2 = { x: 0, y: 0 };
+  const to: IAutoMovieVector2 = { x: 1, y: 0 };
   assert.equal(planarSide(from, to, { x: 0.5, y: 1 }), 1);
   assert.equal(planarSide(from, to, { x: 0.5, y: -1 }), -1);
   assert.equal(planarSide(from, to, { x: 7, y: 0 }), 0);
@@ -15,7 +15,7 @@ void test("names the left side positive and the right side negative", (): void =
 void test("calls a point on the line only when rounding alone parts them, at any size", (): void => {
   for (const size of [1e-9, 1, 1e9])
     for (let turn: number = 0; turn < 6; turn += 0.41) {
-      const at = (along: number, aside: number): IAutoMoviePlanarPoint => ({
+      const at = (along: number, aside: number): IAutoMovieVector2 => ({
         x: size * (along * Math.cos(turn) - aside * Math.sin(turn)),
         y: size * (along * Math.sin(turn) + aside * Math.cos(turn)),
       });

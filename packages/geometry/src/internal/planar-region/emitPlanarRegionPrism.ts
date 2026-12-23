@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshTarget,
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
   IAutoMovieRegionTriangulation,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -38,8 +38,8 @@ export function emitPlanarRegionPrism(
   for (const span of plan.rings) {
     let along: number = 0;
     for (let step: number = 0; step < span.count; ++step) {
-      const from: IAutoMovieProfilePoint = plan.points[span.start + step]!;
-      const to: IAutoMovieProfilePoint =
+      const from: IAutoMovieVector2 = plan.points[span.start + step]!;
+      const to: IAutoMovieVector2 =
         plan.points[span.start + ((step + 1) % span.count)]!;
       const length: number = Math.hypot(to.x - from.x, to.y - from.y);
       const normal: IAutoMovieVector3 = {
@@ -49,7 +49,7 @@ export function emitPlanarRegionPrism(
       };
       const base: number = target.positions.length / 3;
       const corners: ReadonlyArray<
-        readonly [IAutoMovieProfilePoint, number, number]
+        readonly [IAutoMovieVector2, number, number]
       > = [
         [from, half, along],
         [from, -half, along],

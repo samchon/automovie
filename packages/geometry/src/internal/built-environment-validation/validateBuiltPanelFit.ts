@@ -4,7 +4,7 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
   IAutoMovieMovablePanel,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
@@ -21,7 +21,7 @@ export function validateBuiltPanelFit(
   environment: IAutoMovieBuiltEnvironment,
   root: string,
   faces: ReadonlyMap<string, IAutoMovieBoundaryFace>,
-  hulls: ReadonlyMap<number, IAutoMoviePlanarPoint[]>,
+  hulls: ReadonlyMap<number, IAutoMovieVector2[]>,
   collector: IAutoMovieViolationAppendSink,
 ): void {
   const matrices: number[][] = environmentWorldMatrices(
@@ -31,7 +31,7 @@ export function validateBuiltPanelFit(
   environment.openings.forEach(
     (opening: IAutoMovieBuiltOpening, index: number): void => {
       const operation: IAutoMovieBuiltOpening["operation"] = opening.operation;
-      const hull: IAutoMoviePlanarPoint[] | undefined = hulls.get(index);
+      const hull: IAutoMovieVector2[] | undefined = hulls.get(index);
       const face: IAutoMovieBoundaryFace | undefined = faces.get(
         opening.boundary,
       );
@@ -55,8 +55,8 @@ export function validateBuiltPanelFit(
             { x: panel.width, y: panel.height, z: 0 },
             { x: 0, y: panel.height, z: 0 },
           ];
-          const planar: IAutoMoviePlanarPoint[] = corners.map(
-            (corner: IAutoMovieVector3): IAutoMoviePlanarPoint => {
+          const planar: IAutoMovieVector2[] = corners.map(
+            (corner: IAutoMovieVector3): IAutoMovieVector2 => {
               const local: IAutoMovieVector3 =
                 rotateVector(
                   inverse,

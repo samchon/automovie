@@ -3,7 +3,7 @@ import type {
   IAutoMoviePoseSweep,
   IAutoMovieQuaternion,
   IAutoMovieSweep,
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieSweepSpine,
   IAutoMovieSweepSurface,
   IAutoMovieVector3,
@@ -65,7 +65,7 @@ export function poseBoundSweep(
     station: Station,
     k: number,
   ): Station {
-    const f: IAutoMovieSweepFrame = rest.frame(station.at);
+    const f: IAutoMovieOrientedPlane = rest.frame(station.at);
     const plane: IAutoMovieQuaternion = quaternionFromBasis(
       f.x,
       f.y,

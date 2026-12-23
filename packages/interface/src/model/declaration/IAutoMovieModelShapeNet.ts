@@ -1,4 +1,4 @@
-import type { IAutoMovieProfilePoint } from "../../geometry/primitive/IAutoMovieProfilePoint";
+import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieModelOutlinePoint } from "./IAutoMovieModelOutlinePoint";
 
 /**
@@ -49,7 +49,7 @@ export namespace IAutoMovieModelShapeNet {
      * @minItems 4
      * @maxItems 4
      */
-    corners: readonly IAutoMovieProfilePoint[];
+    corners: readonly IAutoMovieVector2[];
 
     /**
      * Greatest distance between neighbouring strings along the net's edges,

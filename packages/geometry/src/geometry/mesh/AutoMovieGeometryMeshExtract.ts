@@ -5,7 +5,6 @@ import type {
   IAutoMovieMeshExtract,
   IAutoMovieMeshSectionChain,
   IAutoMovieMeshSectionCut,
-  IAutoMovieMeshSectionFrame,
   IAutoMovieMillimeterMesh,
   IAutoMovieNaturalCubicSpline,
   IAutoMoviePlanarHermiteKnot,
@@ -26,6 +25,7 @@ import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVec
 import type {
   IAutoMovieConstructionProfileSource,
 } from "../construction/IAutoMovieConstructionProfileSource";
+import type { IAutoMovieMeshSectionFrame } from "./IAutoMovieMeshSectionFrame";
 
 /**
  * Reverse extraction of sparse 2D lines from a dense triangle mesh: exact plane

@@ -1,5 +1,5 @@
 import type {
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -7,7 +7,7 @@ import type {
 export function solidSplitPrepareProjection(
   normal: IAutoMovieVector3,
   origin: IAutoMovieVector3,
-): (point: IAutoMovieVector3) => IAutoMoviePlanarPoint {
+): (point: IAutoMovieVector3) => IAutoMovieVector2 {
   const x: number = Math.abs(normal.x);
   const y: number = Math.abs(normal.y);
   const z: number = Math.abs(normal.z);
@@ -24,7 +24,7 @@ export function solidSplitPrepareProjection(
       ? "x"
       : "y";
   const sign: number = Math.sign(normal[axis]);
-  return (point: IAutoMovieVector3): IAutoMoviePlanarPoint => ({
+  return (point: IAutoMovieVector3): IAutoMovieVector2 => ({
     x: point[u] - origin[u],
     y: (point[v] - origin[v]) * sign,
   });

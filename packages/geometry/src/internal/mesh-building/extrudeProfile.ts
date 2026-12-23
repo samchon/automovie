@@ -2,7 +2,7 @@ import { meshOf } from "./meshOf";
 import type {
   IAutoMovieExtrudeProfile,
   IAutoMovieMesh,
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { positive } from "../geometry-admission/positive";
@@ -13,7 +13,7 @@ export function extrudeProfile(
   props: IAutoMovieExtrudeProfile.IProps,
 ): IAutoMovieMesh {
   positive(props.depth, "extrusion depth");
-  const profile: IAutoMovieProfilePoint[] = profileHull(props.profile);
+  const profile: IAutoMovieVector2[] = profileHull(props.profile);
   const half: number = props.depth / 2;
   const positions: number[] = [];
   for (const point of profile) positions.push(point.x, point.y, half);

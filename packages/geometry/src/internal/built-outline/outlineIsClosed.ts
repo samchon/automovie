@@ -1,5 +1,5 @@
 import type {
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
@@ -7,7 +7,7 @@ import { planarRounding } from "../planar-area/planarRounding";
 import { polygonShortestEdge } from "../planar-outline/polygonShortestEdge";
 
 export function outlineIsClosed(
-  outline: readonly IAutoMoviePlanarPoint[],
+  outline: readonly IAutoMovieVector2[],
   least: number,
   path: string,
   label: string,

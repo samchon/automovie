@@ -1,10 +1,10 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 
 /** Ear-clip a simple ring once for overlap tests. */
 export function polygonInteriorTriangles(
-  ring: readonly IAutoMoviePlanarPoint[],
+  ring: readonly IAutoMovieVector2[],
 ): [number, number][][] | null {
   const region = triangulateRegion(ring, [], "overlap");
   if (!region.success) return null;

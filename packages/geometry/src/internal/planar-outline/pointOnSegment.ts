@@ -1,11 +1,11 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 import { planarRounding } from "../planar-area/planarRounding";
 import { planarSide } from "./planarSide";
 
 export function pointOnSegment(
-  point: IAutoMoviePlanarPoint,
-  from: IAutoMoviePlanarPoint,
-  to: IAutoMoviePlanarPoint,
+  point: IAutoMovieVector2,
+  from: IAutoMovieVector2,
+  to: IAutoMovieVector2,
 ): boolean {
   const rounding: number = 2 * planarRounding([point, from, to], "x", "y");
   return (

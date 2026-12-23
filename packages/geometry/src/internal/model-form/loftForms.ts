@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieModelPoint, IAutoMovieModelShapeLoft, IAutoMovieProfilePoint, IAutoMovieVector3,
+  IAutoMovieModelPoint, IAutoMovieModelShapeLoft, IAutoMovieVector2, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { add, scale, subtract } from "../vectors/vector3";
@@ -45,8 +45,8 @@ export function loftForms(shape: IAutoMovieModelShapeLoft): IModelForm[] {
         return p;
       });
     const { radius, segments, arc = { from: 0, to: 360 } } = input;
-    const directions: IAutoMovieProfilePoint[] = radialDirections(segments, arc);
-    return directions.map((d: IAutoMovieProfilePoint, i: number): IAutoMovieVector3 => {
+    const directions: IAutoMovieVector2[] = radialDirections(segments, arc);
+    return directions.map((d: IAutoMovieVector2, i: number): IAutoMovieVector3 => {
       const angle: number = arc.from + (arc.to - arc.from) * i / segments;
       const override: number | undefined = input.at?.find((item) => (item.angle - angle) % 360 === 0)?.radius;
       const x: number = override ?? (typeof radius === "number" ? radius : radius.x);

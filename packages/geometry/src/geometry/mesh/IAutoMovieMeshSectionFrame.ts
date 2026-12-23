@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple } from "../primitive/AutoMovieVector3Tuple";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
  * Origin and three orthonormal directions expressed in the mesh frame. The

@@ -1,4 +1,4 @@
-import type { IAutoMovieProfilePoint } from "../../geometry/primitive/IAutoMovieProfilePoint";
+import type { IAutoMovieVector2 } from "../../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieMotionSpatialPath } from "../../motion/command/movement/IAutoMovieMotionSpatialPath";
 
 /**
@@ -24,7 +24,7 @@ export interface IAutoMovieModelShapeTrack {
    *
    * @minItems 3
    */
-  section: readonly IAutoMovieProfilePoint[];
+  section: readonly IAutoMovieVector2[];
 
   /**
    * Straight lengths of equal run from each point of the path to the next.

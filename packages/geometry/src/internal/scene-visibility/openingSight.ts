@@ -2,7 +2,7 @@ import type {
   IAutoMovieBoundaryFace,
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltOpening,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -33,7 +33,7 @@ export function openingSight(
 ): ISightCone | null {
   const face: IAutoMovieBoundaryFace | undefined = boundary.face;
   if (face === undefined) return null;
-  const outline: IAutoMoviePlanarPoint[] = ring(
+  const outline: IAutoMovieVector2[] = ring(
     opening.profile === undefined ? face.outline : outlineHull(opening.profile),
   );
   const eye: IAutoMovieVector3 = Q.rotateVector(
@@ -44,7 +44,7 @@ export function openingSight(
   let gap: number = Math.abs(eye.z) - face.thickness;
   let axis: IAutoMovieVector3 = { x: 0, y: 0, z: eye.z > 0 ? -1 : 1 };
   outline.forEach((from, index) => {
-    const to: IAutoMoviePlanarPoint = outline[(index + 1) % outline.length]!;
+    const to: IAutoMovieVector2 = outline[(index + 1) % outline.length]!;
     const length: number = Math.hypot(to.x - from.x, to.y - from.y);
     const inward = {
       x: (from.y - to.y) / length,

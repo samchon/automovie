@@ -2,10 +2,10 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
   IAutoMovieMeshSweep,
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
   IAutoMovieRegionTriangulation,
   IAutoMovieResult,
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieSweepSection,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -58,9 +58,9 @@ export function prepareMeshSweep(
     const row: ISweepSectionRow = surface.prepareRow(u, false);
     const first: IAutoMovieSweepSection.IPoint = row.shape(parameters[0]![0]!);
     const scale: number = surface.scale(u);
-    const loops: IAutoMovieProfilePoint[][] = parameters.map(
-      (ts: number[], l: number): IAutoMovieProfilePoint[] =>
-        ts.map((t: number, k: number): IAutoMovieProfilePoint =>
+    const loops: IAutoMovieVector2[][] = parameters.map(
+      (ts: number[], l: number): IAutoMovieVector2[] =>
+        ts.map((t: number, k: number): IAutoMovieVector2 =>
           scalePoint(l === 0 && k === 0 ? first : row.shape(t, l), scale),
         ),
     );
@@ -78,9 +78,9 @@ export function prepareMeshSweep(
         })),
       };
     const plan: Omit<IAutoMovieRegionTriangulation, "triangles"> = admitted.value;
-    const frame: IAutoMovieSweepFrame = surface.frame(u);
+    const frame: IAutoMovieOrientedPlane = surface.frame(u);
     const winding: number[] = loops.map(
-      (loop: IAutoMovieProfilePoint[]): number =>
+      (loop: IAutoMovieVector2[]): number =>
         Math.sign(measurePlanarArea(loop)),
     );
     if (r > 0)
@@ -94,7 +94,7 @@ export function prepareMeshSweep(
       along: u * length,
       winding,
       plan,
-      points: plan.points.map((p: IAutoMovieProfilePoint): IAutoMovieVector3 =>
+      points: plan.points.map((p: IAutoMovieVector2): IAutoMovieVector3 =>
         add(
           frame.origin,
           add(scaleVector(frame.x, p.x), scaleVector(frame.y, p.y)),

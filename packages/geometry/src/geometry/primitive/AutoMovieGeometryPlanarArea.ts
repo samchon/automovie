@@ -1,6 +1,6 @@
 import type {
   AutoMovieVector2Tuple,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { measureDoubledPlanarArea } from "../../internal/planar-area/measureDoubledPlanarArea";
@@ -20,7 +20,7 @@ export namespace AutoMovieGeometryPlanarArea {
    * @param points Ring corners in metres, in winding order.
    * @returns The signed enclosed area in square metres.
    */
-  export function measure(points: readonly IAutoMoviePlanarPoint[]): number {
+  export function measure(points: readonly IAutoMovieVector2[]): number {
     return measurePlanarArea(points);
   }
 
@@ -32,7 +32,7 @@ export namespace AutoMovieGeometryPlanarArea {
    * @returns Twice the signed enclosed area in square metres.
    */
   export function measureDoubled(
-    points: readonly IAutoMoviePlanarPoint[],
+    points: readonly IAutoMovieVector2[],
   ): number {
     return measureDoubledPlanarArea(points);
   }

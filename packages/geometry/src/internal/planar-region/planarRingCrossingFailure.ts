@@ -1,11 +1,11 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { segmentsTouch } from "../planar-outline/segmentsTouch";
 import { neighbouringRingEdges } from "./neighbouringRingEdges";
 
 /** Name the first pair of non-neighbouring edges of a ring that meet. */
 export function planarRingCrossingFailure(
-  ring: readonly IAutoMoviePlanarPoint[],
+  ring: readonly IAutoMovieVector2[],
   label: string,
 ): string | null {
   for (let left: number = 0; left < ring.length; ++left)

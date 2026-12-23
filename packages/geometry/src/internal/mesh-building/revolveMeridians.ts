@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMesh,
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
   IAutoMovieRevolveProfile,
 } from "@automovie/interface";
 
@@ -22,7 +22,7 @@ export function revolveMeridians(
       6 * props.segments * (props.profile.length - 1) > 0xffff_ffff)
     throw new Error("revolve meridians exceed packed mesh capacity");
   props.profile.forEach(
-    (point: IAutoMovieProfilePoint, index: number): void => {
+    (point: IAutoMovieVector2, index: number): void => {
       if (point.x < 0)
         throw new Error(`revolve profile[${index}] radius must be >= 0`);
       // Own circumference multiplication can overflow binary64 on huge radii.
@@ -50,7 +50,7 @@ export function revolveMeridians(
     const sine: number = Math.sin(angle);
     const chartAngle: number = Math.PI * 2 - angle;
     props.profile.forEach(
-      (point: IAutoMovieProfilePoint, index: number): void => {
+      (point: IAutoMovieVector2, index: number): void => {
         positions.push(point.x * cosine, point.y, point.x * sine);
         uvs.push(chartAngle * point.x, meridian[index]!);
       },
@@ -66,7 +66,7 @@ export function revolveMeridians(
       indices.push(current + 1, next + 1, next);
     }
   const normalGroups: number[][] = props.profile.map(
-    (point: IAutoMovieProfilePoint, index: number): number[] =>
+    (point: IAutoMovieVector2, index: number): number[] =>
       point.x === 0
         ? Array.from(
             { length: props.segments + 1 },

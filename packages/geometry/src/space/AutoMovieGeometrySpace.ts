@@ -8,7 +8,7 @@ import {
   type IAutoMovieFootprintRing,
   type IAutoMovieHeightRule,
   type IAutoMovieHeightSurface,
-  type IAutoMoviePlanarPoint,
+  type IAutoMovieVector2,
   type IAutoMoviePreparedSpace,
   type IAutoMoviePreparedSurface,
   type IAutoMovieSpace,
@@ -60,7 +60,7 @@ export namespace AutoMovieGeometrySpace {
       {
         outer: footprint.outer.plan,
         holes: footprint.holes.map(
-          (hole: IAutoMovieFootprintRing): readonly IAutoMoviePlanarPoint[] =>
+          (hole: IAutoMovieFootprintRing): readonly IAutoMovieVector2[] =>
             hole.plan,
         ),
       },

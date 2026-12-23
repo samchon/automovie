@@ -1,23 +1,23 @@
 import type {
   IAutoMovieOpeningProfile,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 
 export function outlineHull(
   profile: IAutoMovieOpeningProfile,
-): IAutoMoviePlanarPoint[] {
-  const points: IAutoMoviePlanarPoint[] = profile.outline;
+): IAutoMovieVector2[] {
+  const points: IAutoMovieVector2[] = profile.outline;
   const winding: number = profile.bulges?.some(
     (bulge: number): boolean => bulge !== 0,
   )
     ? measureDoubledPlanarArea(points)
     : 0;
-  const hull: IAutoMoviePlanarPoint[] = [];
+  const hull: IAutoMovieVector2[] = [];
   for (let index: number = 0; index < points.length; ++index) {
-    const from: IAutoMoviePlanarPoint = points[index]!;
-    const to: IAutoMoviePlanarPoint = points[(index + 1) % points.length]!;
+    const from: IAutoMovieVector2 = points[index]!;
+    const to: IAutoMovieVector2 = points[(index + 1) % points.length]!;
     hull.push(from);
     const bulge: number = profile.bulges?.[index] ?? 0;
     if (bulge === 0 || (bulge > 0 && winding > 0) || (bulge < 0 && winding < 0))

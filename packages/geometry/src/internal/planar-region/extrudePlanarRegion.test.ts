@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieProfilePoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { extrudePlanarRegion } from "./extrudePlanarRegion";
 
@@ -32,10 +32,10 @@ describe("extrudePlanarRegion", () => {
   });
 });
 
-function p(x: number, y: number): IAutoMovieProfilePoint {
+function p(x: number, y: number): IAutoMovieVector2 {
   return { x, y };
 }
 
-function square(low: number, high: number): IAutoMovieProfilePoint[] {
+function square(low: number, high: number): IAutoMovieVector2[] {
   return [p(low, low), p(high, low), p(high, high), p(low, high)];
 }

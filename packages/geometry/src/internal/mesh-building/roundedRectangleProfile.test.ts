@@ -1,4 +1,4 @@
-import type { IAutoMovieProfilePoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -6,7 +6,7 @@ import { roundedRectangleProfile } from "./roundedRectangleProfile";
 
 test("a collapsed straight side has just one tangent point at each pole", (): void => {
   for (const [width, height, size] of [[2, 2, 8], [4, 2, 10], [2, 4, 10], [4, 4, 12]] as const) {
-    const ring: IAutoMovieProfilePoint[] = roundedRectangleProfile({ width, height, radius: 1, segments: 2 });
+    const ring: IAutoMovieVector2[] = roundedRectangleProfile({ width, height, radius: 1, segments: 2 });
     assert.equal(ring.length, size);
     assert.equal(new Set(ring.map(({ x, y }) => `${x},${y}`)).size, size);
     for (const { x, y } of ring) {

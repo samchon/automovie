@@ -1,4 +1,4 @@
-import type { IAutoMoviePlanarPoint } from "./IAutoMoviePlanarPoint";
+import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 
 /**
  * A closed outline in the host boundary's own frame, straight edges or arcs.
@@ -26,7 +26,7 @@ export interface IAutoMovieOpeningProfile {
    *
    * @minItems 2
    */
-  outline: IAutoMoviePlanarPoint[];
+  outline: IAutoMovieVector2[];
 
   /**
    * Per-edge circular bulge, one entry per edge when stated at all.

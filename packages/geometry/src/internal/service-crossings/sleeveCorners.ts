@@ -1,4 +1,4 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import type { ISleeveCornersLocal } from "./ISleeveCornersLocal";
 
@@ -8,7 +8,7 @@ import type { ISleeveCornersLocal } from "./ISleeveCornersLocal";
 export function sleeveCorners(
   local: ISleeveCornersLocal,
   radius: number,
-): IAutoMoviePlanarPoint[] {
+): IAutoMovieVector2[] {
   return [
     { x: local.x - radius, y: local.y - radius },
     { x: local.x + radius, y: local.y - radius },

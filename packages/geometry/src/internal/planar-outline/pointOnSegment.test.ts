@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { pointOnSegment } from "./pointOnSegment";
 
 void test("accepts points on the closed segment and refuses its extension", (): void => {
-  const from: IAutoMoviePlanarPoint = { x: 0, y: 0 };
-  const to: IAutoMoviePlanarPoint = { x: 2, y: 2 };
+  const from: IAutoMovieVector2 = { x: 0, y: 0 };
+  const to: IAutoMovieVector2 = { x: 2, y: 2 };
   assert.equal(pointOnSegment({ x: 1, y: 1 }, from, to), true);
   assert.equal(pointOnSegment(from, from, to), true);
   assert.equal(pointOnSegment(to, from, to), true);

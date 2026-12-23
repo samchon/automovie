@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSurfaceFrame, IAutoMovieSweepFrame } from "@automovie/interface";
+import type { IAutoMovieSurfaceFrame, IAutoMovieOrientedPlane } from "@automovie/interface";
 import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
 
 const v = (x: number, y: number, z: number) => ({ x, y, z });
 
 describe("normalizeSurfaceFrame", () => {
   test("builds the right-handed frame whose x is the forward direction made tangent", () => {
-    const frame: IAutoMovieSweepFrame = normalizeSurfaceFrame({ origin: v(1, 2, 3), normal: v(0, 0, 5), forward: v(2, 0, 7) } as IAutoMovieSurfaceFrame);
+    const frame: IAutoMovieOrientedPlane = normalizeSurfaceFrame({ origin: v(1, 2, 3), normal: v(0, 0, 5), forward: v(2, 0, 7) } as IAutoMovieSurfaceFrame);
     assert.deepEqual(frame, { origin: v(1, 2, 3), x: v(1, 0, 0), y: v(0, 1, 0), normal: v(0, 0, 1) });
   });
 
   test("copies the origin and refuses a forward direction along the normal", () => {
     const origin = v(0, 0, 0);
-    const frame: IAutoMovieSweepFrame = normalizeSurfaceFrame({ origin, normal: v(0, 1, 0), forward: v(0, 0, 1) } as IAutoMovieSurfaceFrame);
+    const frame: IAutoMovieOrientedPlane = normalizeSurfaceFrame({ origin, normal: v(0, 1, 0), forward: v(0, 0, 1) } as IAutoMovieSurfaceFrame);
     assert.notEqual(frame.origin, origin);
     assert.deepEqual([frame.x, frame.y], [v(0, 0, 1), v(1, 0, 0)]);
     assert.throws(() => normalizeSurfaceFrame({ origin, normal: v(0, 0, 1), forward: v(0, 0, -2) } as IAutoMovieSurfaceFrame), /nonzero independent/);
@@ -21,7 +21,7 @@ describe("normalizeSurfaceFrame", () => {
 
   // forward (4, 6, 8) less its part along the unit normal (0, 0.6, 0.8) leaves x = (1, 0, 0) and y = n × x.
   const REQUEST: IAutoMovieSurfaceFrame = { origin: v(3, -2, 5), forward: v(4, 6, 8), normal: v(0, 3, 4) };
-  const basis = (frame: IAutoMovieSweepFrame, x: number[], y: number[], n: number[]): void => {
+  const basis = (frame: IAutoMovieOrientedPlane, x: number[], y: number[], n: number[]): void => {
     for (const [axis, expected] of [[frame.x, x], [frame.y, y], [frame.normal, n]] as const)
       assert.ok([axis.x, axis.y, axis.z].every((value: number, i: number): boolean => Math.abs(value - expected[i]!) <= 1e-6), `${JSON.stringify(frame)}`);
   };
@@ -52,17 +52,17 @@ describe("normalizeSurfaceFrame", () => {
     const forward = v(4, 6, 8);
     const normal = v(0, 3, 4);
     const request: IAutoMovieSurfaceFrame = { origin, forward, normal };
-    const first: IAutoMovieSweepFrame = normalizeSurfaceFrame(request);
+    const first: IAutoMovieOrientedPlane = normalizeSurfaceFrame(request);
     first.origin.x = 999;
     first.x.y = 999;
     first.normal.x = 999;
     assert.deepEqual([origin, forward, normal], [v(3, -2, 5), v(4, 6, 8), v(0, 3, 4)]);
-    const retained: IAutoMovieSweepFrame = normalizeSurfaceFrame(request);
+    const retained: IAutoMovieOrientedPlane = normalizeSurfaceFrame(request);
     origin.y = 7;
     forward.x = -4;
     assert.deepEqual(retained.origin, v(3, -2, 5));
     basis(retained, [1, 0, 0], [0, 0.8, -0.6], [0, 0.6, 0.8]);
-    const changed: IAutoMovieSweepFrame = normalizeSurfaceFrame(request);
+    const changed: IAutoMovieOrientedPlane = normalizeSurfaceFrame(request);
     assert.deepEqual(changed.origin, v(3, 7, 5));
     basis(changed, [-1, 0, 0], [0, -0.8, 0.6], [0, 0.6, 0.8]);
   });

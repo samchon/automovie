@@ -3,7 +3,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieFontGlyph,
   IAutoMoviePlanarRegion,
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -94,9 +94,9 @@ export function regionsOfGlyph(
       ).length,
   );
   const regions: Map<number, IRegionsOfGlyphRegionsEntry> = new Map();
-  function points(ring: AutoMovieVector2Tuple[]): IAutoMovieProfilePoint[] {
+  function points(ring: AutoMovieVector2Tuple[]): IAutoMovieVector2[] {
     return ring.map(
-      ([x, y]: AutoMovieVector2Tuple): IAutoMovieProfilePoint => ({ x, y }),
+      ([x, y]: AutoMovieVector2Tuple): IAutoMovieVector2 => ({ x, y }),
     );
   }
   rings.forEach((ring: AutoMovieVector2Tuple[], index: number): void => {

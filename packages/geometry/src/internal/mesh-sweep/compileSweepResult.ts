@@ -3,7 +3,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieSweep,
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieSweepPath,
   IAutoMovieSweepSection,
   IAutoMovieVector3,
@@ -317,7 +317,7 @@ export function compileSweepResult(
       z: scratch[at + 2]!,
     };
   }
-  function frame(u: number): IAutoMovieSweepFrame {
+  function frame(u: number): IAutoMovieOrientedPlane {
     orientation.frame(u, scratch, 0);
     return {
       origin: vector(0),
@@ -327,11 +327,11 @@ export function compileSweepResult(
     };
   }
   function point(u: number, v: number, loop: number = 0): IAutoMovieVector3 {
-    const f: IAutoMovieSweepFrame = frame(u);
+    const f: IAutoMovieOrientedPlane = frame(u);
     return place(f, section(u, v, loop));
   }
   function place(
-    f: IAutoMovieSweepFrame,
+    f: IAutoMovieOrientedPlane,
     p: IAutoMovieSweepSection.IPoint,
   ): IAutoMovieVector3 {
     return add(f.origin, add(scaleVector(f.x, p.x), scaleVector(f.y, p.y)));
@@ -345,7 +345,7 @@ export function compileSweepResult(
     );
   }
   function normal(u: number, v: number, loop: number = 0): IAutoMovieVector3 {
-    const f: IAutoMovieSweepFrame = frame(u);
+    const f: IAutoMovieOrientedPlane = frame(u);
     if (!byParameter && loop !== 0)
       throw new Error("a sweep by direction has one loop");
     const band: ISweepSectionRow = prepareRow(u, false);

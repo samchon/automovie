@@ -2,7 +2,7 @@ import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
 import type {
   IAutoMoviePreparedSurfaceFrame,
   IAutoMovieSurfaceFrame,
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -12,7 +12,7 @@ export function placeSurfaceFrame(
   prepared: IAutoMoviePreparedSurfaceFrame,
   target: IAutoMovieSurfaceFrame,
 ): IAutoMovieVector3[] {
-  const basis: IAutoMovieSweepFrame = normalizeSurfaceFrame(target);
+  const basis: IAutoMovieOrientedPlane = normalizeSurfaceFrame(target);
   return prepared.offsets.map(
     (point: Readonly<IAutoMovieVector3>): IAutoMovieVector3 => {
       const out: IAutoMovieVector3 = {

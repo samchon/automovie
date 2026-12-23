@@ -13,7 +13,6 @@ export type * from "./IAutoMovieSweep";
 export type * from "./IAutoMovieSweepBinding";
 export type * from "./IAutoMovieSweepByDirection";
 export type * from "./IAutoMovieSweepByParameter";
-export type * from "./IAutoMovieSweepFrame";
 export type * from "./IAutoMovieSweepPath";
 export type * from "./IAutoMovieSweepSection";
 export type * from "./IAutoMovieSweepSectionBSpline";

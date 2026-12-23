@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { pointInPolygon } from "./pointInPolygon";
 
-const SQUARE: IAutoMoviePlanarPoint[] = [
+const SQUARE: IAutoMovieVector2[] = [
   { x: 0, y: 0 },
   { x: 2, y: 0 },
   { x: 2, y: 2 },
@@ -19,7 +19,7 @@ void test("counts the boundary as inside and the exterior as outside", (): void 
 });
 
 void test("refuses the notch of a concave polygon", (): void => {
-  const u: IAutoMoviePlanarPoint[] = [
+  const u: IAutoMovieVector2[] = [
     { x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }, { x: 2, y: 3 },
     { x: 2, y: 1 }, { x: 1, y: 1 }, { x: 1, y: 3 }, { x: 0, y: 3 },
   ];

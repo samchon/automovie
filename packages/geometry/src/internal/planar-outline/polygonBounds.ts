@@ -1,13 +1,13 @@
 import type {
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMoviePolygonBounds,
 } from "@automovie/interface";
 
 export function polygonBounds(
-  polygon: readonly IAutoMoviePlanarPoint[],
+  polygon: readonly IAutoMovieVector2[],
 ): IAutoMoviePolygonBounds.IResult {
-  const min: IAutoMoviePlanarPoint = { x: Infinity, y: Infinity };
-  const max: IAutoMoviePlanarPoint = { x: -Infinity, y: -Infinity };
+  const min: IAutoMovieVector2 = { x: Infinity, y: Infinity };
+  const max: IAutoMovieVector2 = { x: -Infinity, y: -Infinity };
   for (const point of polygon) {
     if (point.x < min.x) min.x = point.x;
     if (point.y < min.y) min.y = point.y;

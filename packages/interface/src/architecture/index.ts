@@ -81,7 +81,6 @@ export type * from "./IAutoMovieOperationState";
 export type * from "./IAutoMoviePanelValue";
 export type * from "./IAutoMoviePatternCandidate";
 export type * from "./IAutoMoviePatternExclusion";
-export type * from "./IAutoMoviePatternFaceFrame";
 export type * from "./IAutoMoviePatternFacet";
 export type * from "./IAutoMoviePatternFinding";
 export type * from "./IAutoMoviePatternInstanceTransforms";

@@ -1,13 +1,13 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { pointOnSegment } from "./pointOnSegment";
 import { segmentsCross } from "./segmentsCross";
 
 export function segmentsTouch(
-  a: IAutoMoviePlanarPoint,
-  b: IAutoMoviePlanarPoint,
-  c: IAutoMoviePlanarPoint,
-  d: IAutoMoviePlanarPoint,
+  a: IAutoMovieVector2,
+  b: IAutoMovieVector2,
+  c: IAutoMovieVector2,
+  d: IAutoMovieVector2,
 ): boolean {
   return (
     segmentsCross(a, b, c, d) ||

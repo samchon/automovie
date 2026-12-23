@@ -2,7 +2,7 @@ import type {
   AutoMoviePlanarRegionRule,
   IAutoMovieGeometryError,
   IAutoMoviePlanarRegion,
-  IAutoMovieProfilePoint,
+  IAutoMovieVector2,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -53,16 +53,16 @@ export function combinePlanarRegions(
     }
   const regions: readonly IAutoMoviePlanarRegion[] = [...first, ...second];
   const owners: number[] = [];
-  const rings: (readonly IAutoMovieProfilePoint[])[] = [];
+  const rings: (readonly IAutoMovieVector2[])[] = [];
   for (const [index, region] of regions.entries())
     for (const ring of [region.outer, ...(region.holes ?? [])]) {
       owners.push(index);
       rings.push(ring);
     }
   const edges: IRegionEdge[] = joinCloseCorners(rings).flatMap(
-    (ring: IAutoMovieProfilePoint[], index: number): IRegionEdge[] => {
+    (ring: IAutoMovieVector2[], index: number): IRegionEdge[] => {
       const corners: IRegionPoint[] = ring.map(
-        ({ x, y }: IAutoMovieProfilePoint): IRegionPoint =>
+        ({ x, y }: IAutoMovieVector2): IRegionPoint =>
           regionPoint(toMotionKeyFraction(x), toMotionKeyFraction(y)),
       );
       return corners.map(
@@ -83,8 +83,8 @@ export function combinePlanarRegions(
         ? one && two
         : one && !two;
   };
-  const outers: { ring: IAutoMovieProfilePoint[]; area: number }[] = [];
-  const holes: IAutoMovieProfilePoint[][] = [];
+  const outers: { ring: IAutoMovieVector2[]; area: number }[] = [];
+  const holes: IAutoMovieVector2[][] = [];
   for (const exact of traceRegionRings(
     selectRegionEdges(splitRegionEdges(edges), regions.length, covered),
   )) {
@@ -100,7 +100,7 @@ export function combinePlanarRegions(
         );
       keys.add(key);
     }
-    const ring: IAutoMovieProfilePoint[] = [];
+    const ring: IAutoMovieVector2[] = [];
     for (const [index, point] of exact.entries()) {
       if (
         regionTurn(
@@ -110,11 +110,11 @@ export function combinePlanarRegions(
         ) === 0
       )
         continue;
-      const corner: IAutoMovieProfilePoint = {
+      const corner: IAutoMovieVector2 = {
         x: roundMotionKeyFraction(point.x),
         y: roundMotionKeyFraction(point.y),
       };
-      const last: IAutoMovieProfilePoint | undefined = ring.at(-1);
+      const last: IAutoMovieVector2 | undefined = ring.at(-1);
       if (last === undefined || apart(last, corner)) ring.push(corner);
     }
     while (ring.length > 1 && !apart(ring[0]!, ring.at(-1)!)) ring.pop();
@@ -126,8 +126,8 @@ export function combinePlanarRegions(
   }
   // A hole belongs to the smallest outer ring around it.
   outers.sort((a, b): number => a.area - b.area);
-  const parts: IAutoMovieProfilePoint[][][] = outers.map(
-    (): IAutoMovieProfilePoint[][] => [],
+  const parts: IAutoMovieVector2[][][] = outers.map(
+    (): IAutoMovieVector2[][] => [],
   );
   for (const hole of holes) {
     const owner: number = outers.findIndex(({ ring }): boolean =>
@@ -149,7 +149,7 @@ export function combinePlanarRegions(
 }
 
 /** Whether two corners are two corners of a ring. */
-function apart(a: IAutoMovieProfilePoint, b: IAutoMovieProfilePoint): boolean {
+function apart(a: IAutoMovieVector2, b: IAutoMovieVector2): boolean {
   return (
     Math.hypot(a.x - b.x, a.y - b.y) > planarRounding([a, b], "x", "y")
   );

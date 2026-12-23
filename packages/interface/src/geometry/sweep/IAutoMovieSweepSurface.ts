@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
 import type { IAutoMovieSweep } from "./IAutoMovieSweep";
-import type { IAutoMovieSweepFrame } from "./IAutoMovieSweepFrame";
+import type { IAutoMovieOrientedPlane } from "../primitive/IAutoMovieOrientedPlane";
 import type { IAutoMovieSweepPath } from "./IAutoMovieSweepPath";
 import type { IAutoMovieSweepSection } from "./IAutoMovieSweepSection";
 
@@ -117,7 +117,7 @@ export interface IAutoMovieSweepSurface {
    * @param u Along the spine
    * @returns The frame
    */
-  frame(u: number): IAutoMovieSweepFrame;
+  frame(u: number): IAutoMovieOrientedPlane;
 
   /**
    * Surface point.

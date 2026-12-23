@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { IAutoMovieOpeningProfile, IAutoMoviePlanarPoint } from "@automovie/interface";
+import { IAutoMovieOpeningProfile, IAutoMovieVector2 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieGeometryPlanarGeometry } from "./AutoMovieGeometryPlanarGeometry";
 
@@ -23,7 +23,7 @@ describe("AutoMovieGeometryPlanarGeometry containment", (): void => {
    *    chord rings retain their expanded bounds.
    */
   test("containment includes boundary contact but refuses an edge leaving through vertices of a concave host, even when every inner corner is contained", (): void => {
-    const host: IAutoMoviePlanarPoint[] = [
+    const host: IAutoMovieVector2[] = [
       { x: 0, y: 0 },
       { x: 4, y: 0 },
       { x: 4, y: 4 },
@@ -34,7 +34,7 @@ describe("AutoMovieGeometryPlanarGeometry containment", (): void => {
       { x: 1, y: 4 },
       { x: 0, y: 4 },
     ];
-    const spanning: IAutoMoviePlanarPoint[] = [
+    const spanning: IAutoMovieVector2[] = [
       { x: 0.5, y: 0.5 },
       { x: 3.5, y: 0.5 },
       { x: 3.5, y: 2 },
@@ -43,14 +43,14 @@ describe("AutoMovieGeometryPlanarGeometry containment", (): void => {
     for (const inner of [spanning, [...spanning].reverse()])
       for (const outer of [host, [...host].reverse()])
         assert.deepEqual(AutoMovieGeometryPlanarGeometry.polygonInside(inner, outer), false, "vertex-only notch exit is refused");
-    const endpoints: IAutoMoviePlanarPoint[] = [
+    const endpoints: IAutoMovieVector2[] = [
       { x: 1, y: 0.5 },
       { x: 3, y: 0.5 },
       { x: 3, y: 2 },
       { x: 1, y: 2 },
     ];
     assert.deepEqual(AutoMovieGeometryPlanarGeometry.polygonInside(endpoints, host), false, "notch vertices at inner endpoints still refuse");
-    const flush: IAutoMoviePlanarPoint[] = [
+    const flush: IAutoMovieVector2[] = [
       { x: 0.5, y: 0.5 },
       { x: 3.5, y: 0.5 },
       { x: 3.5, y: 1 },
@@ -58,20 +58,20 @@ describe("AutoMovieGeometryPlanarGeometry containment", (): void => {
     ];
     assert.deepEqual(AutoMovieGeometryPlanarGeometry.polygonInside(flush, host), true, "notch-floor contact is contained");
     assert.deepEqual(AutoMovieGeometryPlanarGeometry.polygonInside(host, host), true, "identical concave rings are contained");
-    const square: IAutoMoviePlanarPoint[] = [
+    const square: IAutoMovieVector2[] = [
       { x: 0, y: 0 },
       { x: 4, y: 0 },
       { x: 4, y: 4 },
       { x: 0, y: 4 },
     ];
     assert.deepEqual(AutoMovieGeometryPlanarGeometry.polygonInside(spanning, square), true, "convex boundary contact is contained");
-    const exterior: IAutoMoviePlanarPoint[] = [
+    const exterior: IAutoMovieVector2[] = [
       { x: -1, y: 0 },
       ...flush.slice(1),
     ];
     assert.deepEqual(AutoMovieGeometryPlanarGeometry.polygonInside(exterior, host), false, "outside corner is refused");
-    const crossing: IAutoMoviePlanarPoint[] = spanning.map(
-      (point: IAutoMoviePlanarPoint): IAutoMoviePlanarPoint => ({
+    const crossing: IAutoMovieVector2[] = spanning.map(
+      (point: IAutoMovieVector2): IAutoMovieVector2 => ({
         x: point.x,
         y: point.y + 0.1,
       }),
@@ -90,11 +90,11 @@ describe("AutoMovieGeometryPlanarGeometry containment", (): void => {
       ],
       bulges: [0.5, 0, 0, 0, 0, 0],
     };
-    const hull: IAutoMoviePlanarPoint[] = AutoMovieGeometryPlanarGeometry.outlineHull(
+    const hull: IAutoMovieVector2[] = AutoMovieGeometryPlanarGeometry.outlineHull(
       profile,
     );
     assert.ok(AutoMovieGeometryPlanarGeometry.polygonIsSimple(hull));
-    const arcPoint: IAutoMoviePlanarPoint = {
+    const arcPoint: IAutoMovieVector2 = {
       x: 0.1,
       y: Math.sqrt(1.25 ** 2 - 0.9 ** 2) - 0.75,
     };
@@ -123,7 +123,7 @@ describe("AutoMovieGeometryPlanarGeometry containment", (): void => {
       ],
       bulges: [1, 1],
     };
-    const circleHull: IAutoMoviePlanarPoint[] = AutoMovieGeometryPlanarGeometry.outlineHull(
+    const circleHull: IAutoMovieVector2[] = AutoMovieGeometryPlanarGeometry.outlineHull(
       circle,
     );
     assert.deepEqual(AutoMovieGeometryPlanarGeometry.pointInPolygon({ x: 0, y: 1 }, circleHull) &&

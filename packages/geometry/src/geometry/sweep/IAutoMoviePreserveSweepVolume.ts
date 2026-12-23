@@ -1,4 +1,4 @@
-import type { IAutoMovieSweepFrame, IAutoMovieSweepSurface } from "@automovie/interface";
+import type { IAutoMovieOrientedPlane, IAutoMovieSweepSurface } from "@automovie/interface";
 
 import type { IAutoMovieSweepOrientation } from "./IAutoMovieSweepOrientation";
 
@@ -55,7 +55,7 @@ export namespace IAutoMoviePreserveSweepVolume {
      * offset.
      */
     writeFrame: (
-      frame: IAutoMovieSweepFrame,
+      frame: IAutoMovieOrientedPlane,
       out: Float64Array,
       at: number,
     ) => void;

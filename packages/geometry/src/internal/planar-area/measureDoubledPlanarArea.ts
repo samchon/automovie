@@ -1,4 +1,4 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 import { sumDoubledArea } from "./sumDoubledArea";
 
@@ -7,7 +7,7 @@ import { sumDoubledArea } from "./sumDoubledArea";
  * winding and degeneracy follow {@link measurePlanarArea}.
  */
 export function measureDoubledPlanarArea(
-  points: readonly IAutoMoviePlanarPoint[],
+  points: readonly IAutoMovieVector2[],
 ): number {
   return sumDoubledArea(points, "x", "y");
 }

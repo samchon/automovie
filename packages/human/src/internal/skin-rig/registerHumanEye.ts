@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMeshBuildingOperations as Mesh } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieProfilePoint } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieVector2 } from "@automovie/interface";
 
 import { prepareHumanGlobeRadius } from "../eye-rig/prepareHumanGlobeRadius";
 import { humanEyeGlobeDerive } from "../head/eye-globe/humanEyeGlobeDerive";
@@ -28,7 +28,7 @@ export function registerHumanEye(
   const back: number = Math.ceil(sclera / step(Math.max(axial, radial)));
   const front: number = Math.ceil(cornea / step(cornealRadius));
   // The profile turns about +Y. A quarter turn then lays that axis along the gaze.
-  const profile: IAutoMovieProfilePoint[] = [];
+  const profile: IAutoMovieVector2[] = [];
   for (let i = 0; i <= back; ++i) {
     const angle: number = sclera * i / back;
     profile.push({ x: i ? radial * Math.sin(angle) / 1000 : 0, y: -axial * Math.cos(angle) / 1000 });

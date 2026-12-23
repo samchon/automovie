@@ -1,6 +1,6 @@
 import type {
   IAutoMovieOpeningProfile,
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMoviePolygonBounds,
 } from "@automovie/interface";
 
@@ -27,8 +27,8 @@ export namespace AutoMovieGeometryPlanarGeometry {
    * An empty outline yields `NaN` coordinates.
    */
   export function outlineCentroid(
-    outline: readonly IAutoMoviePlanarPoint[],
-  ): IAutoMoviePlanarPoint {
+    outline: readonly IAutoMovieVector2[],
+  ): IAutoMovieVector2 {
     return outlineCentroidOwner(outline);
   }
 
@@ -47,7 +47,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
    */
   export function outlineHull(
     profile: IAutoMovieOpeningProfile,
-  ): IAutoMoviePlanarPoint[] {
+  ): IAutoMovieVector2[] {
     return outlineHullOwner(profile);
   }
 
@@ -61,7 +61,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
    * @returns The bound, in the unit of the coordinates.
    */
   export function planarRounding(
-    points: readonly IAutoMoviePlanarPoint[],
+    points: readonly IAutoMovieVector2[],
   ): number {
     return planarRoundingOwner(points, "x", "y");
   }
@@ -78,9 +78,9 @@ export namespace AutoMovieGeometryPlanarGeometry {
    * @returns `1`, `-1` or `0` as described above.
    */
   export function planarSide(
-    from: IAutoMoviePlanarPoint,
-    to: IAutoMoviePlanarPoint,
-    point: IAutoMoviePlanarPoint,
+    from: IAutoMovieVector2,
+    to: IAutoMovieVector2,
+    point: IAutoMovieVector2,
   ): -1 | 0 | 1 {
     return planarSideOwner(from, to, point);
   }
@@ -96,8 +96,8 @@ export namespace AutoMovieGeometryPlanarGeometry {
    * @returns True when the point is inside or on the boundary.
    */
   export function pointInPolygon(
-    point: IAutoMoviePlanarPoint,
-    polygon: readonly IAutoMoviePlanarPoint[],
+    point: IAutoMovieVector2,
+    polygon: readonly IAutoMovieVector2[],
   ): boolean {
     return pointInPolygonOwner(point, polygon);
   }
@@ -115,9 +115,9 @@ export namespace AutoMovieGeometryPlanarGeometry {
    * @returns True when the point is on the segment within the stated tolerance.
    */
   export function pointOnSegment(
-    point: IAutoMoviePlanarPoint,
-    from: IAutoMoviePlanarPoint,
-    to: IAutoMoviePlanarPoint,
+    point: IAutoMovieVector2,
+    from: IAutoMovieVector2,
+    to: IAutoMovieVector2,
   ): boolean {
     return pointOnSegmentOwner(point, from, to);
   }
@@ -131,7 +131,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
    * @returns The lower and upper corners of the bounding box.
    */
   export function polygonBounds(
-    polygon: readonly IAutoMoviePlanarPoint[],
+    polygon: readonly IAutoMovieVector2[],
   ): IAutoMoviePolygonBounds.IResult {
     return polygonBoundsOwner(polygon);
   }
@@ -147,8 +147,8 @@ export namespace AutoMovieGeometryPlanarGeometry {
    * @returns True when `inner` stays within `outer` by the rule above.
    */
   export function polygonInside(
-    inner: readonly IAutoMoviePlanarPoint[],
-    outer: readonly IAutoMoviePlanarPoint[],
+    inner: readonly IAutoMovieVector2[],
+    outer: readonly IAutoMovieVector2[],
   ): boolean {
     return polygonInsideOwner(inner, outer);
   }
@@ -163,7 +163,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
    * @returns True when no two non-adjacent edges share a point.
    */
   export function polygonIsSimple(
-    polygon: readonly IAutoMoviePlanarPoint[],
+    polygon: readonly IAutoMovieVector2[],
   ): boolean {
     return polygonIsSimpleOwner(polygon);
   }
@@ -178,7 +178,7 @@ export namespace AutoMovieGeometryPlanarGeometry {
    * @returns The minimum edge length, or `Infinity` for an empty ring.
    */
   export function polygonShortestEdge(
-    polygon: readonly IAutoMoviePlanarPoint[],
+    polygon: readonly IAutoMovieVector2[],
   ): number {
     return polygonShortestEdgeOwner(polygon);
   }
@@ -194,8 +194,8 @@ export namespace AutoMovieGeometryPlanarGeometry {
    * @returns True when the closed regions share any point.
    */
   export function polygonsOverlap(
-    left: readonly IAutoMoviePlanarPoint[],
-    right: readonly IAutoMoviePlanarPoint[],
+    left: readonly IAutoMovieVector2[],
+    right: readonly IAutoMovieVector2[],
   ): boolean {
     return polygonsOverlapOwner(left, right);
   }
@@ -213,10 +213,10 @@ export namespace AutoMovieGeometryPlanarGeometry {
    * @returns True only for a proper crossing.
    */
   export function segmentsCross(
-    a: IAutoMoviePlanarPoint,
-    b: IAutoMoviePlanarPoint,
-    c: IAutoMoviePlanarPoint,
-    d: IAutoMoviePlanarPoint,
+    a: IAutoMovieVector2,
+    b: IAutoMovieVector2,
+    c: IAutoMovieVector2,
+    d: IAutoMovieVector2,
   ): boolean {
     return segmentsCrossOwner(a, b, c, d);
   }
@@ -234,10 +234,10 @@ export namespace AutoMovieGeometryPlanarGeometry {
    * @returns True when the closed segments share a point within tolerance.
    */
   export function segmentsTouch(
-    a: IAutoMoviePlanarPoint,
-    b: IAutoMoviePlanarPoint,
-    c: IAutoMoviePlanarPoint,
-    d: IAutoMoviePlanarPoint,
+    a: IAutoMovieVector2,
+    b: IAutoMovieVector2,
+    c: IAutoMovieVector2,
+    d: IAutoMovieVector2,
   ): boolean {
     return segmentsTouchOwner(a, b, c, d);
   }

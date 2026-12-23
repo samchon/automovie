@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieLocateSweepPoint,
   IAutoMovieSweep,
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
 
@@ -18,7 +18,7 @@ function stack(
   const surface: Pick<IAutoMovieSweepSurface, "sweep" | "path" | "frame" | "radius"> = {
     sweep: { correspondence } as IAutoMovieSweep,
     path: { length: 4 } as IAutoMovieSweepSurface["path"],
-    frame: (u: number): IAutoMovieSweepFrame => ({
+    frame: (u: number): IAutoMovieOrientedPlane => ({
       origin: { x: 0, y: 0, z: z(u) },
       x: { x: 1, y: 0, z: 0 },
       y: { x: 0, y: 1, z: 0 },

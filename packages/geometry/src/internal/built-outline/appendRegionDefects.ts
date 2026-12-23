@@ -1,5 +1,5 @@
 import type {
-  IAutoMoviePlanarPoint,
+  IAutoMovieVector2,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
@@ -10,7 +10,7 @@ import {
 import { polygonIsSimple } from "../planar-outline/polygonIsSimple";
 
 export function appendRegionDefects(
-  region: readonly IAutoMoviePlanarPoint[],
+  region: readonly IAutoMovieVector2[],
   path: string,
   label: string,
   collector: IAutoMovieViolationAppendSink,

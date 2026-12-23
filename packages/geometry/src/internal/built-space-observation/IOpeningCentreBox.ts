@@ -1,6 +1,6 @@
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
+import type { IAutoMovieVector2 } from "@automovie/interface";
 
 export interface IOpeningCentreBox {
-  min: IAutoMoviePlanarPoint;
-  max: IAutoMoviePlanarPoint;
+  min: IAutoMovieVector2;
+  max: IAutoMovieVector2;
 }

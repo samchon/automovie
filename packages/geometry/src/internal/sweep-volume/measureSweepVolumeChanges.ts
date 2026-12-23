@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieSweepFrame,
+  IAutoMovieOrientedPlane,
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
 
@@ -22,7 +22,7 @@ export function measureSweepVolumeChanges(
       writeFrame(j / halfSteps, frames, 12 * j);
   } else {
     for (let j: number = 0; j <= halfSteps; ++j) {
-      const f: IAutoMovieSweepFrame = surface.frame(j / halfSteps);
+      const f: IAutoMovieOrientedPlane = surface.frame(j / halfSteps);
       const off: number = 12 * j;
       frames[off] = f.origin.x;
       frames[off + 1] = f.origin.y;

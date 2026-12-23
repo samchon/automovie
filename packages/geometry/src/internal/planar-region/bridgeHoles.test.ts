@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieProfilePoint, IAutoMovieRegionRing } from "@automovie/interface";
+import type { IAutoMovieVector2, IAutoMovieRegionRing } from "@automovie/interface";
 
 import { bridgeHoles } from "./bridgeHoles";
 
-const points: IAutoMovieProfilePoint[] = [
+const points: IAutoMovieVector2[] = [
   { x: 0, y: 0 },
   { x: 10, y: 0 },
   { x: 10, y: 10 },
