@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_GRIP } from "./CART_GRIP";
 import type { AutoMovieArchetypeWheelbarrow } from "../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -40,7 +41,7 @@ function declareWheelbarrow(): ICartForm {
   const grip = { operator: "*", left: 0.5, right: d.gripDiameter } as const;
   const wheel = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
   const back = { operator: "*", left: -0.5, right: d.length } as const;
-  const rear = { operator: "+", left: back, right: AutoMovieArchetypeCart.GRIP } as const;
+  const rear = { operator: "+", left: back, right: CART_GRIP } as const;
   const axle = { operator: "-", left: { operator: "*", left: 0.5, right: d.length }, right: wheel } as const;
   // The tray's 0.88 m length and 0.3 m depth are authored.
   const tray: number = 0.88;
@@ -125,7 +126,7 @@ function declareWheelbarrow(): ICartForm {
         },
         grip: "power" as const,
         aperture: d.gripDiameter,
-        length: AutoMovieArchetypeCart.GRIP,
+        length: CART_GRIP,
       })),
       {
         id: "load",

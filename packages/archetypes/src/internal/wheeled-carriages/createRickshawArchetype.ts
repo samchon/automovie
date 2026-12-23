@@ -1,6 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_RICKSHAW_SEAT_WIDTH } from "./CART_RICKSHAW_SEAT_WIDTH";
+import { CART_RICKSHAW_FOOTBOARD } from "./CART_RICKSHAW_FOOTBOARD";
+import { CART_SHAFT_RADIUS } from "./CART_SHAFT_RADIUS";
+import { CART_COLORS } from "./CART_COLORS";
 import type { AutoMovieArchetypeRickshaw } from "../../models/vehicles/land/AutoMovieArchetypeRickshaw";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -40,10 +44,10 @@ function declareRickshaw(): ICartForm[] {
     width: { dimension: "width" },
   } as const;
   const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
-  const half: number = AutoMovieArchetypeCart.RICKSHAW_SEAT_WIDTH / 2;
+  const half: number = CART_RICKSHAW_SEAT_WIDTH / 2;
   const seat = d.seatHeight;
   const front: number = 0.2;
-  const board: number = front + AutoMovieArchetypeCart.RICKSHAW_FOOTBOARD;
+  const board: number = front + CART_RICKSHAW_FOOTBOARD;
   const tip = { operator: "-", left: d.length, right: radius } as const;
   const hold = { operator: "-", left: tip, right: { operator: "*", left: 0.5, right: d.gripLength } } as const;
   const shaftAt = (sign: number) =>
@@ -51,10 +55,10 @@ function declareRickshaw(): ICartForm[] {
   // The seat box runs from the floor's line up to under the cushion.
   const box = { operator: "-", left: { operator: "-", left: seat, right: 0.05 }, right: radius } as const;
   const footing = { operator: "+", left: radius, right: 0.04 } as const;
-  const paint = { color: AutoMovieArchetypeCart.COLORS.paint };
-  const wood = { color: AutoMovieArchetypeCart.COLORS.wood };
+  const paint = { color: CART_COLORS.paint };
+  const wood = { color: CART_COLORS.wood };
   // Authored, against the other parts: padding and cloth.
-  const cloth = { color: AutoMovieArchetypeCart.COLORS.cloth, density: 0.2 };
+  const cloth = { color: CART_COLORS.cloth, density: 0.2 };
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "floor",
@@ -96,14 +100,14 @@ function declareRickshaw(): ICartForm[] {
             return [
               {
                 id: `shaft-${side}`,
-                radius: AutoMovieArchetypeCart.SHAFT_RADIUS,
+                radius: CART_SHAFT_RADIUS,
                 from: placeCart(x, d.gripHeight, board),
                 to: placeCart(x, d.gripHeight, tip),
                 ...wood,
               },
               {
                 id: `strut-${side}`,
-                radius: AutoMovieArchetypeCart.SHAFT_RADIUS,
+                radius: CART_SHAFT_RADIUS,
                 // From the floor's front corner to its shaft's rear end.
                 from: {
                   part: "floor",
@@ -143,7 +147,7 @@ function declareRickshaw(): ICartForm[] {
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
           grip: "power" as const,
-          aperture: 2 * AutoMovieArchetypeCart.SHAFT_RADIUS,
+          aperture: 2 * CART_SHAFT_RADIUS,
           length: d.gripLength,
         })),
         { id: "coupling", kind: "hook", at: placeCart(0, d.gripHeight, hold) },

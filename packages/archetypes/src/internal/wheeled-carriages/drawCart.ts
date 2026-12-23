@@ -5,7 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_KINDS } from "./CART_KINDS";
+import { CART_MODELS } from "./CART_MODELS";
+import { CART_UNITS } from "./CART_UNITS";
+import { CART_BANDS } from "./CART_BANDS";
 import type { ICartFigures } from "./ICartFigures";
 
 type Dimension = AutoMovieArchetypeCart.Dimension;
@@ -66,7 +70,7 @@ export function drawCart(
 ): IAutoMovieModelDraw<Dimension> {
   return {
     family: "cart",
-    units: AutoMovieArchetypeCart.UNITS,
+    units: CART_UNITS,
     seed,
     fixed: params,
     limits: LIMITS[kind],
@@ -74,7 +78,7 @@ export function drawCart(
       kind: {
         value: kind,
         options: Object.fromEntries(
-          AutoMovieArchetypeCart.KINDS.map((name) => [name, kindOf(name, params)]),
+          CART_KINDS.map((name) => [name, kindOf(name, params)]),
         ),
       },
     },
@@ -82,10 +86,10 @@ export function drawCart(
 }
 
 function kindOf(kind: AutoMovieArchetypeCart.Kind, params: Params): Option {
-  const { figures, castors } = AutoMovieArchetypeCart.MODELS;
+  const { figures, castors } = CART_MODELS;
   const models = figures[kind];
   const wheels = castors[kind];
-  const { clearance, ...bands } = AutoMovieArchetypeCart.BANDS[kind];
+  const { clearance, ...bands } = CART_BANDS[kind];
   return {
     bands,
     choices: {
@@ -116,7 +120,7 @@ function modelOf(
   params: Params,
   clearance: NonNullable<Option["bands"]>["clearance"],
 ): Option {
-  const { ranges, shafts } = AutoMovieArchetypeCart.MODELS;
+  const { ranges, shafts } = CART_MODELS;
   const buttock = { dimension: "buttockLength" } as const;
   switch (name) {
     case "multiUse":

@@ -8,6 +8,8 @@ import type {
 import { STARTING_GATE_REFERENCE } from "../../../internal/track-apparatus/STARTING_GATE_REFERENCE";
 import { STARTING_GATE_UNITS } from "../../../internal/track-apparatus/STARTING_GATE_UNITS";
 import { createStartingGateArchetype } from "../../../internal/track-apparatus/createStartingGateArchetype";
+import { STARTING_GATE_MOST_STALLS } from "../../../internal/track-apparatus/STARTING_GATE_MOST_STALLS";
+import { STARTING_GATE_BANDS } from "../../../internal/track-apparatus/STARTING_GATE_BANDS";
 
 /** Constructs the starting gate archetype from its recipe. */
 export namespace AutoMovieArchetypeStartingGate {
@@ -101,7 +103,7 @@ export namespace AutoMovieArchetypeStartingGate {
    * gates" (US RE40763, Horse race starting gate,
    * https://patents.google.com/patent/USRE40763).
    */
-  export const MOST_STALLS: number = 20;
+  export const MOST_STALLS: number = STARTING_GATE_MOST_STALLS;
 
   /**
    * The parameters: the stalls, and any free dimension fixed to a value inside
@@ -132,14 +134,5 @@ export namespace AutoMovieArchetypeStartingGate {
   /** The supported stall counts. */
   export const BANDS: Readonly<
     Record<"stalls", IAutoMovieModelBand>
-  > = {
-    stalls: {
-      minimum: 1,
-      maximum: MOST_STALLS,
-      unit: "",
-      whole: true,
-      source:
-        "US RE40763, Horse race starting gate (https://patents.google.com/patent/USRE40763): up to twenty stalls for racing gates",
-    },
-  };
+  > = STARTING_GATE_BANDS;
 }

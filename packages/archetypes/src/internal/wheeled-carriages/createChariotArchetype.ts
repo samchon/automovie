@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_COLORS } from "./CART_COLORS";
 import type { AutoMovieArchetypeChariot } from "../../models/vehicles/land/AutoMovieArchetypeChariot";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -45,8 +46,8 @@ function declareChariot(): ICartForm[] {
   } as const;
   const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
   // Authored, against the other parts: light siding.
-  const siding = { color: AutoMovieArchetypeCart.COLORS.paint, density: 0.3 };
-  const wood = { color: AutoMovieArchetypeCart.COLORS.wood };
+  const siding = { color: CART_COLORS.paint, density: 0.3 };
+  const wood = { color: CART_COLORS.wood };
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "floor",

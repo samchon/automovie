@@ -6,11 +6,11 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { JUMP_PIT_REFERENCE } from "../../../internal/track-apparatus/JUMP_PIT_REFERENCE";
-import { JUMP_PIT_RULES_SOURCE } from "../../../internal/track-apparatus/JUMP_PIT_RULES_SOURCE";
 import { JUMP_PIT_UNITS } from "../../../internal/track-apparatus/JUMP_PIT_UNITS";
 import { createJumpPitArchetype } from "../../../internal/track-apparatus/createJumpPitArchetype";
+import { JUMP_PIT_SHARED } from "../../../internal/track-apparatus/JUMP_PIT_SHARED";
+import { JUMP_PIT_BANDS } from "../../../internal/track-apparatus/JUMP_PIT_BANDS";
 
 /** Constructs the jump pit archetype from its recipe. */
 export namespace AutoMovieArchetypeJumpPit {
@@ -108,11 +108,7 @@ export namespace AutoMovieArchetypeJumpPit {
   /** The bands both events share. */
   export const SHARED: Readonly<
     Record<"boardLength" | "boardWidth" | "width", IAutoMovieModelBand>
-  > = {
-    boardLength: AutoMovieArchetypeBand.metres(1.21, 1.23, JUMP_PIT_RULES_SOURCE),
-    boardWidth: AutoMovieArchetypeBand.metres(0.198, 0.202, JUMP_PIT_RULES_SOURCE),
-    width: AutoMovieArchetypeBand.metres(2.75, 3, JUMP_PIT_RULES_SOURCE),
-  };
+  > = JUMP_PIT_SHARED;
 
   /** The band of each figure a rule measures, by event. */
   export const BANDS: Readonly<
@@ -120,11 +116,5 @@ export namespace AutoMovieArchetypeJumpPit {
       Exclude<Kind, "specimen">,
       Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>
     >
-  > = {
-    longJump: {
-      ...SHARED,
-      gap: AutoMovieArchetypeBand.metres(1, 3, JUMP_PIT_RULES_SOURCE),
-    },
-    tripleJump: SHARED,
-  };
+  > = JUMP_PIT_BANDS;
 }

@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
+import type { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
+import { RACE_RAIL_LAP } from "./RACE_RAIL_LAP";
 
 /**
  * A post and the rail from its top to the next post's, repeated round an oval of
@@ -56,7 +57,7 @@ export function declareRaceRail(
         parts: ["post", "rail"],
         course: {
           type: "oval",
-          lap: AutoMovieArchetypeRaceRail.LAP,
+          lap: RACE_RAIL_LAP,
           radius,
         },
         spacing,

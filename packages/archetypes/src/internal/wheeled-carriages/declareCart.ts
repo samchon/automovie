@@ -3,7 +3,9 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_NAMES } from "./CART_NAMES";
+import { CART_RESTS } from "./CART_RESTS";
 import { CART_TOWED } from "../towing-geometry/CART_TOWED";
 import type { ICartForm } from "./ICartForm";
 
@@ -22,7 +24,7 @@ export function declareCart(
     type: "model",
     id: params.id ?? "cart",
     location: params.location,
-    name: AutoMovieArchetypeCart.NAMES[kind],
+    name: CART_NAMES[kind],
     draw,
     ...(pushed ? {} : { runningGear: CART_TOWED }),
     parts: forms.flatMap((form) => form.parts),
@@ -34,7 +36,7 @@ export function declareCart(
       mass: { dimension: "mass" },
       material: "composite",
       acoustic: pushed ? "metal" : "wood",
-      ...AutoMovieArchetypeCart.RESTS[kind],
+      ...CART_RESTS[kind],
     },
   };
 }

@@ -1,5 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_BOARD } from "./CART_BOARD";
+import { CART_COLORS } from "./CART_COLORS";
+import { CART_WAGON } from "./CART_WAGON";
 import type { AutoMovieArchetypeWagon } from "../../models/vehicles/land/AutoMovieArchetypeWagon";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ICartForm } from "./ICartForm";
@@ -31,13 +34,13 @@ function declareWagon(): ICartForm[] {
     wheelDiameter: { dimension: "wheelDiameter" },
     width: { dimension: "width" },
   } as const;
-  const { drop, bed, lock } = AutoMovieArchetypeCart.WAGON;
-  const board: number = AutoMovieArchetypeCart.BOARD;
+  const { drop, bed, lock } = CART_WAGON;
+  const board: number = CART_BOARD;
   const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
   const floor = { operator: "+", left: radius, right: bed } as const;
   // The end boards close over both side boards.
   const across = { operator: "+", left: d.width, right: { operator: "*", left: 2, right: board } } as const;
-  const paint = { color: AutoMovieArchetypeCart.COLORS.coachPaint };
+  const paint = { color: CART_COLORS.coachPaint };
   return [
     ...declareCartGear({
       wheelbase: d.wheelbase,
@@ -61,7 +64,7 @@ function declareWagon(): ICartForm[] {
             { operator: "*", left: 0.5, right: d.wheelbase },
           ),
           by: { y: "min" },
-          color: AutoMovieArchetypeCart.COLORS.wood,
+          color: CART_COLORS.wood,
         },
         {
           id: "bed-left",

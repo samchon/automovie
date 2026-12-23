@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
+import type { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
+import { HURDLE_BANDS } from "./HURDLE_BANDS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { ruleLimit } from "../authored-measures/ruleLimit";
@@ -70,10 +71,10 @@ export function createHurdleArchetype(
           kind: {
             value: params.kind,
             options: {
-              men110: { bands: AutoMovieArchetypeHurdle.BANDS.men110 },
-              women100: { bands: AutoMovieArchetypeHurdle.BANDS.women100 },
-              men400: { bands: AutoMovieArchetypeHurdle.BANDS.men400 },
-              women400: { bands: AutoMovieArchetypeHurdle.BANDS.women400 },
+              men110: { bands: HURDLE_BANDS.men110 },
+              women100: { bands: HURDLE_BANDS.women100 },
+              men400: { bands: HURDLE_BANDS.men400 },
+              women400: { bands: HURDLE_BANDS.women400 },
               specimen: {},
             },
           },

@@ -5,12 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { HURDLE_REFERENCE } from "../../../internal/track-apparatus/HURDLE_REFERENCE";
-import { HURDLE_RULE_SOURCE } from "../../../internal/track-apparatus/HURDLE_RULE_SOURCE";
 import { HURDLE_UNITS } from "../../../internal/track-apparatus/HURDLE_UNITS";
 import { createHurdleArchetype } from "../../../internal/track-apparatus/createHurdleArchetype";
-import { hurdleHeightBand as autoMovieArchetypeHurdleDataHeight } from "../../../internal/track-apparatus/hurdleHeightBand";
+import { HURDLE_HEIGHTS } from "../../../internal/track-apparatus/HURDLE_HEIGHTS";
+import { HURDLE_SHARED } from "../../../internal/track-apparatus/HURDLE_SHARED";
+import { HURDLE_BANDS } from "../../../internal/track-apparatus/HURDLE_BANDS";
 
 /** Constructs the hurdle archetype from its recipe. */
 export namespace AutoMovieArchetypeHurdle {
@@ -135,23 +135,12 @@ export namespace AutoMovieArchetypeHurdle {
     HURDLE_UNITS;
 
   /** The height band of each race. */
-  export const HEIGHTS: Readonly<Record<Race, IAutoMovieModelBand>> = {
-    men110: autoMovieArchetypeHurdleDataHeight(1.067, "men's 110 m"),
-    women100: autoMovieArchetypeHurdleDataHeight(0.838, "women's 100 m"),
-    men400: autoMovieArchetypeHurdleDataHeight(0.914, "men's 400 m"),
-    women400: autoMovieArchetypeHurdleDataHeight(0.762, "women's 400 m"),
-  };
+  export const HEIGHTS: Readonly<Record<Race, IAutoMovieModelBand>> = HURDLE_HEIGHTS;
 
   /** The bands every race shares. */
   export const SHARED: Readonly<
     Record<"width", IAutoMovieModelBand>
-  > = {
-    width: AutoMovieArchetypeBand.metres(
-      1.18,
-      1.2,
-      `${HURDLE_RULE_SOURCE}: 1.18 to 1.20 m wide`,
-    ),
-  };
+  > = HURDLE_SHARED;
 
   /**
    * Each race's bands, its height with the shared width, the table
@@ -159,10 +148,5 @@ export namespace AutoMovieArchetypeHurdle {
    */
   export const BANDS: Readonly<
     Record<Race, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
-  > = {
-    men110: { ...SHARED, height: HEIGHTS.men110 },
-    women100: { ...SHARED, height: HEIGHTS.women100 },
-    men400: { ...SHARED, height: HEIGHTS.men400 },
-    women400: { ...SHARED, height: HEIGHTS.women400 },
-  };
+  > = HURDLE_BANDS;
 }

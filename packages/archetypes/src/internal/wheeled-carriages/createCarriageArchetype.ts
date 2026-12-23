@@ -1,6 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeCarriage } from "../../models/vehicles/land/AutoMovieArchetypeCarriage";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_LINE } from "./CART_LINE";
+import { CART_COLORS } from "./CART_COLORS";
+import { CART_CARRIAGE } from "./CART_CARRIAGE";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CART_SIDES } from "./CART_SIDES";
@@ -42,7 +45,7 @@ function declareCarriage(): ICartForm[] {
     wheelDiameter: { dimension: "wheelDiameter" },
     width: { dimension: "width" },
   } as const;
-  const { hubs, lock, swing } = AutoMovieArchetypeCart.CARRIAGE;
+  const { hubs, lock, swing } = CART_CARRIAGE;
   const floor = d.floorHeight;
   const seat = { operator: "-", left: d.seatHeight, right: floor } as const;
   const track = { operator: "-", left: d.width, right: hubs } as const;
@@ -56,7 +59,7 @@ function declareCarriage(): ICartForm[] {
   // Each side's wall runs from an end of the body to the door.
   const flank = { operator: "-", left: { operator: "*", left: 0.5, right: long }, right: { operator: "*", left: 0.5, right: d.doorWidth } } as const;
   const wall = { operator: "-", left: d.height, right: floor } as const;
-  const paint = { color: AutoMovieArchetypeCart.COLORS.coachPaint };
+  const paint = { color: CART_COLORS.coachPaint };
   return [
     ...declareCartGear({
       wheelbase: d.wheelbase,
@@ -140,7 +143,7 @@ function declareCarriage(): ICartForm[] {
             offset: { z: 0.05 },
           },
           by: { y: "min", z: "min" },
-          color: AutoMovieArchetypeCart.COLORS.cloth,
+          color: CART_COLORS.cloth,
           // Authored, against the other parts: a padded seat.
           density: 0.2,
         },
@@ -211,7 +214,7 @@ function declareCarriage(): ICartForm[] {
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },
           grip: "power" as const,
-          aperture: AutoMovieArchetypeCart.LINE,
+          aperture: CART_LINE,
         })),
       ],
     },

@@ -1,5 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_COLORS } from "./CART_COLORS";
+import { CART_LIMBER } from "./CART_LIMBER";
 import type { AutoMovieArchetypeLimber } from "../../models/vehicles/land/AutoMovieArchetypeLimber";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -31,12 +33,12 @@ function declareLimber(): ICartForm[] {
     track: { dimension: "track" },
     wheelDiameter: { dimension: "wheelDiameter" },
   } as const;
-  const { rear, chest, board, pintle } = AutoMovieArchetypeCart.LIMBER;
+  const { rear, chest, board, pintle } = CART_LIMBER;
   const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
   // The chest's outside, its boards included, sits on the frame.
   const width: number = chest.length + 2 * board;
   const depth: number = chest.width + 2 * board;
-  const paint = { color: AutoMovieArchetypeCart.COLORS.paint };
+  const paint = { color: CART_COLORS.paint };
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "frame",
@@ -44,7 +46,7 @@ function declareLimber(): ICartForm[] {
       // A rear's length behind the axle's middle.
       on: { part: "axle", axes: "model", offset: { z: -rear } },
       by: { x: "center", y: "min", z: "min" },
-      color: AutoMovieArchetypeCart.COLORS.wood,
+      color: CART_COLORS.wood,
     },
     {
       id: "chest",
@@ -83,14 +85,14 @@ function declareLimber(): ICartForm[] {
               align: { z: "max" },
               offset: { z: d.poleLength },
             },
-            color: AutoMovieArchetypeCart.COLORS.wood,
+            color: CART_COLORS.wood,
           },
           {
             id: "pintle",
             radius: 0.02,
             from: placeCart(0, pintle, -rear),
             to: placeCart(0, pintle, -rear - 0.1),
-            color: AutoMovieArchetypeCart.COLORS.metal,
+            color: CART_COLORS.metal,
           },
         ]),
       ],

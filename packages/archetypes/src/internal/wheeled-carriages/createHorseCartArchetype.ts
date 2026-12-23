@@ -1,5 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_COLORS } from "./CART_COLORS";
+import { CART_LINE } from "./CART_LINE";
+import { CART_SHAFT_RADIUS } from "./CART_SHAFT_RADIUS";
 import type { AutoMovieArchetypeHorseCart } from "../../models/vehicles/land/AutoMovieArchetypeHorseCart";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -48,7 +51,6 @@ function declareHorseCart(): ICartForm[] {
     lineGripAhead: { dimension: "lineGripAhead" },
     singleTreeAhead: { dimension: "singleTreeAhead" },
   } as const;
-  const { COLORS, LINE, SHAFT_RADIUS } = AutoMovieArchetypeCart;
   const tree = d.singleTreeAhead;
   const side = { operator: "*", left: d.halfWidthPerGirth, right: d.girth } as const;
   const draft = d.draftHeight;
@@ -58,11 +60,11 @@ function declareHorseCart(): ICartForm[] {
   const seat = d.seatHeight;
   const edge: number = 0.15;
   const tug = d.tugHeight;
-  const shaft = { operator: "+", left: side, right: SHAFT_RADIUS } as const;
+  const shaft = { operator: "+", left: side, right: CART_SHAFT_RADIUS } as const;
   const tip = { operator: "+", left: tree, right: d.shaftLength } as const;
   const coupling = { operator: "-", left: tip, right: d.saddleBehind } as const;
-  const paint = { color: COLORS.paint };
-  const wood = { color: COLORS.wood };
+  const paint = { color: CART_COLORS.paint };
+  const wood = { color: CART_COLORS.wood };
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {
       id: "floor",
@@ -95,7 +97,7 @@ function declareHorseCart(): ICartForm[] {
       size: [inner, 0.05, 0.4],
       on: { part: "seat-box", align: { y: "max" } },
       by: { y: "min" },
-      color: COLORS.cloth,
+      color: CART_COLORS.cloth,
       // Authored, against the other parts: a padded cushion.
       density: 0.2,
     },
@@ -108,7 +110,7 @@ function declareHorseCart(): ICartForm[] {
           ...CART_SIDES.flatMap(({ side: name, sign }): Bind<IBarRow>[] => [
             {
               id: `shaft-${name}`,
-              radius: SHAFT_RADIUS,
+              radius: CART_SHAFT_RADIUS,
               from: placeCart(
                 { operator: "*", left: sign, right: shaft },
                 tug,
@@ -119,7 +121,7 @@ function declareHorseCart(): ICartForm[] {
             },
             {
               id: `strut-${name}`,
-              radius: SHAFT_RADIUS,
+              radius: CART_SHAFT_RADIUS,
               // From the floor's front corner to its shaft's rear end.
               from: {
                 part: "floor",
@@ -132,7 +134,7 @@ function declareHorseCart(): ICartForm[] {
           ]),
           {
             id: "bar",
-            radius: SHAFT_RADIUS,
+            radius: CART_SHAFT_RADIUS,
             // Across between the two shafts' rear ends.
             from: { part: "shaft-right", align: { y: "min" } },
             to: { part: "shaft-left", align: { y: "min" } },
@@ -140,15 +142,15 @@ function declareHorseCart(): ICartForm[] {
           },
           {
             id: "stay",
-            radius: SHAFT_RADIUS / 2,
+            radius: CART_SHAFT_RADIUS / 2,
             // From the middle of the bar up to the single tree's middle.
             from: { part: "bar" },
             to: { part: "single-tree" },
-            color: COLORS.metal,
+            color: CART_COLORS.metal,
           },
           {
             id: "single-tree",
-            radius: SHAFT_RADIUS,
+            radius: CART_SHAFT_RADIUS,
             from: placeCart(
               { operator: "*", left: -1, right: side },
               draft,
@@ -214,7 +216,7 @@ function declareHorseCart(): ICartForm[] {
                 },
               },
               grip: "power",
-              aperture: LINE,
+              aperture: CART_LINE,
             }) as const,
         ),
       ],

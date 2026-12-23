@@ -1,6 +1,7 @@
 import type { IAutoMovieModelAnchor, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_COLORS } from "./CART_COLORS";
 import { AXLE } from "../vehicle-structures/AXLE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -20,7 +21,7 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
         radius: 0.03,
         from: placeCart({ operator: "*", left: -0.5, right: track }, radius, z),
         to: placeCart({ operator: "*", left: 0.5, right: track }, radius, z),
-        color: AutoMovieArchetypeCart.COLORS.metal,
+        color: CART_COLORS.metal,
       },
       ...CART_SIDES.flatMap(({ side, sign }): IAutoMovieModelDeclaration.IBind<IBarRow, AutoMovieArchetypeCart.Dimension>[] => {
         // The axle's end on this side, which the wheel and its spokes sit on.
@@ -36,7 +37,7 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
             radius,
             from: { ...end, offset: { x: -0.03 } },
             to: { ...end, offset: { x: 0.03 } },
-            color: AutoMovieArchetypeCart.COLORS.wood,
+            color: CART_COLORS.wood,
             // Authored, against the other parts: a spoked wheel fills a fifth of this disc.
             density: 0.2,
             ...(surface === undefined ? {} : { surface }),
@@ -47,7 +48,7 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
             radius: 0.012,
             from: { part: null },
             to: { part: null, reach: { x: radius } },
-            color: AutoMovieArchetypeCart.COLORS.paint,
+            color: CART_COLORS.paint,
           },
         ];
       }),

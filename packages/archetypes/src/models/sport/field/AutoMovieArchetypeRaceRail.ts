@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { createRaceRailArchetype } from "../../../internal/track-apparatus/createRaceRailArchetype";
+import { RACE_RAIL_LAP } from "../../../internal/track-apparatus/RACE_RAIL_LAP";
+import { RACE_RAIL_UNITS } from "../../../internal/track-apparatus/RACE_RAIL_UNITS";
 
 /** Constructs the race rail archetype from its recipe. */
 export namespace AutoMovieArchetypeRaceRail {
@@ -50,19 +52,13 @@ export namespace AutoMovieArchetypeRaceRail {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
-  > = {
-    radius: "m",
-    height: "m",
-    post: "m",
-    spacing: "m",
-    mass: "kg",
-  };
+  > = RACE_RAIL_UNITS;
 
   /**
    * A lap of the rail, metres: one mile, the main track of Churchill Downs
    * (https://en.wikipedia.org/wiki/Churchill_Downs).
    */
-  export const LAP: number = 1609.344;
+  export const LAP: number = RACE_RAIL_LAP;
 
   /** The parameters: any free dimension fixed inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {

@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { CART_COLORS } from "./CART_COLORS";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -48,7 +49,7 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
             gear.pole,
             gear.tip,
           ),
-          color: AutoMovieArchetypeCart.COLORS.wood,
+          color: CART_COLORS.wood,
         },
       ]),
       joints: [

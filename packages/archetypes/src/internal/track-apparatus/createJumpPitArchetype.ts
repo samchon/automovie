@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
+import type { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
+import { JUMP_PIT_BANDS } from "./JUMP_PIT_BANDS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { ruleLimit } from "../authored-measures/ruleLimit";
@@ -77,8 +78,8 @@ export function createJumpPitArchetype(
           kind: {
             value: kind,
             options: {
-              longJump: { bands: AutoMovieArchetypeJumpPit.BANDS.longJump },
-              tripleJump: { bands: AutoMovieArchetypeJumpPit.BANDS.tripleJump },
+              longJump: { bands: JUMP_PIT_BANDS.longJump },
+              tripleJump: { bands: JUMP_PIT_BANDS.tripleJump },
               specimen: {},
             },
           },

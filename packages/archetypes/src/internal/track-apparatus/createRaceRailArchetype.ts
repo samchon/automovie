@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
+import type { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
+import { RACE_RAIL_UNITS } from "./RACE_RAIL_UNITS";
 import { declareRaceRail } from "./declareRaceRail";
 
 /** Declare a racecourse's inner rail. */
@@ -13,7 +14,7 @@ export function createRaceRailArchetype(
 > {
   return declareRaceRail({
       family: "raceRail",
-      units: AutoMovieArchetypeRaceRail.UNITS,
+      units: RACE_RAIL_UNITS,
       seed,
       limits: {
         mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },

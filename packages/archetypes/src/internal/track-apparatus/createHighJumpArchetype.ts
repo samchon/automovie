@@ -3,7 +3,8 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
+import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
+import { HIGH_JUMP_BANDS } from "./HIGH_JUMP_BANDS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { ruleLimit } from "../authored-measures/ruleLimit";
@@ -48,7 +49,7 @@ const own = (kind: AutoMovieArchetypeHighJump.Kind): Limits => ({
   ...authoredLimits<Dimension>(
     HIGH_JUMP_UNITS,
     Object.fromEntries(
-      Object.keys(AutoMovieArchetypeHighJump.BANDS[kind]).map((key) => [
+      Object.keys(HIGH_JUMP_BANDS[kind]).map((key) => [
         key,
         `The specimen has a ${key}.`,
       ]),
@@ -66,7 +67,7 @@ export function createHighJumpArchetype(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHighJump.Affordance, Dimension> {
   const { kind } = params;
   const specimen = params.sizes === "specimen";
-  const { highJump, poleVault } = AutoMovieArchetypeHighJump.BANDS;
+  const { highJump, poleVault } = HIGH_JUMP_BANDS;
   return declareHighJump(
     withReference<Dimension>(
       {

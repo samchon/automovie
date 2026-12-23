@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
+import type { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
+import { STARTING_GATE_BANDS } from "./STARTING_GATE_BANDS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
@@ -40,7 +41,7 @@ export function createStartingGateArchetype(
             maximum: 180,
           },
         },
-        bands: AutoMovieArchetypeStartingGate.BANDS,
+        bands: STARTING_GATE_BANDS,
       },
       STARTING_GATE_REFERENCE,
     ),
