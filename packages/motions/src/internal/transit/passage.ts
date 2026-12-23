@@ -24,7 +24,7 @@ export function passage(props: passage.IProps, from: string): passage.IPassage {
     const stop: passage.IStop | undefined = stopAt(k);
     const next: number = k === steps.length ? seconds.settle : seconds.step;
     if (stop === undefined) phases.push({ name: landed(k), length: next });
-    else phases.push({ name: landed(k), length: stop.seconds }, ...stop.then ?? [], { name: leaving(k), length: next, event: false });
+    else phases.push({ name: landed(k), length: stop.seconds }, ...stop.timed ?? [], { name: leaving(k), length: next, event: false });
   }
   return {
     phases, landed, leaving,
@@ -46,11 +46,11 @@ export namespace passage {
     /** The step after whose landing both feet stay, counted from 1. */
     readonly after: number;
 
-    /** Seconds from that landing to the first of `then`, or to the next step. */
+    /** Seconds from that landing to the first of `timed`, or to the next step. */
     readonly seconds: number;
 
     /** What else is timed before the next step; nothing when absent. */
-    readonly then?: readonly IAutoMovieMotionHumanPhases.IPhase<string>[];
+    readonly timed?: readonly IAutoMovieMotionHumanPhases.IPhase<string>[];
   }
 
   export interface ISeconds {

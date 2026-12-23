@@ -181,7 +181,7 @@ export namespace AutoMovieMotionHumanTransit {
       case "bus": {
         const { fare } = props;
         return passed(props, fare === undefined ? [] : [{
-          after: fare.after, seconds: fare.reach, then: [{ name: "tapped", length: fare.dwell }],
+          after: fare.after, seconds: fare.reach, timed: [{ name: "tapped", length: fare.dwell }],
         }], (way) => fare === undefined ? [] : [tapped(fare, way, props.steps.length)]);
       }
       case "rail":
