@@ -83,6 +83,7 @@
     "@automovie/compiler": "workspace:^",
     "@automovie/config": "workspace:^",
     "@automovie/evidence": "workspace:^",
+    "@automovie/film": "workspace:^",
     "@automovie/host": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@automovie/motions": "workspace:^",

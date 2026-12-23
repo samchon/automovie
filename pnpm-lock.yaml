@@ -495,6 +495,9 @@ importers:
       '@automovie/evidence':
         specifier: workspace:^
         version: link:../evidence
+      '@automovie/film':
+        specifier: workspace:^
+        version: link:../film
       '@automovie/host':
         specifier: workspace:^
         version: link:../host
