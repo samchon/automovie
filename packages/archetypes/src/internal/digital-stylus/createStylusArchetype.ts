@@ -81,27 +81,16 @@ export function createStylusArchetype(
       },
       constraints: [
         {
-          terms: { buttonSetback: 1, buttonLength: -0.5, noseLength: -1 },
-          minimum: 0,
-          reason: "The side button starts behind the tapered nose.",
-        },
-        {
-          terms: {
-            length: 1,
-            eraserLength: -1,
-            buttonSetback: -1,
-            buttonLength: -0.5,
-          },
-          minimum: 0,
-          reason: "The side button ends ahead of the eraser.",
-        },
-        {
           terms: { buttonRise: 1, buttonTravel: -1 },
           minimum: 0,
           reason: "A pressed side button does not sink below the barrel.",
         },
       ],
     },
+    // The side button lies on the barrel, between the nose and the eraser.
+    relations: [
+      { type: "apart", things: ["button"], from: ["nose", "eraser"] },
+    ],
     parts: [
       {
         id: "eraser",
