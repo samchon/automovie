@@ -247,7 +247,11 @@ export namespace AutoMovieMotionProp {
     };
   }
 
-  /** Break a prop and bring each piece to rest where it meets the floor. */
+  /**
+   * Break a prop and bring each piece to rest where it meets the floor.
+   *
+   * No friction is stated, so a piece stops where it lands and does not slide.
+   */
   export function fractureSettle(
     props: Omit<IFractureFall, "friction">,
   ): IAutoMovieMotionMovementRigid {

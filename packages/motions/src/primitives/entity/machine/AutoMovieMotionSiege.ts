@@ -13,7 +13,12 @@ import { AutoMovieMotionProjectile } from "../prop/AutoMovieMotionProjectile";
 
 /** A counterweight trebuchet throwing its stone, and the wall the stone breaks. */
 export namespace AutoMovieMotionSiege {
-  /** A trebuchet's throwing beam. */
+  /**
+   * A trebuchet's throwing beam.
+   *
+   * @todo Waits for a lever that reads lengths, masses and angles from its own
+   *   rig. Then this record goes and only the time of release is authored.
+   */
   export interface ITrebuchetMechanics {
     /** The long arm from the axle to the pouch, metres. */
     armLength: number;
@@ -102,7 +107,12 @@ export namespace AutoMovieMotionSiege {
     /** The pouch's site on the beam. */
     pouchSite: string;
 
-    /** The point the stone flies through; the pouch's own throw when absent. */
+    /**
+     * The point the stone flies through; the pouch's own throw when absent.
+     *
+     * @todo Waits for a refusal of an aim that the beam's own throw misses.
+     *   Today the aim replaces the speed the beam gives, whatever its masses.
+     */
     aim?: ITrebuchetAim;
 
     /** The wall it may strike before the floor; none when absent. */

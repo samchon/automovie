@@ -28,7 +28,13 @@ export namespace AutoMovieMotionProjectile {
     end: number;
   }
 
-  /** A shaft that stays in what it strikes, its root at the nock, its point along +Y. */
+  /**
+   * A shaft that stays in what it strikes, its root at the nock, its point along +Y.
+   *
+   * @todo Waits for a depth that follows from the shaft's speed and mass and
+   *   the target's material. Then `embed` goes and the target states what it is
+   *   made of.
+   */
   export interface IStick
     extends ILaunch, Omit<IAutoMovieMotionRigidShapeShaft, "type"> {
     /** What it may strike; nothing but the ground when absent. */
