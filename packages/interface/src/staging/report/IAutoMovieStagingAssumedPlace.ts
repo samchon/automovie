@@ -4,7 +4,8 @@ import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMov
  * The place at which a relation holds its frames, which nobody stated.
  *
  * It is reported where a direction of the relation is `kept` or `rested` and only a
- * movement or a pose tells its value. A foothold that is taken over from a base is one.
+ * movement or a pose tells its value. A place of contact that is taken over from a base is
+ * one.
  */
 export interface IAutoMovieStagingAssumedPlace {
   /** The variant. */

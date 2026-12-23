@@ -98,8 +98,10 @@ export namespace AutoMovieKinematicsStatementMeasuring {
     readonly target: number;
 
     /**
-     * Place and attitude in the world: those that the frame has in the movement below,
-     * with the sum of all additions on it.
+     * Place and attitude in the world: those that the frame has in the pose of the same
+     * moment without `moved`, with the sum of all additions on it. That pose has all
+     * corrections and the additions on coordinates, and no addition on a frame. So an
+     * addition of 0 changes nothing.
      */
     readonly at: IAutoMovieRigidTransform;
 

@@ -54,8 +54,8 @@ export namespace AutoMovieKinematicsMotionAddition {
     /**
      * Frames that additions move in space. The coordinates that follow them are
      * found by the solve, so they are handed on over time. At a solved second the
-     * caller adds them to the place that the frame has in the movement below, which is
-     * `AutoMovieKinematicsStatementMeasuring.IMoved`.
+     * caller adds them to the place that the frame has in the pose without them, which
+     * is `AutoMovieKinematicsStatementMeasuring.IMoved`.
      */
     readonly frames: readonly IFrame[];
   }

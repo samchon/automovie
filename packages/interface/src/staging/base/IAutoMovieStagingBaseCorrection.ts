@@ -21,11 +21,13 @@ export interface IAutoMovieStagingBaseCorrection {
   readonly costs?: readonly IAutoMovieStagingBaseCorrection.ICost[];
 
   /**
-   * Seconds before and after the moments that do not hold over which a
-   * correction may grow and fade. Absent, from the last target, or begin or end of a
-   * contact, that the base meets up to the moment that does not hold, and the same
-   * behind it. A contact that lasts is no such moment. It is never shorter than the speeds and accelerations of the rig allow. A long one
-   * changes the look of the base least.
+   * Seconds before and after the moments that do not hold over which a correction may
+   * grow and fade. Absent, the time in which the slowest coordinate that may move could
+   * cross its whole range within the limits of the rig, and no further than the last
+   * target, or begin or end of a contact, that the base meets, and the same behind it.
+   * A contact that lasts is no such moment. So a body that rests for long does not creep
+   * toward what comes. It is never shorter than the speeds and accelerations of the rig
+   * allow. A long one changes the look of the base least.
    */
   readonly fade?: IAutoMovieStagingBaseCorrection.IFade;
 }

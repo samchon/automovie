@@ -12,6 +12,7 @@ export * from "./AutoMovieGeometryConstructionSplitOperations";
 export * from "./AutoMovieGeometryConvexFracture";
 export * from "./AutoMovieGeometryConvexHullOperations";
 export * from "./AutoMovieGeometryCounterRandomOperations";
+export * from "./AutoMovieGeometryCubicPieceOperations";
 export * from "./AutoMovieGeometryCurveInterpolationOperations";
 export * from "./AutoMovieGeometryCurveMath64Operations";
 export * from "./AutoMovieGeometryDenseLinearAlgebraOperations";

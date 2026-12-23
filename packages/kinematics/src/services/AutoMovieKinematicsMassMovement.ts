@@ -7,7 +7,6 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
   IAutoMovieStagingAnswer,
-  IAutoMovieStagingOpponent,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -265,8 +264,11 @@ export namespace AutoMovieKinematicsMassMovement {
     /** How far each wish was reached, in the order of `wishes`, metres. */
     readonly missed: Float64Array;
 
-    /** What stands against each wish that is missed, in the same order. */
-    readonly held: readonly (readonly IAutoMovieStagingOpponent[])[];
+    /**
+     * Numbers of the relations that stand against each wish that is missed, in the
+     * same order. An empty list for a wish that is met.
+     */
+    readonly held: readonly Int32Array[];
 
     /**
      * Least reserve against tipping in each phase, metres, negative by what is
