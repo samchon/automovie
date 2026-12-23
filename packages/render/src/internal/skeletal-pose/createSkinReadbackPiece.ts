@@ -6,6 +6,7 @@ import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { SPARSE_MORPH_UNIFORMS } from "./SPARSE_MORPH_UNIFORMS";
 import { applySparseMorphVertex } from "./applySparseMorphVertex";
 import { createSparseMorphUniforms } from "./createSparseMorphUniforms";
+import { releaseSparseMorphInfluences } from "./releaseSparseMorphInfluences";
 import { dualQuaternionSkinningVertex } from "./dualQuaternionSkinningVertex";
 import { eightSlotLinearSkinningVertex } from "./eightSlotLinearSkinningVertex";
 
@@ -80,6 +81,9 @@ export function createSkinReadbackPiece(
     toneMapped: false,
   });
   SPARSE_MORPH_UNIFORMS.set(material, sparseUniforms);
+  material.addEventListener("dispose", (): void =>
+    releaseSparseMorphInfluences(sparseUniforms),
+  );
   const points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> =
     new THREE.Points(mesh.geometry, material);
   Object.assign(points, {

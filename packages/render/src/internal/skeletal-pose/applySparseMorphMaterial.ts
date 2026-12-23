@@ -9,7 +9,9 @@ import { SPARSE_MORPH_MATERIAL_HOOKS } from "./SPARSE_MORPH_MATERIAL_HOOKS";
 import { SPARSE_MORPH_SHADER_KEY } from "./SPARSE_MORPH_SHADER_KEY";
 import { SPARSE_MORPH_UNIFORMS } from "./SPARSE_MORPH_UNIFORMS";
 import { applySparseMorphVertex } from "./applySparseMorphVertex";
+import { assertSparseMorphFits } from "./assertSparseMorphFits";
 import { createSparseMorphUniforms } from "./createSparseMorphUniforms";
+import { releaseSparseMorphInfluences } from "./releaseSparseMorphInfluences";
 import { syncSparseMorphUniforms } from "./syncSparseMorphUniforms";
 
 /**
@@ -32,6 +34,9 @@ export function applySparseMorphMaterial(material: THREE.Material): void {
   if (SPARSE_MORPH_UNIFORMS.has(material)) return;
   const uniforms: ISparseMorphUniforms = createSparseMorphUniforms();
   SPARSE_MORPH_UNIFORMS.set(material, uniforms);
+  material.addEventListener("dispose", (): void =>
+    releaseSparseMorphInfluences(uniforms),
+  );
   addReadableVertexPatch(material, {
     key: SPARSE_MORPH_SHADER_KEY,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
@@ -55,6 +60,7 @@ export function applySparseMorphMaterial(material: THREE.Material): void {
     const influences: readonly number[] | undefined = isMesh(object)
       ? object.morphTargetInfluences
       : undefined;
+    assertSparseMorphFits(renderer, geometry);
     syncSparseMorphUniforms(uniforms, geometry, influences);
     if (isShaderMaterial(this)) {
       this.uniformsNeedUpdate = true;

@@ -720,7 +720,7 @@ describe("skeletal-pose playback optimizations", (): void => {
     const rawNormals: Float32Array = Float32Array.from(mesh.normals!);
     const rawIndices: Uint32Array = Uint32Array.from(mesh.indices!);
 
-    // Populate 80 sparse targets (> 64 SPARSE_MORPH_MAX_TARGETS) across disjoint
+    // Populate 80 sparse targets across disjoint
     // lower and upper rings so prepareSceneModel splits into multiple PosedSkinnedMesh
     // pieces with automovieSourceVertices and automovieSourceTargets indirection.
     const extraTargets: NonNullable<IAutoMovieMesh["targets"]> = [

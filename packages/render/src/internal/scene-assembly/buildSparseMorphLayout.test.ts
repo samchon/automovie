@@ -925,4 +925,86 @@ describe("buildSparseMorphLayout", (): void => {
       layout.dispose();
     }
   });
+
+  test("sums any number of targets on one region and hands their influences to the shader", (): void => {
+    // Each of 40 vertices of a tube is moved by every fifth target of 1,000,
+    // and by targets on both sides of the count a 16-bit float names exactly.
+    for (const targetCount of [1000, 3000]) {
+      const vertexCount: number = 40;
+      let seed: number = 7;
+      const random = (): number => {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647 - 0.5;
+      };
+      const expected: Float64Array = new Float64Array(6 * vertexCount);
+      const weights: number[] = [];
+      const targets: IAutoMovieMeshMorphTarget[] = Array.from(
+        { length: targetCount },
+        (_: unknown, t: number): IAutoMovieMeshMorphTarget => {
+          const weight: number = Math.fround(random());
+          weights.push(weight);
+          const indices: number[] = Array.from({ length: vertexCount / 5 }, (_v: unknown, i: number): number => 5 * i + (t % 5));
+          const positions: Float32Array = Float32Array.from({ length: 3 * indices.length }, (): number => 0.01 * random());
+          // A 16-bit float holds these normal steps exactly.
+          const normals: Float32Array = Float32Array.from({ length: 3 * indices.length }, (): number => Math.round(64 * random()) / 64);
+          indices.forEach((vertex: number, i: number): void => {
+            for (let axis: number = 0; axis < 3; ++axis) {
+              expected[6 * vertex + axis]! += weight * positions[3 * i + axis]!;
+              expected[6 * vertex + 3 + axis]! += weight * normals[3 * i + axis]!;
+            }
+          });
+          return { name: `t${t}`, indices, positions, normals };
+        },
+      );
+      const layout: ISparseMorphLayout = buildSparseMorphLayout(targets, vertexCount);
+      const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+      geometry.userData.automovieMorphLayout = layout;
+      const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+      applySparseMorphMaterial(material);
+      const uniforms: ISparseMorphUniforms = readSparseMorphUniforms(material)!;
+      const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
+      mesh.morphTargetInfluences = weights;
+      function draw(maxTextureSize: number): void {
+        material.onBeforeRender(
+          { capabilities: { maxTextureSize }, state: { useProgram: (): boolean => true } } as unknown as THREE.WebGLRenderer,
+          new THREE.Scene(), new THREE.Camera(), geometry, mesh, null as unknown as THREE.Group,
+        );
+      }
+      try {
+        for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
+          const moved: THREE.Vector3 = new THREE.Vector3();
+          evaluateSparseMorphPosition(layout, vertex, 0, 0, 0, weights, moved);
+          const turned: THREE.Vector3 = new THREE.Vector3();
+          evaluateSparseMorphNormal(layout, vertex, weights, turned);
+          for (let axis: number = 0; axis < 3; ++axis) {
+            assert.ok(nclose(moved.getComponent(axis), expected[6 * vertex + axis]!, 1e-7));
+            assert.ok(nclose(turned.getComponent(axis), expected[6 * vertex + 3 + axis]!, 1e-7));
+          }
+        }
+        // A device with the least texture side WebGL2 allows takes the region.
+        draw(2048);
+        const table: THREE.DataTexture = uniforms.automovieMorphInfluenceTable.value;
+        const size: THREE.Vector2 = uniforms.automovieMorphInfluenceTableSize.value;
+        assert.ok(size.x * size.y >= targetCount && size.x <= 64);
+        assert.deepEqual([...(table.image.data as Float32Array).subarray(0, targetCount)], weights);
+        assert.equal(uniforms.automovieMorphNormByPattern.value, targetCount > 2049 ? 1 : 0);
+        // Unchanged influences are not uploaded again.
+        const version: number = table.version;
+        draw(2048);
+        assert.equal(table.version, version);
+        weights[targetCount - 1] = 0.75;
+        draw(2048);
+        assert.ok(table.version > version);
+        assert.throws((): void => draw(64), /this device allows 64/u);
+        let freed: number = 0;
+        table.addEventListener("dispose", (): void => { ++freed; });
+        material.dispose();
+        assert.equal(freed, 1);
+      } finally {
+        layout.dispose();
+        geometry.dispose();
+        material.dispose();
+      }
+    }
+  });
 });

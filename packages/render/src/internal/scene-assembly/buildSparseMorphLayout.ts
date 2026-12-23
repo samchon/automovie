@@ -2,7 +2,7 @@ import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
-import { SPARSE_MORPH_MAX_TARGETS } from "./SPARSE_MORPH_MAX_TARGETS";
+import { SPARSE_MORPH_NORMAL_INDEX } from "./SPARSE_MORPH_NORMAL_INDEX";
 import { computeSparseMorphTextureSize } from "./computeSparseMorphTextureSize";
 
 /**
@@ -21,11 +21,6 @@ export function buildSparseMorphLayout(
   vertexCount: number,
 ): ISparseMorphLayout {
   const targetCount: number = targets.length;
-  if (targetCount > SPARSE_MORPH_MAX_TARGETS)
-    throw new Error(
-      `Sparse morph layout supports at most ${SPARSE_MORPH_MAX_TARGETS} targets per region, received ${targetCount}.`,
-    );
-
   const names: string[] = new Array<string>(targetCount);
   const posCounts: Uint32Array = new Uint32Array(vertexCount);
   const normCounts: Uint32Array = new Uint32Array(vertexCount);
@@ -136,6 +131,10 @@ export function buildSparseMorphLayout(
   const posEntryCount: number = posRunning;
   const normEntryCount: number = normRunning;
   const hasNormals: boolean = normEntryCount > 0;
+  if (hasNormals && targetCount > SPARSE_MORPH_NORMAL_INDEX.limit)
+    throw new Error(
+      `Morph normals can name at most ${SPARSE_MORPH_NORMAL_INDEX.limit} targets in one region, received ${targetCount}.`,
+    );
 
   const [posEntryWidth, posEntryHeight]: readonly [number, number] =
     computeSparseMorphTextureSize(posEntryCount);
@@ -222,7 +221,10 @@ export function buildSparseMorphLayout(
         }
       }
     } else if (!hasPos) {
-      const halfTarget: number = THREE.DataUtils.toHalfFloat(t);
+      const halfTarget: number = SPARSE_MORPH_NORMAL_INDEX.write(
+        t,
+        targetCount,
+      );
       if (indices === null) {
         for (let k: number = 0; k < count; ++k) {
           const o: number = 3 * k;
@@ -258,7 +260,10 @@ export function buildSparseMorphLayout(
         }
       }
     } else {
-      const halfTarget: number = THREE.DataUtils.toHalfFloat(t);
+      const halfTarget: number = SPARSE_MORPH_NORMAL_INDEX.write(
+        t,
+        targetCount,
+      );
       if (indices === null) {
         for (let k: number = 0; k < count; ++k) {
           const o: number = 3 * k;

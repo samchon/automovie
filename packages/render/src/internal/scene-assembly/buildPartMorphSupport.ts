@@ -1,8 +1,7 @@
-import * as THREE from "three";
-
 import type { IPartMorphSupport } from "./IPartMorphSupport";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
+import { SPARSE_MORPH_NORMAL_INDEX } from "./SPARSE_MORPH_NORMAL_INDEX";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
 /**
@@ -66,8 +65,9 @@ export function buildPartMorphSupport(
         const word: number = v >>> 5;
         const mask: number = 1 << (v & 31);
         for (let e: number = start; e < end; ++e) {
-          const targetIndex: number = Math.round(
-            THREE.DataUtils.fromHalfFloat(normEntries[e * 4 + 3]!),
+          const targetIndex: number = SPARSE_MORPH_NORMAL_INDEX.read(
+            normEntries[e * 4 + 3]!,
+            layout.targetCount,
           );
           const name: string | undefined = layout.names[targetIndex];
           if (name === undefined) continue;

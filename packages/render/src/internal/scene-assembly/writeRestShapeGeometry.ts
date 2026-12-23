@@ -113,9 +113,6 @@ export function writeRestShapeGeometry(
   return resolved;
 }
 
-/** Maximum queued VBO `addUpdateRange` spans before falling back to full upload. */
-const MAX_VBO_UPDATE_RANGES: number = 32;
-
 function ensureAttributeUploadState(
   attribute: THREE.BufferAttribute,
   workspace?: IShapeRestWriteWorkspace,
@@ -206,10 +203,25 @@ function scatterAndMarkAttribute(
       state.uploaded &&
       !state.fullPending &&
       !hasFullRangePending &&
-      spanCount <= totalFloats * 0.5 &&
-      attribute.updateRanges.length < MAX_VBO_UPDATE_RANGES
+      spanCount < totalFloats
     ) {
-      attribute.addUpdateRange(minChanged, spanCount);
+      // A span that meets a pending one widens it, so repeated edits between
+      // two draws keep the list as short as the parts they touch.
+      const pending: { start: number; count: number } | undefined =
+        attribute.updateRanges.find(
+          ({ start, count: length }: { start: number; count: number }): boolean =>
+            start <= maxChanged + 1 && minChanged <= start + length,
+        );
+      if (pending === undefined)
+        attribute.addUpdateRange(minChanged, spanCount);
+      else {
+        const end: number = Math.max(
+          pending.start + pending.count,
+          maxChanged + 1,
+        );
+        pending.start = Math.min(pending.start, minChanged);
+        pending.count = end - pending.start;
+      }
       attribute.needsUpdate = true;
       return spanCount * raw.BYTES_PER_ELEMENT;
     }

@@ -8,6 +8,7 @@ import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 import type { IShapeMorphDeltaWorkspace } from "./IShapeMorphDeltaWorkspace";
 import type { IShapeMorphWriteStats } from "./IShapeMorphWriteStats";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
+import { SPARSE_MORPH_NORMAL_INDEX } from "./SPARSE_MORPH_NORMAL_INDEX";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
 /**
@@ -340,8 +341,9 @@ function buildPieceMorphDeltaCache(
       const start: number = normOffsets[local]!;
       const end: number = normOffsets[local + 1]!;
       for (let e: number = start; e < end; ++e) {
-        const t: number = Math.round(
-          THREE.DataUtils.fromHalfFloat(normEntries[e * 4 + 3]!),
+        const t: number = SPARSE_MORPH_NORMAL_INDEX.read(
+          normEntries[e * 4 + 3]!,
+          layout.targetCount,
         );
         normTargetStarts[t + 1] = normTargetStarts[t + 1]! + 1;
       }
@@ -359,8 +361,9 @@ function buildPieceMorphDeltaCache(
       const sourceVertex: number = sourceVertices?.[local] ?? local;
       for (let e: number = start; e < end; ++e) {
         const dst: number = e * 4;
-        const t: number = Math.round(
-          THREE.DataUtils.fromHalfFloat(normEntries[dst + 3]!),
+        const t: number = SPARSE_MORPH_NORMAL_INDEX.read(
+          normEntries[dst + 3]!,
+          layout.targetCount,
         );
         const at: number = normCursor[t]!;
         normCursor[t] = at + 1;
