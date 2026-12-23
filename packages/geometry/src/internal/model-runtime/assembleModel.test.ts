@@ -1023,6 +1023,23 @@ test("an open line omits the final rail, retains its last post and resolves per-
   assert.ok(Math.abs(record.model.properties!.mass - 9) < 1e-12);
 });
 
+test("copies stand on a list of places and fill its first ones where fewer are asked for", (): void => {
+  const filled = (count?: number): IModelRecord => compile({ ...panel, joints: [], connections: [],
+    parts: [{ id: "block", shape: { type: "box", width: 4, height: 1, depth: 4 } }], sites: [],
+    repeats: [{ first: 1, ...(count !== undefined && { count }), sites: [{ id: "slot", kind: "socket", at: { part: null, offset: { y: 0.5 } } }],
+      course: { type: "places", places: [
+        { part: "block", align: { y: "max" }, offset: { x: -1 } }, { part: null, offset: { y: 3 }, turn: { z: 90 } }, { part: null },
+      ] } }] });
+  const slots = filled(2).model.affordances;
+  assert.deepEqual(slots.map((site) => site.id), ["slot1", "slot2"]);
+  assert.deepEqual(slots[0]!.frame.translation, { x: -1, y: 1, z: 0 });
+  // The second place lies on its side, so half a metre up it is half a metre toward -X.
+  const { x, y, z } = slots[1]!.frame.translation;
+  assert.ok(Math.hypot(x + 0.5, y - 3, z) < 1e-12);
+  assert.equal(filled().model.affordances.length, 3);
+  assert.throws(() => filled(4), /4 copies need as many places, not 3/);
+});
+
 test("a coat declared before its carrier shares the bind and has no independent mass or joint", (): void => {
   const input: IModelInput = {
     ...panel, connections: [], sites: [], joints: [], parts: [
