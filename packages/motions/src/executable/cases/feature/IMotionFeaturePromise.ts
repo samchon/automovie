@@ -29,6 +29,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `show` | The brows are up at the top of a greeting |
  * | `height` | Both feet are off the floor at the apex |
  * | `contact` | The right hand holds the bottle from the grip on |
+ * | `bears` | Three limbs hold the ladder at every second of a climb |
  * | `custody` | The receiver carries the ball after the catch |
  * | `launch` | The throwing hand sends the ball to the mark |
  * | `touches` | The hand comes down on the shoulder three times |
@@ -59,6 +60,7 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.IShow
   | IMotionFeaturePromise.IHeight
   | IMotionFeaturePromise.IContact
+  | IMotionFeaturePromise.IBears
   | IMotionFeaturePromise.ICustody
   | IMotionFeaturePromise.ILaunch
   | IMotionFeaturePromise.ITouches
@@ -129,6 +131,12 @@ export namespace IMotionFeaturePromise {
      * such as a palm that strokes along an arm. The whole distance when absent.
      */
     on?: "floor" | "surface";
+
+    /**
+     * Whether they meet at some instant of an interval, as a thrown ball passes its
+     * mark, and not all through it.
+     */
+    once?: true;
 
     /**
      * Whether the two surfaces also lie flat on each other, facing opposite
@@ -374,6 +382,34 @@ export namespace IMotionFeaturePromise {
 
     /** The bones whose lowest point is read, at least one. */
     bones: readonly AutoMovieHumanoidBone[];
+
+    /** When it is judged. */
+    during: IMotionFeatureCase.Span;
+  }
+
+  /**
+   * At every reading at least so many of these parts bear on a thing, whichever
+   * they are: three limbs on a ladder, one foot on the ground in a walk.
+   */
+  export interface IBears {
+    /** A count of supports. */
+    type: "bears";
+
+    /** Whose; the first performer when absent. */
+    subject?: string;
+
+    /** The parts that may bear. */
+    parts: readonly IAutoMovieMotionHumanPreparedContact["part"][];
+
+    /**
+     * How many of them do.
+     *
+     * @minimum 1
+     */
+    least: number;
+
+    /** The props, people or the ground they may bear on; anything when absent. */
+    on?: readonly string[];
 
     /** When it is judged. */
     during: IMotionFeatureCase.Span;

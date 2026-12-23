@@ -59,8 +59,6 @@ export namespace listMotionFeatureFamilies {
     household?: Parameters<typeof import("./householdFeatures").householdFeatures>[0];
     locomotion?: Parameters<typeof import("./locomotionFeatures").locomotionFeatures>[0];
     machine?: Parameters<typeof import("./conditioningMachineFeatures").conditioningMachineFeatures>[0];
-    /** The throw of the variation capture, in place of the plain overarm style. */
-    throw?: { overarm?: import("../throwDelivery").throwDelivery.ISwing };
     exercise?: Parameters<typeof import("./exerciseFeatures").exerciseFeatures>[0];
     reaction?: Parameters<typeof import("./reactionFeatures").reactionFeatures>[0];
     affordance?: Parameters<typeof import("./affordanceFeatures").affordanceFeatures>[0];

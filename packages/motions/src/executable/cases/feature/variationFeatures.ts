@@ -1,4 +1,4 @@
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionHumanPlay, IAutoMovieProficiencyLevel } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
@@ -6,9 +6,13 @@ import { AutoMovieMotionHumanGesture as Gesture } from "../../../primitives/huma
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanThrowing } from "../../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import { AutoMovieMotionHumanStrike as Strike } from "../../../templates/activity/striking/AutoMovieMotionHumanStrike";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
 import { VARIATION_RATIO } from "../VARIATION_RATIO";
+import { THROW_CASE_SPHERE } from "../internal/THROW_CASE_SPHERE";
+import { fixedSites } from "../internal/fixedSites";
 import { strikeStage } from "../stage/strikeStage";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
@@ -34,6 +38,7 @@ export function variationFeatures(): readonly IMotionFeatureCase[] {
     crowd(),
     stood(),
     punched(),
+    thrown(),
   ];
 }
 
@@ -146,6 +151,66 @@ function punched(): IMotionFeatureCase {
         b: { type: "region", subject: `${level}-target`, region: "sternum" },
         maximum: 1, per: { measures: ["shoulderHalfWidth"], subject: `${level}-target` },
         during: { type: "at", instants: Array.from({ length: REPEATS }, (_, i) => event(level, id(i), "impact")) },
+      })),
+    ],
+  };
+}
+
+/**
+ * A row of novices and a row of elites each throw one ball at a mark before them. The
+ * novices let go at more scattered seconds and places than the elites do, and every ball
+ * still passes its mark, because a variation changes how a throw is made and not where it goes.
+ */
+function thrown(): IMotionFeatureCase {
+  const distance = 6;
+  const throwers = LEVELS.flatMap((level, row) => Array.from({ length: REPEATS }, (_, i) => ({
+    subject: `${level}-${i}`, level, ball: `ball-${level}-${i}`, at: { x: 2 * i, y: 0, z: 2 * distance * row },
+  })));
+  const of = (level: string) => throwers.filter((thrower) => thrower.level === level);
+  const released = (level: string) => spans(REPEATS, (i) => {
+    const { subject } = of(level)[i]!;
+    return { from: event(subject, "throw", "start"), to: event(subject, "throw", "release") };
+  });
+  const hands = (level: string) => places(REPEATS, (i) => {
+    const { subject } = of(level)[i]!;
+    return {
+      point: { type: "socket", subject, socket: "palmRight" }, on: { type: "root", subject }, at: event(subject, "throw", "release"),
+    };
+  });
+  return {
+    name: "variation-throw", location: LOCATION, seed: "variation-throw",
+    performers: throwers.map(({ subject, level, at }) => ({ subject, body: "m-average", at, proficiency: skill(level) })),
+    solids: Object.fromEntries(throwers.map(({ ball }) => [ball, [THROW_CASE_SPHERE]])),
+    fitted: (body) => ({
+      props: throwers.flatMap(({ subject, ball, at }) => [
+        { ...THROW_CASE_BALL, id: ball, held: { subject, side: "right", site: "grip" } as const },
+        fixedSites.mark(`mark-${ball}`, { x: at.x, y: body.chestHeight, z: at.z + distance }),
+      ]),
+      composition: throwers.map(({ subject, ball, at }) => {
+        const { binding, ...play } = AutoMovieMotionHumanThrowing.throwBall({
+          style: "overarm", side: "right", ball, tolerance: 0,
+          target: {
+            type: "world",
+            transform: {
+              position: { x: at.x, y: body.chestHeight, z: at.z + distance }, rotation: AutoMovieGeometryQuaternion.identity(),
+            },
+          },
+        });
+        const timing = binding?.timing;
+        if (timing === undefined || !("phases" in timing)) throw new Error("A throw brings the phases of its swing.");
+        return chain(subject, 1, () => ({ id: "throw", play: { ...play, binding: { ...binding, timing: { ...timing, manner: { variation: 1 } } } } }))
+          .play({ id: "stand", location: LOCATION, ...AutoMovieMotionHumanEveryday.stand({ hold: 1.5 }) });
+      }),
+    }),
+    promises: [
+      scatter("the novices let go at more scattered seconds than the elites",
+        { of: released("novice"), against: released("elite"), minimum: VARIATION_RATIO }),
+      scatter("the novices let go at more scattered places than the elites",
+        { of: hands("novice"), against: hands("elite"), minimum: VARIATION_RATIO }),
+      ...throwers.map(({ subject, ball }): IMotionFeaturePromise => ({
+        type: "meet", once: true, within: 0.01,
+        a: { type: "root", subject: ball }, b: { type: "site", prop: `mark-${ball}`, site: "at" },
+        during: { type: "between", from: event(subject, "throw", "release"), to: { type: "film", bound: "end" } },
       })),
     ],
   };

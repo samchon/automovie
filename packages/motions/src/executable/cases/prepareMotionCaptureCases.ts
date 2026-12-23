@@ -66,8 +66,6 @@ export async function prepareMotionCaptureCases(
       return (await import("./strikingCases")).strikingCases("striking-knee", only);
     case "striking-air":
       return (await import("./strikingCases")).strikingCases("striking-air", only);
-    case "throw-variation":
-      return (await import("./throwVariationCases")).throwVariationCases(undefined, stage?.throw?.overarm);
     case "climb":
       return (await import("./climbCases")).climbCases(undefined, stage?.climbCapture);
     case "climb-sweep":

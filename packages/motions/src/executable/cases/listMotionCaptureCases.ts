@@ -60,6 +60,7 @@ export function listMotionCaptureCases(): readonly string[] {
     "throw",
     "throw-sweep",
     "throw-variation",
+    "throw-variation-sweep",
     "climb",
     "climb-sweep",
     "grapple",

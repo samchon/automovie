@@ -94,6 +94,7 @@ export namespace captureFeatureCases {
     "push-pull": ["push-pull-*"],
     "handling-grasp": ["handling-grasp", "handling-put-down-*"],
     variation: ["variation-*"],
+    "throw-variation": ["variation-throw"],
     diversity: ["variation-*", "gaze-quiet-eye-*", "exercise-squat-*"],
   } as const satisfies Readonly<Record<string, readonly string[]>>;
 

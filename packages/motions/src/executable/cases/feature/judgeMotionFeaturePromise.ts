@@ -222,6 +222,26 @@ export function judgeMotionFeaturePromise(
       detail: `${incoming.speed.toFixed(2)} m/s in the hand, ${speed.toFixed(2)} m/s after it, ${(1000 * incoming.miss).toFixed(1)} mm off`,
     };
   }
+  if (promise.type === "meet" && promise.once) {
+    if (promise.during.type !== "between" || promise.on !== undefined || promise.flat)
+      return fail("Two points meet once in an interval, over their whole distance.");
+    const from = instant(promise.during.from);
+    if (typeof from === "string") return fail(from);
+    const to = instant(promise.during.to);
+    if (typeof to === "string") return fail(to);
+    // A thing thrown at 20 m/s goes 8 mm between two readings, so its nearest one lies within 4 mm of the true pass.
+    const nearest = motion.audit.compareFrames(film, {
+      first: prepareMotionFeaturePoint(promise.a, first), second: prepareMotionFeaturePoint(promise.b, first),
+      measure: "distance", extremum: "minimum",
+      at: { interval: { start: from, end: to }, rate: { numerator: 2400, denominator: 1 } },
+    });
+    if (!nearest.success) return fail(JSON.stringify(nearest.errors));
+    const { value, filmSecond } = nearest.value;
+    return {
+      name, passed: value <= (promise.within ?? Tolerance.FILM_SITE),
+      detail: `${(1000 * value).toFixed(1)} mm at ${filmSecond.toFixed(3)} s`,
+    };
+  }
   const times = listMotionFeatureTimes(film, promise.during, first);
   if (typeof times === "string") return fail(times);
   switch (promise.type) {
@@ -323,6 +343,17 @@ export function judgeMotionFeaturePromise(
           return fail(`${subject} lacks exclusive custody of ${promise.prop} at ${time.toFixed(3)} s`);
       }
       return { name, passed: true, detail: `${subject} carries ${promise.prop}` };
+    }
+    case "bears": {
+      const windows = film.contacts.filter((row) =>
+        row.performer === subject && promise.parts.includes(row.part) &&
+        (promise.on === undefined || promise.on.includes(row.support.kind === "ground" ? "ground" : row.support.subject)));
+      let fewest = { count: Infinity, time: 0 };
+      for (const time of times) {
+        const count = new Set(windows.filter(({ start, end }) => start <= time && time <= end).map(({ part }) => part)).size;
+        if (count < fewest.count) fewest = { count, time };
+      }
+      return { name, passed: fewest.count >= promise.least, detail: `${fewest.count} at ${fewest.time.toFixed(3)} s` };
     }
     case "contact": {
       const windows = film.contacts.filter((row) =>

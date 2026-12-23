@@ -53,6 +53,41 @@ function judge(
   return judgeMotionFeaturePromise(comparing(values), FILM, promise, ["a"], body && (() => body));
 }
 
+test("a climber keeps three limbs on the ladder, whichever they are", () => {
+  const ladder = { kind: "prop", subject: "ladder" };
+  const row = (part: string, start: number, end: number, support: object = ladder) => ({ performer: "a", part, kind: "grip", start, end, support });
+  const climbing = (contacts: readonly object[]) => judgeMotionFeaturePromise(comparing({}), { ...FILM, contacts } as unknown as Reader, {
+    type: "bears", parts: ["leftHand", "rightHand", "leftFoot", "rightFoot"], least: 3, on: ["ladder"],
+    during: { type: "between", from: { type: "film", bound: "start" }, to: { type: "film", bound: "end" } },
+  }, ["a"]).passed;
+  const held = [row("leftFoot", 0, 2), row("rightFoot", 0, 2)];
+  assert.equal(climbing([...held, row("leftHand", 0, 1), row("rightHand", 0.9, 2)]), true);
+  assert.equal(climbing([...held, row("leftHand", 0, 1), row("rightHand", 1.2, 2)]), false);
+  // Two windows of one hand are one limb, and the ground is not the ladder.
+  assert.equal(climbing([row("leftFoot", 0, 2), row("leftHand", 0, 2), row("leftHand", 0, 2)]), false);
+  assert.equal(climbing([...held, row("leftHand", 0, 2, { kind: "ground" })]), false);
+});
+
+test("a ball passes its mark at the nearest instant of an interval", () => {
+  const passes = {
+    type: "meet", a: { type: "root", subject: "ball" }, b: { type: "world", point: { x: 0, y: 1, z: 6 } }, once: true, within: 0.01,
+    during: { type: "between", from: "stroke", to: { type: "film", bound: "end" } },
+  } as const;
+  const nearest = (value: number) => ({
+    audit: {
+      compareFrames: (_film: Reader, { extremum }: Motion.IFrameComparison) =>
+        ({ success: true, value: { value: extremum === "minimum" ? value : 6, filmSecond: 1 } }),
+    },
+  } as unknown as Motion);
+  const passed = (promise: Exclude<IMotionFeaturePromise, IMotionFeaturePromise.IRefuse>, value: number) =>
+    judgeMotionFeaturePromise(nearest(value), FILM, promise, ["a"]).passed;
+  assert.equal(passed(passes, 0.004), true);
+  assert.equal(passed(passes, 0.02), false);
+  // Without `once` it would have to stay there, and an instant has no nearest one.
+  assert.equal(passed({ ...passes, once: undefined } as unknown as typeof passes, 0.004), false);
+  assert.equal(passed({ ...passes, during } as unknown as typeof passes, 0.004), false);
+});
+
 test("a range of body lengths asks more metres of a broader body", () => {
   const wide = {
     type: "apart", a: LEFT, b: RIGHT, per: { measures: ["shoulderHalfWidth"] }, minimum: 2, maximum: 2.2, during,
