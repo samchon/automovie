@@ -22,6 +22,13 @@ import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
  * four bending and three twisting joints in the loin and in the neck, and a
  * third of eleven extending and ten bending joints in each caudal bar.
  *
+ * The species' tables say which limb joints have none of their own. For the
+ * scapula, trunk, neck, head and tail of a cat, camel, ox or deer no range was
+ * found that these bars can take. A cat's back has been measured (doi
+ * 10.1007/s002210050348), but its open abstract states no total for the loin. A
+ * goat's neck has been turned only between its second and fifth vertebrae at a
+ * set torque (doi 10.1186/s13018-023-03896-1), which is no end of its travel.
+ *
  * The trunk is the root. The lip and the ears have no measured joint and turn
  * freely.
  */
@@ -40,12 +47,15 @@ export function rangesQuadrupedJoints(
     range: range(-30, 30),
     bone: scapula,
   };
-  const shoulder: IAutoMovieModelJointLimit = {
-    type: "rig",
-    range: range(-40, 60),
-    bone: fore.offsets[0],
-    parent: scapula,
-  };
+  const shoulder: IAutoMovieModelJointLimit =
+    angles.shoulder === undefined
+      ? {
+          type: "rig",
+          range: range(-40, 60),
+          bone: fore.offsets[0],
+          parent: scapula,
+        }
+      : included(angles.shoulder);
   const elbow: IQuadrupedJointRanges = {
     flexion: included(angles.elbow),
   };
