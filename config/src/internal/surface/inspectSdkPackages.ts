@@ -5,6 +5,8 @@ import type { Project } from "typescript/sync";
 
 import type { ISdkInventory } from "./ISdkInventory";
 import type { ISdkPackage } from "./ISdkPackage";
+import type { IWorkspaceMember } from "../workspace/IWorkspaceMember";
+import { readWorkspaceMembers } from "../workspace/readWorkspaceMembers.ts";
 import { crossPackageImports } from "./crossPackageImports.ts";
 import { inspectSdk } from "./inspectSdk.ts";
 import { readSdkPackage } from "./readSdkPackage.ts";
@@ -12,18 +14,14 @@ import { readSdkPackage } from "./readSdkPackage.ts";
 /** Read the same package entry contracts before and after declaration emission. */
 export function inspectSdkPackages(project: Project, root: string, built: boolean, inventory: boolean): string[] {
   const problems: string[] = [];
-  const packages: string = path.join(root, "packages");
-  for (const folder of fs.readdirSync(packages)) {
-    const directory: string = path.join(packages, folder);
-    const manifestFile: string = path.join(directory, "package.json");
-    const manifest: ISdkPackage | null = readSdkPackage(
-      folder,
+  for (const { folder } of readWorkspaceMembers(root).filter((member: IWorkspaceMember): boolean => !member.private)) {
+    const directory: string = path.join(root, folder);
+    const manifest: ISdkPackage = readSdkPackage(
       built,
-      fs.existsSync(manifestFile)
-        ? fs.readFileSync(manifestFile, "utf8")
-        : fs.readdirSync(directory, { withFileTypes: true }),
+      fs.readFileSync(path.join(directory, "package.json"), "utf8"),
     );
-    if (manifest === null) continue;
+    for (const file of manifest.data)
+      if (fs.globSync(file.replace("*", "**/*"), { cwd: directory }).length === 0) problems.push(`${folder} exports ${file}, which does not exist`);
     const report: ISdkInventory = inspectSdk(
       project, path.join(directory, built ? "lib" : "src"), manifest.entries, manifest.bins, manifest.files,
     );

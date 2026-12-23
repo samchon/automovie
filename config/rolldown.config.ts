@@ -1,8 +1,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-/** A manifest's `exports`: a path, conditions or subpaths, or null. */
-type ExportTarget = string | null | { [key: string]: ExportTarget };
+import type { ExportTarget } from "./src/internal/surface/ExportTarget";
+import { exportTargets } from "./src/internal/surface/exportTargets.ts";
 
 // The package runs this config from its own directory. Rolldown bundles each
 // ES module its published `exports` name from the source file at the same path
@@ -21,14 +21,14 @@ const manifest: { publishConfig: { exports: ExportTarget } } = JSON.parse(
 
 export default {
   input: Object.fromEntries(
-    [...new Set(modules(manifest.publishConfig.exports))].map(
-      (file: string): [string, string] => {
+    [...new Set(exportTargets(manifest.publishConfig.exports))]
+      .filter((file: string): boolean => file.endsWith(".mjs"))
+      .map((file: string): [string, string] => {
         const name: string = path.posix
           .relative("lib", file)
           .slice(0, -".mjs".length);
         return [name, `./src/${name}.ts`];
-      },
-    ),
+      }),
   ),
   external: (id: string): boolean => !id.startsWith(".") && !path.isAbsolute(id),
   output: {
@@ -39,10 +39,3 @@ export default {
     chunkFileNames: "[name]-[hash].mjs",
   },
 };
-
-/** The ES module files an export target names. */
-function modules(target: ExportTarget): string[] {
-  if (typeof target === "string") return target.endsWith(".mjs") ? [target] : [];
-  if (target === null) return [];
-  return Object.values(target).flatMap(modules);
-}

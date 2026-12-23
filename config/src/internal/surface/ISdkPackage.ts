@@ -4,4 +4,7 @@ export interface ISdkPackage {
   files: string[];
   entries: string[];
   bins: string[];
+
+  /** Published files that are no modules, relative to the package. */
+  data: string[];
 }

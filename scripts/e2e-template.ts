@@ -6,11 +6,7 @@ import * as path from "node:path";
 
 import { sdkArchiveErrors } from "@automovie/config/sdk-archive";
 
-interface IPackageManifest {
-  name: string;
-  private?: boolean;
-  files?: string[];
-}
+type IPackageManifest = Parameters<typeof sdkArchiveErrors>[0] & { private?: boolean };
 
 /*
  * Verify a generated production against the checkout's packed packages. The
@@ -157,19 +153,18 @@ function pack(packages: string, destination: string): Map<string, string> {
       assert.equal(listing.status, 0, listing.stderr);
       const entries = listing.stdout.trimEnd().split(/\r?\n/u)
         .map((file) => file.replace(/^package\//u, ""));
-      assert.ok(manifest.files);
       const disk = ["src", "lib"].flatMap((root) =>
         fs.readdirSync(path.join(directory, root), { recursive: true, withFileTypes: true })
           .filter((entry) => entry.isFile())
           .map((entry) => path.relative(directory, path.join(entry.parentPath, entry.name)).split(path.sep).join("/")),
       );
-      assert.deepEqual(sdkArchiveErrors(manifest.files, disk, entries), []);
+      assert.deepEqual(sdkArchiveErrors(manifest, disk, entries), []);
       // Remove a transitive module from an in-memory copy of this exact
       // archive listing. Never alter the tarball installed by the smoke test.
       const child = manifest.name === "@automovie/human" ? "generation/anatomy" : "human/parameters";
       for (const file of [`src/${child}/index.ts`, `lib/${child}/index.d.ts`, `lib/${child}/index.js`]) {
         const missing = entries.filter((entry) => entry !== file);
-        assert.deepEqual(sdkArchiveErrors(manifest.files, disk, missing), [`Missing packed file ${file}`]);
+        assert.deepEqual(sdkArchiveErrors(manifest, disk, missing), [`Missing packed file ${file}`]);
       }
     }
     archives.set(manifest.name, `file:${archive.split(path.sep).join("/")}`);

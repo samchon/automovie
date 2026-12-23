@@ -11,8 +11,7 @@ import { classifyUnusedFiles } from "./classifyUnusedFiles.ts";
 /** Lists or deletes the unused files of one package and returns its exit code. */
 export function sweepPackage(project: Project, root: string, name: string, apply: boolean): number {
   const folder: string = path.join(root, "packages", name);
-  const manifest: ISdkPackage | null = readSdkPackage(name, false, fs.readFileSync(path.join(folder, "package.json"), "utf8"));
-  if (manifest === null) throw new Error(`No SDK manifest for ${name}`);
+  const manifest: ISdkPackage = readSdkPackage(false, fs.readFileSync(path.join(folder, "package.json"), "utf8"));
   const sources: Map<string, SourceFile> = new Map();
   for (const file of project.program.getSourceFileNames()) {
     const relative: string = path.relative(folder, file).split(path.sep).join("/");

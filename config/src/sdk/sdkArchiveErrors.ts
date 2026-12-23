@@ -1,3 +1,4 @@
+import type { ISdkManifest } from "../internal/surface/ISdkManifest";
 import { compareSdkArchive } from "../internal/surface/compareSdkArchive.ts";
 
 /**
@@ -6,9 +7,9 @@ import { compareSdkArchive } from "../internal/surface/compareSdkArchive.ts";
  * cannot make two empty inventories agree.
  */
 export function sdkArchiveErrors(
-  files: readonly string[],
+  manifest: ISdkManifest,
   disk: readonly string[],
   archive: readonly string[],
 ): string[] {
-  return compareSdkArchive(files, disk, archive);
+  return compareSdkArchive(manifest, disk, archive);
 }
