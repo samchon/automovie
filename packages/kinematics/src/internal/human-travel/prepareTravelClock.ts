@@ -441,7 +441,7 @@ function weightShift(
 ): number {
   const frequency: number = Math.sqrt(Gravity.STANDARD / hip);
   const q: number = Math.exp(-frequency * period);
-  const ahead: number = advance * ((1 - q ** count) / (frequency * period) - swing / 2) + middle;
+  const ahead: number = advance * ((1 - Math3.pow(q, count)) / (frequency * period) - swing / 2) + middle;
   return Math.log1p(Math.max(ahead / lever, (1 - q) / (1 + q))) / frequency;
 }
 
