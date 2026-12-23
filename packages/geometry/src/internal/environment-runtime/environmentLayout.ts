@@ -55,7 +55,7 @@ export function environmentLayout(
   const state: IEnvironmentState = {
     layout: { id: source.id, scope, placements, spaces, key: "" }, anchors: [], patches: [], collisions: [],
     lights: [], sets: [], drawings: [], terrain: [], instances: [], props: [], fixtures: { next: new Map() }, tracks: { next: new Map() },
-    portals: [], links: [], buildings: [], mounts: [], sweeps: { panels: [], obstacles: [] },
+    portals: [], links: [], buildings: [], rooms: [], mounts: [], sweeps: { panels: [], obstacles: [] },
   };
   const root: Frame = source.frame ?? environmentFrame();
   const siteFrames = new Map<IEnvironmentInput.IModel, Map<string, Frame>>();

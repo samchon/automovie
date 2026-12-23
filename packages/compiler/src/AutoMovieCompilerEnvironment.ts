@@ -77,6 +77,10 @@ export class AutoMovieCompilerEnvironment extends AutoMovieCompilerModule implem
     return this.services.environment.display;
   }
 
+  public get roomFaces(): IAutoMovieCompilerEnvironment["roomFaces"] {
+    return this.services.environment.roomFaces;
+  }
+
   public get stations(): IAutoMovieCompilerEnvironment["stations"] {
     return this.services.environment.stations;
   }

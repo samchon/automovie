@@ -36,6 +36,15 @@ export function buildingWalls(
     thickness: number;
     finish: IAutoMovieEnvironmentFinish;
   }[];
+  along: (id: string, a: IAutoMovieEnvironmentPlanPoint, b: IAutoMovieEnvironmentPlanPoint) => {
+    a: IAutoMovieEnvironmentPlanPoint;
+    b: IAutoMovieEnvironmentPlanPoint;
+    from: string;
+    to: string | null;
+    length: number;
+    thickness: number;
+    finish: IAutoMovieEnvironmentFinish;
+  }[];
   inset: (id: string, ring: IAutoMovieVector3[], side?: number) => IAutoMovieVector3[];
 } {
   type Point = IAutoMovieEnvironmentPlanPoint;
@@ -108,7 +117,7 @@ export function buildingWalls(
       wall.finish = spec.finish ?? wall.finish;
     }
   }
-  return { rooms, walls, find, inset };
+  return { rooms, walls, find, along, inset };
 
   function find(ref: IAutoMovieEnvironmentWallReference): IRun[] {
     if (ref.from === ref.to) return [];
@@ -121,6 +130,12 @@ export function buildingWalls(
     });
   }
 
+  /** The runs of a room between two corners of its outline. */
+  function along(id: string, a: Point, b: Point): IRun[] {
+    return walls.filter((wall) => (wall.from === id || wall.to === id) &&
+      contains(a, b, wall.a) && contains(a, b, wall.b));
+  }
+
   // Pascal Editor d1a23f1d packages/core/src/systems/wall/wall-mitering.ts:316-365.
   function inset(id: string, ring: IAutoMovieVector3[], side: number = 1): IAutoMovieVector3[] {
     const lines = ring.map((p, i) => {
@@ -128,8 +143,7 @@ export function buildingWalls(
       const length = distance(p, q);
       const x: number = (q.z - p.z) / length;
       const z: number = (p.x - q.x) / length;
-      const runs = walls.filter((wall) => (wall.from === id || wall.to === id) &&
-        contains(p, q, wall.a) && contains(p, q, wall.b));
+      const runs = along(id, p, q);
       if (!runs.length || runs.some((wall) => wall.thickness !== runs[0]!.thickness))
         throw new EnvironmentFault([...path, "rooms", id, "outline"], "Split the wall at each thickness change");
       return { x, z, distance: side * runs[0]!.thickness / 2 };

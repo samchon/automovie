@@ -13,6 +13,7 @@ export type * from "./IAutoMovieEnvironmentModel";
 export type * from "./IAutoMovieEnvironmentOpeningClearance";
 export type * from "./IAutoMovieEnvironmentReader";
 export type * from "./IAutoMovieEnvironmentRouteGraph";
+export type * from "./IAutoMovieEnvironmentRoomFace";
 export type * from "./IAutoMovieEnvironmentSupport";
 export type * from "./IAutoMovieEnvironmentSupportReport";
 export type * from "./IAutoMovieEnvironmentTrack";

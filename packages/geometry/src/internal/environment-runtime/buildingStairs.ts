@@ -61,7 +61,7 @@ export function buildingStairs(
     let first: number = 0;
     if (headroom !== undefined)
       while (first + 1 < count && (first + 1) * rise / count + headroom <= lower.height) ++first;
-    return { from, to, full, cut: first ? footprint(length * first / count) : full, emit };
+    return { id: "stairs/" + id, from, to, spaces: { from: ends[0]!.spaceId, to: ends[1]!.spaceId }, full, cut: first ? footprint(length * first / count) : full, emit };
 
     function footprint(start: number): V[] {
       return [plan({ x: -width / 2, y: 0, z: start }), plan({ x: width / 2, y: 0, z: start }),

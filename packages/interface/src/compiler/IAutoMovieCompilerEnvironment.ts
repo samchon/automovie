@@ -12,6 +12,7 @@ import type {
   IAutoMovieEnvironmentGround,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieEnvironmentReader,
+  IAutoMovieEnvironmentRoomFace,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieEnvironmentSupport,
   IAutoMovieEnvironmentTrack,
@@ -136,6 +137,14 @@ export interface IAutoMovieCompilerEnvironment {
   display(
     environment: IAutoMovieCompilerEnvironment.IKey,
   ): IAutoMovieResult<readonly IAutoMovieCompilerEnvironment.IDraw[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
+
+  /**
+   * The faces that close one room of a building, each with its material and its
+   * openings. A space that no building encloses, such as a terrain, has none.
+   */
+  roomFaces(
+    request: IAutoMovieCompilerEnvironment.ISpace,
+  ): IAutoMovieResult<readonly IAutoMovieEnvironmentRoomFace[], IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
 
   /** Resolve inspection views against rest obstacles in the selected space. */
   stations(

@@ -24,6 +24,7 @@ import { environmentReport } from "./environmentReport";
 import { firstBlock } from "./firstBlock";
 import { terrainDrawing } from "./terrainDrawing";
 import { openingClearances } from "./openingClearances";
+import { roomFaces } from "./roomFaces";
 import { sameImage } from "./sameImage";
 import { walkableRegions } from "./walkableRegions";
 
@@ -146,6 +147,10 @@ export function installEnvironment(
         layer(state, spaceId);
         return state.patches.filter((p) => p.support.spaceId === spaceId && (!kind || p.support.kind === kind))
           .map((p) => p.support);
+      }),
+      roomFaces: ({ environment, spaceId }) => read(environment, (state) => {
+        layer(state, spaceId);
+        return roomFaces(state, spaceId);
       }),
       stations: ({ environment, spaceId }) => read(environment, (state) => {
         layer(state, spaceId);

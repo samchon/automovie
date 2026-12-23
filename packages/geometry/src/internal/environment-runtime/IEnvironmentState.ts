@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPathTree } from "../path-tree/IPathTree";
+import type { IRoomFace } from "./IRoomFace";
 
 export interface IEnvironmentState {
   readonly layout: IAutoMovieCompiledEnvironment;
@@ -25,6 +26,7 @@ export interface IEnvironmentState {
   readonly portals: IAutoMovieEnvironmentRouteGraph.IPortal[];
   readonly links: IAutoMovieEnvironmentRouteGraph.ILink[];
   readonly buildings: IAutoMovieBuiltEnvironment[];
+  readonly rooms: { readonly spaceId: string; readonly faces: readonly IRoomFace[] }[];
   readonly mounts: IAutoMovieWallMount[];
   readonly sweeps: IEnvironmentState.ISweeps;
 }
