@@ -9,12 +9,10 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { openLaws } from "../authored-measures/openLaws";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { withReference } from "../authored-measures/withReference";
+import { SURFBOARD_FIN_REFERENCE } from "./SURFBOARD_FIN_REFERENCE";
 import { SURFBOARD_LAWS } from "./SURFBOARD_LAWS";
 import { SURFBOARD_MODELS } from "./SURFBOARD_MODELS";
-import {
-  SURFBOARD_FIN_REFERENCE,
-  SURFBOARD_REFERENCE,
-} from "./SURFBOARD_REFERENCE";
+import { SURFBOARD_REFERENCE } from "./SURFBOARD_REFERENCE";
 import { SURFBOARD_UNITS } from "./SURFBOARD_UNITS";
 import { declareSurfboard } from "./declareSurfboard";
 

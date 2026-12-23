@@ -4,11 +4,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SURFBOARD_FIN_REFERENCE } from "../../../internal/wearable-geometry/SURFBOARD_FIN_REFERENCE";
 import { SURFBOARD_MODELS } from "../../../internal/wearable-geometry/SURFBOARD_MODELS";
-import {
-  SURFBOARD_FIN_REFERENCE,
-  SURFBOARD_REFERENCE,
-} from "../../../internal/wearable-geometry/SURFBOARD_REFERENCE";
+import { SURFBOARD_REFERENCE } from "../../../internal/wearable-geometry/SURFBOARD_REFERENCE";
 import { SURFBOARD_UNITS } from "../../../internal/wearable-geometry/SURFBOARD_UNITS";
 import { createSurfboardArchetype } from "../../../internal/wearable-geometry/createSurfboardArchetype";
 
