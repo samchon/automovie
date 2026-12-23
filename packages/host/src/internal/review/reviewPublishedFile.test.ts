@@ -20,6 +20,7 @@ import { describe, test } from "vitest";
 import { AutoMovieHostFile } from "../../file/AutoMovieHostFile";
 import { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
+import { createRenderReport } from "../test/render/createRenderReport";
 import { reviewPublishedFile } from "./reviewPublishedFile";
 
 describe("reviewPublishedFile", () => {
@@ -63,11 +64,8 @@ describe("reviewPublishedFile", () => {
     };
   }
   function publication(digest: string): IPublication {
-    return {
-      subject: "scene",
-      video: "film.mp4",
-      status: "published",
-      source: { sha256: digest },
+    return createRenderReport({
+      source: { file: ".render-fixture/film.mp4", sha256: digest },
       delivery: {
         source: { sha256: digest },
         passed: true,
@@ -86,7 +84,7 @@ describe("reviewPublishedFile", () => {
         row(1, "middle", 2 * frame, 4 * frame, [2, 4]),
         row(2, "repeat", 4 * frame, 6 * frame, [4, 6]),
       ],
-    };
+    });
   }
   const before: [string, string][] = [
     ["file", "film.mp4"],

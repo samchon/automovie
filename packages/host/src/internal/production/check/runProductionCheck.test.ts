@@ -17,6 +17,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
+import { createRenderReport } from "../../test/render/createRenderReport";
 import { runProductionCheck } from "./runProductionCheck";
 
 describe("runProductionCheck", () => {
@@ -914,15 +915,15 @@ describe("runProductionCheck", () => {
       await fs.writeFile(movie, "first movie");
       await fs.writeFile(
         path.join(root, "render-report.json"),
-        JSON.stringify({
-          subject: "chair",
-          status: "published",
-          video: "film.mp4",
-          source: {
-            file: ".render-fixture/film.mp4",
-            sha256: createHash("sha256").update("first movie").digest("hex"),
-          },
-        }),
+        JSON.stringify(
+          createRenderReport({
+            subject: "chair",
+            source: {
+              file: ".render-fixture/film.mp4",
+              sha256: createHash("sha256").update("first movie").digest("hex"),
+            },
+          }),
+        ),
       );
       const published: IAutoMovieProductionCheckDelivery = {
         id: "published-before",

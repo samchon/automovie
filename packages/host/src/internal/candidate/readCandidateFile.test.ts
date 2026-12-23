@@ -4,6 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
+import { createRenderReport } from "../test/render/createRenderReport";
 import { readCandidateFile } from "./readCandidateFile";
 
 describe("readCandidateFile", () => {
@@ -30,14 +31,14 @@ describe("readCandidateFile", () => {
   ): Promise<void> {
     await fs.writeFile(
       path.join(root, "media", "render-report.json"),
-      JSON.stringify({
-        subject: "subject-from-report",
-        revision: "recorded-revision",
-        status: "published",
-        video: "film.mp4",
-        source: { sha256: ABC },
-        ...fields,
-      }),
+      JSON.stringify(
+        createRenderReport({
+          subject: "subject-from-report",
+          revision: "recorded-revision",
+          source: { file: "film.mp4", sha256: ABC },
+          ...fields,
+        }),
+      ),
     );
   }
 
@@ -79,8 +80,8 @@ describe("readCandidateFile", () => {
       } as const;
       const cases: readonly [Readonly<Record<string, unknown>>, RegExp][] = [
         [{ status: "blocked", video: null }, /describes a blocked render, not a presented file/u],
-        [{ video: "../media/film.mp4" }, /must name a video beside the report/u],
-        [{ source: { sha256: "0".repeat(64) } }, /media\/film\.mp4 differs from the SHA-256/u],
+        [{ video: "../media/film.mp4" }, /render-report\.json is damaged at video/u],
+        [{ source: { file: "film.mp4", sha256: "0".repeat(64) } }, /media\/film\.mp4 differs from the SHA-256/u],
       ];
       for (const [fields, reason] of cases) {
         await report(root, fields);

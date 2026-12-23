@@ -41,6 +41,8 @@ import { readProductionLayout } from "../production/layout/readProductionLayout"
 import { readProductionRevision } from "../production/readProductionRevision";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
+import type { IRenderReport } from "./IRenderReport";
+import { RENDER_REPORT_FORMAT } from "./RENDER_REPORT_FORMAT";
 import { auditAlphaSamples } from "./auditAlphaSamples";
 import { listDrawnContent } from "./listDrawnContent";
 import { listReleaseFindings } from "./listReleaseFindings";
@@ -105,7 +107,7 @@ export async function renderVideoImplementation(
     (props.background === "transparent"
       ? DELIVERY_PROFILES.layer
       : DELIVERY_PROFILES.film);
-  const progress: IRenderProgress = {
+  const progress: IRenderReport.IProgress = {
     requested: null,
     acknowledged: null,
     frameCount: null,
@@ -258,7 +260,8 @@ export async function renderVideoImplementation(
     reservationTicket = await reserveRenderOutput(staging, reservation, out);
     const candidate: string = path.join(staging, file);
     const pendingReport: string = path.join(staging, PRODUCTION_FILES.report);
-    const attempt: IDeliveryReport = {
+    const attempt: IRenderReport = {
+      format: RENDER_REPORT_FORMAT,
       subject: name,
       revision: readProductionRevision(props.root),
       backend: session?.backend ?? "unavailable",
@@ -290,7 +293,7 @@ export async function renderVideoImplementation(
     }
     /** Publish a failed attempt while retaining the prior approved film. */
     async function recordFailure(
-      failure: IDeliveryReportFailure,
+      failure: IRenderReport.IFailure,
       cause: unknown,
     ): Promise<AutoMovieHostRender.IRenderFailureOutput> {
       priorFindings = failure.findings ?? [];
@@ -961,149 +964,6 @@ async function move(from: string, to: string): Promise<boolean> {
     if (readErrorCode(error) !== "ENOENT") throw error;
     return false;
   }
-}
-
-/**
- * Scene and encoded evidence from a single release attempt on the output
- * directory.
- */
-interface IDeliveryReport {
-  /**
-   * The rendered subject's name.
-   */
-  subject: string | null;
-
-  /**
-   * The production's source revision, as `readRevisionImplementation` reads it.
-   */
-  revision: string;
-
-  /**
-   * The draw session's backend.
-   */
-  backend: string;
-
-  /**
-   * `published` when the film beside the report is this attempt's, `blocked`
-   * when an audit refused it, `failed` when a phase threw.
-   */
-  status: "published" | "blocked" | "failed";
-
-  /** The requests and acknowledgments observed by the host. */
-  progress: IRenderProgress;
-
-  /** Verified saved source frames visited during this attempt. */
-  checkpoint?: IOpenRenderCheckpointResult["receipt"];
-
-  /**
-   * The name this delivery's film has beside the report. After a blocked or
-   * failed attempt it holds the last published film, if there is one.
-   */
-  output: string;
-
-  /**
-   * The file this attempt published beside the report; null unless published.
-   */
-  video: string | null;
-
-  /**
-   * The refused cut an audit blocked, kept beside the report for review and
-   * never delivered: its bytes are `source.sha256`. Null unless `status` is
-   * `blocked` after the encode.
-   */
-  candidate: string | null;
-
-  /**
-   * Present for a transparent render: its file is a layer with straight alpha
-   * and has no audio track, because the film it is composited into
-   * keeps the soundtrack.
-   */
-  layer?: IDeliveryReportLayer;
-
-  /**
-   * The FFmpeg arguments of the encode; empty until drawing finished.
-   */
-  args: readonly string[];
-
-  /**
-   * Each drawn frame's index, film second and pixel hash.
-   */
-  frames: Pick<
-    IAutoMovieDrawnVideoResult["frames"][number],
-    "index" | "seconds" | "hash"
-  >[];
-
-  /**
-   * Available scene inspection, including incomplete coverage on draw failure.
-   */
-  diagnostics: IAutoMovieDrawnVideoResult["diagnostics"] | null;
-
-  /**
-   * The soundtrack mixed from the subject's sound list: its digest, each line's
-   * PCM digest and the master's measurements.
-   */
-  sound: IAutoMovieDrawnVideoResult["sound"] | null;
-
-  /**
-   * The film's cut, one row per sequence entry with the output frames it is
-   * live in; absent when the subject supplied no cut. It describes the
-   * film beside this report only when `status` is `published` and
-   * `source.sha256` is that file's digest.
-   */
-  cut?: IAutoMovieDrawnVideoResult["cut"];
-
-  /**
-   * The content audit of the decoded file against the drawn frames and the
-   * encoded soundtrack; null until the audit ran.
-   */
-  delivery: IAutoMovieDeliveryContentAudit.IResult | null;
-
-  /**
-   * How the encoded file differs from its video and audio profiles; empty when
-   * it conforms, null when not checked.
-   */
-  profile: IDeliveryProfileFinding[] | null;
-
-  /**
-   * The staged encoded file and its SHA-256; null until the audit ran.
-   */
-  source: IAutoMovieDeliveryContentAudit.ISource | null;
-
-  /**
-   * The phase that blocked or failed and its message; absent when published.
-   */
-  failure?: IDeliveryReportFailure;
-}
-
-interface IDeliveryReportLayer {
-  background: "transparent";
-  audio: "none";
-}
-
-interface IDeliveryReportFailure {
-  phase: string;
-  message: string;
-  findings?: readonly (
-    | IAutoMovieVideoEncodingError
-    | IAutoMovieDeliveryDecodeError
-  )[];
-}
-
-interface IRenderProgress {
-  /**
-   * The oldest request still waiting for its acknowledgment, which a stopped
-   * attempt was blocked on; the latest request once none waits.
-   */
-  requested: IAutoMovieRenderDrawActivity.IRequested | null;
-
-  /** The latest acknowledgment. */
-  acknowledged: IAutoMovieRenderDrawActivity.IAcknowledged | null;
-
-  /** Total native output frames, once the plan names them. */
-  frameCount: number | null;
-
-  /** Milliseconds from the start of the attempt to its report. */
-  elapsedMilliseconds: number;
 }
 
 /**

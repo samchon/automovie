@@ -13,7 +13,6 @@ import * as path from "node:path";
 
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
-import { isDeliveryRatio } from "../delivery/isDeliveryRatio";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
@@ -21,6 +20,9 @@ import { readErrorCode } from "../file/readErrorCode";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
+import type { IRenderReport } from "../render/IRenderReport";
+import type { IRenderReportReading } from "../render/IRenderReportReading";
+import { readRenderReport } from "../render/readRenderReport";
 import type { IResolvedReviewCut } from "./IResolvedReviewCut";
 import { captureReviewPick } from "./captureReviewPick";
 import { readReviewObservation } from "./readReviewObservation";
@@ -309,18 +311,18 @@ async function readPublishedReview(
   file: string,
   sha256: string,
 ): Promise<IReadPublishedReviewResult> {
-  const report: unknown = await json(
+  const reading: IRenderReportReading = await readRenderReport(
     path.join(path.dirname(file), PRODUCTION_FILES.report),
+    PRODUCTION_FILES.report,
   );
+  if (!reading.success)
+    throw new Error(`Review needs the report of ${file}: ${reading.reason}`);
+  const { report }: IRenderReportReading.ISuccess = reading;
   if (
-    !record(report) ||
     report.status !== "published" ||
-    typeof report.video !== "string" ||
-    path.basename(report.video) !== report.video ||
-    typeof report.subject !== "string" ||
-    report.subject.trim() === "" ||
-    !record(report.source) ||
-    report.source.sha256 !== sha256 ||
+    report.subject === null ||
+    report.video === null ||
+    report.source?.sha256 !== sha256 ||
     !(await sameReviewFile(path.join(path.dirname(file), report.video), file))
   )
     throw new Error(
@@ -337,30 +339,21 @@ async function readPublishedReview(
  * Reads the complete native grid already established on the same encoded bytes.
  */
 async function readClock(
-  delivery: unknown,
+  delivery: IRenderReport["delivery"],
   sha256: string,
 ): Promise<IAutoMovieReviewClock | null> {
   if (
-    !record(delivery) ||
-    !record(delivery.source) ||
+    delivery === null ||
     delivery.source.sha256 !== sha256 ||
-    !record(delivery.expected) ||
-    !positiveInteger(delivery.expected.frameCount) ||
-    !isDeliveryRatio(delivery.expected.frameRate) ||
-    !record(delivery.streams) ||
-    !record(delivery.streams.video)
+    delivery.expected.frameCount === 0
   )
     return null;
-  const video: Record<string, unknown> = delivery.streams.video;
+  const { video }: typeof delivery.streams = delivery.streams;
   if (
-    video.success !== true ||
-    video.continuous !== true ||
-    !record(video.start) ||
-    !record(video.end) ||
+    !video.success ||
+    !video.continuous ||
     video.start.ticks !== 0 ||
-    !positiveInteger(video.end.ticks) ||
-    !isDeliveryRatio(video.start.timeBase) ||
-    !isDeliveryRatio(video.end.timeBase) ||
+    video.end.ticks <= 0 ||
     video.end.timeBase[0] !== video.start.timeBase[0] ||
     video.end.timeBase[1] !== video.start.timeBase[1]
   )
@@ -678,13 +671,6 @@ function relative(root: string, file: string): string {
 }
 
 /**
- * A positive safe integer clock term.
- */
-function positiveInteger(value: unknown): value is number {
-  return whole(value) && value > 0;
-}
-
-/**
  * A nonnegative safe integer frame or occurrence index.
  */
 function whole(value: unknown): value is number {
@@ -700,8 +686,8 @@ function nonnegative(value: unknown): value is number {
 
 interface IReadPublishedReviewResult {
   subject: string;
-  delivery: unknown;
-  cut: unknown;
+  delivery: IRenderReport["delivery"];
+  cut: IRenderReport["cut"];
 }
 
 interface IResolveCutSelected {
