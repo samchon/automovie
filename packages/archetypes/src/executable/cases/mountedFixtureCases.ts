@@ -529,14 +529,25 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         least: 0.002,
       },
       {
-        name: "a line dropped into the bin meets its floor only",
+        name: "a line dropped into the bin meets nothing above its floor",
         read: {
           type: "crossings",
           from: { at: { x: 0, y: 0.9, z: 0.1 } },
+          to: { at: { x: 0, y: 0.006, z: 0.1 } },
+        },
+        equals: 0,
+      },
+      {
+        // The floor is 5 mm thick. A bent outline is meshed in prisms, whose
+        // inner faces a line meets too.
+        name: "the bin has a floor",
+        read: {
+          type: "crossings",
+          from: { at: { x: 0, y: 0.006, z: 0.1 } },
           to: { at: { x: 0, y: -0.1, z: 0.1 } },
           parts: ["body"],
         },
-        equals: 2,
+        least: 2,
       },
       {
         name: "the handle is 400 mm wide",
@@ -724,7 +735,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "board-specimen-of-a-catalogue-size": {
     create: () => specimenBoard({ size: "48-15/32x72-1/2" }),
-    refused: true,
+    refused: "Unknown option on size",
   },
   "board-specimen-without-its-width": {
     create: () => specimenBoard({ width: undefined }),

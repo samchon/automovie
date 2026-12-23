@@ -478,7 +478,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
         height: 0.5,
         wheel: 0.2,
       }),
-    refused: true,
+    refused: "Unknown option on model",
   },
   "plumbing-tap-specimen": {
     create: () =>

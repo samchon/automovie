@@ -491,8 +491,15 @@ test("swings the pendant as one piece about its hook, and folds the lantern's ba
   const lantern = prepareStationery(OWN.lantern(1), true);
   const travel: number = stationerySite(lantern.model, "bail").travel!;
   assert.ok(travel > 90 && travel < 180, `bail turns ${travel}`);
-  const down = archetypeExtent(lantern.reader, "y", ["bail"], { bail: [travel] });
-  assert.ok(Math.abs(down.low) <= 1e-6, "the bail lies on the floor");
+  // A round wire lies on the floor where its axis is half its thickness up.
+  const fallen = requireArchetypeFixture(
+    lantern.reader.read({ type: "pose", state: { bail: [travel] } }),
+  ).parts.find(({ id }) => id === "bail");
+  assert.ok(fallen?.transform, "the bail is a placed part");
+  assert.ok(
+    Math.abs(fallen.transform.translation.y - lantern.model.dimensions.wire! / 2) <= 1e-6,
+    "the bail lies on the floor",
+  );
   assert.ok(
     archetypeExtent(lantern.reader, "z", ["bail"], { bail: [travel] }).high <
       archetypeExtent(lantern.reader, "z", ["fount"]).low,
@@ -546,7 +553,7 @@ test("keeps sourced floor-lamp shade mass and authored table-lamp and pendant ma
   const floor = prepareStationery(OWN.floorLamp(1));
   assert.ok(floor.model.properties !== null);
   assert.ok(Math.abs(floor.model.properties.mass - (3.06 + 0.49)) <= 1e-9);
-  assert.ok(Math.abs((floor.model.masses.shade ?? 0) - 0.49) <= 1e-9);
+  assert.equal(floor.model.dimensions.shadeMass, 0.49);
 
   const table = prepareStationery(
     AutoMovieArchetypeStandingLamp.create({

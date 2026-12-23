@@ -117,12 +117,17 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "centre" } },
         within: 1e-9,
       },
-      {
-        name: "the legs stand against the back of the canvas",
-        read: { type: "gap", from: ["canvas"], to: ["leg1", "leg-1"] },
+      ...(["leg1", "leg-1"] as const).map((leg): IArchetypePromise => ({
+        name: `${leg} stands against the back of the canvas`,
+        read: {
+          type: "distance",
+          from: { parts: ["canvas"], align: { z: "max" } },
+          to: { parts: [leg], align: { z: "min" } },
+          along: "z",
+        },
         equals: 0,
         within: 1e-9,
-      },
+      })),
       {
         name: "the third leg stands on the floor behind",
         read: {

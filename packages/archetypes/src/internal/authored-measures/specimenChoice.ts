@@ -17,7 +17,8 @@ import { authoredLimit } from "./authoredLimit";
  * @param units The family's units.
  * @param limits Limits of the specimen that are more than "above zero".
  * @param catalogue The maker's own choices, such as its standard sizes, and the
- *   dimensions they fix, which a specimen states too.
+ *   dimensions they fix, which a specimen states too. A specimen is none of the
+ *   maker's, so one named beside it is refused.
  * @returns The choice, for an axis of the family's draw.
  */
 export function specimenChoice<D extends string>(
@@ -37,11 +38,17 @@ export function specimenChoice<D extends string>(
   ])
     authored[key] =
       limits?.[key] ?? authoredLimit(units[key], `The specimen has a ${key}.`);
+  const named = Object.entries(catalogue?.choices ?? {})
+    .filter(([, choice]) => choice.value !== undefined)
+    .map(([axis, { value: name }]) => [axis, { value: name, options: {} }]);
   return {
     value: value ?? "published",
     options: {
       published: { bands: published, choices: catalogue?.choices },
-      specimen: { limits: authored },
+      specimen: {
+        limits: authored,
+        choices: named.length > 0 ? Object.fromEntries(named) : undefined,
+      },
     },
   };
 }

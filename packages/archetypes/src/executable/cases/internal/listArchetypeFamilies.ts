@@ -399,6 +399,7 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeStairs: BUILDING_INPUTS.stairs,
   AutoMovieArchetypeCart: { measurements: CART_SPECIMENS },
   AutoMovieArchetypeTap: PLUMBING_INPUTS.tap,
+  AutoMovieArchetypeBeerTap: PLUMBING_INPUTS.beerTap,
   AutoMovieArchetypeRock: { form: "irregular", outline: "0000000000000001" },
   AutoMovieArchetypeExerciseBike: GYM_INPUTS.bike,
   AutoMovieArchetypeRowingMachine: GYM_INPUTS.rower,

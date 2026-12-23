@@ -334,13 +334,13 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["wall"], align: { y: "max", z: "max" } },
-          to: { site: "perchEdge" },
+          to: { site: "seat" },
         },
         equals: 0,
       },
       {
         name: "a sitter on the low wall faces ahead",
-        read: { type: "angle", from: { site: "perchEdge", axis: "z" }, to: "z" },
+        read: { type: "angle", from: { site: "seat", axis: "z" }, to: "z" },
         equals: 0,
         within: 1e-6,
       },

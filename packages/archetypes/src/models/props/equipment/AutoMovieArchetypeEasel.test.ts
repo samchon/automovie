@@ -62,13 +62,18 @@ describe("AutoMovieArchetypeEasel", (): void => {
         ["ledge", "leg-1"],
         ["crossbar", "leg1"],
         ["crossbar", "leg-1"],
-        ["crossbar", "legBack"],
-      ] as const) {
-        const { metres } = requireArchetypeFixture(
-          reader.read({ type: "gap", state: {}, from: [part], to: [other] }),
-        );
-        assert.ok(metres <= 1e-9, `${label}: ${part} meets ${other}, ${metres} apart`);
-      }
+      ] as const)
+        // Two boxes square to the model touch where they overlap on each axis.
+        for (const axis of ["x", "y", "z"] as const) {
+          const one = archetypeExtent(reader, axis, [part]);
+          const two = archetypeExtent(reader, axis, [other]);
+          const apart = Math.max(one.low, two.low) - Math.min(one.high, two.high);
+          assert.ok(apart <= 1e-9, `${label}: ${part} meets ${other}, ${apart} apart along ${axis}`);
+        }
+      const { metres } = requireArchetypeFixture(
+        reader.read({ type: "gap", state: {}, from: ["crossbar"], to: ["legBack"] }),
+      );
+      assert.ok(metres <= 1e-9, `${label}: the third leg hangs ${metres} from the crossbar`);
       for (const leg of ["leg-1", "leg1", "legBack"])
         assert.ok(Math.abs(archetypeExtent(reader, "y", [leg]).low) <= 1e-9, `${label}: ${leg} on the floor`);
       const middle: number = requireArchetypeFixture(
