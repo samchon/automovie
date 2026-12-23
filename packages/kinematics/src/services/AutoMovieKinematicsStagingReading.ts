@@ -1,5 +1,6 @@
 import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieResolvedDecision,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieStaging,
@@ -13,8 +14,19 @@ export namespace AutoMovieKinematicsStagingReading {
     /** The staging as it was declared. */
     readonly staging: IAutoMovieStaging;
 
-    /** The admitted rig of each body, by the body's id. */
-    readonly rigs: Readonly<Record<string, IAutoMovieResolvedRig>>;
+    /**
+     * The admitted rig of each body, by the body's id. `null` stands for a rig
+     * that was refused. What names a part of it is then left out of the findings,
+     * and the rest of the staging is still examined.
+     */
+    readonly rigs: Readonly<Record<string, IAutoMovieResolvedRig | null>>;
+
+    /**
+     * Groups that were taken and passes that ran, once times and poses have
+     * decided them. Their statements then stand among the others. Absent, none is
+     * decided.
+     */
+    readonly decided?: readonly IAutoMovieResolvedDecision[];
   }
 
   /**

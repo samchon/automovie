@@ -42,6 +42,13 @@ export namespace AutoMovieKinematicsPathLaying {
     /** The frame that follows it as it is at the begin, in the course's frame. */
     readonly start: IEnd;
 
+    /**
+     * The second of each point after the begin, in the order of the course, or
+     * `null` when none is stated. It gives a stated speed at a point and a keyed
+     * attitude their meaning. When time passes a point is decided by its timing.
+     */
+    readonly seconds: Float64Array | null;
+
     /** Surface that it lies on, in the course's frame, or `null`. */
     readonly surface: IAutoMovieRigSurface | null;
 
@@ -59,6 +66,9 @@ export namespace AutoMovieKinematicsPathLaying {
 
     /** Where it arrives. */
     readonly to: IEnd;
+
+    /** Seconds from one to the other, or `null` when they are not known. */
+    readonly seconds: number | null;
 
     /** Direction and distance by which it first leaves straight, or `null`. */
     readonly leaves: IClear | null;
@@ -80,6 +90,12 @@ export namespace AutoMovieKinematicsPathLaying {
      * starts out of a motion takes over its bend.
      */
     readonly bend: IAutoMovieVector3 | null;
+
+    /**
+     * Metres per second there, or `null` when it is at rest or not known. A free
+     * way whose seconds are known takes it over.
+     */
+    readonly rate: IAutoMovieVector3 | null;
   }
 
   /** A straight piece at an end. */
@@ -107,6 +123,12 @@ export namespace AutoMovieKinematicsPathLaying {
 
     /** Attitude over the parameter, or `null` when nothing is asked of it. */
     readonly attitude: IAutoMovieStagedCurve | null;
+
+    /**
+     * Whether the parameter is already the share of the time, so that nothing is
+     * eased twice. True for a free way whose seconds are known.
+     */
+    readonly even: boolean;
 
     /** Metres of the whole way. */
     readonly length: number;

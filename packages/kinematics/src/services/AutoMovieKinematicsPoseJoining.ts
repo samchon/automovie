@@ -1,34 +1,22 @@
 import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
-  AutoMovieCompilerSide,
-  IAutoMovieMotionInterval,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
-  IAutoMovieTolerance,
 } from "@automovie/interface";
 
-/** Join solved poses to curves whose error is known. */
+/** Join solved poses to curves. */
 export namespace AutoMovieKinematicsPoseJoining {
   /** What is asked. */
   export interface IProps {
     /** The staging that was read. */
     readonly staging: IAutoMovieResolvedStaging;
 
-    /** Seconds that the curves cover. */
-    readonly interval: IAutoMovieMotionInterval;
-
-    /**
-     * Seconds that have to be knots: every change, event and begin of a relation
-     * within the interval, besides both of its ends.
-     */
-    readonly knots: Float64Array;
-
     /**
      * Curves on which the result lies as a correction, or `null` when the result
-     * is the whole motion. A correction is nothing, with no rate, at both ends.
+     * is the whole motion.
      */
     readonly base: readonly IAutoMovieResolvedPieces[] | null;
 
@@ -42,58 +30,72 @@ export namespace AutoMovieKinematicsPoseJoining {
     readonly holders: Int32Array;
 
     /**
-     * Solve the pose at a second. It is asked for each second once, in rising
-     * order within a round, and must give the same pose for the same second.
+     * The solved poses in rising order of time, with their rates.
+     *
+     * @minItems 1
      */
-    readonly read: (second: number, side: AutoMovieCompilerSide) => IAutoMovieStagingResult<IAutoMovieResolvedPose>;
+    readonly knots: readonly IKnot[];
 
-    /** Greatest error between knots, of every frame that a relation joins. */
-    readonly tolerance: IAutoMovieTolerance;
-
-    /** How often an interval between two knots may be halved. */
-    readonly halvings: number;
+    /** What the curves do at their first and at their last second. */
+    readonly ends: readonly [first: IEnd, last: IEnd];
   }
 
-  /** The curves that were found. */
-  export interface IJoined {
-    /** One entry for each body with an unknown. */
-    readonly pieces: readonly IAutoMovieResolvedPieces[];
+  /** A solved second. */
+  export interface IKnot {
+    /** The second. */
+    readonly second: number;
 
-    /** Seconds at which a pose was read. */
-    readonly seconds: Float64Array;
+    /** The pose before it, or `null` when it is that of `after`. */
+    readonly before: IAutoMovieResolvedPose | null;
 
-    /** Greatest distance between a curve and the pose read for its test, metres. */
-    readonly distance: number;
-
-    /** Greatest turn between them, degrees. */
-    readonly angle: number;
-
-    /** Intervals that still miss the tolerance after all halvings. */
-    readonly open: readonly IAutoMovieMotionInterval[];
+    /** The pose from this second on. */
+    readonly after: IAutoMovieResolvedPose;
   }
 
   /**
-   * Read as few poses as the tolerance needs and join them by cubics.
+   * One end of the curves.
    *
-   * It begins with the stated knots, joins them with continuous value and rate,
-   * and reads the pose in the middle of each interval. Where the curve differs
-   * by more than the tolerance the middle becomes a knot. The difference is
-   * measured at the frames that relations join, not at coordinates, so a small
-   * error of a joint far from an end counts by what it does there.
-   *
-   * At a change the left and the right side are read apart, so a jump of a rate
-   * stays a jump and is not smoothed away. The knots do not depend on any frame
-   * rate.
-   *
-   * An interval that uses up its halvings is listed in `open` and is no success.
-   * A refusal of `read` is handed on with its second. The number of poses is the
-   * greatest cost of a staging, and this is the only place that decides it.
+   * With `nothing` a correction grows out of the base with no value and no rate
+   * at `second`, which lies outside the knots. With `kept` it ends at the knot
+   * with the value and rate that this has.
    */
-  export function join(props: IProps): IAutoMovieStagingResult<IJoined> {
-    // @todo Fit cubics to the poses at the knots, test the middle of each
-    // interval at the joined frames and halve where the error is too large. The
-    // player needs curves in place of solves, and an edit reads only the seconds
-    // between the knots that it reaches.
+  export type IEnd = INothing | IKept;
+
+  /** A correction grows out of the base. */
+  export interface INothing {
+    /** The variant. */
+    readonly type: "nothing";
+
+    /** The second at which it is nothing. */
+    readonly second: number;
+  }
+
+  /** The curves end at the knot. */
+  export interface IKept {
+    /** The variant. */
+    readonly type: "kept";
+  }
+
+  /**
+   * Make one cubic piece between each two knots, with the values and rates that
+   * the knots have.
+   *
+   * A pose whose `before` differs in its rates leaves a bend there. One whose
+   * `before` differs in place is refused, unless its holder changes. Attitudes
+   * stay on one side, so none flips. A correction is the difference from the
+   * base in every number, so that their sum is again one cubic for each piece.
+   *
+   * It chooses no knot and tests nothing between them. Whether the curves are
+   * near enough is told by the search for what does not hold, which bounds the
+   * joined motion between the knots. So the fewest poses are solved, and each is
+   * a record of its own.
+   *
+   * The cost is one step for each knot and unknown.
+   */
+  export function join(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
+    // @todo Fit one cubic piece to the values and rates of each two knots, state
+    // roots in the frame of their holder and take the base away. Playback reads
+    // these curves in place of solves.
     return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsPoseJoining.join", props);
   }
 }

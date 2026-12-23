@@ -10,7 +10,7 @@ import { acceptStaged } from "../internal/test/acceptStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsMomentTimes } from "./AutoMovieKinematicsMomentTimes";
 
-const moment = (second: number | null = null): IAutoMovieResolvedMoment => ({ statement: null, side: "at", second });
+const moment = (second: number | null = null): IAutoMovieResolvedMoment => ({ statement: null, side: "at", second, between: null });
 const bound = (
   from: number, to: number, least: number, most: number, prefers: number | null = null,
 ): IAutoMovieResolvedDuration => ({ from, to, least, most, prefers, statement: { path: [`${from}-${to}`], passes: [] }, limit: null });

@@ -17,7 +17,7 @@ export const EXCAVATOR_DIGS_STAGING: IAutoMovieStaging = {
   location: line(1),
   tolerance: { distance: 0.01, angle: 0.5, time: 0.001 },
   gravity: { x: 0, y: -9.81, z: 0 },
-  clearance: { margin: 0.05, except: [{ a: { bodies: ["ground"] }, b: { bodies: ["excavator"], only: [{ body: "excavator", part: "bucket" }] } }] },
+  clearance: { margin: 0.05 },
   bodies: [
     { id: "ground", location: line(2), rig: GROUND_RIG, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } },
     {
@@ -38,6 +38,10 @@ export const EXCAVATOR_DIGS_STAGING: IAutoMovieStaging = {
       a: { type: "body", body: "ground", frame: "top" }, b: { type: "body", body: "excavator", frame: `track-${side}` },
       hold: {},
     })),
+    {
+      type: "meeting", id: "cuts", location: line(26), during: { type: "interval", from: instant("start"), to: null }, law: { type: "pass" },
+      a: { bodies: ["ground"] }, b: { bodies: ["excavator"], only: [{ body: "excavator", part: "bucket" }] },
+    },
     {
       type: "path", id: "slews", location: line(22), during: { type: "interval", from: instant("start"), to: instant("turned") },
       course: { type: "rate", coordinate: { body: "excavator", of: "slew" }, rate: 30 }, pace: { type: "even", ramp: 1 },

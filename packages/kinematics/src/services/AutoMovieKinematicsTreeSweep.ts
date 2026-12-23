@@ -22,6 +22,12 @@ export namespace AutoMovieKinematicsTreeSweep {
 
   /** Results beside the frames. An absent one is not computed. */
   export interface IWant {
+    /**
+     * Numbers of the links that are read. Those above them are computed too, and
+     * the numbers of all others are not a number. Absent, all links are read.
+     */
+    readonly links?: Int32Array;
+
     /** Velocities of all links, from the velocities of the pose. */
     readonly velocities?: boolean;
 

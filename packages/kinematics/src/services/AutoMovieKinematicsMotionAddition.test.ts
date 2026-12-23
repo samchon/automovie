@@ -45,6 +45,7 @@ describe("Additions over a movement", (): void => {
       staging, schedule, additions: numbers, follows: [], tolerance: { distance: 1e-4, angle: 1e-3, time: 1e-3 },
       pieces: staging.bodies.map((body, index) => ({
         body: index, interval: { start: 0, end }, holder: -1, place: null, attitude: null, coordinates: body.rig.coordinates.map(() => null),
+        still: Float64Array.from(body.rig.coordinates, (one) => one.rest),
       })),
     }));
     const flex: number = (staging.bodies[1]?.rig.coordinates ?? []).findIndex((one) => one.of === "loin" && one.axis === "flex");

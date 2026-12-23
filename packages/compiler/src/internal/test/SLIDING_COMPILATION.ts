@@ -11,8 +11,8 @@ export const SLIDING_COMPILATION: IAutoMovieStagingCompilation = {
       { kind: "attitude", width: 4, times: Float64Array.of(0, 2), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
     ],
     bodies: [{
-      id: "block", exists: [interval], coordinates: new Int32Array(), corrections: new Int32Array(), loose: [],
-      placements: [{ type: "free", interval, place: 0, attitude: 1, placeCorrection: -1, attitudeCorrection: -1 }],
+      id: "block", exists: [interval], coordinates: new Int32Array(), still: new Float64Array(), loose: [],
+      placements: [{ type: "free", interval, place: 0, attitude: 1 }],
       rig: {
         rig: { type: "rig", id: "block", location: { file: "block.ts", line: 1, column: 1 }, links: [{ id: "block", mass: null, solids: [] }] },
         digest: "rig", links: [{ id: "block", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],

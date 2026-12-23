@@ -8,6 +8,7 @@ import type {
   IAutoMovieStagingOpponentLimit,
   IAutoMovieStagingOutcome,
   IAutoMovieStagingResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /** Solve the poses of one part at one moment. */
@@ -82,8 +83,23 @@ export namespace AutoMovieKinematicsPoseSolve {
     /** Centre of mass, metres. A direction with `null` is free. */
     readonly centre: readonly [x: number | null, y: number | null, z: number | null];
 
+    /**
+     * Borders that the centre of mass may not cross, as its contacts bear it.
+     * Empty when only the place counts.
+     */
+    readonly edges: readonly IEdge[];
+
     /** Its rank. */
     readonly rank: AutoMovieStagingRank;
+  }
+
+  /** A plane that keeps the centre of mass on one side. */
+  export interface IEdge {
+    /** Unit direction in the world. */
+    readonly normal: IAutoMovieVector3;
+
+    /** Greatest product of the centre with `normal`, metres. */
+    readonly most: number;
   }
 
   /** A pose nearby in time that limits what can be reached. */
@@ -99,7 +115,10 @@ export namespace AutoMovieKinematicsPoseSolve {
   export interface ISolved {
     /**
      * The bodies whose unknowns belong to the part. This is the pose that was
-     * tested, to the last bit.
+     * tested, to the last bit. When `near` has rates, so has this: those that keep
+     * the statements true while everything outside the part moves on, on the asked
+     * side of the moment. Two solved moments can then be joined over a longer
+     * time without a further solve between them.
      */
     readonly pose: IAutoMovieResolvedPose;
 

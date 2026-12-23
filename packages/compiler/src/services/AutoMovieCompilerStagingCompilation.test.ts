@@ -72,7 +72,7 @@ describe("Compilation of a staging", (): void => {
 
   test("the same staging gives the same motion, in one session and in two", (): void => {
     const [first, second] = compile(carries, 2);
-    const [other] = compile({ ...carries, statements: [...carries.statements].reverse() });
+    const [other] = compile({ ...carries, statements: [...carries.statements].sort((one, two) => Number(one.type === "instant") - Number(two.type === "instant")) });
     assert.equal(first?.motion.digest, second?.motion.digest);
     assert.equal(first?.motion.digest, other?.motion.digest);
   });

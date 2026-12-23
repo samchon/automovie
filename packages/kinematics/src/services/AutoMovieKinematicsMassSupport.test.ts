@@ -8,13 +8,13 @@ import { AutoMovieKinematicsMassSupport } from "./AutoMovieKinematicsMassSupport
 
 const zero = { x: 0, y: 0, z: 0 };
 const pad = (relation: number, x: number, more: Partial<IAutoMovieResolvedContact> = {}): IAutoMovieResolvedContact => ({
-  relation, normal: { x: 0, y: 1, z: 0 }, friction: 0.8, most: null, share: null, force: null,
+  relation, normal: { x: 0, y: 1, z: 0 }, friction: 0.8, most: null, share: null, force: null, habit: null,
   corners: [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1]].map(([dx = 0, dz = 0]) => ({ x: x + dx, y: 0, z: dz })), ...more,
 });
 const measure = (contacts: readonly IAutoMovieResolvedContact[], more: Partial<AutoMovieKinematicsMassSupport.IProps> = {}): IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> =>
   AutoMovieKinematicsMassSupport.measure({
     mass: 10, gravity: { x: 0, y: -10, z: 0 }, centre: { x: 0, y: 1, z: 0 },
-    acceleration: zero, turning: zero, force: zero, moment: zero, contacts, ...more,
+    acceleration: zero, turning: zero, force: zero, moment: zero, contacts, tolerance: 1e-6, loads: true, ...more,
   });
 
 describe("What contacts can bear", (): void => {
@@ -23,6 +23,14 @@ describe("What contacts can bear", (): void => {
     assert.ok(Math.abs(reserve - 0.06) < 1e-6);
     assert.ok(toward.x < -0.999);
     assert.ok(Math.abs((loads?.[0]?.force.y ?? 0) - 100) < 1e-6);
+  });
+
+  test("the borders are those of the region, whatever the centre is", (): void => {
+    for (const x of [0, 0.3]) {
+      const { edges } = acceptStaged(measure([pad(0, 0)], { centre: { x, y: 1, z: 0 }, loads: false }));
+      const ahead = edges.find((edge) => edge.normal.x > 0.999);
+      assert.ok(ahead && Math.abs(ahead.most - 0.1) < 1e-6);
+    }
   });
 
   test("two contacts share by the lever, or as it is stated", (): void => {
@@ -45,7 +53,7 @@ describe("What contacts can bear", (): void => {
 
   test("two walls hold a mass by friction alone, and smooth ones do not", (): void => {
     const wall = (relation: number, side: number, friction: number): IAutoMovieResolvedContact => ({
-      relation, normal: { x: -side, y: 0, z: 0 }, friction, most: null, share: null, force: null,
+      relation, normal: { x: -side, y: 0, z: 0 }, friction, most: null, share: null, force: null, habit: null,
       corners: [[0.9, -0.1], [1.1, -0.1], [1.1, 0.1], [0.9, 0.1]].map(([y = 0, z = 0]) => ({ x: side, y, z })),
     });
     assert.ok(acceptStaged(measure([wall(0, -1, 0.5), wall(1, 1, 0.5)])).loads);

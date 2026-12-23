@@ -23,14 +23,16 @@ export namespace AutoMovieKinematicsPhaseCut {
    * Divide the time of the staging into phases with unchanging relations.
    *
    * The phases follow each other without a gap from begin to end. Two moments
-   * within the tolerance of time are one cut, and the smaller number names it. A
+   * within the tolerance of time are one cut, the smaller number names it, and
+   * both have the same second to the last bit in the answer. A
    * relation that would last less than the tolerance is refused, because no
    * phase could hold it. A statement whose moments never come is in no phase.
    *
    * It also checks what only times can show: that an interval does not end
    * before it begins, that bodies exist while a statement needs them, that the
    * stated shares of a load sum to 1 at most, and that a body which passes from
-   * one holder to the next is never without one unless its flight is meant.
+   * one holder to the next is never without one unless its flight is meant. It is
+   * meant when the next relation states how it begins.
    *
    * The cost grows with the moments and the relations.
    */

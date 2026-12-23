@@ -17,7 +17,7 @@ export const PERSON_LIFTS_STAGING: IAutoMovieStaging = {
   location: line(1),
   tolerance: { distance: 0.005, angle: 0.5, time: 0.001 },
   gravity: { x: 0, y: -9.81, z: 0 },
-  clearance: { margin: 0, except: [] },
+  clearance: { margin: 0 },
   end: instant("raised", 1),
   bodies: [
     { id: "ground", location: line(2), rig: GROUND_RIG, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } },

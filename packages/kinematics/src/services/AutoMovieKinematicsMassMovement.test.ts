@@ -10,7 +10,7 @@ const gravity = { x: 0, y: -9.81, z: 0 };
 const still = { x: 0, y: 0, z: 0 };
 const region = (relation: number, x: number, half: number): AutoMovieKinematicsMassMovement.IContact => ({
   at: {
-    relation, normal: { x: 0, y: 1, z: 0 }, friction: 0.6, most: null, share: null, force: null,
+    relation, normal: { x: 0, y: 1, z: 0 }, friction: 0.6, most: null, share: null, force: null, habit: null,
     corners: [{ x: x - half, y: 0, z: -half }, { x: x + half, y: 0, z: -half }, { x: x + half, y: 0, z: half }, { x: x - half, y: 0, z: half }],
   },
   moves: null,

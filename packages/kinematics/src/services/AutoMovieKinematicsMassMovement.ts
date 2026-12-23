@@ -27,14 +27,41 @@ export namespace AutoMovieKinematicsMassMovement {
     /** Its state at the begin of the first phase. */
     readonly start: IState;
 
-    /** Its state at the end of the last phase, or `null` where it is free. */
+    /**
+     * Its state at the end of the last phase, or `null` where it is free. A free
+     * end over contacts is still one from which the mass can come to rest on them.
+     */
     readonly end: IState | null;
 
     /** Places that are wanted of the centre of mass, in order of time. */
     readonly wishes: readonly IWish[];
 
+    /**
+     * Places of the centre of mass that the bodies' own movement gives, over all
+     * phases, or absent. The answer then departs from it as little as the contacts
+     * need, begins and ends on it, and keeps its accelerations.
+     */
+    readonly base?: IAutoMovieStagedCurve;
+
+    /**
+     * Metres and degrees about the vertical by which the last phase lies further
+     * than the first one, for a movement that repeats. `start` and `end` then give
+     * the first guess alone, and the state at the end is that at the begin moved
+     * on. Absent, it does not repeat.
+     */
+    readonly repeats?: IRepeat;
+
     /** Greatest error of a place, metres. */
     readonly tolerance: number;
+  }
+
+  /** The step from one pass to the next. */
+  export interface IRepeat {
+    /** Metres in the world. */
+    readonly shift: IAutoMovieVector3;
+
+    /** Degrees about the direction against the weight. */
+    readonly turn: number;
   }
 
   /** One phase with everything that acts in it. */
@@ -60,6 +87,45 @@ export namespace AutoMovieKinematicsMassMovement {
      * known yet. It then counts as 0 and the answer states so.
      */
     readonly inner: IAutoMovieStagedCurve | null;
+
+    /**
+     * Least and greatest height of the centre of mass that the chains to the
+     * contacts allow, metres in the world, or absent when nothing bounds it.
+     */
+    readonly heights?: readonly [least: number, most: number];
+
+    /** Masses that join or leave at the begin of the phase. Absent, none. */
+    readonly joins?: readonly IJoin[];
+
+    /** Pushes at the begin of the phase. Absent, none. */
+    readonly pushes?: readonly IPush[];
+  }
+
+  /** A mass that is taken up or let go, with its motion at that second. */
+  export interface IJoin {
+    /** Kilograms, negative for one that leaves. */
+    readonly mass: number;
+
+    /** Its centre in the world, metres. */
+    readonly centre: IAutoMovieVector3;
+
+    /** Its velocity, metres per second. */
+    readonly velocity: IAutoMovieVector3;
+
+    /** Its angular momentum about its own centre, kg m squared per second. */
+    readonly turning: IAutoMovieVector3;
+  }
+
+  /** A push at one second. */
+  export interface IPush {
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Newton seconds in world axes. */
+    readonly impulse: IAutoMovieVector3;
+
+    /** Where it acts in the world, metres. */
+    readonly at: IAutoMovieVector3;
   }
 
   /** A contact that may itself move. */
@@ -79,8 +145,14 @@ export namespace AutoMovieKinematicsMassMovement {
     /** Newtons in world axes over the phase. */
     readonly force: IAutoMovieStagedCurve;
 
-    /** Newton metres about the centre of mass over the phase, or `null` for none. */
+    /** Newton metres beside those of the force, over the phase, or `null` for none. */
     readonly moment: IAutoMovieStagedCurve | null;
+
+    /**
+     * Where the force acts in the world over the phase, metres. Absent, at the
+     * centre of mass.
+     */
+    readonly at?: IAutoMovieStagedCurve;
   }
 
   /** Place and motion of the common mass. */
@@ -115,7 +187,10 @@ export namespace AutoMovieKinematicsMassMovement {
 
   /** The movement that was found. */
   export interface IMovement {
-    /** One formula for each phase, continuous in place and velocity. */
+    /**
+     * The formulas in order of time, one or several for each phase. Place and
+     * velocity are continuous except where a mass joins or a push acts.
+     */
     readonly masses: readonly IAutoMovieResolvedMass[];
 
     /** How far each wish was reached, in the order of `wishes`, metres. */
@@ -141,10 +216,13 @@ export namespace AutoMovieKinematicsMassMovement {
    * and then the one with the least squared acceleration. Place and velocity are
    * continuous where phases meet, and with `turning` the angular momentum too.
    *
-   * It is a closed formula for each phase, so its reserve is known between any
-   * two seconds. A flight whose ends no weight can join, a phase whose contacts
+   * It is one closed formula, or a few, for each phase, so its reserve is known
+   * between any two seconds. A flight whose ends no weight can join, a phase whose contacts
    * cannot bear the weight, and a mass of 0 are refused with what is missing. A
    * wish that is missed is no refusal.
+   *
+   * Where a contact states the corners that are pressed by habit, the force stays
+   * within them as far as the wishes allow.
    *
    * It is computed once for each group. The unknowns are a few numbers for each
    * phase, whatever the bodies are, so the cost grows with the phases and with

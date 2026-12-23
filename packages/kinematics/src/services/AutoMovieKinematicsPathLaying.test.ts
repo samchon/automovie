@@ -14,11 +14,11 @@ import { AutoMovieKinematicsPathLaying } from "./AutoMovieKinematicsPathLaying";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
 const end = (x: number, y: number, z: number, along: IAutoMovieVector3 | null = null): AutoMovieKinematicsPathLaying.IEnd =>
-  ({ at: { position: { x, y, z }, rotation: still }, along, bend: null });
+  ({ at: { position: { x, y, z }, rotation: still }, along, bend: null, rate: null });
 const lay = (way: AutoMovieKinematicsPathLaying.IWay): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid> =>
   AutoMovieKinematicsPathLaying.lay({ way, around: [], tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 } });
 const course = (value: Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>, start = end(0, 0, 0, { x: 0, y: 0, z: 1 })): AutoMovieKinematicsPathLaying.IWay =>
-  ({ type: "course", course: value, start, surface: null, heights: null });
+  ({ type: "course", course: value, start, seconds: null, surface: null, heights: null });
 const place = (curve: IAutoMovieStagedCurve, at: number, order: 0 | 1 | 2 = 0): readonly number[] => {
   const piece: number = Math.max(0, curve.times.subarray(0, -1).filter((time) => time <= at).length - 1);
   const u: number = at - (curve.times[piece] ?? 0);
@@ -69,7 +69,7 @@ describe("The shape of a way", (): void => {
   test("a free end leaves and arrives along its straight pieces", (): void => {
     const up = { direction: { x: 0, y: 1, z: 0 }, distance: 0.05 };
     const { place: curve } = acceptStaged(lay({
-      type: "free", from: end(0, 0, 0), to: end(0.7, 0.2, 0), leaves: up, arrives: { ...up, direction: { x: 0, y: -1, z: 0 } },
+      type: "free", from: end(0, 0, 0), to: end(0.7, 0.2, 0), seconds: null, leaves: up, arrives: { ...up, direction: { x: 0, y: -1, z: 0 } },
     }));
     const [x = 1, y = 0] = place(curve, 1e-3);
     assert.ok(Math.abs(x) < 1e-3 * Math.max(y, 1e-6) + 1e-9);

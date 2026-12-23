@@ -37,7 +37,8 @@ export namespace AutoMovieKinematicsMotionPlaying {
    * Prepare a reader that gives the state of every body at a second.
    *
    * The state follows from the second alone: seconds can be read in any order,
-   * twice or not at all, and give the same state to the last bit. It evaluates
+   * twice or not at all, and give the same state to the last bit on one machine.
+   * It evaluates
    * polynomials and multiplies frames along the links. It solves nothing, tests
    * nothing and stores no state between two readings.
    *
@@ -53,7 +54,7 @@ export namespace AutoMovieKinematicsMotionPlaying {
   export function prepare(
     props: IProps,
   ): IAutoMovieStagingResult<IAutoMovieCompilerReader<IRead, IAutoMovieStagedSample>> {
-    // @todo Evaluate curves with their corrections, place the bodies in their
+    // @todo Evaluate the curves, place the bodies in their
     // stored order and fill the frames of all links. Playback, film, render and
     // the judge all read bodies through it.
     return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMotionPlaying.prepare", props);

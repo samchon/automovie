@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
+  IAutoMovieStagingOpponent,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -37,6 +38,12 @@ export namespace AutoMovieKinematicsContactPlacing {
 
     /** Second whose place on the way decided them. */
     readonly at: number;
+
+    /** Metres from the place that would rest to the one that was chosen. */
+    readonly moved: number;
+
+    /** What moved it, or `null` when nothing did or the surface alone. */
+    readonly by: IAutoMovieStagingOpponent | null;
   }
 
   /**

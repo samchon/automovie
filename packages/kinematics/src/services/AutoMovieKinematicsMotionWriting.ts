@@ -21,13 +21,10 @@ export namespace AutoMovieKinematicsMotionWriting {
     readonly schedule: IAutoMovieResolvedSchedule;
 
     /**
-     * The movement of every body: a base with its additions, or solved curves.
+     * The movement of every body as it is played, with its corrections folded in.
      * Together the entries of one body cover the time in which it exists.
      */
     readonly pieces: readonly IAutoMovieResolvedPieces[];
-
-    /** Corrections that lie on them. Those of one body never overlap. */
-    readonly corrections: readonly IAutoMovieResolvedPieces[];
 
     /** The movements of the common masses, whose loads the relations report. */
     readonly masses: readonly IAutoMovieResolvedMass[];
@@ -35,7 +32,10 @@ export namespace AutoMovieKinematicsMotionWriting {
     /** Stored states of loose parts, by body. */
     readonly loose: readonly ILoose[];
 
-    /** What happened at single moments, in order of time. */
+    /**
+     * Impacts, in order of time. Begins and ends of relations and changes of
+     * bodies follow from the schedule and are written here without being stated.
+     */
     readonly events: readonly IAutoMovieStagedEvent[];
   }
 
@@ -51,10 +51,11 @@ export namespace AutoMovieKinematicsMotionWriting {
   /**
    * Write a motion as curves, placements and events.
    *
-   * It changes no value. A correction stays apart from the curve that it lies
-   * on, so a reader can tell the base from what was added to it. A held body is
-   * placed by its holder in every interval in which one relation gives it its
-   * place, and in the world otherwise. Curves that are equal are stored once.
+   * It changes no value. How far a movement left its base is told by the report,
+   * and playback pays nothing for it. A held body is placed by its holder in every
+   * interval in which one relation gives it its place, and in the world otherwise.
+   * Curves that are equal are stored once. Instants and events are in order of
+   * time, and those of one second in order of their ids.
    *
    * It refuses a gap in the time of a body, two placements at one time, and a
    * holder that would have to be placed after what it holds. The digest covers

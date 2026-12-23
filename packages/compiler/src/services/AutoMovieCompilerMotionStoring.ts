@@ -13,6 +13,15 @@ export namespace AutoMovieCompilerMotionStoring {
      * refused when they are read.
      */
     readonly identity: string;
+
+    /**
+     * Greatest number of bytes. A larger answer is refused as `budget` before it
+     * is written. Absent, no limit.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly maximumBytes?: number;
   }
 
   /**

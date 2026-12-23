@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsPathTiming } from "./AutoMovieKinematicsPathTiming";
 
@@ -14,7 +15,7 @@ const track = (to: number, limits: Partial<AutoMovieKinematicsPathTiming.ITrack>
 });
 const time = (props: Partial<AutoMovieKinematicsPathTiming.IProps>): IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> =>
   AutoMovieKinematicsPathTiming.time({
-    along: [], pace: { type: "fastest" }, start: 0, end: 0, duration: null, marks: [], tolerance: 1e-4, ...props,
+    along: [], pace: { type: "fastest" }, start: 0, end: 0, duration: null, marks: [], rests: [], tolerance: 1e-4, ...props,
   });
 
 describe("Time along a known way", (): void => {
@@ -29,6 +30,15 @@ describe("Time along a known way", (): void => {
   test("a short way never reaches full speed", (): void => {
     const { duration } = acceptStaged(time({ along: [track(1, { speed: 100, acceleration: 4 })] }));
     assert.ok(Math.abs(duration - 1) < 1e-3);
+  });
+
+  test("a rest within the way stops it for its time", (): void => {
+    const { progress, duration } = acceptStaged(time({
+      along: [track(8, { speed: 2, acceleration: 2 })], rests: [{ at: 0.5, seconds: 1.5 }],
+    }));
+    // Twice 4 metres from rest to rest take 3 seconds each.
+    assert.ok(Math.abs(duration - 7.5) < 1e-3);
+    for (const second of [3, 3.7, 4.5]) assert.ok(Math.abs((evaluateStagedCurve(progress, second)[0] ?? 0) - 0.5) < 1e-3);
   });
 
   test("a start in motion is kept", (): void => {

@@ -47,15 +47,16 @@ export namespace AutoMovieKinematicsMomentTimes {
   /**
    * Find seconds that meet every bound and come nearest to every preference.
    *
-   * Bounds never give way. Among the times that they allow, the sum of the
-   * squared differences from the preferred durations is least. A duration that
-   * prefers nothing is as short as the bounds let it be, after all preferences
-   * have been served. So one set of times is the answer, whatever the order of
-   * the lists.
+   * Bounds never give way. They come first, then what is preferred, then the wish
+   * to be short, and a later one never costs an earlier one anything. Among the
+   * times that the bounds allow, the greatest change of a preferred duration in
+   * proportion to it is least, then the next greatest, and so on. So one set of
+   * times is the answer, whatever the order of the lists.
    *
    * Bounds that contradict each other are refused as `conflict`. The finding
    * names every statement and limit of one ring and the seconds that are missing
-   * in it. A ring that misses less than the tolerance is no contradiction. A
+   * in it. Each bound is met within the tolerance, so a ring that misses less is no
+   * contradiction. A
    * moment that waits for one that never comes never comes either.
    *
    * The cost grows with the moments times the durations.

@@ -35,6 +35,9 @@ export namespace AutoMovieKinematicsPathTiming {
      */
     readonly marks: readonly IMark[];
 
+    /** Places that are passed at rest, in rising order: corners and pauses. */
+    readonly rests: readonly IRest[];
+
     /** Greatest error of a second. */
     readonly tolerance: number;
   }
@@ -67,6 +70,22 @@ export namespace AutoMovieKinematicsPathTiming {
 
     /** Seconds after the begin. */
     readonly second: number;
+
+    /** Change of the parameter per second there, or `null` when it is free. */
+    readonly rate: number | null;
+  }
+
+  /** A place at which the way stands still. */
+  export interface IRest {
+    /** Parameter, 0 to 1. */
+    readonly at: number;
+
+    /**
+     * Seconds that it stands there.
+     *
+     * @minimum 0
+     */
+    readonly seconds: number;
   }
 
   /** The timing that was found. */
@@ -104,10 +123,12 @@ export namespace AutoMovieKinematicsPathTiming {
    *
    * The way itself is never changed. No limit is exceeded at any time between
    * begin and end, not only at samples. The speed at the begin is the one that
-   * is there, so a way that starts out of a motion does not jump. A corner of
-   * the way is passed at rest.
+   * is there, so a way that starts out of a motion does not jump. At every place
+   * in `rests` the speed is 0. Between two marks at one place the way stands, and
+   * it never runs back.
    *
-   * The fastest pace has the least duration that all limits allow. The others
+   * The fastest pace has the least duration that was found under all limits. It is
+   * exact on a way whose limits do not change along it. The others
    * have the stated duration or, without one, the least at which they keep the
    * limits. A stated duration or mark that the limits forbid is refused as
    * `missed`, with the least duration and the limit that forbids it. A speed at

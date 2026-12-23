@@ -34,6 +34,7 @@ describe("Places of contacts that rest", (): void => {
     const end: number = schedule.phases.at(-1)?.interval.end ?? 0;
     const pieces: IAutoMovieResolvedPieces = {
       body: 1, interval: { start: 0, end }, holder: -1, coordinates: (staging.bodies[1]?.rig.coordinates ?? []).map(() => null),
+      still: Float64Array.from(staging.bodies[1]?.rig.coordinates ?? [], (one) => one.rest),
       place: { kind: "place", width: 3, times: Float64Array.of(0, end), coefficients: Float64Array.of(0, speed * x, 0, 0, 1.58, 0, 0, 0, 0, speed * z, 0, 0) },
       attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, end), coefficients: Float64Array.from([turn.x, turn.y, turn.z, turn.w].flatMap((value) => [value, 0, 0, 0])) },
     };

@@ -44,6 +44,6 @@ describe("The written motion", (): void => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(EXCAVATOR_DIGS_STAGING));
     const seconds = Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? 6));
     const schedule: IAutoMovieResolvedSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds, missed: [] }));
-    refuseStaged(AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces: [], corrections: [], masses: [], loose: [], events: [] }));
+    refuseStaged(AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces: [], masses: [], loose: [], events: [] }));
   });
 });

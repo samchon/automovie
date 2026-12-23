@@ -13,19 +13,22 @@ import { acceptStaged } from "../internal/test/acceptStaged";
 import { readStaged } from "../internal/test/readStaged";
 import { AutoMovieKinematicsPoseSolve } from "./AutoMovieKinematicsPoseSolve";
 import { AutoMovieKinematicsSolveOrder } from "./AutoMovieKinematicsSolveOrder";
+import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
 
 describe("The pose of one moment", (): void => {
   /** Rest poses of all bodies at their declared starts, which stand in the world. */
   const rest = (staging: IAutoMovieResolvedStaging): IAutoMovieResolvedPose => ({
     bodies: staging.bodies.map((body, index) => {
-      const start = staging.staging.bodies[index]?.start;
+      const { start } = body;
       const values = Float64Array.from(body.rig.coordinates, (one) => start?.values?.find((value) => value.of === one.of)?.value ?? one.rest);
       return { body: index, root: start?.place ?? { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, values, velocity: null, rates: null };
     }),
   });
   const partOf = (staging: IAutoMovieResolvedStaging, ids: readonly string[]): IAutoMovieResolvedPart => {
     const active = Int32Array.from(staging.statements.flatMap((one, index) => (ids.includes(one.address.path.at(-1) ?? "") ? [index] : [])));
-    const { parts } = acceptStaged(AutoMovieKinematicsSolveOrder.order({ staging, active, form: "whole" }));
+    const { parts } = acceptStaged(AutoMovieKinematicsSolveOrder.order({
+      staging, active, open: null, rows: active, reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+    }));
     assert.equal(parts.length, 1);
     return parts[0] ?? { statements: active, unknowns: [], after: new Int32Array() };
   };

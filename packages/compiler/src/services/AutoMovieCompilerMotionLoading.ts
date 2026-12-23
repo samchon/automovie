@@ -15,8 +15,8 @@ export namespace AutoMovieCompilerMotionLoading {
   /**
    * Read what was stored, or say why it cannot be used.
    *
-   * It refuses bytes of another version or of another program, a damaged part,
-   * and numbers that point nowhere, each with the place in the bytes. It never
+   * It refuses bytes of another version or of another program, and as `damaged` a
+   * changed part and numbers that point nowhere, each with its place. It never
    * returns a part of a motion. Nothing is repaired. The cost grows with the
    * bytes.
    */
