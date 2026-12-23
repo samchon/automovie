@@ -9,6 +9,7 @@ import { MotionUsage } from "./MotionUsage";
 for (const [name, entry, opener] of [
   ["land", "aerialJump", "stand"],
   ["treadWater", "swim", null],
+  ["floating", "swim", null],
   ["pnfHamstring", "lieDown", "stand"],
   ["seatedHold", "sitOnFloor", "stand"],
   ["rise", "seatedTransitionsSit", "stand"],
@@ -26,18 +27,6 @@ for (const [name, entry, opener] of [
     );
     assert.ok(take.track.frames > 1);
   });
-
-test("the floating trial opens immersed through swim and refuses only on the unsourced float stroke", (): void => {
-  const trial: MotionUsage.ITrial | null = MotionUsage.trial("floating");
-  assert.ok(trial?.alone);
-  assert.deepEqual(
-    trial.composition.performers[0]?.actions.map((action) => action.name),
-    ["swim", "floating"],
-  );
-  const take: ReturnType<typeof TakeCompute.take> = TakeCompute.take(trial.composition, FILM_FPS);
-  assert.ok(!("track" in take) && "message" in take);
-  assert.match(take.message, /No joint trajectory and cadence are declared for this stroke/u);
-});
 
 test("mutual role laws resolve to their playing scene trial", (): void => {
   const trial: MotionUsage.ITrial | null = MotionUsage.trial("assistedTransferBody");
