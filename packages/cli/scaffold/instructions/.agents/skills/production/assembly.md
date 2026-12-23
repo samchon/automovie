@@ -38,7 +38,11 @@ Bind each grip and support to a socket with a rigid, right-handed world frame. A
 
 Mark each check `required: true`. A required check that fails, or that the render cannot observe, blocks the render.
 
-Declare an intentional blackout or still hold in `delivery.allowances` if it triggers a content check. Name the detector and exact interval. Verify those frames in the decoded cut.
+In a film with a delivery intent, any black, still or silent stretch that no entry of `delivery.allowances` covers stops the delivery. The refusal gives its times and where it comes from.
+
+- For a stretch that the drawn film or the mixed soundtrack has, repair it. If it is intentional, add the entry that the refusal prints, and verify the stretch in the decoded cut.
+- For a stretch that the encoding added, repair the encoding. No allowance covers it.
+- For a stretch that could not be compared, repair the reason that the refusal names. No allowance covers it.
 
 After [passage review](../motion/playback.md#passage-review), render the whole hint or direct 3D film with `pnpm run render --subject <name>`. For generated film, assemble finished takes and any [composited elements](../video/diffusion/finishing.md#compositing).
 

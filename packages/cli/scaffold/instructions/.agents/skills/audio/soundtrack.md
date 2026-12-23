@@ -38,7 +38,7 @@ Declare what the events sound as.
 - Set an event's `sound.referenceMeters` by how far the source carries.
 - Place an action sound without an event as an adopted cue at the played moment.
 
-For deliberate quiet that triggers the silence check, add a `silence` interval to `delivery.allowances`. Confirm its effect in the decoded mix.
+For deliberate quiet that triggers the silence check, add a `silence` interval to `delivery.allowances` under [assembly](../production/assembly.md#render). It covers only silence that the mixed soundtrack itself has. Confirm its effect in the decoded mix.
 
 ## Loudness record
 
