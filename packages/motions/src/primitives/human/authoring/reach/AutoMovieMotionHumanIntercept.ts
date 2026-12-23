@@ -51,6 +51,8 @@ export namespace AutoMovieMotionHumanIntercept {
    * @param props The prop, the anchor of its launch, an optional second after
    *   the launch and the instants.
    * @returns The catch, with `caught` and `secured` events.
+   * @todo Waits for a stance that keeps its balance while both arms take up the
+   *   prop's speed. The body can tip past its feet today, and the film is refused.
    */
   export function takePaired<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanPartIntercept<Instant>["props"], "receiver">,
@@ -63,6 +65,9 @@ export namespace AutoMovieMotionHumanIntercept {
    *
    * @param props The prop, the anchor of its launch, the hands and the instants.
    * @returns The stop, with `caught` and `secured` events.
+   * @todo Waits for a contact that begins, takes up speed and ends without a hold.
+   *   The film keeps no load for hands that stop a prop and do not hold it, so the
+   *   balance of the body is not judged and the film is refused.
    */
   export function give<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanPartIntercept<Instant>["props"], "receiver"> &

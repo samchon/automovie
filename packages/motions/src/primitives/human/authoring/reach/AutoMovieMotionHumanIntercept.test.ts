@@ -22,6 +22,7 @@ import { here } from "../../../../internal/test/here";
 import { lasts } from "../../../../internal/test/motions/lasts";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
+import { UNLIKE_PEOPLE } from "../../../../internal/test/people/UNLIKE_PEOPLE";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
 
 const location = here();
@@ -302,10 +303,15 @@ function glove(): NonNullable<IMotionFeatureCase["props"]>[number] {
 }
 
 /**
- * Require each played case to keep its promises, judging all of them together
- * so one failure hides no other.
+ * Require each case to keep its promises for two receivers with unlike
+ * proportions, judging all of them together so one failure hides no other.
  */
-function keeps(cases: readonly playHumanOperand.IProps[]): void {
+function keeps(received: readonly playHumanOperand.IProps[]): void {
+  const cases = UNLIKE_PEOPLE.flatMap((body) => received.map((row): playHumanOperand.IProps => ({
+    ...row,
+    name: `${row.name}-${body}`,
+    performers: row.performers!.map((person) => person.subject === "b" ? { ...person, body } : person),
+  })));
   assert.deepEqual(
     Object.fromEntries(cases.map((props) => [props.name, playHumanOperand(props)])),
     Object.fromEntries(cases.map(({ name }) => [name, []])),
