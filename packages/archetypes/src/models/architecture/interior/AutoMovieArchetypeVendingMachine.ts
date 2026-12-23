@@ -3,17 +3,18 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { VENDING_MACHINE_BUILD } from "../../../internal/cabinet-and-appliance/VENDING_MACHINE_BUILD";
 import { createVendingMachineArchetype } from "../../../internal/cabinet-and-appliance/createVendingMachineArchetype";
 import { type AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
 
 /** Public operations for Auto Movie Archetype Vending Machine. */
 export namespace AutoMovieArchetypeVendingMachine {
   /**
-   * A snack vending machine with the front and right side of its standing
-   * cabinet available for actor contacts.
+   * A snack vending machine: trays of packets behind a window, the controls
+   * beside it and a delivery bin behind a flap.
    *
    * The Merchant 4 and Merchant 6 figures choose the cabinet width as a whole
-   * model, while mass comes from the measured band. The cabinet rests on the
+   * model, while the author states the mass. The cabinet rests on the
    * floor at the origin and faces +Z.
    *
    * @param params The scene identifier, measured model and inside-band
@@ -32,18 +33,52 @@ export namespace AutoMovieArchetypeVendingMachine {
   }
 
   /**
-   * The affordance ids, each a surface at the middle of a face with `+Y` out of
-   * it, where a person stands at, leans on or pushes the cabinet:
+   * The affordance ids. A person stands at, leans on or pushes the first two,
+   * each a surface at the middle of a face with `+Y` out of it:
    *
    * - `front`: the front face on `+Z`, the cabinet's width across and its
    *   `height` tall.
    * - `side`: the `+X` side face, on the right of someone facing the front, the
    *   cabinet's `depth` across and its `height` tall.
+   *
+   * The controls stand on the `+X` side of the front, `+Y` out along `+Z`:
+   *
+   * - `key1`, `key2` and on: the keypad's buttons from the upper left, row by row,
+   *   pressed along `-Z` by the build's travel.
+   * - `display`: the display at its middle, a surface.
+   * - `noteSlot`, `cardReader`, `coinSlot`: sockets where a note, a card or a coin
+   *   goes in.
+   *
+   * Goods and their delivery, on the `-X` side:
+   *
+   * - `tray1`, `tray2` and on: the trays from the bottom up, each an unrotated
+   *   stack-top.
+   * - `bin`: the room under the trays where goods fall, a cavity framed at the
+   *   middle of its floor.
+   * - `flap`: the bin's flap, a hinge along its upper edge with `+Y` along `+X`
+   *   and `+X` down the leaf. It swings into the bin.
+   * - `flapFace`: the flap's outer face at its middle, a surface a hand pushes; it
+   *   rides `flap`.
    */
-  export type Affordance = "front" | "side";
+  export type Affordance =
+    | "front"
+    | "side"
+    | "display"
+    | "bin"
+    | "flap"
+    | "flapFace"
+    | `key${number}`
+    | `tray${number}`
+    | SlotId;
 
-  /** The dimensions an author may fix, in the same units. */
-  export type Fixed = "height" | "depth" | "mass";
+  /** The name of a slot. */
+  export type SlotId = "noteSlot" | "cardReader" | "coinSlot";
+
+  /**
+   * The dimensions an author may fix, in the same units. A published machine's
+   * width is its model's, and a specimen states its own.
+   */
+  export type Fixed = "width" | "height" | "depth" | "mass";
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
@@ -67,5 +102,120 @@ export namespace AutoMovieArchetypeVendingMachine {
 
     /** The measured model, drawn by seed when omitted. */
     model?: AutoMovieArchetypeMachine.Model;
+
+    /**
+     * Whether the cabinet's sizes are the published ones or a specimen's of the
+     * author's own, who then states every one; published when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** What it is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** An opening in the column of controls, metres. */
+  export interface IOpening {
+    /** Its middle above the floor. */
+    y: number;
+
+    /** Its width. */
+    width: number;
+
+    /** Its height. */
+    height: number;
+  }
+
+  /** The keypad, set into the front, metres. */
+  export interface IKeypad {
+    /** Its middle above the floor. */
+    y: number;
+
+    /** Keys side by side. */
+    columns: number;
+
+    /** Keys one above another. */
+    rows: number;
+
+    /** From one key's middle to the next. */
+    pitch: number;
+
+    /** The side of a key's square cap. */
+    cap: number;
+
+    /** How deep the caps stand in the front, flush with it. */
+    depth: number;
+
+    /** How far a cap goes in. */
+    travel: number;
+  }
+
+  /** What a vending machine is made to, metres unless stated. */
+  export interface IBuild {
+    /** The thickness of the cabinet's walls. */
+    wall: number;
+
+    /** The thickness of its front. */
+    door: number;
+
+    /** The width of the column of controls at the `+X` side. */
+    controls: number;
+
+    /** The window: its lower edge above the floor, its rim and its glass. */
+    window: {
+      bottom: number;
+      margin: number;
+      glass: number;
+    };
+
+    /**
+     * The trays: how many share the height from the window's lower edge to the
+     * roof, their thickness, and the room before them where goods fall.
+     */
+    trays: {
+      count: number;
+      thickness: number;
+      chute: number;
+    };
+
+    /**
+     * The packets at the front of each tray: how many side by side, none for
+     * empty trays, one packet's size, and its density against the cabinet's.
+     */
+    goods: {
+      columns: number;
+      width: number;
+      height: number;
+      depth: number;
+      density: number;
+    };
+
+    /** The delivery bin: its floor above the ground, its opening and its depth. */
+    bin: {
+      bottom: number;
+      height: number;
+      depth: number;
+    };
+
+    /**
+     * The bin's flap: its thickness, what stays free below and beside it, and
+     * the degrees it swings in.
+     */
+    flap: {
+      thickness: number;
+      gap: number;
+      swing: number;
+    };
+
+    /** The keypad. */
+    keypad: IKeypad;
+
+    /** The display, and how far it is set back. */
+    display: IOpening & { recess: number };
+
+    /** The slots. */
+    slots: Readonly<Record<SlotId, IOpening>>;
+  }
+
+  /** The build a vending machine takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = VENDING_MACHINE_BUILD;
 }

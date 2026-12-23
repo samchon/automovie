@@ -2,86 +2,82 @@ import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+  IAutoMovieModelOutlinePoint,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
 import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
-import { declareServiceCabinet } from "./declareServiceCabinet";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { placeAt } from "../device-parts/placeAt";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { ATM_BUILD } from "./ATM_BUILD";
+import {
+  declareServiceCabinet,
+  declareServiceSides,
+} from "./declareServiceCabinet";
 import { drawMachine } from "./drawMachine";
 
 type Dimension = AutoMovieArchetypeMachine.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/**
- * The shelf, metres: its top 763 mm up, protruding 174 mm from the fascia (NCR
- * SS32 p. 9). Its thickness is an authored shape.
- */
-const SHELF = { top: 0.763, out: 0.174, thickness: 0.03 } as const;
+/** The slots in the order their parts are declared. */
+const SLOTS = ["cardReader", "cash", "receipt"] as const;
 
-/**
- * The No. 5 key on the centre line: its height from the base and depth from the
- * shelf's front (NCR SS32 pp. 14-15), metres.
- */
-const KEY = { y: 0.786, depth: 0.089 } as const;
-
-/**
- * The keypad's block on the shelf, the cap of its No. 5 key and the cap's pull,
- * authored, metres. NCR gives none of them.
- */
-const KEYPAD = { width: 0.1, cap: 0.014, proud: 0.004, travel: 0.002 } as const;
-
-/**
- * The slots: heights from the base and depths from the shelf's front (NCR SS32
- * pp. 14-15), and straight distances from the No. 5 key on the front elevation
- * (pp. 17-18), metres. `side` is the way along X that NCR's 2, 9 and 1 o'clock
- * lie from the key. `width` and `height` are the slot's authored opening: a
- * card's 86 mm, the length of a note and a receipt's roll, each with room.
- */
-const SLOTS = [
-  { id: "cardReader", side: 1, fromKey: 0.388, y: 1.039, depth: 0.152, width: 0.09, height: 0.006 },
-  { id: "cash", side: -1, fromKey: 0.152, y: 0.822, depth: 0.152, width: 0.17, height: 0.02 },
-  { id: "receipt", side: 1, fromKey: 0.472, y: 1.154, depth: 0.17, width: 0.085, height: 0.006 },
+/** A slot's corners, counterclockwise, and the way from each to its middle. */
+const CORNERS = [
+  { x: "min", y: "min", right: 1, up: 1 },
+  { x: "max", y: "min", right: -1, up: 1 },
+  { x: "max", y: "max", right: -1, up: -1 },
+  { x: "min", y: "max", right: 1, up: -1 },
 ] as const;
 
-/** Authored breadth of the bezel round a slot, metres. */
-const BEZEL: number = 0.012;
-
 /**
- * The 15 in touchscreen: its height from the base (NCR SS32 pp. 14-15) and the
- * sides of its 381 mm diagonal at 4:3, the shape of a 1024 by 768 panel, metres.
- * NCR gives no aspect. It lies on the cabinet's front, though the real one is
- * recessed 244 mm behind the shelf's front.
- */
-const SCREEN = { y: 1.126, width: 0.3048, height: 0.2286 } as const;
-
-/** A rectangle centred on the origin. */
-function rectangle(width: number, height: number) {
-  const x: number = width / 2;
-  const y: number = height / 2;
-  return [
-    { x: -x, y: -y },
-    { x, y: -y },
-    { x, y },
-    { x: -x, y },
-  ];
-}
-
-/**
- * A cash machine with a shelf, keypad button, card, cash and receipt sockets and
- * an exposed touchscreen.
+ * A cash machine with a shelf, a keypad on it, card, cash and receipt slots that
+ * open into its front and a touchscreen set back in it.
  */
 export function createAtmArchetype(
   params: AutoMovieArchetypeAtm.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeAtm.Affordance, Dimension> {
-  const cabinet = declareServiceCabinet("#b3202a");
+  const { density, pocket, bezel, shelf, keypad, screen, ...build } = {
+    ...ATM_BUILD,
+    ...params.build,
+  };
+  const { keys } = keypad;
+  const slots = SLOTS.map((id) => ({ id, ...build.slots[id] }));
+  const front = scaled<Dimension>(0.5, quantity("depth"));
   // A place `back` from the shelf's front edge, half the depth and the shelf out.
-  const fromEdge = (
-    back: number,
-  ): IAutoMovieModelDeclaration.IArithmetic<Dimension> => ({
-    operator: "+",
-    left: { operator: "*", left: 0.5, right: { dimension: "depth" } },
-    right: SHELF.out - back,
+  const fromEdge = (back: number) => sum<Dimension>(front, shelf.out - back);
+  // Keys stand in columns and rows round the No. 5 key.
+  const across = (column: number): number => column * keypad.pitch;
+  const key = (row: number) => fromEdge(keypad.depth - row * keypad.pitch);
+  const columns: readonly number[] = keys.map(({ column }) => column);
+  const rows: readonly number[] = keys.map(({ row }) => row);
+  const [left, right] = [Math.min(...columns), Math.max(...columns)];
+  const [far, near] = [Math.min(...rows), Math.max(...rows)];
+  const rim: number = keypad.cap + 2 * keypad.margin;
+  const cabinet = declareServiceCabinet("#b3202a", density, {
+    depth: pocket,
+    holes: [
+      rectangleOutline<Dimension>(screen.width, screen.height, {
+        x: 0,
+        y: screen.y,
+      }),
+      // A slot goes on behind its bezel, wherever that comes to lie.
+      ...slots.map(({ id }) =>
+        CORNERS.map(
+          ({ x, y, right: inward, up }): Node<IAutoMovieModelOutlinePoint> => ({
+            part: `${id}-bezel`,
+            align: { x, y },
+            offset: { x: inward * bezel, y: up * bezel },
+          }),
+        ),
+      ),
+    ],
   });
   return {
     type: "model",
@@ -90,14 +86,24 @@ export function createAtmArchetype(
     name: "cash machine",
     draw: drawMachine("atm", params, seed),
     parts: [
-      cabinet.part,
+      ...cabinet.parts,
+      {
+        id: "screen",
+        shape: {
+          type: "box",
+          width: screen.width,
+          height: screen.height,
+          depth: pocket + shelf.out - screen.depth,
+        },
+        color: "#1d2a38",
+      },
       {
         id: "shelf",
         shape: {
           type: "box",
-          width: { dimension: "width" },
-          height: SHELF.thickness,
-          depth: SHELF.out,
+          width: quantity("width"),
+          height: shelf.thickness,
+          depth: shelf.out,
         },
         color: "#55595f",
       },
@@ -105,77 +111,78 @@ export function createAtmArchetype(
         id: "keypad",
         shape: {
           type: "box",
-          width: KEYPAD.width,
-          height: 2 * (KEY.y - SHELF.top),
-          depth: SHELF.out - KEY.depth - KEYPAD.proud,
+          width: across(right - left) + rim,
+          height: keypad.height - keypad.proud - shelf.top,
+          depth: across(near - far) + rim,
         },
         color: "#55595f",
       },
-      {
-        id: "key5-cap",
-        shape: {
-          type: "box",
-          width: KEYPAD.cap,
-          height: KEYPAD.cap,
-          depth: KEYPAD.proud,
-        },
-        color: "#c9ccd0",
-      },
+      ...keys.map(
+        ({ id, color }): Node<IAutoMovieModelElement> => ({
+          id: `${id}-cap`,
+          shape: {
+            type: "box",
+            width: keypad.cap,
+            height: keypad.proud,
+            depth: keypad.cap,
+          },
+          color: color ?? "#c9ccd0",
+        }),
+      ),
       // The real fascia steps out to its slots; here each has a bezel from the
       // flat front out to the slot's read depth.
-      ...SLOTS.map(
-        ({
-          id,
-          depth,
-          width,
-          height,
-        }): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelElement,
-          Dimension
-        > => ({
+      ...slots.map(
+        ({ id, depth, width, height }): Node<IAutoMovieModelElement> => ({
           id: `${id}-bezel`,
           shape: {
             type: "extrusion",
-            outer: rectangle(width + 2 * BEZEL, height + 2 * BEZEL),
-            holes: [rectangle(width, height)],
-            depth: SHELF.out - depth,
+            outer: rectangleOutline<Dimension>(
+              width + 2 * bezel,
+              height + 2 * bezel,
+            ),
+            holes: [rectangleOutline<Dimension>(width, height)],
+            depth: shelf.out - depth,
           },
           color: "#2c2f33",
         }),
       ),
     ],
     connections: [
-      cabinet.connection,
-      {
-        parent: {
-          part: "cabinet",
-          align: { y: "min", z: "max" },
-          offset: { y: SHELF.top },
+      ...cabinet.connections,
+      placeAt<Dimension>(
+        "screen",
+        { y: screen.y, z: fromEdge(screen.depth) },
+        { z: "max" },
+      ),
+      placeAt<Dimension>(
+        "shelf",
+        { y: shelf.top, z: front },
+        { y: "max", z: "min" },
+      ),
+      placeAt<Dimension>(
+        "keypad",
+        {
+          x: across((left + right) / 2),
+          y: shelf.top,
+          z: key((far + near) / 2),
         },
-        child: { part: "shelf", align: { y: "max", z: "min" } },
-      },
-      {
-        parent: {
-          part: null,
-          offset: { y: KEY.y, z: fromEdge(KEY.depth) },
-        },
-        child: { part: "key5-cap", align: { z: "max" } },
-      },
-      {
-        parent: { part: "key5-cap", align: { z: "min" } },
-        child: { part: "keypad", align: { z: "max" } },
-      },
-      ...SLOTS.map(
+        { y: "min" },
+      ),
+      ...keys.map(({ id, column, row }) =>
+        placeAt<Dimension>(
+          `${id}-cap`,
+          { x: across(column), y: keypad.height, z: key(row) },
+          { y: "max" },
+        ),
+      ),
+      ...slots.map(
         ({
           id,
           side,
           fromKey,
           y,
           depth,
-        }): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelConnection,
-          Dimension
-        > => ({
+        }): Node<IAutoMovieModelConnection> => ({
           parent: {
             part: null,
             cast: {
@@ -184,7 +191,10 @@ export function createAtmArchetype(
               // The key, moved to the slot's depth, as the elevation shows it.
               stop: {
                 distance: fromKey,
-                from: { part: null, offset: { y: KEY.y, z: fromEdge(depth) } },
+                from: {
+                  part: null,
+                  offset: { y: keypad.height, z: fromEdge(depth) },
+                },
               },
             },
           },
@@ -192,29 +202,20 @@ export function createAtmArchetype(
         }),
       ),
     ],
-    joints: [
-      {
-        id: "key5",
+    joints: keys.map(
+      ({ id }): Node<IAutoMovieModelJoint<AutoMovieArchetypeAtm.Affordance>> => ({
+        id,
         kind: "button",
-        at: {
-          part: "key5-cap",
-          align: { z: "max" },
-          facing: { out: { x: 0, y: 0, z: 1 } },
-        },
-        travel: KEYPAD.travel,
-        carries: ["key5-cap"],
+        at: { part: `${id}-cap`, align: { y: "max" } },
+        travel: keypad.travel,
+        carries: [`${id}-cap`],
         rides: null,
-      },
-    ],
+      }),
+    ),
     sites: [
-      ...cabinet.sites,
-      ...SLOTS.map(
-        ({
-          id,
-        }): IAutoMovieModelDeclaration.INode<
-          IAutoMovieModelSite<AutoMovieArchetypeAtm.Affordance>,
-          Dimension
-        > => ({
+      ...declareServiceSides(),
+      ...slots.map(
+        ({ id }): Node<IAutoMovieModelSite<AutoMovieArchetypeAtm.Affordance>> => ({
           id,
           kind: "socket",
           at: {
@@ -228,17 +229,16 @@ export function createAtmArchetype(
         id: "screen",
         kind: "surface",
         at: {
-          part: "cabinet",
-          align: { y: "min", z: "max" },
-          offset: { y: SCREEN.y },
+          part: "screen",
+          align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
-        width: SCREEN.width,
-        depth: SCREEN.height,
+        width: screen.width,
+        depth: screen.height,
       },
     ],
     physics: {
-      mass: { dimension: "mass" },
+      mass: quantity("mass"),
       material: "composite",
       acoustic: "metal",
     },

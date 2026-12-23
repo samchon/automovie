@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A cabinet with a shelf has the middle key, the card, cash and receipt slots and the screen where the maker's planning guide puts them. The key is a cap that its button joint carries on a keypad block, and each slot opens in a bezel on the cabinet's front. The cabinet's mass is required from the author. In `cabinet-and-appliance/createAtmArchetype.ts` the cabinet behind each bezel is solid, so no card or note goes in; a hollow behind each slot replaces it.
+A cabinet with a shelf has its keypad, the card, cash and receipt slots and the screen where the maker's planning guide puts them. Each key is a cap that its button joint carries on a keypad lying on the shelf, each slot opens in a bezel and goes on into the cabinet's front, and the screen is set back in that front. The cabinet's mass is required from the author.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The guide gives a slot's height, its depth from the shelf and its straight distance from the key. The declaration states these three, and the compiler's cast finds how far to the side the slot lies. Bezels, keypad and the key's travel are named authored values. No parameter reaches them; each becomes an input with a default.
+The guide gives a slot's height, its depth from the shelf and its straight distance from the key. The declaration states these three, and the compiler's cast finds how far to the side the slot lies. They, the bezels, the shelf, the screen and the list of keys are inputs with a default.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases hold every bezel to the cabinet's front and the keypad to the shelf, find the card slot at the guide's depth, press the key to its stop and refuse a press beyond it. A test finds the screen upright on the cabinet's outer face with a 15 inch diagonal. The real screen is recessed, and the test holds the simplification that the declaration makes.
+Cases hold every bezel to the cabinet's front and find its slot open for a card's length, stand the keypad on the shelf, find the No. 5 key and the card slot at the guide's places, press the key to its stop and refuse a press beyond it. A smaller machine with its receipt on the other side is built at an author's own sizes. A test finds the screen upright, 70 mm back and with a 15 inch diagonal. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false

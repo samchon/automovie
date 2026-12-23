@@ -3,20 +3,19 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { ATM_BUILD } from "../../../internal/cabinet-and-appliance/ATM_BUILD";
 import { createAtmArchetype } from "../../../internal/cabinet-and-appliance/createAtmArchetype";
 
 /** Public operations for Auto Movie Archetype Atm. */
 export namespace AutoMovieArchetypeAtm {
   /**
-   * A cash machine with a shelf, keypad button, card, cash and receipt sockets
-   * and an exposed touchscreen.
+   * A cash machine with a shelf, a keypad, card, cash and receipt slots and a
+   * touchscreen.
    *
-   * The shelf and fascia controls retain their measured NCR installation
-   * locations. The key's cap stands on a keypad block on the shelf and each slot
-   * opens in a bezel on the cabinet's front. The cabinet rests on the floor at the origin and faces +Z. The
-   * touchscreen keeps its read height and lies on the cabinet's front face,
-   * read with model `+Y` up: the real screen sits recessed behind the fascia,
-   * and the coarse cabinet box has no recess, so the recess is dropped.
+   * The shelf and the controls stand at NCR's read installation places. The
+   * keypad lies on the shelf with its keys facing up, each slot opens in a bezel
+   * and goes on into the cabinet's front, and the touchscreen is set back in it.
+   * The cabinet rests on the floor at the origin and faces +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
@@ -35,25 +34,27 @@ export namespace AutoMovieArchetypeAtm {
 
   /**
    * The affordance ids. The fascia faces `+Z`, and every contact's `+Y` points
-   * out of the face it lies on:
+   * out of the face it lies on. The figures are those of {@link BUILD}:
    *
    * - `front`: the cabinet's front face at its middle, a surface the cabinet's
    *   `width` across and its `height` tall, where a person leans or pushes.
    * - `side`: the `+X` side face at its middle, on the right of someone facing
    *   the fascia, a surface the cabinet's `depth` across and its `height`
    *   tall.
-   * - `key5`: the keypad's No. 5 key on the fascia's centre line, 786 mm above
-   *   the floor, a button a finger presses 2 mm along `-Z`. It is the only key
-   *   drawn.
+   * - `key0` to `key9`, `keyCancel`, `keyClear`, `keyEnter`: the keypad's keys,
+   *   each a button a finger presses 2 mm down. The No. 5 key is on the
+   *   fascia's centre line 786 mm above the floor; `1` is on the far `-X` side
+   *   and the three words stand in a column on the `+X` side. A build with other
+   *   keys names its own.
    * - `cardReader`: the card slot 1039 mm up, to the `+X` side of the keypad, a
    *   socket a hand inserts a card into.
    * - `cash`: the cash slot 822 mm up, to the `-X` side of the keypad, a socket a
    *   hand takes notes from.
    * - `receipt`: the receipt slot 1154 mm up, to the `+X` side, a socket a hand
    *   takes the receipt from.
-   * - `screen`: the 15 in touchscreen's centre on the cabinet's front face on the
-   *   keypad's centre line, 1126 mm up, a surface 305 mm wide and 229 mm tall
-   *   that a finger touches.
+   * - `screen`: the 15 in touchscreen's centre on the keypad's centre line, 1126
+   *   mm up and 70 mm behind the cabinet's front, a surface 305 mm wide and 229
+   *   mm tall that a finger touches.
    *
    * The key and slots stand at NCR's installation heights and depths from the
    * shelf's front edge, the shelf's top 763 mm up.
@@ -62,10 +63,13 @@ export namespace AutoMovieArchetypeAtm {
     | "cardReader"
     | "cash"
     | "front"
-    | "key5"
+    | KeyId
     | "receipt"
     | "screen"
     | "side";
+
+  /** The name of a key on the keypad. */
+  export type KeyId = `key${number}` | "keyCancel" | "keyClear" | "keyEnter";
 
   /** The dimensions the author may fix inside the producer's bands. */
   export type Dimension = "depth" | "height" | "mass" | "width";
@@ -80,5 +84,113 @@ export namespace AutoMovieArchetypeAtm {
 
     /** A unique scene identifier, defaulting to `atm`. */
     id?: string;
+
+    /**
+     * Whether the cabinet's sizes are the published ones or a specimen's of the
+     * author's own, who then states every one; published when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** What it is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** What a cash machine is made to, metres unless stated. */
+  export interface IBuild {
+    /** The cabinet's density against the other parts'; it is hollow. */
+    density: number;
+
+    /** How deep the slots go into the cabinet. */
+    pocket: number;
+
+    /** The breadth of the bezel round a slot. */
+    bezel: number;
+
+    /** The shelf: its top above the floor, how far it stands out, its thickness. */
+    shelf: {
+      top: number;
+      out: number;
+      thickness: number;
+    };
+
+    /** The keypad on the shelf. */
+    keypad: IKeypad;
+
+    /** The slots. */
+    slots: Readonly<Record<"cardReader" | "cash" | "receipt", ISlot>>;
+
+    /** The touchscreen: height above the floor, depth from the shelf's front. */
+    screen: {
+      y: number;
+      depth: number;
+      width: number;
+      height: number;
+    };
+  }
+
+  /** A keypad, whose keys stand round the No. 5 key on the centre line. */
+  export interface IKeypad {
+    /** The keys' tops above the floor. */
+    height: number;
+
+    /** The No. 5 key's depth from the shelf's front. */
+    depth: number;
+
+    /** From one key's middle to the next, across and back. */
+    pitch: number;
+
+    /** The side of a key's square cap. */
+    cap: number;
+
+    /** How far a cap stands out of the keypad. */
+    proud: number;
+
+    /** How far a cap goes down. */
+    travel: number;
+
+    /** The keypad's rim outside its outermost caps. */
+    margin: number;
+
+    /** The keys. */
+    keys: readonly IKey[];
+  }
+
+  /** One key. */
+  export interface IKey {
+    /** Its affordance id. */
+    id: KeyId;
+
+    /** Columns from the No. 5 key toward `+X`. */
+    column: number;
+
+    /** Rows from the No. 5 key toward the user, `+Z`. */
+    row: number;
+
+    /** Its colour; grey when absent. */
+    color?: string;
+  }
+
+  /** One slot, placed as an installation drawing places it. */
+  export interface ISlot {
+    /** Its side of the centre line: `1` toward `+X`, `-1` toward `-X`. */
+    side: -1 | 1;
+
+    /** Its straight distance from the No. 5 key on the front elevation. */
+    fromKey: number;
+
+    /** Its middle above the floor. */
+    y: number;
+
+    /** Its depth from the shelf's front. */
+    depth: number;
+
+    /** The width of its opening. */
+    width: number;
+
+    /** The height of its opening. */
+    height: number;
+  }
+
+  /** The build a cash machine takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = ATM_BUILD;
 }

@@ -2,7 +2,9 @@ import { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/
 import { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
+import { AutoMovieArchetypeVendingMachine } from "../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
 import { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
+import { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import type { ArchetypeReading } from "./ArchetypeReading";
@@ -20,6 +22,31 @@ type Distance = Extract<ArchetypeReading, { type: "distance" }>;
 
 const atm = () =>
   AutoMovieArchetypeAtm.create({ location, mass: MACHINE_INPUTS.atm.mass }, 6);
+
+const payStation = () =>
+  AutoMovieArchetypePayStation.create(
+    { location, mass: MACHINE_INPUTS.payStation.mass },
+    6,
+  );
+
+const vendingMachine = () =>
+  AutoMovieArchetypeVendingMachine.create(
+    { location, model: "Merchant 4", mass: MACHINE_INPUTS.vendingMachine.mass },
+    6,
+  );
+
+/** A slot is open from its mouth to a depth, its site facing out of it. */
+function open(slot: string, depth: number): IArchetypePromise {
+  return {
+    name: `the ${slot} is open ${depth} m into the machine`,
+    read: {
+      type: "crossings",
+      from: { site: slot, offset: { y: 0.01 } },
+      to: { site: slot, offset: { y: -depth } },
+    },
+    most: 0,
+  };
+}
 
 /** One face meets another along an axis. */
 function meets(
@@ -230,23 +257,62 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       ...["cardReader", "cash", "receipt"].map((slot) =>
         meets(
           `the ${slot} opens in a bezel on the cabinet's front`,
-          { parts: ["cabinet"], align: { z: "max" } },
+          { parts: ["cabinet-front"], align: { z: "max" } },
           { parts: [`${slot}-bezel`], align: { z: "min" } },
           "z",
         ),
       ),
+      // A card is 86 mm long.
+      ...["cardReader", "cash", "receipt"].map((slot) => open(slot, 0.09)),
       meets(
         "the keypad stands on the shelf",
         { parts: ["shelf"], align: { y: "max" } },
         { parts: ["keypad"], align: { y: "min" } },
         "y",
       ),
-      meets(
-        "the keypad reaches back to the cabinet's front",
-        { parts: ["cabinet"], align: { z: "max" } },
-        { parts: ["keypad"], align: { z: "min" } },
-        "z",
-      ),
+      {
+        name: "the No. 5 key is NCR's 786 mm up",
+        read: {
+          type: "distance",
+          from: { at: { y: 0 } },
+          to: { site: "key5" },
+          along: "y",
+        },
+        equals: 0.786,
+        within: 1e-9,
+      },
+      {
+        name: "the No. 5 key is NCR's 89 mm behind the shelf's front",
+        read: {
+          type: "distance",
+          from: { parts: ["shelf"], align: { z: "max" } },
+          to: { site: "key5" },
+          along: "z",
+        },
+        equals: -0.089,
+        within: 1e-9,
+      },
+      {
+        name: "the first key lies at the far -X side of the No. 5 key",
+        read: {
+          type: "distance",
+          from: { site: "key5" },
+          to: { site: "key1" },
+          along: "x",
+        },
+        equals: -0.019,
+        within: 1e-9,
+      },
+      {
+        name: "the whole keypad lies on the shelf",
+        read: {
+          type: "distance",
+          from: { parts: ["keypad"], align: { z: "max" } },
+          to: { parts: ["shelf"], align: { z: "max" } },
+          along: "z",
+        },
+        least: 0,
+      },
       {
         name: "the card slot is NCR's 152 mm behind the shelf's front",
         read: {
@@ -269,11 +335,278 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "a pressed key still stands out of the keypad",
         read: {
           type: "distance",
-          from: { parts: ["keypad"], align: { z: "max" } },
+          from: { parts: ["keypad"], align: { y: "max" } },
           to: { site: "key5" },
+          along: "y",
+        },
+        least: 0.001,
+      },
+    ],
+  },
+  "appliance-atm-specimen": {
+    create: () => AutoMovieArchetypeAtm.create({
+      location,
+      sizes: "specimen",
+      width: 0.6,
+      height: 1.4,
+      depth: 0.7,
+      mass: 250,
+      build: {
+        slots: {
+          cardReader: { side: 1, fromKey: 0.3, y: 1, depth: 0.15, width: 0.09, height: 0.006 },
+          cash: { side: -1, fromKey: 0.16, y: 0.83, depth: 0.15, width: 0.17, height: 0.02 },
+          receipt: { side: -1, fromKey: 0.33, y: 1, depth: 0.165, width: 0.065, height: 0.006 },
+        },
+        screen: { y: 1.2, depth: 0.2, width: 0.32, height: 0.18 },
+      },
+    }),
+    promises: [
+      {
+        name: "a measured machine is as wide as its author says",
+        read: { type: "extent", parts: ["cabinet", "cabinet-front"], along: "x" },
+        equals: 0.6,
+        within: 1e-9,
+      },
+      {
+        name: "its receipt comes out on the -X side",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "receipt" },
+          along: "x",
+        },
+        most: -0.2,
+      },
+      open("receipt", 0.09),
+      {
+        name: "its screen lies as deep as its author says",
+        read: {
+          type: "distance",
+          from: { parts: ["shelf"], align: { z: "max" } },
+          to: { site: "screen" },
+          along: "z",
+        },
+        equals: -0.2,
+        within: 1e-9,
+      },
+    ],
+  },
+  "appliance-pay-station-controls": {
+    create: payStation,
+    state: travelEndState("keyOk"),
+    promises: [
+      travelPromise("keyOk"),
+      ...["coinSlot", "cardReader", "ticket"].map((slot) => open(slot, 0.09)),
+      {
+        name: "a pressed button still stands out of the head",
+        read: {
+          type: "distance",
+          from: { parts: ["head-front"], align: { z: "max" } },
+          to: { site: "keyOk" },
           along: "z",
         },
         least: 0.001,
+      },
+    ],
+  },
+  "appliance-pay-station-button-past-its-stop": {
+    create: payStation,
+    state: { keyOk: 0.01 },
+    refused: "Coordinate outside travel on keyOk",
+  },
+  "appliance-pay-station-specimen": {
+    create: () => AutoMovieArchetypePayStation.create({
+      location,
+      sizes: "specimen",
+      width: 0.35,
+      height: 1.2,
+      depth: 0.3,
+      mass: 90,
+      build: {
+        spacer: 0.05,
+        head: { width: 0.5, height: 0.3, depth: 0.34 },
+        display: { x: -0.1, y: 0.08, width: 0.2, height: 0.1, recess: 0.01 },
+      },
+    }),
+    promises: [
+      {
+        name: "a measured station is as tall as body, spacer and head",
+        read: { type: "extent", along: "y" },
+        equals: 1.55,
+        within: 1e-9,
+      },
+      {
+        name: "its display lies where its author put it",
+        read: {
+          type: "distance",
+          from: { at: { y: 0 } },
+          to: { site: "display" },
+          along: "y",
+        },
+        equals: 1.2 + 0.05 + 0.15 + 0.08,
+        within: 1e-9,
+      },
+    ],
+  },
+  "appliance-vending-machine-flap-pushed-in": {
+    create: vendingMachine,
+    state: { flap: 70 },
+    promises: [
+      {
+        name: "the flap swings into the bin and not out of the machine",
+        read: {
+          type: "distance",
+          from: { parts: ["cabinet-front"], align: { z: "max" } },
+          to: { parts: ["flap"], align: { z: "max" } },
+          along: "z",
+        },
+        most: 0,
+      },
+      {
+        name: "the open flap leaves a hand half the bin's opening",
+        read: {
+          type: "distance",
+          from: { site: "bin" },
+          to: { parts: ["flap"], align: { y: "min" } },
+          along: "y",
+        },
+        least: 0.1,
+      },
+      {
+        name: "the open flap stays before the bin's back",
+        read: {
+          type: "distance",
+          from: { parts: ["bin-back"], align: { z: "max" } },
+          to: { parts: ["flap"], align: { z: "min" } },
+          along: "z",
+        },
+        least: 0.05,
+      },
+    ],
+  },
+  "appliance-vending-machine-flap-above-the-sill": {
+    // Where the leaf's outer lower edge hangs lowest.
+    create: vendingMachine,
+    state: { flap: 2.9 },
+    promises: [
+      {
+        name: "the swinging flap stays off the sill",
+        read: {
+          type: "distance",
+          from: { site: "bin" },
+          to: { parts: ["flap"], align: { y: "min" } },
+          along: "y",
+        },
+        least: 0.002,
+      },
+    ],
+  },
+  "appliance-vending-machine-flap-pulled-out": {
+    create: vendingMachine,
+    state: { flap: -5 },
+    refused: "Coordinate outside travel on flap",
+  },
+  "appliance-vending-machine-goods": {
+    create: vendingMachine,
+    promises: [
+      meets(
+        "a packet stands on its tray",
+        { site: "tray2" },
+        { parts: ["packet-2-1"], align: { y: "min" } },
+        "y",
+      ),
+      {
+        name: "a packet passes under the tray above",
+        read: {
+          type: "distance",
+          from: { parts: ["packet-1-1"], align: { y: "max" } },
+          to: { parts: ["tray-2"], align: { y: "min" } },
+          along: "y",
+        },
+        least: 0.01,
+      },
+      {
+        name: "neighbouring packets stand apart",
+        read: {
+          type: "distance",
+          from: { parts: ["packet-1-1"], align: { x: "max" } },
+          to: { parts: ["packet-1-2"], align: { x: "min" } },
+          along: "x",
+        },
+        least: 0.005,
+      },
+      {
+        name: "nothing lies between the top tray's front and the bin",
+        read: {
+          type: "crossings",
+          from: { site: "bin", offset: { y: 0.01, z: 0.065 } },
+          to: { site: "bin", offset: { y: 1.4, z: 0.065 } },
+        },
+        most: 0,
+      },
+      ...["noteSlot", "cardReader", "coinSlot"].map((slot) => open(slot, 0.2)),
+    ],
+  },
+  "appliance-vending-machine-key-pressed": {
+    create: vendingMachine,
+    state: travelEndState("key12"),
+    promises: [
+      travelPromise("key12"),
+      {
+        name: "the last key is at the lower right of the first",
+        read: {
+          type: "distance",
+          from: { site: "key1" },
+          to: { site: "key12" },
+          along: "y",
+        },
+        equals: -0.09,
+        within: 1e-6,
+      },
+    ],
+  },
+  "appliance-vending-machine-specimen": {
+    create: () => AutoMovieArchetypeVendingMachine.create({
+      location,
+      sizes: "specimen",
+      width: 0.75,
+      height: 1.7,
+      depth: 0.7,
+      mass: 220,
+      build: {
+        controls: 0.2,
+        trays: { count: 4, thickness: 0.02, chute: 0.15 },
+        goods: { columns: 0, width: 0.06, height: 0.14, depth: 0.04, density: 0.2 },
+      },
+    }),
+    promises: [
+      {
+        name: "a measured machine is as wide as its author says",
+        read: { type: "extent", along: "x" },
+        equals: 0.75,
+        within: 1e-9,
+      },
+      {
+        name: "its four trays share the height over the window's lower edge",
+        read: {
+          type: "distance",
+          from: { site: "tray1" },
+          to: { site: "tray4" },
+          along: "y",
+        },
+        equals: 0.75 * (1.7 - 0.6 - 0.03),
+        within: 1e-9,
+      },
+      {
+        name: "its trays leave the room its author wants before them",
+        read: {
+          type: "distance",
+          from: { parts: ["tray-1"], align: { z: "max" } },
+          to: { parts: ["cabinet-front"], align: { z: "min" } },
+          along: "z",
+        },
+        equals: 0.15,
+        within: 1e-9,
       },
     ],
   },

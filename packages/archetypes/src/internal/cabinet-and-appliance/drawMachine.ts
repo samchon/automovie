@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { MACHINE_UNITS } from "./MACHINE_UNITS";
 import { SERVICE_CABINET_BANDS } from "./SERVICE_CABINET_BANDS";
 import { SERVICE_CABINET_MODELS } from "./SERVICE_CABINET_MODELS";
@@ -20,47 +21,64 @@ const MASS_LIMIT: IAutoMovieModelLimit<Dimension> = {
   source: "Supply the measured empty service-cabinet mass in kilograms.",
 };
 
+/** What a machine's draw reads of its parameters. */
+interface IMachineDrawParams extends Readonly<
+  Partial<Record<Dimension, number>>
+> {
+  readonly model?: AutoMovieArchetypeMachine.Model;
+  readonly sizes?: "published" | "specimen";
+}
+
 /** The dimensions and catalogue models of the standing service machines. */
 export function drawMachine(
   kind: AutoMovieArchetypeMachine.Kind,
-  params: Omit<AutoMovieArchetypeMachine.IParams, "kind" | "location">,
+  params: IMachineDrawParams,
   seed: number | undefined,
-): IAutoMovieModelDraw<
-  Dimension,
-  {
-    kind: AutoMovieArchetypeMachine.Kind;
-    model?: AutoMovieArchetypeMachine.Model;
-  }
-> {
+): IAutoMovieModelDraw<Dimension> {
   const option = (
     of: AutoMovieArchetypeMachine.Kind,
   ): IAutoMovieModelOption<Dimension> => {
     const entries = Object.entries<
       Readonly<Partial<Record<Dimension, number>>>
     >(SERVICE_CABINET_MODELS[of] ?? {});
-    const choices =
+    const catalogue =
       entries.length > 0
         ? {
-            model: {
-              value: params.model,
-              options: Object.fromEntries(
-                entries.map(([model, figures]) => [model, { figures }]),
-              ),
+            choices: {
+              model: {
+                value: params.model,
+                options: Object.fromEntries(
+                  entries.map(([model, figures]) => [model, { figures }]),
+                ),
+              },
             },
+            fixes: ["width"] as const,
           }
         : params.model !== undefined
-          ? { model: { value: params.model, options: {} } }
+          ? // A kind without models takes none by name.
+            {
+              choices: { model: { value: params.model, options: { none: {} } } },
+              fixes: [],
+            }
           : undefined;
     return {
-      bands: SERVICE_CABINET_BANDS[of],
-      ...(choices === undefined ? {} : { choices }),
+      choices: {
+        sizes: specimenChoice<Dimension>(
+          params.sizes,
+          SERVICE_CABINET_BANDS[of],
+          MACHINE_UNITS,
+          undefined,
+          catalogue,
+        ),
+      },
     };
   };
+  const { width, height, depth, mass } = params;
   return {
     family: "machine",
     units: MACHINE_UNITS,
     seed,
-    fixed: params,
+    fixed: { width, height, depth, mass },
     limits: { mass: MASS_LIMIT },
     choices: {
       kind: {

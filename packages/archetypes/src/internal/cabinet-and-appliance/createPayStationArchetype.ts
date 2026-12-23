@@ -1,31 +1,53 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
 import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
-import { declareServiceCabinet } from "./declareServiceCabinet";
+import { quantity } from "../authored-measures/quantity";
+import { sum } from "../authored-measures/sum";
+import { placeAt } from "../device-parts/placeAt";
+import { rectangleOutline } from "../device-parts/rectangleOutline";
+import { PAY_STATION_BUILD } from "./PAY_STATION_BUILD";
+import {
+  declareServiceCabinet,
+  declareServiceSides,
+} from "./declareServiceCabinet";
 import { drawMachine } from "./drawMachine";
+
+type Dimension = AutoMovieArchetypeMachine.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const BLUE: string = "#2b5797";
 
-/**
- * The head on the body, metres: the StradaPAL's 90 mm spacer and its 475 x 226 x
- * 379 mm top.
- */
-const SPACER: number = 0.09;
-const HEAD = { width: 0.475, height: 0.226, depth: 0.379 } as const;
+const BUTTONS = ["keyPlus", "keyMinus", "keyCancel", "keyOk"] as const;
+const SLOTS = ["coinSlot", "cardReader", "ticket"] as const;
 
 /**
- * A parking pay station with a raised control head, a front contact and a side
- * contact.
+ * A parking pay station whose raised head has a display, buttons, slots for
+ * coins and a card and the ticket's outlet.
  */
 export function createPayStationArchetype(
   params: AutoMovieArchetypePayStation.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePayStation.Affordance,
-  AutoMovieArchetypeMachine.Dimension
+  Dimension
 > {
-  const cabinet = declareServiceCabinet(BLUE);
+  const { density, spacer, head, pocket, display, button, ...build } = {
+    ...PAY_STATION_BUILD,
+    ...params.build,
+  };
+  const cabinet = declareServiceCabinet(BLUE, density);
+  const buttons = BUTTONS.map((id) => ({ id, ...build.buttons[id] }));
+  const slots = SLOTS.map((id) => ({ id, ...build.slots[id] }));
+  const face: number = head.depth / 2;
+  const middle = (y: number) =>
+    sum<Dimension>(quantity("height"), spacer + head.height / 2 + y);
+  const out = { x: 0, y: 0, z: 1 } as const;
   return {
     type: "model",
     location: params.location,
@@ -33,33 +55,125 @@ export function createPayStationArchetype(
     name: "pay station",
     draw: drawMachine("payStation", params, seed),
     parts: [
-      cabinet.part,
+      ...cabinet.parts,
       {
         id: "spacer",
         shape: {
           type: "box",
-          width: { dimension: "width" },
-          height: SPACER,
-          depth: { dimension: "depth" },
+          width: quantity("width"),
+          height: spacer,
+          depth: quantity("depth"),
         },
         color: BLUE,
       },
-      { id: "head", shape: { type: "box", ...HEAD }, color: BLUE },
+      {
+        id: "head",
+        shape: {
+          type: "box",
+          width: head.width,
+          height: head.height,
+          depth: head.depth - pocket,
+        },
+        color: BLUE,
+      },
+      {
+        id: "head-front",
+        shape: {
+          type: "extrusion",
+          outer: rectangleOutline<Dimension>(head.width, head.height),
+          holes: [display, ...slots].map(({ x, y, width, height }) =>
+            rectangleOutline<Dimension>(width, height, { x, y }),
+          ),
+          depth: pocket,
+        },
+        color: BLUE,
+      },
+      {
+        id: "display",
+        shape: {
+          type: "box",
+          width: display.width,
+          height: display.height,
+          depth: pocket - display.recess,
+        },
+        color: "#26332c",
+      },
+      ...buttons.map(
+        ({ id, x, y }): Node<IAutoMovieModelElement> => ({
+          id: `${id}-cap`,
+          shape: {
+            type: "strut",
+            radius: button.radius,
+            from: { part: null, offset: { x, y: middle(y), z: face } },
+            to: {
+              part: null,
+              offset: { x, y: middle(y), z: face + button.proud },
+            },
+          },
+          color: "#c9ccd0",
+        }),
+      ),
     ],
     connections: [
-      cabinet.connection,
-      {
-        parent: { part: "cabinet", align: { y: "max" } },
-        child: { part: "spacer", align: { y: "min" } },
-      },
-      {
-        parent: { part: "spacer", align: { y: "max" } },
-        child: { part: "head", align: { y: "min" } },
-      },
+      ...cabinet.connections,
+      placeAt<Dimension>("spacer", { y: quantity("height") }, { y: "min" }),
+      placeAt<Dimension>("head", { y: middle(0), z: -face }, { z: "min" }),
+      placeAt<Dimension>("head-front", { y: middle(0), z: face }, { z: "max" }),
+      placeAt<Dimension>(
+        "display",
+        { x: display.x, y: middle(display.y), z: face - display.recess },
+        { z: "max" },
+      ),
     ],
-    sites: cabinet.sites,
+    joints: buttons.map(
+      ({
+        id,
+        x,
+        y,
+      }): Node<
+        IAutoMovieModelJoint<AutoMovieArchetypePayStation.Affordance>
+      > => ({
+        id,
+        kind: "button",
+        at: {
+          part: null,
+          offset: { x, y: middle(y), z: face + button.proud },
+          facing: { out },
+        },
+        travel: button.travel,
+        carries: [`${id}-cap`],
+        rides: null,
+      }),
+    ),
+    sites: [
+      ...declareServiceSides(),
+      {
+        id: "display",
+        kind: "surface",
+        at: { part: "display", align: { z: "max" }, facing: { out } },
+        width: display.width,
+        depth: display.height,
+      },
+      ...slots.map(
+        ({
+          id,
+          x,
+          y,
+        }): Node<
+          IAutoMovieModelSite<AutoMovieArchetypePayStation.Affordance>
+        > => ({
+          id,
+          kind: "socket",
+          at: {
+            part: null,
+            offset: { x, y: middle(y), z: face },
+            facing: { out },
+          },
+        }),
+      ),
+    ],
     physics: {
-      mass: { dimension: "mass" },
+      mass: quantity("mass"),
       material: "composite",
       acoustic: "metal",
     },

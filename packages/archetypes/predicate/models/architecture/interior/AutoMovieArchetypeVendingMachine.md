@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-It is a single standing cabinet with its front and one side open to touch. Goods, buttons and a delivery flap are not declared, so no action may count on them.
+Trays of packets stand behind a window, and before them is room for a packet to fall into a bin whose flap swings in on its upper edge. A keypad, a display and slots for notes, a card and coins stand beside the window, and each slot leads into the cabinet. The slit under the flap is a width the author gives in `cabinet-and-appliance/VENDING_MACHINE_BUILD.ts`; no compiler check reads the clearance over the flap's whole travel, and that check replaces the authored gap.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The cabinet is a box of the named model's three sizes at the author's mass. There is nothing to compute.
+Walls, front, window, trays, goods, bin, flap and controls are inputs with a default. The bay, the pane and the trays' spacing are sums, differences and shares of them and the cabinet's three sizes.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Its unit test stands each catalogued cabinet at the brochure's height, depth and width.
+Its unit test stands each catalogued cabinet at the brochure's height, depth and width. Cases push the flap in, hold it off the sill where it hangs lowest and refuse it pulled out, stand the packets on their trays with free fall to the bin, and press a key. A narrower machine with four empty trays is built at an author's own sizes. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false
