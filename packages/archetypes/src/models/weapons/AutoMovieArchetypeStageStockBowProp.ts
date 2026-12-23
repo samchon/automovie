@@ -40,8 +40,9 @@ export namespace AutoMovieArchetypeStageStockBowProp {
    * - `foreEnd`: the supporting hand's contact under the fore-end.
    * - `butt`: the stock's end, set against the shoulder or cheek.
    * - `rail`: the fixed forward-facing presentation mark along the top.
-   * - `stirrup`: the stirrup ahead of the fore-end, where a foot holds the bow
-   *   down while it is spanned.
+   * - `stirrup`: the tread of the ring ahead of the fore-end, its `+Y` back along
+   *   `-Z`, where a foot through the ring holds the bow down while it is
+   *   spanned.
    * - `crank`: the cranequin's crank, which the string follows as it is wound.
    * - `string`, `nock`: the string's nocking point, drawn back along `+Z`, and
    *   the point on it where a bolt's nock sits, riding `string`.

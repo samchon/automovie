@@ -666,6 +666,22 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "dimension", id: "mass" } },
         within: 1e-9,
       },
+      {
+        name: "a shod foot's height is free between the fore-end and the tread",
+        read: {
+          type: "distance",
+          from: { parts: ["foreStock"], align: { z: "max" } },
+          to: { site: "stirrup" },
+          along: "z",
+        },
+        least: 0.09,
+      },
+      {
+        name: "the tread faces back toward the stock",
+        read: { type: "angle", from: { site: "stirrup", axis: "y" }, to: "z" },
+        equals: 180,
+        within: 1e-6,
+      },
     ],
   },
   "carried-stage-shaft-token": {

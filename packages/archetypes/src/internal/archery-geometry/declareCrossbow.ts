@@ -41,8 +41,10 @@ export function declareCrossbow(
   const turn = 360 * BOW_CROSSBOW.turns;
   const thickness = BOW_CROSSBOW.thickness / 2;
   const trigger = BOW_CROSSBOW.triggerDiameter / 2;
+  const iron = BOW_CROSSBOW.thickness;
+  const foot = BOW_CROSSBOW.stirrupWidth / 2;
   const tip = { operator: "*", left: 0.5, right: length } as const;
-  const iron = { color: "#55595f", surface: "steel" } as const;
+  const steel = { color: "#55595f", surface: "steel" } as const;
   const stock = { color: "#7a5230", surface: "wood" } as const;
   // The nut stands where the butt-stock meets the fore-stock.
   const nut = { part: "stock", align: { y: "max", z: "max" } } as const;
@@ -88,7 +90,7 @@ export function declareCrossbow(
       ...limbs.map(
         (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
-          ...iron,
+          ...steel,
           shape: {
             type: "strut",
             radius: thickness,
@@ -113,7 +115,7 @@ export function declareCrossbow(
       },
       {
         id: "trigger",
-        ...iron,
+        ...steel,
         shape: {
           type: "strut",
           radius: trigger,
@@ -126,12 +128,25 @@ export function declareCrossbow(
         },
       },
       {
+        // A ring in the stock's plane, open for the foot from top to bottom.
         id: "stirrup",
-        ...iron,
+        ...steel,
         shape: {
-          type: "box",
-          width: BOW_CROSSBOW.stirrup,
-          height: thickness,
+          type: "extrusion",
+          outer: [
+            { x: -foot - iron, y: -iron },
+            { x: foot + iron, y: -iron },
+            { x: foot + iron, y: BOW_CROSSBOW.stirrupReach + iron },
+            { x: -foot - iron, y: BOW_CROSSBOW.stirrupReach + iron },
+          ],
+          holes: [
+            [
+              { x: -foot, y: 0 },
+              { x: foot, y: 0 },
+              { x: foot, y: BOW_CROSSBOW.stirrupReach },
+              { x: -foot, y: BOW_CROSSBOW.stirrupReach },
+            ],
+          ],
           depth: BOW_CROSSBOW.stirrup,
         },
       },
@@ -150,8 +165,12 @@ export function declareCrossbow(
         child: { part: "nockingPoint" },
       },
       {
-        parent: { part: "foreStock", align: { y: "max", z: "max" } },
-        child: { part: "stirrup", align: { z: "min" } },
+        parent: {
+          part: "foreStock",
+          align: { y: "max", z: "max" },
+          turn: { x: 90 },
+        },
+        child: { part: "stirrup", align: { y: "min", z: "min" } },
       },
     ],
     joints: [
@@ -280,8 +299,15 @@ export function declareCrossbow(
       {
         id: "stirrup",
         kind: "stirrup",
-        at: { part: "stirrup", align: { y: "max" } },
-        width: BOW_CROSSBOW.stirrup,
+        // The far bar's inner face, which the sole presses away from the stock.
+        at: {
+          part: "stirrup",
+          align: { y: "max" },
+          axes: "model",
+          offset: { z: -iron },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width: BOW_CROSSBOW.stirrupWidth,
       },
     ],
     physics: {

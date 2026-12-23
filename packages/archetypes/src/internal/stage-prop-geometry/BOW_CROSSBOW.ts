@@ -15,9 +15,11 @@ import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchet
  * handle, "8¼ in. long and ⅜ in. diameter" (p. 98); `stirrup`,
  * its tread's width, the bow's 1⅝ in at its centre (p. 104); `thickness`, the
  * bow's "½ in." at its centre (p. 101), drawn as the bow's round section and
- * the stirrup's iron. The cranequin's axle direction and the stirrup's height
- * are authored: the axle lies across the stock and the stirrup ahead of the
- * fore-end at the stock's top. The crossbow has no `draw`, because
+ * the stirrup's iron. `stirrupWidth` and `stirrupReach`, the stirrup's opening
+ * across and ahead, are authored for a shod foot's breadth and height. The
+ * cranequin's axle direction and the stirrup's height are authored too: the
+ * axle lies across the stock and the stirrup ahead of the fore-end at the
+ * stock's top. The crossbow has no `draw`, because
  * Payne-Gallwey states only a siege crossbow's 1,200 lb (p. 14).
  */
 export const BOW_CROSSBOW: Readonly<AutoMovieArchetypeBow.ICrossbow> = {
@@ -32,5 +34,7 @@ export const BOW_CROSSBOW: Readonly<AutoMovieArchetypeBow.ICrossbow> = {
   trigger: 8.25 * AutoMovieArchetypeUnits.INCH,
   triggerDiameter: 0.375 * AutoMovieArchetypeUnits.INCH,
   stirrup: (13 / 8) * AutoMovieArchetypeUnits.INCH,
+  stirrupWidth: 0.12,
+  stirrupReach: 0.1,
   thickness: 0.5 * AutoMovieArchetypeUnits.INCH,
 };

@@ -39,6 +39,17 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
       spanPromise("z", "buckleWidth", ["buckle"]),
       facingPromise("tongueTip", "x", 180),
       facingPromise("pin", "y", 0),
+      {
+        name: "the pin lies on the strap",
+        read: {
+          type: "distance",
+          from: { parts: ["strap"], align: { y: "max" } },
+          to: { parts: ["pin"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-6,
+      },
     ],
   },
   "accessoryWearable-belt-pin-lifted": {

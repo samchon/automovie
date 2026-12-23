@@ -173,7 +173,8 @@ export namespace AutoMovieArchetypeBow {
    * - `foreEnd`, `rail`: a crossbow's supporting hand contact and fixed
    *   forward-facing presentation mark.
    * - `butt`, `trigger`, `stirrup`, `crank`: a crossbow's stock end, its
-   *   trigger under the stock, the stirrup ahead of its fore-end, and the
+   *   trigger under the stock, the tread of the stirrup ahead of its fore-end,
+   *   which faces back along `-Z` against the foot through the ring, and the
    *   cranequin's crank the string follows.
    */
   export type Affordance =
@@ -394,8 +395,14 @@ export namespace AutoMovieArchetypeBow {
     triggerDiameter: number;
 
 
-    /** The stirrup tread's width, metres. */
+    /** The stirrup tread's width along the foot, metres. */
     stirrup: number;
+
+    /** The stirrup's clear opening across the foot, metres. */
+    stirrupWidth: number;
+
+    /** The stirrup's clear opening from the fore-end to the tread, metres. */
+    stirrupReach: number;
 
     /** The bow's thickness at its centre, metres. */
     thickness: number;
