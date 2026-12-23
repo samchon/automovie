@@ -10,18 +10,18 @@ import { AutoMovieArchetypeChessBoard } from "./AutoMovieArchetypeChessBoard";
 const FIDE_SQUARE: readonly [number, number] = [0.05, 0.06];
 
 describe("AutoMovieArchetypeChessBoard", (): void => {
-  test("centres 64 sockets on the top face, one FIDE square apart, a1 at -X -Z and h8 at +X +Z", (): void => {
+  test("centres 64 sockets on the top face, one FIDE square apart, a1 at White's left hand, +X -Z, and h8 at -X +Z", (): void => {
     const { reader, model: board } = prepareStationery(AutoMovieArchetypeChessBoard.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypeChessBoard.test.ts", line: 14, column: 56 }, ...TABLETOP_INPUTS.board }));
     const top: number = archetypeExtent(reader, "y").high;
     const a1 = stationerySite(board, "a1").frame.translation;
     const b1 = stationerySite(board, "b1").frame.translation;
     const a2 = stationerySite(board, "a2").frame.translation;
     const h8 = stationerySite(board, "h8").frame.translation;
-    const square: number = b1.x - a1.x;
+    const square: number = a1.x - b1.x;
     assert.ok(square >= FIDE_SQUARE[0] && square <= FIDE_SQUARE[1], `square ${square}`);
     assert.ok(Math.abs(a2.z - a1.z - square) <= 1e-12 && Math.abs(a2.x - a1.x) <= 1e-12, "a rank is one square along +Z");
     assert.ok(Math.abs(h8.x + a1.x) <= 1e-12 && Math.abs(h8.z + a1.z) <= 1e-12, "the grid is centred");
-    assert.ok(Math.abs(h8.x - a1.x - 7 * square) <= 1e-12, "eight files");
+    assert.ok(Math.abs(a1.x - h8.x - 7 * square) <= 1e-12, "eight files");
     const sockets = board.affordances.filter((affordance): boolean => /^[a-h][1-8]$/.test(affordance.id));
     assert.equal(sockets.length, 64);
     for (const socket of sockets) assert.ok(Math.abs(socket.frame.translation.y - top) <= 1e-12, socket.id);
@@ -34,8 +34,8 @@ describe("AutoMovieArchetypeChessBoard", (): void => {
     const surface = stationerySite(board, "top");
     assert.ok(Math.abs((surface.width ?? 0) - x.size) <= 1e-12, "the surface spans the board");
     assert.ok(Math.abs(archetypeExtent(reader, "z").size - x.size) <= 1e-12, "a square board");
-    const corner: number = stationerySite(board, "h8").frame.translation.x;
-    const square: number = stationerySite(board, "b1").frame.translation.x - stationerySite(board, "a1").frame.translation.x;
+    const corner: number = stationerySite(board, "a1").frame.translation.x;
+    const square: number = stationerySite(board, "a1").frame.translation.x - stationerySite(board, "b1").frame.translation.x;
     assert.ok(corner + square / 2 < x.high, "a border rings the squares");
   });
 });

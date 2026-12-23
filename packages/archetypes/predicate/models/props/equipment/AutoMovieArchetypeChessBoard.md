@@ -10,4 +10,4 @@ The side is a declared law of eight squares and two borders. Every socket is the
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests centre all sockets one square apart from a1 at -X -Z to h8 at +X +Z, and lay the playing surface over board and border.
+Tests centre all sockets one square apart from a1 at +X -Z, the left hand of a White who faces +Z, to h8 at -X +Z, and lay the playing surface over board and border.

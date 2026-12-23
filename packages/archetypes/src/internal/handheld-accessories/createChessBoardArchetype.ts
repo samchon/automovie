@@ -9,7 +9,8 @@ import { CHESS_BOARD_RANKS } from "./CHESS_BOARD_RANKS";
 
 /**
  * A square wooden board resting on its underside, its 64 squares inside a
- * uniform border with `a1` at the `-X`, `-Z` corner.
+ * uniform border with `a1` at the `+X`, `-Z` corner, at the left hand
+ * of a White who faces `+Z`.
  */
 export function createChessBoardArchetype(
   params: AutoMovieArchetypeChessBoard.IParams,
@@ -74,9 +75,9 @@ export function createChessBoardArchetype(
             kind: "socket",
             at: {
               part: "board",
-              align: { x: "min", y: "max", z: "min" },
+              align: { x: "max", y: "max", z: "min" },
               offset: {
-                x: middle(i),
+                x: { operator: "*", left: -1, right: middle(i) },
                 z: middle(j),
               },
             },

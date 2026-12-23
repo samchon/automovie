@@ -4,7 +4,8 @@ import { createChessBoardArchetype } from "../../../internal/handheld-accessorie
 /** Constructs a wooden chessboard with a printable top and named square sockets. */
 export namespace AutoMovieArchetypeChessBoard {
   /**
-   * The grid runs from a1 to h8 along +X and +Z on the upper surface.
+   * White plays from -Z toward +Z. The files run from a at White's left hand, +X,
+   * to h at -X, and the ranks from 1 to 8 along +Z, on the upper surface.
    * @param params Source, scene identity and specimen inputs.
    * @returns A model declaration with handling sites.
    */
@@ -17,7 +18,7 @@ export namespace AutoMovieArchetypeChessBoard {
     return createChessBoardArchetype(params);
   }
 
-  /** Column coordinate `a` through `h` in order of increasing model X. */
+  /** Column coordinate `a` through `h` from White's left to right, in order of decreasing model X. */
   export type File = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h";
 
   /** Row coordinate `1` through `8` in order of increasing model Z. */

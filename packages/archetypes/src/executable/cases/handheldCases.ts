@@ -81,10 +81,10 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
       // The facade states a 0.48 m square board, its playing surface 0.015 m up.
       spans("the board is 48 cm wide", "x", 0.48),
       spans("the board is 48 cm deep", "z", 0.48),
-      stands("e4 is half a square right of the centre", "e4", "x", 0.0275),
+      stands("e4 is half a square to White's right of the centre, toward -X", "e4", "x", -0.0275),
       stands("e4 is half a square on the white side", "e4", "z", -0.0275),
       stands("a piece stands on the playing surface", "e4", "y", 0.015),
-      stands("a1 is three and a half squares to the left", "a1", "x", -0.1925),
+      stands("a1 is three and a half squares to White's left, toward +X", "a1", "x", 0.1925),
     ],
   },
   "handheld-radio": {
