@@ -40,20 +40,18 @@ export namespace AutoMovieArchetypeFryingPan {
   /**
    * Places and controls of the skillet:
    *
-   * - `handle`: the long grip along the `+Z` handle bar, taken from above.
+   * - `handle`: the long grip along the `+Z` handle bar, taken from above. Its
+   *   `+Z` axis lies across the handle, along the model's `-X`.
    * - `helperHandle`: the hook grip on the outer run of the `-Z` helper loop,
    *   present only when the helper handle is requested.
    * - `cookingSurface`: the flat inner floor, facing up.
    * - `rim`: the open mouth over the rim, facing up.
-   * - `tossPivot`: the bar across the middle of the handle about which the
-   *   wrist turns the pan.
    */
   export type Affordance =
     | "handle"
     | "helperHandle"
     | "cookingSurface"
-    | "rim"
-    | "tossPivot";
+    | "rim";
 
   /**
    * Authored measurements of the skillet, metres except `mass` in kilograms:

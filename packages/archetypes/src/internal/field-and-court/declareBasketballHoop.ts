@@ -6,8 +6,8 @@ import type {
 
 import type { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
-import { BASKETBALL_HOOP_ARC_RODS } from "./BASKETBALL_HOOP_ARC_RODS";
 import { BASKETBALL_HOOP_BOARD_BELOW_RING } from "./BASKETBALL_HOOP_BOARD_BELOW_RING";
+import { BASKETBALL_HOOP_HOLD } from "./BASKETBALL_HOOP_HOLD";
 import { BASKETBALL_HOOP_RING_RODS } from "./BASKETBALL_HOOP_RING_RODS";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 
@@ -36,10 +36,16 @@ export function declareBasketballHoop(
   /** The ring's turn, degrees, `rods` rod sectors on from `start`. */
   const turn = (start: number, rods: number): number =>
     start + 360 * rods / BASKETBALL_HOOP_RING_RODS;
+  /*
+   * @todo A hand can take the ring anywhere, and these three bars are places on
+   * it. The compiler has no contact that runs along a circle; one on the whole
+   * ring replaces them, and the movement then says where the hands go.
+   */
+  const hold: number = params.hold ?? BASKETBALL_HOOP_HOLD;
   const grips = [
     { name: "rim", turn: 0 },
-    { name: "rimLeft", turn: turn(0, -BASKETBALL_HOOP_ARC_RODS) },
-    { name: "rimRight", turn: turn(0, BASKETBALL_HOOP_ARC_RODS) },
+    { name: "rimLeft", turn: -hold },
+    { name: "rimRight", turn: hold },
   ] as const;
   return {
     type: "model",

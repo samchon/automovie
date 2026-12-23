@@ -40,6 +40,21 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  // A hoop held at the middle of another of its rods.
+  ...Object.fromEntries(
+    [22.5, 67.5].map((hold): [string, IArchetypeCase] => [
+      `field-basketball-hoop-held-at-${hold}`,
+      {
+        create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, location: { file: "src/executable/cases/fieldCases.ts", line: 48, column: 23 }, hold }, 1),
+        promises: (["rimLeft", "rimRight"] as const).map((site) => ({
+          name: `${site} lies ${hold} degrees round from the ring's front`,
+          read: { type: "angle", from: { site, axis: "y" }, to: "z" },
+          equals: hold,
+          within: 1e-9,
+        })),
+      },
+    ]),
+  ),
   "field-football-goal": {
     create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, location: { file: "src/executable/cases/fieldCases.ts", line: 44, column: 86 }, kind: "footballGoal" }, 1),
     promises: [

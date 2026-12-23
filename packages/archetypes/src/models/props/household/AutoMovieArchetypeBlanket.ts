@@ -43,8 +43,8 @@ export namespace AutoMovieArchetypeBlanket {
    * - `bottomEdge`, `bottomLeftCorner`, `bottomRightCorner`: pinches on the
    *   bottom edge.
    * - `centerDrape`: the middle of the top face, to lay over a body.
-   * - `foldCenter`: the middle of a turned-down fold, a quarter length from
-   *   the top edge.
+   * - `foldCenter`: the middle of the line the blanket is folded on, `fold` from
+   *   the top edge; present only with `fold`.
    */
   export type Affordance =
     | "topEdgeLeft"
@@ -60,14 +60,17 @@ export namespace AutoMovieArchetypeBlanket {
    * Measurements in metres except `arealMass` in kilograms per square metre:
    * `width` across X, `length` along Z and lofted `thickness`.
    */
-  export type Dimension = "width" | "length" | "thickness" | "arealMass";
+  export type Size = "width" | "length" | "thickness" | "arealMass";
+
+  /** The measurements and `fold`, the fold's line from the top edge, metres. */
+  export type Dimension = Size | "fold";
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BLANKET_UNITS;
 
   /** Source location, kind and the authored measurements. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Size, number> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -76,6 +79,12 @@ export namespace AutoMovieArchetypeBlanket {
 
     /** Scene object ID, defaulting to `blanket`. */
     id?: string;
+
+    /**
+     * Where the blanket is folded, metres from its top edge. It adds
+     * `foldCenter`.
+     */
+    fold?: number;
   }
 
   /**
@@ -101,6 +110,6 @@ export namespace AutoMovieArchetypeBlanket {
    * {@link create}.
    */
   export const REFERENCE: Readonly<
-    Record<Kind, Readonly<Record<Dimension, number>>>
+    Record<Kind, Readonly<Record<Size, number>>>
   > = BLANKET_REFERENCE;
 }

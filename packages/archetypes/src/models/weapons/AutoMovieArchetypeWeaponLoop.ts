@@ -62,13 +62,14 @@ export namespace AutoMovieArchetypeWeaponLoop {
    * The loop dimensions, metres unless stated:
    *
    * - `aperture`: the opening across, inside the walls; fixed by the ring model
-   *   on `belt`, and strictly above the 2.61 in Official Baseball Rules 2024
-   *   3.02(a) bat barrel limit on `back`.
+   *   on `belt`.
    * - `length`: the walls' height, the ring's or the sleeve's.
    * - `wall`: the leather wall thickness round the opening and of the strap.
    * - `strap`: the strap's height along `+Y` (at most `length` on `back`).
    * - `strapWidth`: the strap's breadth along `Z`.
    * - `mass`: kilograms.
+   * - `passes`: the thickest place of what the loop carries, which its opening
+   *   lets through.
    */
   export type Dimension =
     | "aperture"
@@ -76,7 +77,8 @@ export namespace AutoMovieArchetypeWeaponLoop {
     | "wall"
     | "strap"
     | "strapWidth"
-    | "mass";
+    | "mass"
+    | "passes";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

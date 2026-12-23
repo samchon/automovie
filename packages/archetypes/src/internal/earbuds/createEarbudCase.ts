@@ -169,7 +169,7 @@ export function createEarbudCase(
     ],
     sites: [
       {
-        // Held from below, thumb in front, so that the thumb can flick the lid.
+        // Held across its depth below the lid, which stays free.
         id: "caseGrip",
         kind: "handle",
         symmetry: "half",

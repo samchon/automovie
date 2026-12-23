@@ -51,10 +51,9 @@ export namespace AutoMovieArchetypeBasketballHoop {
    *   `+X` along the tangent there and `+Y` along `+Z`, away from the board.
    *   The bar is one of the ring's 16 straight rods long, and the hand wraps
    *   the metal's diameter (`bar`).
-   * - `rimLeft`, `rimRight`: the ring's bars two rods (45 degrees) round from
-   *   the front on `+X` and `-X`, where the two hands of a two-hand dunk or
-   *   hang hook the ring, 0.33 m apart on a 0.45 m ring; a performer facing
-   *   the board has `rimLeft` at the right hand. Each frame sits on the
+   * - `rimLeft`, `rimRight`: two more places on the ring, `hold` degrees round
+   *   from the front on `+X` and `-X`; a performer facing the board has
+   *   `rimLeft` at the right hand. Each frame sits on the
    *   metal's axis with `+Y` out from the ring's centre and `+X` along the
    *   tangent, and each bar is a rod long, as `rim`.
    * - `rimOpening`: the ring's circular opening a ball scores through, its frame
@@ -69,7 +68,17 @@ export namespace AutoMovieArchetypeBasketballHoop {
     | "rimOpening";
 
   /** The identifier and overrides that apply to this profile. */
-  export type IParams = { location: IAutoMovieCompilerLocation; mass: number; } & Pick<
+  export type IParams = {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+
+    /**
+     * How far round the ring from its front `rimLeft` and `rimRight` lie,
+     * degrees; 45 when absent. The ring is sixteen straight rods, so a multiple of 22.5
+     * takes one at its middle.
+     */
+    hold?: number;
+  } & Pick<
     AutoMovieArchetypeGoal.IParams,
     | "id"
     | "width"

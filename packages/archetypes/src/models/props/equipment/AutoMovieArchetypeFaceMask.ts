@@ -37,14 +37,15 @@ export namespace AutoMovieArchetypeFaceMask {
    * Places of the mask:
    *
    * - `wear`: the middle of the inner face, seated over nose and mouth.
-   * - `chinRestWear`: the top edge, where a mask pulled down lies under a chin.
+   * - `topEdge`: the middle of the upper edge, facing up; a mask pulled down lies
+   *   with it under the chin.
    * - `earLoopLeft`, `earLoopRight`: the back of each loop, toward `+X`, `-X`.
    * - `noseBridge`: the wire a finger pinches at the top.
    * - `chinEdge`: the bottom edge a hand pulls.
    */
   export type Affordance =
     | "wear"
-    | "chinRestWear"
+    | "topEdge"
     | "earLoopLeft"
     | "earLoopRight"
     | "noseBridge"

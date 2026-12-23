@@ -12,4 +12,5 @@ export const WEAPON_LOOP_UNITS: Readonly<
   strap: "m",
   strapWidth: "m",
   mass: "kg",
+  passes: "m",
 };

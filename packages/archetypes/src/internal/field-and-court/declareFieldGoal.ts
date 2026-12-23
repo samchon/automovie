@@ -8,11 +8,12 @@ import type {
 
 import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import { FIELD_GOAL_FRAMES } from "./FIELD_GOAL_FRAMES";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 
 /**
- * Two posts and a crossbar around the mouth: round pipes for ice hockey and
- * lacrosse, square bars for the others.
+ * Two posts and a crossbar around the mouth, round pipes or square bars as the
+ * kind's frame says.
  */
 export function declareFieldGoal(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
@@ -26,8 +27,7 @@ export function declareFieldGoal(
   const height = { dimension: "height" } as const;
   const bar = { dimension: "bar" } as const;
   const mass = { dimension: "mass" } as const;
-  const round: boolean = kind === "iceHockeyGoal" || kind === "lacrosseGoal";
-  const color: string = round ? "#d53635" : "#f7f7f7";
+  const { round, color } = FIELD_GOAL_FRAMES[kind];
   // Each post's middle stands half a bar outside the mouth, and the bar's
   // middle half a bar above it.
   const x = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "bar" }, right: side * 0.5 } } as const);

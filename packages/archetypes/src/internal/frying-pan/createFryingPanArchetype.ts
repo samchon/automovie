@@ -252,21 +252,6 @@ export function createFryingPanArchetype(
       width: diameter,
       depth: diameter,
     },
-    {
-      id: "tossPivot",
-      kind: "bar",
-      symmetry: "round",
-      at: {
-        part: "handle",
-        align: { y: "center" },
-        axes: "model",
-        facing: {
-          out: { x: 0, y: 1, z: 0 },
-          along: { x: 1, y: 0, z: 0 },
-        },
-      },
-      length: handleWidth,
-    },
   ];
   const connections: Node<IAutoMovieModelConnection>[] = [
     { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },

@@ -48,9 +48,9 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
       {
-        name: "the toss pivot's axis lies across the handle",
-        read: { type: "angle", from: { site: "tossPivot", axis: "x" }, to: "x" },
-        equals: 0,
+        name: "the pan turns in the hand about an axis across the handle",
+        read: { type: "angle", from: { site: "handle", axis: "z" }, to: "x" },
+        equals: 180,
         within: 1e-6,
       },
       {
@@ -97,16 +97,6 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         least: 0,
-      },
-      {
-        name: "the toss pivot lies midway along the handle",
-        read: { type: "distance", from: { site: "handle" }, to: { site: "tossPivot" } },
-        equals: 0,
-      },
-      {
-        name: "the toss pivot spans the handle's width",
-        read: { type: "size", site: "tossPivot", of: "length" },
-        equals: { read: { type: "dimension", id: "handleWidth" } },
       },
     ],
   },

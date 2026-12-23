@@ -21,7 +21,31 @@ export function drawGoal(
   seed: number | undefined,
   net?: AutoMovieArchetypeGoal.IKindNets["volleyballNet"],
 ): IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension> {
-  const request: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension> = {
+  // What a kind asks of its author beside its rule's bands.
+  const own: Partial<
+    Record<
+      AutoMovieArchetypeGoal.Kind,
+      Omit<IAutoMovieModelOption<AutoMovieArchetypeGoal.Dimension>, "bands">
+    >
+  > = {
+    volleyballNet: {
+      choices: {
+        net: {
+          value: net,
+          options: {
+            men: { figures: GOAL_BUILD_NETS.volleyballNet?.men },
+            women: { figures: GOAL_BUILD_NETS.volleyballNet?.women },
+          },
+        },
+      },
+    },
+    iceHockeyGoal: {
+      limits: {
+        bar: { unit: "m", required: true, minimum: 0, open: "minimum", maximum: null, source: "Measure the goal pipe diameter." },
+      },
+    },
+  };
+  return {
     family: "goal",
     units: GOAL_BUILD_UNITS,
     seed,
@@ -39,32 +63,11 @@ export function drawGoal(
               IAutoMovieModelOption<AutoMovieArchetypeGoal.Dimension>,
             ] => [
               name,
-              name === "volleyballNet"
-                ? {
-                    bands,
-                    choices: {
-                      net: {
-                        value: net,
-                        options: {
-                          men: { figures: GOAL_BUILD_NETS.volleyballNet?.men },
-                          women: {
-                            figures: GOAL_BUILD_NETS.volleyballNet?.women,
-                          },
-                        },
-                      },
-                    },
-                  }
-                : name === "iceHockeyGoal" ? {
-                    bands,
-                    limits: {
-                      bar: { unit: "m", required: true, minimum: 0, open: "minimum", maximum: null, source: "Measure the goal pipe diameter." },
-                    },
-                  } : { bands },
+              { bands, ...own[name as AutoMovieArchetypeGoal.Kind] },
             ],
           ),
         ),
       },
     },
   };
-  return request;
 }

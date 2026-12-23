@@ -124,19 +124,29 @@ export function createBlanketArchetype(
         width: mul(0.5, width),
         depth: mul(0.5, length),
       },
-      {
-        id: "foldCenter",
-        kind: "surface",
-        at: {
-          part: "panel",
-          align: { x: "center", y: "max", z: "center" },
-          axes: "model",
-          offset: { z: mul(-0.25, length) },
-          facing: up,
-        },
-        width: mul(0.5, width),
-        depth: mul(0.1, length),
-      },
+      // The band a hand lays flat, half of it on either side of the fold's line.
+      ...(params.fold === undefined
+        ? []
+        : [
+            {
+              id: "foldCenter",
+              kind: "surface",
+              at: {
+                part: "panel",
+                align: { x: "center", y: "max", z: "center" },
+                axes: "model",
+                offset: {
+                  z: sub(
+                    { dimension: "fold" },
+                    mul<Dimension>(0.5, length),
+                  ),
+                },
+                facing: up,
+              },
+              width: mul(0.5, width),
+              depth: mul(0.1, length),
+            } satisfies Node<IAutoMovieModelSite<Affordance>>,
+          ]),
     ],
     physics: { material: "fabric" },
   };

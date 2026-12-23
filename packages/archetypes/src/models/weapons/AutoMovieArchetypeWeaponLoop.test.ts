@@ -103,21 +103,26 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
     assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
   });
 
-  test("straps a back sleeve along its middle inside its length and enforces the Official Baseball Rules barrel limit", (): void => {
+  test("straps a back sleeve along its middle inside its length and lets through what it carries", (): void => {
     // Official Baseball Rules 2024, 3.02(a): a bat is at most 2.61 in across.
     const maxBatBarrel: number = 2.61 * AutoMovieArchetypeUnits.INCH;
-    for (const aperture of [0.075, 0.08, 0.09]) {
+    for (const [aperture, passes] of [
+      [0.04, 0.035],
+      [0.075, maxBatBarrel],
+      [0.09, maxBatBarrel],
+    ] as const) {
       const built = build(
         AutoMovieArchetypeWeaponLoop.create({
           location,
           kind: "back",
           ...COSTUME_INPUTS.backLoop,
           aperture,
+          passes,
         }),
       );
       near(bore(built, "x"), aperture, `aperture ${aperture} across X`);
       near(bore(built, "z"), aperture, `aperture ${aperture} across Z`);
-      assert.ok(bore(built, "x") > maxBatBarrel);
+      assert.ok(bore(built, "x") >= passes);
       const walls = archetypeExtent(built.reader, "y", WALLS);
       const strap = archetypeExtent(built.reader, "y", ["strap"]);
       near(archetypeExtent(built.reader, "y").high, walls.high, "nothing above the sleeve");
@@ -135,10 +140,11 @@ describe("AutoMovieArchetypeWeaponLoop", (): void => {
           location,
           kind: "back",
           ...COSTUME_INPUTS.backLoop,
-          aperture: maxBatBarrel,
+          aperture: 0.06,
+          passes: maxBatBarrel,
         }),
       ).success,
-      "aperture at 2.61 in limit is refused",
+      "a sleeve narrower than its bat is refused",
     );
     assert.ok(
       !compiler.model.compile(

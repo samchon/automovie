@@ -228,7 +228,7 @@ export function createFaceMaskArchetype(
       },
     },
     {
-      id: "chinRestWear",
+      id: "topEdge",
       kind: "socket",
       at: {
         part: null,

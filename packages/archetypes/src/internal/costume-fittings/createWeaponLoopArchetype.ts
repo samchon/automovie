@@ -4,7 +4,6 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 import { WEAPON_LOOP_MODELS } from "./WEAPON_LOOP_MODELS";
 import { WEAPON_LOOP_UNITS } from "./WEAPON_LOOP_UNITS";
@@ -30,16 +29,6 @@ const POSITIVE_MASS: IAutoMovieModelLimit<Dimension> = {
   source: "Measured weapon loop mass in kilograms.",
 };
 
-const BAT_SLEEVE_APERTURE: IAutoMovieModelLimit<Dimension> = {
-  required: true,
-  minimum: 2.61 * AutoMovieArchetypeUnits.INCH,
-  maximum: null,
-  open: "minimum",
-  unit: "m",
-  source:
-    "Official Baseball Rules 2024, 3.02(a): bat barrel at most 2.61 in across.",
-};
-
 const BACK_STRAP_LENGTH: IAutoMovieModelLimit<Dimension> = {
   required: true,
   minimum: 0,
@@ -49,7 +38,7 @@ const BACK_STRAP_LENGTH: IAutoMovieModelLimit<Dimension> = {
   source: "Authored back sleeve strap length inside the sleeve's own length.",
 };
 
-/** Declare a belt loop for a baton or a back sleeve for a bat. */
+/** Declare a belt loop or a back sleeve for a baton, a bat or a blade. */
 export function createWeaponLoopArchetype(
   params: AutoMovieArchetypeWeaponLoop.IParams,
   seed?: number,
@@ -58,17 +47,28 @@ export function createWeaponLoopArchetype(
   AutoMovieArchetypeWeaponLoop.Dimension
 > {
   const rings = WEAPON_LOOP_MODELS.belt!;
-  const { aperture, length, wall, strap, strapWidth, mass } = params;
+  const { aperture, length, wall, strap, strapWidth, mass, passes } = params;
   const draw: IAutoMovieModelDraw<Dimension> = {
     family: "weaponLoop",
     units: WEAPON_LOOP_UNITS,
     ...(seed === undefined ? {} : { seed }),
-    fixed: { aperture, length, wall, strap, strapWidth, mass },
+    fixed: { aperture, length, wall, strap, strapWidth, mass, passes },
+    constraints:
+      passes === undefined
+        ? []
+        : [
+            {
+              terms: { aperture: 1, passes: -1 },
+              minimum: 0,
+              reason: "What the loop carries passes through its opening.",
+            },
+          ],
     limits: {
       length: POSITIVE_LENGTH,
       wall: POSITIVE_LENGTH,
       strapWidth: POSITIVE_LENGTH,
       mass: POSITIVE_MASS,
+      ...(passes === undefined ? {} : { passes: POSITIVE_LENGTH }),
     },
     choices: {
       kind: {
@@ -89,7 +89,7 @@ export function createWeaponLoopArchetype(
           },
           back: {
             limits: {
-              aperture: BAT_SLEEVE_APERTURE,
+              aperture: POSITIVE_LENGTH,
               strap: BACK_STRAP_LENGTH,
             },
           },
