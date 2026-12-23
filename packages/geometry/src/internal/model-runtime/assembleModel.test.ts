@@ -1407,6 +1407,9 @@ test("a stated material weighs, sounds, rubs and looks as its record says", (): 
   const record = compile(block);
   assert.ok(Math.abs(record.model.properties!.mass - 100) < 1e-12);
   assert.equal(record.model.acoustic, "wood");
+  // A solid and its surface name the material, and the model keeps the record.
+  assert.deepEqual([record.model.material, record.model.surfaces.block, record.model.substances], ["cork", "cork", { cork }]);
+  assert.deepEqual(modelProduct(record, { type: "surface", part: "block" }), cork);
   assert.deepEqual(record.model.materials.map(({ metallic, roughness, baseColor }) => [metallic, roughness, baseColor.r]),
     [[0.25, 0.9, 1]]);
   const pair = { static: 0.6, kinetic: 0.5, source: "test" };
@@ -1415,6 +1418,10 @@ test("a stated material weighs, sounds, rubs and looks as its record says", (): 
   assert.deepEqual(modelProduct(record, { type: "friction", part: null, against: cork }), pair);
   // A mass the model states comes before the density.
   assert.equal(compile({ ...block, physics: { material: cork, mass: 3 } }).model.properties!.mass, 3);
+  // One identifier means one material.
+  const other = modelAttempt("model.product", () => compile({ ...block, physics: { material: cork, rests: { ...cork, acoustic: "stone" } } }));
+  assert.ok(!other.success);
+  assert.match(other.errors[0]!.reason, /Two materials are named "cork"/);
   for (const [material, path, reason] of [
     ["corck", ["physics", "material"], /Unknown material "corck"/],
     [{ id: "steel" }, ["physics", "material"], /"steel" is a common material/],

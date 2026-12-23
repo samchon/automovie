@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieCompilerModel, IAutoMovieModelProducts, IAutoMovieTransform, IAutoMovieVector3,
+  AutoMovieModelMaterial, IAutoMovieCompilerModel, IAutoMovieModelProducts, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareEntity } from "../entity-preparation/prepareEntity";
@@ -51,14 +51,14 @@ export function modelProduct(
         ? model.frictions[demand.part]!.find((pair) => pair.against === against) : undefined;
       if (own) return { static: own.static, kinetic: own.kinetic, source: own.source };
       const surface = demand.part === null ? record.rests
-        : Object.hasOwn(model.surfaces, demand.part) && model.surfaces[demand.part];
+        : Object.hasOwn(model.surfaces, demand.part) && surfaceOf(demand.part);
       if (!surface) return new ModelIssues().fail("model.friction", "reference", ["part"],
         demand.part === null ? "No resting material was declared." : "The selected part has no stated surface.", demand.part);
       return modelFriction(surface, demand.against) ?? new ModelIssues().fail("model.friction", "unsupported", ["against"],
         `No measured friction for ${materialId(surface)} against ${against}.`, against);
     }
     case "surface":
-      if (Object.hasOwn(model.surfaces, demand.part)) return model.surfaces[demand.part]!;
+      if (Object.hasOwn(model.surfaces, demand.part)) return surfaceOf(demand.part);
       throw new RangeError(`No measured surface for ${demand.part}`);
     case "yields": return model.yields;
     case "moment": return moment(Object.keys(record.moments), demand.point, demand.direction);
@@ -115,6 +115,12 @@ export function modelProduct(
     case "skinPreparation":
     case "wearer":
     case "wearerSkin": throw new RangeError(`No evidence for ${demand.type} on ${model.id}`);
+  }
+
+  // A material the model states itself reads as its record, a common one by name.
+  function surfaceOf(part: string): AutoMovieModelMaterial {
+    const id: string = model.surfaces[part]!;
+    return model.substances && Object.hasOwn(model.substances, id) ? model.substances[id]! : id;
   }
 
   function moment(ids: readonly string[], point: IAutoMovieVector3, direction: IAutoMovieVector3): number {

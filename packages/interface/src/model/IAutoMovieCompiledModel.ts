@@ -11,10 +11,10 @@ import type { IAutoMovieBodyContact } from "./IAutoMovieBodyContact";
 import type { IAutoMovieBodyDrag } from "./IAutoMovieBodyDrag";
 import type { IAutoMovieMeshGeometry } from "./IAutoMovieMeshGeometry";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
-import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
 import type { AutoMovieModelUnit } from "./declaration/AutoMovieModelUnit";
 import type { IAutoMovieModelBand } from "./declaration/IAutoMovieModelBand";
 import type { IAutoMovieModelFriction } from "./declaration/IAutoMovieModelFriction";
+import type { IAutoMovieModelSubstance } from "./declaration/IAutoMovieModelSubstance";
 import type { IAutoMovieModelYield } from "./declaration/IAutoMovieModelYield";
 
 /**
@@ -77,8 +77,14 @@ export interface IAutoMovieCompiledModel<
   /** Kinetic coefficient of the same pair; `null` when no source measured it. */
   kineticFriction: number | null;
 
-  /** What each part's surface is made of, for the parts that state it. */
-  surfaces: Readonly<Record<string, AutoMovieModelMaterial>>;
+  /** Identifier of the material of each part's surface, for the parts that state it. */
+  surfaces: Readonly<Record<string, string>>;
+
+  /**
+   * Record of each material the model states itself, by identifier. Absent when it
+   * names common materials only.
+   */
+  substances?: Readonly<Record<string, IAutoMovieModelSubstance>>;
 
   /** Each part's own measured friction pairs, for the parts that state them. */
   frictions: Readonly<Record<string, readonly IAutoMovieModelFriction[]>>;
@@ -86,8 +92,8 @@ export interface IAutoMovieCompiledModel<
   /** How each part gives way, for the parts that do. */
   yields: Readonly<Record<string, IAutoMovieModelYield>>;
 
-  /** The material the model is made of; `null` for a drawn-only model. */
-  material: AutoMovieModelMaterial | null;
+  /** Identifier of the material the model is made of; `null` for a drawn-only model. */
+  material: string | null;
 
   /** The class it sounds as when struck; absent for what is no struck solid. */
   acoustic?: AutoMovieAcousticMaterial;

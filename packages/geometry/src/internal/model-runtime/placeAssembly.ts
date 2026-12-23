@@ -1,6 +1,7 @@
 import type {
-  AutoMovieModelMaterial, IAutoMovieCompiledModel, IAutoMovieImage, IAutoMovieMaterial,
-  IAutoMovieModelFriction, IAutoMovieModelProducts, IAutoMovieModelYield, IAutoMoviePhysicalShape,
+  IAutoMovieCompiledModel, IAutoMovieImage, IAutoMovieMaterial,
+  IAutoMovieModelFriction, IAutoMovieModelProducts, IAutoMovieModelSubstance, IAutoMovieModelYield,
+  IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
@@ -12,6 +13,7 @@ import type { IModelPlacement } from "./IModelPlacement";
 import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
 import type { modelJoints } from "./modelJoints";
+import { addSubstance } from "./addSubstance";
 import { nestedMaterials } from "./nestedMaterials";
 
 // CadQuery 037c089c891b cadquery/assembly.py Assembly.add and _flatten.
@@ -23,7 +25,8 @@ export function placeAssembly(
     used: Set<string>; names: Set<string>; images: IAutoMovieImage[]; materials: IAutoMovieMaterial[];
     pieces: IModelPiece[]; features: IAutoMovieModelProducts.IFeature[];
     cells: Map<string, IAutoMovieCompiledModel.ICell>; solids: Map<string, IAutoMoviePhysicalShape[]>;
-    surfaces: Map<string, AutoMovieModelMaterial>; frictions: Map<string, readonly IAutoMovieModelFriction[]>;
+    surfaces: Map<string, string>; substances: Map<string, IAutoMovieModelSubstance>;
+    frictions: Map<string, readonly IAutoMovieModelFriction[]>;
     yields: Map<string, IAutoMovieModelYield>; physical: boolean;
   },
 ): (rig: ReturnType<typeof modelJoints>, contacts: IAutoMovieModelProducts.IContact[]) => void {
@@ -33,6 +36,7 @@ export function placeAssembly(
   const names = new Map<string, string>();
   for (const joint of child.joints) names.set(joint.id, allocate(output.names, joint.id));
   for (const { id } of child.model.affordances) if (!names.has(id)) names.set(id, allocate(output.names, id));
+  for (const own of Object.values(child.model.substances ?? {})) addSubstance(output.substances, own);
   const at = { position: frame.translation, rotation: frame.rotation };
   const mount = prepareCompose(at);
   const point = preparePoint(at);

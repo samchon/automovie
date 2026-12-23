@@ -3,14 +3,16 @@ import type { AutoMovieModelMaterial, IAutoMovieModelSubstance } from "@automovi
 import { physicalMaterial } from "../physical-material/physicalMaterial";
 import type { IModelInput } from "./IModelInput";
 import type { ModelIssues } from "./ModelIssues";
+import { addSubstance } from "./addSubstance";
 import { checkFriction } from "./checkFriction";
 
 /**
  * Resolve every material the model names, reporting an unknown identifier and a
- * property no test could have measured. A refused one reads as undefined.
+ * property no test could have measured. A refused one reads as undefined. The
+ * records the model states itself are added to `stated`.
  */
 export function checkModelMaterials(
-  input: IModelInput, issues: ModelIssues,
+  input: IModelInput, stated: Map<string, IAutoMovieModelSubstance>, issues: ModelIssues,
 ): (material: AutoMovieModelMaterial | undefined) => IAutoMovieModelSubstance | undefined {
   const known: Map<AutoMovieModelMaterial, IAutoMovieModelSubstance> = new Map();
   const seen: Set<AutoMovieModelMaterial> = new Set();
@@ -25,6 +27,7 @@ export function checkModelMaterials(
     try {
       const found = physicalMaterial(material);
       if (typeof material !== "string") {
+        addSubstance(stated, found);
         if (found.friction) checkFriction(found.friction, [...path, "friction"], issues);
         if (found.density && found.density.value <= 0)
           issues.fail("model.material", "range", [...path, "density", "value"], "Expected a positive density.", found.density.value);
