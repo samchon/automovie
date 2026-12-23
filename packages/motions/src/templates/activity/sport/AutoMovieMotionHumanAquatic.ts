@@ -140,6 +140,10 @@ export namespace AutoMovieMotionHumanAquatic {
     /**
      * The movement of one cycle. When absent, a measured eggbeater kick with
      * one scull of the hands to each kick, 0.51 s long.
+     *
+     * The default is not fitted to the height of the performer: a child and a tall
+     * adult get the same period and the same angles. State a rhythm for each when
+     * they should differ.
      */
     rhythm?: IAutoMovieMotionHumanPartSwim.IRhythm;
   }
