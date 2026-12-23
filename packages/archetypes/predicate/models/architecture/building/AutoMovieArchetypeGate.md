@@ -6,7 +6,7 @@ A turnstile is one cabinet with an arm across the lane and a speed gate two cabi
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each cabinet stands half the passage from the lane's middle and a wing is half the passage wide. The passage comes from the maker's lane that the author names.
+Each cabinet stands half the passage from the lane's middle and a wing is half the passage wide. The passage comes from one of the maker's lanes, named by the author or drawn by the seed.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeChessPiece {
   /** Selects the light `white` or dark `black` render finish. */
   export type Side = "white" | "black";
 
-  /** The two accepted side labels, with `white` as the default. */
+  /** The two accepted side labels. */
   export const SIDES: readonly Side[] = CHESS_PIECE_SIDES;
 
   /** Upper precision `grip` and upright `base` at the bottom centre. */
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeChessPiece {
   /** Piece height and base diameter in metres, and measured mass in kilograms. */
   export type Dimension = "height" | "base" | "mass";
 
-  /** Required piece kind and optional render side and scene ID. */
+  /** Piece kind, render side, mass and optional scene ID. */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
     mass: number;

@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Two straight runs, two bends and a bell are declared as struts, with a grip on the upper run and a mouthpiece at its end. Length, bell and mass come from the bugle's bands; tube and flare from the author.
+Two straight runs, two bends and a bell are declared as struts, with a grip on the upper run and a mouthpiece at its end. The author states all of its dimensions, for no bugle has been read.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -10,4 +10,4 @@ The runs lie a bell's width apart, half of it either side, and the front bend st
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeInstrument.test.ts` weighs the bugle at its resolved mass, compares it with what the instrument selector builds from the same seed, and refuses its dimensions at twice their maximum.
+The test `AutoMovieArchetypeInstrument.test.ts` weighs the bugle at its resolved mass, compares it with what the instrument selector builds from the same seed, and refuses a bell that is not positive.

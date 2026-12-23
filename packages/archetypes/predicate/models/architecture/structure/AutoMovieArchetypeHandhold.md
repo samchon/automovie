@@ -6,7 +6,7 @@ A grab pole stands from floor to rail, or a strap hangs from a short run of rail
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The tape stops half a loop above the grip, an authored drawing of the loop. Drop and mass of a strap are read from the maker's row that the author names.
+The tape stops half a loop above the grip, an authored drawing of the loop. Drop and mass of a strap are read from one row of the maker, named by the author or drawn by the seed.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

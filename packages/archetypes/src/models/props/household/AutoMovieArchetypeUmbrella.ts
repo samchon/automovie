@@ -105,8 +105,7 @@ export namespace AutoMovieArchetypeUmbrella {
   /**
    * BLUNT's stick umbrellas read:
    *
-   * - `classic`: the Classic, 84 cm long with a 120 cm canopy, 660 g; the
-   *   default.
+   * - `classic`: the Classic, 84 cm long with a 120 cm canopy, 660 g.
    * - `exec`: the Exec, 95.5 cm long with a 138 cm canopy, 910 g.
    */
   export type Model = "classic" | "exec";

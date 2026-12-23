@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A torus of the author's wire round a hole of the author's circumference, with a full turn about the finger declared as a joint. The compiler owns its solid, weight and pose.
+A torus of the author's wire round a hole whose circumference the author states or the seed draws from the band, with a full turn about the finger declared as a joint. The compiler owns its solid, weight and pose.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

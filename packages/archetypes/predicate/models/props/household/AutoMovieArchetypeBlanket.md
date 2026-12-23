@@ -10,4 +10,4 @@ The mass is stated as an areal mass across the panel's thickness, and the compil
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeBlanket.test.ts` builds all three kinds as that single panel and refuses one thicker than a quarter of its width.
+The test `AutoMovieArchetypeBlanket.test.ts` builds all three kinds as that single panel and refuses one thicker than half its width.

@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A square post carries an octagonal STOP blank flush with its top. The blank's size is a row of the MUTCD that the author names or a stated width, and its thickness and the mass are always the author's.
+A square post carries an octagonal STOP blank flush with its top. The blank's size is a row of the MUTCD, named by the author or drawn by the seed, and its thickness and the mass are always the author's.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

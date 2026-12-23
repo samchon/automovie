@@ -6,7 +6,7 @@ A straight round handle ends in a fixed box cartridge whose upper side is the sh
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A named razor brings its recorded figures together. The handle is the total length less the head, and head and handle widths remain separate dimensions.
+A razor's record brings its length and mass together; the author states every other figure. The handle is the total length less the head, and head and handle widths remain separate dimensions.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

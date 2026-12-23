@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeBaseballBat {
   /**
    * The four measured maple bats, each fixing its length and mass:
    *
-   * - `s154`: 35.2 in, 33.9 oz; the default.
+   * - `s154`: 35.2 in, 33.9 oz.
    * - `s155`: 35.1 in, 34 oz.
    * - `t153`: 35.2 in, 34 oz.
    * - `t156`: 35.1 in, 34.5 oz.
@@ -67,8 +67,8 @@ export namespace AutoMovieArchetypeBaseballBat {
     diameter: number;
     handleDiameter: number;
     /**
-     * A recorded profile. Omission uses the seed or the first profile without a
-     * seed.
+     * A recorded profile, drawn from the seed when absent and refused without
+     * one.
      */
     model?: Model;
   }

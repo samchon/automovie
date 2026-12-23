@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeStartingBlock {
   /**
    * Polanik's competition starting blocks, each picked whole:
    *
-   * - `PBS-01`: a 75 mm rail and 115 by 190 mm plates, 7.7 kg; the default.
+   * - `PBS-01`: a 75 mm rail and 115 by 190 mm plates, 7.7 kg.
    * - `PBS15-02-W`: an 80 mm rail and 130 by 245 mm plates, 5.4 kg.
    */
   export type Model = "PBS-01" | "PBS15-02-W";

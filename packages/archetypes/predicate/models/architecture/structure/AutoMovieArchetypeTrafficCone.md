@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A square foot plate carries one taper in three colour bands, with a hand hold at its tip. The author names a catalogued cone or states every figure.
+A square foot plate carries one taper in three colour bands, with a hand hold at its tip. The cone's height class is named by the author or drawn by the seed. The 28 inch row has its base, foot and tip, and the author states them for the 18 inch one.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeTablet {
   /**
    * The 10th-generation iPad's configurations, both 179.5 by 248.6 by 7 mm:
    *
-   * - `wifi`: the Wi-Fi model, 477 g; the default.
+   * - `wifi`: the Wi-Fi model, 477 g.
    * - `cellular`: the Wi-Fi + Cellular model, 481 g.
    */
   export type Model = "wifi" | "cellular";

@@ -100,7 +100,7 @@ The hoop needs no kind in its own family, and the goal test finds that build equ
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This function declares the volleyball net with its antennas and posts for the competition an author names.
+This function declares the volleyball net with its antennas and posts for the competition an author names or the seed draws.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

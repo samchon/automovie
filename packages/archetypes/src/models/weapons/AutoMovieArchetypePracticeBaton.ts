@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypePracticeBaton {
   /**
    * The recorded practice batons, each fixing its length:
    *
-   * - `mp24`: a 24 in baton; the default.
+   * - `mp24`: a 24 in baton.
    * - `mp26`: a 26 in baton.
    */
   export type Model = "mp24" | "mp26";
@@ -61,8 +61,8 @@ export namespace AutoMovieArchetypePracticeBaton {
     mass: number;
 
     /**
-     * A recorded profile. Omission uses the seed or the first profile without a
-     * seed.
+     * A recorded profile, drawn from the seed when absent and refused without
+     * one.
      */
     model?: Model;
   }

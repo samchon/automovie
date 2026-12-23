@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The author names a catalogue bin and its row fills every dimension: a wheeled bin with a handle bar, or a dumpster with a forward hopper. The lid turns on a hinge with no stated end of travel.
+The author names the kind, and a catalogue row, named too or drawn by the seed, fills every dimension: a wheeled bin with a handle bar, or a dumpster with a forward hopper. The lid turns on a hinge with no stated end of travel.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

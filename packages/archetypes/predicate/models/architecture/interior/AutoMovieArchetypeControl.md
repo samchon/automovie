@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A ball lever or a selector dial turns about an axis out of its panel. The lever's size is a row of the DIN sheet named by the author, and its shaft has no stated stop.
+A ball lever or a selector dial turns about an axis out of its panel. The lever's size is a row of the DIN sheet, named by the author or drawn by the seed, and its shaft has no stated stop.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

@@ -6,7 +6,7 @@ A single round pole is marked as a part that bends, and the compiler gives it it
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A maker's series fixes length, thickness, weight and the vaulter it is rated for. Where the hands go, and how far apart, the author writes.
+A maker's series fixes the length and, for the ten foot pole alone, the vaulter's weight it is rated for; another pole's rating lies in the maker's range. Thickness, weight, where the hands go and how far apart are the author's.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

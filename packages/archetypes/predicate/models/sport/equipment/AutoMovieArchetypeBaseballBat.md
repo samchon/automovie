@@ -10,4 +10,4 @@ The handle takes an authored three tenths of the length, and the space for the h
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One case holds the default measured bat to 35.2 inches with its sweet spot below the tip. Others compare the swing moment of every measured bat with the published one, within a tenth.
+One case holds the measured bat `s154` to 35.2 inches with its sweet spot below the tip. Others compare the swing moment of every measured bat with the published one, within a tenth.

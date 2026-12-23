@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeStageRoundProp {
   }
 
   /**
-   * The read round shot: `sixPounder`, the 6-pdr. field gun's, the default, and
+   * The read round shot: `sixPounder`, the 6-pdr. field gun's, and
    * `twelvePounder`, the 12-pdr. field gun's.
    */
   export type Model = "sixPounder" | "twelvePounder";

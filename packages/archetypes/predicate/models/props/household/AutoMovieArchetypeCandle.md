@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An upright wax bar with a light at its wick end and a grip round its middle, drawn at the band's or the author's length, diameter and mass.
+An upright wax bar with a light at its wick end and a grip round its middle, drawn at the author's length, diameter and mass.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

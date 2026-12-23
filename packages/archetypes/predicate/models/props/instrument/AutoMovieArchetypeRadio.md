@@ -10,4 +10,4 @@ Its size and mass are those of one catalogued radio on one of its four batteries
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeRadio.test.ts` reads the radio at its maker's size and weight on every battery, with the speaker over the front and the grip over the back. Two handheld cases measure its depth on the default and on a lighter battery.
+The test `AutoMovieArchetypeRadio.test.ts` reads the radio at its maker's size and weight on every battery, with the speaker over the front and the grip over the back. Two handheld cases measure its depth on the nickel battery and on a lighter one.

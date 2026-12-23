@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The net is one thin solid panel hung by its top edge, with an antenna over each side line and round posts outside them. The compiler takes the net's height from the competition the author names and places the rest about it.
+The net is one thin solid panel hung by its top edge, with an antenna over each side line and round posts outside them. The compiler takes the net's height from the competition, named by the author or drawn by the seed, and places the rest about it.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

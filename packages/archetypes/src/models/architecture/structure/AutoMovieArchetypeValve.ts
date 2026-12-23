@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeValve {
   /**
    * The valves read, NIBCO F-617-ON class 125 iron gate valves:
    *
-   * - `4in`: the 4 in (100 mm) valve; the default.
+   * - `4in`: the 4 in (100 mm) valve.
    * - `6in`: the 6 in (150 mm) valve.
    */
   export type Model = "4in" | "6in";

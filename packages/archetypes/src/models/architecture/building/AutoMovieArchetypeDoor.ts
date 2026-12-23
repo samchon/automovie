@@ -26,8 +26,8 @@ export namespace AutoMovieArchetypeDoor {
   /**
    * Creates a framed door with a moving leaf and matching hand contacts.
    *
-   * The default is a right-hinged leaf with a lever. Select `sliding` to
-   * produce a translating leaf with a pull bar on each face.
+   * The author states the kind and the hinge side, and a hinged leaf's
+   * hardware. Kind `sliding` produces a translating leaf with a pull bar on each face.
    *
    * The door stands in the `XY` plane with its threshold's middle at the
    * origin. A hinged leaf opens toward `+Z`, the side it is pulled from, about
@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeDoor {
   export type Hardware = CreateDoorMeasuresHardware;
   /** Lists the hardware choices accepted for a hinged leaf. */
   export const HARDWARE: readonly Hardware[] = CREATE_DOOR_MEASURES_HARDWARE;
-  /** Default pull bar centre above the threshold, in metres. */
+  /** Pull bar centre of a push plate door above the threshold, in metres. */
   export const PULL_HEIGHT: number = CREATE_DOOR_MEASURES_PULL_HEIGHT;
   /** Push plate centre above the threshold, in metres. */
   export const PLATE_HEIGHT: number = CREATE_DOOR_MEASURES_PLATE_HEIGHT;

@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeFieldGoal {
   /**
    * The sport whose goal supplies the geometry and bands:
    *
-   * - `footballGoal`: a football goal; the default.
+   * - `footballGoal`: a football goal.
    * - `fieldHockeyGoal`: a field hockey goal.
    * - `iceHockeyGoal`: an ice hockey goal, of round pipe.
    * - `lacrosseGoal`: a lacrosse goal, of round pipe.

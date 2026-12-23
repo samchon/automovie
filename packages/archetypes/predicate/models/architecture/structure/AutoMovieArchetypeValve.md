@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A hollow pipe, a bonnet and a stem stand still while the rim and its four spokes turn on a wheel joint. Bore, height and wheel are the row of the valve that the author names, and the author states the mass and the most that the supports carry.
+A hollow pipe, a bonnet and a stem stand still while the rim and its four spokes turn on a wheel joint. Bore, height and wheel are a catalogued valve's row, named by the author or drawn by the seed, and the author states the mass and the most that the supports carry.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

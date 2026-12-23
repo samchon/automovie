@@ -91,7 +91,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeRadio.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 91, column: 19 },  model: "nimh1400" }),
     promises: [
       RESTING,
-      spans("the default NiMH radio is 42 mm deep", "z", 0.042),
+      spans("the NiMH radio is 42 mm deep", "z", 0.042),
     ],
   },
   "handheld-radio-light-battery": {
@@ -102,7 +102,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeRemote.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 102, column: 19 },  model: "siri" }),
     promises: [
       RESTING,
-      spans("the default remote is 13.6 cm high", "y", 0.136),
+      spans("the Siri remote is 13.6 cm high", "y", 0.136),
       {
         name: "the button is three quarters of the way up, as the facade states",
         read: {

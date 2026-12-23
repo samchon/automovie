@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Boxes enclose a real cavity beside a control panel, and a door hinges on the left. The cavity's floor and the roof are places to set things on.
+Boxes enclose a real cavity beside a control panel, and a door hinges on the left as seen from in front of it. The cavity's floor and the roof are places to set things on.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeSkateboard {
    * The decks read, each named by its width by length in inches:
    *
    * - `7.75x31.75`: Powell Peralta's Kilian Martin Wolf 4, 7.75 by 31.75 in, with
-   *   a 14 in wheelbase; the default.
+   *   a 14 in wheelbase.
    * - `8.5x33.5`: Powell Peralta's Chin Mask, 8.5 by 33.5 in, with a 15 in
    *   wheelbase.
    */

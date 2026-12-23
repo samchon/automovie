@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeOvalBall {
   /**
    * The sport profile:
    *
-   * - `rugby`: a rugby ball; the default.
+   * - `rugby`: a rugby ball.
    * - `americanFootball`: an American football.
    */
   export type Kind = "rugby" | "americanFootball";
