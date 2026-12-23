@@ -9,8 +9,8 @@ import type { IHumanJawLaw } from "./IHumanJawLaw";
  * has no slide. The side shifts are mirror images. The opening turns 20.7
  * degrees, two thirds of a full opening of 34 degrees in men and 32 in women.
  *
- * ESTIMATE: HM08's side shifts and protrusion do not turn the mandible. The
- * turn about the working condyle that accompanies a real side shift is absent.
+ * HM08's side shifts and protrusion do not turn the mandible. `guideHumanJaw`
+ * gives the side shifts the turn about the near condyle that a real one has.
  *
  * @reference MakeHuman HM08, `faceunits01` targets `jawOpen`, `jawLeft`,
  *   `jawRight` and `jawForward`, CC0: the lower teeth's motion.

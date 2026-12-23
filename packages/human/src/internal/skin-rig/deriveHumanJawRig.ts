@@ -8,9 +8,11 @@ import type {
 import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import { HUMAN_HEAD_ANATOMY_FACE } from "../head/head-anatomy/HUMAN_HEAD_ANATOMY_FACE";
+import { HUMAN_CONDYLE_LAW } from "./HUMAN_CONDYLE_LAW";
 import { HUMAN_JAW_LAW } from "./HUMAN_JAW_LAW";
 import type { IHumanJawLaw } from "./IHumanJawLaw";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import { guideHumanJaw } from "./guideHumanJaw";
 import { humanJawAngles } from "./humanJawAngles";
 
 /**
@@ -24,7 +26,10 @@ import { humanJawAngles } from "./humanJawAngles";
  *
  * One hinge under the head carries the mandible. An opening turns about one
  * centre below the condyle, where Mehl et al. 2025 place it: 32 mm below and
- * level with the condyle at full opening. Each channel's turn is split into the
+ * level with the condyle at full opening. A side shift turns about the near
+ * condyle while the far one glides along its path (`guideHumanJaw`). Side shifts,
+ * protrusion and opening add up: the jaw is shifted as from its closed place and
+ * the opened jaw rides on it. Each channel's turn is split into the
  * jaw's clinical angles in the engine's order (twist, then abduction, then
  * flexion, nearest the bone). `residual` is the slide a turn about the joint
  * leaves of the channel's motion, so `jawOpen` leaves none unless a pivot was
@@ -117,7 +122,8 @@ export function deriveHumanJawRig(
     pivot[1] - centre[1],
     pivot[2] - centre[2],
   ];
-  const channels: IHumanJawRig.IChannel[] = law.channels.map(
+  const guided: IHumanJawLaw = guideHumanJaw(law, HUMAN_CONDYLE_LAW);
+  const channels: IHumanJawRig.IChannel[] = guided.channels.map(
     (row: IHumanJawLaw["channels"][number]): IHumanJawRig.IChannel => {
       const rotation: AutoMovieQuaternionTuple =
         humanSkeletonMathFromAxisAngle(turn(row.axis), row.degrees);
