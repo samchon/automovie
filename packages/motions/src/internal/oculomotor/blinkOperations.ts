@@ -24,6 +24,8 @@ import type { IBlinkStroke } from "./IBlinkStroke";
  * @param after The instant that follows the last closure.
  * @returns The phases to place in order, the expression part and the instant at
  *   which the first closure starts.
+ * @todo Waits for a declaration repeated n times as data. Then one closure is stated
+ *   with its gap and its count.
  */
 export function blinkOperations(
   stem: string,

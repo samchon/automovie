@@ -41,7 +41,13 @@ export namespace AutoMovieMotionHumanCut {
     };
   }
 
-  /** Keep each target's windows in the order the scene gives them. */
+  /**
+   * Keep each target's windows in the order the scene gives them. The target `any`
+   * holds for every action.
+   *
+   * @todo Waits for an interruption that is decided by the channels and contacts two
+   *   actions share. Then a row says what is freed when, and names no action.
+   */
   export function table(
     props: IAutoMovieMotionHumanCut.ITable,
     seconds: IBlends,

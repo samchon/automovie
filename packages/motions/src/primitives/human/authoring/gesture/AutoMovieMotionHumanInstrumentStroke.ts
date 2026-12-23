@@ -35,6 +35,8 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
    * them.
    *
    * @see https://github.com/cuthbertLab/music21/blob/40e95ae567fe8b8e35317447dc74d5cdbb2fb83d/music21/tempo.py#L791-L810 for quarter-note timing.
+   * @todo Waits for a declaration repeated on each cue as data. Then one bar of
+   *   ictuses is stated, and the compiler plays it on every bar.
    */
   export function beatFigure({
     baton,

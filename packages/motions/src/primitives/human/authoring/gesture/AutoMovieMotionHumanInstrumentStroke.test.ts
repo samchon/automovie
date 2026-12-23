@@ -11,6 +11,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanInstrumentStroke,
   IAutoMovieMotionPerformance,
   IAutoMovieMotionHumanVariation,
@@ -29,6 +30,7 @@ import { playMotionFeatureCase } from "../../../../executable/cases/feature/play
 import { toolCaseContact } from "../../../../executable/cases/internal/toolCaseContact";
 import { here } from "../../../../internal/test/here";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
+import { lasts } from "../../../../internal/test/motions/lasts";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 /** The bodies every played case runs on, by their fixture names. */
@@ -101,6 +103,37 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
     };
     const [slow, quick] = [interval(90), interval(120)];
     keeps({ wider: [typeof slow === "number" && typeof quick === "number" ? slow > quick : [slow, quick], true] }, []);
+  });
+
+  test("beatFigure lays its ictuses the stated size apart on any body, and refuses a figure past the arm", (): void => {
+    // The two ictuses lie one size apart sideways and one in height.
+    keeps({}, BODIES.flatMap((name) => [0.1, 0.2].map((size): playHumanOperand.IProps => ({
+      name: `instrument-beat-figure-size-${name}-${size * 100}`,
+      location,
+      performers: [{ subject: "a", body: name }],
+      props: [baton("right")],
+      ...figure("right", 90, { size }),
+      promises: [{
+        type: "travel", point: { type: "site", prop: "baton", site: "tip" }, from: "beat.1", to: "beat.2",
+        minimum: size * Math.SQRT2 - SITE, maximum: size * Math.SQRT2 + SITE,
+      }],
+    }))));
+    const far: IAutoMovieMotionFrameTarget = {
+      type: "offset", of: { type: "link", link: "chest" },
+      transform: { position: { x: 0, y: 0, z: 3 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    };
+    assert.notDeepEqual(playHumanOperand({
+      name: "instrument-beat-figure-past-the-arm", location, props: [baton("right")],
+      ...figure("right", 90, { frame: { left: far, right: far } }),
+      promises: [{ type: "order", instants: ["beat.1", "beat.2"] }],
+    }), []);
+  });
+
+  test("stickStroke returns in the seconds of its own raise and fall, and refuses a height past the arm", (): void => {
+    for (const name of BODIES) {
+      assert.deepEqual(drummed(name, "right", 0.1), [], name);
+      assert.notDeepEqual(drummed(name, "right", 3), [], name);
+    }
   });
 
   test("bowHair draws the held bow's hair across the string by the hair it takes, for a down and an up bow and any body", (): void => {
@@ -198,6 +231,8 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
         }),
         promises: [
           { type: "order", instants: ["ready", "contact1", "recover"] },
+          lasts("start", "ready", 0.25), lasts("ready", "contact1", 0.15),
+          lasts("contact1", "recover", 0.15), lasts("recover", "end", 0.3),
           { type: "apart", a: face, b: head, during: { type: "at", instants: ["ready", "recover"] }, minimum: low - SITE, maximum: high + SITE },
           { type: "meet", a: face, b: head, during: { type: "at", instants: ["contact1"] } },
           { type: "contact", part: `${hand}Hand`, kind: "grip", with: "stick", open: true, during: { type: "at", instants: ["ready", "contact1", "recover"] } },
@@ -206,6 +241,47 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
     }))));
   });
 });
+
+/**
+ * One stroke of a held stick on a drum's head.
+ *
+ * @param height The raised height, metres.
+ * @returns The findings.
+ */
+function drummed(name: keyof typeof STAGE, hand: AutoMovieHumanSide, height: number): string[] {
+  const model = AutoMovieArchetypeSideDrum.create({ location, id: "drum" });
+  const stroke = AutoMovieMotionHumanInstrumentStroke.stickStroke({ hand, stick: "stick", surface: HEAD, height, raise: 0.25, fall: 0.15 });
+  return playHumanOperand.feature({
+    name: `instrument-stick-raised-${name}-${hand}`,
+    location,
+    performers: [{ subject: "a", body: name }],
+    placement: {
+      model,
+      site: "head",
+      place: (head) => ({
+        props: [
+          AutoMovieMotionHumanObject.prop({
+            id: "drum", location, subject: model, fixed: true,
+            frame: {
+              position: { x: (hand === "right" ? -1 : 1) * STAGE[name].drum.x, y: STAGE[name].drum.y - head.y, z: STAGE[name].drum.z },
+              rotation: AutoMovieGeometryQuaternion.identity(),
+            },
+          }),
+          stick(hand),
+        ],
+      }),
+    },
+    composition: playHumanOperand.compose({
+      location, phases: stroke.clock,
+      declare: () => [
+        AutoMovieMotionHumanCustody.prepareCarry({ prop: "stick", sides: [hand], start: "start", end: "end" }),
+        stroke.operation,
+      ],
+    }),
+    // An absent rebound takes the fall's seconds and an absent recovery the raise's.
+    promises: [lasts("contact1", "recover", 0.15), lasts("recover", "end", 0.25)],
+  });
+}
 
 /** Both hands. */
 const SIDES: readonly AutoMovieHumanSide[] = ["right", "left"];
@@ -254,7 +330,11 @@ const VARIED: IAutoMovieMotionHumanVariation.IRange = {
 const HEAD = { type: "site", entity: "drum", site: "head" } as const;
 
 /** A bar of the figure beaten with the baton held in a hand, at a tempo. */
-function figure(hand: AutoMovieHumanSide, bpm: number): Pick<playHumanOperand.IProps, "phases" | "declare"> {
+function figure(
+  hand: AutoMovieHumanSide,
+  bpm: number,
+  changed: Partial<Pick<AutoMovieMotionHumanInstrumentStroke.IBeatFigure, "size" | "frame">> = {},
+): Pick<playHumanOperand.IProps, "phases" | "declare"> {
   const { clock, operation } = AutoMovieMotionHumanInstrumentStroke.beatFigure({
     baton: "baton",
     ictuses: ICTUSES,
@@ -264,6 +344,7 @@ function figure(hand: AutoMovieHumanSide, bpm: number): Pick<playHumanOperand.IP
     size: 0.2,
     rise: 0.25,
     lead: 0.75,
+    ...changed,
   });
   return {
     phases: clock,

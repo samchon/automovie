@@ -98,6 +98,8 @@ export namespace AutoMovieMotionHumanPhases {
    *
    * @param props The bookends, the legs and their count.
    * @returns The timing to declare and the keys on it.
+   * @todo Waits for a declaration repeated n times or on each cue as data. Then the
+   *   legs are stated once and numbered by the compiler.
    */
   export function repeat<Value>(
     props: IAutoMovieMotionHumanPhases.IRepeatedSpec<Value>,
@@ -156,6 +158,8 @@ export namespace AutoMovieMotionHumanPhases {
    *
    * @param props The beat source, the count and the share of each lead-in.
    * @returns The timing to declare and its beat windows.
+   * @todo Waits for a declaration repeated n times or on each cue as data. Then one
+   *   lead-in and one beat are stated for the whole track.
    */
   export function beatSequence(
     props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,
