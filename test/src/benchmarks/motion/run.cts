@@ -2371,8 +2371,11 @@ function verifyStagedFormations(
     const matrices = built.value.flatMap(({ object }) => object.children
       .filter(isInstanceMesh)
       .map(({ instanceMatrix }) => instanceMatrix));
+    const textures = built.value.flatMap((formation) =>
+      formation.describeTextureSources(),
+    );
     assert.ok(
-      matrices.length > 0,
+      textures.length > 0 && matrices.length > 0,
       "The background must draw animated instance tiers",
     );
     const verified = measure(() => verifySeekOrder((time) => {
@@ -2412,6 +2415,7 @@ function verifyStagedFormations(
       verify: verified.timing,
       outputHash: verified.value,
       instanceBuffers: matrices.length,
+      animatedTextureSources: textures.length,
       samples,
     });
   } finally {

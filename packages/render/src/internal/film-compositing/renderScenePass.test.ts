@@ -11,6 +11,7 @@ import {
   AutoMovieRenderScenePass,
   AutoMovieRenderSceneShadow,
   type IAutoMovieRenderScenePassRenderer,
+  type IAutoMovieRenderShadowTextureHost,
 } from "../../index";
 import { readShadowLightSource } from "../environment-lighting/readShadowLightSource";
 import { observeThrownValue as caughtFailure } from "../test/engine/observeThrownValue";
@@ -355,7 +356,7 @@ describe("shadow targets", (): void => {
    */
   test("retires every retained per-light shadow target, hidden lights included, on a filter change", (): void => {
     let draws: number = 0;
-    const renderer: IAutoMovieRenderScenePassRenderer = rendererFacts((): void => {
+    const renderer: Renderer = rendererFacts((): void => {
       ++draws;
       directional.shadow.map = new THREE.WebGLRenderTarget(4, 4);
     });
@@ -446,13 +447,23 @@ describe("shadow targets", (): void => {
         repeated.error === caught &&
         refused.error === caught,
     );
+    const budget: ReturnType<typeof caughtFailure> = caughtFailure(
+      (): ReturnType<typeof AutoMovieRenderSceneShadow.readTextureTargets> =>
+        AutoMovieRenderSceneShadow.readTextureTargets(
+          "failed",
+          renderer,
+          new Map(),
+        ),
+    );
+    assert.ok(budget.threw && budget.error === caught,
+    );
     assert.deepEqual(draws,
       0,
     );
     assert.deepEqual(attempts,
       [1, 1],
     );
-    const healthyRenderer: IAutoMovieRenderScenePassRenderer = rendererFacts((): void => {
+    const healthyRenderer: Renderer = rendererFacts((): void => {
       ++draws;
       directional.shadow.map = new THREE.WebGLRenderTarget(4, 4);
     });
@@ -479,7 +490,7 @@ describe("shadow targets", (): void => {
       [THREE.PCFShadowMap, true, null],
     );
     let postAttempts: number = 0;
-    const postRenderer: IAutoMovieRenderScenePassRenderer = rendererFacts((): void => {
+    const postRenderer: Renderer = rendererFacts((): void => {
       ++draws;
       const target: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(4, 4);
       target.addEventListener("dispose", (): void => {
@@ -547,7 +558,14 @@ describe("shadow targets", (): void => {
   }
 
   /** Reuse the existing inline orchestration facts with an owned draw callback. */
-  function rendererFacts(draw: () => void): IAutoMovieRenderScenePassRenderer {
-    return createScenePassRendererDouble(draw);
+  /** A scene-pass renderer that also reports its texture size limit. */
+  type Renderer = IAutoMovieRenderScenePassRenderer &
+    IAutoMovieRenderShadowTextureHost;
+
+  function rendererFacts(draw: () => void): Renderer {
+    return {
+      ...createScenePassRendererDouble(draw),
+      capabilities: { maxTextureSize: 4096 },
+    };
   }
 });

@@ -15,3 +15,4 @@ export type * from "./IAutoMovieRenderFlamesObject";
 export type * from "./IAutoMovieRenderPrepareFlamesProps";
 export * from "./IAutoMovieRenderShadowRetirement";
 export * from "./IAutoMovieRenderShadowRetirementHost";
+export * from "./IAutoMovieRenderShadowTextureHost";

@@ -18,11 +18,11 @@ import { rendererToneMapping } from "./rendererToneMapping";
  * policy for its own beauty pass. A beauty pass of a scene that declares none
  * draws with `delivery`, the render spec's `toneMapping` that a whole sequence
  * carries, or with no curve when the caller states none, at exposure one and
- * with no shadow map. No
+ * with no shadow map: the settings its render budget projection prices. No
  * pass inherits the host renderer's own curve, exposure or shadow policy.
  *
- * This precedence governs the compiled-scene pass (`AutoMovieRenderScenePass.render`),
- * which draws straight to its target. On the draw
+ * This precedence governs the compiled-scene pass (`AutoMovieRenderScenePass.render`)
+ * and its budget projection, which draw straight to their target. On the draw
  * path a draw scene's `optics` owns exposure and curve instead:
  * `AutoMovieRenderFilmResponseStage` holds the renderer's own curve at none and its
  * exposure at one while the beauty pass draws into its linear target.

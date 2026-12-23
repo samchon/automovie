@@ -6,11 +6,15 @@ import type { IAutoMovieRenderOwnerCost } from "./IAutoMovieRenderOwnerCost";
 import type { IAutoMovieRenderTotals } from "./IAutoMovieRenderTotals";
 
 /**
- * Compiled-artifact counts, submission bounds and resource estimates.
+ * Compiled-artifact preflight counts, submission bounds and resource estimates
+ * for render-budget evaluation.
  *
- * The inventory is separate from live renderer observations.
+ * The inventory is separate from budget verdict and live renderer observations.
  * Some metrics count exact populations, while others bound submissions or
  * estimate device allocation under their stated input premises.
+ * AutoMovieRenderBudgetPreflight.auditObservation can compare available observations with
+ * report bounds, but currently has only test callers in this repository; it is
+ * not a wired capture audit.
  *
  * The three per-kind arrays below are not a complete decomposition of the
  * totals. A cloth panel, a planting cluster and a water surface are none of a
@@ -44,7 +48,9 @@ export interface IAutoMovieRenderInventory {
   /**
    * Owners of each metric's cost, ascending by owner id.
    *
-   * The attribution is complete, so a consumer can sum it back to the total.
+   * The report bounds this into a short dominant-contributor list; the
+   * inventory keeps the complete attribution so a consumer can sum it back to
+   * the total.
    */
   owners: IAutoMovieRenderOwnerCost[];
 
