@@ -1,5 +1,6 @@
 import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
+  IAutoMovieBodyMeasure,
   IAutoMovieCompilerMotion as Motion,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3,
@@ -20,6 +21,7 @@ export function judgeMotionFeaturePromise(
   film: Reader,
   promise: Exclude<IMotionFeaturePromise, IMotionFeaturePromise.IRefuse>,
   cast?: readonly string[],
+  measured?: (subject: string) => IAutoMovieBodyMeasure,
 ): IMotionCaptureCase.IVerdict {
   const name = JSON.stringify(promise);
   function fail(detail: string): IMotionCaptureCase.IVerdict {
@@ -45,6 +47,20 @@ export function judgeMotionFeaturePromise(
         ...(from === undefined ? {} : { firstAt: { filmSecond: from } }),
       });
       return result.success ? result.value.value : JSON.stringify(result.errors);
+    };
+  }
+  /** The range in metres, of the body it counts. */
+  function metres(range: IMotionFeaturePromise.IBodyRange): IMotionFeaturePromise.IRange | string {
+    const { minimum, maximum, per } = range;
+    if (per === undefined) return range;
+    const owner = per.subject ?? first!;
+    if (measured === undefined) return `no body of ${owner} to measure`;
+    if (per.measures.length === 0) return "the promise names no length of the body";
+    const body = measured(owner);
+    const length = per.measures.reduce((sum, name) => sum + body[name], 0);
+    return {
+      ...(minimum === undefined ? {} : { minimum: minimum * length }),
+      ...(maximum === undefined ? {} : { maximum: maximum * length }),
     };
   }
   /** Read where a point lies on the world's floor. */
@@ -79,19 +95,31 @@ export function judgeMotionFeaturePromise(
     if (typeof from === "string") return fail(from);
     if (typeof to === "string") return fail(to);
     if (promise.type === "last") return judgeRange(name, "s", promise, [to], () => to - from);
+    const range = metres(promise);
+    if (typeof range === "string") return fail(range);
     const point = prepareMotionFeaturePoint(promise.point, first);
     if (promise.along !== undefined) {
       const place = compare(plane(promise.along), point, "projection");
-      return judgeRange(name, "m", promise, [to], (filmSecond) => {
+      const gone = (filmSecond: number): number | string => {
         const reached = place(filmSecond);
         if (typeof reached === "string") return reached;
         const left = place(from);
         return typeof left === "string" ? left : reached - left;
+      };
+      if (promise.as === undefined) return judgeRange(name, "m", range, [to], gone);
+      const way = compare(point, point, "distance", from);
+      return judgeRange(name, "deg", promise, [to], (filmSecond) => {
+        const along = gone(filmSecond);
+        const whole = way(filmSecond);
+        if (typeof along === "string") return along;
+        if (typeof whole === "string") return whole;
+        return whole === 0 ? "the point does not move" : (Math.acos(Math.max(-1, Math.min(1, along / whole))) * 180) / Math.PI;
       });
     }
+    if (promise.as !== undefined) return fail("An angle needs the direction it is read from.");
     const measure = promise.measure === "height" ? "rise"
       : promise.measure === "floor" ? "horizontal" : "distance";
-    return judgeRange(name, "m", promise, [to], compare(point, point, measure, from));
+    return judgeRange(name, "m", range, [to], compare(point, point, measure, from));
   }
   if (promise.type === "turned") {
     const to = instant(promise.to);
@@ -105,9 +133,15 @@ export function judgeMotionFeaturePromise(
     const turn = (promise.degrees * Math.PI) / 180;
     const x = place.x - pivot.x;
     const z = place.z - pivot.z;
+    const added = { x: 0, z: 0 };
+    for (const axis of ["x", "z"] as const)
+      for (const [length, share] of Object.entries(promise.offset?.[axis] ?? {})) {
+        if (measured === undefined) return fail(`no body of ${first} to measure`);
+        added[axis] += share * measured(first)[length as keyof IAutoMovieBodyMeasure];
+      }
     const due = {
-      x: pivot.x + x * Math.cos(turn) + z * Math.sin(turn) + (promise.offset?.x ?? 0),
-      z: pivot.z - x * Math.sin(turn) + z * Math.cos(turn) + (promise.offset?.z ?? 0),
+      x: pivot.x + x * Math.cos(turn) + z * Math.sin(turn) + added.x,
+      z: pivot.z - x * Math.sin(turn) + z * Math.cos(turn) + added.z,
     };
     return judgeRange(name, "m", { maximum: promise.within ?? Tolerance.FILM_SITE }, [to],
       () => Math.hypot(reached.x - due.x, reached.z - due.z));
@@ -130,7 +164,7 @@ export function judgeMotionFeaturePromise(
   function readPlace(point: IMotionFeaturePoint, along: IAutoMovieVector3): (filmSecond: number) => number | string {
     return compare(plane(along), prepareMotionFeaturePoint(point, first!), "projection");
   }
-  if (promise.type === "touches" || promise.type === "circles" || promise.type === "lands" || promise.type === "extreme") {
+  if (promise.type === "touches" || promise.type === "circles" || promise.type === "lands" || promise.type === "extreme" || promise.type === "fastest" || promise.type === "swings") {
     try {
       return judgeMotionFeatureCount(name, promise, {
         instant: (at) => required(instant(at)),
@@ -164,9 +198,12 @@ export function judgeMotionFeaturePromise(
           return typeof height === "string" ? height : Math.abs(height);
         }
         : compare(a, b, promise.on === "floor" ? "horizontal" : "distance");
-      if (promise.type === "apart") return judgeRange(name, "m", promise, times, gap);
+      if (promise.type === "apart") {
+        const range = metres(promise);
+        return typeof range === "string" ? fail(range) : judgeRange(name, "m", range, times, gap);
+      }
       if (promise.flat && [a, b].some((frame) =>
-        frame.type === "joint" || frame.type === "root" ||
+        frame.type === "joint" || frame.type === "root" || frame.type === "centerOfMass" ||
         (frame.type === "point" && frame.normal === undefined)))
         return fail("A flat contact requires two surface normals.");
       const near = judgeRange(name, "m", { maximum: promise.within ?? Tolerance.FILM_SITE }, times, gap);
@@ -174,12 +211,14 @@ export function judgeMotionFeaturePromise(
         : judgeRange(name, "deg", { maximum: Tolerance.FILM_SITE_ATTITUDE }, times, compare(a, b, "opposition"));
     }
     case "past": {
+      const range = promise.as === "share" ? promise : metres(promise);
+      if (typeof range === "string") return fail(range);
       const point = compare(plane(promise.along), prepareMotionFeaturePoint(promise.point, first), "projection");
       const of = compare(plane(promise.along), prepareMotionFeaturePoint(promise.of, first), "projection");
       const length = compare(
         prepareMotionFeaturePoint(promise.of, first), prepareMotionFeaturePoint(promise.point, first), "distance",
       );
-      return judgeRange(name, promise.as === "share" ? "of the distance" : "m", promise, times, (filmSecond) => {
+      return judgeRange(name, promise.as === "share" ? "of the distance" : "m", range, times, (filmSecond) => {
         const reached = point(filmSecond);
         if (typeof reached === "string") return reached;
         const passed = of(filmSecond);
@@ -190,6 +229,12 @@ export function judgeMotionFeaturePromise(
         return whole === 0 ? "the two points are one place" : (reached - passed) / whole;
       });
     }
+    case "faces":
+      if (promise.point.type === "joint" || promise.point.type === "root" || promise.point.type === "mass")
+        return fail("A joint, a root and a centre of mass face nothing.");
+      return judgeRange(name, "deg", promise, times, compare(
+        prepareMotionFeaturePoint(promise.point, first), plane(promise.toward), "tilt",
+      ));
     case "aim":
       return judgeRange(name, "deg", promise, times, compare(
         { type: "joint", performer: subject, path: [promise.bone] },

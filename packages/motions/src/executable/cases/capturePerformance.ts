@@ -9,7 +9,10 @@ import { captureBody } from "./captureBody";
 import type { IMotionFeatureCase } from "./feature/IMotionFeatureCase";
 
 export namespace capturePerformance {
-  export interface IStage extends Omit<IMotionFeatureCase, "promises" | "solids" | "placement" | "performers"> {
+  export interface IStage extends Omit<IMotionFeatureCase, "promises" | "solids" | "placement" | "performers" | "composition" | "fitted"> {
+    /** One track per participant, in any order. */
+    composition: NonNullable<IMotionFeatureCase["composition"]>;
+
     /** Each person on a mark of world metres; `playMotionFeatureCase` measures the others. */
     performers: readonly Omit<IMotionFeatureCase.IPerformer, "spaced">[];
   }

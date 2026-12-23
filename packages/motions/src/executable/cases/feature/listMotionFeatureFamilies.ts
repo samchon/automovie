@@ -57,7 +57,6 @@ export namespace listMotionFeatureFamilies {
     mat?: Parameters<typeof import("./matFeatures").matFeatures>[0];
     sportField?: Parameters<typeof import("./sportFieldFeatures").sportFieldFeatures>[0];
     sport?: Parameters<typeof import("./sportFeatures").sportFeatures>[0];
-    sportStrike?: Parameters<typeof import("./sportStrikeFeatures").sportStrikeFeatures>[0];
     strike?: Parameters<typeof import("./strikeFeatures").strikeFeatures>[0];
     household?: Parameters<typeof import("./householdFeatures").householdFeatures>[0];
     locomotion?: Parameters<typeof import("./locomotionFeatures").locomotionFeatures>[0];
@@ -210,7 +209,10 @@ const FAMILIES: readonly Family[] = [
   ["machine", async (stage) => (await import("./conditioningMachineFeatures")).conditioningMachineFeatures(stage.machine)],
   ["animalCare", async () => (await import("./animalCareFeatures")).animalCareFeatures()],
   ["dogPartner", async (stage) => (await import("./dogPartnerFeatures")).dogPartnerFeatures(stage.dogPartner)],
-  ["sportStrike", async (stage) => (await import("./sportStrikeFeatures")).sportStrikeFeatures(stage.sportStrike)],
+  ["sportStance", async () => (await import("./sportStanceFeatures")).sportStanceFeatures()],
+  ["sportStrike", async () => (await import("./sportStrikeFeatures")).sportStrikeFeatures()],
+  ["struckBall", async () => (await import("./struckBallFeatures")).struckBallFeatures()],
+  ["teamBall", async () => (await import("./teamBallFeatures")).teamBallFeatures()],
   ["selectiveSetDown", async (stage) => (await import("./selectiveSetDownFeatures")).selectiveSetDownFeatures(stage.selectiveSetDown)],
   ["bring", async (stage) => (await import("./bringFeatures")).bringFeatures(stage.bring)],
   ["sportField", async (stage) => (await import("./sportFieldFeatures")).sportFieldFeatures(stage.sportField)],

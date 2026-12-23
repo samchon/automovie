@@ -123,9 +123,6 @@ test("missing sports equipment does not hide independent actions", () => {
   const compiler = new AutoMovieCompiler();
   try {
     for (const [name, missing] of [
-      ["sport-header", /football/],
-      ["sport-forehand", /face speed/],
-      ["sport-kick-ball", /football/],
       ["sport-hammer-turn", /heel/],
       ["sport-high-jump", /bar and mat/],
       ["sport-sprint-start", /leg length/],
@@ -212,6 +209,7 @@ test("strike, surface and social feature cases build admitted authored programs 
   try {
     for (const feature of rows) {
       const composition = feature.composition;
+      assert.ok(composition, feature.name);
       const tracks = Array.isArray(composition) ? composition : [composition];
       assert.ok(tracks.length > 0, feature.name);
       const actions = tracks.flatMap((track) => track.actions);
@@ -306,6 +304,7 @@ test("stabilized interaction, weapon, reach, touch, music, face and martial feat
         }
       }
       const composition = feature.composition;
+      assert.ok(composition, feature.name);
       const tracks = Array.isArray(composition) ? composition : [composition];
       assert.ok(tracks.length > 0, feature.name);
       const actions = tracks.flatMap((track) => track.actions);

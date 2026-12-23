@@ -11,11 +11,21 @@ export type IMotionFeaturePoint =
   | IMotionFeaturePoint.ISocket
   | IMotionFeaturePoint.IJoint
   | IMotionFeaturePoint.IRoot
+  | IMotionFeaturePoint.IMass
   | IMotionFeaturePoint.ISite
   | IMotionFeaturePoint.IWorld;
 
 /** The variants of {@link IMotionFeaturePoint}. */
 export namespace IMotionFeaturePoint {
+  /** A person's centre of mass. */
+  export interface IMass {
+    /** A centre of mass. */
+    type: "mass";
+
+    /** Whose; the first performer when absent. */
+    subject?: string;
+  }
+
   /** A place on a person's skin, such as `mouth` or `indexPadRight`. */
   export interface IRegion {
     /** A body region. */

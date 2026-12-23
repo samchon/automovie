@@ -18,6 +18,8 @@ export function prepareMotionFeaturePoint(
       return { type: "site", performer: place.prop, path: [place.site] };
     case "root":
       return { type: "root", entity: place.subject ?? first };
+    case "mass":
+      return { type: "centerOfMass", performer: place.subject ?? first };
     case "joint":
       return { type: "joint", performer: place.subject ?? first, path: [place.bone] };
     case "socket":
@@ -58,7 +60,8 @@ export namespace prepareMotionFeaturePoint {
         add(promise.point);
         if (promise.about !== undefined) add(promise.about);
       } else if (promise.type === "lands") promise.points.forEach(add);
-      else if (promise.type === "travel" || promise.type === "extreme") add(promise.point);
+      else if (promise.type === "travel" || promise.type === "extreme" || promise.type === "fastest" ||
+        promise.type === "faces" || promise.type === "swings") add(promise.point);
       else if (promise.type === "aim") add(promise.at);
     }
     return frames;

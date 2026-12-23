@@ -28,11 +28,14 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanReachTiming,
   IAutoMovieMotionHumanRelayPass,
+  IAutoMovieMotionManner,
   IAutoMovieMotionHumanThighTrap,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { racketStroke as courtStroke } from "../../../internal/sport/racketStroke";
+import { teamStroke } from "../../../internal/sport/teamStroke";
+import type { ITeamSeconds } from "../../../internal/sport/TEAM_STROKES";
 import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanCourt as Court } from "./AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -517,7 +520,32 @@ export namespace AutoMovieMotionHumanSport {
     arms: readonly IAutoMovieMotionHumanPartReachArm<string>["props"][];
   }
 
+  /** A skill by its name, which brings its own beats, arms and pace. */
+  export type INamedTeamStroke = {
+    beats?: never;
+
+    /** The pace, in place of the skill's own; each part alone. */
+    seconds?: Partial<ITeamSeconds>;
+
+    /** The quality of the skill; none when absent. */
+    manner?: IAutoMovieMotionManner;
+  } & (
+    | {
+        kind: "volleyballServe" | "volleyballSpike"; hand: AutoMovieHumanSide;
+
+        /** The ball in the way of the palm, sent off in world metres per second. */
+        ball?: { prop: string; velocity: IAutoMovieVector3 };
+      }
+    | { kind: "dig" | "set" | "volleyballBlock" | "volleyballReceive" | "volleyballSet" }
+    | { kind: "dribble"; hand: AutoMovieHumanSide; count: number }
+    | { kind: "throwIn"; prop?: never }
+    | { kind: "throwIn"; prop: string; at: IAutoMovieVector3; flightDuration?: number }
+    | { kind: "bouncePass" | "setShot"; prop: string; at: IAutoMovieVector3; flightDuration: number }
+    | { kind: "handballThrow"; prop: string; at: IAutoMovieVector3; flightDuration: number; hand: AutoMovieHumanSide }
+  );
+
   export type ITeam =
+    | INamedTeamStroke
     | ({ kind: "chestPass" } & Court.IChestPass)
     | ({ kind: "highHandContest" } & Court.IContest)
     | ({ kind: "ready" } & Court.IReady)
@@ -533,14 +561,26 @@ export namespace AutoMovieMotionHumanSport {
             "bouncePass" | "setShot" | "handballThrow" | "dribble"> }
       ));
 
-  /** Bind the planted beats, marked arm work and any outgoing ball to one clock. */
+  /**
+   * Play a team ball skill on planted feet, or one of the court's own actions.
+   *
+   * The body is set at `ready`, goes from `strokeStart` to the ball at `stroke`, ends its
+   * follow-through at `strokeEnd` and leaves it at `relax`. A held ball leaves the hands at
+   * `release`, the same instant as `stroke`. The kind brings the whole skill: where the
+   * hands are, the way the palms face, the bend of the knees and the lean. Beats and arms
+   * of the author's own replace all of it.
+   *
+   * @param props The skill, with its hand, ball and mark.
+   * @returns The action, decided at `stroke`. It ends standing.
+   */
   export function ballSport(props: ITeam): IAutoMovieMotionHumanPlay {
     if (props.kind === "chestPass") return { ...Court.chestPass(props), name: "ballSport" };
     if (props.kind === "highHandContest") return { ...Court.highHandContest(props), name: "ballSport" };
     if (props.kind === "ready") return { ...Court.ready(props), name: "ballSport" };
     if (props.kind === "dribbleRelease") return { ...Court.dribble(props), name: "ballSport" };
-    const { beats, recovery } = props;
-    const stroke: IAutoMovieMotionHumanOperand<string>[] = props.arms.map((arm) => Reach.arm(arm));
+    const { beats, recovery, operands } = props.beats === undefined ? teamStroke(props)
+      : { ...props, operands: props.arms.map((arm) => Reach.arm(arm)) };
+    const stroke: IAutoMovieMotionHumanOperand<string>[] = [...operands];
     const releases = "prop" in props && props.prop !== undefined;
     if (releases) {
       const at: IAutoMovieMotionFrameTarget = {
@@ -577,6 +617,7 @@ export namespace AutoMovieMotionHumanSport {
             { name: "relax", length: recovery },
           ],
           ...(releases ? { names: { stroke: "release" } } : {}),
+          ...("manner" in props && props.manner !== undefined ? { manner: props.manner } : {}),
         },
         ...(props.kind === "dribble" ? {
           cycle: { first: "strokeStart", last: "stroke", count: props.count, boundary: "next" },

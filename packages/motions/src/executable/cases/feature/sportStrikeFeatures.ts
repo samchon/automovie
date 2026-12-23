@@ -1,6 +1,4 @@
 import { AutoMovieArchetypeRacket } from "@automovie/archetypes";
-import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -13,84 +11,17 @@ import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
-import { ballStrikeCases } from "../ballStrikeCases";
 import { socialActCase } from "../internal/socialActCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 /**
- * A header and a forehand leave a still ball where it is until the stroke and
- * send it away afterwards; every court stroke from quiet standing swings the
- * racket hand through its contact and ends standing.
+ * Every court stroke from quiet standing swings the racket of its sport through
+ * the ball in the way its name says and ends standing.
  */
-export function sportStrikeFeatures(stage: ISportStrikeStage = {}): readonly IMotionFeatureCase[] {
-  return [header(stage), forehand(stage), ...STROKES.flatMap((kind) => [stroke(kind, "right"), stroke(kind, "left")])];
-}
-
-type ISportStrikeStage = Pick<ballStrikeCases.IStage, "football" | "tennis" | "racket" | "forehand">;
-
-/** Resolve equipment once, only when this feature is selected for playback. */
-function blocking(action: "header" | "forehand", input: ISportStrikeStage) {
-  let result: ReturnType<typeof ballStrikeCases.stage> | undefined;
-  function resolve() {
-    if (result !== undefined) return result;
-    const compiler = new AutoMovieCompiler();
-    try {
-      result = ballStrikeCases.stage(compiler, "m-average", "sport-" + action, action, input);
-      return result;
-    } finally {
-      compiler.close();
-    }
-  }
-  return resolve;
-}
-
-/** A ball hung a quarter metre before the head is headed away. */
-function header(stage: ISportStrikeStage): IMotionFeatureCase {
-  const resolve = blocking("header", stage);
-  return {
-    name: "sport-header",
-    location: here(),
-    performers: [{ subject: "a", body: "m-average" }],
-    get props() { return resolve().stage.props; },
-    get solids() { return { ball: resolve().ball.shapes }; },
-    get composition() { return resolve().stage.composition; },
-    promises: [
-      {
-        type: "order",
-        instants: [at("header", "ready"), at("header", "stroke"), at("header", "relax")],
-      },
-      ...struck("header"),
-      { type: "end", base: "standing" },
-    ],
-  };
-}
-
-/** A forehand with a racket taken up first returns a still tennis ball. */
-function forehand(stage: ISportStrikeStage): IMotionFeatureCase {
-  const resolve = blocking("forehand", stage);
-  return {
-    name: "sport-forehand",
-    location: here(),
-    performers: [{ subject: "a", body: "m-average" }],
-    get props() { return resolve().stage.props; },
-    get solids() { return { ball: resolve().ball.shapes }; },
-    get composition() { return resolve().stage.composition; },
-    promises: [
-      {
-        type: "order",
-        instants: [
-          at("forehand", "ready"),
-          at("forehand", "strokeStart"),
-          at("forehand", "stroke"),
-          at("forehand", "strokeEnd"),
-          at("forehand", "relax"),
-        ],
-      },
-      ...struck("forehand"),
-    ],
-  };
+export function sportStrikeFeatures(): readonly IMotionFeatureCase[] {
+  return STROKES.flatMap((kind) => [stroke(kind, "right"), stroke(kind, "left")]);
 }
 
 /** A court stroke from quiet standing, with the racket of its sport held from the first second. */
@@ -122,6 +53,8 @@ function stroke(kind: AutoMovieMotionHumanRacketStroke, hand: AutoMovieHumanSide
         type: "travel", point: face, from: near(0.85, "strokeStart", "stroke"), to: near(0.15, "stroke", "strokeEnd"),
         along: AHEAD, minimum: 0.15,
       },
+      // The hand is nowhere faster than in the swing.
+      { type: "fastest", point: { type: "joint", bone: `${hand}Hand` }, during: { type: "between", from: on("strokeStart"), to: on("strokeEnd") } },
       ...shows(hand, on("stroke"), { on, face, grip }),
       { type: "end", base: "standing" },
     ],
@@ -278,31 +211,6 @@ function stepped(
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-
-/** The ball holds still until the contact and leaves along the floor after it. */
-function struck(
-  action: string,
-): IMotionFeatureCase["promises"] {
-  const site = { type: "site" as const, prop: "ball", site: "grip" };
-  return [
-    {
-      type: "travel",
-      point: site,
-      from: { type: "film", bound: "start" },
-      to: at(action, "stroke"),
-      measure: "distance",
-      maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-    },
-    {
-      type: "travel",
-      point: site,
-      from: at(action, "stroke"),
-      to: { type: "film", bound: "end" },
-      measure: "floor",
-      minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-    },
-  ];
-}
 
 /** An event of the performer's action. */
 function at(action: string, event: string): IMotionFeatureCase.IEvent {

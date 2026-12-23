@@ -3,27 +3,16 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
-import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import type { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import type { AutoMovieMotionHumanThrowing } from "../../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import type { catchFeatures } from "./catchFeatures";
 import type { listMotionFeatureFamilies } from "./listMotionFeatureFamilies";
 
 const LOCATION = here();
-
-const UPRIGHT_POSE: IAutoMovieMotionHumanExerciseKey.IKey = {
-  yaw: 0,
-  pitch: 0,
-  roll: 0,
-  lift: 0,
-  joints: {},
-};
 
 const SHOULDERS: IAutoMovieMotionFrameTarget = {
   type: "between",
@@ -34,31 +23,6 @@ const SHOULDERS: IAutoMovieMotionFrameTarget = {
 
 function armLengths(share: number): IAutoMovieMotionFrameTargetProportional.IDistance {
   return { shares: { upperArm: share, forearm: share } };
-}
-
-function palmGoal(
-  side: AutoMovieHumanSide,
-  place: IAutoMovieMotionFrameTarget,
-  normal: IAutoMovieVector3,
-  fingers: IAutoMovieVector3,
-  axes: "heading" | "of" = "heading",
-): IAutoMovieMotionHumanEffectorGoal {
-  const out: 1 | -1 = side === "left" ? 1 : -1;
-  return {
-    effector: { type: "hand", side, surface: "palm" },
-    target: {
-      type: "proportional",
-      of: place,
-      axes,
-      facing: {
-        y: { ...normal, x: out * normal.x },
-        z: { ...fingers, x: out * fingers.x },
-        exact: "y",
-      },
-    },
-    align: "frame",
-    track: "live",
-  };
 }
 
 /**
@@ -190,117 +154,13 @@ function throwSwing(
   };
 }
 
-function volleyDigArm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<string>["props"] {
-  const platform = (below: number): IAutoMovieMotionHumanEffectorGoal => {
-    const pitched: IAutoMovieMotionFrameTargetProportional = {
-      type: "proportional",
-      of: SHOULDERS,
-      axes: "heading",
-      pitch: below,
-    };
-    return palmGoal(
-      side,
-      { type: "proportional", of: pitched, z: armLengths(1) },
-      { x: -1, y: 0, z: 0 },
-      { x: 0, y: 0, z: 1 },
-      "of",
-    );
-  };
-  return {
-    side,
-    elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
-    shape: "flat",
-    recourse: [],
-    back: "end",
-    stages: [
-      { type: "goal", goal: platform(40), start: "ready", end: "strokeStart" },
-      { type: "goal", goal: platform(30), start: "stroke", end: "relax" },
-    ],
-  };
-}
-
-function volleySetArm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<string>["props"] {
-  const out: 1 | -1 = side === "left" ? 1 : -1;
-  const setting = (
-    height: IAutoMovieMotionFrameTargetProportional.IDistance,
-  ): IAutoMovieMotionHumanEffectorGoal =>
-    palmGoal(
-      side,
-      {
-        type: "proportional",
-        of: { type: "root" },
-        x: { shares: { shoulderHalfWidth: 0.6 * out } },
-        y: height,
-        z: armLengths(0.1),
-      },
-      { x: -0.3, y: 0.7, z: 0.648 },
-      { x: 0.356, y: 0.712, z: -0.605 },
-    );
-  return {
-    side,
-    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
-    shape: "flat",
-    recourse: [],
-    back: "end",
-    stages: [
-      { type: "goal", goal: setting({ shares: { stature: 1 } }), start: "ready", end: "strokeStart" },
-      {
-        type: "goal",
-        goal: setting({ shares: { shoulderHeight: 1, upperArm: 0.92, forearm: 0.92 } }),
-        start: "stroke",
-        end: "relax",
-      },
-    ],
-  };
-}
-
-function throwInArm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<string>["props"] {
-  const out: 1 | -1 = side === "left" ? 1 : -1;
-  const behind: IAutoMovieMotionFrameTargetProportional = {
-    type: "proportional",
-    of: { type: "link", link: "head" },
-    axes: "heading",
-    x: { shares: { headRadius: out } },
-    y: { shares: { headRadius: 1 } },
-    z: armLengths(-0.15),
-  };
-  const release: IAutoMovieMotionFrameTarget = {
-    type: "extended",
-    of: { ...behind, pitch: -30 },
-    limb: "arm",
-    side,
-    share: 0.9,
-  };
-  return {
-    side,
-    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
-    shape: "flat",
-    recourse: [],
-    back: "end",
-    stages: [
-      {
-        type: "goal",
-        goal: palmGoal(side, behind, { x: -1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }),
-        start: "ready",
-        end: "strokeStart",
-      },
-      {
-        type: "goal",
-        goal: palmGoal(side, release, { x: -1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }),
-        start: "stroke",
-        end: "relax",
-      },
-    ],
-  };
-}
-
 /**
  * Authored court, catch, throw and sport stage inputs for the
  * feature case suite, drawn from the gallery scenes and study tables.
  */
 export function authoredFeatureStageSport(): Pick<
   listMotionFeatureFamilies.IStaging,
-  "catch" | "throw" | "court" | "sport" | "sportStrike"
+  "catch" | "throw" | "court" | "sport"
 > {
   const chestPassStage: catchFeatures.IStage = {
     pass: {
@@ -347,8 +207,6 @@ export function authoredFeatureStageSport(): Pick<
     release: { offset: [0.22, 0.12, 0.24], ...GUIDE_PALM[side] },
     follow: { offset: [0.24, 0.06, 0.22], ...GUIDE_PALM[side] },
   });
-  const football = { location: LOCATION, grip: "two-hand" as const, seed: 1 };
-  const tennis = { location: LOCATION, grip: "power" as const, seed: 1 };
   const identity = { x: 0, y: 0, z: 0, w: 1 } as const;
   const hammerHeel: IAutoMovieMotionFrameTarget = {
     type: "proportional",
@@ -511,8 +369,6 @@ export function authoredFeatureStageSport(): Pick<
       steps: { lead: "right", length: 0.6, period: 0.55, swing: 0.4, lift: 0.06 },
     },
     sport: {
-      football,
-      kick: { contactSpeed: 8, follow: 0.2 },
       hammer: {
         heel: hammerHeel,
         ball: hammerBall,
@@ -540,39 +396,6 @@ export function authoredFeatureStageSport(): Pick<
       },
       catcherCrouch: { throwing: "right", set: 0.6 },
       groundBall: { throwing: "right", set: 0.6, diameter: 0.074 },
-      dig: {
-        beats: {
-          ready: { seconds: 0.5, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
-          strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
-          stroke: { seconds: 0.25, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
-          strokeEnd: { seconds: 0.2, posture: { ...UPRIGHT_POSE, pitch: 25, lift: -0.08 } },
-          relax: { seconds: 0.2, posture: UPRIGHT_POSE },
-        },
-        recovery: 0.5,
-        arms: [volleyDigArm("left"), volleyDigArm("right")],
-      },
-      set: {
-        beats: {
-          ready: { seconds: 0.5, posture: { ...UPRIGHT_POSE, pitch: 5, lift: -0.05 } },
-          strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: 5, lift: -0.05 } },
-          stroke: { seconds: 0.25, posture: UPRIGHT_POSE },
-          strokeEnd: { seconds: 0.2, posture: UPRIGHT_POSE },
-          relax: { seconds: 0.2, posture: UPRIGHT_POSE },
-        },
-        recovery: 0.5,
-        arms: [volleySetArm("left"), volleySetArm("right")],
-      },
-      throwIn: {
-        beats: {
-          ready: { seconds: 0.7, posture: { ...UPRIGHT_POSE, pitch: -10 } },
-          strokeStart: { seconds: 0.05, posture: { ...UPRIGHT_POSE, pitch: -10 } },
-          stroke: { seconds: 0.35, posture: { ...UPRIGHT_POSE, pitch: 15 } },
-          strokeEnd: { seconds: 0.2, posture: { ...UPRIGHT_POSE, pitch: 15 } },
-          relax: { seconds: 0.2, posture: UPRIGHT_POSE },
-        },
-        recovery: 0.5,
-        arms: [throwInArm("left"), throwInArm("right")],
-      },
       bench: {
         location: LOCATION,
         kind: "flat",
@@ -593,19 +416,6 @@ export function authoredFeatureStageSport(): Pick<
         landing: "entered",
         timing: { planting: 1, palmBearing: 1, stepBearing: 1, throughLanded: 1, recovery: 1 },
       },
-    },
-    sportStrike: {
-      football,
-      tennis,
-      racket: {
-        location: LOCATION,
-        thickness: 0.024,
-        handleLength: 0.185,
-        neckRadius: 0.009,
-        rimWidth: 0.011,
-        seed: 1,
-      },
-      forehand: { contactSpeed: 10, follow: 0.25 },
     },
   };
 }
