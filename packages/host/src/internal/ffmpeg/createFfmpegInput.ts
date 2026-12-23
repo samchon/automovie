@@ -29,7 +29,7 @@ export function createFfmpegInput(): IFfmpegInput {
   return {
     write(chunk: Uint8Array): Promise<void> {
       if (failure !== undefined) return Promise.reject(failure);
-      return new Promise<void>(
+      return new Promise(
         (resolve: () => void, reject: (error: Error) => void): void => {
           const item: ILent = { chunk, resolve, reject };
           if (reader === undefined) queued.push(item);
