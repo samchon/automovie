@@ -15,6 +15,7 @@ import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "../../../internal/building-ope
 import type { DoorDrawDimension } from "../../../internal/building-openings/DoorDrawDimension";
 import type { CreateDoorMeasuresHardware } from "../../../internal/building-openings/CreateDoorMeasuresHardware";
 import type { CreateDoorMeasuresKind } from "../../../internal/building-openings/CreateDoorMeasuresKind";
+import { DOOR_BUILD } from "../../../internal/building-openings/DOOR_BUILD";
 import { DOOR_BANDS } from "../../../internal/building-openings/DOOR_BANDS";
 import { DOOR_UNITS } from "../../../internal/building-openings/DOOR_UNITS";
 import type { ICreateDoorMeasuresPlate } from "../../../internal/building-openings/ICreateDoorMeasuresPlate";
@@ -36,7 +37,7 @@ export namespace AutoMovieArchetypeDoor {
    * affordances all move with the articulation, so a hand on the handle follows
    * the leaf's arc. The two levers or knobs share one spindle, the `latch`, a
    * `knob` articulation on the leaf: its travel presses both levers down or
-   * turns both knobs to draw the latch.
+   * turns both knobs and draws the latch's bolt out of the jamb.
    *
    * `pull` and `push` are where a hand takes the door from the `+Z` and the
    * `-Z` side. The fixed `aperture` describes the clear opening, while the
@@ -100,11 +101,15 @@ export namespace AutoMovieArchetypeDoor {
    * - `latch`: the spindle that joins the two levers or knobs, a `knob`
    *   articulation on the face its axis points out of; its travel presses both
    *   levers down or turns both knobs, and `pull` and `push` ride it.
+   * - `latchBolt`: the latch's bolt, a slider along the leaf that goes in by its
+   *   whole throw as `latch` turns to its stop.
    * - `keyhole`: the optional deadbolt's lock cylinder socket on the `+Z` face,
    *   its `+Y` out along the insertion and turn axis; exists with a deadbolt.
    * - `deadboltThumbturn`: the optional deadbolt's thumbturn on the `-Z` face, a
    *   `knob` articulation whose `+Y` points out of the interior face; exists
    *   with a deadbolt.
+   * - `deadbolt`: the deadbolt itself, a slider along the leaf that comes out into
+   *   the jamb by its whole throw as `deadboltThumbturn` turns to its stop.
    * - `knockPanel`: the exterior `+Z` face over the leaf's whole height, a surface
    *   a hand knocks on. It runs from the hinges' edge to the hardware or lock
    *   that reaches farthest from the latch edge. The caller picks the height that
@@ -120,6 +125,8 @@ export namespace AutoMovieArchetypeDoor {
     | "latch"
     | "keyhole"
     | "deadboltThumbturn"
+    | "deadbolt"
+    | "latchBolt"
     | "knockPanel";
 
   /**
@@ -133,7 +140,7 @@ export namespace AutoMovieArchetypeDoor {
    * - `projection`: how far the lever's arm or the knob's centre stands off the
    *   leaf's face.
    * - `latchTurn`: the turn that draws the latch, degrees.
-   * - `swing`: the widest opening, degrees.
+   * - `swing`: the widest opening, degrees: 90 where none is stated.
    * - `force`: the reference opening force recorded with the model, newtons.
    * - `mass`: the leaf with its frame, kilograms.
    */
@@ -185,6 +192,82 @@ export namespace AutoMovieArchetypeDoor {
    * band.
    */
   export type IParams = (IHingedParams | ISlidingParams) & { readonly location: IAutoMovieCompilerLocation };
+
+  /** What a door is made to, metres unless stated. */
+  export interface IBuild {
+    /** The width of a jamb's face and the height of the head's. */
+    jamb: number;
+
+    /** The depth of the frame through the wall. */
+    frame: number;
+
+    /** How much of an opened sliding leaf stays in the frame. */
+    rest: number;
+
+    /** The radius of a lever's arm and of a pull bar. */
+    bar: number;
+
+    /** The push plate: its size, its middle above the floor, its thickness. */
+    plate: {
+      width: number;
+      height: number;
+      y: number;
+      thickness: number;
+    };
+
+    /** The pull bar: its length, its gap to the leaf, its middle's height. */
+    pull: {
+      length: number;
+      clearance: number;
+      y: number;
+    };
+
+    /** The latch's bolt: how far it stands out, its height and thickness. */
+    latchBolt: {
+      throw: number;
+      height: number;
+      thickness: number;
+    };
+
+    /** The deadbolt's bolt and small parts. */
+    deadbolt: IDeadboltBuild;
+
+    /** What stays free round a bolt in the jamb. */
+    strike: number;
+
+    /** The energy of a blow that breaks a hinged leaf out, joules. */
+    breaking: number;
+  }
+
+  /** The make of a deadbolt, metres unless stated. */
+  export interface IDeadboltBuild {
+    /** How far the bolt comes out. */
+    throw: number;
+
+    /** The bolt's diameter. */
+    diameter: number;
+
+    /** How far the thumbturn's rose stands off the leaf. */
+    rose: number;
+
+    /** The height of the thumbturn's bar, across its length. */
+    thumbturnHeight: number;
+
+    /** The depth of the thumbturn's bar off its rose. */
+    thumbturnDepth: number;
+
+    /** The keyway's width, a share of the cylinder's diameter. */
+    keywayWidth: number;
+
+    /** The keyway's height, a share of the cylinder's diameter. */
+    keywayHeight: number;
+
+    /** The depth of the dark block that marks the keyway. */
+    keywayDepth: number;
+  }
+
+  /** The build a door takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = DOOR_BUILD;
 
   /** An optional deadbolt lock: its cylinder, thumbturn, rise and turn. */
   export interface IDeadbolt {
@@ -296,16 +379,20 @@ export namespace AutoMovieArchetypeDoor {
   > = DOOR_BANDS;
 
   /**
-   * The parameters every leaf shares: its nominal sizes, and an override for
-   * any other dimension in that dimension's unit. An override out of its band
+   * The parameters every leaf shares: its nominal sizes or its own, and an
+   * override for any other dimension in that dimension's unit. An override out
+   * of its band
    * is refused, and each dimension left out is drawn from the seed.
    */
-  interface ISharedParams extends Partial<
-    Record<Exclude<Dimension, "width" | "height" | "thickness">, number>
-  > {
+  interface ISharedParams extends Partial<Record<Dimension, number>> {
+    /** What the door is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     /**
      * The leaf's nominal width, which sets its width; drawn from the seed when
-     * absent.
+     * absent. A leaf of another size states `width`, `height` or `thickness` in
+     * place of the nominal one, and a lever or a lock of another make its `grip`
+     * and `projection` or its `backset`.
      */
     nominalWidth?: Width;
 

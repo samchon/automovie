@@ -1,10 +1,7 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import { CREATE_DOOR_MEASURES_PLATE } from "./CREATE_DOOR_MEASURES_PLATE";
-import { CREATE_DOOR_MEASURES_PLATE_HEIGHT } from "./CREATE_DOOR_MEASURES_PLATE_HEIGHT";
-import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "./CREATE_DOOR_MEASURES_PULL_HEIGHT";
+import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import type { CreateDoorMeasuresHardware } from "./CreateDoorMeasuresHardware";
-import { DOOR_BAR } from "./DOOR_BAR";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
 
 type Terms = IAutoMovieModelConstraint<DoorDrawDimension>["terms"];
@@ -24,19 +21,17 @@ const BODIES: readonly { name: string; half: Terms; less: Terms }[] = [
 ];
 
 /** What a deadbolt clears below it, above the hardware's own height. */
-const BELOW: Readonly<
+const below = ({
+  bar,
+  plate,
+  pull,
+}: AutoMovieArchetypeDoor.IBuild): Readonly<
   Record<CreateDoorMeasuresHardware, { terms: Terms; minimum: number }>
-> = {
-  lever: { terms: {}, minimum: DOOR_BAR },
+> => ({
+  lever: { terms: {}, minimum: bar },
   knob: { terms: { grip: -0.5 }, minimum: 0 },
-  plate: {
-    terms: {},
-    minimum:
-      CREATE_DOOR_MEASURES_PLATE_HEIGHT +
-      CREATE_DOOR_MEASURES_PLATE.height / 2 -
-      CREATE_DOOR_MEASURES_PULL_HEIGHT,
-  },
-};
+  plate: { terms: {}, minimum: plate.y + plate.height / 2 - pull.y },
+});
 
 /**
  * The fit of a deadbolt on its leaf: clear of the hardware below it, under the
@@ -48,8 +43,10 @@ const BELOW: Readonly<
  */
 export function constrainDoorDeadbolt(
   hardware: CreateDoorMeasuresHardware,
+  build: AutoMovieArchetypeDoor.IBuild,
 ): readonly IAutoMovieModelConstraint<DoorDrawDimension>[] {
   const plate = hardware === "plate";
+  const under = below(build)[hardware];
   return BODIES.flatMap(
     ({
       name,
@@ -57,8 +54,8 @@ export function constrainDoorDeadbolt(
       less,
     }): readonly IAutoMovieModelConstraint<DoorDrawDimension>[] => [
       {
-        terms: { deadboltRise: 1, ...less, ...BELOW[hardware].terms },
-        minimum: BELOW[hardware].minimum,
+        terms: { deadboltRise: 1, ...less, ...under.terms },
+        minimum: under.minimum,
         reason: `The deadbolt's ${name} clears the ${hardware} below it.`,
       },
       {
@@ -68,7 +65,7 @@ export function constrainDoorDeadbolt(
           ...half,
           ...(plate ? {} : { hardwareHeight: 1 }),
         },
-        maximum: plate ? -CREATE_DOOR_MEASURES_PULL_HEIGHT : 0,
+        maximum: plate ? -build.pull.y : 0,
         reason: `The deadbolt's ${name} stays below the leaf's top edge.`,
       },
       {

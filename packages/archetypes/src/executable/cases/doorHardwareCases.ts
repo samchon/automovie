@@ -67,6 +67,144 @@ const knockPanelClears = (parts: readonly string[]): IArchetypePromise => ({
 
 /** What a hand and a key need of the door's lock and its knock panel. */
 export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
+  "door-hardware-latch-shut": {
+    create: () => lever(),
+    promises: [
+      {
+        name: "the latch's bolt reaches into the jamb",
+        read: {
+          type: "distance",
+          from: { parts: ["leaf"], align: { x: "min" } },
+          to: { parts: ["latch-bolt"], align: { x: "min" } },
+          along: "x",
+        },
+        equals: -0.0127,
+        within: 1e-9,
+      },
+      {
+        name: "the bolt lies free in the jamb's opening",
+        read: { type: "gap", from: ["latch-bolt"], to: ["jamb-right"] },
+        least: 0.001,
+      },
+      {
+        name: "an undrawn deadbolt lies behind the leaf's edge",
+        read: {
+          type: "distance",
+          from: { parts: ["leaf"], align: { x: "min" } },
+          to: { parts: ["deadbolt-bolt"], align: { x: "min" } },
+          along: "x",
+        },
+        least: 0,
+        most: 0.001,
+      },
+    ],
+  },
+  "door-hardware-latch-drawn": {
+    create: () =>
+      AutoMovieArchetypeDoor.create(
+        {
+          location: { file: FILE, line: 30, column: 3 },
+          kind: "hinged",
+          hinge: "right",
+          hardware: "knob",
+          grip: 0.055,
+          projection: 0.065,
+          latchTurn: 45,
+        },
+        31,
+      ),
+    state: { latch: 45 },
+    promises: [
+      {
+        name: "the turned knob draws the bolt out of the jamb",
+        read: {
+          type: "distance",
+          from: { parts: ["leaf"], align: { x: "min" } },
+          to: { parts: ["latch-bolt"], align: { x: "min" } },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "door-hardware-deadbolt-thrown": {
+    create: () => lever(),
+    state: { deadboltThumbturn: DEADBOLT.turn },
+    promises: [
+      {
+        name: "the thumbturn throws the bolt into the jamb",
+        read: {
+          type: "distance",
+          from: { parts: ["leaf"], align: { x: "min" } },
+          to: { parts: ["deadbolt-bolt"], align: { x: "min" } },
+          along: "x",
+        },
+        equals: -0.0245,
+        within: 1e-9,
+      },
+      {
+        name: "the thrown bolt lies free in the jamb's opening",
+        read: { type: "gap", from: ["deadbolt-bolt"], to: ["jamb-right"] },
+        least: 0.001,
+      },
+    ],
+  },
+  "door-stated-sizes": {
+    create: () =>
+      AutoMovieArchetypeDoor.create({
+        location: { file: FILE, line: 30, column: 3 },
+        kind: "hinged",
+        hinge: "left",
+        hardware: "lever",
+        width: 0.7,
+        height: 1.9,
+        thickness: 0.03,
+        backset: 0.05,
+        grip: 0.1,
+        projection: 0.05,
+        hardwareHeight: 0.95,
+        latchTurn: 50,
+        swing: 160,
+        mass: 20,
+        build: { jamb: 0.08, frame: 0.14 },
+      }, 31),
+    state: { hinge: 160 },
+    promises: [
+      {
+        name: "a door of the author's own is as wide as stated",
+        read: { type: "dimension", id: "width" },
+        equals: 0.7,
+        within: 1e-9,
+      },
+      {
+        name: "its frame is as tall as the leaf and the stated head",
+        read: { type: "extent", parts: ["jamb-left", "head"], along: "y" },
+        equals: 1.98,
+        within: 1e-9,
+      },
+      {
+        name: "it swings as far as stated",
+        read: { type: "size", site: "hinge", of: "travel" },
+        equals: 160,
+      },
+    ],
+  },
+  "door-stated-width-beside-a-nominal-one": {
+    create: () =>
+      AutoMovieArchetypeDoor.create(
+        {
+          location: { file: FILE, line: 30, column: 3 },
+          kind: "hinged",
+          hinge: "left",
+          hardware: "lever",
+          nominalWidth: "3ft0in",
+          width: 0.7,
+        },
+        31,
+      ),
+    refused: true,
+  },
   "door-hardware-lock-shut": {
     create: () => lever(),
     promises: [
