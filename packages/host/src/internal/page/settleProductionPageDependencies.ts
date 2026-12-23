@@ -9,10 +9,7 @@ import type { IViteClientEnvironment } from "./IViteClientEnvironment";
  * import analysis finds after that rebundles them, and every bundle address a
  * loaded page holds then answers 504 while Vite asks the page to reload over
  * the HMR channel (vite 7.3, `onCrawlEnd` and `throwOutdatedRequest`), which
- * a page served without HMR never hears. Both conditions meet on every cold
- * cache: the scanner records only bare imports, so a dependency reached
- * through a package's `imports` alias, such as render's `#three-addon/*`, is
- * found only by the import analysis; and with no request in flight the crawl
+ * a page served without HMR never hears. With no request in flight the crawl
  * ends 50 ms after the server starts, long before Chromium asks for the page.
  * Crawling here finds every static dependency, and the wait lets the
  * optimizer commit them, before the page loads. A late rebundle then reloads

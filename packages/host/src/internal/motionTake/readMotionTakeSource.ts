@@ -1,5 +1,5 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import { importProductionCheckEntry } from "#production-check-entry";
+import { importProductionCheckEntry } from "../production-check/importProductionCheckEntry.mjs";
 
 import type {
   IAutoMovieMotionTake,
