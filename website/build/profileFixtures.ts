@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPace } from "@automovie/motions";
 import { AutoMovieGeometrySpace } from "@automovie/geometry";
-import { CANNON_DRILL, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
+import { type IPlaygroundComposition, requireScene, SceneArchetype, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
 
 import { MOTION_SOLO_TRIALS } from "../src/motions/MOTION_SOLO_TRIALS";
@@ -542,10 +542,15 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     mutuals: [],
   });
 
-  const { gun: gunObj } = CANNON_DRILL;
-  const {
-    muzzle: gunMuzzle, vent: gunVent, screw: gunScrew, lanyard: gunLanyard, rammerShaftY,
-  } = CANNON_DRILL.measure();
+  // Each drill of the crew alone works the gun of the crew's scene.
+  const gunObj = requireScene("cannon-crew").composition!.objects!.find(({ subject }) => subject === "gun")!;
+  const gunModel = SceneArchetype.model(gunObj);
+  const gunMuzzle = gunModel.affordance("muzzle").frame.translation;
+  const gunVent = gunModel.affordance("vent").frame.translation;
+  const gunScrew = gunModel.affordance("screw").frame.translation;
+  const gunLanyard = gunModel.affordance("lanyard").frame.translation;
+  const rammerShaftY = SceneArchetype.model(object("rammer", "createStageSpongeRammer", undefined, 0, 0, 0))
+    .affordance("shaft").frame.translation.y;
   const rammerObj = object("rammer", "createStageSpongeRammer", undefined, 0.26, gunMuzzle.z + rammerShaftY + 0.30, 0, 1.04 - rammerShaftY);
   const rammerInvertedObj = {
     ...object("rammer", "createStageSpongeRammer", undefined, 0.26, gunMuzzle.z + rammerShaftY + 0.30, 0, 1.04 + rammerShaftY),

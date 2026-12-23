@@ -50,9 +50,8 @@ import {
   ArchetypeRegistry,
   PlaygroundAddress,
   SCENES,
-  SCENES_BLADES,
-  SCENES_PARTNER,
   formatSceneChain,
+  requireScene,
   SceneArchetype,
   SceneBuild,
   sceneTrajectoryBuilder,
@@ -1018,9 +1017,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
     "the emitted scene uses the producer's actual format parameter",
   );
   checkFormattedArchetypes(mapScene, ["map"], compiler);
-  const carEntry: IPlaygroundComposition = SCENES_PARTNER.find(
-    ({ id }) => id === "into-a-car",
-  )!.composition!;
+  const carEntry: IPlaygroundComposition = requireScene("into-a-car").composition!;
   assert.match(
     formatSceneChain(carEntry, SceneChainNames.read(carEntry)),
     /AutoMovieMotionHumanObject\.aperture\("car", "driverAperture"\)/,
@@ -1032,9 +1029,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
   assert(entry.success);
   assert.equal((entry.value.through as IAutoMovieMotionHumanPartKeepClear.IAperture).id, "driverAperture");
 
-  const sheathed: IPlaygroundComposition = SCENES_BLADES.find(
-    ({ id }) => id === "sword-drill",
-  )!.composition!;
+  const sheathed: IPlaygroundComposition = requireScene("sword-drill").composition!;
   assert.match(
     formatSceneChain(sheathed, SceneChainNames.read(sheathed)),
     /AutoMovieMotionProp\.sheathe\("scabbardA", "swordA",/,
@@ -1051,9 +1046,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
   const swordA = withScabbard.value.props?.find(({ id }) => id === "swordA");
   assert(swordA?.mate?.type === "socket" && swordA.mate.carrier === "scabbardA");
 
-  const cavalry: IPlaygroundComposition = SCENES_PARTNER.find(
-    ({ id }) => id === "cavalry-charge",
-  )!.composition!;
+  const cavalry: IPlaygroundComposition = requireScene("cavalry-charge").composition!;
   const mountedCode: string = formatSceneChain(
     cavalry,
     SceneChainNames.read(cavalry),

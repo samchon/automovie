@@ -1,4 +1,3 @@
-import { CANNON_DRILL } from "@automovie/gallery";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import { createProfileCompiler } from "../profileCompiler";
 import {
@@ -204,10 +203,13 @@ function dimensionsOf(declaration: IAutoMovieModelDeclaration) {
   }
 }
 
+/** How far the studied carriage rolls back, metres. */
+const RECOIL: number = 1.6;
+
 /** Field-gun carriage recoil and wheel-rolling run-up back into battery. */
 function cannonRecoilStudy(): IProfileEntityPlan {
   const gun = AutoMovieArchetypeCannon.create(
-    { location: profileEntityLocation, id: "gun", kind: "fieldGun", recoil: CANNON_DRILL.recoil },
+    { location: profileEntityLocation, id: "gun", kind: "fieldGun", recoil: RECOIL },
     7,
   );
   const round = AutoMovieArchetypeStageRoundProp.create({
@@ -247,7 +249,7 @@ function cannonRecoilStudy(): IProfileEntityPlan {
 /** Bouncing 6-pdr round-shot trajectory launched from the field gun's muzzle. */
 function cannonShotStudy(): IProfileEntityPlan {
   const gun = AutoMovieArchetypeCannon.create(
-    { location: profileEntityLocation, id: "gun", kind: "fieldGun", recoil: CANNON_DRILL.recoil },
+    { location: profileEntityLocation, id: "gun", kind: "fieldGun", recoil: RECOIL },
     7,
   );
   const round = AutoMovieArchetypeStageRoundProp.create({

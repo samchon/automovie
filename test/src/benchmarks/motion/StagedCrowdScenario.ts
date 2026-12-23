@@ -7,7 +7,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import {
-  SCENES_COMBAT,
+  requireScene,
   SceneTake,
   type IPlaygroundComposition,
 } from "@automovie/gallery";
@@ -72,9 +72,8 @@ export namespace StagedCrowdScenario {
     if (!Number.isSafeInteger(count) || count < 12)
       throw new Error("A staged crowd needs at least twelve actors");
     const duration = 10;
-    const record = SCENES_COMBAT.find(({ id }) => id === "dojo");
+    const record = requireScene("dojo");
     if (
-      record?.composition === undefined ||
       record.composition === null ||
       record.takes.length === 0
     )

@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { SceneTake, SCENES_GESTURES } from "@automovie/gallery";
+import { requireScene, SceneTake } from "@automovie/gallery";
 import { PlaygroundPerformance } from "@automovie/gallery/compute";
 
 /**
@@ -23,7 +23,7 @@ import { PlaygroundPerformance } from "@automovie/gallery/compute";
  * contact skin and the landmarks retain the physical checks from #3755.
  */
 export function checkSnapshotCamera(): void {
-  const scene = SCENES_GESTURES.find((entry) => entry.id === "snapshot")!;
+  const scene = requireScene("snapshot");
   const composition = SceneTake.apply(scene.composition!, scene.takes[0]!);
   assert.equal(
     composition.objects!.find((object) => object.subject === "camera")!
