@@ -4,13 +4,19 @@ import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRen
 import type { IAutoMovieRenderTrailChannel } from "../../draw/IAutoMovieRenderTrailChannel";
 import type { IInspectionTrailRead } from "../diagnostic-overlays/IInspectionTrailRead";
 import type { ITrailChannelRead } from "../diagnostic-overlays/ITrailChannelRead";
+import type { ITrailSupport } from "../diagnostic-overlays/ITrailSupport";
+import { listSupportChannels } from "./listSupportChannels";
 import type { IReadMotionTrailSampleSubject } from "./IReadMotionTrailSampleSubject";
 import { observeSupport } from "./observeSupport";
 import { pointOf } from "./pointOf";
 import { projectDrawPoint } from "./projectDrawPoint";
 import { readTrailChannel } from "./readTrailChannel";
+import { selectTrailChannels } from "./selectTrailChannels";
 
-/** Read the selected native node and its channels without another pose solve. */
+/**
+ * Read the selected native node and its channels without another pose solve. A
+ * bound support is measured in the same pose and adds its own channels.
+ */
 export function readMotionTrailSample(
   subject: IReadMotionTrailSampleSubject,
   query: IAutoMovieRenderMotionTrailSource.ISample,
@@ -20,13 +26,23 @@ export function readMotionTrailSample(
 ): IInspectionTrailRead {
   const binding = continuity?.support;
   const compatibleRemount = continuity?.compatibleRemount;
+  const support: ITrailSupport | undefined =
+    binding === undefined ? undefined : observeSupport(subject.scene, binding);
+  // An owner's channel with the id of a support's is refused like any other two.
+  const read: readonly IAutoMovieRenderTrailChannel[] =
+    support === undefined
+      ? channels
+      : selectTrailChannels(
+          [...channels, ...listSupportChannels(query.path, support)],
+          query.path,
+        );
   return {
     sample: {
       time: query.time,
       entry: query.entry,
       projection: projectDrawPoint(subject.camera, origin),
     },
-    channels: channels.map(
+    channels: read.map(
       (channel: IAutoMovieRenderTrailChannel): ITrailChannelRead =>
         readTrailChannel(channel, query),
     ),
@@ -36,12 +52,9 @@ export function readMotionTrailSample(
       ? {}
       : {
           compatibleRemount,
-          ...(binding === undefined
+          ...(binding === undefined || support === undefined
             ? {}
-            : {
-                support: observeSupport(subject.scene, binding),
-                supportAnchor: pointOf(binding.anchor),
-              }),
+            : { support, supportAnchor: pointOf(binding.anchor) }),
         }),
   };
 }

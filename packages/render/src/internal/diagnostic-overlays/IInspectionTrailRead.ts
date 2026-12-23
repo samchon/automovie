@@ -22,7 +22,7 @@ export interface IInspectionTrailRead {
   /** The object the socket rests on, whose change ends a trail. */
   supportFrame: THREE.Object3D | undefined;
 
-  /** Where the socket rests on it, measured only for a declared handoff. */
+  /** Where the socket rests on it, for a declared handoff. */
   support?: ITrailSupport;
 
   /** Where it was declared to rest, in the support's own metres. */

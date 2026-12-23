@@ -257,11 +257,26 @@ test("records the played clock and what the owners read of the placed object", a
       assertNear(element.projection.ndc.y, 0);
     }
   }
-  // The second trail is the one sample whose phase its owner does not know.
+  // The second trail is the one sample whose phase its owner does not know. The
+  // third rests on a support that is not in the scene, so nothing is measured.
   assert.deepEqual(
     trails.map(({ channels }) => channels.map(({ id }) => id)),
-    [["phase", "forward"], ["forward"], ["phase", "forward"]],
+    [
+      ["phase", "forward", "support", "support.place", "support.gap", "support.slip"],
+      ["forward", "support", "support.place", "support.gap", "support.slip"],
+      ["phase", "forward", "support"],
+    ],
   );
+  const resting = trails[1]!.channels;
+  assert.deepEqual(resting[1]?.values, ["deck"]);
+  assert(resting[2]?.type === "vector" && resting[2].unit === "m");
+  assertNear(resting[2].values[0]?.x, anchor.x);
+  assertNear(resting[2].values[0]?.y, anchor.y);
+  assertNear(resting[2].values[0]?.z, anchor.z);
+  assert(resting[3]?.type === "scalar" && resting[4]?.type === "scalar");
+  assertNear(resting[3].values[0] ?? undefined, 0);
+  assertNear(resting[4].values[0] ?? undefined, 0);
+  assert.deepEqual(trails[2]!.channels[2]?.values, ["not found"]);
   assert.deepEqual(trails[0]?.channels[0], {
     type: "scalar",
     id: "phase",
@@ -314,6 +329,21 @@ test("records the played clock and what the owners read of the placed object", a
       2,
     ),
     /"phase" of "hero" is registered by the cycle and by the cycle/u,
+  );
+  await assert.rejects(
+    AutoMovieRenderDraw.samplePlayedTrails(
+      "two shots",
+      {
+        ...subject,
+        motionTrails: {
+          ...subject.motionTrails!,
+          channels: [{ ...subject.motionTrails!.channels![0]!, id: "support" }],
+        },
+      },
+      request,
+      2,
+    ),
+    /"support" of "hero" is registered by the cycle and by the bound support/u,
   );
   await checkAuthoredBoundaries();
 });

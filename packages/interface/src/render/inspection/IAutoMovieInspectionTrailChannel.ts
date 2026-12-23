@@ -52,7 +52,10 @@ export namespace IAutoMovieInspectionTrailChannel {
     /** Discriminates three components. */
     readonly type: "vector";
 
-    /** Whether the components follow the world's axes or the object's own. */
+    /**
+     * Whether the components follow the world's axes or those of an object, the
+     * trail's own unless the label names another.
+     */
     readonly space: "world" | "local";
   }
 

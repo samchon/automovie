@@ -60,7 +60,9 @@ export namespace IAutoMovieRenderMotionTrailSource {
 
     /**
      * The placed socket, the support it rests on and its declared support-local
-     * anchor. Another support starts another trail.
+     * anchor. Another support starts another trail. The trail measures the
+     * socket on it at every sample and carries four channels: `support` with the
+     * support's path, `support.place`, `support.gap` and `support.slip`.
      */
     readonly support?: NonNullable<
       IAutoMovieRenderObservePlacedSceneNativeSupport["sample"]
