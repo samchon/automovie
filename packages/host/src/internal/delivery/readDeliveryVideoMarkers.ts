@@ -1,5 +1,6 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
+import type { IDeliveryVideoDetector } from "./IDeliveryVideoDetector";
 import type { IDeliveryVideoFrame } from "./IDeliveryVideoFrame";
 import type { IDeliveryVideoMarker } from "./IDeliveryVideoMarker";
 
@@ -11,6 +12,7 @@ export function readDeliveryVideoMarkers(
   markers: IDeliveryVideoMarker[],
   frames: IDeliveryVideoFrame[],
   timeBase: IAutoMovieDeliveryContentAudit.Ratio,
+  detectors: readonly IDeliveryVideoDetector[],
 ): IAutoMovieDeliveryContentAudit.IObservation[] | undefined {
   if (markers.length === 0) return [];
   const byTick: Map<number, IDeliveryVideoFrame> = new Map();
@@ -22,20 +24,17 @@ export function readDeliveryVideoMarkers(
       byPrintedTime.has(frame.ptsTime) ? null : frame,
     );
   }
-  const open: Partial<
-    Record<
-      Extract<IAutoMovieDeliveryContentAudit.Detector, "black" | "frozen">,
-      IDeliveryVideoFrame
-    >
-  > = {};
+  const open: Map<IDeliveryVideoDetector, IDeliveryVideoFrame> = new Map();
   const observations: IAutoMovieDeliveryContentAudit.IObservation[] = [];
   for (const marker of markers) {
     const carrier: IDeliveryVideoFrame | undefined = byTick.get(marker.carrier);
-    const start: IDeliveryVideoFrame | undefined = open[marker.detector];
+    const start: IDeliveryVideoFrame | undefined = open.get(
+      marker.detector,
+    );
     if (carrier === undefined) return undefined;
     if (marker.edge === "start") {
       const origin: IDeliveryVideoFrame | null | undefined =
-        marker.detector === "frozen"
+        marker.detector.startCarrier === "earlier"
           ? byPrintedTime.get(marker.ptsTime)
           : carrier;
       if (
@@ -46,7 +45,7 @@ export function readDeliveryVideoMarkers(
         origin.ptsTime !== marker.ptsTime
       )
         return undefined;
-      open[marker.detector] = origin;
+      open.set(marker.detector, origin);
       continue;
     }
     if (
@@ -55,21 +54,20 @@ export function readDeliveryVideoMarkers(
       start.index >= carrier.index
     )
       return undefined;
-    delete open[marker.detector];
-    if (marker.detector === "frozen" && carrier.index - start.index < 2)
-      continue;
+    open.delete(marker.detector);
+    if (carrier.index - start.index < marker.detector.minimumFrames) continue;
     observations.push({
-      detector: marker.detector,
+      detector: marker.detector.name,
       start: { ticks: start.pts, timeBase },
       end: { ticks: carrier.pts, timeBase },
     });
   }
 
-  for (const detector of ["black", "frozen"] as const) {
-    const start: IDeliveryVideoFrame | undefined = open[detector];
+  for (const detector of detectors) {
+    const start: IDeliveryVideoFrame | undefined = open.get(detector);
     if (start !== undefined)
       observations.push({
-        detector,
+        detector: detector.name,
         start: { ticks: start.pts, timeBase },
         end: null,
       });

@@ -1,5 +1,6 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
+import { DELIVERY_AUDIO_DETECTOR } from "./DELIVERY_AUDIO_DETECTOR";
 import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
 import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
@@ -124,7 +125,7 @@ export function createDeliveryAudioLog(): IDeliveryAudioLog {
           continuous && overrun < lastSamples
             ? pcm.silent.map(
                 (range): IAutoMovieDeliveryContentAudit.IObservation => ({
-                  detector: "silence",
+                  detector: DELIVERY_AUDIO_DETECTOR,
                   start: timestamp(firstPts + range.start),
                   end:
                     range.end === null ? null : timestamp(firstPts + range.end),

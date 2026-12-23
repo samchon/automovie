@@ -309,13 +309,9 @@ export async function renderVideoImplementation(
                 ):
                   | IAutoMovieVideoEncodingError
                   | IAutoMovieDeliveryDecodeError =>
-                  (finding.kind === "audio" &&
-                    finding.path !== "$input.audio") ||
-                  finding.kind === "draw" ||
-                  finding.kind === "encode" ||
-                  finding.kind === "cleanup" ||
-                  finding.kind === "delivery" ||
-                  finding.kind === "delivery-decode"
+                  // JSON keeps nothing of an Error, so the report names its
+                  // reason in its place.
+                  finding.value instanceof Error
                     ? { ...finding, value: finding.reason }
                     : finding,
               ),

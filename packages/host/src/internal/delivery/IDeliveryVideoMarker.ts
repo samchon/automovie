@@ -1,11 +1,8 @@
-import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+import type { IDeliveryVideoDetector } from "./IDeliveryVideoDetector";
 
 /** One detector transition printed on a carrier frame. */
 export interface IDeliveryVideoMarker {
-  detector: Extract<
-    IAutoMovieDeliveryContentAudit.Detector,
-    "black" | "frozen"
-  >;
+  detector: IDeliveryVideoDetector;
   edge: "start" | "end";
   carrier: number;
   ptsTime: string;

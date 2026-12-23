@@ -23,7 +23,7 @@ export async function runDeliverySourceAudioDecode(
   binary: string,
   soundtrack: string,
   seconds: number,
-  thresholds: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
+  thresholds: IAutoMovieDeliveryContentAudit.IThresholdsSilence,
   run: typeof runFfmpeg,
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {
   const samples: number = Math.round(seconds * SOURCE_SAMPLE_RATE);

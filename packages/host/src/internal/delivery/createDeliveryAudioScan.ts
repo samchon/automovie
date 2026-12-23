@@ -27,7 +27,7 @@ import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
  */
 export function createDeliveryAudioScan(
   format: ICreateDeliveryAudioScanFormat,
-  settings: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
+  settings: IAutoMovieDeliveryContentAudit.IThresholdsSilence,
   presented: number,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
 ): IDeliveryAudioScan {
@@ -43,7 +43,7 @@ export function createDeliveryAudioScan(
   const {
     maximumAmplitude,
     minimumDuration,
-  }: IAutoMovieDeliveryContentAudit.IThresholds["silence"] = settings;
+  }: IAutoMovieDeliveryContentAudit.IThresholdsSilence = settings;
   const [seconds, timeTicks]: typeof minimumDuration.timeBase =
     minimumDuration.timeBase;
   // The frame log decoder admits the format's channels and rate; the exact

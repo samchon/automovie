@@ -32,7 +32,7 @@ export async function decodeDeliveryAudio(
   binary: string,
   args: string[],
   streamIndex: number,
-  thresholds: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
+  thresholds: IAutoMovieDeliveryContentAudit.IThresholdsSilence,
   run: typeof runFfmpeg,
   presented: IDeliveryAudioTiming | undefined,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
