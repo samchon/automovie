@@ -1,8 +1,16 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { castPhysicalShapeRay } from "../../internal/physical-shape/ray/castPhysicalShapeRay";
+import { preparePhysicalShapeCast } from "../../internal/physical-shape/ray/preparePhysicalShapeCast";
 
-/** A bounded ray read through a posed collider's signed distance. */
+/**
+ * Bounded rays against one collider, by its own planes and curves, or against any
+ * signed distance field, by tracing.
+ */
 export namespace AutoMovieGeometryPhysicalShapeRay {
   /** The first traced point with its outward normal and sample. */
   export interface IHit<Sample> {
@@ -16,6 +24,50 @@ export namespace AutoMovieGeometryPhysicalShapeRay {
     sample: Sample;
   }
 
+  /** Where a ray meets a collider. */
+  export interface IContact {
+    /** Metres travelled from the start; zero for a start inside. */
+    distance: number;
+
+    /** The point of the ray at that distance, world metres. */
+    point: IAutoMovieVector3;
+
+    /**
+     * The outward unit normal of the surface the ray enters through, world. For a
+     * start inside it is the surface behind the start.
+     */
+    normal: IAutoMovieVector3;
+  }
+
+  /**
+   * One ray against a placed collider.
+   *
+   * @param from The ray's start in metres.
+   * @param direction The ray's nonzero direction, of any length.
+   * @param reach The maximum travel in metres.
+   * @returns The first contact, or undefined when the ray misses.
+   */
+  export type Cast = (
+    from: IAutoMovieVector3,
+    direction: IAutoMovieVector3,
+    reach: number,
+  ) => IContact | undefined;
+
+  /**
+   * Prepare exact rays against one collider of any kind.
+   *
+   * The entry is computed from the planes of a box or hull and the quadratic of
+   * a ball or capsule. No tolerance or step count decides it.
+   *
+   * @param shape The collider, read once here.
+   * @returns The casts for each pose of the body that carries it.
+   */
+  export function prepare(
+    shape: IAutoMoviePhysicalShape,
+  ): (pose: IAutoMovieRigidTransform) => Cast {
+    return preparePhysicalShapeCast(shape);
+  }
+
   /**
    * Sphere-trace a ray to the first surface of a signed distance field.
    *
@@ -26,15 +78,18 @@ export namespace AutoMovieGeometryPhysicalShapeRay {
    * @param from The ray's start in metres.
    * @param direction The ray's nonzero direction.
    * @param reach The maximum travel in metres.
-   * @returns The first hit within the trace tolerance and step budget.
+   * @param tolerance The distance counted as touching the surface, metres. A ray
+   *   along a surface takes up to `reach / tolerance` reads.
+   * @returns The first hit within the tolerance and the reach.
    */
   export function cast<Sample extends ISample>(
     read: (point: IAutoMovieVector3) => Sample,
     from: IAutoMovieVector3,
     direction: IAutoMovieVector3,
     reach: number,
+    tolerance: number,
   ): IHit<Sample> | undefined {
-    return castPhysicalShapeRay(read, from, direction, reach);
+    return castPhysicalShapeRay(read, from, direction, reach, tolerance);
   }
 
   /** A field reading at a point. */

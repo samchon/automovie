@@ -28,11 +28,11 @@ describe("prepareSegmentColliders and prepareReadSegmentFace", (): void => {
     const colliders = prepareSegmentColliders([boxShape, badSphere])!;
     assert.ok(colliders !== undefined);
     assert.ok(Math.abs(colliders.min.x + 0.05) <= 1e-12 && Math.abs(colliders.max.x - 0.05) <= 1e-12);
-    assert.ok(Math.abs(colliders.read({ x: 0.15, y: 0, z: 0.15 }).distance - 0.1) <= 1e-12);
+    assert.ok(Math.abs(colliders.cast({ x: 0.15, y: 0, z: 0.15 }, { x: -1, y: 0, z: 0 }, 1)!.distance - 0.1) <= 1e-12);
 
     // Mutating caller's boxShape after preparation must not change the snapshotted collider!
     (boxShape.halfExtents as { x: number }).x = 99;
-    assert.ok(Math.abs(colliders.read({ x: 0.15, y: 0, z: 0.15 }).distance - 0.1) <= 1e-12);
+    assert.ok(Math.abs(colliders.cast({ x: 0.15, y: 0, z: 0.15 }, { x: -1, y: 0, z: 0 }, 1)!.distance - 0.1) <= 1e-12);
 
     // Trace the "left" (+X) face halfway along a 0.3 m link axis running along +Z from world (1, 2, 3):
     // station in link space is (0, 0, 0.15), +X ray hits x = +0.05 -> world hit = (1.05, 2, 3.15)!

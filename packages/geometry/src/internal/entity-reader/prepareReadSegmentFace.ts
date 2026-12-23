@@ -1,5 +1,4 @@
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryPhysicalShapeOperations } from "../../operations/AutoMovieGeometryPhysicalShapeOperations";
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
@@ -14,7 +13,6 @@ import { FACE_DIRECTIONS } from "./FACE_DIRECTIONS";
 import type { ISegmentColliders } from "./ISegmentColliders";
 import type { ISegmentFace } from "./ISegmentFace";
 
-const castPhysicalShapeRay = AutoMovieGeometryPhysicalShapeOperations.castPhysicalShapeRay;
 const inverse = AutoMovieGeometryQuaternion.inverse;
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 const quaternionFromBasis = AutoMovieGeometryMath.quaternionFromBasis;
@@ -51,8 +49,7 @@ export function prepareReadSegmentFace(
     const station: IAutoMovieVector3 = scale(axis, ratio);
     const reach: number = dot(outward, subtract(edge, station));
     if (reach < 0) return undefined;
-    const hit = castPhysicalShapeRay(
-      colliders.read,
+    const hit = colliders.cast(
       addScaled(station, outward, reach),
       scale(outward, -1),
       reach,

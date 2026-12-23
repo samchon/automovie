@@ -1,9 +1,8 @@
-import type {
-  IAutoMoviePhysicalShapeBounds,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
 
-/* The link-local bounds and distance field retained by the plan's reader. */
+import type { AutoMovieGeometryPhysicalShapeRay } from "../../physics/collision/AutoMovieGeometryPhysicalShapeRay";
+
+/* The link-local bounds and first ray contact retained by the plan's reader. */
 export interface ISegmentColliders extends IAutoMoviePhysicalShapeBounds.IResult {
-  read(point: IAutoMovieVector3): { distance: number };
+  cast: AutoMovieGeometryPhysicalShapeRay.Cast;
 }
