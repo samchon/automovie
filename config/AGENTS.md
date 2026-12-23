@@ -8,7 +8,7 @@
 
 ## Names and entries
 
-This package publishes no SDK, so its public names carry no prefix and stay plain functions. Node and Vite load its sources directly: write a relative value import with its `.ts` extension, declare no `enum` or `namespace`, and import by `#config/` in the sources that `src/index.ts` reaches, which other packages compile.
+This package publishes no SDK, so its public names carry no prefix and stay plain functions. Node and Vite load its sources directly: write a relative value import with its `.ts` extension, and declare no `enum` or `namespace`.
 
 ## Shared configs
 

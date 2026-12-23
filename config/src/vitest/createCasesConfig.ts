@@ -1,6 +1,6 @@
 import type { ViteUserConfig } from "vitest/config";
 
-import { buildCasesConfig } from "#config/internal/ledger/buildCasesConfig";
+import { buildCasesConfig } from "../internal/ledger/buildCasesConfig.ts";
 
 /**
  * Build the configuration of a package's heavy case suites, which `playCases`

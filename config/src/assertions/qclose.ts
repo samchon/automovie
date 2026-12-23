@@ -1,4 +1,4 @@
-import { isSameRotation } from "#config/internal/comparison/isSameRotation";
+import { isSameRotation } from "../internal/comparison/isSameRotation.ts";
 
 /** Compare unit quaternion rotations up to sign with their absolute dot product. */
 export function qclose(

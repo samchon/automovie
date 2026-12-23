@@ -1,4 +1,4 @@
-import { sweepPackages } from "#config/internal/reachability/sweepPackages";
+import { sweepPackages } from "../internal/reachability/sweepPackages.ts";
 
 /**
  * Lists, and with `--apply` deletes, the source files of the named packages

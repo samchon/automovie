@@ -1,4 +1,4 @@
-import { reportPolicy } from "#config/internal/statements/reportPolicy";
+import { reportPolicy } from "../internal/statements/reportPolicy.ts";
 
 /**
  * Prints the statements that the repository's policy refuses although the

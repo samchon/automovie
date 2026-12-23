@@ -1,7 +1,7 @@
 import type { ITtscLintConfig } from "@ttsc/lint";
 
-import type { ICreateLintConfigOptions } from "#config/lint/ICreateLintConfigOptions";
-import { buildLintConfig } from "#config/internal/lint/buildLintConfig";
+import type { ICreateLintConfigOptions } from "./ICreateLintConfigOptions";
+import { buildLintConfig } from "../internal/lint/buildLintConfig.ts";
 
 /**
  * Builds the shared correctness and declaration lint rules for workspace source

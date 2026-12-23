@@ -1,4 +1,4 @@
-import { runNamedProgram } from "#config/internal/bundle/runNamedProgram";
+import { runNamedProgram } from "../internal/bundle/runNamedProgram.ts";
 
 /**
  * Runs the TypeScript program that the first argument of this process names,

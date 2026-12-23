@@ -1,4 +1,4 @@
-import { isWithinTolerance } from "#config/internal/comparison/isWithinTolerance";
+import { isWithinTolerance } from "./isWithinTolerance.ts";
 
 /** Whether each component differs by no more than the tolerance. */
 export function areComponentsWithinTolerance(

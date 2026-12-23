@@ -1,4 +1,4 @@
-import { areComponentsWithinTolerance } from "#config/internal/comparison/areComponentsWithinTolerance";
+import { areComponentsWithinTolerance } from "../internal/comparison/areComponentsWithinTolerance.ts";
 
 /** Compare all three vector components with the same absolute tolerance. */
 export function vclose(

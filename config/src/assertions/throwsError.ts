@@ -1,4 +1,4 @@
-import { isErrorThrown } from "#config/internal/comparison/isErrorThrown";
+import { isErrorThrown } from "../internal/comparison/isErrorThrown.ts";
 
 /**
  * Observe an Error thrown synchronously by an action. The message must contain

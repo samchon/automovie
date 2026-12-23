@@ -1,4 +1,4 @@
-import { isWithinTolerance } from "#config/internal/comparison/isWithinTolerance";
+import { isWithinTolerance } from "../internal/comparison/isWithinTolerance.ts";
 
 /**
  * Compare an observed scalar with an expected value and absolute tolerance. A

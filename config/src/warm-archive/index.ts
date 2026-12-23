@@ -1,1 +1,1 @@
-export type { IWarmArchiveWebGL2Report } from "#config/warm-archive/IWarmArchiveWebGL2Report";
+export type { IWarmArchiveWebGL2Report } from "./IWarmArchiveWebGL2Report";

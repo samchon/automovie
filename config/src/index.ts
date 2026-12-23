@@ -1,3 +1,3 @@
-export * from "#config/assertions/index";
-export * from "#config/lint/index";
-export * from "#config/warm-archive/index";
+export * from "./assertions/index.ts";
+export * from "./lint/index.ts";
+export * from "./warm-archive/index.ts";

@@ -1,4 +1,4 @@
-import { playPackageCases } from "#config/internal/ledger/playPackageCases";
+import { playPackageCases } from "../internal/ledger/playPackageCases.ts";
 
 /**
  * Plays the case suites of the package in the working directory.

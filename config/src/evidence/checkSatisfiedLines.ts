@@ -1,4 +1,4 @@
-import { reportSatisfiedLines } from "#config/internal/statements/reportSatisfiedLines";
+import { reportSatisfiedLines } from "../internal/statements/reportSatisfiedLines.ts";
 
 /**
  * Prints every `##` section below a package's statement folder that does not

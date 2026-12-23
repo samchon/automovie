@@ -1,4 +1,4 @@
-import { reportSdkProblems } from "#config/internal/surface/reportSdkProblems";
+import { reportSdkProblems } from "../internal/surface/reportSdkProblems.ts";
 
 /**
  * Checks the public surface of every SDK package, from the repository root.

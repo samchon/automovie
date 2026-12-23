@@ -1,6 +1,6 @@
 import type { ViteUserConfig } from "vitest/config";
 
-import { buildUnitConfig } from "#config/internal/ledger/buildUnitConfig";
+import { buildUnitConfig } from "../internal/ledger/buildUnitConfig.ts";
 
 /**
  * Build the Vitest configuration for the package at `root`.

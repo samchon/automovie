@@ -1,7 +1,7 @@
 import { evidence } from "@ttsc/evidence";
 import type { ITtscLintBoundariesElement, ITtscLintConfig } from "@ttsc/lint";
 
-import type { ICreateLintConfigOptions } from "#config/lint/ICreateLintConfigOptions";
+import type { ICreateLintConfigOptions } from "../../lint/ICreateLintConfigOptions";
 
 /** Build the lint rules and the format block that every workspace shares. */
 export function buildLintConfig(

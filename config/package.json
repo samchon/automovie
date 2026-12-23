@@ -18,9 +18,6 @@
     "typescript": "catalog:typescript",
     "vitest": "catalog:vite"
   },
-  "imports": {
-    "#config/*": "./src/*.ts"
-  },
   "exports": {
     ".": "./src/index.ts",
     "./cases": "./src/vitest/playCases.ts",

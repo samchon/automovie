@@ -1,4 +1,4 @@
-import { compareSdkArchive } from "#config/internal/surface/compareSdkArchive";
+import { compareSdkArchive } from "../internal/surface/compareSdkArchive.ts";
 
 /**
  * Compare the complete source and build trees with actual tar members.
