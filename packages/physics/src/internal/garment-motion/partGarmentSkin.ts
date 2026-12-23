@@ -1,20 +1,38 @@
 import { AutoMovieGeometryTriangleGeometryOperations as Triangles } from "@automovie/geometry";
 
-/** Metres that two parts of a body leave between them for a cloth. */
+/** Metres that two parts of a body leave between them for a cloth, the source's clearance. */
 const ROOM: number = 0.008;
-/** Metres that one part may reach into another one and still be led out of it. */
+/**
+ * Metres that one part may reach into another one and still be led out of it. An
+ * estimate: more than the 13 mm that a hand entered a thigh in a measured walk, and
+ * about the thickness of a finger, past which the nearest face can be the far side.
+ */
 const DEPTH: number = 0.02;
-/** Metres of the room that may stay missing. */
+/** Metres of the room that may stay missing. An estimate: a quarter of the 1 mm that trousers keep from the skin. */
 const EXACT: number = 2.5e-4;
-/** Most repetitions of one pose. What is then missing leaves a cloth its place. */
+/**
+ * Most repetitions of one pose. An estimate from six poses of a walk: 4.3 mm of the room
+ * were missing at most after 36, and what is left holds a cloth with 1 mm on both sides.
+ */
 const ROUNDS: number = 40;
-/** Passes over the surface, an even number, that smooth the ways of each repetition. */
+/**
+ * Passes over the surface, an even number, that smooth the ways of each repetition. The
+ * source names no number. An estimate: a thumb pushed at its tip got edges 3.5 times as
+ * long under three weaker passes and 1.5 times as long under these.
+ */
 const PASSES: number = 10;
-/** Least cosine between the way to the nearest point of a face and the skin's normal there. */
+/**
+ * Least cosine between the way to the nearest point of a face and the skin's normal
+ * there. An estimate: past 45 degrees the face lies beside the vertex, not across from it.
+ */
 const STRAIGHT: number = 0.7;
-/** Times that a part as thin as it is now would have to be thinner than at rest. */
+/**
+ * Times that a part as thin as it is now would have to be thinner than at rest. An
+ * estimate: skin that bends thins far less, and a part that another one enters has a
+ * place behind its face that lay centimetres away at rest.
+ */
 const THIN: number = 4;
-/** Metres from the fitted cloth to the skin that it can meet. */
+/** Metres from the fitted cloth to the skin that it can meet. An estimate: more than trousers and shirts hang from the skin. */
 const REACH: number = 0.05;
 
 /**
@@ -269,7 +287,7 @@ function face(
       low[k] = Math.min(xyz[a + k]!, xyz[b + k]!, xyz[c + k]!) - DEPTH;
       high[k] = Math.max(xyz[a + k]!, xyz[b + k]!, xyz[c + k]!) + DEPTH;
     }
-    const bare: boolean = !!covered[indices[i]!];
+    const clothed: boolean = !!covered[indices[i]!];
     const nx: number = normals[a]! + normals[b]! + normals[c]!;
     const ny: number = normals[a + 1]! + normals[b + 1]! + normals[c + 1]!;
     const nz: number = normals[a + 2]! + normals[b + 2]! + normals[c + 2]!;
@@ -277,7 +295,7 @@ function face(
       for (let y: number = Math.floor(low[1] / cell); y <= Math.floor(high[1] / cell); ++y)
         for (let z: number = Math.floor(low[2] / cell); z <= Math.floor(high[2] / cell); ++z)
           for (const v of cells.get(key(x, y, z)) ?? []) {
-            if (!bare && !covered[v]) continue;
+            if (!clothed && !covered[v]) continue;
             const p: number = 3 * v;
             if (nx * normals[p]! + ny * normals[p + 1]! + nz * normals[p + 2]! >= 0 ||
               xyz[p]! < low[0] || xyz[p]! > high[0] || xyz[p + 1]! < low[1] || xyz[p + 1]! > high[1] ||

@@ -22,7 +22,10 @@ import type { IGarmentBodySpan } from "./IGarmentBodySpan";
 import { meshGarmentBody } from "./meshGarmentBody";
 import { partGarmentSkin } from "./partGarmentSkin";
 
-/** Seconds between two poses whose parts are led apart. Those between go evenly from one to the next. */
+/**
+ * Seconds between two poses whose parts are led apart. Those between go evenly from one
+ * to the next. An estimate: a hand that swings at 1 m/s goes 17 mm, about as far as it is led.
+ */
 const STRIDE: number = 1 / 60;
 
 /** A surface beside the cloth and where its vertices stand. */
