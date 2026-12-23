@@ -1,13 +1,24 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieJointPose,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
+import { prepareSupportBalanceModel } from "../human-support/prepareSupportBalanceModel";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import { floorFigure } from "../test/human-floor/floorFigure";
+import { prepareFloorLowest } from "./prepareFloorLowest";
 import { prepareFloorRoute } from "./prepareFloorRoute";
 
 type LieDown = Extract<IHumanAction.Part, { type: "lieDown" }>;
@@ -17,7 +28,11 @@ const ORIGIN: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotat
 const TURNED: IAutoMovieRigidTransform = { position: { x: 2, y: 0.5, z: -3 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(37) };
 
 /** An average figure, a small one and one with long legs. */
-const FIGURES: readonly (() => IRig)[] = [() => floorFigure(), () => floorFigure(0.6), () => floorFigure(1, 1.2)];
+const FIGURES: readonly (() => IRig)[] = [() => floorFigure(), () => floorFigure({ size: 0.6 }), () => floorFigure({ legs: 1.2 })];
+
+/** The arms hang at the sides of a body that starts on its feet. */
+const HANGING: readonly IAutoMovieJointPose[] = (["leftUpperArm", "rightUpperArm"] as const)
+  .map((bone) => ({ bone, flexion: 0, abduction: 0, twist: 0 }));
 const TIMES = { start: 0, knees: 1, seat: 2, back: 3 };
 const SUPINE: Route = [
   { posture: "kneel", time: "knees", lead: "right" },
@@ -33,7 +48,7 @@ function run(rig: IRig, placement: IAutoMovieRigidTransform, route: Route,
     entry: 0, interval: { start: 0, end: 4 }, entryBase, exitBase: "lying", defaults: [], variations: [], requested: undefined, events: [],
     decisive: null, instants: Object.entries(times).map(([name, filmSecond]) => ({ name, filmSecond })),
   } };
-  return prepareFloorRoute(action, part, rig, placement, [], []);
+  return prepareFloorRoute(action, part, rig, placement, HANGING, []);
 }
 function lie(rig: IRig, placement: IAutoMovieRigidTransform, route: Route = SUPINE): ISupportTrack {
   const result = run(rig, placement, route);
@@ -123,8 +138,25 @@ test("the law refuses stages out of order, a rise and a touch that nothing makes
 });
 
 test("a body that would tip over its heels sits down only when it may fall", () => {
-  const rig: IRig = floorFigure(1, 1, true);
+  const rig: IRig = floorFigure({ weighed: true });
   // The hips land a leg behind the heels, so the centre of mass leaves the feet.
   assert.equal(run(rig, ORIGIN, [{ posture: "sitLong", time: "seat" }]).success, false);
   assert.equal(run(rig, ORIGIN, [{ posture: "sitLong", time: "seat", balance: "free" }]).success, true);
+});
+
+test("a body that lies bears on both sides of its centre of mass", () => {
+  // Flat on its back this figure would stand on its pelvis alone, for its head and chest are slighter.
+  const rig: IRig = floorFigure({ weighed: true, chest: 0.1 });
+  for (const posture of ["supine", "prone"] as const) {
+    const { root, joints } = lie(rig, TURNED, [{ posture, time: "back", balance: "free" }]).at(4, true);
+    const bones = rig.resolve!({ skeleton: "figure", root: null, joints: [...joints] });
+    for (const name of ["hips", "head"])
+      assert.ok(Math.abs(prepareFloorLowest(rig, (bone): boolean => bone === name)!(root, bones) - TURNED.position.y)
+        <= Film.FILM_REFINEMENT + 1e-9, name + " does not bear " + posture);
+    const [hips, centre, head] = [rigSite(rig, bones, "hips")!.position, null, rigSite(rig, bones, "head")!.position].map((point) =>
+      point ? V.add(root.position, Q.rotateVector(root.rotation, point)) : prepareSupportBalanceModel(rig)!.enclosure(root, bones)!.center);
+    const way: IAutoMovieVector3 = V.horizontal(V.subtract(head!, hips!));
+    const share: number = V.dot(V.subtract(centre!, hips!), way) / V.dot(way, way);
+    assert.ok(share > 0 && share < 1, "the centre lies at " + share);
+  }
 });

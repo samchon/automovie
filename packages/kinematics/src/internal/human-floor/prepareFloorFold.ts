@@ -69,7 +69,8 @@ export function prepareFloorFold(props: {
   const rotation = Q.multiply(Q.multiply(Q.prepareAxisAngle(UP)(props.heading), Q.prepareAxisAngle(AHEAD)(rest.pitch)),
     Q.prepareAxisAngle(UP)(rest.turn));
   const settled = props.arrival ??
-    settleFloorRest({ rig, rotation, joints: complete(), floor, kneels, borne: palms });
+    settleFloorRest({ rig, rotation, joints: complete(), floor, kneels, borne: palms,
+      lies: rest.bearings.every(({ kind }): boolean => kind === "lie") });
   if (!settled) return "The rest requires the measured solids of the body.";
 
   // What bears before the body leaves it is what the way turns about.

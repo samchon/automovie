@@ -37,7 +37,7 @@ type Hold = Meeting.ILinkHold<string>;
 
 /** A figure whose palms face its middle and whose chest has a site in front. */
 function figure(): IRig {
-  const rig = floorFigure();
+  const rig = floorFigure({ hanging: true });
   const palms = ([["palmLeft", "leftHand", -1], ["palmRight", "rightHand", 1]] as const).map(([name, bone, x]) => [name, { bone, frame: {
     position: { x: 0, y: -0.08, z: 0 }, rotation: Rotation.aimPlane(UP, AHEAD, { x, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, 0) } }] as const);
   const sternum = ["sternum", { bone: "chest", frame: { position: { x: 0, y: 0, z: 0.1 }, rotation: Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90) } }] as const;

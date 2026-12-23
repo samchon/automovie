@@ -34,7 +34,7 @@ type Hold = Meeting.ILinkHold<string>;
 
 /** A figure whose palms face its middle, without joint ranges but for the ones given. */
 function figure(ranges: Partial<Record<string, NonNullable<IRig["skeleton"]>["bones"][number]["constraint"]>> = {}): IRig {
-  const rig = floorFigure();
+  const rig = floorFigure({ hanging: true });
   const skeleton = { ...rig.skeleton!, bones: rig.skeleton!.bones.map((bone) => ({ ...bone, constraint: ranges[bone.bone] ?? null })) };
   const palms = ([["palmLeft", "leftHand", -1], ["palmRight", "rightHand", 1]] as const).map(([name, bone, x]) => [name, { bone, frame: {
     position: { x: 0, y: -0.08, z: 0 }, rotation: Rotation.aimPlane(UP, AHEAD, { x, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, 0) } }] as const);
