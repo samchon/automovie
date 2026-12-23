@@ -4,6 +4,7 @@ export * from "./AutoMovieRenderLeaves";
 export * from "./AutoMovieRenderPreparedModel";
 export * from "./AutoMovieRenderSkinWorkers";
 export * from "./AutoMovieRenderStrands";
+export type * from "./IAutoMovieRenderCartoonForm";
 export type * from "./IAutoMovieRenderGroundImprintObject";
 export type * from "./IAutoMovieRenderImportedModelOptions";
 export type * from "./IAutoMovieRenderLeavesObject";

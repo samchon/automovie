@@ -5,6 +5,7 @@ export * from "./AutoMovieRenderProceduralShading";
 export * from "./AutoMovieRenderReliefWeightShading";
 export * from "./AutoMovieRenderReliefWeightTarget";
 export * from "./AutoMovieRenderSceneTexture";
+export * from "./AutoMovieRenderStyle";
 export * from "./AutoMovieRenderSubsurfaceShading";
 export * from "./AutoMovieRenderSubsurfaceTarget";
 export * from "./AutoMovieRenderSurfaceAppearance";

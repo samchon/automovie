@@ -1,0 +1,100 @@
+import * as THREE from "three";
+
+import { applyGuideCoverage } from "../material-textures/applyGuideCoverage";
+import type { IBaseColorSource } from "../material-textures/IBaseColorSource";
+import { editShader } from "../shader-program/editShader";
+import { createSurfaceVertexShader } from "../vertex-deformation/createSurfaceVertexShader";
+import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
+import { identifyVertexDeformations } from "../vertex-deformation/identifyVertexDeformations";
+import { installVertexDeformations } from "../vertex-deformation/installVertexDeformations";
+import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
+import { CARTOON_BODY_MATERIALS } from "./CARTOON_BODY_MATERIALS";
+import { cartoonTuftGlsl } from "./cartoonTuftGlsl";
+
+/**
+ * The material that writes a mesh's view depth and body number.
+ *
+ * It places every vertex where beauty does and cuts what beauty cuts, a mass by
+ * its tufts. The number is read from `numbers` as each mesh is drawn, so meshes
+ * that share a source share a program. It is released with the source.
+ */
+export function prepareCartoonBodyMaterial(
+  mesh: THREE.Mesh,
+  source: THREE.Material,
+  mass: boolean,
+  numbers: ReadonlyMap<THREE.Object3D, number>,
+): THREE.ShaderMaterial {
+  let materials: Map<string, THREE.ShaderMaterial> | undefined =
+    CARTOON_BODY_MATERIALS.get(source);
+  if (materials === undefined) {
+    materials = new Map();
+    CARTOON_BODY_MATERIALS.set(source, materials);
+  }
+  const deformations: readonly IVertexDeformation[] =
+    readVertexDeformations(mesh);
+  const key: string = [
+    identifyVertexDeformations(deformations),
+    mass,
+    source.version,
+  ].join(" ");
+  let material: THREE.ShaderMaterial | undefined = materials.get(key);
+  if (material === undefined) {
+    // An edited source leaves the materials of its earlier version behind.
+    for (const [old, stale] of materials)
+      if (!old.endsWith(` ${source.version}`)) {
+        materials.delete(old);
+        stale.dispose();
+      }
+    material = create(source as IBaseColorSource & THREE.Material, mass);
+    installVertexDeformations(material, deformations);
+    materials.set(key, material);
+    if (materials.size === 1) source.addEventListener("dispose", release);
+  }
+  const own: THREE.ShaderMaterial = material;
+  const coverage: THREE.Material["onBeforeRender"] =
+    own.userData.cartoonCoverage;
+  own.onBeforeRender = (...draw): void => {
+    coverage(...draw);
+    own.uniforms.uBody!.value = numbers.get(draw[4]) ?? 0;
+    own.uniformsNeedUpdate = true;
+  };
+  return own;
+}
+
+function release({ target }: { target: THREE.Material }): void {
+  target.removeEventListener("dispose", release);
+  for (const material of CARTOON_BODY_MATERIALS.get(target)?.values() ?? [])
+    material.dispose();
+  CARTOON_BODY_MATERIALS.delete(target);
+}
+
+function create(
+  source: IBaseColorSource & THREE.Material,
+  mass: boolean,
+): THREE.ShaderMaterial {
+  const material: THREE.ShaderMaterial = new THREE.ShaderMaterial({
+    clipping: true,
+    uniforms: { uBody: { value: 0 } },
+    vertexShader: createSurfaceVertexShader(
+      "varying float vViewZ;",
+      "",
+      "vViewZ = -mvPosition.z;",
+    ),
+    fragmentShader: `
+      uniform float uBody;
+      varying float vViewZ;
+      #include <clipping_planes_pars_fragment>
+      void main() {
+        #include <clipping_planes_fragment>
+        gl_FragColor = vec4( vViewZ, uBody, 0.0, 1.0 );
+      }`,
+  });
+  applyGuideCoverage(source, material);
+  if (mass)
+    // A mass that is not cut out has no picture to read.
+    material.fragmentShader = editShader(material.fragmentShader, [
+      { place: "map_fragment", replace: cartoonTuftGlsl("mass"), optional: true },
+    ]);
+  material.userData.cartoonCoverage = material.onBeforeRender;
+  return material;
+}
