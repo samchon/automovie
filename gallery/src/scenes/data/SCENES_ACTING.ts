@@ -125,7 +125,7 @@ export const SCENES_ACTING: readonly IScene[] = [
       ],
       [
         carrier("scabbard", "scabbard", "ari", "right", 15, 0.065, {
-          blade: "knight", thickness: 0.02, throat: 0.05, throatLip: 0.006, mass: 0.45,
+          blade: "knight", thickness: 0.02, wall: 0.004, throat: 0.05, throatLip: 0.006, mass: 0.45,
         }, compiler),
         seated("sword", "armingSword", "scabbard", "knight"),
       ],

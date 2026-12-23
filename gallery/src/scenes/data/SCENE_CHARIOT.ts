@@ -178,6 +178,7 @@ export const SCENE_CHARIOT: IScene = SceneBuild.lazyScene(
           ...object("quiver", "createStageQuiver", undefined, 0, 0, 0, 0, {
             length: 0.5,
             diameter: 0.09,
+            wall: 0.003,
             slots: 12,
             mass: 0.65,
           }),
@@ -201,8 +202,8 @@ export const SCENE_CHARIOT: IScene = SceneBuild.lazyScene(
             bone: "hips",
             offset: {
               // Point down on the quiver's floor: the nock stands the arrow's
-              // 0.78 m above it.
-              position: { x: -0.22, y: 0.43, z: 0.08 },
+              // 0.78 m above it, on a bottom one wall thick.
+              position: { x: -0.22, y: 0.433, z: 0.08 },
               rotation: { x: 1, y: 0, z: 0, w: 0 },
             },
           },
