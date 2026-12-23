@@ -29,6 +29,7 @@ function recording(
   const calls: string[] = [];
   const configs: IServerConfig[] = [];
   const vite = {
+    loadConfigFromFile: async (): Promise<null> => null,
     createServer: async (config: IServerConfig) => {
       calls.push("create");
       configs.push(config);

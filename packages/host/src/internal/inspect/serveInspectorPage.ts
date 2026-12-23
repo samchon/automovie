@@ -3,9 +3,11 @@ import * as path from "node:path";
 import type { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import type { IHumanSkinCachePlugin } from "../page/IHumanSkinCachePlugin";
+import type { IViteConfigLoader } from "../page/IViteConfigLoader";
 import { createHumanSkinCachePlugin } from "../page/createHumanSkinCachePlugin";
 import { createMotionTrackPlugin } from "../page/createMotionTrackPlugin";
 import { findAvailableLoopbackPort } from "../page/findAvailableLoopbackPort";
+import { findProductionViteConfig } from "../page/findProductionViteConfig";
 import { planProductionPageViteConfig } from "../page/planProductionPageViteConfig";
 import { writeProductionModulePage } from "../page/writeProductionModulePage";
 
@@ -14,9 +16,14 @@ export async function serveInspectorPage(
   props: AutoMovieHostInspect.IServePageProps,
 ): Promise<AutoMovieHostInspect.IServedPage> {
   const vite: IVite = props.vite as IVite;
+  const configFile: string | false = await findProductionViteConfig(
+    vite,
+    props.root,
+  );
   const page: AutoMovieHostProductionPage.IWrittenPage =
     writeProductionModulePage({
       root: props.root,
+      configFile,
       module: props.module,
       kind: "inspect",
       title: "AutoMovie inspector",
@@ -79,7 +86,7 @@ export async function serveInspectorPage(
 /**
  * The part of the production's `vite` the inspector page calls, declared structurally so the command loads the production's own Vite at run time.
  */
-interface IVite {
+interface IVite extends IViteConfigLoader {
   createServer(config: object): Promise<IViteCreateServerResult>;
 }
 

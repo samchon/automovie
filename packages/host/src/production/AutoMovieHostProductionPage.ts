@@ -1,12 +1,12 @@
-import { planProductionPageViteConfig } from "../internal/page/planProductionPageViteConfig";
-import { writeProductionModulePage } from "../internal/page/writeProductionModulePage";
-
-/** Public operations for generated pages inside a production. */
+/** Contracts of the generated pages inside a production. */
 export namespace AutoMovieHostProductionPage {
   /** Inputs for writing the generated page files. */
   export interface IWriteProps {
     /** Production directory used to resolve the page's files. */
     root: string;
+
+    /** The configuration file the production's Vite loads, or `false`. */
+    configFile: string | false;
 
     /** Path of the subject module, relative to `root` or absolute. */
     module: string;
@@ -110,24 +110,5 @@ export namespace AutoMovieHostProductionPage {
 
     /** The CommonJS handling `@automovie/human`'s require cycle needs. */
     commonjsOptions: ICommonjsOptions;
-  }
-
-  /** Write the page files and return the production paths and cleanup method. */
-  export function writeModulePage(
-    props: AutoMovieHostProductionPage.IWriteProps,
-  ): AutoMovieHostProductionPage.IWrittenPage {
-    return writeProductionModulePage(props);
-  }
-
-  /**
-   * Plan the Vite config that serves or bundles a written module page.
-   *
-   * Vite merges the page's Three deduplication with the production's resolver
-   * options when the page root can resolve Three.
-   */
-  export function planViteConfig(
-    page: AutoMovieHostProductionPage.IPageConfig,
-  ): AutoMovieHostProductionPage.IViteConfig {
-    return planProductionPageViteConfig(page);
   }
 }

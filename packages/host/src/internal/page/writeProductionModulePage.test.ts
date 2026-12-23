@@ -21,9 +21,13 @@ describe("writeProductionModulePage", () => {
     }
   }
 
-  function write(root: string): AutoMovieHostProductionPage.IWrittenPage {
+  function write(
+    root: string,
+    configFile: string | false = false,
+  ): AutoMovieHostProductionPage.IWrittenPage {
     return writeProductionModulePage({
       root,
+      configFile,
       module: path.join("src", "index.ts"),
       kind: "draw",
       title: "draw",
@@ -62,19 +66,15 @@ describe("writeProductionModulePage", () => {
     });
   });
 
-  test("finds the production's Vite configuration and public folder", () => {
+  test("carries the given Vite configuration and finds the public folder", () => {
     withRoot((root: string): void => {
-      fs.writeFileSync(
-        path.join(root, "vite.config.mts"),
-        "export default {};\n",
-      );
-      fs.writeFileSync(
-        path.join(root, "vite.config.ts"),
-        "export default {};\n",
-      );
+      const configFile: string = path.join(root, "site.config.ts");
       fs.mkdirSync(path.join(root, "public"));
-      const page: AutoMovieHostProductionPage.IWrittenPage = write(root);
-      assert.equal(page.configFile, path.join(root, "vite.config.ts"));
+      const page: AutoMovieHostProductionPage.IWrittenPage = write(
+        root,
+        configFile,
+      );
+      assert.equal(page.configFile, configFile);
       assert.equal(page.publicDir, path.join(root, "public"));
       page.remove();
     });
@@ -109,6 +109,7 @@ describe("writeProductionModulePage", () => {
         () =>
           writeProductionModulePage({
             root,
+            configFile: false,
             module: "src/index.ts",
             kind: "draw",
             title: "draw",
@@ -136,6 +137,7 @@ describe("writeProductionModulePage", () => {
         () =>
           writeProductionModulePage({
             root,
+            configFile: false,
             module: "src/missing.ts",
             kind: "draw",
             title: "draw",

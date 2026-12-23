@@ -38,6 +38,7 @@ describe("serveProductionDrawPage", () => {
     const configs: IServerConfig[] = [];
     const routes: string[] = [];
     const vite = {
+      loadConfigFromFile: async (): Promise<null> => null,
       createServer: async (config: IServerConfig) => {
         calls.push("create");
         configs.push(config);

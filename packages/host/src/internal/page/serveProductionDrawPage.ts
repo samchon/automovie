@@ -9,11 +9,13 @@ import type { IHumanSkinCachePlugin } from "./IHumanSkinCachePlugin";
 import type { IHumanSkinMemoryStore } from "./IHumanSkinMemoryStore";
 import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
 import type { IViteClientEnvironment } from "./IViteClientEnvironment";
+import type { IViteConfigLoader } from "./IViteConfigLoader";
 import { createFrameTransport } from "./createFrameTransport";
 import { createHumanSkinCachePlugin } from "./createHumanSkinCachePlugin";
 import { createHumanSkinMemoryStore } from "./createHumanSkinMemoryStore";
 import { createMotionTrackPlugin } from "./createMotionTrackPlugin";
 import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
+import { findProductionViteConfig } from "./findProductionViteConfig";
 import { planProductionPageViteConfig } from "./planProductionPageViteConfig";
 import { settleProductionPageDependencies } from "./settleProductionPageDependencies";
 import { writeLinkedDrawProgram } from "./writeLinkedDrawProgram";
@@ -41,6 +43,10 @@ export async function serveProductionDrawPage(
   slot?: IFrameBufferSlot,
 ): Promise<AutoMovieHostPage.IServeDrawPageHandle> {
   const vite: IVite = props.vite as IVite;
+  const configFile: string | false = await findProductionViteConfig(
+    vite,
+    props.root,
+  );
   const linked: ILinkedDrawProgram | undefined = writeLinkedDrawProgram(
     props.root,
     props.module,
@@ -49,6 +55,7 @@ export async function serveProductionDrawPage(
   const page: AutoMovieHostProductionPage.IWrittenPage =
     writeProductionModulePage({
       root: props.root,
+      configFile,
       module: props.module,
       kind: "draw",
       title: "draw",
@@ -166,7 +173,7 @@ function writeDrawProgram(specifier: string): string {
 }
 
 /** Structural Vite contract for loading the production's copy at runtime. */
-interface IVite {
+interface IVite extends IViteConfigLoader {
   createServer(config: object): Promise<IViteDevServer>;
 }
 

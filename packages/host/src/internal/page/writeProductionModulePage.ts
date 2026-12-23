@@ -62,30 +62,13 @@ export function writeProductionModulePage(
     throw cause;
   }
 
-  const config: string | undefined = VITE_CONFIG_FILES.map(
-    (file: string): string => path.join(props.root, file),
-  ).find((file: string): boolean => fs.existsSync(file));
   const publicDir: string = path.join(props.root, "public");
   return {
     folder,
     entry,
     entryScript,
-    configFile: config ?? false,
+    configFile: props.configFile,
     publicDir: fs.existsSync(publicDir) ? publicDir : false,
     remove,
   };
 }
-
-/**
- * The config file names Vite looks for in a root, in Vite's order
- * (`DEFAULT_CONFIG_FILES` in vite 7.3.8 `src/node/constants.ts`), so a
- * production that renames its config keeps it in every CLI page.
- */
-const VITE_CONFIG_FILES: readonly string[] = [
-  "vite.config.js",
-  "vite.config.mjs",
-  "vite.config.ts",
-  "vite.config.cjs",
-  "vite.config.mts",
-  "vite.config.cts",
-];
