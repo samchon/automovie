@@ -112,8 +112,42 @@ export const computerMouseCases: Readonly<Record<string, IArchetypeCase>> = {
     { wheelWidth: 0.025 },
     "The wheel leaves a button on each side of it.",
   ),
-  "computerMouse-wheel-on-desk": refusal(
-    { wheelRadius: 0.018 },
-    "The wheel turns above the desk.",
-  ),
+  "computerMouse-wheel-on-desk": {
+    create: () => device("mouse", { wheelRadius: 0.018 }),
+    refused: true,
+  },
+  "computerMouse-large": {
+    create: () =>
+      AutoMovieArchetypeComputerMouse.create({
+        location: { file: "src/executable/cases/computerMouseCases.ts", line: 120, column: 7 },
+        kind: "mouse",
+        width: 0.07,
+        length: 0.12,
+        height: 0.04,
+        wheelRadius: 0.011,
+        wheelWidth: 0.008,
+        clickTravel: 0.0015,
+        mass: 0.11,
+        build: {
+          plates: { ...AutoMovieArchetypeComputerMouse.BUILD.plates, thickness: 0.15 },
+        },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "width"),
+      spanPromise("z", "length"),
+      partReaches("body", "y", "max", 0.04),
+      partReaches("leftButtonPlate", "y", "max", 0.0375),
+    ],
+  },
+  "computerMouse-large-pad": {
+    create: () =>
+      device("mousepad", { padWidth: 0.4, padDepth: 0.3, padThickness: 0.004, mass: 0.3 }),
+    promises: [
+      RESTING_PROMISE,
+      spanPromise("x", "padWidth"),
+      spanPromise("z", "padDepth"),
+      partReaches("pad", "y", "max", 0.004),
+    ],
+  },
 };
