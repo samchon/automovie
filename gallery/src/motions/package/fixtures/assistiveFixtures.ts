@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeLongCane, AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
+import { AutoMovieArchetypeCrutch, AutoMovieArchetypeLongCane, AutoMovieArchetypeWheelchair } from "@automovie/archetypes";
 import type { IAutoMovieCompilerLocation, IAutoMovieMotionPerformance } from "@automovie/interface";
 import { AutoMovieMotionHumanAssistive as Assistive } from "@automovie/motions";
 
@@ -12,7 +12,7 @@ const LOCATION: IAutoMovieCompilerLocation = {
   file: "gallery/src/motions/package/fixtures/assistiveFixtures.ts", line: 1, column: 1,
 };
 
-/** The performer moves from a dining chair to a locked wheelchair at the left, then lets the brakes off; and walks with a long cane. */
+/** The performer moves from a dining chair to a locked wheelchair at the left, then lets the brakes off; and walks with a long cane and between two crutches. */
 export function assistiveFixtures(): readonly MotionFixture[] {
   const gained = act("wheelchairIndependentTransfer", {
     wheelchair: "wheelchair", direction: "intoChair", transferSide: "left", edge: 0.14, lift: 0.04, ...Assistive.TRANSFER,
@@ -38,6 +38,15 @@ export function assistiveFixtures(): readonly MotionFixture[] {
       play: act("whiteCaneSweepWalk", {
         cane: "cane", hand: "right", technique: "constantContact", lead: "left", aheadMetres: 0.9,
         steps: [0.45, 1, 1.55, 1.55].map((z) => world(0, 0, z)), seconds: { ready: 0.8, step: 0.6, settle: 0.4 },
+      }),
+    }),
+    work({
+      props: (["left", "right"] as const).map((side) => fixture(`${side}Crutch`, AutoMovieArchetypeCrutch.create({
+        location: LOCATION, id: `${side}Crutch`, height: 0.8, shaft: 0.011, baseRadius: 0.023, baseHeight: 0.037, cuffSection: 0.007, topSetback: 0.06,
+      }, 1), at(side === "left" ? 0.28 : -0.28, 0, 0.12))),
+      play: act("crutchAndWalkerNuances", {
+        mode: "fourPoint", props: ["leftCrutch", "rightCrutch"], injuredLeg: "left", stations: [0.3, 0.6].map((z) => world(0, 0, z)),
+        seconds: { reach: 0.7, tip: 0.5, foot: 0.6, shift: 0.25, settle: 0.5 },
       }),
     }),
   ];

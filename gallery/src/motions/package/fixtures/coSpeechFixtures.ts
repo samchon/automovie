@@ -24,5 +24,12 @@ export function coSpeechFixtures(): readonly MotionFixture[] {
     acting(act("gestureAirQuotes", { ...Templates.AIR_QUOTES, approach: 0.4 })),
     acting(act("framing", { ...Templates.FRAMES.bracket, approach: 0.4 })),
     acting(act("pausingHand", { ...TIMES, side: "right", form: "palm" })),
+    acting(act("signPhrase", {
+      dominantHand: "right",
+      beats: [{
+        duration: 0.6, approach: 0.6, repeat: { count: 2, cycle: 0.35 }, nonDominant: "baseHand", headCue: "nod",
+        dominant: { handshape: "count1", location: { touch: "otherPalm" }, surface: "indexTip", movement: { type: "tap" } },
+      }],
+    })),
   ];
 }
