@@ -1,0 +1,33 @@
+import * as path from "node:path";
+import type { ViteUserConfig } from "vitest/config";
+
+import { bundledTests } from "../bundle/bundledTests.ts";
+import { recordUnits } from "./recordUnits.ts";
+
+/** Build a package's unit configuration, with its ledger where one is asked for. */
+export function buildUnitConfig(
+  root: string,
+): ViteUserConfig {
+  const ledger: string | undefined = process.env.UNIT_LEDGER;
+  return {
+    root,
+    plugins: [bundledTests()],
+    esbuild: {
+      jsx: "automatic",
+    },
+    test: {
+      environment: "node",
+      pool: "forks",
+      fileParallelism: false,
+      isolate: false,
+      globalSetup: [path.join(__dirname, "../bundle/setupBundle.ts")],
+      // This cache keys a test file by its own text, so it would answer with an
+      // earlier run's bundle after a source the test reaches has changed.
+      fsModuleCache: false,
+      include: ["src/**/*.test.{ts,tsx}"],
+      exclude: ["**/node_modules/**", "**/lib/**"],
+      testTimeout: 120_000,
+      ...(ledger ? recordUnits(path.resolve(ledger, path.basename(root))) : {}),
+    },
+  };
+}

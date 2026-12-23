@@ -5,6 +5,8 @@ description: Maintains the shared test runner, comparison helpers, the SDK bound
 
 # Shared tooling
 
+Keep only functions in `config/src/` and give each one that a program calls its own path in the `exports` of `config/package.json`, so the program loads nothing else. Call the check of one package from that package's `scripts/`, and the check of the whole repository from the root `scripts/`.
+
 ## Test runs
 
 ### Module identity
@@ -49,12 +51,14 @@ Refuse relative imports that cross package folders, including dynamic imports an
 
 ## Predicate policy
 
-Write or change predicate statements only on the user's order.
+Change a contract clause only on the user's order. Correct a statement to match the source as the [contracts](../../../../packages/motions/.agents/skills/contracts/SKILL.md#verdict) say, and never weaken it to pass.
 
 Write each statement in a `predicate/` document, never in a source file. Give each function its own statement, cite a contract clause rather than the function itself, and repeat no statement text across functions.
 
 Satisfy the contract in code before ending a section of its statement with `- satisfied: true`. Write each statement from the function's own implementation, copy or generate none, add no `@evidenceExclude`, and move or delete it with its function. After changing a function or helper, review the statement of every public function that reaches it.
 
+Give each package with statements a `scripts/satisfied.ts`, and run it in the package's `evidence` script after the Evidence checker, joined with `&&`.
+
 ## Unused files
 
-Change the roots and deletion rules of the [unused-file sweep](../../../src/unused/README.md) together with the tests of its classifier.
+Change the roots and deletion rules of the [unused-file sweep](../../../src/internal/reachability/classifyUnusedFiles.ts) together with the tests of its classifier.

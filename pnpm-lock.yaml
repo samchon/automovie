@@ -294,6 +294,9 @@ importers:
 
   .:
     devDependencies:
+      '@automovie/config':
+        specifier: workspace:^
+        version: link:config
       '@automovie/host':
         specifier: workspace:^
         version: link:packages/host

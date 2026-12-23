@@ -32,7 +32,7 @@
   "scripts": {
     "build": "ttsc --noEmit",
     "test": "vitest run",
-    "test:cases": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../config/src/vitest/run-cases.ts"
+    "test:cases": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/cases.ts"
   },
   "author": "Samchon",
   "license": "MIT",

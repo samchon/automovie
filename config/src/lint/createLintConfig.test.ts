@@ -7,7 +7,7 @@ test("import restrictions distinguish private paths from public or similarly nam
   const rules: NonNullable<ReturnType<typeof createLintConfig>["rules"]> =
     createLintConfig().rules!;
   const setting: unknown = rules["no-restricted-imports"];
-  const [, options] = setting as [string, IImportRestrictions];
+  const [, options]: [string, IImportRestrictions] = setting as [string, IImportRestrictions];
   const restrictions: RegExp[] = options.patterns.map(
     (item: IImportPattern): RegExp => new RegExp(item.regex, "iu"),
   );
@@ -16,7 +16,7 @@ test("import restrictions distinguish private paths from public or similarly nam
   }
   for (const specifier of [
     "../packages/exchange",
-    "../../packages/recovery/build/faceModelSource",
+    "../../packages/recovery/scripts/preparePhotoAssets",
     "../../../packages/human/src/internal/test/fixture",
     "../../packages/geometry/src",
     "../../packages/geometry/lib/index",
@@ -49,8 +49,8 @@ test("deterministicPow restricts **= as an AssignmentExpression", (): void => {
   const rules: NonNullable<ReturnType<typeof createLintConfig>["rules"]> =
     createLintConfig({ deterministicPow: true }).rules!;
   const setting: unknown = rules["no-restricted-syntax"];
-  const [, ...entries] = setting as [string, ...{ selector: string; message: string }[]];
-  const selectors: string[] = entries.map((entry) => entry.selector);
+  const [, ...entries]: [string, ...ISyntaxRestriction[]] = setting as [string, ...ISyntaxRestriction[]];
+  const selectors: string[] = entries.map((entry: ISyntaxRestriction): string => entry.selector);
   assert.ok(selectors.includes('AssignmentExpression[operator="**="]'));
   assert.ok(!selectors.includes('BinaryExpression[operator="**="]'));
 });
@@ -61,4 +61,9 @@ interface IImportRestrictions {
 
 interface IImportPattern {
   regex: string;
+}
+
+interface ISyntaxRestriction {
+  selector: string;
+  message: string;
 }

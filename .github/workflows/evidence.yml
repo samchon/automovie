@@ -5,9 +5,10 @@ on:
       - ".github/workflows/evidence.yml"
       - "packages/archetypes/**"
       - "packages/motions/**"
-      - "config/check-predicate.ts"
       - "config/src/evidence/**"
+      - "config/src/internal/statements/**"
       - "config/package.json"
+      - "scripts/policy.ts"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -31,3 +32,5 @@ jobs:
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install
       - run: pnpm evidence
+      - if: ${{ !cancelled() }}
+        run: pnpm evidence:policy

@@ -22,6 +22,13 @@
     "#config/*": "./src/*.ts"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./cases": "./src/vitest/playCases.ts",
+    "./policy": "./src/evidence/checkPolicy.ts",
+    "./satisfied": "./src/evidence/checkSatisfiedLines.ts",
+    "./sdk": "./src/sdk/checkSdk.ts",
+    "./sdk-archive": "./src/sdk/sdkArchiveErrors.ts",
+    "./source": "./src/vitest/runProgram.ts",
+    "./unused": "./src/unused/findUnusedFiles.ts"
   }
 }

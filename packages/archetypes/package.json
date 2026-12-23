@@ -10,9 +10,9 @@
     "test": "vitest run",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
-    "evidence": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../config/check-evidence.ts",
-    "capture": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../config/src/vitest/run-source.ts node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts",
-    "inspect": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../config/src/vitest/run-source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts"
+    "evidence": "evidence check && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/satisfied.ts",
+    "capture": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts",
+    "inspect": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts"
   },
   "keywords": [],
   "author": "Samchon",

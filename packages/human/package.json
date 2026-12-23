@@ -11,11 +11,11 @@
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
-    "capture": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../config/src/vitest/run-source.ts node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts",
-    "capture:polygon": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../config/src/vitest/run-source.ts node_modules/automovie/src/bin.ts capture --module src/executable/polygonSubjects.ts",
-    "capture:shape": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../config/src/vitest/run-source.ts node_modules/automovie/src/bin.ts capture --module src/executable/shapeSubjects.ts",
-    "inspect": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../config/src/vitest/run-source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts",
-    "inspect:polygon": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../config/src/vitest/run-source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/polygonSubjects.ts"
+    "capture": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts",
+    "capture:polygon": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts capture --module src/executable/polygonSubjects.ts",
+    "capture:shape": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts capture --module src/executable/shapeSubjects.ts",
+    "inspect": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts",
+    "inspect:polygon": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/polygonSubjects.ts"
   },
   "keywords": [],
   "author": "Samchon",
