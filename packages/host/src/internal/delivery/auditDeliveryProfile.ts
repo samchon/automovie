@@ -83,19 +83,12 @@ export async function auditDeliveryProfile(
     );
   }
   const video: IAutoMovieProductionVideoProbe | null = probe.video;
-  if (pictures.length !== 1)
+  if (pictures.length !== 1 || video === null)
     findings.push({
       media: "video",
       field: "track",
       expected: "one video track",
       observed: listTracks(pictures),
-    });
-  else if (video === null)
-    findings.push({
-      media: "video",
-      field: "codec",
-      expected: "h264",
-      observed: pictures[0]!.codec,
     });
   else
     check("video", (): void =>

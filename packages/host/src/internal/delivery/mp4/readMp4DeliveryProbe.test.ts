@@ -73,7 +73,7 @@ describe("readMp4DeliveryProbe", () => {
     }
     assert.throws((): unknown => probe(undefined), /no moov box/u);
     assert.deepEqual(probe(movie()), { tracks: [], video: null, audio: null });
-    // The facts are the first H.264 track's; each track is 2002 / 24000 s long.
+    // The facts are the first video track's; each track is 2002 / 24000 s long.
     const mixed: IAutoMovieHostDeliveryProbe = probe(
       movie(video("hev1"), video("avc1"), video("avc1")),
     );
@@ -83,8 +83,9 @@ describe("readMp4DeliveryProbe", () => {
       ]),
       ["hev1", "avc1", "avc1"].map((codec) => [codec, "und", 2002 / 24_000]),
     );
-    assert.equal(mixed.video?.codec, "h264");
-    assert.equal(probe(movie(video("hev1"))).video, null);
+    assert.equal(mixed.video?.codec, "hev1");
+    for (const entry of ["avc1", "avc3"])
+      assert.equal(probe(movie(video(entry))).video?.codec, "h264");
   });
 });
 

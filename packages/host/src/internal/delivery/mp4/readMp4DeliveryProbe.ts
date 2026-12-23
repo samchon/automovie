@@ -22,7 +22,7 @@ import { toSafeMp4Number } from "./toSafeMp4Number";
  * an MP4 file's own boxes.
  *
  * Every track is listed with its language, codec and presented length. The
- * video facts describe the first H.264 track and the audio facts the first
+ * video facts describe the first video track and the audio facts the first
  * audio track; how many tracks and which codecs a delivery may hold is for the
  * check that reads them.
  *
@@ -45,12 +45,8 @@ export function readMp4DeliveryProbe(
   srgb: Readonly<IAutoMovieProductionVideoProfile["color"]>,
 ): IAutoMovieHostDeliveryProbe {
   const movie: IMp4Movie = readMp4Movie(file);
-  // @todo An H.265 or AV1 track is only listed: the `codec` of
-  // `IAutoMovieProductionVideoProbe` admits `h264` alone. Once the interface
-  // names any codec there, the first video track takes this place.
   const video: IMp4Track | undefined = movie.tracks.find(
-    ({ handler, entry }: IMp4Track): boolean =>
-      handler === "vide" && (entry.type === "avc1" || entry.type === "avc3"),
+    ({ handler }: IMp4Track): boolean => handler === "vide",
   );
   const audio: IMp4Track | undefined = movie.tracks.find(
     ({ handler }: IMp4Track): boolean => handler === "soun",
@@ -82,6 +78,7 @@ function readVideo(
   track: IMp4Track,
   srgb: Readonly<IAutoMovieProductionVideoProfile["color"]>,
 ): IAutoMovieProductionVideoProbe {
+  const { type }: IMp4SampleEntry = track.entry;
   const aspect: Buffer | undefined = findBox(track.entry, "pasp", 8);
   const container: IAutoMovieProductionVideoProbe["color"]["container"] =
     readColour(track.entry);
@@ -90,7 +87,7 @@ function readVideo(
   return {
     kind: "video",
     container: "mp4",
-    codec: "h264",
+    codec: type === "avc1" || type === "avc3" ? "h264" : type,
     runtimeSeconds: track.mediaDuration / track.timescale,
     frameRate: {
       numerator: track.timescale / divisor,

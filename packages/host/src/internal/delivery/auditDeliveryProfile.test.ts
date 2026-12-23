@@ -181,11 +181,15 @@ describe("auditDeliveryProfile", () => {
         expected: "h264",
         observed: "hvc1",
       };
+      // The profile's own check judges the codec, as every other fact.
+      const refusing: IHost = createHost();
+      refusing.render.AutoMovieRenderDelivery.assertVideoProfile =
+        AutoMovieRenderDelivery.assertVideoProfile;
       for (const [audio, expected] of [
         [true, "one audio track"],
         [false, "no audio track"],
       ] as const)
-        assert.deepEqual(await audit(createHost(), path, audio), [
+        assert.deepEqual(await audit(refusing, path, audio), [
           codec,
           {
             media: "audio",
