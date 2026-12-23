@@ -2,16 +2,14 @@ import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidSocket,
-  IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanPlay,
-  IAutoMovieMotionPerformance,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanSeatedTransitions as Seated } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
+import { satDown } from "../internal/satDown";
 import { socialActCase } from "../internal/socialActCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -76,15 +74,15 @@ function mounting(): IMotionFeatureCase {
     ...CAST,
     name: "seated-mount-stool",
     fitted(body) {
-      const seat: number = 1.3 * kneePit(body);
+      const seat: number = 1.3 * satDown.kneePit(body);
       const width = 0.35;
       return {
         props: [fixture("chair", AutoMovieArchetypeSeat.create({
-          location: here(), kind: "barStool", mass: 6, seatHeight: seat, seatWidth: width, footrestDrop: 0.95 * kneePit(body),
+          location: here(), kind: "barStool", mass: 6, seatHeight: seat, seatWidth: width, footrestDrop: 0.95 * satDown.kneePit(body),
         }), at(0, 0, -body.heel - width / 2))],
         composition: AutoMovieMotionHumanChain.subject("a", here()).play({
           id: "act",
-          ...Seated.sitCarried({ ...SITTING, seat: siteOf("chair", "seat"), footrests: true }),
+          ...Seated.sitCarried({ ...satDown.SITTING, seat: siteOf("chair", "seat"), footrests: true }),
         }),
       };
     },
@@ -153,39 +151,10 @@ function seated(
   return {
     ...CAST, name, promises,
     fitted: (body) => {
-      const { chain, props } = seatedFeatures.sat(body, kind);
+      const { chain, props } = satDown(body, kind);
       return { props, composition: chain.play({ id: "act", ...play }) };
     },
   };
-}
-
-export namespace seatedFeatures {
-  /**
-   * Somebody sits down on a chair as high as their knee pit, its front edge over their heels.
-   *
-   * @param body The sitter's lengths.
-   * @param kind A dining chair, or an armchair for hands that need its arms.
-   * @returns The track up to the seat, and the chair as the prop `chair`.
-   */
-  export function sat(
-    body: IAutoMovieBodyMeasure,
-    kind: "dining" | "armchair" = "dining",
-  ): { chain: AutoMovieMotionHumanChainCore; props: IAutoMovieMotionPerformance.IProp[] } {
-    const depth: number = 0.9 * body.thigh;
-    return {
-      props: [fixture("chair", AutoMovieArchetypeSeat.create({
-        location: here(), kind, mass: kind === "dining" ? 5 : 15, seatHeight: kneePit(body), seatDepth: depth,
-      }, 1), at(0, 0, -body.heel - depth / 2))],
-      chain: AutoMovieMotionHumanChain.subject("a", here()).play({
-        id: "sit", ...Seated.sit({ ...SITTING, seat: siteOf("chair", "seat") }),
-      }),
-    };
-  }
-}
-
-/** The height of the under side of a bent knee over the floor, where a seat lets both feet stand. */
-function kneePit(body: IAutoMovieBodyMeasure): number {
-  return body.ankleHeight + body.shank - body.thighRadius;
 }
 
 /** Whether the seat of the chair bears. */
@@ -207,9 +176,6 @@ function about(seconds: number): IMotionFeaturePromise.IRange {
 }
 
 const CAST = { location: here(), performers: [{ subject: "a", body: "m-average" }] } as const;
-
-/** Seconds to go down, to lean forward over the feet, to settle and to stay. */
-const SITTING = { descent: 0.9, forward: 0.6, settle: 0.5, hold: 0.5 } as const;
 
 const START: IMotionFeatureCase.IEvent = actingEvent("start");
 

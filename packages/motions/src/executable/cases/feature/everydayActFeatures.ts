@@ -12,12 +12,12 @@ import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { fixedSites } from "../internal/fixedSites";
+import { satDown } from "../internal/satDown";
 import { socialActCase } from "../internal/socialActCase";
 import { toolCaseContact } from "../internal/toolCaseContact";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
-import { seatedFeatures } from "./seatedFeatures";
 
 const { at, fixture } = socialActCase;
 
@@ -80,7 +80,7 @@ function typing(base: "standing" | "seated"): IMotionFeatureCase {
           props: [keyboard({ x: 0, y: body.shoulderHeight - body.upperArm, z: reach })],
           composition: AutoMovieMotionHumanChain.subject("a", here()).play(play),
         };
-      const { chain, props } = seatedFeatures.sat(body);
+      const { chain, props } = satDown(body);
       // The hips stand a thigh behind the ankles, and the shoulders as high over them as in a stand.
       const hips: number = body.ankleHeight + body.shank;
       return {

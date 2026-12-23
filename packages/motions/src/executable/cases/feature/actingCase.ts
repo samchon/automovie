@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieFacialControlChannel,
@@ -11,8 +10,8 @@ import type {
 
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { satDown } from "../internal/satDown";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -38,7 +37,7 @@ export function actingCase(
   };
 }
 
-/** A play of one performer who sat down on a dining chair before it. */
+/** A play of one performer who sat down before it on a dining chair that fits them. */
 export function actingSeatedCase(
   name: string,
   play: IAutoMovieMotionHumanPlay,
@@ -48,22 +47,10 @@ export function actingSeatedCase(
     name,
     location: here(),
     performers: [{ subject: "a", body: "m-average" }],
-    props: [AutoMovieMotionHumanObject.prop({
-      id: "chair",
-      location: here(),
-      subject: AutoMovieArchetypeSeat.create(
-        { location: here(), kind: "dining", mass: 5 }, 1,
-      ),
-      frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      fixed: true,
-    })],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
-      id: "sit",
-      location: here(),
-      ...AutoMovieMotionHumanEveryday.sit({
-        descent: 0.4, forward: 0.3, settle: 0.4, hold: 0.3, seat: { carrier: "chair", point: "seat" },
-      }),
-    }).play({ id: "act", location: here(), ...play }),
+    fitted: (body) => {
+      const { chain, props } = satDown(body);
+      return { props, composition: chain.play({ id: "act", location: here(), ...play }) };
+    },
     promises,
   };
 }
