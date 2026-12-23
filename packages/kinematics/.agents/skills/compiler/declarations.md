@@ -1,12 +1,20 @@
 # Declarations and dependencies
 
+## Test a pass for generality
+
+A pass of the [general engine](../../../../../.agents/skills/project/SKILL.md#general-engine) depends on no single action or body. Test each pass, constant and table you add or change:
+
+- Rename the action, the bodies and their joints in a declaration and its rigs. Only the names in the result may change.
+- Trace each number to a declared value, the rig, a cited law or a [pose tolerance](../solving/tolerances.md). A number with none of these origins is [hardcoded](../../../../../.agents/skills/development/convention.md#design-and-implementation).
+
 ## Add an operation
 
-1. Name the operation after the outcome it declares, never after the action that first needs it.
-2. Add a discriminated variant to the owning union in `@automovie/interface`. Name shared instants by reference to their owning clock.
-3. State the operands, binding stages and result. Include every read, write, unit, frame, guard and effect.
-4. Bind the operation to one compiler service. Record the reads that produced its answer and findings. Use the model, environment and physics services for their own products.
-5. Return a refusal as data, so other work can continue.
+1. Look for a combination of existing operations that declares the outcome. If a feasible combination is refused, add no operation. Correct the pass that refuses it, for every combination it wrongly refuses.
+2. Name a missing operation after the outcome it declares, never after the action that first needs it.
+3. Declare its types under [the type test](../../../../interface/.agents/skills/types/SKILL.md#test-a-type). Name shared instants by reference to their owning clock.
+4. State the operands, binding stages and result. Include every read, write, unit, frame, guard and effect.
+5. Express the operation in the terms the existing passes read. Extend a pass only for what those terms cannot carry. Use the model, environment and physics services for their own products.
+6. Return a refusal as data, so other work can continue.
 
 A service reads only its declared inputs. Only the compiler dispatches compiler services.
 

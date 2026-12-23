@@ -4,14 +4,15 @@
 
 Apply these rules to every change in the package.
 
+- Let no pass know an action, body part or human, under the [general engine](../../.agents/skills/project/SKILL.md#general-engine).
 - Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
-- Import implementation code only through the public roots of `@automovie/geometry`, `@automovie/human` and `@automovie/physics`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+- Import implementation packages only through their public roots, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 - Choose and stage each calculation under [optimization](../../.agents/skills/optimization/SKILL.md).
 - Where an open-source implementation exists, cite the implementation and tests that the optimization research read for each domain algorithm, solver and numerical coefficient, with its revision and source location, under [evidence](../../.agents/skills/project/SKILL.md#evidence).
 
 | Task | Skill |
 | --- | --- |
-| Bind an action, agree on time or preserve state through a cut | [Motion compiler](.agents/skills/compiler/SKILL.md) |
+| Test a pass for generality, add an operation, bind a declaration, agree on time or preserve state through a cut | [Motion compiler](.agents/skills/compiler/SKILL.md) |
 | Solve poses, fit paths, prepare playback or retarget clips | [Motion solving](.agents/skills/solving/SKILL.md) |
 | Check compiled motion, execution plans, sharing and measured cost | [Kinematic verification](.agents/skills/verification/SKILL.md) |
 | Solve a chain in closed form or apply joint ranges | [Chains](../geometry/.agents/skills/geometry/chains.md) |

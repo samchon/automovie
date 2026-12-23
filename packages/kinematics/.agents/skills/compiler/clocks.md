@@ -10,7 +10,7 @@ Select the interval in film seconds before mapping to local seconds. Use `[start
 
 ## Agree on a shared clock
 
-Identify each participant's action and role before measuring it. Derive each role's minimum travel time from its own entry and prepared path, including any later departure. Keep a role that is not yet measured distinct from one that needs no time. Intersect the feasible arrival intervals with the authored clock. Check the time left for each role after mapping back to its local phases. Preserve upper bounds and gaps in each role's feasible durations. The largest minimum can lie in another role's gap.
+Identify each participant and its role before measuring it. Derive each role's minimum travel time from its own entry and prepared path, including any later departure. Keep a role that is not yet measured distinct from one that needs no time. Intersect the feasible arrival intervals with the authored clock. Check the time left for each role after mapping back to its local phases. Preserve upper bounds and gaps in each role's feasible durations. The largest minimum can lie in another role's gap.
 
 Solve departure directly from the known event time and prepared approach when the lead is fixed. For a moving target, restrict the timing equation to the feasible interval. Compute each role's duration bounds before solving the group's clock. Apply that schedule to the timed paths. Never make the bounds depend on the schedule they constrain.
 
