@@ -23,5 +23,6 @@ export type * from "./IAutoMovieProductionTtsReceiptConditioningReferenceAudio";
 export type * from "./IAutoMovieRenderProductionSound";
 export type * from "./IAutoMovieRenderedProductionSound";
 export type * from "./IAutoMovieSoundInverseDistanceGain";
+export type * from "./IAutoMovieSoundLayout";
 export type * from "./IAutoMovieSoundOctaveBandAbsorption";
 export type * from "./IAutoMovieSoundPropagationProfile";

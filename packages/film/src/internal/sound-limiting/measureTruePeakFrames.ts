@@ -1,12 +1,10 @@
-import { TRUE_PEAK_HALF_PHASE } from "./TRUE_PEAK_HALF_PHASE";
 import { TRUE_PEAK_L1_BOUND } from "./TRUE_PEAK_L1_BOUND";
-import { TRUE_PEAK_QUARTER_PHASE } from "./TRUE_PEAK_QUARTER_PHASE";
 import { TRUE_PEAK_TAP_COUNT } from "./TRUE_PEAK_TAP_COUNT";
-import { TRUE_PEAK_THREE_QUARTER_PHASE } from "./TRUE_PEAK_THREE_QUARTER_PHASE";
 import { readPaddedTruePeakWindow } from "./readPaddedTruePeakWindow";
+import { truePeakBetween } from "./truePeakBetween";
 
 /**
- * Write each frame's peak over both channels, the sample and the interpolants
+ * Write each frame's peak over all channels, the sample and the interpolants
  * toward the next frame, into `peaks`, and return the largest.
  *
  * The interpolator window of frame `n` is frames `n − 11` to `n + 12`; near
@@ -22,6 +20,7 @@ export function measureTruePeakFrames(
   pcm: Float32Array,
   peaks: Float32Array,
   skipBelow?: number,
+  channels: number = 2,
 ): number {
   const frames: number = peaks.length;
   const edge: Float64Array = new Float64Array(TRUE_PEAK_TAP_COUNT);
@@ -32,6 +31,17 @@ export function measureTruePeakFrames(
     frames - (TRUE_PEAK_TAP_COUNT - halfLead) + 1,
   );
   let largest: number = 0;
+  /** The peak of a frame whose window reaches past an end of the master. */
+  function edgePeak(frame: number): number {
+    let peak: number = 0;
+    for (let channel: number = 0; channel < channels; ++channel)
+      peak = Math.max(
+        peak,
+        Math.abs(pcm[frame * channels + channel]!),
+        readPaddedTruePeakWindow(pcm, frame - halfLead, channel, edge, channels),
+      );
+    return peak;
+  }
   if (skipBelow !== undefined) {
     // Phase 0 is the sample itself, so the sample maximum is a valid lower
     // bound on the global true peak before running any polyphase FIR.
@@ -45,25 +55,11 @@ export function measureTruePeakFrames(
     }
   }
   for (let frame: number = 0; frame < interiorStart; ++frame) {
-    const first: number = frame - halfLead;
-    const samplePeak: number = Math.max(
-      Math.abs(pcm[frame * 2]!),
-      Math.abs(pcm[frame * 2 + 1]!),
-    );
-    const peak: number = Math.max(
-      samplePeak,
-      readPaddedTruePeakWindow(pcm, first, 0, edge),
-      readPaddedTruePeakWindow(pcm, first, 1, edge),
-    );
+    const peak: number = edgePeak(frame);
     peaks[frame] = peak;
     if (peak > largest) largest = peak;
   }
 
-  // Interior frames read both interleaved stereo channels in one pass over the
-  // 24-frame window, keeping the exact tap order of truePeakBetween.
-  const q: Float64Array = TRUE_PEAK_QUARTER_PHASE;
-  const h: Float64Array = TRUE_PEAK_HALF_PHASE;
-  const t: Float64Array = TRUE_PEAK_THREE_QUARTER_PHASE;
   const blockSize: number = 32;
   const tailTaps: number = TRUE_PEAK_TAP_COUNT - halfLead;
   for (
@@ -72,8 +68,8 @@ export function measureTruePeakFrames(
     blockStart += blockSize
   ) {
     const blockEnd: number = Math.min(interiorEnd, blockStart + blockSize);
-    const scanStart: number = (blockStart - halfLead) * 2;
-    const scanEnd: number = (blockEnd - 1 + tailTaps) * 2;
+    const scanStart: number = (blockStart - halfLead) * channels;
+    const scanEnd: number = (blockEnd - 1 + tailTaps) * channels;
     let blockMax: number = 0;
     for (let i: number = scanStart; i < scanEnd; ++i) {
       const mag: number = Math.abs(pcm[i]!);
@@ -93,48 +89,20 @@ export function measureTruePeakFrames(
       }
     }
     for (let frame: number = blockStart; frame < blockEnd; ++frame) {
-      let idx: number = (frame - halfLead) * 2;
-      let q0: number = 0;
-      let h0: number = 0;
-      let t0: number = 0;
-      let q1: number = 0;
-      let h1: number = 0;
-      let t1: number = 0;
-      for (let tap: number = 0; tap < TRUE_PEAK_TAP_COUNT; ++tap) {
-        const x0: number = pcm[idx]!;
-        const x1: number = pcm[idx + 1]!;
-        idx += 2;
-        const qt: number = q[tap]!;
-        const ht: number = h[tap]!;
-        const tt: number = t[tap]!;
-        q0 += x0 * qt;
-        h0 += x0 * ht;
-        t0 += x0 * tt;
-        q1 += x1 * qt;
-        h1 += x1 * ht;
-        t1 += x1 * tt;
-      }
-      const s0: number = Math.abs(pcm[frame * 2]!);
-      const s1: number = Math.abs(pcm[frame * 2 + 1]!);
-      const p0: number = Math.max(Math.abs(q0), Math.abs(h0), Math.abs(t0));
-      const p1: number = Math.max(Math.abs(q1), Math.abs(h1), Math.abs(t1));
-      const peak: number = Math.max(s0, s1, p0, p1);
+      let peak: number = 0;
+      for (let channel: number = 0; channel < channels; ++channel)
+        peak = Math.max(
+          peak,
+          Math.abs(pcm[frame * channels + channel]!),
+          truePeakBetween(pcm, (frame - halfLead) * channels + channel, channels),
+        );
       peaks[frame] = peak;
       if (peak > largest) largest = peak;
     }
   }
 
   for (let frame: number = interiorEnd; frame < frames; ++frame) {
-    const first: number = frame - halfLead;
-    const samplePeak: number = Math.max(
-      Math.abs(pcm[frame * 2]!),
-      Math.abs(pcm[frame * 2 + 1]!),
-    );
-    const peak: number = Math.max(
-      samplePeak,
-      readPaddedTruePeakWindow(pcm, first, 0, edge),
-      readPaddedTruePeakWindow(pcm, first, 1, edge),
-    );
+    const peak: number = edgePeak(frame);
     peaks[frame] = peak;
     if (peak > largest) largest = peak;
   }

@@ -25,7 +25,7 @@ import { readFilmSoundAsset } from "./readFilmSoundAsset";
 
 /**
  * Mix and master dialogue, cues, room tone and the given sound events as
- * 48 kHz stereo PCM16.
+ * 48 kHz PCM16, with one channel for each loudspeaker of the list's layout.
  *
  * Use the host reader and default to EBU R 128 for dialogue. Refuse duplicate
  * ids within either list or a master that misses its loudness tolerance.
@@ -150,7 +150,8 @@ export async function mixFilmSound(
     ...clock,
     totalFrames: props.totalFrames,
     sampleRate: SAMPLE_RATE,
-    channels: 2,
+    channels: sound.layout?.speakers.length ?? 2,
+    ...(sound.layout === undefined ? {} : { layout: structuredClone(sound.layout) }),
     ...(events?.propagationProfile === undefined
       ? {}
       : { propagationProfile: events.propagationProfile }),
@@ -203,14 +204,14 @@ export async function mixFilmSound(
     });
   const rendered: IAutoMovieRenderedProductionSound =
     AutoMovieFilmSound.masterProductionSound({ plan, rendered: mix.value });
-  const frames: number = rendered.pcm.length / 2;
-  const left: Float32Array = new Float32Array(frames);
-  const right: Float32Array = new Float32Array(frames);
-  for (let frame: number = 0; frame < frames; ++frame) {
-    left[frame] = rendered.pcm[frame * 2]!;
-    right[frame] = rendered.pcm[frame * 2 + 1]!;
-  }
-  const wav: Uint8Array = encodeWavPcm16(left, right, SAMPLE_RATE);
+  const frames: number = rendered.pcm.length / plan.channels;
+  const channels: Float32Array[] = Array.from({ length: plan.channels }, (_: unknown, channel: number): Float32Array => {
+    const samples: Float32Array = new Float32Array(frames);
+    for (let frame: number = 0; frame < frames; ++frame)
+      samples[frame] = rendered.pcm[frame * plan.channels + channel]!;
+    return samples;
+  });
+  const wav: Uint8Array = encodeWavPcm16(channels, SAMPLE_RATE);
   const adopted: ReadonlySet<string> = new Set(
     rendered.loudness.lines.map(({ id }) => id),
   );

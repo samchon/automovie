@@ -16,6 +16,21 @@ function sample(sound?: { referenceMeters?: number }): ReturnType<typeof sampleS
   }, (): IAutoMovieResolvedCamera => camera);
 }
 
+test("the direction is the place in the camera's frame, as long as the share of the source that lies there", (): void => {
+  // The camera looks along -x, so what lies toward +z is to its left.
+  const turned = { ...camera, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } } as IAutoMovieResolvedCamera;
+  const heard: ReturnType<typeof sampleSoundOccurrence> = sampleSoundOccurrence({
+    id: "crowd", kind: "arrival", time: 0, path: "$input.events[0]",
+    // 3 m and 4 m away in the plane, and as much spread as distance.
+    read: () => ({ success: true, value: { mass: { centroid: { x: -4, y: 0, z: 3 }, count: 9, variance: 25 } } }),
+  }, (): IAutoMovieResolvedCamera => turned);
+  assert.ok(heard.success);
+  const { direction, pan } = heard.value;
+  for (const [actual, expected] of [[direction.x, -0.6], [direction.y, 0], [direction.z, -0.8]] as const)
+    assert.ok(Math.abs(actual - expected * Math.SQRT1_2) < 1e-12);
+  assert.equal(pan, direction.x);
+});
+
 test("a source is heard at its reference distance over the distance, and at one metre when it declares none", (): void => {
   const bell: ReturnType<typeof sample> = sample({ referenceMeters: 10 });
   assert.ok(bell.success);

@@ -92,6 +92,18 @@ export interface IAutoMovieProductionSoundEvent {
   pan: number;
 
   /**
+   * Where the source lies around the listener, in the camera's frame: x to the
+   * right, y up and z behind. It is the vector to the centre of the source over
+   * `hypot(distanceMeters, spreadRadiusMeters)`, so its length, from zero to
+   * one, is the share of the source that lies there, and the rest surrounds
+   * the listener. It has priority over `pan`, which is its x.
+   *
+   * Omitted, as in a plan stored before this field existed: a point in front of
+   * the listener with that x.
+   */
+  direction?: IAutoMovieVector3;
+
+  /**
    * Distance-derived dry gain from zero through one, taken at the
    * root-mean-square source/listener distance `hypot(distanceMeters,
    * spreadRadiusMeters)` rather than at the centroid alone.

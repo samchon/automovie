@@ -63,11 +63,12 @@ export class AutoMovieRenderAudio {
     right: Float32Array,
     sampleRate: number,
   ): Uint8Array {
-    return encodeWavPcm16(left, right, sampleRate);
+    return encodeWavPcm16([left, right], sampleRate);
   }
 
   /**
-   * Mix and master 48 kHz stereo PCM16 through the supplied host.
+   * Mix and master 48 kHz PCM16 through the supplied host, for the loudspeakers
+   * of the sound list's layout or a stereo pair.
    *
    * Sound events already lowered onto the film clock join the plan as given.
    * Refuse duplicate ids within the cue or dialogue list, missing files and

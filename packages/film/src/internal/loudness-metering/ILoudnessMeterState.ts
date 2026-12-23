@@ -5,7 +5,9 @@ import type { IKWeighting } from "./IKWeighting";
  * memory, 100 ms sub-block energies and an optional true-peak ring.
  */
 export interface ILoudnessMeterState {
-  readonly channels: 1 | 2;
+  readonly channels: number;
+  // The weight of each channel's energy.
+  readonly weights: readonly number[];
   readonly sampleRate: number;
   readonly weighting: IKWeighting;
   readonly filter: Float64Array;

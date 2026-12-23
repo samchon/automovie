@@ -20,6 +20,7 @@ const inverse = AutoMovieGeometryQuaternion.inverse;
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 const clamp = AutoMovieGeometryMath.clamp;
 const length = AutoMovieGeometryVector3.length;
+const scale = AutoMovieGeometryVector3.scale;
 const subtract = AutoMovieGeometryVector3.subtract;
 
 /**
@@ -59,6 +60,7 @@ export function sampleSoundOccurrence(
     distanceMeters,
     spreadRadiusMeters,
   );
+  const direction: IAutoMovieVector3 = scale(local, 1 / Math.max(rmsDistanceMeters, 1e-9));
   return {
     success: true,
     value: {
@@ -69,7 +71,8 @@ export function sampleSoundOccurrence(
       spreadRadiusMeters,
       rmsDistanceMeters,
       densityGain: Math.sqrt(mass.count),
-      pan: clamp(local.x / Math.max(rmsDistanceMeters, 1e-9), -1, 1),
+      pan: clamp(direction.x, -1, 1),
+      direction,
       attenuation: distanceGain(rmsDistanceMeters, reference),
       ...(sound === undefined ? {} : { sound: structuredClone(sound) }),
       ...(contact === undefined ? {} : { contact: contact() }),

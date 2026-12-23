@@ -1,14 +1,20 @@
+import type { IAutoMovieSoundLayout } from "@automovie/interface";
+
 import { TRUE_PEAK_TAP_COUNT } from "../sound-limiting/TRUE_PEAK_TAP_COUNT";
 import type { ILoudnessMeterState } from "./ILoudnessMeterState";
+import { channelWeights } from "./channelWeights";
 import { prepareKWeighting } from "./prepareKWeighting";
 
 export function createLoudnessMeterState(
-  channels: 1 | 2,
+  speakers: number | readonly IAutoMovieSoundLayout.ISpeaker[],
   sampleRate: number,
   trackPeak: boolean,
 ): ILoudnessMeterState {
+  const weights: number[] = channelWeights(speakers);
+  const channels: number = weights.length;
   return {
     channels,
+    weights,
     sampleRate,
     weighting: prepareKWeighting(sampleRate),
     filter: new Float64Array(channels * 8),

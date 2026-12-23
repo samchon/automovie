@@ -2,6 +2,7 @@ import type { IAutoMovieProductionRoomTone } from "../scene/IAutoMovieProduction
 import type { IAutoMovieDialogueSpeakerBinding } from "../timeline/IAutoMovieDialogueSpeakerBinding";
 import type { IAutoMovieProductionSoundCue } from "./IAutoMovieProductionSoundCue";
 import type { IAutoMovieProductionSoundPlan } from "./IAutoMovieProductionSoundPlan";
+import type { IAutoMovieSoundLayout } from "./IAutoMovieSoundLayout";
 
 /**
  * A film's adopted sound: its spoken lines with their receipts, its cues, the
@@ -46,6 +47,12 @@ export interface IAutoMovieFilmSound {
    * music at its cue gain.
    */
   scoreDucking?: IAutoMovieProductionSoundPlan["scoreDucking"];
+
+  /**
+   * Where the loudspeakers stand that the film is mixed for, one channel for
+   * each. Omitted: a stereo pair.
+   */
+  layout?: IAutoMovieSoundLayout;
 }
 
 /** Members of a film's sound list. */

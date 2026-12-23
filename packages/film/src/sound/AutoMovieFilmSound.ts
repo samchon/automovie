@@ -23,6 +23,7 @@ import {
   type IAutoMovieResult,
   type IAutoMovieSampleDialogueExpression,
   type IAutoMovieSampleDialogueMouth,
+  type IAutoMovieSoundLayout,
 } from "@automovie/interface";
 
 import { soundEventTone as soundEventToneInternal } from "../internal/contact-foley/soundEventTone";
@@ -57,8 +58,8 @@ export namespace AutoMovieFilmSound {
     fps: number;
     /** Optional exact rational representation of the film rate. */
     frameRate?: IAutoMovieProductionFrameRate;
-    /** Production sound sample rate, fixed at 48 kHz. */
-    sampleRate: 48_000;
+    /** Sample rate of the sound in hertz. */
+    sampleRate: number;
   }
 
   /** Exclusive film-frame span used for per-frame sound levels. */
@@ -85,14 +86,15 @@ export namespace AutoMovieFilmSound {
     return applyInteriorAcousticResponseInternal(props);
   }
 
-  /** Checks raster input dimensions and PCM before a sound image is emitted. */
+  /** Checks raster input dimensions and whole frames of PCM before a sound image is emitted. */
   export function assertRasterInput(
     pcm: Float32Array,
     width: number,
     height: number,
     source: string,
+    channels: number = 2,
   ): void {
-    return assertRasterInputInternal(pcm, width, height, source);
+    return assertRasterInputInternal(pcm, width, height, source, channels);
   }
 
   /**
@@ -202,25 +204,27 @@ export namespace AutoMovieFilmSound {
     return soundEventToneInternal(kind, t, normalized, noise);
   }
 
-  /** Produces a spectrogram raster from mono or stereo production PCM. */
+  /** Produces a spectrogram raster of the mean of all channels, two by default. */
   export function soundSpectrogram(
     pcm: Float32Array<ArrayBufferLike>,
     width: number = AutoMovieFilmProductionSoundEvidenceRasters.spectrogram
       .width,
     height: number = AutoMovieFilmProductionSoundEvidenceRasters.spectrogram
       .height,
+    channels: number = 2,
   ): IAutoMovieProductionSoundRaster {
-    return soundSpectrogramInternal(pcm, width, height);
+    return soundSpectrogramInternal(pcm, width, height, channels);
   }
 
-  /** Produces a waveform raster from mono or stereo production PCM. */
+  /** Produces a waveform raster of the loudest channel, of two by default. */
   export function soundWaveform(
     pcm: Float32Array<ArrayBufferLike>,
     width: number = AutoMovieFilmProductionSoundEvidenceRasters.waveform.width,
     height: number = AutoMovieFilmProductionSoundEvidenceRasters.waveform
       .height,
+    channels: number = 2,
   ): IAutoMovieProductionSoundRaster {
-    return soundWaveformInternal(pcm, width, height);
+    return soundWaveformInternal(pcm, width, height, channels);
   }
 
   /** Converts an admitted speech sample count to its exclusive end frame. */
@@ -232,7 +236,7 @@ export namespace AutoMovieFilmSound {
     return speechEndFrameInternal(clock, startFrame, samples);
   }
 
-  /** Renders an admitted production sound plan into fresh stereo PCM. */
+  /** Renders an admitted production sound plan into fresh interleaved PCM. */
   export function renderProductionSound(
     props: IAutoMovieRenderProductionSound.IProps,
   ): IAutoMovieResult<
@@ -262,10 +266,15 @@ export namespace AutoMovieFilmSound {
   ): IAutoMovieHumanVisemeWeights {
     return sampleDialogueVisemeWeightsInternal(props);
   }
-  /** Create a streaming ITU-R BS.1770-5 meter for 48 kHz mono or stereo PCM. */
+  /**
+   * Create a streaming ITU-R BS.1770-5 meter for interleaved PCM at a rate in
+   * hertz, 48 kHz by default. The loudspeakers of a layout give each channel its
+   * weight, and a number of channels weighs them alike.
+   */
   export function createLoudnessMeter(
-    channels: 1 | 2,
+    channels: number | readonly IAutoMovieSoundLayout.ISpeaker[],
+    sampleRate: number = 48_000,
   ): IAutoMovieLoudnessMeter {
-    return createLoudnessMeterInternal(channels, 48_000);
+    return createLoudnessMeterInternal(channels, sampleRate);
   }
 }

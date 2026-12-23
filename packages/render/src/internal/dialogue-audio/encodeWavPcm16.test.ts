@@ -5,8 +5,7 @@ import { encodeWavPcm16 } from "./encodeWavPcm16";
 describe("encodeWavPcm16", (): void => {
   test("writes a canonical stereo PCM16 header and interleaves both channels", (): void => {
     const bytes: Uint8Array = encodeWavPcm16(
-      new Float32Array([0, 0.5, -1, 1]),
-      new Float32Array([0, -0.5, -1, 0.25]),
+      [new Float32Array([0, 0.5, -1, 1]), new Float32Array([0, -0.5, -1, 0.25])],
       48_000,
     );
     const view: DataView = new DataView(bytes.buffer);
@@ -25,9 +24,25 @@ describe("encodeWavPcm16", (): void => {
     assert.deepEqual(samples, [0, 0, 16384, -16384, -32768, -32768, 32767, 8192]);
   });
 
+  test("writes the extensible header of PCM for more than two channels and the plain one for a single channel", (): void => {
+    const three: Uint8Array = encodeWavPcm16([0.5, -0.5, 1].map((value): Float32Array => Float32Array.of(value, 0)), 48_000);
+    const view: DataView = new DataView(three.buffer);
+    assert.deepEqual(
+      [three.length, view.getUint32(4, true), view.getUint32(16, true), view.getUint16(20, true), view.getUint16(22, true), view.getUint32(28, true), view.getUint16(32, true)],
+      [68 + 12, 72, 40, 0xfffe, 3, 288_000, 6],
+    );
+    // 22 more bytes, 16 valid bits, no named places, and KSDATAFORMAT_SUBTYPE_PCM.
+    assert.deepEqual([view.getUint16(36, true), view.getUint16(38, true), view.getUint32(40, true)], [22, 16, 0]);
+    assert.equal(Buffer.from(three.subarray(44, 60)).toString("hex"), "0100000000001000800000aa00389b71");
+    assert.deepEqual([String.fromCharCode(...three.subarray(60, 64)), view.getUint32(64, true)], ["data", 12]);
+    assert.deepEqual(Array.from({ length: 6 }, (_, k): number => view.getInt16(68 + 2 * k, true)), [16384, -16384, 32767, 0, 0, 0]);
+    const mono: DataView = new DataView(encodeWavPcm16([Float32Array.of(1)], 8000).buffer);
+    assert.deepEqual([mono.byteLength, mono.getUint16(20, true), mono.getUint16(22, true), mono.getUint32(28, true)], [46, 1, 1, 16_000]);
+  });
+
   test("encodes the largest byte rate a RIFF header holds without truncation", (): void => {
     const one: Float32Array = new Float32Array([0]);
-    const view: DataView = new DataView(encodeWavPcm16(one, one, 0x3fffffff).buffer);
+    const view: DataView = new DataView(encodeWavPcm16([one, one], 0x3fffffff).buffer);
     assert.deepEqual([view.getUint32(24, true), view.getUint32(28, true)], [0x3fffffff, 0xfffffffc]);
   });
 
@@ -41,9 +56,9 @@ describe("encodeWavPcm16", (): void => {
       [one, one, Number.MAX_SAFE_INTEGER + 1],
     ];
     for (const [left, right, rate] of cases)
-      assert.throws((): unknown => encodeWavPcm16(left, right, rate), { message: "Invalid stereo PCM length or rate" }, String(rate));
+      assert.throws((): unknown => encodeWavPcm16([left, right], rate), { message: "Invalid stereo PCM length or rate" }, String(rate));
     assert.throws(
-      (): unknown => encodeWavPcm16(one, new Float32Array([-1.5]), 48_000),
+      (): unknown => encodeWavPcm16([one, new Float32Array([-1.5])], 48_000),
       { message: "PCM amplitude -1.5 at frame 0, channel 1" },
     );
   });

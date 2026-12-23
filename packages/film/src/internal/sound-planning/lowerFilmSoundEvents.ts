@@ -107,6 +107,7 @@ export function lowerFilmSoundEvents(
       spreadRadiusMeters: sample.spreadRadiusMeters,
       densityGain: sample.densityGain,
       pan: sample.pan,
+      direction: { ...sample.direction },
       attenuation: sample.attenuation,
       ...(propagation === undefined ? {} : { propagation }),
       ...(contact === undefined

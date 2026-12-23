@@ -17,6 +17,15 @@ test("limits a stereo impulse in place without changing its channel balance", ()
   assert.equal(pcm[0], -pcm[1]!);
 });
 
+test("one loud channel of five lowers all of them alike", () => {
+  const pcm = Float32Array.of(0.1, 0.2, 1, -0.4, 0);
+  const measured = limitTruePeak({
+    pcm, channels: 5, sampleRate: 48_000, ceilingDbtp: 20 * Math.log10(0.5), lookAheadSeconds: 0, releaseSeconds: 0.001,
+  });
+  assert.ok(measured.peak <= 0.5 && pcm[2]! > 0.2);
+  for (const [n, dry] of [0.1, 0.2, 1, -0.4, 0].entries()) assert.ok(Math.abs(pcm[n]! - dry * pcm[2]!) < 1e-7);
+});
+
 test("refuses an incomplete stereo frame before touching its samples", () => {
   const pcm = Float32Array.of(1, -1, 0.25);
   assert.throws(

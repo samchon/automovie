@@ -14,13 +14,14 @@ export function pushLoudnessSamples(
   state: ILoudnessMeterState,
   samples: ArrayLike<number>,
 ): void {
-  const { channels, filter, weighting, history, cursor, quiet, subBlocks }: ILoudnessMeterState = state;
+  const { channels, weights, filter, weighting, history, cursor, quiet, subBlocks }: ILoudnessMeterState = state;
   for (let index: number = 0; index < samples.length; ++index) {
     const channel: number = state.channel;
     const x: number = samples[index]!;
     const weighted: number = weighKFilter(filter, weighting, channel, x);
-    state.subBlockEnergy += weighted * weighted;
-    state.totalEnergy += weighted * weighted;
+    const energy: number = weighted * weighted * weights[channel]!;
+    state.subBlockEnergy += energy;
+    state.totalEnergy += energy;
     if (history) {
       const size: number = Math.abs(x);
       if (size > state.peak) state.peak = size;

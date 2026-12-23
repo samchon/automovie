@@ -20,12 +20,11 @@ export namespace IAutoMovieMixFilmSound {
    * Render's `mixFilmSound` reads every line's WAVE file and receipt
    * and every cue's asset through `read`, admits each receipt against its
    * bytes, decodes every file at 48 kHz, builds the sound plan on this clock
-   * with the given events and mixes it with engine's `renderProductionSound`,
-   * levelling each line to the dialogue target of `loudness`; engine's
-   * `masterProductionSound` then brings the mix to the integrated target
-   * under the true-peak ceiling. It
-   * refuses a line outside the levelling range, a master that misses the
-   * tolerance, duplicate line or cue ids, a file `read` cannot supply, naming
+   * with the given events and mixes it with
+   * `AutoMovieFilmSound.renderProductionSound`, levelling each line to the
+   * dialogue target of `loudness`; `AutoMovieFilmSound.masterProductionSound`
+   * then brings the mix to the integrated target under the true-peak ceiling. It
+   * refuses a line too quiet to level, a master that misses the tolerance, duplicate line or cue ids, a file `read` cannot supply, naming
    * its path, and every refusal of admission, decoding, planning and mixing.
    */
   export interface IProps {
@@ -69,7 +68,10 @@ export namespace IAutoMovieMixFilmSound {
 
   /** The mixed soundtrack, the plan it was mixed from, and the adopted lines. */
   export interface IResult {
-    /** 48 kHz stereo 16-bit PCM WAVE file of the master. */
+    /**
+     * 48 kHz 16-bit PCM WAVE file of the master, with one channel for each
+     * loudspeaker of the sound list's layout, or two without one.
+     */
     wav: Uint8Array;
 
     /**

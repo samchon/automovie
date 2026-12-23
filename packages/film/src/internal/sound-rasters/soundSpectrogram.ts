@@ -14,10 +14,11 @@ export function soundSpectrogram(
     .width,
   height: number = AutoMovieFilmProductionSoundEvidenceRasters.spectrogram
     .height,
+  channels: number = 2,
 ): IAutoMovieProductionSoundRaster {
-  assertRasterInput(pcm, width, height, "spectrogram");
+  assertRasterInput(pcm, width, height, "spectrogram", channels);
   const rgba: Uint8Array<ArrayBuffer> = new Uint8Array(width * height * 4);
-  const frames: number = pcm.length / 2;
+  const frames: number = pcm.length / channels;
   const windowSize: number = 256;
   const halfWindow: number = windowSize / 2;
   // Every nonempty column includes its center tap. The first and last
@@ -48,9 +49,9 @@ export function soundSpectrogram(
     if (windowLength !== 0) {
       for (let tap: number = tapStart; tap < tapEnd; ++tap) {
         const sample: number = center + tap + firstOffset - halfWindow;
-        const s2: number = sample * 2;
-        weightedBuffer[tap] =
-          (pcm[s2]! + pcm[s2 + 1]!) * 0.5 * window[tap]!;
+        let sum: number = 0;
+        for (let channel: number = 0; channel < channels; ++channel) sum += pcm[sample * channels + channel]!;
+        weightedBuffer[tap] = (sum / channels) * window[tap]!;
       }
     }
     const stamp: number = x + 1;

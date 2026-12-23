@@ -16,6 +16,8 @@ import { analyzeProductionSound } from "../sound-limiting/analyzeProductionSound
 import { resolveProductionLoudness } from "../sound-limiting/resolveProductionLoudness";
 import { levelProductionDialogueLine } from "../sound-mixing/levelProductionDialogueLine";
 import { productionScoreDuckingEnvelope } from "../sound-mixing/productionScoreDuckingEnvelope";
+import type { ISoundStage } from "../spatial-sound/ISoundStage";
+import { prepareSoundStage } from "../spatial-sound/prepareSoundStage";
 import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
 import { accumulateMixSample } from "./accumulateMixSample";
 import { assertMixWithinFloat32 } from "./assertMixWithinFloat32";
@@ -44,6 +46,10 @@ export function renderProductionSound(
 ): IAutoMovieResult<IAutoMovieRenderedProductionSound, IAutoMovieConstraintError> {
   const clock = prepareSoundSampleClock(props.plan);
   const sampleAtFrame: typeof clock.at = clock.at;
+  const stage: ISoundStage = prepareSoundStage(props.plan.layout);
+  const { channels, everywhere }: ISoundStage = stage;
+  if (props.plan.channels !== channels)
+    throw new Error(`A mix for ${channels} loudspeakers cannot have ${props.plan.channels} channels.`);
   // Every cue is placed on the sample clock before any sample is mixed, so a
   // cue that contradicts its own source is refused before the work it would
   // have wasted, and each placement is computed once for the mix that follows.
@@ -152,8 +158,13 @@ export function renderProductionSound(
       sampleFrames,
       clock,
     );
-  const pcm: Float32Array<ArrayBuffer> = new Float32Array(sampleFrames * 2);
+  const pcm: Float32Array<ArrayBuffer> = new Float32Array(sampleFrames * channels);
   let dryScratch: Float32Array<ArrayBuffer> | undefined;
+  // A room sounds from the full-range loudspeakers alone.
+  const full: number[] = [...everywhere.keys()].filter((channel): boolean => everywhere[channel]! > 0);
+  const roomStage: ISoundStage = full.length === channels
+    ? stage
+    : prepareSoundStage({ speakers: full.map((channel) => props.plan.layout!.speakers[channel]!) });
   const tails: Map<number, ReturnType<typeof prepareLateTail>> = new Map();
   function tail(...[seconds, rate, channels]: Parameters<typeof prepareLateTail>): ReturnType<typeof prepareLateTail> {
     const prepared: ReturnType<typeof prepareLateTail> = tails.get(seconds) ?? prepareLateTail(seconds, rate, channels);
@@ -164,16 +175,16 @@ export function renderProductionSound(
     const room: IAutoMovieProductionAcousticResponse | undefined =
       event.acousticResponse;
     if (room === undefined)
-      mixEvent(pcm, props.plan.sampleRate, event, sampleAtFrame);
+      mixEvent(pcm, props.plan.sampleRate, event, sampleAtFrame, stage);
     else {
       if (dryScratch === undefined)
-        dryScratch = new Float32Array(pcm.length);
+        dryScratch = new Float32Array(sampleFrames * full.length);
       else dryScratch.fill(0);
-      mixEvent(dryScratch, props.plan.sampleRate, event, sampleAtFrame);
+      mixEvent(dryScratch, props.plan.sampleRate, event, sampleAtFrame, roomStage);
       const responded: ReturnType<typeof applyInteriorAcousticResponse> =
         applyInteriorAcousticResponse({
           samples: dryScratch,
-          channels: props.plan.channels,
+          channels: full.length,
           sampleRate: props.plan.sampleRate,
           response: room,
         }, tail);
@@ -194,9 +205,10 @@ export function renderProductionSound(
         warnings.push(...(responded.warnings ?? []).map(locate));
       }
       const wet: Float32Array<ArrayBufferLike> = responded.value;
-      for (let index: number = 0; index < pcm.length; ++index) {
+      for (let index: number = 0; index < dryScratch.length; ++index) {
         const sample: number = wet[index]!;
-        if (sample !== 0) pcm[index] = pcm[index]! + sample;
+        const at: number = Math.floor(index / full.length) * channels + full[index % full.length]!;
+        if (sample !== 0) pcm[at] = pcm[at]! + sample;
       }
     }
   }
@@ -208,8 +220,9 @@ export function renderProductionSound(
       source,
       cue.bus === "music" ? scoreEnvelope : undefined,
       sampleAtFrame,
+      stage,
     );
-  warnings.push(...mixProductionRoomTone(pcm, props.plan));
+  warnings.push(...mixProductionRoomTone(pcm, props.plan, stage));
   const lines: IAutoMovieRenderedProductionSound.ILoudness["lines"] = [];
   for (const { index, line, source, start } of dialogue) {
     // The line is measured and mixed from the same faded samples, so its level
@@ -217,7 +230,7 @@ export function renderProductionSound(
     const shaped: Float32Array = source.map((value: number, at: number): number =>
       value * edgeEnvelope(at, source.length, SPEECH_EDGE_SECONDS * props.plan.sampleRate));
     const levelled: ReturnType<typeof levelProductionDialogueLine> =
-      levelProductionDialogueLine(shaped, props.plan.sampleRate, targets.dialogueLufs);
+      levelProductionDialogueLine(shaped, props.plan.sampleRate, targets.dialogueLufs, stage);
     if (levelled === null) {
       errors.push(productionSoundFinding(
         "range", `$input.plan.dialogue[${index}]`, line.id,
@@ -231,8 +244,8 @@ export function renderProductionSound(
     const gain: number = powBinary64(10, levelled.gainDb / 20);
     for (let at: number = 0; at < shaped.length; ++at) {
       const value: number = shaped[at]! * gain;
-      accumulateMixSample(pcm, (start + at) * 2, value);
-      accumulateMixSample(pcm, (start + at) * 2 + 1, value);
+      for (let channel: number = 0; channel < channels; ++channel)
+        accumulateMixSample(pcm, (start + at) * channels + channel, value * everywhere[channel]!);
     }
   }
   assertProductionPcm(pcm, "generated production mix");

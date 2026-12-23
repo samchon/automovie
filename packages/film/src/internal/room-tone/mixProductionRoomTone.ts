@@ -13,6 +13,8 @@ import type {
 import { productionFrameBoundaryToGridTick } from "../production-clock/productionFrameBoundaryToGridTick";
 import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
+import type { ISoundStage } from "../spatial-sound/ISoundStage";
+import { prepareSoundStage } from "../spatial-sound/prepareSoundStage";
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
 import type { IRoomToneBand } from "./IRoomToneBand";
 import type { IRoomTonePreparedBank } from "./IRoomTonePreparedBank";
@@ -25,8 +27,8 @@ const createRandom = AutoMovieGeometryRandom.createRandom;
 const deriveSeed = AutoMovieGeometryRandom.deriveSeed;
 
 /**
- * Generate every room-tone bed of a plan and add it, equally to both channels,
- * to an interleaved stereo mix.
+ * Generate every room-tone bed of a plan and add it, equally from every
+ * full-range loudspeaker, to an interleaved mix.
  *
  * Source: the bed's seed keys a counter-based Philox stream
  * (`createRandom`, purpose `room-tone`), read at consecutive indices
@@ -55,13 +57,21 @@ const deriveSeed = AutoMovieGeometryRandom.deriveSeed;
  * beds that overlap, a negative crossfade and a repeated id. A bed
  * whose tilt is steeper than the filters can hold is mixed with the closest
  * filters and returned as a warning with their error.
- * Parameter pcm: Interleaved stereo mix, changed in place.
+ * Parameter pcm: Interleaved mix, changed in place.
  * Parameter plan: The plan whose `roomTone` beds are mixed.
  */
 export function mixProductionRoomTone(
   pcm: Float32Array,
   plan: IAutoMovieProductionSoundPlan,
+  stage: ISoundStage = prepareSoundStage(plan.layout),
 ): IAutoMovieConstraintError[] {
+  const { channels, everywhere }: ISoundStage = stage;
+  function put(frame: number, value: number): void {
+    for (let channel: number = 0; channel < channels; ++channel) {
+      const out: number = frame * channels + channel;
+      pcm[out] = pcm[out]! + value * everywhere[channel]!;
+    }
+  }
   const beds: IAutoMovieProductionRoomTone[] = [...(plan.roomTone ?? [])].sort(
     (
       a: IAutoMovieProductionRoomTone,
@@ -86,7 +96,7 @@ export function mixProductionRoomTone(
   });
 
   const rate: number = plan.sampleRate;
-  const frames: number = pcm.length / 2;
+  const frames: number = pcm.length / channels;
   const frameRate: IAutoMovieProductionFrameRate =
     resolveProductionFrameRate(plan);
   function tick(frame: number): number {
@@ -246,10 +256,7 @@ export function mixProductionRoomTone(
       if (disjointFades) {
         if (blockStart >= fadeInEnd && blockEnd <= fadeOutStart) {
           for (let i: number = 0; i < len; ++i) {
-            const value: number = scale * ys[i]!;
-            const out: number = (blockStart + i) * 2;
-            pcm[out] = pcm[out]! + value;
-            pcm[out + 1] = pcm[out + 1]! + value;
+            put(blockStart + i, scale * ys[i]!);
           }
         } else {
           for (let i: number = 0; i < len; ++i) {
@@ -270,9 +277,7 @@ export function mixProductionRoomTone(
               );
               value = scale * ys[i]! * Math.cos(halfPi * outside);
             }
-            const out: number = at * 2;
-            pcm[out] = pcm[out]! + value;
-            pcm[out + 1] = pcm[out + 1]! + value;
+            put(at, value);
           }
         }
       } else {
@@ -292,9 +297,7 @@ export function mixProductionRoomTone(
             ys[i]! *
             Math.sin(halfPi * inside) *
             Math.cos(halfPi * outside);
-          const out: number = at * 2;
-          pcm[out] = pcm[out]! + value;
-          pcm[out + 1] = pcm[out + 1]! + value;
+          put(at, value);
         }
       }
     }

@@ -9,10 +9,10 @@ export interface IAutoMovieProductionSoundAnalysis {
    */
   version: 2;
 
-  /** Fixed output PCM clock. */
-  sampleRate: 48_000;
+  /** Sample rate of the mix in hertz, the plan's. */
+  sampleRate: number;
 
-  /** Exact interleaved stereo frame count. */
+  /** Exact count of sample frames, each with one sample for each channel. */
   sampleFrames: number;
 
   /** Runtime derived from the PCM clock. */
@@ -20,7 +20,7 @@ export interface IAutoMovieProductionSoundAnalysis {
 
   /**
    * ITU-R BS.1770-5 K-weighted, gated integrated loudness in LUFS, measured by
-   * engine's `createLoudnessMeter`; null when no block passes the −70 LUFS
+   * `AutoMovieFilmSound.createLoudnessMeter` with the plan's layout; null when no block passes the −70 LUFS
    * absolute gate.
    */
   integratedLoudness: number | null;
