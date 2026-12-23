@@ -5,7 +5,6 @@ import {
   compareTakeRates,
   countPreparationWork,
   sceneChecks,
-  sceneCoverage,
 } from "@automovie/gallery/checks";
 import { TakeCompute } from "@automovie/gallery/compute";
 import type { IAutoMovieError, IAutoMoviePerformanceReader } from "@automovie/interface";
@@ -153,7 +152,7 @@ async function measure(
       Object.assign(result, placed());
       // The parent keeps the timing if the deadline stops the check.
       process.send!({
-        timed: result, fps: SCENE_FPS, readers: sceneCoverage.readers(job.take).length,
+        timed: result, fps: SCENE_FPS,
       } satisfies IProfileTimed);
       result.check = judge(job.take, composition, prepared, take, built, tracker);
       return result;
@@ -192,7 +191,6 @@ function judge(
   tracker: countPreparationWork.IObserver,
 ): IProfileCheck {
   const start: number = performance.now();
-  const readers: number = sceneCoverage.readers(job).length;
   tracker.reset();
   const scene: ITake | IPlaygroundRefusal = prepared.record(SCENE_FPS);
   const reprepared: number = tracker.counts.actions +
@@ -200,16 +198,17 @@ function judge(
   const comparison: compareTakeRates.IComparison = "track" in scene
     ? compareTakeRates(film, scene)
     : { compared: 0, mismatches: 0 };
-  let failure: string | null;
+  let inspection: sceneChecks.IInspection;
   try {
-    failure = sceneChecks.judge(job, checkSceneTakes.prepareAdmission(composition, scene, built)(job));
+    inspection = sceneChecks.inspect(job, checkSceneTakes.prepareAdmission(composition, scene, built)(job));
   } catch (error: unknown) {
-    failure = sceneChecks.reason(error);
+    inspection = { failure: sceneChecks.reason(error), readings: [] };
   }
+  const { failure, readings }: sceneChecks.IInspection = inspection;
   return {
     fps: SCENE_FPS,
-    readers,
-    verdict: failure !== null ? "failed" : readers === 0 ? "unread" : "passed",
+    readers: readings.length,
+    verdict: failure !== null ? "failed" : readings.length === 0 ? "unread" : "passed",
     ...(failure === null ? {} : { failure }),
     compared: comparison.compared,
     mismatches: comparison.mismatches,

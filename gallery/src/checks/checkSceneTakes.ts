@@ -105,9 +105,12 @@ export namespace checkSceneTakes {
     /**
      * Assert on one played take.
      *
+     * @returns For a check that reads whatever any take declares, how many of
+     *   those declarations it judged; zero leaves the take unread. Nothing
+     *   for a check written for this scene.
      * @throws AssertionError When the take breaks the check.
      */
-    read: (played: IPlayed) => void;
+    read: (played: IPlayed) => number | void;
   }
 
   /**

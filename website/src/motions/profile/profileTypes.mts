@@ -193,7 +193,8 @@ export interface IProfileCheck {
   /** Frames a second of the judged recording. */
   fps: number;
   /**
-   * Readings registered for the take. Zero admits it without judging its motion.
+   * Checks that judged the take's motion. Zero admits it without judging any,
+   * or stops before the checks reported.
    *
    * @minimum 0
    */
@@ -239,8 +240,6 @@ export interface IProfileTimed {
   timed: IProfileResult;
   /** The rate the check records. */
   fps: number;
-  /** @minimum 0 */
-  readers: number;
 }
 
 /** Diagnostics collected while reading shard JSONL files for aggregation. */

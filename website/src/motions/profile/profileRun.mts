@@ -141,12 +141,12 @@ export function interruptedProfile(
  * Keep a completed timing when the deadline or an exit stops its check. The
  * unfinished check is a failure, never an unread or passed take.
  */
-export function interruptedCheck(error: unknown, { timed, fps, readers }: IProfileTimed): IProfileResult {
+export function interruptedCheck(error: unknown, { timed, fps }: IProfileTimed): IProfileResult {
   const timeout: boolean = error instanceof Error && error.cause === "timeout";
   return {
     ...timed,
     check: {
-      fps, readers,
+      fps, readers: 0,
       verdict: timeout ? "timeout" : "failed",
       failure: String(error),
       compared: 0, mismatches: 0, reprepared: 0, elapsedMs: 0,

@@ -54,10 +54,7 @@ describe("checkPropGrips", () => {
     ["rowing", 2, "rideSeated"],
   ] as const)("every hand keeps its grip in %s take %i", (scene: string, index: number, action: string) => {
     const played: checkSceneTakes.IPlayed = play(scene, index);
-    const slips = checkPropGrips.measure(
-      played.performance,
-      played.composition.performers.map(({ subject }) => subject),
-    );
+    const { slips }: checkPropGrips.IReport = checkPropGrips.measure(played.performance);
     // The named action's grips are read, so the check is not vacuous.
     assert.ok(slips.some((slip) => slip.action === action), `${scene} grips in ${action}`);
     reader(scene).read(played);
@@ -85,7 +82,7 @@ describe("checkPropGrips", () => {
         };
       },
     };
-    const slips = checkPropGrips.measure(moved, ["ivy"]);
+    const { slips }: checkPropGrips.IReport = checkPropGrips.measure(moved);
     assert.ok(
       slips.some(({ action, slip }) => action === "pushCart" && slip > AutoMovieGeometryFilmToleranceOperations.FILM_SITE),
       "a 2 cm lead breaks the grip",

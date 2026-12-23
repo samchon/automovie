@@ -348,11 +348,11 @@ test("a played take counts as judged only when it held, matched the film take an
 test("an interrupted check keeps its timing and fails the take", (): void => {
   const placements: IProfileResult["placements"] = { count: 2, elapsedMs: 80 };
   const timed: IProfileResult = { status: "slow", elapsedMs: 90, timing: null, placements };
-  const stopped: IProfileResult = interruptedCheck(new Error("deadline", { cause: "timeout" }), { timed, fps: 12, readers: 1 });
+  const stopped: IProfileResult = interruptedCheck(new Error("deadline", { cause: "timeout" }), { timed, fps: 12 });
   assert.equal(stopped.status, "slow");
   assert.equal(stopped.check?.verdict, "timeout");
   assert.deepEqual(stopped.placements, placements);
-  assert.equal(interruptedCheck(new Error("exit"), { timed, fps: 12, readers: 0 }).check?.verdict, "failed");
+  assert.equal(interruptedCheck(new Error("exit"), { timed, fps: 12 }).check?.verdict, "failed");
 });
 
 test("alignment trials beyond one verification per alignment and repeated requests fail the report", (): void => {
