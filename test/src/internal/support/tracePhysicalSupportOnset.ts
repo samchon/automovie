@@ -1,8 +1,4 @@
-import {
-  AutoMovieGeometryPhysics,
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieFootfallPattern,
@@ -16,6 +12,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { readBodyCentre } from "./readBodyCentre";
+import { readJointGaps } from "./readJointGaps";
 
 /** One solver receipt at its enclosing output instant, with its collider sides. */
 type Contact = {
@@ -130,7 +129,7 @@ function observeFrame(
   > = body.balance!;
   const poses: IAutoMoviePhysicalFrame["bodies"][string] = frame.bodies[id]!;
   const root: string = profile.segments[0]!.bone;
-  const center: ReturnType<typeof centerOfMass> = centerOfMass(profile, poses);
+  const { position, velocity } = readBodyCentre(profile, poses);
   const recovery = result.steps[step]!.recovery[id];
   const controller = result.steps[step]!;
   const fit = controller?.balanceTargets?.[id];
@@ -213,32 +212,20 @@ function observeFrame(
     pattern: policy.pattern,
     maximumStep: policy.maximumStep,
     margin: policy.margin,
-    ...center,
+    center: position,
+    velocity,
     floor: receiptPlane,
     supports,
     unavailable: recovery?.swing ? [recovery.swing.bone] : [],
   });
   if (!assessment.success) throw new Error(JSON.stringify(assessment.errors));
   const receiptAssessment = assessment.value;
-  let anchorError: number = 0;
+  const anchorError: number = Math.max(0, ...readJointGaps(profile, poses).map(({ gap }): number => gap));
   let romViolation: number = 0;
   const limitViolations = profile.joints.flatMap(
     (joint: IAutoMoviePhysicalProfile["joints"][number]) => {
       const parent: IAutoMovieRigidTransform = poses[joint.parent]!;
       const child: IAutoMovieRigidTransform = poses[joint.child]!;
-      anchorError = Math.max(
-        anchorError,
-        AutoMovieGeometryVector3.length(
-          AutoMovieGeometryVector3.subtract(
-            AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
-              joint.parentFrame.position,
-            )(parent),
-            AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
-              joint.childFrame.position,
-            )(child),
-          ),
-        ),
-      );
       const measured: ReturnType<typeof inspection.jointLimits> =
         inspection.jointLimits(joint, parent, child);
       if (!measured.success) throw new Error(JSON.stringify(measured.errors));
@@ -255,7 +242,7 @@ function observeFrame(
   return {
     seconds: frame.time,
     root: poses[root],
-    center,
+    center: { center: position, velocity },
     patches,
     floorContacts,
     otherContacts: contacts.filter(
@@ -307,39 +294,6 @@ function indexContacts(result: IAutoMovieCompilerInspection.ISimulation): Contac
         sample,
       });
   return contacts;
-}
-
-/**
- * Independently combine each segment's world mass center and transport
- * velocity.
- */
-function centerOfMass(
-  profile: IAutoMoviePhysicalProfile,
-  poses: IAutoMoviePhysicalFrame["bodies"][string],
-): { center: IAutoMovieVector3; velocity: IAutoMovieVector3 } {
-  let center: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  let velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  for (const segment of profile.segments) {
-    const pose: IAutoMoviePhysicalFrame["bodies"][string][string] =
-      poses[segment.bone]!;
-    const offset: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
-      pose.rotation,
-      segment.centerOfMass,
-    );
-    const fraction: number = segment.mass / profile.mass;
-    center = AutoMovieGeometryVector3.add(
-      center,
-      AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(pose.position, offset), fraction),
-    );
-    velocity = AutoMovieGeometryVector3.add(
-      velocity,
-      AutoMovieGeometryVector3.scale(
-        AutoMovieGeometryVector3.add(pose.velocity, AutoMovieGeometryVector3.cross(pose.angularVelocity, offset)),
-        fraction,
-      ),
-    );
-  }
-  return { center, velocity };
 }
 
 /**

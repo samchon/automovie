@@ -3,39 +3,37 @@ import type {
   IAutoMoviePhysicalProfile as P,
 } from "@automovie/interface";
 
-import { PhysicalFixtures } from "./engine/PhysicalFixtures";
-import { PhysicalSupportFixtures } from "./engine/PhysicalSupportFixtures";
+import { PhysicalFixtures } from "../engine/PhysicalFixtures";
+import { springOf } from "../engine/springOf";
 
-/** Own the unchanged matrix inputs so observations and assertions exercise the same policies, masses and perturbations. */
+/**
+ * The run of one body on a floor under its own internal strength, pushed once
+ * after a second.
+ *
+ * @param impulse The push along x at the centre of mass, newton seconds.
+ */
 export function createPhysicalBalanceInput(
   profile: P,
-  actuation: "world" | "internal",
   impulse: number,
   duration: number,
-  body: IAutoMoviePhysicalSimulationInput.IBody = PhysicalSupportFixtures.body(
-    profile,
-    duration,
-  ),
+  body: IAutoMoviePhysicalSimulationInput.IBody,
 ): IAutoMoviePhysicalSimulationInput.IInput {
-  if (actuation === "internal") {
-    body.actuation = "internal";
-    body.compensateGravity = true;
-    body.supportTracking = {
-      pattern: body.balance!.pattern,
-      stiffness: 100 * profile.mass,
-      damping: 10 * profile.mass,
-      maximumForce: 12 * profile.mass,
-      iterations: 0,
-    };
-    for (const target of body.targets)
-      target.supportStrength = Object.fromEntries(
-        body.supportTracking.pattern.limbs.map(
-          (
-            limb: (typeof body.supportTracking.pattern.limbs)[number],
-          ): [string, number] => [limb.bone, 1],
-        ),
-      );
-  }
+  body.actuation = "internal";
+  body.compensateGravity = true;
+  body.supportTracking = {
+    pattern: body.balance!.pattern,
+    ...springOf(profile.mass, { frequency: 10, dampingRatio: 0.5 }),
+    maximumForce: 12 * profile.mass,
+    iterations: 0,
+  };
+  for (const target of body.targets)
+    target.supportStrength = Object.fromEntries(
+      body.supportTracking.pattern.limbs.map(
+        (
+          limb: (typeof body.supportTracking.pattern.limbs)[number],
+        ): [string, number] => [limb.bone, 1],
+      ),
+    );
   const input: IAutoMoviePhysicalSimulationInput.IInput =
     PhysicalFixtures.input([body], duration);
   Object.assign(input, {

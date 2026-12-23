@@ -1,9 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import {
-  AutoMovieGeometryPhysics,
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieFitHumanPhysicalStandingPose,
@@ -21,13 +17,16 @@ import {
   AutoMovieMotionHumanEveryday,
 } from "@automovie/motions";
 
-import { createPhysicalBalanceInput } from "../internal/createPhysicalBalanceInput";
-import { PhysicalSupportFixtures } from "../internal/engine/PhysicalSupportFixtures";
-import { motionHumanFrame } from "../internal/motions/motionHumanFrame";
+import { PhysicalSupportFixtures } from "../engine/PhysicalSupportFixtures";
+import { motionHumanFrame } from "../motions/motionHumanFrame";
+import type { ISupportSubject } from "./ISupportSubject";
+import { createPhysicalBalanceInput } from "./createPhysicalBalanceInput";
+import { readBodyCentre } from "./readBodyCentre";
+import { readJointGaps } from "./readJointGaps";
 import { tracePhysicalSupportOnset } from "./tracePhysicalSupportOnset";
 
-/** A declared starting stance. The canonical neutral pose is an onset control. */
-type Stance = "authored-stand" | "canonical-neutral" | "four-support";
+/** The pose a body starts in: its public stand, or the neutral pose of its profile. */
+type Stance = "stand" | "neutral";
 
 /** Independent world-space readings of the authored or fitted physical targets. */
 interface IPhysicalPoseObservation {
@@ -39,30 +38,33 @@ interface IPhysicalPoseObservation {
   anchor: { joint: string; error: number };
   /** Greatest native angular excess in radians, with its joint and coordinate. */
   rom: { joint: string; axis: "x" | "y" | "z"; violation: number };
-  /** Signed minimum collider height at the unchanged floor, in metres per shape. */
+  /** Signed minimum height of each supporting collider over the floor, in metres per shape. */
   carrierGaps: Record<string, Record<string, number>>;
 }
 
 /**
- * Prepare the same bounded native controller over each declared starting
- * stance.
+ * Prepare the same bounded controller for each body and starting pose.
+ *
+ * @param push The speed a push gives the whole body, as a share of
+ *   `sqrt(g h)` for a centre of mass at the height `h`. The capture point then
+ *   moves by that many times `h`, whatever the body weighs.
+ * @param stand The public stand to start from. Without it the body starts in its
+ *   neutral pose, set down on the floor.
  */
 export function preparePhysicalSupportInput(
-  profile: IAutoMoviePhysicalProfile,
-  stance: Stance,
+  subject: ISupportSubject,
   duration: number,
-  impulse: number,
+  push: number,
   stand?: preparePhysicalSupportInput.IStand,
 ): preparePhysicalSupportInput.IResult {
+  const { profile, supports } = subject;
   const body: IAutoMoviePhysicalSimulationInput.IBody =
-    stance === "four-support"
-      ? PhysicalSupportFixtures.body(profile, duration)
-      : PhysicalSupportFixtures.canonical(profile, duration);
+    PhysicalSupportFixtures.body(profile, duration, supports);
   const initial: IAutoMoviePhysicalSimulationInput.ITarget = body.targets[0]!;
   let floorOffset: number = 0;
-  if (stance === "authored-stand") {
-    if (!stand || stand.profile !== profile)
-      throw new Error("Missing settled public Stand for this physical profile");
+  if (stand !== undefined) {
+    if (stand.profile !== profile)
+      throw new Error("The settled public Stand belongs to another physical profile");
     if (!stand.projected)
       throw new Error(
         `Stand preflight failed: ${JSON.stringify(stand.observation)}`,
@@ -81,9 +83,10 @@ export function preparePhysicalSupportInput(
   }
 
   const rootBone: string = findRoot(profile);
-  const center: IAutoMovieVector3 = centerOfMass(profile, initial.segments);
+  const center: IAutoMovieVector3 = readBodyCentre(profile, initial.segments).position;
+  const impulse: number = push * profile.mass * Math.sqrt(9.81 * center.y);
   const input: IAutoMoviePhysicalSimulationInput.IInput =
-    createPhysicalBalanceInput(profile, "internal", impulse, duration, body);
+    createPhysicalBalanceInput(profile, impulse, duration, body);
   if (impulse === 0) {
     input.impulses.length = 0;
   } else {
@@ -97,7 +100,7 @@ export function preparePhysicalSupportInput(
     body,
     floorOffset,
     start: {
-      stance,
+      stance: stand === undefined ? "neutral" : "stand",
       rootBone,
       root: initial.segments[rootBone]!,
       center,
@@ -176,7 +179,7 @@ export namespace preparePhysicalSupportInput {
       root: IAutoMovieRigidTransform;
       /** Whole-body mass center in metres at the supplied pose. */
       center: IAutoMovieVector3;
-      /** Extra authored pose observations for the canonical Stand. */
+      /** Observations of the public stand, when the body starts from it. */
       stand?: IStand["observation"];
     };
   }
@@ -190,7 +193,7 @@ export namespace preparePhysicalSupportInput {
   export function stand(
     compiler: AutoMovieCompiler,
     human: IAutoMovieHumanInput,
-    profile: IAutoMoviePhysicalProfile,
+    { profile, supports }: ISupportSubject,
   ): IStand {
     const { location } = human;
     const humanoid = compiler.model.product(human, { type: "humanoid" });
@@ -248,7 +251,7 @@ export namespace preparePhysicalSupportInput {
       settled,
       duration: film.interval.end,
       clinical: compiler.motion.audit.validatePose(actor.motion.pose, humanoid.value.skeleton),
-      authored: observePhysicalPose(compiler.motion.audit.inspection, profile, poses),
+      authored: observePhysicalPose(compiler.motion.audit.inspection, profile, supports, poses),
     };
     const fit: ReturnType<typeof compiler.motion.author.fitStanding> =
       compiler.motion.author.fitStanding({
@@ -272,6 +275,7 @@ export namespace preparePhysicalSupportInput {
     const strict: IPhysicalPoseObservation = observePhysicalPose(
       compiler.motion.audit.inspection,
       profile,
+      supports,
       targets,
     );
     observation.strictPhysical = strict;
@@ -291,9 +295,12 @@ export namespace preparePhysicalSupportInput {
 function observePhysicalPose(
   inspection: IAutoMovieCompilerInspection,
   profile: IAutoMoviePhysicalProfile,
+  supports: ISupportSubject["supports"],
   poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
 ): IPhysicalPoseObservation {
   let anchor: IPhysicalPoseObservation["anchor"] = { joint: "", error: 0 };
+  for (const { joint, gap } of readJointGaps(profile, poses))
+    if (gap > anchor.error) anchor = { joint, error: gap };
   let rom: IPhysicalPoseObservation["rom"] = {
     joint: "",
     axis: "x",
@@ -302,17 +309,6 @@ function observePhysicalPose(
   for (const joint of profile.joints) {
     const parent: IAutoMovieRigidTransform = poses[joint.parent]!;
     const child: IAutoMovieRigidTransform = poses[joint.child]!;
-    const error: number = AutoMovieGeometryVector3.length(
-      AutoMovieGeometryVector3.subtract(
-        AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
-          joint.parentFrame.position,
-        )(parent),
-        AutoMovieGeometryPhysics.preparePhysicalSupportPoint(
-          joint.childFrame.position,
-        )(child),
-      ),
-    );
-    if (error > anchor.error) anchor = { joint: joint.id, error };
     const measured: ReturnType<typeof inspection.jointLimits> =
       inspection.jointLimits(joint, parent, child);
     if (!measured.success) throw new Error(JSON.stringify(measured.errors));
@@ -321,7 +317,7 @@ function observePhysicalPose(
   }
   const carrierGaps: IPhysicalPoseObservation["carrierGaps"] = {};
   for (const segment of profile.segments)
-    if (/^(left|right)(Foot|Toes)$/.test(segment.bone))
+    if (Object.values(supports).some((bones: readonly string[]): boolean => bones.includes(segment.bone)))
       carrierGaps[segment.bone] = Object.fromEntries(
         segment.shapes.map(
           (shape: (typeof segment.shapes)[number]): [string, number] => [
@@ -334,7 +330,7 @@ function observePhysicalPose(
       );
   return {
     root: poses[findRoot(profile)]!,
-    center: centerOfMass(profile, poses),
+    center: readBodyCentre(profile, poses).position,
     anchor,
     rom,
     carrierGaps,
@@ -353,32 +349,4 @@ function findRoot(profile: IAutoMoviePhysicalProfile): string {
   if (roots.length !== 1)
     throw new Error(`Ambiguous support root for ${profile.id}`);
   return roots[0]!.bone;
-}
-
-/**
- * Recompute the physical mass center from each segment's actual initial
- * transform.
- */
-function centerOfMass(
-  profile: IAutoMoviePhysicalProfile,
-  poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-): IAutoMovieVector3 {
-  let center: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  for (const segment of profile.segments) {
-    const pose: IAutoMovieRigidTransform = poses[segment.bone]!;
-    center = AutoMovieGeometryVector3.add(
-      center,
-      AutoMovieGeometryVector3.scale(
-        AutoMovieGeometryVector3.add(
-          pose.position,
-          AutoMovieGeometryQuaternion.rotateVector(
-            pose.rotation,
-            segment.centerOfMass,
-          ),
-        ),
-        segment.mass / profile.mass,
-      ),
-    );
-  }
-  return center;
 }
