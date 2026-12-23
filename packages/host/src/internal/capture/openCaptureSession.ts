@@ -64,9 +64,8 @@ export async function openCaptureSession(
     (message: { type(): string; text(): string }): void => {
       if (message.type() === "error")
         console.error("Draw page console:", message.text());
-      // @todo Waits for a progress event in `interface` with a producer, a
-      // subject, a stage and a count. Then producers send that event through the
-      // function below, and the host reads no console text.
+      // Text is passed on as it is. Work that reports its progress sends a
+      // stage through the function below.
       else if (message.type() === "info") report(message.text());
     },
   );
@@ -77,7 +76,9 @@ export async function openCaptureSession(
         "__automovieMotionProgress",
         (event: IAutoMoviePreparationHost.IEvent): void => {
           if (event.type === "stage")
-            report(`mount: ${event.subject} ${event.stage}`);
+            report(
+              `${event.producer ?? "mount"}: ${event.subject} ${event.stage}${event.count === undefined ? "" : ` ${event.count.done}/${event.count.total}`}`,
+            );
           else if (event.type === "action" && event.milliseconds === undefined)
             report(`mount: ${event.performer} ${event.act}`);
           else if (event.type === "findings")
