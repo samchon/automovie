@@ -9,6 +9,7 @@ export * from "./AutoMovieRenderSemanticMask";
 export type * from "./AutoMovieRenderViewerSubjectKind";
 export * from "./IAutoMovieRenderFramebufferContext";
 export * from "./IAutoMovieRenderFramebufferRenderer";
+export * from "./IAutoMovieRenderFramebufferStorage";
 export * from "./IAutoMovieRenderModeHandle";
 export type * from "./IAutoMovieRenderPass";
 export * from "./IAutoMovieRenderPixelPoint";
