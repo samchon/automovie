@@ -117,7 +117,7 @@ function anchor(side: AutoMovieHumanSide, touch: signedPhrase.Anchor): AutoMovie
     case "otherPalm": return sided("palm", Side.other(side));
     case "otherHandBack": return sided("handBack", Side.other(side));
     case "otherWrist": return sided("wrist", Side.other(side));
-    default: return touch;
+    case "forehead": case "nose": case "mouth": case "chin": case "throat": case "sternum": return touch;
   }
 }
 
