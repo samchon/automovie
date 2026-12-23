@@ -121,7 +121,7 @@ export namespace ITake {
 
   /** One figure of a take. */
   export interface IFigure {
-    /** Ground plants retained for articulated playback across stored frames. */
+    /** Parts at rest on a support, held in place by articulated playback between stored frames. */
     plants?: SceneTrack.IFigure["plants"];
     /** The performer's subject id. */
     subject: string;

@@ -32,6 +32,7 @@ import { describeHumanVerdicts } from "./describeHumanVerdicts";
 import { prepareTakeAttachments } from "./prepareTakeAttachments";
 import { prepareTakeFaces } from "./prepareTakeFaces";
 import { prepareTakeFigurePlacementViews } from "./prepareTakeFigurePlacementViews";
+import { prepareTakePlants } from "./prepareTakePlants";
 import { prepareTakeTextiles } from "./prepareTakeTextiles";
 import { takeEntityMotion } from "./takeEntityMotion";
 
@@ -323,13 +324,6 @@ export namespace TakeCompute {
         return settle(refuse(errors, warnings, replay()));
       }
       const attachments: SceneTrack.IAttachment[] = attachmentResult.value;
-      const plants = new Map<string, { bone: string; start: number; end: number }[]>();
-      for (const contact of ready.performance.contacts) {
-        if (contact.kind !== "plant" || contact.support.kind !== "ground") continue;
-        const windows = plants.get(contact.performer) ?? [];
-        windows.push({ bone: contact.part, start: contact.start, end: contact.end });
-        plants.set(contact.performer, windows);
-      }
       // The first recording that reaches an ocean prepares its law; a later
       // recording samples the same prepared law at its own frame times.
       const waterLaws: PreparedWater[] = [];
@@ -451,11 +445,14 @@ export namespace TakeCompute {
           const fitted: Set<string> = new Set(
             objects.filter(SceneArchetype.fits).map(({ worn }) => worn.subject),
           );
+          const plants = prepareTakePlants(
+            ready.performance.contacts, ready.figures, { orders, values, frames: count }, time,
+          );
           const figures: ITake.IFigure[] = ready.figures.map(
             (figure: PlaygroundPerformance.IFigure): ITake.IFigure => ({
               subject: figure.subject,
               body: figure.body,
-              ...(plants.has(figure.subject) ? { plants: structuredClone(plants.get(figure.subject)!) } : {}),
+              ...(plants.has(figure.subject) ? { plants: plants.get(figure.subject)! } : {}),
               // Clone bind bones so callers mutating one figure never mutate its twin or cached bind.
               bones: structuredClone([...figure.bones!]),
               ...(fitted.has(figure.subject) && figure.measure !== undefined
