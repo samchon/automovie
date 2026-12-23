@@ -42,8 +42,8 @@ export interface IAutoMovieMeshPartSkin {
 
   /**
    * Finite per-vertex weights in `[0,1]`, grouped in fours, each vertex's four
-   * summing to one within `1e-6`. A prepared or decoded skin may carry a
-   * quantized `Float32Array` view.
+   * summing to one within `2e-7` for each nonzero weight. A prepared or decoded
+   * skin may carry a quantized `Float32Array` view.
    */
   weights: number[] | Float32Array;
 

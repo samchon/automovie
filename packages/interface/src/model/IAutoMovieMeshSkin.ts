@@ -49,8 +49,9 @@ export interface IAutoMovieMeshSkin {
 
   /**
    * Finite per-vertex weights in `[0,1]`, grouped in `influences ?? 4` slots.
-   * Admission accepts an absolute sum error of at most `1e-6` from one; viewer
-   * construction then normalizes its skin buffer. A prepared or decoded skin
+   * Admission accepts a sum that misses one by at most `2e-7` for each nonzero
+   * weight, the rounding of its storage; viewer construction then normalizes its
+   * skin buffer. A prepared or decoded skin
    * may carry a quantized `Float32Array` view instead.
    */
   weights: number[] | Float32Array;

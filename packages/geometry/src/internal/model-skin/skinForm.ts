@@ -9,6 +9,7 @@ import { meshForm } from "../model-form/meshForm";
 import { ovalSection } from "../model-form/ovalSection";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { compose } from "../rigid-transforms/transform/compose";
+import { SKIN_WEIGHT_STEP } from "../shape-validation/SKIN_WEIGHT_STEP";
 import type { ISkinSection } from "./ISkinSection";
 import type { ISkinSurface } from "./ISkinSurface";
 import { chainSections } from "./chainSections";
@@ -89,8 +90,7 @@ export function skinForm(
       values[i] = weight;
       total += weight;
     }
-    // IAutoMovieMeshPartSkin and validateSkinInfluences use the same sum tolerance.
-    if (Math.abs(total - 1) > 1e-6) throw new RangeError("Skin weights must sum to one");
+    if (Math.abs(total - 1) > values.filter(Boolean).length * SKIN_WEIGHT_STEP) throw new RangeError("Skin weights must sum to one");
     const s0: number = slots[0]!;
     const s1: number = slots[1]!;
     const s2: number = slots[2]!;

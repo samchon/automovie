@@ -1,11 +1,13 @@
 import type { IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
 
+import { SKIN_WEIGHT_STEP } from "./SKIN_WEIGHT_STEP";
 import { validateBufferLength } from "./validateBufferLength";
 
 /**
  * Require four or eight joint references and weights per vertex, each reference
  * an integer index into a palette of `jointCount` joints, each weight in
- * `[0,1]` and each vertex's weights summing to one within `1e-6`.
+ * `[0,1]` and each vertex's weights summing to one within `SKIN_WEIGHT_STEP` for
+ * each nonzero weight.
  *
  * A skeleton skin and a part skin share this packing; each owner checks what
  * its joints name.
@@ -68,9 +70,13 @@ export function validateSkinInfluences(
     // A vertex whose weights are short is diagnosed by length, not here.
     if (offset + slotCount > influences.weights.length) continue;
     let sum: number = 0;
-    for (let k: number = 0; k < slotCount; ++k)
-      sum += influences.weights[offset + k]!;
-    if (Math.abs(sum - 1) > 1e-6)
+    let stored: number = 0;
+    for (let k: number = 0; k < slotCount; ++k) {
+      const weight: number = influences.weights[offset + k]!;
+      sum += weight;
+      if (weight !== 0) ++stored;
+    }
+    if (Math.abs(sum - 1) > stored * SKIN_WEIGHT_STEP)
       collector.push(
         "range",
         `${path}.weights[${offset}]`,
