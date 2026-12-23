@@ -1,11 +1,9 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieCompilerMotion as Motion,
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
-import { requireValue } from "../requireValue";
 
 const rate = { numerator: 24, denominator: 1 };
 
@@ -72,46 +70,5 @@ export namespace everydayVerdicts {
     }
     checks.push(overshoot(playback, subject));
     return checks;
-  }
-
-  // Hof, Gazendam and Sinke (2005). The bow case samples the centre of mass
-  // on either side of the stroke midpoint with the same pendulum length.
-  export function stability(
-    { motion, reader }: IPlayback,
-    subject: string,
-    filmSecond: number,
-  ): number {
-    return requireValue(motion.audit.stabilityMargin(reader, {
-      subject, at: { filmSecond }, halfStep: 1 / 240, pendulumHipHeights: 1.34,
-    }));
-  }
-
-  // Each grid starts anew. A comparison never crosses the gesture stroke.
-  export function elbowTravel(
-    { motion, reader }: IPlayback,
-    subject: string,
-    strokeStart: number,
-    retract: number,
-    end: number,
-  ): Record<AutoMovieHumanSide, number> {
-    const worst = { left: 0, right: 0 };
-    let observed = false;
-    for (const side of ["left", "right"] as const) {
-      const joint: Reader.IFrameRequest = {
-        type: "joint", performer: subject, path: [`${side}LowerArm`],
-      };
-      for (const [start, stop] of [[reader.interval.start, strokeStart], [retract, end]] as const)
-        for (let frame = 1; start + frame / rate.numerator <= stop; ++frame) {
-          const peak = requireValue(motion.audit.compareFrames(reader, {
-            first: joint, second: joint, measure: "distance",
-            firstAt: { filmSecond: start + (frame - 1) / rate.numerator },
-            at: { filmSecond: start + frame / rate.numerator },
-          }));
-          worst[side] = Math.max(worst[side], peak.value);
-          observed = true;
-        }
-    }
-    if (!observed) throw new Error("No complete elbow frame pair outside the stroke.");
-    return worst;
   }
 }

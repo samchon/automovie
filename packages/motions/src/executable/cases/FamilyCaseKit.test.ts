@@ -1,61 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, throwsError } from "@automovie/config";
-import type {
-  IAutoMovieCompilerMotion,
-  IAutoMovieMotionPerformance,
-} from "@automovie/interface";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { here } from "../../internal/test/here";
 import { assertDeepClose } from "../../internal/test/motions/assertDeepClose";
 import { heldPose, humanPerformer, motionSession } from "../../internal/test/motions/humanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
+import { captureTimes } from "./captureTimes";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 
 const location = here();
 
 /**
- * The capture families' shared kit: a bone's drift via compiler frame comparison,
- * an action's event second from a retained reader, the drawn instants, and a
+ * What the striking captures share: an action's event second from a retained reader, the drawn instants, and a
  * refused case standing in for a refused performance.
  */
 describe("FamilyCaseKit", () => {
-  test("reads bone drift through compiler compareFrames over an interval", () => {
-    const compiler = motionSession();
-    const performance: IAutoMovieMotionPerformance = {
-      type: "performance",
-      id: "family-case-kit-drift",
-      location,
-      performers: [humanPerformer(location, "a", [heldPose("stand", 0.5)])],
-    };
-    const prepared = compiler.motion.author.prepare(performance, {
-      frames: [{ type: "joint", performer: "a", path: ["rightHand"] }],
-    });
-    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-    const reader = prepared.value;
-    const target: IAutoMovieCompilerMotion.ComparisonFrame = {
-      type: "point",
-      point: { x: 0, y: 1, z: 0 },
-    };
-    const interval = { start: 0, end: 0.5 };
-    const expected = compiler.motion.audit.compareFrames(reader, {
-      first: { type: "joint", performer: "a", path: ["rightHand"] },
-      second: target,
-      measure: "distance",
-      extremum: "maximum",
-      at: { interval, rate: { numerator: 24, denominator: 1 } },
-    });
-    if (!expected.success) assert.fail(JSON.stringify(expected.errors));
-    const drift = FamilyCaseKit.drift(
-      { motion: compiler.motion, reader },
-      "a",
-      "rightHand",
-      target,
-      interval,
-    );
-    assert.ok(nclose(drift, expected.value.value, 1e-9), `${drift} vs ${expected.value.value}`);
-  });
-
   test("reads a wave over 3 to 4 s peaking a quarter in at 3.25 s and refuses an event no action has", () => {
     const compiler = motionSession();
     const performance: IAutoMovieMotionPerformance = {
@@ -93,7 +54,7 @@ describe("FamilyCaseKit", () => {
   });
 
   test("draws a one-second performance every 0.25 s with a hit at 0.3 s replacing the 0.25 s instant", () => {
-    assertDeepClose(FamilyCaseKit.times({ start: 0, end: 1 }, 0.25, [[0.3, "hit"]]), [
+    assertDeepClose(captureTimes({ start: 0, end: 1 }, 0.25, [[0.3, "hit"]]), [
       { time: 0, label: "0.00 s" },
       { time: 0.3, label: "hit" },
       { time: 0.5, label: "0.50 s" },

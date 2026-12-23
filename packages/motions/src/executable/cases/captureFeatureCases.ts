@@ -90,6 +90,7 @@ export namespace captureFeatureCases {
     "everyday-seated": ["seated-mount-stool", "seated-ankle-over-knee", "seated-heel-bounce"],
     "everyday-conversation": ["talk-*"],
     tool: ["tool-*", "utensil-*"],
+    climb: ["climb-*"],
     household: ["household-*", "housework-*", "task-*", "care-*"],
     "push-pull": ["push-pull-*"],
     "handling-grasp": ["handling-grasp", "handling-put-down-*"],

@@ -3,13 +3,6 @@ import { CAPTURE_BODIES } from "../internal/CAPTURE_BODIES";
 import { captureFeatureCases } from "./captureFeatureCases";
 import { listMotionFeatureFamilies } from "./feature/listMotionFeatureFamilies";
 
-export namespace prepareMotionCaptureCases {
-  /** Keep authored capture inputs distinct from similarly named feature cases. */
-  export interface IStaging extends listMotionFeatureFamilies.IStaging {
-    climbCapture?: Parameters<typeof import("./climbCases").climbCases>[1];
-  }
-}
-
 /*
  * The captures one name stands for, or none for an unknown name: a sweep or a
  * proficiency fan expands into several. It may read the harness's name filter
@@ -18,7 +11,7 @@ export namespace prepareMotionCaptureCases {
 export async function prepareMotionCaptureCases(
   name: string,
   only?: (name: string) => boolean,
-  stage?: prepareMotionCaptureCases.IStaging,
+  stage?: listMotionFeatureFamilies.IStaging,
 ): Promise<Iterable<IMotionCaptureCase> | undefined> {
   const sweep: boolean = name.endsWith("-sweep");
   const set: string = sweep ? name.slice(0, -"-sweep".length) : name;
@@ -66,10 +59,6 @@ export async function prepareMotionCaptureCases(
       return (await import("./strikingCases")).strikingCases("striking-knee", only);
     case "striking-air":
       return (await import("./strikingCases")).strikingCases("striking-air", only);
-    case "climb":
-      return (await import("./climbCases")).climbCases(undefined, stage?.climbCapture);
-    case "climb-sweep":
-      return (await import("./climbCases")).climbCases(CAPTURE_BODIES, stage?.climbCapture);
     default:
       return undefined;
   }

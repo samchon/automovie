@@ -8,6 +8,7 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionPerformance,
+  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
@@ -119,9 +120,18 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       location: here(),
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
       get props() { return [ladder(stage, 10)]; },
+      solids: { ladder: rungShapes((stage.ladder ?? DEFAULT_LADDER).rungDiameter, 10) },
       composition: AutoMovieMotionHumanChain.subject("a").play({ id: "climb", location: here(), ...rungs(3) }),
       promises: [
         { type: "order", instants: ["move1", "move2"] },
+        // One limb moves at a time, so three hold the body. The ground is one of their
+        // supports until the second foot leaves it, at the fourth move.
+        { type: "bears", parts: LIMBS, least: 3, on: ["ladder", "ground"], during: { type: "between", from: "handsOn", to: FILM_END } },
+        { type: "bears", parts: LIMBS, least: 3, on: ["ladder"], during: { type: "between", from: "move4", to: FILM_END } },
+        // The hands close on the rungs, on the first ones and on the last.
+        ...(["left", "right"] as const).map((side): IMotionFeaturePromise => ({
+          type: "wraps", side, prop: "ladder", during: { type: "at", instants: ["handsOn", FILM_END] },
+        })),
         // Each ankle ends above the third rung and below the fourth.
         ...ANKLES.flatMap((ankle) => [
           See.past(See.joint("a", ankle), See.siteOf("ladder", "rung3"), See.UP, END),
@@ -542,6 +552,14 @@ function ladder(stage: IClimbStage, count: number): IAutoMovieMotionPerformance.
   }, seed), socialActCase.at(0, 0, 0));
 }
 
+/** The bars of a ladder's rungs in its own frame, where they lie across +X. */
+function rungShapes(diameter: number, count: number): readonly IAutoMoviePhysicalShape[] {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `rung${i + 1}`, material: "aluminium", kind: "capsule", radius: diameter / 2, halfLength: 0.2,
+    transform: socialActCase.at(0, (i + 1) * RUNG_SPACING, 0, 90, { x: 0, y: 0, z: 1 }),
+  }));
+}
+
 function tree(stage: IClimbStage): IAutoMovieMotionPerformance.IProp {
   const { seed, ...rest } = stage.tree ?? DEFAULT_TREE;
   return socialActCase.fixture("tree", AutoMovieArchetypeTree.create({
@@ -615,6 +633,7 @@ const START = { type: "film", bound: "start" } as const;
 const FILM_END = { type: "film", bound: "end" } as const;
 const END = { type: "at", instants: [FILM_END] } as const satisfies IMotionFeatureCase.Span;
 const ANKLES = ["leftFoot", "rightFoot"] as const;
+const LIMBS = ["leftHand", "rightHand", ...ANKLES] as const;
 
 /** The end of the way up, before the way down. */
 const TOP = { type: "event", subject: "a", action: "climb", event: "end" } as const satisfies IMotionFeatureCase.IEvent;
