@@ -15,6 +15,7 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanPercussion } from "../../../templates/performance/percussion/AutoMovieMotionHumanPercussion";
 import { toolCaseContact } from "../internal/toolCaseContact";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 interface IPercussionStage {
   drum?: Omit<AutoMovieArchetypeSideDrum.IParams, "location" | "id"> & { seed?: number };
@@ -23,8 +24,8 @@ interface IPercussionStage {
 }
 
 /**
- * A held stick meets the drum's batter head at its stroke and comes away from it
- * again, in the same grip from first to last.
+ * A held stick is raised, meets the drum's batter head or the cymbal's edge once and comes
+ * away from it again, in the same grip from first to last.
  */
 export function percussionFeatures(stage: IPercussionStage = {}): readonly IMotionFeatureCase[] {
   const heldStick = (): IAutoMovieMotionPerformance.IProp => stick(
@@ -82,13 +83,14 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
         });
       },
       promises: [
-        { type: "order", instants: ["contact1", "recover"] },
+        { type: "order", instants: ["ready", "contact1", "recover"] },
         {
           type: "meet",
           a: { type: "site", prop: "stick", site: "face" },
           b: { type: "site", prop: "drum", site: "head" },
           during: { type: "at", instants: ["contact1"] },
         },
+        ...struckOnce("drum", "head"),
         {
           type: "apart",
           a: { type: "site", prop: "stick", site: "face" },
@@ -128,13 +130,14 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
         });
       },
       promises: [
-        { type: "order", instants: ["contact1", "recover"] },
+        { type: "order", instants: ["ready", "contact1", "recover"] },
         {
           type: "meet",
           a: { type: "site", prop: "stick", site: "face" },
           b: { type: "site", prop: "cymbal", site: "edge" },
           during: { type: "at", instants: ["contact1"] },
         },
+        ...struckOnce("cymbal", "edge"),
         {
           type: "apart",
           a: { type: "site", prop: "stick", site: "face" },
@@ -152,6 +155,19 @@ export function percussionFeatures(stage: IPercussionStage = {}): readonly IMoti
         },
       ],
     },
+  ];
+}
+
+/** The stick is raised over the surface, comes down on it once and is over it again. */
+function struckOnce(prop: string, site: string): readonly IMotionFeaturePromise[] {
+  const face = { type: "site", prop: "stick", site: "face" } as const;
+  const surface = { type: "site", prop, site } as const;
+  return [
+    {
+      type: "past", point: face, of: surface, along: { x: 0, y: 1, z: 0 }, minimum: 0.05,
+      during: { type: "at", instants: ["ready", "recover"] },
+    },
+    { type: "touches", a: face, b: surface, count: 1, during: { type: "between", from: "ready", to: "recover" } },
   ];
 }
 
