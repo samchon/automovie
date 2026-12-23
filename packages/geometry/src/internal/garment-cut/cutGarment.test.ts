@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, it, test } from "vitest";
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryRigidTransform as Rigid } from "../../math/algebra/AutoMovieGeometryRigidTransform";
@@ -647,4 +647,56 @@ test("the cut names the corners of its free edges and its finishes, and refuses 
   };
   assert.deepEqual(refuse([{ opening: "cuff", plies: 0 }]), [["finishes", 0, "opening"], ["finishes", 0, "plies"]]);
   assert.deepEqual(refuse([{ opening: "hem", plies: 1 }, { opening: "hem", plies: 3 }]), [["finishes", 1, "opening"]]);
+});
+
+describe("darts of any outline", (): void => {
+  const lens: IAutoMovieGarmentDeclaration.IInnerDart = {
+    id: "waist", from: { x: 1, y: 0.2 }, to: { x: 1, y: 0.8 },
+    legs: [{ through: [{ x: 0.9, y: 0.5 }] }, { through: [{ x: 1.1, y: 0.5 }] }],
+  };
+  const cut = (change: Partial<IAutoMovieGarmentDeclaration.IPiece>, spacing?: number) => cutGarment({ sections: {}, garment: {
+    ...base, density: 1, pieces: [{ ...rectangle("front"), ...change }], ...(spacing && { spacing }),
+  } });
+
+  it.each([undefined, 0.3, 0.05])("sews a dart inside the piece closed at spacing %s", (spacing) => {
+    for (const mirror of [false, true]) {
+      const result = cut({ mirror, innerDarts: [lens] }, spacing);
+      assert.ok(result.success, JSON.stringify(result));
+      const { masses, particles, indices, seams } = result.value.topology!;
+      // Two square metres less a lens 0.6 long and 0.2 wide.
+      assert.ok(Math.abs(masses.reduce((sum, mass) => sum + mass, 0) - 1.94) < 1e-9);
+      assert.deepEqual(seams.map(({ id }) => id), ["front.dart.waist"]);
+      const edges: Map<string, number> = new Map();
+      for (let i: number = 0; i < indices.length; ++i) {
+        const next: number = i % 3 === 2 ? i - 2 : i + 1;
+        const key: string = [particles[indices[i]!]!, particles[indices[next]!]!].sort((a, b) => a - b).join(":");
+        edges.set(key, (edges.get(key) ?? 0) + 1);
+      }
+      // One sheet without a hole: vertices less edges plus faces are one.
+      assert.equal(masses.length - edges.size + indices.length / 3, 1);
+    }
+  });
+
+  it("cuts a dart of a run to a stated tip along bent legs", () => {
+    const bend = (x: number): IAutoMovieGarmentDeclaration.ILeg => ({ bend: { x, y: 0.75 }, segments: 16 });
+    const result = cut({ darts: [{ run: "top", at: 1, intake: 0.4, tip: { x: 1, y: 0.5 }, legs: [bend(1.05), bend(0.95)] }] });
+    assert.ok(result.success, JSON.stringify(result));
+    const [dart] = result.value.pattern.panels[0]!.darts!;
+    assert.deepEqual(dart!.apex, { x: 1, y: 0.5 });
+    assert.deepEqual(dart!.legs!.map(({ points }) => points.length), [17, 17]);
+    assert.equal(result.value.topology!.seams[0]!.a.length, 17);
+  });
+
+  it("refuses legs that do not fit, a dart off the cloth and one over another", () => {
+    for (const [innerDarts, reason] of [
+      [[{ ...lens, legs: [{}, lens.legs[1]] }], /has legs of/],
+      [[{ ...lens, to: { x: 1, y: 1.2 } }], /does not lie on the cloth/],
+      [[lens, { ...lens, id: "other", from: { x: 1.05, y: 0.2 }, to: { x: 1.05, y: 0.8 }, ease: "spread" }], /does not lie on the cloth/],
+    ] as const) {
+      const result = cut({ innerDarts: innerDarts as readonly IAutoMovieGarmentDeclaration.IInnerDart[] });
+      assert.ok(!result.success);
+      assert.match(result.errors[0]!.reason, reason);
+    }
+    assert.ok(cut({ innerDarts: [{ ...lens, legs: [{}, lens.legs[1]], ease: "spread" }] }).success);
+  });
 });

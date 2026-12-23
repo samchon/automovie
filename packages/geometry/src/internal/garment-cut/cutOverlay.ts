@@ -10,6 +10,7 @@ export function cutOverlay(
   mirrored: (piece: string) => boolean,
   charts: ReadonlyMap<string, ICutChart>,
   values: ReadonlyMap<string, number>,
+  near: number,
 ): IAutoMovieGarmentCut.IOverlay {
   const chart: ICutChart | undefined = charts.get(onto.piece);
   if (!chart) throw new RangeError(`Overlay ${id} names the unknown piece ${onto.piece}`);
@@ -18,6 +19,6 @@ export function cutOverlay(
     throw new RangeError(`Overlay ${id} sews piece ${onto.piece} onto itself`);
   return {
     id, runs: sewn, panel: onto.piece, side,
-    points: cutLine(`Overlay ${id}`, onto.points, chart, mirrored(onto.piece), values),
+    points: cutLine(`Overlay ${id}`, onto.points, chart, mirrored(onto.piece), values, near),
   };
 }

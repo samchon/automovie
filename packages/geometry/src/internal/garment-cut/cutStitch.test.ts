@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { ICutRun } from "./ICutRun";
+import { cutNear } from "./cutNear";
 import { cutRun } from "./cutRun";
 import { cutStitch } from "./cutStitch";
 
@@ -56,5 +57,5 @@ function side(id: string, corner: number, spacing?: number): ICutRun {
     id: "side", allowance: 0,
     points: [{ x: 0, y: 0 }, { x: corner, y: 0 }, { x: 0.09, y: 0 }],
   };
-  return cutRun({ id, grain: { x: 1, y: 0 }, edges: [edge] }, edge, spacing);
+  return cutRun({ id, grain: { x: 1, y: 0 }, edges: [edge] }, edge, cutNear([{ edges: [edge] }]), spacing);
 }

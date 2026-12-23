@@ -3,9 +3,12 @@ import type {
   IAutoMovieGarmentDart,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentEdge,
+  IAutoMovieGarmentInnerDart,
+  IAutoMovieGarmentLeg,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ICutChart } from "./ICutChart";
 import { cutCoordinates } from "./cutCoordinates";
 import { cutLength } from "./cutLength";
@@ -55,6 +58,7 @@ export function draftPanel(
     const steps: number = run.segments ?? (control.length === 2 ? 1 : 0);
     if (!Number.isSafeInteger(steps) || steps < 1 || steps >= 0xffffffff || (run.through && run.segments !== undefined))
       throw new RangeError(`Invalid segment count for run ${run.id}`);
+    const sag: number = run.through ? 0 : bow(control, (end - start) / steps);
     const points: IAutoMovieVector2[] = [a];
     if (run.through) points.push(...run.through.map(point));
     else for (let j: number = 1; j < steps; ++j)
@@ -65,25 +69,34 @@ export function draftPanel(
     for (const dart of piece.darts ?? []) {
       if (dart.run !== run.id || !cutPresent(values, dart.when)) continue;
       const intake: number = read(dart.intake);
-      const depth: number = read(dart.depth);
+      if ((dart.depth === undefined) === (dart.tip === undefined))
+        throw new RangeError(`Choose the depth or the tip of the dart on run ${run.id}`);
+      const depth: number | undefined = dart.depth === undefined ? undefined : read(dart.depth);
       const at: number = dart.from === "end" ? length - read(dart.at) : read(dart.at);
       const left: number = at - intake / 2;
       const right: number = at + intake / 2;
-      if (depth <= 0 || intake <= 0 || left < 0 || right > length)
+      if ((depth !== undefined && depth <= 0) || intake <= 0 || left < 0 || right > length)
         throw new RangeError(`Dart mouth or depth outside run ${run.id}`);
       const p: IAutoMovieVector2 = cutStation(points, left);
       const q: IAutoMovieVector2 = cutStation(points, right);
       const mouth: number = Math.hypot(q.x - p.x, q.y - p.y);
       if (mouth === 0) throw new RangeError("Collapsed dart mouth");
-      const scale: number = depth / mouth;
-      // Own ratio division can overflow binary64 on near-collapsed dart mouths.
-      if (scale === Infinity) throw new RangeError("Collapsed dart mouth");
+      let apex: IAutoMovieVector2;
+      if (depth === undefined) apex = point(dart.tip!);
+      else {
+        const scale: number = depth / mouth;
+        // Own ratio division can overflow binary64 on near-collapsed dart mouths.
+        if (scale === Infinity) throw new RangeError("Collapsed dart mouth");
+        apex = { x: (p.x + q.x) / 2 - (q.y - p.y) * scale, y: (p.y + q.y) / 2 + (q.x - p.x) * scale };
+      }
+      const [first, second] = [leg(p, apex, dart.legs?.[0] ?? {}), leg(q, apex, dart.legs?.[1] ?? {})];
+      join(`Dart on run ${run.id}`, first, second, dart.ease);
       darts.push({
         edge: run.id,
         from: piece.mirror ? 1 - right / length : left / length,
         to: piece.mirror ? 1 - left / length : right / length,
-        apex: reflect({ x: (p.x + q.x) / 2 - (q.y - p.y) * scale,
-          y: (p.y + q.y) / 2 + (q.x - p.x) * scale }),
+        apex: reflect(apex),
+        ...(dart.legs && { legs: piece.mirror ? [flip(second), flip(first)] : [first, second] }),
       });
       finished -= intake;
     }
@@ -99,6 +112,7 @@ export function draftPanel(
     edges.push({
       id: run.id, points: piece.mirror ? points.reverse().map(reflect) : points,
       allowance: run.allowance, sampled: !run.through,
+      ...(sag > 0 && { sag }),
       ...(run.opening === undefined ? {} : { opening: run.opening }),
       ...(notches.length ? { notches } : {}),
     });
@@ -106,6 +120,15 @@ export function draftPanel(
   for (const dart of piece.darts ?? [])
     if (!lengths.has(dart.run) && cutPresent(values, dart.when))
       throw new RangeError(`Missing dart run ${dart.run}`);
+  const innerDarts: IAutoMovieGarmentInnerDart[] = [];
+  for (const { id, when, from, to, legs, ease } of piece.innerDarts ?? []) {
+    if (!cutPresent(values, when)) continue;
+    if (!id || innerDarts.some((other) => other.id === id)) throw new RangeError(`Repeated or empty dart name ${id}`);
+    const [a, b] = [point(from), point(to)];
+    const [first, second] = [leg(a, b, legs[0]), leg(a, b, legs[1])];
+    join(`Dart ${id}`, first, second, ease);
+    innerDarts.push({ id, legs: [flip(first), flip(second)] });
+  }
   const place: IAutoMovieGarmentDeclaration.IPlacement | undefined = piece.placement;
   const placement: IAutoMovieGarmentCut.IPlacement | undefined = place && {
     pivot: reflect(point(place.pivot ?? { x: 0, y: 0 })),
@@ -118,12 +141,51 @@ export function draftPanel(
     throw new RangeError("Each piece needs a name and a nonzero grain");
   return {
     panel: { id: piece.id, grain: reflect(piece.grain), edges: piece.mirror ? edges.reverse() : edges,
-      ...(darts.length ? { darts } : {}), ...(piece.spacing === undefined ? {} : { spacing: piece.spacing }), ...(piece.plies === undefined ? {} : { plies: piece.plies }) },
+      ...(darts.length ? { darts } : {}), ...(innerDarts.length ? { innerDarts } : {}), ...(piece.spacing === undefined ? {} : { spacing: piece.spacing }), ...(piece.plies === undefined ? {} : { plies: piece.plies }) },
     landmarks, lengths, ...(placement ? { placement } : {}),
   };
 
   function reflect(p: IAutoMovieVector2): IAutoMovieVector2 {
     return piece.mirror ? { x: -p.x, y: p.y } : p;
+  }
+
+  function flip({ points, ...rest }: IAutoMovieGarmentLeg): IAutoMovieGarmentLeg {
+    return { points: points.map(reflect), ...rest };
+  }
+
+  /** One side of a dart from its first end to its second. */
+  function leg(
+    from: IAutoMovieVector2, to: IAutoMovieVector2, { through, bend, segments: steps }: IAutoMovieGarmentDeclaration.ILeg,
+  ): IAutoMovieGarmentLeg {
+    if (through && bend !== undefined) throw new RangeError(`Choose one construction for a dart leg of piece ${piece.id}`);
+    if (bend === undefined) return { points: [from, ...(through ?? []).map(point), to] };
+    if (steps === undefined || !Number.isSafeInteger(steps) || steps < 1 || steps >= 0xffffffff)
+      throw new RangeError(`Invalid segment count for a dart leg of piece ${piece.id}`);
+    const control: IAutoMovieVector2[] = curve({ from, to, bend });
+    return { points: Array.from({ length: steps + 1 }, (_, i) => cutPoint(control, i / steps)), sampled: true };
+  }
+
+  /** Refuse two legs that do not fit each other when they are sewn. */
+  function join(owner: string, a: IAutoMovieGarmentLeg, b: IAutoMovieGarmentLeg, ease: number | "spread" = 0): void {
+    const [first, second] = [cutLength(a.points), cutLength(b.points)];
+    const reach: number = [...a.points, ...b.points].reduce((most, { x, y }) => Math.max(most, Math.abs(x), Math.abs(y)), 0);
+    if (ease !== "spread" && Math.abs(first - second - ease) > weldDistance(first + second + reach))
+      throw new RangeError(`${owner} of piece ${piece.id} has legs of ${first} m and ${second} m`);
+  }
+
+  /**
+   * Largest distance between a Bezier curve and the chords of equal steps of its
+   * parameter: an eighth of the squared step times the largest second derivative,
+   * which no second difference of the control points exceeds.
+   */
+  function bow(control: readonly IAutoMovieVector2[], step: number): number {
+    const degree: number = control.length - 1;
+    let bend: number = 0;
+    for (let i: number = 2; i < control.length; ++i) {
+      const [a, b, c] = [control[i - 2]!, control[i - 1]!, control[i]!];
+      bend = Math.max(bend, Math.hypot(a.x - 2 * b.x + c.x, a.y - 2 * b.y + c.y));
+    }
+    return degree * (degree - 1) * bend * step * step / 8;
   }
 
   function curve(c: IAutoMovieGarmentDeclaration.ICurve): IAutoMovieVector2[] {

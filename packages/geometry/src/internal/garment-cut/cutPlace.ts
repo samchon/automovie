@@ -1,12 +1,14 @@
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology, IAutoMovieVector2 } from "@automovie/interface";
+import type { IAutoMovieGarmentCut, IAutoMovieGarmentPanel, IAutoMovieGarmentTopology, IAutoMovieVector2 } from "@automovie/interface";
 
-import { FILM_SITE } from "../film-tolerance/FILM_SITE";
 import { planarCentroid } from "../planar-area/planarCentroid";
 import { planarCross } from "../planar-intersection/planarCross";
+import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
-import { CUT_MEET } from "./CUT_MEET";
 import { cutChain } from "./cutChain";
+import { cutHoles } from "./cutHoles";
 import { cutMiddle } from "./cutMiddle";
+import { cutNearest } from "./cutNearest";
+import { cutTouch } from "./cutTouch";
 
 /**
  * Find the place of a drawn site on the sewn cloth, so that a reader needs no
@@ -14,10 +16,15 @@ import { cutMiddle } from "./cutMiddle";
  *
  * The middle of a line on a mesh edge lies on two faces. The one to the line's
  * left is the site's cloth, such as the leaf beside a fold.
+ *
+ * @param pieces The stitch lines from which the cloth was sewn.
+ * @param near Metres within which two stations share one vertex.
  */
 export function cutPlace(
   { id, type, side, place }: IAutoMovieGarmentCut.ISite,
   { flat, panels, particles, indices, rims }: IAutoMovieGarmentTopology,
+  pieces: readonly IAutoMovieGarmentPanel[],
+  near: number,
 ): IAutoMovieGarmentTopology.ISite {
   if (place.type === "opening") return { type: "mouth", id, particles: cutChain(id, place.opening, rims) };
   const surface: boolean = type === "surface";
@@ -26,7 +33,7 @@ export function cutPlace(
   if (surface) {
     const [x, y] = planarCentroid(place.points, "x", "y");
     point = { x, y };
-  } else ({ point, along } = cutMiddle(place.points));
+  } else ({ point, along } = cutMiddle(place.points, near));
 
   const found: { face: number; gap: number; weights: [number, number, number] }[] = [];
   const shares: Float64Array = new Float64Array(3);
@@ -42,16 +49,25 @@ export function cutPlace(
   /** How directly a face lies to the left of the line, or nothing without cloth there. */
   const lean = (face: number): number => {
     const ring: readonly IAutoMovieVector2[] = corners(face);
-    if (!surface && Math.max(...ring.map((corner) => planarCross(point, far, corner))) <= CUT_MEET) return -Infinity;
+    if (!surface && Math.max(...ring.map((corner) => planarCross(point, far, corner))) <= 2 * near) return -Infinity;
     const x: number = (ring[0]!.x + ring[1]!.x + ring[2]!.x) / 3 - point.x;
     const y: number = (ring[0]!.y + ring[1]!.y + ring[2]!.y) / 3 - point.y;
     return (along.x * y - along.y * x) / Math.hypot(x, y);
   };
+  const cloth = (): boolean => {
+    const panel: IAutoMovieGarmentPanel = pieces.find((piece) => piece.id === place.panel)!;
+    const inside = (ring: readonly IAutoMovieVector2[]): boolean => pointInPlanarRing(point, ring);
+    if (!inside(panel.edges.flatMap((edge) => edge.points.slice(1))) && !cutTouch(panel, point, near)) return false;
+    // A point on a leg of a dart lies on the cloth beside it.
+    return cutHoles(panel).every((ring) => !inside(ring) ||
+      cutNearest({ edges: [{ id: "", allowance: 0, points: [...ring, ring[0]!] }] }, point, near).gap <= 2 * near);
+  };
   let held: (typeof found)[number] | null = null;
   let most: number = -Infinity;
-  // A point drawn on a curved run may lie off the sampled loop by the site tolerance.
-  if (gap <= FILM_SITE) for (const row of found) {
-    if (row.gap > gap + CUT_MEET) continue;
+  // The particles divide a curved run by their spacing, so a point on it can lie a
+  // little beside the nearest face. Whether it is on cloth follows from the stitch lines.
+  if (cloth()) for (const row of found) {
+    if (row.gap > gap + 2 * near) continue;
     const amount: number = lean(row.face);
     if (amount <= most) continue;
     most = amount;

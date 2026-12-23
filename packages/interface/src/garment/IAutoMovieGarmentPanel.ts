@@ -1,6 +1,7 @@
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieGarmentDart } from "./IAutoMovieGarmentDart";
 import type { IAutoMovieGarmentEdge } from "./IAutoMovieGarmentEdge";
+import type { IAutoMovieGarmentInnerDart } from "./IAutoMovieGarmentInnerDart";
 
 /** One material chart, in metres with local +Y up. */
 export interface IAutoMovieGarmentPanel {
@@ -15,6 +16,8 @@ export interface IAutoMovieGarmentPanel {
    */
   readonly edges: readonly IAutoMovieGarmentEdge[];
   readonly darts?: readonly IAutoMovieGarmentDart[];
+  /** Darts that reach no edge. */
+  readonly innerDarts?: readonly IAutoMovieGarmentInnerDart[];
   /**
    * Largest distance between neighbouring vertices of this panel, as the
    * declaration states it for its piece. Absent: that of the garment.

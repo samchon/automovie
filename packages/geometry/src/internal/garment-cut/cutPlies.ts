@@ -6,8 +6,6 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { CUT_MEET } from "./CUT_MEET";
-
 /**
  * Count the cloths that lie on each other at each draw vertex.
  *
@@ -22,6 +20,7 @@ export function cutPlies(
   overlays: readonly Pick<IAutoMovieGarmentCut.IOverlay, "id" | "runs">[],
   flat: readonly IAutoMovieVector2[],
   panels: readonly string[],
+  near: number,
 ): number[] | null {
   /** The turned edges of each piece, the thickest first. */
   const turned: Map<string, { points: readonly IAutoMovieVector2[]; reach: number; plies: number }[]> = new Map();
@@ -34,7 +33,7 @@ export function cutPlies(
       for (const edge of edges) if (belongs(id, edge)) {
         const row = turned.get(id) ?? [];
         turned.set(id, row);
-        row.push({ points: edge.points, reach: edge.allowance / (plies - 1) + CUT_MEET, plies });
+        row.push({ points: edge.points, reach: edge.allowance / (plies - 1) + 2 * near, plies });
       }
   }
   const whole: ReadonlyMap<string, number> = new Map(pieces.map(({ id, plies }) => [id, plies ?? 1]));

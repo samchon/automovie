@@ -18,10 +18,11 @@ export function cutPairs(
   mark: boolean,
 ): ICutStitch {
   const pairs: { a: number; b: number; id: string | null }[] = [];
+  const near: number = a.spans[0]!.run.near;
   const spacing: number = [...a.spans, ...b.spans].reduce((least, { run }) => Math.min(least, run.spacing ?? Infinity), Infinity);
   for (const [notch, distance] of a.marks) {
     const other: number | undefined = b.marks.get(notch) ?? (mark ? distance : undefined);
-    if (other === undefined || other > b.length + 2e-12)
+    if (other === undefined || other > b.length + near)
       throw new RangeError(`Unpaired notch ${notch}`);
     if (mark && !b.marks.has(notch)) station(b, other, notch);
     pairs.push({ a: distance, b: other, id: notch });
@@ -73,7 +74,7 @@ export function cutPairs(
   function shares(breaks: readonly number[], start: number, stretch: number, length: number): number[] {
     const found: number[] = [0];
     for (const t of breaks.map((at) => (at - start) / stretch).sort((x, y) => x - y))
-      if ((t - found.at(-1)!) * length > 2e-12 && (1 - t) * length > 2e-12) found.push(t);
+      if ((t - found.at(-1)!) * length > near && (1 - t) * length > near) found.push(t);
     found.push(1);
     return found;
   }
@@ -84,11 +85,11 @@ export function cutPairs(
 
   function station(side: ICutSide, distance: number, notch?: string): { index: number } {
     for (const part of side.spans) {
-      if (distance > part.end + 2e-12) continue;
+      if (distance > part.end + near) continue;
       const { run, from, to } = part;
       let at: number = from + (to - from) * ((distance - part.start) / (part.end - part.start));
       for (const t of run.stations.keys())
-        if (Math.abs(t - at) * run.length <= 2e-12) {
+        if (Math.abs(t - at) * run.length <= near) {
           at = t;
           break;
         }

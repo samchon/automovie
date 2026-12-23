@@ -359,6 +359,9 @@ export namespace IAutoMovieGarmentDeclaration {
     /** Wedges cut out and sewn closed. The worn garment has none of their cloth. */
     readonly darts?: readonly IDart[];
 
+    /** Darts inside the piece, pointed at both ends, such as one at the waist of a dress. */
+    readonly innerDarts?: readonly IInnerDart[];
+
     /**
      * The garment's `spacing` for this piece, such as a finer one for a collar that has
      * to roll over within a few centimetres. A seam takes the finest of the pieces it joins.
@@ -435,8 +438,29 @@ export namespace IAutoMovieGarmentDeclaration {
   }
 
   /**
-   * A wedge cut out of one run and sewn closed. Its tip stands square to the
-   * mouth, so both legs are equally long.
+   * One side of a dart between its two ends. It is straight without `through`
+   * and `bend`, which exclude each other.
+   */
+  export interface ILeg {
+    /** Corners of the leg between its ends. */
+    readonly through?: readonly Point[];
+
+    /** What bends the leg between its ends. */
+    readonly bend?: Bend;
+
+    /**
+     * Equal steps of a bent leg, in the curve's own parameter. Required with
+     * `bend`.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly segments?: number;
+  }
+
+  /**
+   * A wedge cut out of one run and sewn closed. State the tip by `depth`, which
+   * stands it square to the mouth, or by `tip`.
    */
   export interface IDart {
     readonly run: string;
@@ -454,7 +478,44 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly intake: Coordinate;
 
     /** Positive distance from the run to the tip, into the piece. */
-    readonly depth: Coordinate;
+    readonly depth?: Coordinate;
+
+    /** The tip itself, before any mirror. */
+    readonly tip?: Point;
+
+    /**
+     * The leg from the mouth's first end along the run and the leg from its
+     * second end, both to the tip, before any mirror. Defaults to straight legs.
+     */
+    readonly legs?: readonly [ILeg, ILeg];
+
+    /**
+     * Signed excess of the first leg over the second in metres. Defaults to
+     * zero. `spread` takes whatever excess either leg has. It is spread evenly
+     * along them.
+     */
+    readonly ease?: number | "spread";
+  }
+
+  /** Cloth cut out between two legs that meet at both ends, and sewn closed. */
+  export interface IInnerDart {
+    /** @minLength 1 */
+    readonly id: string;
+
+    /** Cut the dart only under this condition. */
+    readonly when?: IPresence;
+
+    /** The first tip, before any mirror. */
+    readonly from: Point;
+
+    /** The second tip, before any mirror. */
+    readonly to: Point;
+
+    /** The two sides, both from the first tip to the second. */
+    readonly legs: readonly [ILeg, ILeg];
+
+    /** Signed excess of the first leg over the second, as on a dart of a run. */
+    readonly ease?: number | "spread";
   }
 
   /**

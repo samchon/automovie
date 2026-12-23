@@ -6,10 +6,14 @@ import type { ICutRun } from "./ICutRun";
 import { cutLength } from "./cutLength";
 import { cutMark } from "./cutMark";
 
-/** @param marks Shares of the run at which drawn lines meet it. */
+/**
+ * @param near Metres within which two stations share one vertex.
+ * @param marks Shares of the run at which drawn lines meet it.
+ */
 export function cutRun(
   panel: IAutoMovieGarmentPanel,
   edge: IAutoMovieGarmentEdge,
+  near: number,
   spacing?: number,
   marks: readonly number[] = [],
 ): ICutRun {
@@ -37,6 +41,6 @@ export function cutRun(
     stations.set(dart.to, { index: -1 });
     previous = dart.to;
   }
-  for (const mark of marks) cutMark({ stations, length }, mark);
-  return { panel: panel.id, edge, length, spacing, darts, stations, notches: [...(edge.notches ?? [])], covered: [] };
+  for (const mark of marks) cutMark({ stations, length, near }, mark);
+  return { panel: panel.id, edge, length, near, spacing, darts, stations, notches: [...(edge.notches ?? [])], covered: [] };
 }

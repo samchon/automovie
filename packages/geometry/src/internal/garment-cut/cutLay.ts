@@ -3,13 +3,13 @@ import type {
 } from "@automovie/interface";
 
 import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
-import { CUT_MEET } from "./CUT_MEET";
 import type { ICutRun } from "./ICutRun";
 import type { ICutStitch } from "./ICutStitch";
 import { cutCross } from "./cutCross";
+import { cutLegs } from "./cutLegs";
 import { cutMark } from "./cutMark";
 import { cutMarks } from "./cutMarks";
-import { cutMouth } from "./cutMouth";
+import { cutHoles } from "./cutHoles";
 import { cutNearest } from "./cutNearest";
 import { cutPairs } from "./cutPairs";
 import { cutRun } from "./cutRun";
@@ -31,14 +31,17 @@ export function cutLay(
   { id, runs: sewn, points }: Pick<IAutoMovieGarmentCut.IOverlay, "id" | "runs" | "points">,
   panel: IAutoMovieGarmentPanel,
   runs: ReadonlyMap<string, Map<string, ICutRun>>,
+  near: number,
 ): { pairs: ICutStitch; lines: { points: IAutoMovieVector2[]; stations: { index: number }[] }[] } {
   const owner: string = `Overlay ${id}`;
   const loop: Map<string, ICutRun> = runs.get(panel.id)!;
-  const { points: line, marks } = cutMarks(owner, points, panel);
+  const { points: line, marks } = cutMarks(owner, points, panel, near);
   for (const [run, shares] of marks) for (const share of shares) cutMark(loop.get(run)!, share);
 
-  const mouths: IAutoMovieVector2[][] = (panel.darts ?? []).map((dart) => cutMouth(panel, dart));
-  const legs: IAutoMovieVector2[][] = mouths.map((ring) => [ring.at(-2)!, ring.at(-1)!, ring[0]!]);
+  const mouths: IAutoMovieVector2[][] = cutHoles(panel);
+  const legs: (readonly IAutoMovieVector2[])[] = [
+    ...(panel.darts ?? []).flatMap((dart) => cutLegs(panel.edges, dart)), ...(panel.innerDarts ?? []).flatMap((dart) => dart.legs),
+  ].map((leg) => leg.points);
   const stretches: IAutoMovieVector2[][] = [];
   let open: IAutoMovieVector2[] | null = null;
   for (let i: number = 1; i < line.length; ++i) {
@@ -46,11 +49,11 @@ export function cutLay(
     const b: IAutoMovieVector2 = line[i]!;
     const at = (t: number): IAutoMovieVector2 =>
       t === 0 ? a : t === 1 ? b : { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-    const stops: number[] = [0, ...cutCross(a, b, legs), 1];
+    const stops: number[] = [0, ...cutCross(a, b, legs, near), 1];
     for (let j: number = 1; j < stops.length; ++j) {
       const from: number = stops[j - 1]!;
       const to: number = stops[j]!;
-      if ((to - from) * Math.hypot(b.x - a.x, b.y - a.y) <= CUT_MEET) continue;
+      if ((to - from) * Math.hypot(b.x - a.x, b.y - a.y) <= 2 * near) continue;
       if (mouths.some((ring) => pointInPlanarRing(at((from + to) / 2), ring))) {
         open = null;
         continue;
@@ -63,7 +66,7 @@ export function cutLay(
 
   const below: Map<string, ICutRun> = new Map(stretches.map((points, i): [string, ICutRun] => {
     const edge: IAutoMovieGarmentEdge = { id: `${id}.${i}`, points, allowance: 0 };
-    return [edge.id, cutRun({ id: panel.id, grain: panel.grain, edges: [edge] }, edge, loop.values().next().value!.spacing)];
+    return [edge.id, cutRun({ id: panel.id, grain: panel.grain, edges: [edge] }, edge, near, loop.values().next().value!.spacing)];
   }));
   const pairs: ICutStitch = cutPairs(
     id, cutSide(sewn, runs),
@@ -77,8 +80,8 @@ export function cutLay(
       points: order.map((t): IAutoMovieVector2 => {
         const point: IAutoMovieVector2 = t === 0 ? edge.points[0]!
           : t === 1 ? edge.points[edge.points.length - 1]! : cutStation(edge.points, t * length);
-        const { gap, run, share, place } = cutNearest(panel, point);
-        if (gap > CUT_MEET) return point;
+        const { gap, run, share, place } = cutNearest(panel, point, near);
+        if (gap > 2 * near) return point;
         cutMark(loop.get(run)!, share);
         return place;
       }),

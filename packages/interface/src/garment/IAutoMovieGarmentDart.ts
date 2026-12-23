@@ -1,4 +1,5 @@
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
+import type { IAutoMovieGarmentLeg } from "./IAutoMovieGarmentLeg";
 
 /** A wedge cut out of the panel between two legs that are sewn together. */
 export interface IAutoMovieGarmentDart {
@@ -20,4 +21,6 @@ export interface IAutoMovieGarmentDart {
   readonly to: number;
   /** Interior tip in panel metres. */
   readonly apex: IAutoMovieVector2;
+  /** The legs at `from` and at `to`, both from the edge to the tip. Absent: straight. */
+  readonly legs?: readonly [IAutoMovieGarmentLeg, IAutoMovieGarmentLeg];
 }

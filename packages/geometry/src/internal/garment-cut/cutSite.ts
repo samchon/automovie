@@ -19,6 +19,7 @@ export function cutSite(
   charts: ReadonlyMap<string, ICutChart>,
   openings: ReadonlySet<string>,
   values: ReadonlyMap<string, number>,
+  near: number,
 ): IAutoMovieGarmentCut.ISite {
   const { id, type, at } = site;
   const chart: ICutChart | undefined = at.type === "opening" ? undefined : charts.get(at.piece);
@@ -33,7 +34,7 @@ export function cutSite(
   }
   const mirror: boolean = mirrored(at.piece);
   const points: IAutoMovieVector2[] = at.type === "run"
-    ? stretch(at, chart!.panel, mirror) : cutLine(`Site ${id}`, at.points, chart!, mirror, values);
+    ? stretch(at, chart!.panel, mirror) : cutLine(`Site ${id}`, at.points, chart!, mirror, values, near);
   // A mirror turns the cloth to the line's right, so its direction turns too.
   if (at.type === "line" && mirror) points.reverse();
   if (cutLength(points) === 0) throw new RangeError(`Site ${id} has no extent`);

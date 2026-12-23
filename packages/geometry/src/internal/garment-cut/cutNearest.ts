@@ -1,6 +1,5 @@
 import type { IAutoMovieGarmentPanel, IAutoMovieVector2 } from "@automovie/interface";
 
-import { CUT_MEET } from "./CUT_MEET";
 import { cutLength } from "./cutLength";
 import { cutStation } from "./cutStation";
 
@@ -11,8 +10,9 @@ import { cutStation } from "./cutStation";
  *   that run's length. A corner has a share of exactly 0 or 1.
  */
 export function cutNearest(
-  panel: IAutoMovieGarmentPanel,
+  panel: Pick<IAutoMovieGarmentPanel, "edges">,
   p: IAutoMovieVector2,
+  near: number,
 ): { gap: number; run: string; share: number; place: IAutoMovieVector2 } {
   let nearest: { gap: number; run: string; share: number; place: IAutoMovieVector2 } =
     { gap: Infinity, run: "", share: 0, place: p };
@@ -29,7 +29,7 @@ export function cutNearest(
       const gap: number = Math.hypot(p.x - a.x - x * t, p.y - a.y - y * t);
       if (gap < nearest.gap) {
         const at: number = distance + chord * t;
-        const share: number = at <= CUT_MEET ? 0 : length - at <= CUT_MEET ? 1 : at / length;
+        const share: number = at <= 2 * near ? 0 : length - at <= 2 * near ? 1 : at / length;
         nearest = { gap, run: edge.id, share, place: share === 0 ? edge.points[0]!
           : share === 1 ? edge.points[edge.points.length - 1]! : cutStation(edge.points, share * length) };
       }

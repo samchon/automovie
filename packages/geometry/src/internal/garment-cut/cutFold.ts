@@ -13,6 +13,7 @@ export function cutFold(
   mirrored: (piece: string) => boolean,
   charts: ReadonlyMap<string, ICutChart>,
   values: ReadonlyMap<string, number>,
+  near: number,
 ): IAutoMovieGarmentCut.IFold {
   const chart: ICutChart | undefined = charts.get(piece);
   if (!chart) throw new RangeError(`Fold ${id} names the unknown piece ${piece}`);
@@ -21,7 +22,7 @@ export function cutFold(
     throw new RangeError(`Fold ${id} needs an angle from -180 to 180 degrees other than zero`);
   return "runs" in points
     ? { id, panel: piece, points: follow(points.runs), runs: points.runs, degrees: angle }
-    : { id, panel: piece, points: cutLine(`Fold ${id}`, points, chart, mirrored(piece), values), degrees: angle };
+    : { id, panel: piece, points: cutLine(`Fold ${id}`, points, chart, mirrored(piece), values, near), degrees: angle };
 
   /** The outline of the panel along some runs, whichever way they are named. */
   function follow(runs: readonly string[]): IAutoMovieVector2[] {

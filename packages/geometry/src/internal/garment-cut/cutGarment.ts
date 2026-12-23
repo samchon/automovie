@@ -20,6 +20,7 @@ import type { ICutInput } from "./ICutInput";
 import { cutAmount } from "./cutAmount";
 import { cutCoordinates } from "./cutCoordinates";
 import { cutFold } from "./cutFold";
+import { cutNear } from "./cutNear";
 import { cutOutline } from "./cutOutline";
 import { cutOverlay } from "./cutOverlay";
 import { cutPlace } from "./cutPlace";
@@ -127,6 +128,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           openings.set(edge.opening, length);
         }
     }
+    const near: number = cutNear(panels);
     const holds: IAutoMovieGarmentCut.IHold[] = [];
     for (const [i, { level, ...hold }] of (garment.holds ?? []).entries()) {
       path = ["holds", i, "level"];
@@ -152,7 +154,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       if (!fold.id || folds.has(fold.id))
         errors.push(familyFinding("garment.cut", "reference", [...path, "id"], fold.id,
           "The fold has a repeated or empty name.", "Name each fold of the garment once."));
-      else folds.set(fold.id, cutFold(fold, reversed, charts, values));
+      else folds.set(fold.id, cutFold(fold, reversed, charts, values, near));
     }
     const overlays: Map<string, IAutoMovieGarmentCut.IOverlay> = new Map();
     for (const [i, overlay] of (garment.overlays ?? []).entries()) {
@@ -161,7 +163,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       if (!overlay.id || overlays.has(overlay.id))
         errors.push(familyFinding("garment.cut", "reference", [...path, "id"], overlay.id,
           "The overlay has a repeated or empty name.", "Name each overlay of the garment once."));
-      else overlays.set(overlay.id, cutOverlay(overlay, reversed, charts, values));
+      else overlays.set(overlay.id, cutOverlay(overlay, reversed, charts, values, near));
     }
     const sites: Map<string, IAutoMovieGarmentCut.ISite> = new Map();
     for (const [i, site] of (garment.sites ?? []).entries()) {
@@ -170,7 +172,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       if (!site.id || sites.has(site.id))
         errors.push(familyFinding("garment.cut", "reference", [...path, "id"], site.id,
           "The site has a repeated or empty name.", "Name each site of the garment once."));
-      else sites.set(site.id, cutSite(site, reversed, charts, new Set(openings.keys()), values));
+      else sites.set(site.id, cutSite(site, reversed, charts, new Set(openings.keys()), values, near));
     }
     const finishes: readonly IAutoMovieGarmentFinish[] = garment.finishes ?? [];
     for (const [i, { opening, plies }] of finishes.entries()) {
@@ -202,7 +204,7 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     const places: IAutoMovieGarmentTopology.ISite[] = [];
     if (sewn.topology) for (const [id, site] of sites) {
       path = ["sites", garment.sites!.findIndex((row) => row.id === id && cutPresent(values, row.when))];
-      places.push(cutPlace(site, sewn.topology));
+      places.push(cutPlace(site, sewn.topology, panels, near));
     }
     return { success: true, value: {
       name: garment.name, pattern: { panels: sewn.panels }, outlines, solution: Object.fromEntries(values),

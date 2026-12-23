@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { cutNear } from "./cutNear";
 import { cutPlace } from "./cutPlace";
 import { placeGarmentParticles } from "./placeGarmentParticles";
 import { sewPanels } from "./sewPanels";
@@ -33,7 +34,8 @@ export function coarsenGarment(
     const panels: IAutoMovieGarmentPanel[] = cut.pattern.panels.map(({ spacing: _, ...panel }) => panel);
     const sewn = sewPanels(panels, cut.seams, cut.overlays, cut.folds, cut.closures,
       full.finishes ?? [], cut.density, spacing).topology!;
-    const sites = cut.sites.map((site) => cutPlace(site, sewn));
+    const near: number = cutNear(panels);
+    const sites = cut.sites.map((site) => cutPlace(site, sewn, panels, near));
     topology = { ...sewn, ...(sites.length && { sites }) };
   } catch (error) {
     if (!(error instanceof RangeError) && !(error instanceof Error &&
