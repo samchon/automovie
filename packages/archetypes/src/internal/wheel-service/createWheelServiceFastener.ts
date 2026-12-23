@@ -1,29 +1,84 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import { quantity } from "../authored-measures/quantity";
 import { AXLE } from "../vehicle-structures/AXLE";
-import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
-/** A stem with a hexagonal head that turn together on the hub's axle. */
+type Affordance = AutoMovieArchetypeWheelService.FastenerAffordance;
+type Dimension = AutoMovieArchetypeWheelService.Dimension;
+
+/**
+ * A stem in a clamping flange with a hexagonal head, turning together on the
+ * hub's axle. The flange reaches over the wheel's bore, so the wheel cannot
+ * slide off the pilot under it.
+ */
 export function createWheelServiceFastener(
-  { id, location, mass }: AutoMovieArchetypeWheelService.IParams,
-): IAutoMovieModelDeclaration<AutoMovieArchetypeWheelService.FastenerAffordance, "mass"> {
-  const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
-  return declareWheelServicePart<AutoMovieArchetypeWheelService.FastenerAffordance>({
-    material: "steel",
+  params: AutoMovieArchetypeWheelService.IParams,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const stemRadius = quantity("stemRadius");
+  const clampRadius = quantity("clampRadius");
+  const clampThickness = quantity("clampThickness");
+  const fastenerRadius = quantity("fastenerRadius");
+  const fastenerHead = quantity("fastenerHead");
+  return declareWheelServicePart<Affordance>(params, {
     family: "wheelFastener",
     name: "wheel fastener",
-    id, location, mass,
+    material: "steel",
+    dimensions: [
+      "boreRadius",
+      "seatRadius",
+      "stemRadius",
+      "clampRadius",
+      "clampThickness",
+      "fastenerRadius",
+      "fastenerHead",
+    ],
+    constraints: [
+      {
+        terms: { clampRadius: 1, boreRadius: -1 },
+        minimum: 0.001,
+        reason: "The clamping flange bears on the wheel round its bore.",
+      },
+      {
+        terms: { seatRadius: 1, clampRadius: -1 },
+        minimum: 0,
+        reason: "The clamping flange lies on the wheel's flat seat.",
+      },
+      {
+        terms: { fastenerRadius: 1, stemRadius: -1 },
+        minimum: 0,
+        reason: "The hex is wider than its stem.",
+      },
+      {
+        terms: { clampRadius: 1, fastenerRadius: -1 },
+        minimum: 0,
+        reason: "The hex stands on the clamping flange.",
+      },
+    ],
     parts: [
       {
         id: "stem",
         shape: {
           type: "strut",
-          radius: 0.015,
+          radius: stemRadius,
           from: { part: null },
-          to: { part: null, offset: { x: size.fastenerStem } },
+          to: { part: null, offset: { x: clampThickness } },
         },
         color: "#777f86",
+        surface: "steel",
+      },
+      {
+        id: "clamp",
+        shape: {
+          type: "tube",
+          stations: [
+            { y: 0, outer: clampRadius, inner: stemRadius },
+            { y: clampThickness, outer: clampRadius, inner: stemRadius },
+          ],
+          segments: 24,
+        },
+        color: "#8d959c",
         surface: "steel",
       },
       {
@@ -31,8 +86,8 @@ export function createWheelServiceFastener(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: size.fastenerRadius },
-            { y: size.fastenerHead, outer: size.fastenerRadius },
+            { y: 0, outer: fastenerRadius },
+            { y: fastenerHead, outer: fastenerRadius },
           ],
           segments: 6,
         },
@@ -41,6 +96,7 @@ export function createWheelServiceFastener(
       },
     ],
     connections: [
+      { parent: { part: null, ...AXLE }, child: { part: "clamp" } },
       {
         parent: { part: "stem", align: { y: "max" }, ...AXLE },
         child: { part: "head" },
@@ -51,7 +107,7 @@ export function createWheelServiceFastener(
         id: "turn",
         kind: "crank",
         at: { part: null, ...AXLE },
-        carries: ["stem", "head"],
+        carries: ["stem", "clamp", "head"],
       },
     ],
     sites: [
@@ -60,7 +116,7 @@ export function createWheelServiceFastener(
         id: "drive",
         kind: "socket",
         at: { part: "head", align: { y: "max" }, ...AXLE },
-        radius: size.fastenerRadius,
+        radius: fastenerRadius,
       },
     ],
   });

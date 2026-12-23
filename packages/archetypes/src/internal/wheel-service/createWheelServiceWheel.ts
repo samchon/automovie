@@ -4,66 +4,142 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { AXLE } from "../vehicle-structures/AXLE";
-import { WHEEL_SERVICE_SIZE } from "./WHEEL_SERVICE_SIZE";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
-/** A tyre on a rim whose bore fits the hub's pilot. */
+type Affordance = AutoMovieArchetypeWheelService.WheelAffordance;
+type Dimension = AutoMovieArchetypeWheelService.Dimension;
+
+/**
+ * Flat sides of the wheel's rings, a multiple of four, so that a corner lies on
+ * the floor and one under each grip.
+ *
+ * @todo The wheel touches the floor at one corner of a flat-sided ring, because
+ *   the engine has no exact round surface. A ring whose collider is the round
+ *   surface itself replaces this count's part in the contact.
+ */
+const SEGMENTS: number = 24;
+
+/** A tyre on a rim whose flat seat and bore fit the hub's flange and pilot. */
 export function createWheelServiceWheel(
-  { id, location, mass }: AutoMovieArchetypeWheelService.IParams,
-): IAutoMovieModelDeclaration<AutoMovieArchetypeWheelService.WheelAffordance, "mass"> {
-  const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
-  return declareWheelServicePart<AutoMovieArchetypeWheelService.WheelAffordance>({
+  params: AutoMovieArchetypeWheelService.IParams,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const radius = quantity("radius");
+  const width = quantity("width");
+  const shoulder = quantity("shoulder");
+  const rimRadius = quantity("rimRadius");
+  const seatRadius = quantity("seatRadius");
+  const seatThickness = quantity("seatThickness");
+  const boreRadius = quantity("boreRadius");
+  const tread = difference(radius, shoulder);
+  return declareWheelServicePart<Affordance>(params, {
     family: "serviceWheel",
     name: "detachable wheel",
-    id, location, mass,
     material: "composite",
     rests: "rubber",
-    // 24 sides put a corner on the floor and one under each grip.
+    dimensions: [
+      "radius",
+      "width",
+      "shoulder",
+      "rimRadius",
+      "rimDepth",
+      "seatRadius",
+      "seatThickness",
+      "boreRadius",
+    ],
+    constraints: [
+      {
+        terms: { radius: 1, shoulder: -1, rimRadius: -1 },
+        minimum: 0.001,
+        reason: "The tyre's wall stands on the rim.",
+      },
+      {
+        terms: { width: 1, shoulder: -2 },
+        minimum: 0.001,
+        reason: "The tread lies between the tyre's two shoulders.",
+      },
+      {
+        terms: { rimRadius: 1, seatRadius: -1 },
+        minimum: 0.001,
+        reason: "The rim's disc lies round the seat.",
+      },
+      {
+        terms: { seatRadius: 1, boreRadius: -1 },
+        minimum: 0.001,
+        reason: "The seat lies round the bore.",
+      },
+      {
+        terms: { width: 1, rimDepth: -1 },
+        minimum: 0,
+        reason: "The rim lies within the tyre's width.",
+      },
+    ],
     parts: [
       {
         id: "tyre",
         shape: {
           type: "ring",
           profile: [
-            { x: size.rimRadius, y: 0 },
-            { x: size.radius - size.shoulder, y: 0 },
-            { x: size.radius, y: size.shoulder },
-            { x: size.radius, y: size.width - size.shoulder },
-            { x: size.radius - size.shoulder, y: size.width },
-            { x: size.rimRadius, y: size.width },
+            { x: rimRadius, y: 0 },
+            { x: tread, y: 0 },
+            { x: radius, y: shoulder },
+            { x: radius, y: difference(width, shoulder) },
+            { x: tread, y: width },
+            { x: rimRadius, y: width },
           ],
-          segments: 24,
+          segments: SEGMENTS,
         },
         color: "#242528",
         surface: "rubber",
+        density: MATERIAL_DENSITIES.rubber,
       },
       {
         id: "rim",
         shape: {
           type: "ring",
           profile: [
-            { x: size.boreRadius, y: 0 },
-            { x: size.rimRadius, y: 0 },
-            { x: size.rimRadius, y: 0.054 },
-            { x: size.boreRadius, y: 0.025 },
+            { x: seatRadius, y: 0 },
+            { x: rimRadius, y: 0 },
+            { x: rimRadius, y: quantity("rimDepth") },
+            { x: seatRadius, y: seatThickness },
           ],
-          segments: 24,
+          segments: SEGMENTS,
         },
         color: "#7f8a96",
         surface: "steel",
+        density: MATERIAL_DENSITIES.steel,
+      },
+      {
+        id: "seat",
+        shape: {
+          type: "ring",
+          profile: [
+            { x: boreRadius, y: 0 },
+            { x: seatRadius, y: 0 },
+            { x: seatRadius, y: seatThickness },
+            { x: boreRadius, y: seatThickness },
+          ],
+          segments: SEGMENTS,
+        },
+        color: "#7f8a96",
+        surface: "steel",
+        density: MATERIAL_DENSITIES.steel,
       },
     ],
-    connections: ["tyre", "rim"].map((part: string) => ({
-      parent: { part: null, offset: { y: size.radius }, ...AXLE },
+    connections: ["tyre", "rim", "seat"].map((part) => ({
+      parent: { part: null, offset: { y: radius }, ...AXLE },
       child: { part },
     })),
     sites: [
       {
         id: "mount",
         kind: "socket",
-        at: { part: null, offset: { y: size.radius }, ...AXLE },
-        radius: size.boreRadius,
+        at: { part: null, offset: { y: radius }, ...AXLE },
+        radius: boreRadius,
       },
       ...(
         [
@@ -71,13 +147,19 @@ export function createWheelServiceWheel(
           ["gripRight", -1],
         ] as const
       ).map(
-        ([grip, side]): IAutoMovieModelSite<AutoMovieArchetypeWheelService.WheelAffordance> => ({
+        ([grip, side]): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<Affordance>,
+          Dimension
+        > => ({
           id: grip,
           kind: "handle",
           at: {
             part: "tyre",
             axes: "model",
-            offset: { x: size.width - size.shoulder, z: side * size.radius },
+            offset: {
+              x: difference(width, shoulder),
+              z: scaled(side, radius),
+            },
             facing: {
               out: { x: 0, y: 0, z: side },
               along: { x: 0, y: 1, z: 0 },
@@ -85,7 +167,7 @@ export function createWheelServiceWheel(
           },
           grip: "hook",
           symmetry: "none",
-          aperture: 2 * size.shoulder,
+          aperture: scaled(2, shoulder),
           length: 0.075,
         }),
       ),

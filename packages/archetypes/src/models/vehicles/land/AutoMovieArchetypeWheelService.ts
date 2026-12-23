@@ -1,4 +1,6 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IWheelServiceDimensions } from "../../../internal/wheel-service/IWheelServiceDimensions";
+import { WHEEL_SERVICE_SIZE } from "../../../internal/wheel-service/WHEEL_SERVICE_SIZE";
 import { createWheelServiceFastener } from "../../../internal/wheel-service/createWheelServiceFastener";
 import { createWheelServiceHub } from "../../../internal/wheel-service/createWheelServiceHub";
 import { createWheelServiceJack } from "../../../internal/wheel-service/createWheelServiceJack";
@@ -12,12 +14,26 @@ export namespace AutoMovieArchetypeWheelService {
     location: IAutoMovieCompilerLocation;
     /** Weighed component in kilograms. */
     mass: number;
+    /**
+     * The sizes that differ from {@link REFERENCE}, in metres. Hand the same
+     * object to every component of one wheel change, so that they fit.
+     */
+    sizes?: Partial<ISizes>;
     /** Scene id. Omitting it uses the component's stable stock id. */
     id?: string;
   }
 
-  /** The authored stock mass of each component, in kilograms. */
-  export type Dimension = "mass";
+  /** The sizes the five components share, in metres. */
+  export type ISizes = IWheelServiceDimensions;
+
+  /** Each component's mass and the sizes it has or must fit. */
+  export type Dimension = "mass" | keyof ISizes;
+
+  /**
+   * One authored set of matching sizes; no product was measured. The clamping
+   * flange of the fastener covers the wheel's bore.
+   */
+  export const REFERENCE: Readonly<ISizes> = WHEEL_SERVICE_SIZE;
 
   /** The fixed pilot, the fastener seat and the underside support contact. */
   export type HubAffordance = "mount" | "fastenerMount" | "liftPoint";
@@ -37,7 +53,7 @@ export namespace AutoMovieArchetypeWheelService {
   /**
    * Build a fixed hub with an outward pilot and an underside lift point.
    *
-   * In model space the axle sits 0.32 m above the origin along +X. `mount`
+   * In model space the axle sits `radius` above the origin along +X. `mount`
    * is its wheel seating plane at X = 0. `fastenerMount` is the pilot's
    * exterior face. Both frames point their +Y along the axle. `liftPoint`
    * lies on the inboard carrier's underside and faces down.
@@ -56,7 +72,7 @@ export namespace AutoMovieArchetypeWheelService {
    *
    * Its rest tyre touches the floor at Y = 0. Its `mount` coincides with the
    * hub's `mount` at equal root poses. `gripLeft` and `gripRight` give mirrored
-   * hook contacts at Z = +0.32 m and -0.32 m as viewed from +X, with their
+   * hook contacts at Z = +`radius` and -`radius` as viewed from +X, with their
    * local +X along the tyre's tangent and +Y facing radially outward.
    *
    * @param params Location, component mass and optional scene id, defaulting to `serviceWheel`.
@@ -70,6 +86,9 @@ export namespace AutoMovieArchetypeWheelService {
 
   /**
    * Build a central hex fastener that turns on the hub's axle.
+   *
+   * Its clamping flange lies on the wheel's seat round the bore and holds the
+   * wheel on the pilot. A flange no wider than the bore is refused.
    *
    * Align `mount` with the hub's `fastenerMount`. `turn` is signed degrees
    * about model +X. The `drive` frame keeps the hex's phase at its exterior
@@ -105,9 +124,9 @@ export namespace AutoMovieArchetypeWheelService {
    * Build a ground-resting rack jack with one driven crank.
    *
    * `turn` takes 0–360 degrees about model +Z. `handle` travels around that
-   * pivot as a carried grip. The rack's `lift` follows at 0–0.08 m and raises
-   * `saddle` from 0.22 to 0.30 m. At rest the saddle is level with the hub's
-   * underside when the two floor origins have equal height.
+   * pivot as a carried grip. The rack's `lift` follows from 0 to `jackRise` and
+   * raises `saddle`. At rest the saddle is level with the hub's underside when
+   * the two floor origins have equal height.
    *
    * @param params Location, component mass and optional scene id, defaulting to `serviceJack`.
    * @returns The crank, linked rack and upward saddle contact.
