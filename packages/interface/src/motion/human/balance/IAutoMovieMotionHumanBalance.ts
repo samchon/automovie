@@ -20,6 +20,10 @@ import type { IAutoMovieMotionHumanBalanceWindow } from "./IAutoMovieMotionHuman
  * bounds are events, not shares of the action (laws/law-design.md: other work
  * addresses an action through its named events, because a fraction breaks when
  * the duration changes with the body), resolved as the scheduled instants are.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanBalance {
   /** The part moved to keep the centre of mass over the support. */

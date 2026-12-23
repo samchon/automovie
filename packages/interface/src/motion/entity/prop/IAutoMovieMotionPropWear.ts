@@ -7,6 +7,10 @@ import type { IAutoMovieMotionPropWearSavedTarget } from "./IAutoMovieMotionProp
  * A planned prop attachment to a humanoid bone beginning at a share of the
  * action's duration. Performance placement applies the attachment after the
  * action's wear event.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
  */
 export interface IAutoMovieMotionPropWear {
   /** The prop's subject. */

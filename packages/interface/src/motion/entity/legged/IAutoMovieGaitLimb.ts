@@ -7,6 +7,9 @@ import type { IAutoMovieCubicBezierControlPoints } from "../../trajectory/IAutoM
  * only in **when** they swing (`phase`) and **how**: a horse walk is its four
  * legs at phase offsets `0, 0.5, 0.25, 0.75` (lateral sequence), a trot at `0,
  * 0.5, 0.5, 0` (diagonal pairs): same shape, different phases.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieGaitLimb {
   /** The bone this limb's swing drives (a leg's upper bone). */

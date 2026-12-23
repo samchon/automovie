@@ -8,6 +8,10 @@ import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
 /**
  * Frames and clinical joint inputs for distributing a requested effector
  * rotation onto a distal-twist mid joint.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export namespace IAutoMovieSolveDistalTwist {
   /**

@@ -13,6 +13,9 @@ import type { IAutoMovieDialogueLipSyncUnmeasured } from "./IAutoMovieDialogueLi
  * line's loudness with zero lag. `speaker-not-bound` is a line whose speaker
  * binds to no single actor, so no mouth moves. `mouth-not-drawn` is a bound
  * line whose actor's mouth the subject never read.
+ *
+ * @todo Waits for the engine to tie any declared channel to a sound. Then that
+ *   channel replaces the mouth here.
  */
 export type IAutoMovieDialogueLipSync =
   | (IAutoMovieDialogueLipSync.IMeasuredLine &

@@ -23,6 +23,10 @@ import type { IAutoMovieJointConstraint } from "./IAutoMovieJointConstraint";
  * stops two helpers where their margins meet and the skeleton's `floors` stop
  * the helpers that rest on them. A helper with
  * `segmentTwist` turns by its share of a limb segment's twist instead.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers, with
+ *   correctives of any coordinate. Then that skin, or a query its generator
+ *   registers, replaces this type.
  */
 export interface IAutoMovieHelperBone {
   /**

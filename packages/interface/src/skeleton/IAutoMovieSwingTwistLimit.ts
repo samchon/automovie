@@ -1,6 +1,12 @@
 import type { IAutoMovieAngleRange } from "./IAutoMovieAngleRange";
 
-/** The swing-and-twist limit of a ball joint. */
+/**
+ * The swing-and-twist limit of a ball joint.
+ *
+ * @todo Waits for the engine's one joint family, whose numbered coordinates
+ *   each have an axis, a range and a unit. Then that joint replaces this type,
+ *   and a clinical word is the label of a coordinate.
+ */
 export interface IAutoMovieSwingTwistLimit {
   /**
    * The limb's turn about its own long axis from the rest pose by swing-twist

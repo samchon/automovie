@@ -22,6 +22,10 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * constraint axis, AutoMovieCoreKinematics.prepareValidateJointRom admits
  * both null and numeric zero and refuses nonzero motion. These declared numeric
  * limits do not certify a complete anatomical or dynamic outcome.
+ *
+ * @todo Waits for the engine's one joint family, whose numbered coordinates
+ *   each have an axis, a range and a unit. Then that joint replaces this type,
+ *   and a clinical word is the label of a coordinate.
  */
 export interface IAutoMovieJointPose {
   /** Which bone this articulation applies to. */

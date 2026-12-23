@@ -3,7 +3,12 @@ import type { IAutoMovieImportedHumanoidBone } from "./IAutoMovieImportedHumanoi
 import type { IAutoMovieImportedModelAsset } from "./IAutoMovieImportedModelAsset";
 import type { IAutoMovieImportedModelLod } from "./IAutoMovieImportedModelLod";
 
-/** Compiler-sealed imported appearance facts consumed by the viewer. */
+/**
+ * Compiler-sealed imported appearance facts consumed by the viewer.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
+ */
 export interface IAutoMovieImportedModel {
   /** Normalization profile proved from resident model bytes. */
   profile: AutoMovieImportedModelProfile;

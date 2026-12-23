@@ -31,6 +31,9 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
  * and the body gets onto it by a step up or a swing of a leg. The popliteal
  * height is the knee joint's height less the thigh's radius, where the thigh's
  * underside meets a level seat.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSeated {
   /**

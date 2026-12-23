@@ -7,6 +7,9 @@ import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget"
  * throw-in's release line the arms reach.
  *
  * The frame keeps the line's axes.
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
  */
 export interface IAutoMovieMotionFrameTargetExtended {
   /** The variant. */

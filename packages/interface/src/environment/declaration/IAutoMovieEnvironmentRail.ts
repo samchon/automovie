@@ -1,6 +1,11 @@
 import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish";
 
-/** The two rails of a track. */
+/**
+ * The two rails of a track.
+ *
+ * @todo Waits for the engine to drive the joints of any model by a schedule of
+ *   targets. Then a jointed model with its schedule replaces this type.
+ */
 export interface IAutoMovieEnvironmentRail {
   /**
    * Distance between the middles of the rails, metres, wider than one rail.

@@ -14,6 +14,10 @@ import type { IAutoMovieProductionTtsReceiptConditioningVoice } from "./IAutoMov
  * receipt against its line and those bytes before any mix reads them. Version 6
  * receipts cannot be converted, because they lack `text` and
  * `inferenceArguments`; record such a line again.
+ *
+ * @todo Waits for the engine to drive the scalar channels that a model
+ *   declares. Then those channels, and a table from sound to their weights,
+ *   replace this type.
  */
 export interface IAutoMovieProductionTtsReceipt {
   /** Receipt schema. */

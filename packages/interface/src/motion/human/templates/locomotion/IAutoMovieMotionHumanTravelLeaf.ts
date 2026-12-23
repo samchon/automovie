@@ -26,6 +26,8 @@
  *     handle: "pull",
  *     duration: 2.5,
  *   });
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTravelLeaf {
   /** Parameters of opening a door. */

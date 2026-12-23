@@ -21,6 +21,9 @@
  * A stated outcome is met with a reaction time and a lead inside their 1 to
  * 99 % ranges, or refused with the outcomes they reach. An implausible reaction
  * time is never used.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanDefenceOutcome {
   /** The outcome classes. */

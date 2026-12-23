@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanMeeting } from "../human/templates/interaction/IAutoMovieMotionHumanMeeting";
 
-/** Fit partner holds on the parent gait clock from the arms' reached posture. */
+/**
+ * Fit partner holds on the parent gait clock from the arms' reached posture.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartMeetingLink<
   Instant extends string = string,
 > {

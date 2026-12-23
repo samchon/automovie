@@ -35,6 +35,9 @@ import type { IAutoMovieMotionHumanActionPlan } from "../../action/IAutoMovieMot
  * Not yet: hand closure timed by optical expansion (Savelsbergh et al. 1991), a
  * running catch (McLeod and Dienes 1996), a fumble, the catch against the
  * chest, and a held prop handed from the throw.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanCatchObject {
   /** How many hands take the object: `one` or `two`. */

@@ -15,6 +15,9 @@ import type { IAutoMovieShotPhysicsAdviceRejected } from "./IAutoMovieShotPhysic
  * rationale. `compileDefinedShot` refuses an inconsistent item and copies the
  * list onto the compiled result, so the decision stays visible beside the
  * build.
+ *
+ * @todo Waits for the engine to balance a body over all its contacts, whatever
+ *   their number and slope. Then that condition on forces replaces this type.
  */
 export type IAutoMovieShotPhysicsAdvice =
   | IAutoMovieShotPhysicsAdvicePending

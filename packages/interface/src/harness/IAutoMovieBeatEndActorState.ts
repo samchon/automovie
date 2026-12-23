@@ -20,6 +20,10 @@ import type { IAutoMovieMountBinding } from "./IAutoMovieMountBinding";
  * magnitude, retaining authored speed at or below 1e-6 m/s, and the sampled
  * ground-IK solve can retain contact residual. Each absent fact is `null`,
  * allowing static props and walkers to share the shape.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieBeatEndActorState {
   /** Scene node and cast id of the actor. */

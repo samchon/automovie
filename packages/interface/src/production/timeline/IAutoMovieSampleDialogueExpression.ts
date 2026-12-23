@@ -1,7 +1,13 @@
 import type { IAutoMovieExpression } from "../../expression/IAutoMovieExpression";
 import type { IAutoMovieDialogueVisemeTimeline } from "./IAutoMovieDialogueVisemeTimeline";
 
-/** Inputs of sampling a speaker's dialogue mouth beside the authored expression. */
+/**
+ * Inputs of sampling a speaker's dialogue mouth beside the authored expression.
+ *
+ * @todo Waits for the engine to drive the scalar channels that a model
+ *   declares. Then those channels, and a table from sound to their weights,
+ *   replace this type.
+ */
 export namespace IAutoMovieSampleDialogueExpression {
   /**
    * A joined timeline, a film frame and the authored expression.

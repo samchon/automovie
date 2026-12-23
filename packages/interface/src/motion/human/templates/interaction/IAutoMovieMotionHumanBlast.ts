@@ -14,6 +14,9 @@ import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHuma
  * blast-loading source has been read for it (Kingery and Bulmash's scaled
  * impulse curves are the reference to read), so the falloff is provisional and
  * only its monotone fall is relied on.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanBlast {
   /**

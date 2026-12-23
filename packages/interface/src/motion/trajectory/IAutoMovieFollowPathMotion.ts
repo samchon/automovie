@@ -2,7 +2,12 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieMotion } from "../schedule/IAutoMovieMotion";
 import type { AutoMoviePathGround } from "./AutoMoviePathGround";
 
-/** Data and callback contracts shared by the FollowPathMotion operations. */
+/**
+ * Data and callback contracts shared by the FollowPathMotion operations.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
+ */
 export namespace IAutoMovieFollowPathMotion {
   /**
    * Bake an admitted in-place gait along an authored world XZ polyline,

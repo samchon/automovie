@@ -4,6 +4,9 @@ import type { IAutoMovieMotionHumanSelfAction } from "../templates/interaction/I
 /**
  * Open parameters of the stance lexicon family, keyed by each runtime export
  * name.
+ *
+ * @todo Waits for the engine to play joint values and contacts on the declared
+ *   joints of any limb. Then an identifier of a declaration replaces this word.
  */
 export interface IAutoMovieMotionHumanLexiconStanceParams {
   /** Arms crossed on the chest. */

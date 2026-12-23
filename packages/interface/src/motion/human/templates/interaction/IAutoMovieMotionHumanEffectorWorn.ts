@@ -4,6 +4,9 @@
  * by the prop's wear offset, so the command that places it moves that
  * segment instead (the hand for a glove, the forearm for a strapped shield).
  * For a prop held in the hand, use `IHeld`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanEffectorWorn {
   /** The variant's tag. */

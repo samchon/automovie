@@ -10,6 +10,9 @@ import type { IAutoMovieMotionHumanFormationMember } from "./IAutoMovieMotionHum
  * each goes (`path`), who steps off when after the word (`order`), and what each
  * rank does on arrival (`arrive`). A drill is a row of those four. Give each
  * member a travel that keeps its part's frame, synced to the word.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanManoeuvre {
   /** The formation the members stand in. */

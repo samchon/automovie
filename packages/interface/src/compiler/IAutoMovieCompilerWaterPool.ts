@@ -10,7 +10,13 @@ import type {
   IAutoMovieWaterSurfaceSea,
 } from "..";
 
-/** Level rectangular shallow-water pool preparation for spray, wake and ocean fields. */
+/**
+ * Level rectangular shallow-water pool preparation for spray, wake and ocean fields.
+ *
+ * @todo Waits for the engine to fit cloth to curves the wearer declares and to
+ *   release a body from any attachment. Then those curves, contact sites and
+ *   attachments replace this type.
+ */
 export interface IAutoMovieCompilerWaterPool {
   /** Prepare a closed rectangular pool centred at the supplied world waterline. */
   preparePool(

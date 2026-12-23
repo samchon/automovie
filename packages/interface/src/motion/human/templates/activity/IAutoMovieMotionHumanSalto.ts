@@ -16,6 +16,9 @@ import type { IAutoMovieMotionHumanFlight } from "../locomotion/IAutoMovieMotion
  * (`somersaults: 0`, `twists: 2`, `straight`).
  *
  * Events: `takeoff`, `closed`, `apex`, `opened`, `touchdown`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSalto {
   /** Parameters. */

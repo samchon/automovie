@@ -1,4 +1,10 @@
-/** A descent flared onto the ground and the roll-out. */
+/**
+ * A descent flared onto the ground and the roll-out.
+ *
+ * @todo Waits for the engine to move a root along a path, ballistically or
+ *   under declared forces. Then that source of a root path replaces this
+ *   course.
+ */
 export interface IAutoMovieMotionFlightLegFlare {
   /** Selects a landing. */
   readonly type: "flare";

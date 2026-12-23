@@ -1,6 +1,12 @@
 import type { IAutoMoviePlacedContact } from "./IAutoMoviePlacedContact";
 
-/** A support check: a gap along the support normal and a slip along it. */
+/**
+ * A support check: a gap along the support normal and a slip along it.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
+ */
 export interface IAutoMoviePlacedContactSupportProps
   extends IAutoMoviePlacedContact.IPropsBase {
   /** The support sample and two distances are measured in metres. */

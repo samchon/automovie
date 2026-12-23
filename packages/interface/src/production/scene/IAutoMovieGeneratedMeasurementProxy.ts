@@ -4,6 +4,9 @@ import type { IAutoMovieGeneratedMeasurementProxyBoxV1 } from "./IAutoMovieGener
 /**
  * Explicit external-model dimensions used to estimate a root-centred population
  * projection radius.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export type IAutoMovieGeneratedMeasurementProxy =
   | IAutoMovieGeneratedMeasurementProxyBoxV1

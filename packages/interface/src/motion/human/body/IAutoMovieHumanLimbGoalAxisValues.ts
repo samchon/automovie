@@ -3,6 +3,9 @@
  * tried in their order with the same admission as a range and no bisection
  * between them (a die pinched across one of its face pairs, the thumb on
  * either side).
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieHumanLimbGoalAxisValues {
   /**

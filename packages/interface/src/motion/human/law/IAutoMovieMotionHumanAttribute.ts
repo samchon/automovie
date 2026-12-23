@@ -10,6 +10,10 @@
  * leaves every other draw bit-identical (keyed streams, Salmon et al. 2011).
  * What an attribute moves is fixed by its effects; an attribute never decides
  * an outcome.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanAttribute {
   /**

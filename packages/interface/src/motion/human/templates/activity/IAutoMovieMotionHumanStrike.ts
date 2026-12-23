@@ -4,7 +4,12 @@ import type { IAutoMovieMotionHumanCloseStrike } from "./IAutoMovieMotionHumanCl
 import type { IAutoMovieMotionHumanKick } from "./IAutoMovieMotionHumanKick";
 import type { IAutoMovieMotionHumanPunch } from "./IAutoMovieMotionHumanPunch";
 
-/** The parameter types of the Strike methods. */
+/**
+ * The parameter types of the Strike methods.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanStrike {
   /**
    * A punch preset: the technique and the hand a named punch fixes, such as the

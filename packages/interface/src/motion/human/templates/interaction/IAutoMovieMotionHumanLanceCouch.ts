@@ -5,6 +5,9 @@
  * point onto its line, the point meets the target's own position at the strike,
  * and the target rides the lance's point from then on as the lance is brought
  * back up, as a tent peg is lifted and a tilting ring is carried off.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanLanceCouch {
   /** The horse's subject id. */

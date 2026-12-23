@@ -19,6 +19,10 @@ import type { IAutoMovieMotionHumanPreparedWeapon } from "./IAutoMovieMotionHuma
 /**
  * What a command returns: its share of a prepared motion. Pass it to
  * `AutoMovieMotionHumanAuthoring.prepareResult`; never edit or sample it.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanPreparedPart {
   /** Its tracks, later ones over earlier ones. */

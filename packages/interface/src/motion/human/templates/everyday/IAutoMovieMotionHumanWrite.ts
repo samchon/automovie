@@ -9,6 +9,9 @@ import type { IAutoMovieMotionHumanHeldWork } from "../interaction/IAutoMovieMot
  * a palette or a cloth; a vertex beyond the arm is refused. Optionally the
  * other hand's tool steadies the work, the tool's articulations are driven, and
  * a prop is taken onto the tool or left on the surface at the stroke's end.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanWrite {
   /** Subject of the tool held at entry. */

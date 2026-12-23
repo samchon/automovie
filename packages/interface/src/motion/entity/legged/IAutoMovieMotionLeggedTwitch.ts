@@ -3,6 +3,9 @@ import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFr
 /**
  * A local twitch of the skin under a touch, such as a landing fly. The skin
  * slides over the body and returns; no joint moves.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieMotionLeggedTwitch {
   /** Where the skin is touched. */

@@ -1,7 +1,12 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanCrossing } from "./IAutoMovieMotionHumanCrossing";
 
-/** A low obstruction stepped over with planted feet. */
+/**
+ * A low obstruction stepped over with planted feet.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanCrossingStep {
   /** Discriminant: a stepped crossing. */
   kind: "step";

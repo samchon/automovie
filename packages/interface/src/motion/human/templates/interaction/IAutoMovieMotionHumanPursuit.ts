@@ -17,6 +17,9 @@ import type { IAutoMovieMotionHumanPace } from "../../locomotion/IAutoMovieMotio
  * straight away from a person, read where they are when it begins. It is a law
  * of its own over the run, since its destination comes from the person and not
  * from the scene.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPursuit {
   /** Parameters of an interception. */

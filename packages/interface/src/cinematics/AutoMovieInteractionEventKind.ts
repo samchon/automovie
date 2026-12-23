@@ -17,6 +17,10 @@
  * - "attach": The child starts riding the parent's bone at the action start.
  * - "detach": The child stops riding the parent's bone at the action end.
  * - "fall": A body loses support: an unbalancing hit, a free fall or a topple.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export type AutoMovieInteractionEventKind =
   | "contact"

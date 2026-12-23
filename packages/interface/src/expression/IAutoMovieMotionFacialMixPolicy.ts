@@ -3,6 +3,10 @@
  *
  * The tiers stack from the resting mood through the action's expression and
  * passing traces to speech, and the lids close over all of them.
+ *
+ * @todo Waits for the engine to drive the scalar channels that a model
+ *   declares. Then those channels, and a table from sound to their weights,
+ *   replace this type.
  */
 export interface IAutoMovieMotionFacialMixPolicy {
   /**

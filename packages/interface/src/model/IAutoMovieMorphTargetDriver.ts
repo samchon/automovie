@@ -14,6 +14,10 @@ import type { IAutoMovieMorphTargetDriverFactor } from "./IAutoMovieMorphTargetD
  * factor in `factors` (when supplied): each curve is piecewise linear, holding
  * the first and last outputs outside its points, unclamped, so an output
  * outside `[0, 1]` under- or over-drives the target.
+ *
+ * @todo Waits for the engine's one joint family, whose numbered coordinates
+ *   each have an axis, a range and a unit. Then that joint replaces this type,
+ *   and a clinical word is the label of a coordinate.
  */
 export interface IAutoMovieMorphTargetDriver {
   /** Humanoid bone or skeleton helper whose joint angle drives the weight. */

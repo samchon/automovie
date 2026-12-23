@@ -13,6 +13,10 @@ import type { IAutoMovieMotionHumanPartInterceptSurface } from "./IAutoMovieMoti
  * receiver. Exclude the receiving hands from the incoming bounce surfaces.
  * At `caught`, read the incoming limit of flight and transfer the prop
  * continuously to the receiver. The give ends at `secured`.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartIntercept<
   Instant extends string = string,

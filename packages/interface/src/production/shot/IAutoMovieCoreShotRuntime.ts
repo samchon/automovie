@@ -33,6 +33,10 @@ import type { IAutoMovieShotPhysicsAdvice } from "./IAutoMovieShotPhysicsAdvice"
  * continuity snapshot, and `advice` to its own validation. Every optional
  * member, when omitted, disables only the check or measurement it feeds, as
  * stated on that member.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export interface IAutoMovieCoreShotRuntime {
   /**

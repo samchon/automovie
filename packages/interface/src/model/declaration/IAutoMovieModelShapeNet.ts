@@ -4,6 +4,10 @@ import type { IAutoMovieModelOutlinePoint } from "./IAutoMovieModelOutlinePoint"
 /**
  * A drawn net of crossing strings in the plane of local X and Y: a tennis net, a
  * racket's string bed. It has no mass and no collider.
+ *
+ * @todo Waits for the engine's coupling of one joint coordinate to others by a
+ *   ratio, a table or a closed loop. Then that coupling, or an element with a
+ *   rule of repetition, replaces this type.
  */
 export type IAutoMovieModelShapeNet =
   | IAutoMovieModelShapeNet.IMesh

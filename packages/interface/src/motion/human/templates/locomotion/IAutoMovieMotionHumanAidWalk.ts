@@ -2,7 +2,12 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
 import type { IAutoMovieMotionHumanAidWalkHeld } from "./IAutoMovieMotionHumanAidWalkHeld";
 import type { IAutoMovieMotionHumanAidWalkWalker } from "./IAutoMovieMotionHumanAidWalkWalker";
 
-/** A held prop's support order and a sequence of authored floor stations. */
+/**
+ * A held prop's support order and a sequence of authored floor stations.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export type IAutoMovieMotionHumanAidWalk =
   | IAutoMovieMotionHumanAidWalkHeld
   | IAutoMovieMotionHumanAidWalkWalker;

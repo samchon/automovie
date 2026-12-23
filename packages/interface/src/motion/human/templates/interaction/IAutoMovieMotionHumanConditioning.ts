@@ -2,7 +2,12 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
 
-/** Cyclic floor and rope warm-ups with authored timing and form. */
+/**
+ * Cyclic floor and rope warm-ups with authored timing and form.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanConditioning {
   /** An A-skip in place. Each repetition drives one knee and hops on the other foot. */
   export interface ISkip {

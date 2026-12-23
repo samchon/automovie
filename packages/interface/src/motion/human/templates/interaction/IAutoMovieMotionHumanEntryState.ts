@@ -19,6 +19,9 @@ import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotio
  * continue where the previous action left them; only what the law cannot plan
  * from (the remaining joint offsets) is left to the transition's
  * inertialization. Every point is in world metres.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanEntryState {
   /** Film second of the entry. */

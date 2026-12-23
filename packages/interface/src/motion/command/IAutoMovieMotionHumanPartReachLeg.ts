@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
 
-/** Move one leg through its goals. */
+/**
+ * Move one leg through its goals.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartReachLeg<
   Instant extends string = string,
 > {

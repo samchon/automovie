@@ -28,6 +28,10 @@ import type { IAutoMovieMotionHumanSceneWalkTravel } from "./IAutoMovieMotionHum
 /**
  * Inputs of the stock scene templates: short, recognizable beats composed from
  * shipped actions, each with an authored cue, outcome and outgoing state.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export namespace IAutoMovieMotionHumanScene {
   /** A named instant another chain or a cue track supplies. */

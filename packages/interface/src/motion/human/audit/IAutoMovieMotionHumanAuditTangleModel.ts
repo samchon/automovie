@@ -11,6 +11,10 @@ import type { IAutoMovieMotionHumanColliders } from "../templates/interaction/IA
  * which pairs of segments are one part or share a joint, the two reference
  * postures, and each ordered pair's reference depths. A body builds it once
  * when it is made (`IAutoMovieMotionHumanBody.tangle`).
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanAuditTangleModel {
   /** One collider segment's probes and bounding sphere in its own frame. */

@@ -57,6 +57,10 @@ import type { IAutoMovieMotionContactFreedomSphere } from "./IAutoMovieMotionCon
  * hold: the planner weighs the hand's turn off it against the arm's comfort.
  * Declaring any freedom, `fixed` included, makes the hold exact in every turn
  * the freedom does not free.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
  */
 export type IAutoMovieMotionContactFreedom =
   | IAutoMovieMotionContactFreedomFixed

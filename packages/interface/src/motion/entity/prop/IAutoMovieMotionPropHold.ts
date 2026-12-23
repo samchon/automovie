@@ -9,6 +9,10 @@ import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
  * A planned hand attachment to a prop beginning at a share of the action's
  * duration. Optional finger joint angles preserve the grip when performance
  * evaluation carries the prop.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
  */
 export interface IAutoMovieMotionPropHold {
   /** The holding hand. */

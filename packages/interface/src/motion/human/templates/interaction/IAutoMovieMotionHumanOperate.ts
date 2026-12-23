@@ -54,6 +54,9 @@ import type { IAutoMovieMotionHumanOperateMechanismSlider } from "./IAutoMovieMo
  * interface, which the core owns, so the mechanism is stated here; the body
  * stepping round a door and walking through it; two-handed or power grips;
  * pouring from a held container about its lip.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanOperate {
   /** Parameters. */

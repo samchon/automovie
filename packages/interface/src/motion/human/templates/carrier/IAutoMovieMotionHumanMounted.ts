@@ -14,6 +14,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * figures keeps at least one support held through it, the seat or a hand on the
  * same contact, so weight passes to the next support before the last is
  * released.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanMounted {
   /** The moving prop the performer is on: its subject id in the performance. */

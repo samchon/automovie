@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanFoot } from "../human/foot/IAutoMovieMotionHumanFoot";
 
-/** Bounce the heel about the supported forefoot on a measured or counted rhythm. */
+/**
+ * Bounce the heel about the supported forefoot on a measured or counted rhythm.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartFootBounce<
   Instant extends string = string,
 > {

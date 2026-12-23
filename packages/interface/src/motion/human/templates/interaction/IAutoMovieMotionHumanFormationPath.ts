@@ -1,7 +1,12 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
 
-/** A frame that travels a path at authored speeds. */
+/**
+ * A frame that travels a path at authored speeds.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanFormationPath {
   /** The discriminator. */
   kind: "path";

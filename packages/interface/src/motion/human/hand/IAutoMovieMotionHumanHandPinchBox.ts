@@ -1,7 +1,12 @@
 import type { IAutoMoviePhysicalShapeBox } from "../../../physics/IAutoMoviePhysicalShapeBox";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 
-/** A box pinched by its two x faces, `2 * box.halfExtents.x` apart. */
+/**
+ * A box pinched by its two x faces, `2 * box.halfExtents.x` apart.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanHandPinchBox {
   /** The variant's tag. */
   type: "box";

@@ -9,6 +9,10 @@ import type { IAutoMovieBuiltRoute } from "../../architecture/IAutoMovieBuiltRou
  * the next, with the actor's radius and height, at the second the walk leaves.
  * It lasts the route's length divided by the actor's speed. A walk the planner
  * refuses fails its job with the planner's findings.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieMotionAgendaRoutes {
   /**

@@ -14,6 +14,9 @@
  * The engine assigns `element-origin-point` whenever an element's resolved box
  * has equal minimum and maximum on every axis, so a model whose drawn vertices
  * all coincide carries that label too.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export type AutoMovieBuiltPlacementBasis =
   | "element-geometry-bounds"

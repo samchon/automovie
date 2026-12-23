@@ -9,6 +9,9 @@ import type { IAutoMovieMotionHumanSurfaceSnowGlide } from "./IAutoMovieMotionHu
  * Authoring inputs for the surface motion laws. A glide shapes a travel path
  * from the performer's entry, while a ride preserves the foot placements on a
  * separately animated deck.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSurface {
   /** One displayed contact point and the equipment's forward direction at it. */

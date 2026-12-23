@@ -2,7 +2,13 @@ import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuilt
 import type { IAutoMovieStageSetPiece } from "../authoring/IAutoMovieStageSetPiece";
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
 
-/** Inputs of the scene-wide opening clearance report. */
+/**
+ * Inputs of the scene-wide opening clearance report.
+ *
+ * @todo Waits for the engine's one joint family with couplings between
+ *   coordinates. Then those joints replace this type, and a named state is a
+ *   set of joint values.
+ */
 export namespace IAutoMovieEnvironmentOpeningClearance {
   /**
    * The staged set of a composed environment and the buildings whose openings

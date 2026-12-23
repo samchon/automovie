@@ -12,6 +12,9 @@ import type { IAutoMovieMotionHumanTouchEffectorWeights } from "./IAutoMovieMoti
  * Also the effector's displayed point the verdicts read, the skin's stand-off
  * from the hand's own colliders and the arm goal that lays the effector on a
  * contact point.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTouchEffector {
   /** An effector. */

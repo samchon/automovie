@@ -12,6 +12,9 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  *
  * Young adults rise from supine in 2.6 s on average at their own pace (Ulbrich
  * et al. 2000, J Am Geriatr Soc 48:1626).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanGetUp {
   /**

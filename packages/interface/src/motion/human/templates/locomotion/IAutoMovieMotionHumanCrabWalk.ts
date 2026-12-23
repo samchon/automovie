@@ -10,6 +10,9 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
  * The hands and the feet are the only floor contacts, and they step in the
  * diagonal sequence of a quadrupedal walk: a hand and the opposite foot swing
  * together while the other pair bears.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanCrabWalk {
   /** Which end of the body leads the travel. */

@@ -11,6 +11,9 @@ import type { IAutoMovieIKPole } from "./IAutoMovieIKPole";
  * and a nonempty analytic reach shell; partial influence does not preserve
  * lengths in general. These solvers impose no anatomical ROM and do not certify
  * convergence or every derived result's finiteness.
+ *
+ * @todo Waits for the engine's one goal for a chain given by its two ends. Then
+ *   that goal replaces the named solvers here.
  */
 export interface IAutoMovieIKDriver {
   /** Discriminator. */

@@ -4,7 +4,13 @@ import type { IAutoMovieGarmentSlice } from "../garment/IAutoMovieGarmentSlice";
 import type { IAutoMovieGarmentTopology } from "../garment/IAutoMovieGarmentTopology";
 import type { IAutoMovieMotionHumanColliders } from "../motion/human/templates/interaction/IAutoMovieMotionHumanColliders";
 
-/** Garment topology inspection prepared once for repeated posed measurements. */
+/**
+ * Garment topology inspection prepared once for repeated posed measurements.
+ *
+ * @todo Waits for the engine's one declaration of a model by a registered
+ *   generator, and its contacts that begin. Then those replace the human fields
+ *   here.
+ */
 export interface IAutoMovieCompilerGarmentInspection {
   /** Prepare a garment topology reader measuring extension, body clearance, drop, rise and fold. */
   prepareGarmentInspection(

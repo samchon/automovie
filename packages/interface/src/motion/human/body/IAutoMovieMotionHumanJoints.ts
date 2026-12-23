@@ -5,6 +5,9 @@ import type { AutoMovieMotionHumanChannel } from "../performance/AutoMovieMotion
  * Joint primitives: clinical angles written on the joints of a channel
  * directly, for the parts no effector goal places (the head's nod, the shoulder
  * girdle's shrug, the spine's slump).
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanJoints {
   /** Clinical `[flexion, abduction, twist]` degrees by bone. */

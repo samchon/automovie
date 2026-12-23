@@ -3,6 +3,9 @@ import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManne
 /**
  * The parameters that every human template shares. Each template's own
  * parameters extend this interface.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanTemplateParams {
   /**

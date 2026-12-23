@@ -10,6 +10,10 @@ import type { IAutoMovieHelperFollowTerm } from "./IAutoMovieHelperFollowTerm";
  * helper axis and one share for each sign of the source angle, and terms add.
  * The source angles are the pose's, after gaze and expression joints are
  * resolved, so a lid follows its eye whether a pose or a channel turned it.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers, with
+ *   correctives of any coordinate. Then that skin, or a query its generator
+ *   registers, replaces this type.
  */
 export interface IAutoMovieHelperFollow {
   /** Humanoid bone whose pose angles the helper follows. */

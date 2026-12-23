@@ -10,6 +10,9 @@ import type { IAutoMovieBuiltPlacementOverlapPair } from "./IAutoMovieBuiltPlace
  * operation count or elapsed cost. Current sweeps share one element part table
  * and world staging rather than restaging per body. Population lookup can still
  * be quadratic and explicit populations add stored-transform work.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export interface IAutoMovieBuiltPlacementOverlapReport {
   /** Bodies whose extent resolved and were therefore compared. */

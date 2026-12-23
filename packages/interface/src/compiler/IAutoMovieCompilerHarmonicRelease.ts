@@ -5,6 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "..";
 
+/**
+ * @todo Waits for the engine to fit cloth to curves the wearer declares and to
+ *   release a body from any attachment. Then those curves, contact sites and
+ *   attachments replace this type.
+ */
 export interface IAutoMovieCompilerHarmonicRelease {
   /** Release from rest at the first bottom crossing of an XY harmonic swing. */
   harmonicRelease(

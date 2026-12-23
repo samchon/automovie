@@ -2,7 +2,13 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
-/** Data and callback contracts shared by the ContactMask operations. */
+/**
+ * Data and callback contracts shared by the ContactMask operations.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
+ */
 export namespace IAutoMovieContactMask {
   /**
    * A per-frame lookup entry carrying only an effector's resolved position,

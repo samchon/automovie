@@ -6,6 +6,9 @@
  * l)` with `l` the hip height (Alexander 1984), and every length in hip
  * heights. A walk, a run and a named style of either are each one of these,
  * read by `AutoMovieMotionHumanStep.gait`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanWalkGait {
   /** Froude number, `v² / (g l)`. */

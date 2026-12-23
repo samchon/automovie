@@ -5,6 +5,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * the held open-front jacket up to the partner's collar and holds it there,
  * open, while the partner's arms go back into its sleeves; then the dresser
  * lets go and the jacket is worn on the partner's chest.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanCoatPartner {
   /**

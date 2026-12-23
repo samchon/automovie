@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanStep } from "../human/foot/IAutoMovieMotionHumanStep";
 
-/** Step onto the destination foot targets. */
+/**
+ * Step onto the destination foot targets.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartBoard<
   Instant extends string = string,
 > {

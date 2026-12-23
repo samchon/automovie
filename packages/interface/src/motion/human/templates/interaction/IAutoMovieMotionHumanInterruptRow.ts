@@ -15,6 +15,9 @@
  *
  * `keep` names what the transition must carry unchanged: the stance foot's
  * plant, the guard, or a grip.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanInterruptRow {
   /** The earliest and latest cut, a share or a source event name each. */

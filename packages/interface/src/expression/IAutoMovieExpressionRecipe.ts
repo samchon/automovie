@@ -22,6 +22,9 @@ import type { IAutoMovieFacialAsymmetry } from "./IAutoMovieFacialAsymmetry";
  *     asymmetry: { left: 0, right: -1 },
  *   };
  *   ```
+ * @todo Waits for the engine to drive the scalar channels that a model
+ *   declares. Then those channels, and a table from sound to their weights,
+ *   replace this type.
  */
 export interface IAutoMovieExpressionRecipe {
   /** What it shows, for its findings. */

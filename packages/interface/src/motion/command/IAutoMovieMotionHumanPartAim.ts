@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanLook } from "../human/authoring/IAutoMovieMotionHumanLook";
 
-/** Point an axis carried by a bone or a held prop at a target. */
+/**
+ * Point an axis carried by a bone or a held prop at a target.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartAim<
   Instant extends string = string,
 > {

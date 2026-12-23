@@ -1,6 +1,11 @@
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
-/** An endpoint lies on a surface that has not become available. */
+/**
+ * An endpoint lies on a surface that has not become available.
+ *
+ * @todo Waits for the engine to plan a route for a body's shape, contacts and
+ *   limits of turning. Then that query replaces this route.
+ */
 export interface IAutoMovieBuiltRouteUnavailableEndpoint extends IAutoMovieErrorBase<
   "route",
   "unavailable"

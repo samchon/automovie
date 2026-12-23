@@ -3,6 +3,9 @@ import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFr
 /**
  * A target the prop reaches a flight time after release (a pass led to a
  * runner).
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanCustodyAimAt {
   /** The variant. */

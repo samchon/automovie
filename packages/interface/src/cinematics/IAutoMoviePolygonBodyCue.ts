@@ -7,6 +7,10 @@ import type { IAutoMoviePolygonBodyCueDetach } from "./IAutoMoviePolygonBodyCueD
  * rigid part and its descendants at source time. A bend follows the living
  * pose's joint. A detached part leaves from the cue's sampled pose and then
  * follows the authored shot-world displacement.
+ *
+ * @todo Waits for the engine to fit cloth to curves the wearer declares and to
+ *   release a body from any attachment. Then those curves, contact sites and
+ *   attachments replace this type.
  */
 export type IAutoMoviePolygonBodyCue =
   | IAutoMoviePolygonBodyCueBend

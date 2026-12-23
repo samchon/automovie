@@ -5,6 +5,9 @@ import type { IAutoMovieMotionObstacleAperture } from "../../../schedule/IAutoMo
  * A performance obstacle described by its footprint, vertical extent and
  * optional apertures and film-time motion. Human action planning queries this
  * common scene capability.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanObstacle {
   /** Its subject id, which a refusal names. */

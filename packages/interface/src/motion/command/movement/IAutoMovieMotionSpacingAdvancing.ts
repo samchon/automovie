@@ -6,6 +6,10 @@ import type { IAutoMovieMotionSpacingWalker } from "./IAutoMovieMotionSpacingWal
 /**
  * A straight line of performers whose head leaves while each other member steps
  * up into the place ahead and faces the exit.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
  */
 export interface IAutoMovieMotionSpacingAdvancing {
   /** A line that steps up. */

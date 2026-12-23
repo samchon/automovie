@@ -7,6 +7,10 @@ import type { AutoMovieViseme } from "./AutoMovieViseme";
  * Engine's `AutoMovieCoreSound.phonemesToVisemes` gives each phoneme of a
  * chunk an equal share of the chunk's sample interval, in order, so the bounds
  * are on the line's model-native sample clock and may be fractional.
+ *
+ * @todo Waits for the engine to drive the scalar channels that a model
+ *   declares. Then those channels, and a table from sound to their weights,
+ *   replace this type.
  */
 export interface IAutoMovieProductionViseme {
   /** The phoneme's IPA symbol, as the chunk spells it. */

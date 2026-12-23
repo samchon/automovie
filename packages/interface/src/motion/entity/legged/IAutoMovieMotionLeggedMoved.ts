@@ -1,7 +1,12 @@
 import type { IAutoMovieMotionEntityPlan } from "../prop/IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionLegged } from "./IAutoMovieMotionLegged";
 
-/** A moved entity. */
+/**
+ * A moved entity.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
+ */
 export interface IAutoMovieMotionLeggedMoved<
   Gait extends string = string,
   Effector extends string = string,

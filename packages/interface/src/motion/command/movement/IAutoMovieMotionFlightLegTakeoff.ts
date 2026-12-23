@@ -1,4 +1,10 @@
-/** A ground roll, the rotation and the climb away. */
+/**
+ * A ground roll, the rotation and the climb away.
+ *
+ * @todo Waits for the engine to move a root along a path, ballistically or
+ *   under declared forces. Then that source of a root path replaces this
+ *   course.
+ */
 export interface IAutoMovieMotionFlightLegTakeoff {
   /** Selects a take-off. */
   readonly type: "takeoff";

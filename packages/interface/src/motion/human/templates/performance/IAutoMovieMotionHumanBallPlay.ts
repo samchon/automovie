@@ -14,6 +14,9 @@ import type { IAutoMovieMotionHumanBallPlayRectangle } from "./IAutoMovieMotionH
  * from the prop's engine flights (`IAutoMovieMotionHumanPropFlight`). A contact
  * is recorded only while its flight still owns the ball, so a catch or a stroke
  * that takes the ball ends the flight's contacts.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanBallPlay {
   /** Scene subject id of the ball. */

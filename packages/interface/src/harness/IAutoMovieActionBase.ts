@@ -6,6 +6,10 @@ import type { AutoMovieBodyRegion } from "../skeleton/AutoMovieBodyRegion";
  *
  * `performShot` validates these before any synthesis and reports each fault at
  * its field path.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieActionBase {
   /**

@@ -8,6 +8,10 @@ import type { IAutoMovieMotionHumanPosture } from "../human/posture/IAutoMovieMo
  * A participating performer's named role and resolved body frame for meeting
  * negotiation. The borrowed bones expose world placement without allowing the
  * meeting to replace the rig.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieMotionMeetingRole {
   /** The role's name within the kind (`giver`, `attacker`). */

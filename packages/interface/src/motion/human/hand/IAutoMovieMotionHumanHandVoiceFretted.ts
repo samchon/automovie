@@ -1,7 +1,12 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanHandVoiceString } from "./IAutoMovieMotionHumanHandVoiceString";
 
-/** An instrument stopped on a fingerboard: a guitar, a violin or a cello. */
+/**
+ * An instrument stopped on a fingerboard: a guitar, a violin or a cello.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanHandVoiceFretted {
   /** The variant's tag. */
   type: "fretted";

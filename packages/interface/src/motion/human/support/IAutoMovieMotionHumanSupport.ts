@@ -49,6 +49,9 @@ import type { IAutoMovieMotionHumanSupportShape } from "./IAutoMovieMotionHumanS
  * when the move into stance `i` has its stepping parts at the top of their
  * swing, `bear<i>` when it has placed its new contacts, `stance<i>` (or the
  * stance's own event) when stance `i` is held alone.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanSupport {
   /**

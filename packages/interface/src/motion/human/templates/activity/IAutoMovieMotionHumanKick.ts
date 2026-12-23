@@ -19,6 +19,9 @@ import type { IAutoMovieMotionHumanStrikingQuality } from "./IAutoMovieMotionHum
  * the kick's own range, and publishes `extended` instead of a contact; the
  * round kick pivots the support foot on its ball, heel raised, and returns
  * it. To redirect an ongoing kick, place the cut before `chamber`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanKick {
   /** Parameters. */

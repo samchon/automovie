@@ -9,6 +9,10 @@ import type { IAutoMovieActionBase } from "./IAutoMovieActionBase";
  * pose an earlier action of the same shot left, and an actor without an actor
  * context gets no clip. `performShot` applies only the checks every action
  * shares, and with no `region` the clip is masked to the full body.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieHoldAction extends IAutoMovieActionBase {
   /** Selects a pose hold as the action family. */

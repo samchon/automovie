@@ -1,6 +1,11 @@
 import type { AutoMovieHumanSide } from "../../human/anatomy/AutoMovieHumanSide";
 
-/** A hand layer relative to a body site, along the displayed chest's up axis. */
+/**
+ * A hand layer relative to a body site, along the displayed chest's up axis.
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
+ */
 export interface IAutoMovieMotionFrameTargetStack {
   type: "place";
   name: "stack";

@@ -5,6 +5,9 @@ import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
  * or skis.
  *
  * @template Instant The instants the phases name.
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanBaseGlideRunner<
   Instant extends string = string,

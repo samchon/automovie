@@ -14,6 +14,9 @@ import type { IAutoMovieHumanLimbReference } from "./IAutoMovieHumanLimbReferenc
  * Position an arm or leg effector.
  *
  * Coordinates are world metres unless `on` names a posed bone frame.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieHumanLimbGoal {
   /** Where the end joint (wrist or ankle) goes, world metres. */

@@ -34,6 +34,9 @@ import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSi
  * the object at entry, or the act is refused. Event `done` at the end; the hand
  * keeps the object after. Skill and seed preserve these move lengths and
  * times.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanRegrasp {
   /** Parameters. */

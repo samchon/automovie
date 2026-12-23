@@ -24,6 +24,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  *
  * Supply speed to launch the ball from the face at `stroke` with the authored
  * velocity.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanForehand {
   /** Parameters. */

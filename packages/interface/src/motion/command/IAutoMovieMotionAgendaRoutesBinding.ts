@@ -1,7 +1,13 @@
 import type { IAutoMovieMotionAgendaRoutes } from "../schedule/IAutoMovieMotionAgendaRoutes";
 import type { IAutoMovieCompilerReference } from "../../compiler";
 
-/** The places and walkers an agenda command plans its walks with. */
+/**
+ * The places and walkers an agenda command plans its walks with.
+ *
+ * @todo Waits for the engine's one evaluator with typed inputs, outputs and
+ *   declared dependencies. Then ordinary channels of that evaluator replace
+ *   this type.
+ */
 export interface IAutoMovieMotionAgendaRoutesBinding {
   /** The input category. */
   readonly type: "agendaRoutes";

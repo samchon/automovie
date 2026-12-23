@@ -12,6 +12,10 @@ import type { IAutoMoviePlacedContactUnsupportedResult } from "./IAutoMoviePlace
 /**
  * Measurements of an evaluated contact against its declared owner at one film
  * instant.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
  */
 export namespace IAutoMoviePlacedContact {
   /** The placed point and the support-relative target for a declared contact. */

@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanHeldWork } from "../templates/interaction/IAutoMovieMotionHumanHeldWork";
 
-/** A digit's joint angles at a sequence key, with no contact. */
+/**
+ * A digit's joint angles at a sequence key, with no contact.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanHandSequencePose {
   /** The variant's tag. */
   type: "pose";

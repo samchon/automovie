@@ -1,6 +1,11 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 
-/** Facing toward a world point, read at each footprint. */
+/**
+ * Facing toward a world point, read at each footprint.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanWalkFacingToward {
   /** Discriminant of the facing toward a point. */
   type: "toward";

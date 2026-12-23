@@ -22,6 +22,9 @@ import type { IAutoMovieMotionHumanSword } from "./IAutoMovieMotionHumanSword";
  * parry carries its blade aside while the blades stay together, and a taken
  * blade (`ITaken`) follows it. First pass: a blade not taken is not beaten
  * aside.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSwordParry {
   /**

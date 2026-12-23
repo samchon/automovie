@@ -10,6 +10,9 @@ import type { IAutoMovieBuiltPlacementBounds } from "./IAutoMovieBuiltPlacementB
  * solid proxy. These AABBs can contain empty space and are not exact mesh
  * occupancy. Every solid lies inside `bounds`, making the union a safe prune
  * before proxy comparison.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export interface IAutoMovieBuiltPlacementBody {
   /** The body's reported world box, labelled with how it was derived. */

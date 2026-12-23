@@ -46,6 +46,9 @@ import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColl
  * the hand holds for `hold` seconds and the rise takes the same time. Events:
  * `contact` and `deepest` at the bottom, `upright` at the end. A target the
  * strategy cannot reach is refused with the lowest height it reaches.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanBend {
   /**

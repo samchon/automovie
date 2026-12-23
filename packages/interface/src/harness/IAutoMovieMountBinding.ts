@@ -15,6 +15,10 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * skeleton. An explicit `attachTo` for the rider replaces its mount for the
  * shot. The binding carries into the next beat's staging and emits no grab or
  * release events.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export interface IAutoMovieMountBinding {
   /**

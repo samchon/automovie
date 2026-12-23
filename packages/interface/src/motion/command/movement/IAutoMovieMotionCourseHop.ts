@@ -1,6 +1,12 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 
-/** Repeated hops on one spring leg over level ground, toward +Z. */
+/**
+ * Repeated hops on one spring leg over level ground, toward +Z.
+ *
+ * @todo Waits for the engine to move a root along a path, ballistically or
+ *   under declared forces. Then that source of a root path replaces this
+ *   course.
+ */
 export interface IAutoMovieMotionCourseHop {
   /** The spring-mass hop. */
   readonly type: "hop";

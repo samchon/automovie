@@ -18,6 +18,8 @@ import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget"
  *     x: { shares: { forearmRadius: 1 } },
  *     z: { from: { type: "site", site: "jawLeft" }, shares: { forearm: 0.5 } },
  *   };
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
  */
 export interface IAutoMovieMotionFrameTargetProportional {
   /** The variant. */

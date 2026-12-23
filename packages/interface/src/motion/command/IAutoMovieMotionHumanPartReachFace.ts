@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotionHumanReach";
 
-/** Follow a face region with the selected hand. */
+/**
+ * Follow a face region with the selected hand.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartReachFace<
   Instant extends string = string,
 > {

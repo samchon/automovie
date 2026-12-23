@@ -5,6 +5,9 @@ import type { IAutoMovieMotionHumanEnvelope } from "./IAutoMovieMotionHumanEnvel
  * One facial expression that comes, holds and goes.
  *
  * @template Instant The instants the enclosing action names.
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanExpressionEnvelope<
   Instant extends string = string,

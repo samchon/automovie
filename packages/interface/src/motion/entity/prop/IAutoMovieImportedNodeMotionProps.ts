@@ -14,6 +14,9 @@ import type { IAutoMovieMotionKeyTolerance } from "../../schedule/IAutoMovieMoti
  * source keys, because clinical angles easing linearly follow neither a slerp
  * nor a spline. Each mapped node needs a rotation track; only hips translation
  * is representable beside those rotations.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieImportedNodeMotionProps {
   /** Selected imported node-track take. */

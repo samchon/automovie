@@ -15,6 +15,10 @@ import type { IAutoMovieActionBase } from "./IAutoMovieActionBase";
  * the child's pose at the first key, including when switching parents. Playback
  * writes nothing before the first key and holds the last key afterward. An auto
  * duration keeps coupling to the shot end.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieAttachAction extends IAutoMovieActionBase {
   /** Selects an attachment as the action family. */

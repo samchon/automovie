@@ -41,6 +41,9 @@ import type { IAutoMovieMotionHumanDefenceOutcome } from "./IAutoMovieMotionHuma
  * The defence holds until just after the strike's contact and returns to the
  * guard over one hand recovery. The geometry itself is built on the first
  * posture after the read.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanDefend {
   /** Parameters. */

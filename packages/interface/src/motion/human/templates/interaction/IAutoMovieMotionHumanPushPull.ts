@@ -15,6 +15,9 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
  * place, both feet planted and the palms bearing on two named faces. A
  * stationary `pull` presses backward against a face that supports that
  * direction.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPushPull {
   /** Parameters: a load moved to a place, or one pressed where it stands. */

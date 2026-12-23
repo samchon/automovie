@@ -13,6 +13,8 @@ import type { IAutoMovieModelVehicle } from "./declaration/IAutoMovieModelVehicl
  * caller's.
  *
  * @template Id The model's joint and site ids.
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
  */
 export interface IAutoMovieCompiledModelPose<Id extends string = string> {
   /** Every joint's value, degrees or metres, with each follower's. */

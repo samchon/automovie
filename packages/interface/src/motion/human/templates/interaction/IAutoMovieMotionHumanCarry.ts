@@ -22,6 +22,9 @@ import type { IAutoMovieMotionHumanCarryPlaceResultValue } from "./IAutoMovieMot
  *   handle at the elbow's height suits it (Hoozemans et al. 1998).
  *
  * Events: `held` once the load is where it is carried, and the walk's own.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanCarry {
   /** Parameters. */

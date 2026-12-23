@@ -8,7 +8,13 @@ import type { IAutoMovieMotionHumanQueueAdvance } from "../templates/interaction
 import type { IAutoMovieMotionHumanResponse } from "../templates/interaction/IAutoMovieMotionHumanResponse";
 import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
 
-/** Contracts of the commands that move many people (`AutoMovieMotionHumanGroup`). */
+/**
+ * Contracts of the commands that move many people (`AutoMovieMotionHumanGroup`).
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
+ */
 export namespace IAutoMovieMotionHumanGroup {
   /** A performer's grounded response to a shared cue. */
   export interface IReaction {

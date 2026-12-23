@@ -19,6 +19,10 @@ import type { IAutoMovieMotionHumanPrimitiveSampledReads } from "./IAutoMovieMot
  * the action second. It takes the claimed channels and any channels named in
  * `plays` from the result. A writer can prepare from its prefix posture and
  * resolve dependencies on placed performers before subsequent reads.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanPrimitive {
   /** The admitted goal movement selected while preparing this primitive. */

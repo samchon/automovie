@@ -45,6 +45,9 @@ import type { IAutoMovieMotionHumanBalance } from "../../balance/IAutoMovieMotio
  * hands-and-feet crawling; the knees' cycle is kept), the belly crawl, turning,
  * rising from the crawl, and knee contact windows (the contact parts have no
  * knee).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanCrawl {
   /** Parameters. */

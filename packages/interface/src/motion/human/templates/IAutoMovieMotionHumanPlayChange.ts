@@ -11,6 +11,9 @@ import type { AutoMovieMotionHumanChannelClaim } from "../performance/AutoMovieM
  * Every instant is one of the play's own, or `start` or `end`. A change adds to
  * the declaration and removes nothing, so the compiler refuses a face, a gaze
  * or a posture that meets a part of the play on one channel.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanPlayChange {
   /** An expression shown on the play's clock. None when absent. */

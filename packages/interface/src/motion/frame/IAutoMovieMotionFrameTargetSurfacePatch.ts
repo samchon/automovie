@@ -3,7 +3,12 @@ import type { IAutoMovieMotionTargetPoint } from "../target/IAutoMovieMotionTarg
 import type { IAutoMovieMotionTargetShadow } from "../target/IAutoMovieMotionTargetShadow";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 
-/** A point in the tangent plane of a frame, keeping that frame's rotation. */
+/**
+ * A point in the tangent plane of a frame, keeping that frame's rotation.
+ *
+ * @todo Waits for the engine's goal with a start instant, a frame, bounds and a
+ *   tolerance. Then that goal replaces the human defaults here.
+ */
 export interface IAutoMovieMotionFrameTargetSurfacePatch<
   Of = IAutoMovieMotionFrameTarget,
   Centre = Of,

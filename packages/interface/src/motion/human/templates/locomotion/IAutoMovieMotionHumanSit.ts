@@ -43,6 +43,9 @@ import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated"
  * A seat above 1.2 of the popliteal height, or one sat astride, is got onto
  * instead: the feet leave the floor for the seat's rests
  * or hang, under the same parameters, events and cancel table.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSit {
   /** Parameters. */

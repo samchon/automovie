@@ -15,6 +15,9 @@ import type { IAutoMovieMotionHumanContactWindow } from "../human/contact/IAutoM
  *
  * @template Link The bearer's link vocabulary.
  * @template Region The contact regions of both roles.
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieMotionCoupling<
   Link extends string = AutoMovieHumanoidBone,

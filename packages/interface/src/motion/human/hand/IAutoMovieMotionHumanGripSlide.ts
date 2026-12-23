@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 
-/** A mechanism slid along an axis of the target (a drawer, a slider). */
+/**
+ * A mechanism slid along an axis of the target (a drawer, a slider).
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanGripSlide {
   /** The variant's tag. */
   type: "slide";

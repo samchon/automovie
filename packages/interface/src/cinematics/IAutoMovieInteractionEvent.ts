@@ -17,6 +17,10 @@ import type { AutoMovieInteractionEventSource } from "./AutoMovieInteractionEven
  * toppling detectors produce events; `sequenceEventTimeline` places them on the
  * output clock and `reviewVisualRead` measures `point` against the `target`
  * body to flag a contact that reads as a miss.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieInteractionEvent {
   /**

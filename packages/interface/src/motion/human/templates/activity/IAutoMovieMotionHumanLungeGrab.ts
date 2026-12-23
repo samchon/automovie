@@ -5,6 +5,9 @@ import type { AutoMovieHumanoidRegion } from "../../../../skeleton/AutoMovieHuma
  * A sudden lunge that closes both hands on a victim's region, as a shambler
  * breaks from its walk: the front foot steps long, the trunk pitches forward
  * and the hands close on the region through the stage-fight grab.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanLungeGrab {
   /** Parameters. */

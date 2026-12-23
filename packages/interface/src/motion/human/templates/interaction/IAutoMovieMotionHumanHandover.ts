@@ -8,7 +8,12 @@ import type { IAutoMovieMotionHumanGrasp } from "../../hand/IAutoMovieMotionHuma
 import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 
-/** Role inputs and plans for handover operations. */
+/**
+ * Role inputs and plans for handover operations.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanHandover {
   /** Plan a handover. How the handover ends. */
   export type Outcome = "transfer" | "withdraw" | "decline";

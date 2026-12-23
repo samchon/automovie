@@ -1,7 +1,12 @@
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanRope } from "./IAutoMovieMotionHumanRope";
 
-/** Cross a level rope hand over hand. */
+/**
+ * Cross a level rope hand over hand.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanRopeTraverseRope {
   /** Discriminant: a rope traverse. */
   kind: "traverse";

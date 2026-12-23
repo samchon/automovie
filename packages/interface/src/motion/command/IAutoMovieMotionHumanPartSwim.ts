@@ -1,7 +1,13 @@
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
-/** Swim whole cycles of a stroke at the water's surface. */
+/**
+ * Swim whole cycles of a stroke at the water's surface.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartSwim<
   Instant extends string = string,
 > {

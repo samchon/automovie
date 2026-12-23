@@ -15,6 +15,9 @@ import type { IAutoMovieMotionHumanTraceRebound } from "./IAutoMovieMotionHumanT
 /**
  * Contracts of an effector moved along a path (`AutoMovieMotionHumanTrace`):
  * writing, wiping, sawing, stirring, a sleeve drawn along an arm.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTrace {
   /** A straight index-pad swipe over a named screen. */

@@ -4,6 +4,9 @@ import type { IAutoMovieWearableSoftFrame } from "./IAutoMovieWearableSoftFrame"
 /**
  * Complete primary-motion history and admission slot for one wearable cloth
  * replay.
+ *
+ * @todo Waits for the engine to give the frame of any joint to a soft body.
+ *   Then that frame replaces the bone here.
  */
 export namespace IAutoMovieSimulateWearableSoftBody {
   /**

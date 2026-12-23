@@ -27,6 +27,9 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  *
  * The knee-down marks posture, the first free sprint stride, hurdles and relay
  * exchanges are outside this block-start action.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanAthletics {
   /** Parameters. */

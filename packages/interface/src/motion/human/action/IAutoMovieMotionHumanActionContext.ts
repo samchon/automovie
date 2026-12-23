@@ -41,6 +41,10 @@ import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActi
  * An action that continues an earlier clock can have an `offset` before entry.
  * Prepared aim readers resolve targets at film seconds. Random channels are
  * keyed by chain seed, subject, action ID, and action instance.
+ *
+ * @todo Waits for the engine to compile a declaration by its contents and never
+ *   by its name. Then an identifier and the declaration's own typed parameters
+ *   replace this type.
  */
 export interface IAutoMovieMotionHumanActionContext<P = object> {
   /** The performer's subject id. */

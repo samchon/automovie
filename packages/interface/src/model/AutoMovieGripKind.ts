@@ -12,6 +12,10 @@
  * `"two-hand"`: both hands, each in a power grip at its own affordance.
  *
  * Digit closure is solved against the object, never authored.
+ *
+ * @todo Waits for the engine to use any declared site and joint with any
+ *   effector whose shape and load fit. Then a site with its contact shape, or a
+ *   joint, replaces this type.
  */
 export type AutoMovieGripKind =
   | "power"

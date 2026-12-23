@@ -8,6 +8,10 @@ import type { AutoMovieSkinHelperBone } from "../skeleton/AutoMovieSkinHelperBon
  * its origin.
  *
  * Each angle is a number or null; null means neutral zero.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers, with
+ *   correctives of any coordinate. Then that skin, or a query its generator
+ *   registers, replaces this type.
  */
 export interface IAutoMovieHelperPose {
   /** Which declared helper this articulation applies to. */

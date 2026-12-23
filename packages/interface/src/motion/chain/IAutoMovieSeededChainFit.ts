@@ -5,6 +5,10 @@ import type { IAutoMovieChainFitScore } from "./IAutoMovieChainFitScore";
 /**
  * A chain fit with the seed that continues it: the fitted pose, and the branch
  * and swivel of its hinged candidate when that candidate is the answer.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export interface IAutoMovieSeededChainFit {
   /**

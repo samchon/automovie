@@ -1,4 +1,10 @@
-/** A reference to a complete part outcome, including any findings. */
+/**
+ * A reference to a complete part outcome, including any findings.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartPrepared {
   /** Where the outcome comes from. */
   readonly type: "prepared";

@@ -11,6 +11,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * a forward projection, one above it a wrap onto the bonnet, an off-centre
  * contact a fender vault and a fast wrap a roof vault. A wrapped body rides the
  * bonnet in the car's frame, then flies to the ground and lies down.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanVehicleHit {
   /** The post-impact trajectory class. */

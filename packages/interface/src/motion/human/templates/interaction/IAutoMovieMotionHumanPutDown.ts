@@ -16,6 +16,9 @@ import type { IAutoMovieMotionHumanPutDownSavedWorld } from "./IAutoMovieMotionH
  *
  * The grip ends at `placed`, and the fingers have opened by `release`. The rest
  * of the body helps when the arm alone does not reach.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPutDown {
   /** Parameters. */

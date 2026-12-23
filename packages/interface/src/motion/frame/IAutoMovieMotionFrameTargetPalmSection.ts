@@ -2,7 +2,12 @@ import type { AutoMovieHumanSide } from "../../human/anatomy/AutoMovieHumanSide"
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../../skeleton/AutoMovieHumanoidRegion";
 
-/** Flat palm on a hull section with fingertips meeting the local midline. */
+/**
+ * Flat palm on a hull section with fingertips meeting the local midline.
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
+ */
 export interface IAutoMovieMotionFrameTargetPalmSection {
   type: "place";
   name: "palmSection";

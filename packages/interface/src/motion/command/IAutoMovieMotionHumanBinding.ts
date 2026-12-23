@@ -9,7 +9,13 @@ import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperan
 import type { IAutoMovieMotionHumanSideRule } from "./IAutoMovieMotionHumanSideRule";
 import type { IAutoMovieMotionHumanWhenOneFooted } from "./IAutoMovieMotionHumanWhenOneFooted";
 
-/** Inputs supplied when a prepared composition runs for one occurrence. */
+/**
+ * Inputs supplied when a prepared composition runs for one occurrence.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanBinding<
   Phase extends string = string,
   Alias extends string = never,

@@ -11,6 +11,9 @@ import type { IAutoMovieBuiltPlacementBodyLocatorPopulation } from "./IAutoMovie
  * subset throws through its bounds fold, and malformed hierarchies or unusable
  * numerical staging can throw. Queries require admitted records rather than
  * performing full building validation themselves.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export type IAutoMovieBuiltPlacementBodyLocator =
   | IAutoMovieBuiltPlacementBodyLocatorElement

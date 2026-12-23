@@ -21,6 +21,10 @@ import type { IAutoMovieHelperDriverSplit } from "./IAutoMovieHelperDriverSplit"
  * Reference: J. P. Lewis, M. Cordner and N. Fong, "Pose space deformation: a
  * unified approach to shape interpolation and skeleton-driven deformation",
  * SIGGRAPH 2000, doi:10.1145/344779.344862.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers, with
+ *   correctives of any coordinate. Then that skin, or a query its generator
+ *   registers, replaces this type.
  */
 export interface IAutoMovieHelperDriver {
   /** Identifier, unique among the skeleton's drivers. */

@@ -11,6 +11,10 @@
  * - `"pelvis"`: a seat's contact, sitting or astride.
  * - `"head"`: a head that bears or butts.
  * - `"tool"`: a working point of a mechanism, a blade's tip or a crane's hook.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
  */
 export type AutoMovieEffectorKind =
   | "hand"

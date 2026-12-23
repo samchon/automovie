@@ -5,6 +5,9 @@ import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHuman
 /**
  * Work a garment's or a pouch's fastener with one hand's pinch: draw a zip by
  * its pull, or pass a button through its opening.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanFasten {
   /** What is fastened: a zip's pull and slider, or a button and its opening. */

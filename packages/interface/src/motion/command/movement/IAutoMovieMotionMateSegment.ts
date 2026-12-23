@@ -13,6 +13,10 @@ import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidB
  *   base, +Y toward the wrist.
  * - The head: midway between the head's joint and the top of the head.
  * - The chest: over the chest's joint, the piece's top at shoulder height.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
  */
 export interface IAutoMovieMotionMateSegment {
   /** A seat on a body part. */

@@ -2,6 +2,10 @@
  * A hung seat swinging between turning points, at rest at each. The swing
  * publishes its `swing` cycle and a `turn<k>` cue at each turning point after
  * the first.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
  */
 export interface IAutoMovieMotionTravelSwing {
   /** The pumped or free swing. */

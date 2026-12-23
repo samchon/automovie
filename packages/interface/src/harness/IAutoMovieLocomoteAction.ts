@@ -20,6 +20,10 @@ import type { IAutoMovieActionTarget } from "./IAutoMovieActionTarget";
  * no point yet, so the actor steps in place; so does an actor already at the
  * destination. A node destination is read from the staged placement, or where a
  * previous beat left that node, not from its motion in this shot.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieLocomoteAction extends IAutoMovieActionBase {
   /** Selects locomotion as the action family. */

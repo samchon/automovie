@@ -1,4 +1,10 @@
-/** A banked turn, level or climbing. */
+/**
+ * A banked turn, level or climbing.
+ *
+ * @todo Waits for the engine to move a root along a path, ballistically or
+ *   under declared forces. Then that source of a root path replaces this
+ *   course.
+ */
 export interface IAutoMovieMotionFlightLegTurn {
   /** Selects a turn. */
   readonly type: "turn";

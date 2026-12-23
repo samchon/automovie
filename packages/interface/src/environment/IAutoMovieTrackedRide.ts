@@ -2,7 +2,12 @@ import type { IAutoMovieModel } from "../model/IAutoMovieModel";
 import type { IAutoMovieMotionSpatialPath } from "../motion/command/movement/IAutoMovieMotionSpatialPath";
 import type { IAutoMovieEnvironmentModelSource } from "./declaration/IAutoMovieEnvironmentModelSource";
 
-/** A path, its car at rest and its stations for a scoped scenic ride declaration. */
+/**
+ * A path, its car at rest and its stations for a scoped scenic ride declaration.
+ *
+ * @todo Waits for the engine to drive the joints of any model by a schedule of
+ *   targets. Then a jointed model with its schedule replaces this type.
+ */
 export interface IAutoMovieTrackedRide {
   /**
    * The track in ride-local metres, its banking as `tilt`. The motion that

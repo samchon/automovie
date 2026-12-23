@@ -2,7 +2,12 @@ import type { AutoMovieImportedModelLodLevel } from "./AutoMovieImportedModelLod
 import type { AutoMovieImportedModelProfile } from "./AutoMovieImportedModelProfile";
 import type { IAutoMovieImportedHumanoidBone } from "./IAutoMovieImportedHumanoidBone";
 
-/** One manifest-owned imported detail level and its sealed execution facts. */
+/**
+ * One manifest-owned imported detail level and its sealed execution facts.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
+ */
 export interface IAutoMovieImportedModelLod {
   /** Closed detail identity. */
   level: AutoMovieImportedModelLodLevel;

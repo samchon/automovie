@@ -1,4 +1,9 @@
-/** Explicit degrees with where they come from. */
+/**
+ * Explicit degrees with where they come from.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanRangeExplicit {
   /** Discriminant of the explicit degrees. */
   type: "explicit";

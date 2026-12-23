@@ -1,4 +1,9 @@
-/** A change at a reference animal's speed, scaled by mass to a power. */
+/**
+ * A change at a reference animal's speed, scaled by mass to a power.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
+ */
 export interface IAutoMovieGaitTableMass {
   /** The discriminator. */
   type: "mass";

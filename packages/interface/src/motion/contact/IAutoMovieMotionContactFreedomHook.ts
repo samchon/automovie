@@ -9,6 +9,10 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
  *
  * Use it only where no thumb wraps the bar; a full fist is
  * {@link IAutoMovieMotionContactFreedomCylinder}, which frees no diagonal.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
  */
 export interface IAutoMovieMotionContactFreedomHook {
   /** The variant's tag. */

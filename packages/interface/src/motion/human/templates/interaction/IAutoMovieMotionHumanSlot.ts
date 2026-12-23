@@ -5,6 +5,9 @@ import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionH
 /**
  * Contracts of a person occupying a site (`AutoMovieMotionHumanSlot`), over
  * the entity-agnostic ledger (`IAutoMovieMotionSlot`).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSlot {
   /**

@@ -10,6 +10,9 @@ import type { IAutoMovieMotionHumanPace } from "../../locomotion/IAutoMovieMotio
  * through the full depth of a fixed opening whose sill is at floor height, and
  * refuse with the width or headroom the posed body needs. Enter the crawl prone
  * and compose it with a floor transition and get-up.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTravelDoor {
   /**

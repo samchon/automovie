@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMotionFrameTargetSite";
 
-/** A zip drawn by its pull. */
+/**
+ * A zip drawn by its pull.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanHandFastenZip {
   /** The variant's tag. */
   type: "zip";

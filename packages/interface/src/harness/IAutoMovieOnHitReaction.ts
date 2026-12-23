@@ -10,6 +10,10 @@
  * struck actor, so performShot refuses onHit for a point or group aim, which
  * identifies no individual struck body, and for a camera, which cannot perform.
  * Those target kinds remain valid flight aims when onHit is absent.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieOnHitReaction {
   /**

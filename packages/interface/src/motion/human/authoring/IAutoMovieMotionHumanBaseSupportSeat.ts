@@ -5,6 +5,10 @@ import type { IAutoMovieMotionHumanSeated } from "../templates/locomotion/IAutoM
  *
  * A foot that cannot keep its place while the body sits goes to the rest the
  * seat declares for it, or hangs when there is none.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanBaseSupportSeat<Instant extends string = string> {
   /** The variant's tag. */

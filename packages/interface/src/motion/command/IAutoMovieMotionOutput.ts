@@ -14,7 +14,13 @@ import type { IAutoMovieMotionScalarOutput } from "./IAutoMovieMotionScalarOutpu
 import type { IAutoMovieMotionTrackOutput } from "./IAutoMovieMotionTrackOutput";
 import type { IAutoMovieMotionMovementOutput } from "./movement/IAutoMovieMotionMovementOutput";
 
-/** A prepared result in the requested publication order. */
+/**
+ * A prepared result in the requested publication order.
+ *
+ * @todo Waits for the engine's one evaluator with typed inputs, outputs and
+ *   declared dependencies. Then ordinary channels of that evaluator replace
+ *   this type.
+ */
 export type IAutoMovieMotionOutput =
   | IAutoMovieMotionClockOutput
   | IAutoMovieMotionAckermannDriveOutput

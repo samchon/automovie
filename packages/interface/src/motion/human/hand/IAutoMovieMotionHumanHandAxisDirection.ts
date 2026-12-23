@@ -1,6 +1,11 @@
 import type { AutoMovieMotionHumanHandAxis } from "./AutoMovieMotionHumanHandAxis";
 
-/** A direction along one named floor-frame axis. */
+/**
+ * A direction along one named floor-frame axis.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanHandAxisDirection {
   /** Discriminant of the named axis. */
   type: "axis";

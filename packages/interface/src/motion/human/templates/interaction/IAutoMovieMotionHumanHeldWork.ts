@@ -14,6 +14,9 @@ import type { IAutoMovieMotionHumanHeldWorkWork } from "./IAutoMovieMotionHumanH
  * take another prop onto one of its sockets (a morsel pinched between chopstick
  * tips). The grip never opens, so the prop stays in the palm's frame
  * throughout.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanHeldWork {
   /** The parameters of `workHeld`, tagged or saved before the tag. */

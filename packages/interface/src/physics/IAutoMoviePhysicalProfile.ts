@@ -13,6 +13,9 @@ import type { IAutoMoviePhysicalSegment } from "./IAutoMoviePhysicalSegment";
  * and shape material IDs refer to records in this profile. Call
  * AutoMovieCorePhysics.validatePhysicalProfile to read diagnostic paths for
  * field and cross-reference errors. It leaves the supplied data intact.
+ *
+ * @todo Waits for the engine to read named frames that a rig declares. Then
+ *   those frames replace the fixed places of a body here.
  */
 export interface IAutoMoviePhysicalProfile {
   /** Nonblank provider identifier for the profile or its source model. */

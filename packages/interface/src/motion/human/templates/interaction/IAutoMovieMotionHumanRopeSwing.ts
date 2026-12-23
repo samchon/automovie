@@ -1,4 +1,9 @@
-/** Swing on an upright rope from its anchor and let go onto a landing. */
+/**
+ * Swing on an upright rope from its anchor and let go onto a landing.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanRopeSwing {
   /** Discriminant: a rope swing. */
   kind: "swing";

@@ -37,6 +37,8 @@ import type { IAutoMovieGaitTableSpeed } from "./IAutoMovieGaitTableSpeed";
  * @template Gait The species' closed gait vocabulary.
  * @template Effector The planting effectors' ids, as the entity declares them.
  * @template Pair The limb pairs' names, front to back.
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieGaitTable<
   Gait extends string = string,

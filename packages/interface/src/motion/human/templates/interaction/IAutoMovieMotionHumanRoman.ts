@@ -2,6 +2,9 @@
  * Roman riding: standing with one foot on each of two horses that move together
  * side by side, the left foot on the left horse's seat and the right on the
  * right one's.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanRoman {
   /** The left horse's subject id. */

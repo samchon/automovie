@@ -8,6 +8,9 @@ import type { IAutoMovieMotionHumanDance } from "./IAutoMovieMotionHumanDance";
  * its ball while the other slides back flat, the roles changing every beat. If
  * the score starts on the entry pose, the groove uses the first half-beat to
  * establish its stance without delaying that cue.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanStreetDance {
   /** The grooves. */

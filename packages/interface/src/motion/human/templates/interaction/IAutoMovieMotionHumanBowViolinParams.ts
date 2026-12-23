@@ -1,4 +1,9 @@
-/** A straight, right-handed stroke of a held violin bow over a fixed violin. */
+/**
+ * A straight, right-handed stroke of a held violin bow over a fixed violin.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanBowViolinParams {
   /**
    * Subject of the bow already held in the right hand, with hairFrog and

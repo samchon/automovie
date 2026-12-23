@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
-/** Lower from standing so a palm reaches a low goal, then return upright. */
+/**
+ * Lower from standing so a palm reaches a low goal, then return upright.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartLower<
   Instant extends string = string,
 > {

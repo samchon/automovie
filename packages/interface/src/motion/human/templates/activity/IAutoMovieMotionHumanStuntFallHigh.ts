@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanStuntFall } from "./IAutoMovieMotionHumanStuntFall";
 
-/** Fall from a ledge onto a pad or the ground. */
+/**
+ * Fall from a ledge onto a pad or the ground.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanStuntFallHigh {
   /** Discriminant: a high fall. */
   kind: "high";

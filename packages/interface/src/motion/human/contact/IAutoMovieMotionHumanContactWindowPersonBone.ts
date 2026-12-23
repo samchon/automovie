@@ -4,6 +4,9 @@ import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHuman
 /**
  * A person's segment bearing the contact: the bone it lies along, where a
  * region's point and frame would not say which part of the segment.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanContactWindowPersonBone
   extends IAutoMovieMotionHumanContactWindow.IPersonSupport {

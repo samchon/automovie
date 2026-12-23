@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperand";
 
-/** A live operand to resolve when the enclosing action reaches this part. */
+/**
+ * A live operand to resolve when the enclosing action reaches this part.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartInput {
   /** Obtain the operation from the binding. */
   readonly type: "input";

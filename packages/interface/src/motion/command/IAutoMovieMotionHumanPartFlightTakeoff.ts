@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanFlight } from "../human/templates/locomotion/IAutoMovieMotionHumanFlight";
 
-/** Push off the bearing feet into a launch, from a stance or a touchdown. */
+/**
+ * Push off the bearing feet into a launch, from a stance or a touchdown.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartFlightTakeoff<
   Instant extends string = string,
 > {

@@ -6,6 +6,9 @@ import type { AutoMovieQuadrupedLimb } from "./AutoMovieQuadrupedLimb";
  * The body end over the lame limb drops less in that limb's stance than in the
  * opposite one's: the head for a fore, the pelvis for a hind. The withers move
  * against the pelvis. The footfalls keep their timing.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieMotionLeggedLameness {
   /** The spared limb. */

@@ -17,6 +17,9 @@ import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperan
  *     operation: { type: "custodyCarry", props: carry },
  *     otherwise: { type: "gripOn", props: grip },
  *   };
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartHoldsProp<
   Instant extends string = string,

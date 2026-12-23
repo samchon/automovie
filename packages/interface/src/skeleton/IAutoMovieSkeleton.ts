@@ -13,6 +13,10 @@ import type { IAutoMovieHelperFloor } from "./IAutoMovieHelperFloor";
  *
  * Generated rigs and admitted glTF, GLB or VRM imports share this shape. The
  * ingest suffix gate admits those containers; no FBX path exists.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export interface IAutoMovieSkeleton {
   /** Stable id so poses, motions, and scene nodes can cite this rig. */

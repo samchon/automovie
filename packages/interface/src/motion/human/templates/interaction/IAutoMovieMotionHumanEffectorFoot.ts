@@ -1,6 +1,11 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 
-/** A foot point. */
+/**
+ * A foot point.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanEffectorFoot {
   /** The variant's tag. */
   type: "foot";

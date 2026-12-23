@@ -6,6 +6,8 @@ import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHuma
  * (a dribble).
  *
  * @template Instant The instants the phases name.
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanCustodyRebound<
   Instant extends string = IAutoMovieMotionHumanPhases.Instant,

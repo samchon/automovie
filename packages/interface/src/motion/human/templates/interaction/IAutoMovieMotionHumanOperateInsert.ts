@@ -17,6 +17,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * `depth (1 - cos 2 pi p) / 2`, at rest at the mouth, at the bottom and at the
  * mouth again, so the reversal at the bottom has no jump in speed. Without it
  * the depth is `depth p`, and the prop is left home.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanOperateInsert {
   /** A held prop inserted into a socket. */

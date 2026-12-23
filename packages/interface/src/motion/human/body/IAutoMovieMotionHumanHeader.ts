@@ -13,6 +13,9 @@ import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget
  * was located, so both spans are the author's.
  *
  * Events: `ready`, `stroke` (the contact, decisive) and `relax`.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanHeader {
   /** Parameters. */

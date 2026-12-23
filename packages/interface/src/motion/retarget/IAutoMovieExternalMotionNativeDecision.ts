@@ -9,6 +9,9 @@ import type { IAutoMovieImportedNodeBoneMapping } from "./IAutoMovieImportedNode
  * Constraints and unmapped rests remain unchecked; noncommuting helper
  * scale/rotation loses shear in that representation. The decision itself does
  * not execute playback.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieExternalMotionNativeDecision {
   /** Mode discriminator. */

@@ -4,6 +4,10 @@ import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSi
  * A prop wielded by one hand with named working points. Action plans identify
  * the prop and its tip, optional base and edge for downstream striking
  * geometry.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
  */
 export interface IAutoMovieMotionWieldedTool {
   /** The prop's subject id. */

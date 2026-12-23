@@ -5,6 +5,9 @@ import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHuman
 /**
  * Play notes on an instrument's keys, strings or fingerboard: a melody, a
  * chord or a whole score on a piano, a harp, a guitar or a cello.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanInstrumentPassage extends IAutoMovieMotionHumanHand.IMeasureVoice {
   /**

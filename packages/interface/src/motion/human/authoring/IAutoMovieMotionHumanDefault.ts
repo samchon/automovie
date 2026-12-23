@@ -12,6 +12,10 @@ import type { IAutoMovieMotionHumanDefaultProvisional } from "./IAutoMovieMotion
  * Prepared parts record their uses in `IAutoMovieMotionHumanPreparedPart.defaults`.
  * Action plans report their uses in `IAutoMovieMotionHumanActionPlan.defaults`.
  * Each override requires a citation.
+ *
+ * @todo Waits for the engine's constraint solver to share a reach by joint
+ *   limits, masses and priorities. Then each value stands in the declaration
+ *   that uses it, with its unit and source.
  */
 export namespace IAutoMovieMotionHumanDefault {
   /**

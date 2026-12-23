@@ -1,7 +1,12 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanPropFlight } from "../locomotion/IAutoMovieMotionHumanPropFlight";
 
-/** A contact of the flying ball. */
+/**
+ * A contact of the flying ball.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanBallPlayContact {
   /** Event discriminant. */
   kind: "contact";

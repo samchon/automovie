@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanStep } from "../human/foot/IAutoMovieMotionHumanStep";
 
-/** Step over the named obstacle on the bound clock. */
+/**
+ * Step over the named obstacle on the bound clock.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartStepOver<
   Instant extends string = string,
 > {

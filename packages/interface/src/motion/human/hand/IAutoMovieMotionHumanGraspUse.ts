@@ -14,6 +14,9 @@ import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
  * So a grasp taken for a use must also hold in one more key pose of the grasp's
  * choice: the tool presented ahead of the shoulder on
  * the line of its use.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanGraspUse {
   /**

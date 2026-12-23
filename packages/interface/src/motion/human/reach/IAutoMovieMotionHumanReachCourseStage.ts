@@ -9,6 +9,9 @@ import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHuma
  *
  * It moves through the path without stopping. Use a goal stage for a place
  * that is reached and held.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanReachCourseStage<
   Instant extends string = IAutoMovieMotionHumanPhases.Instant,

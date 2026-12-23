@@ -3,6 +3,9 @@ import type { IAutoMovieMotionHumanPosturalMood } from "../../performance/IAutoM
 /**
  * A carriage worn over part of the film, such as a person who tires. It adds to
  * the carriage of the performer's style.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanLayerPosturalMood {
   /** The variant's tag. */

@@ -63,6 +63,9 @@ import type {
  * (`AutoMovieMotionHumanCustody`). A grip stores the prop's offset in the
  * hand when it closes. The hand carries it until a command sets the prop
  * down, wears it, mounts it, hands it on or regrips it.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanCustody {
   /**

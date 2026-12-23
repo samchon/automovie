@@ -4,6 +4,9 @@ import type { IAutoMovieBuiltPlacementBodyLocator } from "./IAutoMovieBuiltPlace
 /**
  * Building and body identity used to query one static world-space placement
  * bound.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export namespace IAutoMovieBuiltEnvironmentPlacementBounds {
   /**

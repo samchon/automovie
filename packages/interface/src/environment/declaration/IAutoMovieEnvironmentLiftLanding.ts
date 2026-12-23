@@ -3,6 +3,9 @@ import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish"
 /**
  * The slab before the doors of every stop. It also carries the part of the doors
  * that reaches into the shaft.
+ *
+ * @todo Waits for the engine to drive the joints of any model by a schedule of
+ *   targets. Then a jointed model with its schedule replaces this type.
  */
 export interface IAutoMovieEnvironmentLiftLanding {
   /**

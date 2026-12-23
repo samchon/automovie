@@ -35,6 +35,9 @@ import type { IAutoMovieMotionHumanRidePostingPeriod } from "./IAutoMovieMotionH
  * points down about its ball, and mounting and dismounting are the sitting
  * actions. The ride passes on the seat it was entered on as its base, so `rise`
  * after it gets off a saddle to the left unasked.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanRide {
   /** Parameters of a ride. */

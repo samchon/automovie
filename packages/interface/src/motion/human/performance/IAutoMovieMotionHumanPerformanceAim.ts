@@ -8,6 +8,10 @@ import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHu
  * A target's world point and outward normal at a film second: a person's
  * region, the performer's own, a prop's point, a point of the world or of the
  * performer's frame, or the virtual opponent of no target.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export namespace IAutoMovieMotionHumanPerformanceAim {
   /** A target's resolved world point and outward normal at a film second. */

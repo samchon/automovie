@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTargetGrid";
 
-/** A place of the air around the performer, by three names. */
+/**
+ * A place of the air around the performer, by three names.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanTargetGridGrid
   extends
     IAutoMovieMotionHumanTargetGrid.IWithoutAdjustment,

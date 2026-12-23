@@ -23,6 +23,9 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
  * toward the middle joint (a jammed kick lands with the upper shin or the knee)
  * or, where the surface is rigid with the end joint (a fist), the middle joint
  * flexes past the band up to {@link JAM_FLEXION}.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanStrikingReach {
   /** One limb solve's input; every point in world metres. */

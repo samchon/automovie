@@ -7,6 +7,9 @@ import type { IAutoMovieGaitRootBob } from "./IAutoMovieGaitRootBob";
  * over one period. Optional rootBob supplies sampled vertical body displacement.
  * Profiles collect named gaits, and binding
  * assigns the target skeleton id without deriving rig-specific joint angles.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieGait {
   /** Stable name (`"walk"`, `"trot"`, `"gallop"`, `"stalk"`). */

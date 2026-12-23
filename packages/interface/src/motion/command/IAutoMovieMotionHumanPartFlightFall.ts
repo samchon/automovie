@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanFlight } from "../human/templates/locomotion/IAutoMovieMotionHumanFlight";
 
-/** Fall, slowed by air, a canopy or a line. */
+/**
+ * Fall, slowed by air, a canopy or a line.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartFlightFall<
   Instant extends string = string,
 > {

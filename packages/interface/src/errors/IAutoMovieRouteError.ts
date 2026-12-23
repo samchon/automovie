@@ -8,7 +8,12 @@ import type { IAutoMovieNavigationRouteUnreachable } from "./IAutoMovieNavigatio
 import type { IAutoMovieNavigationWalkCrossingError } from "./IAutoMovieNavigationWalkCrossingError";
 import type { IAutoMovieNavigationWalkStationaryError } from "./IAutoMovieNavigationWalkStationaryError";
 
-/** A finding that prevents the requested route or traversal. */
+/**
+ * A finding that prevents the requested route or traversal.
+ *
+ * @todo Waits for the engine to plan a route for a body's shape, contacts and
+ *   limits of turning. Then that query replaces this route.
+ */
 export type IAutoMovieRouteError =
   | IAutoMovieBuiltRouteCramped
   | IAutoMovieBuiltRouteLowHeadroom

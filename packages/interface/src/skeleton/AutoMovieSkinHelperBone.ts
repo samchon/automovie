@@ -14,6 +14,10 @@ import type { AutoMovieBodyHelperBone } from "./AutoMovieBodyHelperBone";
  * them in `IAutoMovieSkeleton.helpers` and a pose moves them in
  * `IAutoMoviePose.helpers`, as it does the twist and corrective helpers of the
  * body ({@link AutoMovieBodyHelperBone}).
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export type AutoMovieSkinHelperBone =
   | AutoMovieBodyHelperBone

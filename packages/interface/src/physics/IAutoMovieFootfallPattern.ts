@@ -10,6 +10,9 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * and strictly increasing nonempty stride samples. Its stepping mode requires
  * at least one limb beyond minimumSupports. Omitted localPoint selects the bone
  * origin; omitted contacts selects the endpoint carrier.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieFootfallPattern {
   /** Stable description identity. */

@@ -29,7 +29,13 @@ import type {
   IAutoMovieVector3,
 } from "..";
 
-/** Demand independent projections of a declared or supplied model. */
+/**
+ * Demand independent projections of a declared or supplied model.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
+ */
 export interface IAutoMovieCompilerModel {
   /** Bind ordered Human surface frames once. A reader keeps its measurements across edits and close. */
   prepareSites(

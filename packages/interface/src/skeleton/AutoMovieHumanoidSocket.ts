@@ -15,6 +15,10 @@
  *
  * Paired sockets carry their side. The engine resolves each from the profile;
  * the list grows additively.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export type AutoMovieHumanoidSocket =
   | "palmLeft"

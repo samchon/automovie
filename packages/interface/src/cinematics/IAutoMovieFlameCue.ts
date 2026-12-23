@@ -23,6 +23,10 @@ import type { IAutoMovieColor } from "../color/IAutoMovieColor";
  * `light` that names no binding of the shot or a binding on another node or
  * emitter, a binding two cues name, and an `emission` given together with
  * `light` or missing without it.
+ *
+ * @todo Waits for the engine to fit cloth to curves the wearer declares and to
+ *   release a body from any attachment. Then those curves, contact sites and
+ *   attachments replace this type.
  */
 export interface IAutoMovieFlameCue {
   /** Id unique within the shot; the mask names the flame `flame:<node>/<id>`. */

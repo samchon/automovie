@@ -9,7 +9,12 @@ import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaratio
 import type { IAutoMovieGarmentStretchSet } from "./IAutoMovieGarmentStretchSet";
 import type { IAutoMovieGarmentSupport } from "./IAutoMovieGarmentSupport";
 
-/** An ordered dressing on one wearer. Reuse a cut through distinct layer ids. */
+/**
+ * An ordered dressing on one wearer. Reuse a cut through distinct layer ids.
+ *
+ * @todo Waits for the engine to place cloth around a closed curve that any
+ *   wearer declares. Then that curve replaces the named parts here.
+ */
 export interface IAutoMovieDressing extends IAutoMovieCompilerNode {
   readonly type: "dressing";
   readonly wearer: IAutoMovieDressingSurface | IAutoMovieCompilerUse<IAutoMovieHumanInput | IAutoMovieHumanConstructionInput | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel>;

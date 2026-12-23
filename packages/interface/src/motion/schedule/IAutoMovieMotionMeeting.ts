@@ -12,6 +12,10 @@ import type { IAutoMovieMotionMeetingTiming } from "./IAutoMovieMotionMeetingTim
  * A resolved meeting between named performer roles, with its shared frame,
  * contacts, synchronized instants and optional coupling. Actions and
  * performance evaluation consume the same meeting.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieMotionMeeting {
   /** The kind's name. */

@@ -23,6 +23,9 @@ import type { IAutoMovieMotionHumanContactWindowSocketSelection } from "./IAutoM
  * ground, a prop or another person. A moving support carries its contacts, as a
  * platform carries a character standing on it, so slip and penetration are
  * measured in that frame.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanContactWindow {
   /**

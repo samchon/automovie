@@ -1,4 +1,9 @@
-/** A point of a soft prop's material that the fingers gather. */
+/**
+ * A point of a soft prop's material that the fingers gather.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanGripMaterial {
   /** The variant's tag: `material`. */
   type: "material";

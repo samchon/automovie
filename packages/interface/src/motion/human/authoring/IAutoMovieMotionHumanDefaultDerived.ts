@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
 
-/** A default's value derived from the body or a measurement. */
+/**
+ * A default's value derived from the body or a measurement.
+ *
+ * @todo Waits for the engine's constraint solver to share a reach by joint
+ *   limits, masses and priorities. Then each value stands in the declaration
+ *   that uses it, with its unit and source.
+ */
 export interface IAutoMovieMotionHumanDefaultDerived {
   /** The variant. */
   type: "derived";

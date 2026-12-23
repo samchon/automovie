@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
-/** Prepare a standing base with its sway and carrier. */
+/**
+ * Prepare a standing base with its sway and carrier.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartStand<
   Instant extends string = string,
 > {

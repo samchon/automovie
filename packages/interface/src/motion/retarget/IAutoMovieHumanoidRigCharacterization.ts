@@ -9,6 +9,9 @@ import type { IAutoMovieJointAxes } from "../../skeleton/IAutoMovieJointAxes";
  * falls back to the semantic slot name without a profile binding; absent axis
  * and rest-frame entries use the engine's canonical conventions. The map
  * containers are fresh, but table entries may reference supplied data.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieHumanoidRigCharacterization {
   /** Skeleton id the characterization was derived from. */

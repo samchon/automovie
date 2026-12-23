@@ -20,6 +20,9 @@ import type { IAutoMovieMotionRowing } from "./IAutoMovieMotionRowing";
  * crank and a hull's stroke as cycles, and the trajectory's instants with the
  * crank's top dead centres and the oars' catches, so a driver's, rider's or
  * rower's law phase-locks to them instead of re-deriving them.
+ *
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
  */
 export namespace IAutoMovieMotionVehicleDrive {
   /** A vehicle driven along a trajectory. */

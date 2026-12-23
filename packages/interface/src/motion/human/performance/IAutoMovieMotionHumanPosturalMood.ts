@@ -9,6 +9,10 @@
  *
  * `stanceWidth`, `cadence` and `facialTension` are no angles. Each fills what an
  * action leaves open, and a value that the action states itself wins.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanPosturalMood {
   /** Forward tilt of the pelvis; negative tucks it under. */

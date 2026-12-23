@@ -6,6 +6,10 @@ import type { IAutoMovieMotionMovement } from "./IAutoMovieMotionMovement";
  *
  * The compiler places the member `spacings * spacing` metres to the left of the
  * leader's path and `ranks * length + ahead` metres ahead along it.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
  */
 export interface IAutoMovieMotionTrajectoryHitched {
   /** A place in a hitch. */

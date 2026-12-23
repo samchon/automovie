@@ -1,6 +1,11 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 
-/** Playing pose of a held bugle, with the modeled mouthpiece at the lips. */
+/**
+ * Playing pose of a held bugle, with the modeled mouthpiece at the lips.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanPlayWindInstrument {
   /** The prop, holding hand and timing of the cue. */
   export interface IParams {

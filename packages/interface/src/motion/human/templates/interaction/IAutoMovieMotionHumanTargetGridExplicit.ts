@@ -1,7 +1,12 @@
 import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
 import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTargetGrid";
 
-/** A place stated as its share record, with where the shares come from. */
+/**
+ * A place stated as its share record, with where the shares come from.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanTargetGridExplicit
   extends
     IAutoMovieMotionHumanTargetGrid.IWithoutGrid,

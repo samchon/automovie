@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanHeldWork } from "./IAutoMovieMotionHumanHeldWork";
 
-/** The hand carries the prop to a place before the body. */
+/**
+ * The hand carries the prop to a place before the body.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanHeldWorkPlaced
   extends IAutoMovieMotionHumanHeldWork.IBase {
   /** Discriminator: a placement. */

@@ -30,6 +30,9 @@ import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether"
  * released it, or flies from a launch and rests where it struck (see
  * `AutoMovieMotionHumanPerformance.prop`). A point's normal points out of the
  * prop's surface.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanProp {
   /** Subject id, unique in the performance. */

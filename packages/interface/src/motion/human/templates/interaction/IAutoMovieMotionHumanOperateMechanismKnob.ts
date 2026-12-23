@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
 
-/** The `kind: "knob"` variant of `Mechanism`. */
+/**
+ * The `kind: "knob"` variant of `Mechanism`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanOperateMechanismKnob {
   /** A knob, lid, tap or dial turned about its axis. */
   kind: "knob";

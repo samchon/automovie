@@ -10,6 +10,10 @@ import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperan
  *
  * For a seated action, time the descent to `seatContact` and the settling
  * interval from that event using the same operand.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanOperationLength {
   /** Time the phase from an operation. */

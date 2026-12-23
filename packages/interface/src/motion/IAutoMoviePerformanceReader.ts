@@ -47,6 +47,10 @@ import type { IAutoMovieMotionTarget } from "./target/IAutoMovieMotionTarget";
  * Reads include both endpoints for posing. Refuse nonfinite times, requests beyond the interval and limits on
  * an absent side. The closing pose never emits a terminal event.
  * Every sample owns its writable buffers and survives later binds or edits.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
   IAutoMoviePerformanceReader.IInstant,

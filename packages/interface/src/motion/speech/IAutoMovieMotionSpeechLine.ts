@@ -9,6 +9,10 @@ import type { IAutoMovieMotionSpeechWord } from "./IAutoMovieMotionSpeechWord";
  * dialogue timeline its visemes came from. Only distances on that clock matter.
  * The line begins with the first viseme range, wherever the clock puts it, and
  * whoever speaks it says when that is.
+ *
+ * @todo Waits for the engine to drive the scalar channels that a model
+ *   declares. Then those channels, and a table from sound to their weights,
+ *   replace this type.
  */
 export interface IAutoMovieMotionSpeechLine {
   /** The dialogue line's id, unique among the performer's lines. */

@@ -4,7 +4,13 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieMeshPhysicalVertices } from "../../model/IAutoMovieMeshPhysicalVertices";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
-/** Neutral wearer surface and landmarks from the same generation, in model metres, +Y up. */
+/**
+ * Neutral wearer surface and landmarks from the same generation, in model metres, +Y up.
+ *
+ * @todo Waits for the engine to fit cloth to curves the wearer declares and to
+ *   release a body from any attachment. Then those curves, contact sites and
+ *   attachments replace this type.
+ */
 export interface IAutoMovieGarmentWearer {
   /** Finite XYZ triples in skin source order. */
   readonly positions: ArrayLike<number>;

@@ -29,6 +29,9 @@ import type { IAutoMovieBuiltRouteUnavailableLanding } from "./IAutoMovieBuiltRo
  * staged obstacle. It uses only what is open at the planned time and high
  * enough for the mover. When no such route exists, the result reports the cause,
  * a fix and the available preview progress.
+ *
+ * @todo Waits for the engine to plan a route for a body's shape, contacts and
+ *   limits of turning. Then that query replaces this route.
  */
 export namespace IAutoMovieBuiltRoute {
   /** What a route is planned from. */

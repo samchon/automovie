@@ -5,6 +5,9 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  *
  * The record is actor-local geometry only. A consumer supplies the actor and
  * evaluated pose whose bone segment places it in world space.
+ *
+ * @todo Waits for the engine to give the frame of any joint to a soft body.
+ *   Then that frame replaces the bone here.
  */
 export interface IAutoMovieCapsuleProxy {
   /** Humanoid bone at the first end of the actor-local segment. */

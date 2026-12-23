@@ -4,7 +4,13 @@ import type { IAutoMovieShotRegionPart } from "./IAutoMovieShotRegionPart";
 import type { IAutoMovieShotRegionSite } from "./IAutoMovieShotRegionSite";
 import type { IAutoMovieShotZone } from "./IAutoMovieShotZone";
 
-/** Performer points framed together. At least one joint or frame is required. */
+/**
+ * Performer points framed together. At least one joint or frame is required.
+ *
+ * @todo Waits for the engine's one declaration of a model by a registered
+ *   generator, and its contacts that begin. Then those replace the human fields
+ *   here.
+ */
 export interface IAutoMovieShotRegion extends IAutoMovieCompilerNode {
   readonly performer: string;
 

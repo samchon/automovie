@@ -30,6 +30,9 @@ import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
  * closing hand must clear), read from the engine's
  * `AutoMovieCorePhysics.preparePhysicalShapeSpan`. `HumanPreshape` opens the
  * hand for it on the way.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanGrasp {
   /**

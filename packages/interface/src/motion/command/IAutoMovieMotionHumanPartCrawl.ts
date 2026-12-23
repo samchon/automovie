@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanCrabWalk } from "../human/templates/locomotion/IAutoMovieMotionHumanCrabWalk";
 
-/** Travel over the ground on the hands with the knees or feet. */
+/**
+ * Travel over the ground on the hands with the knees or feet.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartCrawl<
   Instant extends string = string,
 > {

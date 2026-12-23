@@ -28,6 +28,9 @@ import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
  * fingers go from the relaxed cascade to the target's shape by the same weight
  * (Jeannerod 1984: the hand is shaped during its transport). The origin is held
  * in the performer's own floor frame, so it follows the body.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanArmCarry {
   /** One arm carried toward a goal. */

@@ -8,6 +8,9 @@ import type { AutoMovieRenderMetric } from "./AutoMovieRenderMetric";
  * Synchronous inventory extension for effects, cloth, planting and water.
  * Inputs carry the preceding population totals. No frame is simulated; missing
  * prototype or solver facts append gaps rather than certify complete totals.
+ *
+ * @todo Waits for the engine's new formations, garments and effects. Then a
+ *   list of drawables with their owner and cost replaces the kinds here.
  */
 export namespace IAutoMovieMeasureRenderSimulation {
   /**

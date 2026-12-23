@@ -6,7 +6,13 @@ import type { IAutoMovieMotionRigidTarget } from "./IAutoMovieMotionRigidTarget"
 import type { IAutoMovieMotionRigidWatch } from "./IAutoMovieMotionRigidWatch";
 import type { IAutoMovieMotionSupportPlane } from "./IAutoMovieMotionSupportPlane";
 
-/** Loose bodies that fall, roll, slide, spin and strike under gravity. */
+/**
+ * Loose bodies that fall, roll, slide, spin and strike under gravity.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionMovementRigid {
   /** The loose bodies. */
   readonly type: "rigid";

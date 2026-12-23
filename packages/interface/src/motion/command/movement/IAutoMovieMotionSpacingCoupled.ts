@@ -2,7 +2,13 @@ import type { IAutoMovieCompilerReference } from "../../../compiler";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieMotionCoursePath } from "./IAutoMovieMotionCoursePath";
 
-/** Members coupled one behind another at fixed distances along a path. */
+/**
+ * Members coupled one behind another at fixed distances along a path.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionSpacingCoupled {
   /** Fixed couplings. */
   readonly type: "coupled";

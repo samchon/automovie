@@ -22,6 +22,9 @@ import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTar
 /**
  * Contracts of contacts that several performers make together
  * (`AutoMovieMotionHumanMeeting`).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanMeeting {
   /** One role of a shared meeting: who plays it, with which hand. */

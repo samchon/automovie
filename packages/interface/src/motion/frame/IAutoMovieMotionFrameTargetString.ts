@@ -4,6 +4,9 @@
  *
  * The compiler measures it from the instrument's fret bars. An instrument
  * without fret bars is tuned in equal temperament.
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
  */
 export interface IAutoMovieMotionFrameTargetString {
   /** The variant. */

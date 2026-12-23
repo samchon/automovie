@@ -28,6 +28,9 @@
  * `strokeEnd` the repetitions, `relax` leaving). A touch may be cut before it
  * arrives or from `relax` on, into standing, a walk, a gesture or another
  * touch, the declined handshake's rule.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTouchEffectors {
   /** Which part of the hand touches. */

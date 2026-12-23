@@ -1,7 +1,13 @@
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanPartLimb } from "./IAutoMovieMotionHumanPartLimb";
 
-/** Settle from entry into a posture in a live frame, passing optional via points. */
+/**
+ * Settle from entry into a posture in a live frame, passing optional via points.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartSettle<
   Instant extends string = string,
 > {

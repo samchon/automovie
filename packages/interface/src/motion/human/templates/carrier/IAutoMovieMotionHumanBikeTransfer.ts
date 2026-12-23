@@ -2,6 +2,9 @@
  * A grounded high-seat mount or dismount on a stopped bicycle at a World
  * Triathlon boundary. The scene supplies this same bicycle before and after the
  * stopped transfer.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanBikeTransfer {
   /** Subject id of the bicycle. */

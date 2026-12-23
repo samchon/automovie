@@ -44,6 +44,9 @@
  *
  * The first breath is under way by a seeded share when the layer starts, and
  * breathing goes on smoothly across action boundaries.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanBreath {
   /** The breathing layer. Layer options. */

@@ -6,6 +6,10 @@ import type { IAutoMovieMotionAgenda } from "../schedule/IAutoMovieMotionAgenda"
  *
  * The plan is fixed at preparation: it reads the agenda and the named
  * `agendaRoutes` binding once, and nothing live.
+ *
+ * @todo Waits for the engine's one evaluator with typed inputs, outputs and
+ *   declared dependencies. Then ordinary channels of that evaluator replace
+ *   this type.
  */
 export interface IAutoMovieMotionAgendaCommand {
   /** The operation to lower. */

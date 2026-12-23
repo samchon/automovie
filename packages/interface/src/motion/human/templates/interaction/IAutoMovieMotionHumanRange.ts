@@ -28,6 +28,9 @@ import type { IAutoMovieMotionHumanRangeSavedExplicit } from "./IAutoMovieMotion
  *
  * An amount has three rungs: a level, a level with a scale in [0.5, 1.5], or
  * explicit degrees (a magnitude, signed by the motion) with their source.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanRange {
   /** A direction a joint turns in, by its clinical name. */

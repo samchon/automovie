@@ -2,6 +2,10 @@ import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSi
 
 /**
  * A body type whose proportions and gait differ from an able adult's.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanVariationProfile {
   /** The body type. */

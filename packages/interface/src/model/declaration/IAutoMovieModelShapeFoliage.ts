@@ -8,6 +8,10 @@ import type { IAutoMovieModelBlade } from "./IAutoMovieModelBlade";
  * `place` gives its frame, so no connection places it. Each blade draws its
  * variation from the seed, the part's id and its own number, so copies of the
  * part differ. Blades of another colour are a part of their own.
+ *
+ * @todo Waits for the engine's coupling of one joint coordinate to others by a
+ *   ratio, a table or a closed loop. Then that coupling, or an element with a
+ *   rule of repetition, replaces this type.
  */
 export interface IAutoMovieModelShapeFoliage {
   /** Discriminator. */

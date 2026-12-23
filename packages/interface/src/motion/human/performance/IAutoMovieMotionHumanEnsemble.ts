@@ -20,6 +20,10 @@ import type { IAutoMovieMotionHumanEnsembleRolePick } from "./IAutoMovieMotionHu
  * ensemble, the member's index and the quantity, so adding a member leaves the
  * others' bodies, attributes and roles bit-identical; discipline replaces the
  * drawn proficiency on the axes the attribute effects name.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export namespace IAutoMovieMotionHumanEnsemble {
   /**

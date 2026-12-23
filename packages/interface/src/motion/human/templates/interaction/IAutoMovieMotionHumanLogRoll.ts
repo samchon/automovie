@@ -10,6 +10,9 @@ import type { IAutoMovieMotionHumanLogRollTo } from "./IAutoMovieMotionHumanLogR
  * rolls about its long axis toward one side, for a number of half turns or to a
  * named place, ending on the back or the front: a dodge on the ground, or the
  * stop, drop and roll of `stopDropRoll`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export type IAutoMovieMotionHumanLogRoll =
   | IAutoMovieMotionHumanLogRollByHalfTurns

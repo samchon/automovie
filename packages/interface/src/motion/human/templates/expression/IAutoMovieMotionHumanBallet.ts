@@ -7,6 +7,9 @@ import type { IAutoMovieMotionHumanDance } from "./IAutoMovieMotionHumanDance";
  * dedans, and the grand jeté with its split at the flight's apex. The turnout
  * is the hip's external rotation and is refused beyond the hip's range; a split
  * beyond the hips' flexion and extension is refused too.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanBallet {
   /** The steps. */

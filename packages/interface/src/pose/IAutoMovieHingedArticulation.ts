@@ -11,6 +11,10 @@ import type { IAutoMovieSwivelSeed } from "./IAutoMovieSwivelSeed";
  * `upper` and `lower` into clinical angles for the shoulder and elbow. Its
  * branch and swivel are the seed a fit of a nearby target continues from
  * (`IAutoMovieSwivelNear`).
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export interface IAutoMovieHingedArticulation extends IAutoMovieSwivelSeed {
   /** Bone-local articulation delta for the chain-root joint (the shoulder). */

@@ -12,6 +12,9 @@ import type { IAutoMovieMotionHumanQuantity } from "../authoring/IAutoMovieMotio
  * way down the shank and the thigh tilt together by the descent's share, so
  * the heel stays down until the ankle reaches its range and then rises about
  * the toes' joint by the rest: the heel-off of a range-limited ankle.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanTrunkKnee {
   /** The variant. */

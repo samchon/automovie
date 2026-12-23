@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 
-/** A point of a prop the person holds. */
+/**
+ * A point of a prop the person holds.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanEffectorHeld {
   /** The variant's tag. */
   type: "held";

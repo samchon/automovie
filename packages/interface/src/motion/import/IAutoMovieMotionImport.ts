@@ -8,7 +8,12 @@ import type { IAutoMovieExternalMotionNodeInspection } from "../retarget/IAutoMo
 import type { IAutoMovieExternalMotionSource } from "../retarget/IAutoMovieExternalMotionSource";
 import type { IAutoMovieImportedNodeBoneMapping } from "../retarget/IAutoMovieImportedNodeBoneMapping";
 
-/** Resident source motion in metres, right-handed Y-up space and local seconds. */
+/**
+ * Resident source motion in metres, right-handed Y-up space and local seconds.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
+ */
 export interface IAutoMovieMotionImport {
   /** The bytes read and how they were interpreted. */
   reading: IAutoMovieMotionImport.IReading;

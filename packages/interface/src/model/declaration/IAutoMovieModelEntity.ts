@@ -8,6 +8,10 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * The compiler derives the rest of `IAutoMovieEntity` from the model: one link
  * for each joint, under the joint's id, with the parts it carries and their mass,
  * and every site on the link that moves it.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
  */
 export interface IAutoMovieModelEntity {
   /**

@@ -11,6 +11,10 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * over `node`. The named state is applied to every opening and run that
  * declares it, so an ancestor leaf displaced by that state carries this panel
  * with it.
+ *
+ * @todo Waits for the engine's one joint family with couplings between
+ *   coordinates. Then those joints replace this type, and a named state is a
+ *   set of joint values.
  */
 export interface IAutoMovieOpeningPanelPlacement {
   /** Panel id inside its opening. */

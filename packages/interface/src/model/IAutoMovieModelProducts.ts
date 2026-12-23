@@ -57,6 +57,10 @@ import type { IAutoMovieModelJoint } from "./declaration/IAutoMovieModelJoint";
  *
  * Requesting one never implies computing the others. See Drake's AnchorFrames and Newton's
  * MeshAdjacencyData in newton/_src/geometry/mesh.py.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers, with
+ *   correctives of any coordinate. Then that skin, or a query its generator
+ *   registers, replaces this type.
  */
 export interface IAutoMovieModelProducts {
   /** Lossless mapping from authored features to published part and cell ids. */

@@ -23,6 +23,9 @@ import type { IAutoMovieRenderWaterBody } from "./IAutoMovieRenderWaterBody";
  * own way would drift the first time one of them learned about a new kind of
  * drawable, and the report's owner ids would stop resolving in the mask without
  * anything going red.
+ *
+ * @todo Waits for the engine's new formations, garments and effects. Then a
+ *   list of drawables with their owner and cost replaces the kinds here.
  */
 export interface IAutoMovieRenderSubject {
   /** Staged scene: ordinary nodes, lights, and the render environment. */

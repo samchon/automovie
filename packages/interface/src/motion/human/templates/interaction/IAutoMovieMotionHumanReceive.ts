@@ -18,6 +18,9 @@ import type { IAutoMovieMotionHumanHandover } from "./IAutoMovieMotionHumanHando
  * the hand empty, so the receiver publishes neither event and no contact, and
  * no cue can read a handover that never happened: a withdrawn offer's receiver
  * publishes `stopped` when its hand stops short, a declined one nothing.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanReceive {
   /** Parameters. */

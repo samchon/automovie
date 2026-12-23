@@ -56,6 +56,9 @@ import type { IAutoMovieMotionHumanFoot } from "../../foot/IAutoMovieMotionHuman
  * A seat above 1.2 of the popliteal height with a foot off the floor, as a bar
  * stool or a saddle is sat on, is got off instead, ahead
  * of the seat or to the side `to` names, with the same events.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanRise {
   /** Parameters; the rise starts from the seated entry. */

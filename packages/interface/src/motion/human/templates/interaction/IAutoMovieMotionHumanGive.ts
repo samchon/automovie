@@ -22,6 +22,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * Every size and time is provisional: the research located no study of a
  * slapped head's rotation, and the stage-combat convention (the receiver turns
  * the head with the hand's passage) gives the direction only.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanGive {
   /** Parameters. */

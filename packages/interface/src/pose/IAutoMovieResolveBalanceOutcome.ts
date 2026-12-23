@@ -3,6 +3,9 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 /**
  * A body's state at an impulse. The impulse magnitudes at which the outcome
  * changes, N s.
+ *
+ * @todo Waits for the engine to balance a body over all its contacts, whatever
+ *   their number and slope. Then that condition on forces replaces this type.
  */
 export namespace IAutoMovieResolveBalanceOutcome {
   /** A body's state at an impulse. */

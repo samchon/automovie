@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMotionFrameTargetSite";
 
-/** A button passed through its opening or out of it. */
+/**
+ * A button passed through its opening or out of it.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
+ */
 export interface IAutoMovieMotionHumanHandFastenButton {
   /** The variant's tag. */
   type: "button";

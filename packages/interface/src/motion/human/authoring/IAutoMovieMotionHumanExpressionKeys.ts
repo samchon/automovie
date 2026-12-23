@@ -8,6 +8,9 @@ import type { IAutoMovieMotionHumanExpressionKey } from "./IAutoMovieMotionHuman
  * key weigh 0, except at the first and the last instant of the performance.
  *
  * @template Instant The instants the enclosing action names.
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanExpressionKeys<
   Instant extends string = string,

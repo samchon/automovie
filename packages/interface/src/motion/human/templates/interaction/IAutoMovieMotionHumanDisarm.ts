@@ -13,6 +13,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * defender's hand on the armed wrist then takes the weapon. The partner
  * performs `yieldWeapon`, which reads the disarm by its anchor, so its armed hand
  * opens as the defender's hand takes the weapon.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanDisarm {
   /** The weapon the technique is staged for. */

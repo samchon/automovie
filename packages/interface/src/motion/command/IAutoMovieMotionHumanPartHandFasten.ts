@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanHand } from "../human/hand/IAutoMovieMotionHumanHand";
 
-/** Close or release a fastener with the selected hand. */
+/**
+ * Close or release a fastener with the selected hand.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartHandFasten<
   Instant extends string = string,
 > {

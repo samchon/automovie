@@ -7,6 +7,10 @@ import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
  * Multiplied with the primary driver axis, as a combination corrective of
  * pose-space deformation is, so that it acts only when every participating
  * joint axis enters its supported region.
+ *
+ * @todo Waits for the engine's one joint family, whose numbered coordinates
+ *   each have an axis, a range and a unit. Then that joint replaces this type,
+ *   and a clinical word is the label of a coordinate.
  */
 export interface IAutoMovieMorphTargetDriverFactor {
   /** Humanoid bone or skeleton helper whose clinical angle supplies this factor. */

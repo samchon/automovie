@@ -3,6 +3,9 @@ import type { IAutoMovieBuiltEnvironment } from "./IAutoMovieBuiltEnvironment";
 /**
  * Building input for a declaration-wide sweep of positive-volume box
  * intersections.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export namespace IAutoMovieBuiltEnvironmentPlacementOverlapSweep {
   /**

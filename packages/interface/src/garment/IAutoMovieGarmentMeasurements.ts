@@ -1,6 +1,12 @@
 import type { IAutoMovieVector3 } from "../geometry";
 
-/** Measurements and hanging point from the same neutral wearer surface. */
+/**
+ * Measurements and hanging point from the same neutral wearer surface.
+ *
+ * @todo Waits for the engine to fit cloth to curves the wearer declares and to
+ *   release a body from any attachment. Then those curves, contact sites and
+ *   attachments replace this type.
+ */
 export interface IAutoMovieGarmentMeasurements {
   /** Waist centre in the wearer's frame, metres. */
   readonly waist: IAutoMovieVector3;

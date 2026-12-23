@@ -17,6 +17,10 @@ import type { IAutoMovieMotionHumanSimulationWindow } from "./IAutoMovieMotionHu
  *
  * Every member reads prepared rows at film seconds, in any order, and plans or
  * solves nothing. Readers bound twice for one subject are the same reader.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanPlayback
   extends Required<IAutoMovieMotionHumanPerformance.IView> {

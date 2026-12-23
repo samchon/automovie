@@ -9,6 +9,9 @@ import type { IAutoMovieEnvironmentFinish } from "./IAutoMovieEnvironmentFinish"
  *
  * Stations that state the same platform at the same place share it, as the start
  * and the finish of a loop do. It is named after the first of them.
+ *
+ * @todo Waits for the engine to drive the joints of any model by a schedule of
+ *   targets. Then a jointed model with its schedule replaces this type.
  */
 export interface IAutoMovieEnvironmentStation {
   /** Id, unique among the ride's stations. */

@@ -10,6 +10,9 @@ import type { IAutoMovieBuiltPlacementBodyLocator } from "./IAutoMovieBuiltPlace
  * intersections but not the same finding, so the shared volume travels with the
  * pair and the fraction says how much of the smaller body is inside the
  * larger.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export interface IAutoMovieBuiltPlacementOverlapPair {
   /**

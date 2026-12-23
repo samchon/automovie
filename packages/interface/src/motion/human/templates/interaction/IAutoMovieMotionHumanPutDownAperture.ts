@@ -10,6 +10,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * selected socket or origin reaches the opening at `aperture`, the seat at
  * `placed`, and stays mounted while the hand opens until `release`. The law
  * checks the frames and arm reach.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanPutDownAperture {
   /** The held object's scene subject id. */

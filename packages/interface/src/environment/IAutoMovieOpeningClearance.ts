@@ -12,6 +12,10 @@ import type { IAutoMovieOpeningClearanceExact } from "./IAutoMovieOpeningClearan
  *
  * A finding is exact when the panel turns about a vertical world axis or slides
  * along a horizontal one, and bounds-based otherwise.
+ *
+ * @todo Waits for the engine's one joint family with couplings between
+ *   coordinates. Then those joints replace this type, and a named state is a
+ *   set of joint values.
  */
 export type IAutoMovieOpeningClearance =
   | IAutoMovieOpeningClearanceExact

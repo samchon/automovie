@@ -3,6 +3,9 @@
  * the knee hint its legs bend toward, and the turns it asks the performance's
  * flight pass for, with the hook that hands the rotation back
  * (`IAutoMovieMotionHumanActionPlan.airborne`).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanJumpAirborne {
   /** A flight's requested turns. */

@@ -5,6 +5,9 @@ import type { IAutoMovieMotionHumanPlayground } from "../templates/performance/I
 /**
  * Open inputs for the ice, snow, board, playground and medium-walk laws in the
  * surface lexicon.
+ *
+ * @todo Waits for the engine to play joint values and contacts on the declared
+ *   joints of any limb. Then an identifier of a declaration replaces this word.
  */
 export interface IAutoMovieMotionHumanLexiconSurfaceParams {
   /** Travel over ice, optionally turning or coming to a stop. */

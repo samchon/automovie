@@ -7,6 +7,10 @@ import type { IAutoMovieMotionHumanSideRule } from "./IAutoMovieMotionHumanSideR
  * State the operation once for each side. The compiler reads the rule as the
  * action is entered and prepares the picked side only. Parts that share one rule
  * object take the same side.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartSided<
   Instant extends string = string,

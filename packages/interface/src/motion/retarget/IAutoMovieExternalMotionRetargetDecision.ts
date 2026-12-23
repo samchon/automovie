@@ -9,6 +9,9 @@ import type { IAutoMovieImportedNodeBoneMapping } from "./IAutoMovieImportedNode
  * shear from noncommuting helper scale/rotation; constraints and unmapped rests
  * remain unchecked. Source conversion and destination compatibility need a
  * later host.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieExternalMotionRetargetDecision {
   /** Mode discriminator. */

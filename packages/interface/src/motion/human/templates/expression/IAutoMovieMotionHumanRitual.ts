@@ -17,7 +17,12 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  * the touch hold, the site and the genuflection hold (provisional).
  */
 
-/** The parameter types of the Ritual methods. */
+/**
+ * The parameter types of the Ritual methods.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanRitual {
   /**
    * Which shoulder the sign of the cross touches first: the Latin rite's left

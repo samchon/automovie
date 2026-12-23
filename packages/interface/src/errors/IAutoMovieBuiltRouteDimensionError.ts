@@ -1,6 +1,11 @@
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 
-/** An authored dimension that prevents route placement. */
+/**
+ * An authored dimension that prevents route placement.
+ *
+ * @todo Waits for the engine to plan a route for a body's shape, contacts and
+ *   limits of turning. Then that query replaces this route.
+ */
 export interface IAutoMovieBuiltRouteDimensionError
   extends IAutoMovieConstraintError {
   /** Admitted dimensions are measured in metres. */

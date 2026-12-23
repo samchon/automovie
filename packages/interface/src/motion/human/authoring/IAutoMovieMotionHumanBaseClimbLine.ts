@@ -1,7 +1,13 @@
 import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanRope } from "../templates/interaction/IAutoMovieMotionHumanRope";
 
-/** A level rope or bar crossed hand over hand beneath it. */
+/**
+ * A level rope or bar crossed hand over hand beneath it.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
+ */
 export interface IAutoMovieMotionHumanBaseClimbLine {
   /** The variant's tag. */
   type: "line";

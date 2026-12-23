@@ -11,6 +11,9 @@ import type { IAutoMovieMotionHumanWallRunWallStep } from "./IAutoMovieMotionHum
  *
  * Every wall contact is checked against the face's friction cone, and a top
  * beyond the climber's reach from the steps is refused with the shortfall.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanWallRun {
   /** Parameters: a wall step or a wall run. */

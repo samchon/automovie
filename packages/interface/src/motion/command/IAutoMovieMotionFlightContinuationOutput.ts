@@ -4,7 +4,13 @@ import type { IAutoMovieMotionFlightContinuation } from "./IAutoMovieMotionFligh
 import type { IAutoMovieMotionOccurrence } from "./IAutoMovieMotionOccurrence";
 import type { IAutoMovieMotionProgramError } from "./IAutoMovieMotionProgramError";
 
-/** The requested flightContinuation result of one command. */
+/**
+ * The requested flightContinuation result of one command.
+ *
+ * @todo Waits for the engine's one evaluator with typed inputs, outputs and
+ *   declared dependencies. Then ordinary channels of that evaluator replace
+ *   this type.
+ */
 export interface IAutoMovieMotionFlightContinuationOutput {
   /** The result category. */
   readonly type: "flightContinuation";

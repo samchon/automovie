@@ -2,6 +2,9 @@
  * The finger joints of a named hand shape: the angles
  * `IAutoMovieMotionHumanHand.Shape` stands for on every finger and thumb
  * segment of one hand.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanHandShape {
   /**

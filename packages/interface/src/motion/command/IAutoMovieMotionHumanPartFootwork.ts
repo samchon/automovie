@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
-/** Follow the declared footfalls on their contact windows. */
+/**
+ * Follow the declared footfalls on their contact windows.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartFootwork<
   Instant extends string = string,
 > {

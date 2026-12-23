@@ -10,6 +10,9 @@ import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
  * A capability for reading a performance prop and its world frame at film
  * instants, with optional articulation state. Action planning reads this view
  * instead of owning prop placement.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanPropReader {
   /** The prop as declared. */

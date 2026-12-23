@@ -7,6 +7,9 @@ import type { IAutoMoviePoseKeypointActor } from "../scene/IAutoMoviePoseKeypoin
  * Unlike the caption sidecar, which stores run-length spans because a caption
  * holds for a whole shot, the pose sidecar stores every frame, because poses
  * change every frame.
+ *
+ * @todo Waits for the engine to read every joint and named frame of any rig.
+ *   Then their projected positions replace the human keypoints here.
  */
 export interface IAutoMoviePoseKeypointFrame {
   /**

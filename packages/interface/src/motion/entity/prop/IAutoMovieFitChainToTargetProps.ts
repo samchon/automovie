@@ -14,6 +14,10 @@ import type { IAutoMoviePlantChain } from "../../chain/IAutoMoviePlantChain";
  * Actual rig, target and shared semantic frames for a bounded contact fit. The
  * current pose retains its non-chain joints; a prior pose only ranks equally
  * accurate bend choices. The solver owns no replacement rig limits.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export interface IAutoMovieFitChainToTargetProps {
   /** Rig whose ROM and rest transforms constrain the solve. */

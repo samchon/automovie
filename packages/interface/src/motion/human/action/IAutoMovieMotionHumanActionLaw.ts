@@ -18,6 +18,10 @@ import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanAct
  *
  * The cut tables declare when a performance may leave this action or enter it
  * from another one. An undeclared cut is refused during performance preparation.
+ *
+ * @todo Waits for the engine to decide from joints, contacts and instants
+ *   whether two motions can overlap or follow each other. Then the joints a
+ *   motion drives with their priority replace this law.
  */
 export interface IAutoMovieMotionHumanActionLaw<P = object> {
   /**

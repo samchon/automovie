@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanDefend } from "./IAutoMovieMotionHumanDefend";
 
-/** The parameter types of the Defence methods. */
+/**
+ * The parameter types of the Defence methods.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanDefence {
   /**
    * A defence preset: the kind a named defence fixes, such as the slip or the

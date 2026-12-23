@@ -48,6 +48,10 @@ import type { IAutoMovieMotionHumanAuditMeasure } from "./IAutoMovieMotionHumanA
  * forearm on the other forearm or on the chest) is read against that segment
  * only beyond `BUILT` over its window: a resting forearm may press the skin as
  * far as it gives, and no deeper.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanAuditTangle {
   /** One pair of segments that pass into each other. */

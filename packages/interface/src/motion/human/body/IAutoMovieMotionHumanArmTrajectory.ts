@@ -19,6 +19,9 @@ import type { IAutoMovieMotionHumanArmClearance } from "./IAutoMovieMotionHumanA
  * whose first arm is the left is solved as its mirror image, the arms on the
  * other side, so mirrored scenes give mirrored paths. A problem still
  * infeasible at the last penalty is refused.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanArmTrajectory {
   /** An arm at any second of the span. */

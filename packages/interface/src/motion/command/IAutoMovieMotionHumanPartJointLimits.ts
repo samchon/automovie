@@ -1,7 +1,13 @@
 import type { AutoMovieHumanJointName } from "../../human";
 import type { IAutoMovieMotionHumanLimits } from "../human/law/IAutoMovieMotionHumanLimits";
 
-/** Narrow the joint ranges every operation fits within over an interval. */
+/**
+ * Narrow the joint ranges every operation fits within over an interval.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartJointLimits<
   Instant extends string = string,
 > {

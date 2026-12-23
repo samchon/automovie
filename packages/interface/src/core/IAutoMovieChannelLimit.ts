@@ -20,6 +20,9 @@ import type { IAutoMovieChannel } from "./IAutoMovieChannel";
  * Humanoid clinical ROM keeps its separate IAutoMovieJointConstraint
  * representation. This generic box limit addresses scalar, vector,
  * quaternion-component and weight values.
+ *
+ * @todo Waits for the engine to limit a joint by its own coordinates. Then
+ *   those limits replace the components of a quaternion here.
  */
 export interface IAutoMovieChannelLimit {
   /** The channel whose value is constrained. */

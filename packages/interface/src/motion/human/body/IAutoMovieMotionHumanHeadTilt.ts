@@ -3,6 +3,9 @@ import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManne
 /**
  * A conversational head tilt toward either shoulder, then a return to the
  * posture underneath. The tilt is a roll of the cervical chain.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanHeadTilt {
   /**

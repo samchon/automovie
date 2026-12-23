@@ -2,7 +2,13 @@ import type { IAutoMovieResolveContactEventsClearance } from "./IAutoMovieResolv
 import type { IAutoMovieResolveContactEventsNoEntry } from "./IAutoMovieResolveContactEventsNoEntry";
 import type { IAutoMovieVector3 } from "./IAutoMovieVector3";
 
-/** Data and callback contracts shared by the ResolveContactEvents operations. */
+/**
+ * Data and callback contracts shared by the ResolveContactEvents operations.
+ *
+ * @todo Waits for the engine to find the first contact between any two moving
+ *   shapes to a required accuracy. Then that contact and its material replace
+ *   this rule.
+ */
 export namespace IAutoMovieResolveContactEvents {
   /** The stops so far: each stopped weapon's contact, in the order they fell. */
   export type IStops = readonly IAutoMovieResolveContactEvents.IEvent[];

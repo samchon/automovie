@@ -6,7 +6,13 @@ import type { IAutoMovieMotionLeggedBreath } from "../../entity/legged/IAutoMovi
 import type { IAutoMovieMotionLeggedTwitch } from "../../entity/legged/IAutoMovieMotionLeggedTwitch";
 import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
 
-/** A legged entity passing through keyed postures over its planted feet. */
+/**
+ * A legged entity passing through keyed postures over its planted feet.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionMovementLeggedPose
   extends Omit<IAutoMovieMotionLegged.IPose<string, string, string>, "entity" | "ground" | "trajectory" | "body"> {
   /** The compiler resolves the animal's dimensions and mass from this model. */

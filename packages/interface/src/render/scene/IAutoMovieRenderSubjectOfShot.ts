@@ -5,7 +5,12 @@ import type { IAutoMovieRenderPlanting } from "./IAutoMovieRenderPlanting";
 import type { IAutoMovieRenderSoftPanel } from "./IAutoMovieRenderSoftPanel";
 import type { IAutoMovieRenderWaterBody } from "./IAutoMovieRenderWaterBody";
 
-/** Data and callback contracts shared by the RenderSubjectOfShot operations. */
+/**
+ * Data and callback contracts shared by the RenderSubjectOfShot operations.
+ *
+ * @todo Waits for the engine's new formations, garments and effects. Then a
+ *   list of drawables with their owner and cost replaces the kinds here.
+ */
 export namespace IAutoMovieRenderSubjectOfShot {
   /**
    * Read a compiled shot as a render subject.

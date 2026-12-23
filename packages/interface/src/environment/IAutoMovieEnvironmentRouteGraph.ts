@@ -1,7 +1,12 @@
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
-/** Shared directed topology. libOpenDRIVE OpenDriveMap.cpp:1233–1259 and tests/test.cpp:168–194. */
+/**
+ * Shared directed topology. libOpenDRIVE OpenDriveMap.cpp:1233–1259 and tests/test.cpp:168–194.
+ *
+ * @todo Waits for the engine to read steps and slopes from any walkable
+ *   surface. Then that surface replaces the kind of connector here.
+ */
 export interface IAutoMovieEnvironmentRouteGraph {
   /** Declared and constructed portals. Touching boundaries imply no link. */
   readonly portals: readonly IAutoMovieEnvironmentRouteGraph.IPortal[];

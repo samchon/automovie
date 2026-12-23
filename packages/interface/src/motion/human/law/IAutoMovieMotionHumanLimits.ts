@@ -9,6 +9,10 @@ import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHuma
  * (swing-twist decomposition, Dobrowolski 2015; swing reach cones, Baerlocher
  * and Boulic 2001). A hinge is bounded by one interval. Any axis may be
  * locked. Angles are clinical degrees on the joint's own axes.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanLimits {
   /** Each joint's range, by bone; a bone absent here is free. */

@@ -1,7 +1,13 @@
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanBrace } from "../human/balance/IAutoMovieMotionHumanBrace";
 
-/** Fit a braced stance against an anticipated contact on the action clock. */
+/**
+ * Fit a braced stance against an anticipated contact on the action clock.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartBrace<
   Instant extends string = string,
 > {

@@ -6,6 +6,9 @@ import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSi
  * other hand patting its back, or feeding it from a bottle in the other hand,
  * optionally rocking it. Laying it down is `putDown` onto a cot's or a pram's
  * surface.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanHoldInfant {
   /**

@@ -32,6 +32,8 @@ import type { IAutoMovieVehicleTwoWheel } from "./IAutoMovieVehicleTwoWheel";
  *   rowed, such as a rowboat, a canoe or a ship.
  *
  * @template Link The entity's link vocabulary.
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
  */
 export type IAutoMovieVehicle<Link extends string = string> =
   | IAutoMovieVehicleAckermann<Link>

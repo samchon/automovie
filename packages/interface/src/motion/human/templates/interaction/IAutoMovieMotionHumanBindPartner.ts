@@ -11,6 +11,9 @@ import type { IAutoMovieMotionHumanBindPartnerSavedTarget } from "./IAutoMovieMo
  * partner's region as a dressing does, the restraint is worn there from the
  * arrival, and from then the bound parts keep the places they had, within the
  * link's slack, until a later grip takes the restraint off.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanBindPartner extends Omit<
   IAutoMovieMotionHumanDressPartner,

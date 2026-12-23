@@ -1,7 +1,12 @@
 import type { IAutoMovieMotionVehicle } from "../motion/entity/vehicle/IAutoMovieMotionVehicle";
 import type { IAutoMovieVehicle } from "./IAutoMovieVehicle";
 
-/** A single-track vehicle that leans into its turns. */
+/**
+ * A single-track vehicle that leans into its turns.
+ *
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
+ */
 export interface IAutoMovieVehicleTwoWheel<Link extends string = string> {
   /** Selects a single-track vehicle that leans into its turns. */
   type: "two-wheel";

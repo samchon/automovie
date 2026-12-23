@@ -5,6 +5,10 @@ import type { IAutoMovieSwivelNear } from "./IAutoMovieSwivelNear";
 /**
  * Inputs of two-bone arm IK whose mid joint bends only about its own hinge,
  * with the root's free swivel chosen by the caller's range-of-motion score.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export namespace IAutoMovieHingedArmArticulation {
   /**

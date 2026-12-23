@@ -34,6 +34,10 @@ import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVari
  *
  * Events: `gazeOn`, when the eyes reach the target, and `settled`, when the head and
  * trunk end their turn.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanLook {
   /**

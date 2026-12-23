@@ -7,6 +7,9 @@ import type { IAutoMovieSwivelArcs } from "./IAutoMovieSwivelArcs";
  * chain's root-to-effector line. A fit of a nearby target seeded with it
  * (`IAutoMovieSwivelNear`) continues the same pose instead of searching every
  * swivel again.
+ *
+ * @todo Waits for the engine's goal with a start instant, a frame, bounds and a
+ *   tolerance. Then that goal replaces the human defaults here.
  */
 export interface IAutoMovieSwivelSeed {
   /**

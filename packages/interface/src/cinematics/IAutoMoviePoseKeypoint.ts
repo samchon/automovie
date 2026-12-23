@@ -12,6 +12,9 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * can yield Infinity or NaN coordinates. Requested bones absent from resolved
  * FK are omitted. The flag tests clip-depth and rectangle membership, not
  * occlusion by other geometry.
+ *
+ * @todo Waits for the engine to read named frames that a rig declares. Then
+ *   those frames replace the fixed places of a body here.
  */
 export interface IAutoMoviePoseKeypoint {
   /** The named humanoid bone this keypoint locates. */

@@ -1,4 +1,9 @@
-/** An intentional lateral shift from a standing pose on two ground plants. */
+/**
+ * An intentional lateral shift from a standing pose on two ground plants.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanShiftStandingWeight {
   /**
    * Nonzero finite lateral pelvis displacement in metres. Positive moves toward

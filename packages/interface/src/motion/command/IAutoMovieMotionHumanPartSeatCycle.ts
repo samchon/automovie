@@ -9,6 +9,10 @@ import type { IAutoMovieMotionHumanSeatOffset } from "./IAutoMovieMotionHumanSea
  * The body is back at rest on the seat as each cycle opens, and keeps its feet
  * on their rests and its hands on their grips. The movement fades in and out at
  * the ends of the action, and rests outside the cycles of a cue track.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartSeatCycle {
   /** Operation requested by a reached input. */

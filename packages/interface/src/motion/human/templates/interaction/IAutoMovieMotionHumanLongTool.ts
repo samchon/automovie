@@ -11,6 +11,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * before, as `pickUp` does), rigid in that hand, so its `face` is a fixed
  * offset in the hand's frame; the lead hand closes on the shaft between the
  * trailing hand and the face and slides along it as the stroke needs.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanLongTool {
   /**

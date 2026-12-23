@@ -16,6 +16,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * it. A jerk-back folds the hips around the pulled pelvis before the feet
  * leave; a blast extends the body away from the source. The body turns over in
  * the air onto its back and lands into the knockdown's supine lie.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanThrown {
   /** The stunt rig that throws the body. */

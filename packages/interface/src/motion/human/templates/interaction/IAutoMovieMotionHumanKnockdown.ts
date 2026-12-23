@@ -24,6 +24,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * toward that direction.
  *
  * The trunk's recline and the hip's fold at the seat are provisional readings.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanKnockdown {
   /** Parameters. */

@@ -10,6 +10,10 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * at the environment's current state while the panel's own displacement is
  * removed; the box is not the union over every state a chain of leaves could
  * reach.
+ *
+ * @todo Waits for the engine's one joint family with couplings between
+ *   coordinates. Then those joints replace this type, and a named state is a
+ *   set of joint values.
  */
 export interface IAutoMovieOpeningSweep {
   /** Panel id inside its opening. */

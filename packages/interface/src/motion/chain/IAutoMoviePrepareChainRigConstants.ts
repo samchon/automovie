@@ -7,6 +7,10 @@ import type { IAutoMoviePrepareChainFit } from "./IAutoMoviePrepareChainFit";
 /**
  * Contracts of `prepareChainRigConstants`: the rig readers one prepared chain
  * keeps.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export namespace IAutoMoviePrepareChainRigConstants {
   /** Pose-independent records fixed by the prepared chain's rig. */

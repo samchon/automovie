@@ -3,6 +3,9 @@ import type { IAutoMovieBuiltEnvironment } from "./IAutoMovieBuiltEnvironment";
 /**
  * Building-wide support scan with an optional world ground plane and contact
  * slack.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export namespace IAutoMovieBuiltEnvironmentSupportSweep {
   /**

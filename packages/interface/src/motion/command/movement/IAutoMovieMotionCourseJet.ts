@@ -1,6 +1,12 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 
-/** Swimming by pulsed jets from a closing bell or mantle, +Z ahead. */
+/**
+ * Swimming by pulsed jets from a closing bell or mantle, +Z ahead.
+ *
+ * @todo Waits for the engine to move a root along a path, ballistically or
+ *   under declared forces. Then that source of a root path replaces this
+ *   course.
+ */
 export interface IAutoMovieMotionCourseJet {
   /** The pulsed jet. */
   readonly type: "jet";

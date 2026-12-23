@@ -11,6 +11,9 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
  * `AutoMovieCoreMotionSuspension.prepare` reads them. Each mode is a damped
  * harmonic oscillator about its quasi-static value, solved exactly under a
  * drive that is linear between knots, as the secondary-motion chains are.
+ *
+ * @todo Waits for the engine to drive the joints of any model by a schedule of
+ *   targets. Then a jointed model with its schedule replaces this type.
  */
 export namespace IAutoMovieMotionSuspension {
   /** A rotational mode of the body on its springs: pitch or roll. */

@@ -16,6 +16,10 @@ import type { IAutoMovieActionBase } from "./IAutoMovieActionBase";
  *
  * `performShot` refuses a blank `clip`, and the engine's reference synthesizer
  * answers `enact` with no motion.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieEnactAction extends IAutoMovieActionBase {
   /** Selects caller-authored motion playback as the action family. */

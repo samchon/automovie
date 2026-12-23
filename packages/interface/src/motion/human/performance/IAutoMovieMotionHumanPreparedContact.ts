@@ -5,6 +5,10 @@ import type { IAutoMovieMotionHumanContactWindow } from "../contact/IAutoMovieMo
  * A contact window of a prepared motion, as data: a span over which a body part
  * bears on something. Its shares are of the motion's duration, `from <= to`,
  * both in [0, 1].
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanPreparedContact {
   /** The body part in contact. */

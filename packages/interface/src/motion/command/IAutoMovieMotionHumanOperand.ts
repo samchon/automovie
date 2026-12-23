@@ -127,7 +127,13 @@ import type { IAutoMovieMotionHumanPartTyping } from "./IAutoMovieMotionHumanPar
 import type { IAutoMovieMotionHumanPartVoice } from "./IAutoMovieMotionHumanPartVoice";
 import type { IAutoMovieMotionHumanPartWithdraw } from "./IAutoMovieMotionHumanPartWithdraw";
 
-/** An operation supplied at activation after its enclosing clock succeeds. */
+/**
+ * An operation supplied at activation after its enclosing clock succeeds.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartLimb<Instant>
   | IAutoMovieMotionHumanPartMeetingLink<Instant>

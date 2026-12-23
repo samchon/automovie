@@ -28,6 +28,10 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
  * shared second. The coupling is one-way: the cloth never moves the body
  * (tension enters the hand as a load through `load`, read from the compliant
  * solver's multipliers).
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export namespace IAutoMovieMotionHumanPerformanceSoft {
   /** One soft prop solved over the whole performance. */

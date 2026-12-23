@@ -6,6 +6,10 @@
  * left or right. Each region anchors to one humanoid bone, which the engine
  * resolves to a point and outward normal. The list grows additively; no name is
  * repurposed.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export type AutoMovieHumanoidRegion =
   | "crown"

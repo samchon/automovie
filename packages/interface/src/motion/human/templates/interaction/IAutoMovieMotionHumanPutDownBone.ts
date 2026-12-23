@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanPutDown } from "./IAutoMovieMotionHumanPutDown";
 
-/** Wear the prop on a performer bone from `placed`. */
+/**
+ * Wear the prop on a performer bone from `placed`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanPutDownBone
   extends IAutoMovieMotionHumanPutDown.IPlacementOptions {
   /** Discriminant of the bone placement. */

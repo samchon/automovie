@@ -1,4 +1,10 @@
-/** A thin plate the air carries, with +X its chord and +Y its face normal. */
+/**
+ * A thin plate the air carries, with +X its chord and +Y its face normal.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionRigidShapePlate {
   /** A plate in air. */
   readonly type: "plate";

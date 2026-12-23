@@ -8,6 +8,10 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * and the hand has one reachable radius instead of a shell. `reachPose` then
  * returns `null`, and the perform-shot gate refuses an arm verb with `reason`
  * in its diagnostic.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export interface IAutoMovieArmChainFault {
   /** Arm the fault was found on. */

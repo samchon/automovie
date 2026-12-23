@@ -12,6 +12,9 @@ import type { IAutoMoviePoseKeypointFrame } from "../capture/IAutoMoviePoseKeypo
  * on screen. `planPoseKeypointSidecar` builds it and
  * `AutoMovieRenderPoseKeypointSidecar.render` serializes it for the host to
  * write; this declaration does not implement that external host.
+ *
+ * @todo Waits for the engine to read every joint and named frame of any rig.
+ *   Then their projected positions replace the human keypoints here.
  */
 export interface IAutoMoviePoseKeypointSidecar {
   /** Id of the sequence the sidecar tracks. */

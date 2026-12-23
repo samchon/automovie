@@ -51,6 +51,9 @@ import type { IAutoMovieMotionHumanEffort } from "../interaction/IAutoMovieMotio
  *
  * Events are the walk's (each foot's toe-offs and heel strikes, `lastFootfall`,
  * `arrive`), and `depart` where the walk waited.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanApproach {
   /**

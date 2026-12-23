@@ -4,6 +4,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
 /**
  * One hand gathers two small loose items from a fixed tabletop, sets only the
  * selected one on a mark and keeps the other for the next action.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSelectiveSetDown {
   /** The episode to stage. */

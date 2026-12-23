@@ -15,6 +15,10 @@ import type { IAutoMovieMotionHumanDance } from "../templates/expression/IAutoMo
  *
  * Each member's timing strays from the beat within `vary`, drawn from its own
  * seed, so a crowd does not dance cloned.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanGroupDance {
   /** The dances. */

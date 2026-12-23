@@ -36,6 +36,10 @@ import type { IAutoMovieMotionHumanFlight } from "../templates/locomotion/IAutoM
  * An action occurrence prepared for sampling on its own clock.
  *
  * Posture sampling is independent of the frame grid.
+ *
+ * @todo Waits for the engine to compile a declaration by its contents and never
+ *   by its name. Then an identifier and the declaration's own typed parameters
+ *   replace this type.
  */
 export interface IAutoMovieMotionHumanActionPlan {
   /** Admitted goal movements retained when this plan becomes another plan's base. */

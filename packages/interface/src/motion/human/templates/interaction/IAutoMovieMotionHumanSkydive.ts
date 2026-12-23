@@ -7,6 +7,9 @@
  * Altitudes are metres above the ground the jump lands on. A deployment too low
  * for the canopy to open and slow the body before the flare is refused with the
  * altitude named.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSkydive {
   /** How the jump lands: the five-point parachute landing fall, or on the feet. */

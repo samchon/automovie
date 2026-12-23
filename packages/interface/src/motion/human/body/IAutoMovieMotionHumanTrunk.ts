@@ -32,6 +32,9 @@ import type {
  * Angles are degrees. Distances are metres. Directions in the performer's floor
  * frame are azimuths about +Y from the facing at the window's opening, positive
  * toward the performer's left.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanTrunk {
   /**

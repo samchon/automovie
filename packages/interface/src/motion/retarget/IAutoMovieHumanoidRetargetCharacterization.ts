@@ -9,6 +9,9 @@ import type { IAutoMovieHumanoidRigCharacterization } from "./IAutoMovieHumanoid
  * rootScale describe the same model-unit ratio used for root translation and
  * mapped contacts. Tables contain only slots present on each rig; callers keep
  * them paired with the returned motion during playback.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieHumanoidRetargetCharacterization {
   /** Source rig the clip was authored against. */

@@ -8,6 +8,10 @@ import type { IAutoMovieMotionInterval } from "./IAutoMovieMotionInterval";
  * names the places it loops through. Times are film seconds. Actor identity is
  * the subject id, so an actor is the same person with the same jobs on either
  * side of a cut.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieMotionAgenda {
   /** The stations jobs reserve. Ids are unique. */

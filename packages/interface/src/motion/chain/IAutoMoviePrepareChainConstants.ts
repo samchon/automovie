@@ -8,6 +8,10 @@ import type { IAutoMoviePrepareChainRigConstants } from "./IAutoMoviePrepareChai
 /**
  * Contracts of `prepareChainConstants`: one limb chain's fixed rest geometry
  * and rig readers.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export namespace IAutoMoviePrepareChainConstants {
   /** A chain's rig constants. */

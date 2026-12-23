@@ -9,6 +9,9 @@ import type { IAutoMovieMotionHumanJoints } from "../../body/IAutoMovieMotionHum
  * lie on the back or a side, or to sit, it puts one palm down, sits onto that
  * hip and goes on from there. To lie face down it goes onto hands and knees and
  * lowers itself forward.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanLieDown {
   /** Parameters. */

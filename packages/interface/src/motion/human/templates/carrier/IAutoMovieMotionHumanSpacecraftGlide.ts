@@ -6,6 +6,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * hand on the rail side of the body and a clear glide corridor. The law
  * validates the fixtures, rail geometry, clock and midpoint clearance against
  * the staged performer's arm reach.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanSpacecraftGlide {
   /** The subject id of the stationary spacecraft prop. */

@@ -4,6 +4,10 @@ import type { AutoMovieHumanoidRegion } from "../../skeleton/AutoMovieHumanoidRe
 /**
  * A region of another subject's body, committed to at the action's commit
  * event and tracked afterwards.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
  */
 export interface IAutoMovieMotionTargetPerson {
   /** Discriminator. */

@@ -20,6 +20,10 @@ import type { IAutoMovieActionTarget } from "./IAutoMovieActionTarget";
  * half the span and holds it; the solve is resampled through the span when the
  * target is a bone or the host supplies the actor's moving frame. An `"auto"`
  * reach lasts 0.6 s, and with no `region` it drives the upper body.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieReachAction extends IAutoMovieActionBase {
   /** Selects a reach as the action family. */

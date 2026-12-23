@@ -3,6 +3,9 @@
  * with the horse's stride, throws it so it reaches a target on a moving animal,
  * the head, horns or hind legs, after a flight, and dallies the rope round the
  * saddle horn.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanLasso {
   /** The carrier's subject id. */

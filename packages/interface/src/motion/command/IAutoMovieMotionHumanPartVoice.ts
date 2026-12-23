@@ -10,6 +10,9 @@ import type { IAutoMovieMotionHumanHand } from "../human/hand/IAutoMovieMotionHu
  * or sounding contact, independently of an earlier stopping contact.
  *
  * @template Instant The instants of the enclosing action.
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartVoice<Instant extends string = string> {
   /** Selects instrument fingering and contact scheduling. */

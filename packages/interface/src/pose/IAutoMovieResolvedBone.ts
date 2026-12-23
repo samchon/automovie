@@ -9,6 +9,10 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * what physics validators, attachments and IK read. World means model space
  * after the pose's root transform, in metres. Only root-reachable bones are
  * resolved, parents before children.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export interface IAutoMovieResolvedBone {
   /** The bone this transform belongs to. */

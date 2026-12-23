@@ -6,6 +6,9 @@
  * forearms, pulled by the clothing behind the neck. In the ankle drag it lies on
  * its back and is pulled feet first by both ankles. After the American Red Cross,
  * First Aid/CPR/AED Participant's Manual, emergency moves.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanCarriedDrag {
   /** A drag's name. */

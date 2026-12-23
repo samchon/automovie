@@ -6,6 +6,9 @@ import type { IAutoMovieMotionHumanSustainedForceValue } from "./IAutoMovieMotio
 /**
  * A world force in newtons acting on a performer over a film-time interval in
  * seconds. The force may be constant or a deterministic callback of film time.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanSustainedForce {
   /** The discriminator. */

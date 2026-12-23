@@ -5,6 +5,9 @@ import type { IAutoMovieRenderTextureSource } from "../material/IAutoMovieRender
 /**
  * Data and callback contracts shared by the RenderSubjectOfCompiledShot
  * operations.
+ *
+ * @todo Waits for the engine's new formations, garments and effects. Then a
+ *   list of drawables with their owner and cost replaces the kinds here.
  */
 export namespace IAutoMovieRenderSubjectOfCompiledShot {
   /**

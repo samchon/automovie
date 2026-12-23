@@ -2,7 +2,12 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 import type { IAutoMovieFootfallPattern } from "./IAutoMovieFootfallPattern";
 import type { IAutoMoviePhysicalSupportPatch } from "./IAutoMoviePhysicalSupportPatch";
 
-/** Capture-point assessment and a possible generic support-step request. */
+/**
+ * Capture-point assessment and a possible generic support-step request.
+ *
+ * @todo Waits for the engine to balance a body over all its contacts, whatever
+ *   their number and slope. Then that condition on forces replaces this type.
+ */
 export namespace IAutoMoviePhysicalBalance {
   /** A prediction remains separate from the observed simulation outcome. */
   export interface IResult {

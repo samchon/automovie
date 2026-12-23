@@ -25,6 +25,9 @@ import type { IAutoMovieMotionHumanStepMediumWind } from "./IAutoMovieMotionHuma
  * Contracts of stepping (`AutoMovieMotionHumanStep`): walks, steps toward a
  * frame, a push caught by stepping, fighting-stance footwork, strides over
  * obstacles, stairs, lunges and steps between moving supports.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanStep {
   /** A complete gait and the time its action clock must reach. */

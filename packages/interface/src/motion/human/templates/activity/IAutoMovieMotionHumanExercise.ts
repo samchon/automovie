@@ -65,6 +65,9 @@ import type { IAutoMovieMotionHumanBalance } from "../../balance/IAutoMovieMotio
  *
  * Floor exercises (push-ups, planks, sit-ups, bridges) are the exercise mat's
  * templates. Not drafted: the burpee, loaded lifts, machines and skipping rope.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanExercise {
   /**

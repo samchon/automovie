@@ -13,6 +13,10 @@ import type { IAutoMovieMotionHumanContactWindow } from "../contact/IAutoMovieMo
  * end misleads all of them without any pose looking wrong. `faults` reads those
  * declarations against what their owners document; `order` and `shared` read
  * the named instants a law's contract speaks of.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanAuditTiming {
   /**

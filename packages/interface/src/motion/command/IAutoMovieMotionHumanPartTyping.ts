@@ -8,6 +8,9 @@ import type { IAutoMovieMotionHumanHand } from "../human/hand/IAutoMovieMotionHu
  * the input. A pause follows the key at its one-based index.
  *
  * @template Instant The instants of the enclosing action.
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartTyping<
   Instant extends string = string,

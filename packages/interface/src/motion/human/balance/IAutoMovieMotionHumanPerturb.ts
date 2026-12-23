@@ -32,6 +32,10 @@ import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManne
  * until the multi-step plan lands (A folds `stagger` into this law's step). The
  * absorb shows no trunk motion beyond the hips' travel; the ankle and hip
  * strategies (Horak and Nashner 1986) are not yet split.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export namespace IAutoMovieMotionHumanPerturb {
   /** Parameters. */

@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanPutDownWorld } from "./IAutoMovieMotionHumanPutDownWorld";
 
-/** {@link IAutoMovieMotionHumanPutDownWorld} as saved before its `type` tag. */
+/**
+ * {@link IAutoMovieMotionHumanPutDownWorld} as saved before its `type` tag.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanPutDownSavedWorld extends Omit<
   IAutoMovieMotionHumanPutDownWorld,
   "type"

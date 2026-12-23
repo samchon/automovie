@@ -19,6 +19,9 @@ import type { IAutoMovieMotionHumanWeaponStop } from "./IAutoMovieMotionHumanWea
  *
  * Use a strike for a blow: a punch, a kick, a knee, an elbow, a head butt, or a
  * held weapon's cut or thrust. For a touch without force, use the reach.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanWeapon {
   /**

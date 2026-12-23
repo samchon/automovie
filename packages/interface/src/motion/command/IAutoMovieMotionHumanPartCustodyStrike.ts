@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanCustody } from "../human/custody/IAutoMovieMotionHumanCustody";
 
-/** Strike the staged object at the selected contact. */
+/**
+ * Strike the staged object at the selected contact.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartCustodyStrike<
   Instant extends string = string,
 > {

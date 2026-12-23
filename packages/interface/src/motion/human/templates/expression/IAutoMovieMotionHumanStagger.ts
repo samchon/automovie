@@ -12,6 +12,9 @@ import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTar
  * A one-foot entry or a push outside the capture limit is refused. The
  * refusal reports the fastest push the performer can catch. Manner tempo
  * scales the final righting, while recovery timing follows the push.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanStagger {
   /** Parameters. */

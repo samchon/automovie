@@ -27,6 +27,9 @@ import type { IAutoMovieMotionHumanFormationTrajectory } from "./IAutoMovieMotio
  * formation's `lateral` axis is the frame's right (-X when it faces +Z), so
  * file 0 stands on its left, and its `depth` axis runs toward its rear. Every
  * value is checked by `HumanFormation`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanFormation {
   /** The blocks, in member order: block 0's members first. */

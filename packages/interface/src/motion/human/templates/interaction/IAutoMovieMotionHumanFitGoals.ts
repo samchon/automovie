@@ -10,6 +10,9 @@ import type { IAutoMovieMotionHumanFitGoalsRangeDegrees } from "./IAutoMovieMoti
  * are relationships of the displayed body, rather than a bone moved as a
  * substitute for them. The sprint set needs its knee, hip and centre
  * constrained together with its four supports.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanFitGoals {
   /**

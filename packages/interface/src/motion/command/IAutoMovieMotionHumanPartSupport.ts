@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanBase } from "../human/authoring/IAutoMovieMotionHumanBase";
 
-/** Bear the body on the admitted contact windows and posture keys. */
+/**
+ * Bear the body on the admitted contact windows and posture keys.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartSupport<
   Instant extends string = string,
 > {

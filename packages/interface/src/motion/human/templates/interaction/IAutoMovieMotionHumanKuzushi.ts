@@ -15,6 +15,9 @@
  * here; nor are the receiver's grips and the breakfall.
  *
  * Events: `broken` when the lean is full, `relax` when it starts back.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanKuzushi {
   /** Parameters. */

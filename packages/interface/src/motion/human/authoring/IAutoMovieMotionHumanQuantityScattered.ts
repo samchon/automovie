@@ -5,6 +5,10 @@ import type { IAutoMovieMotionHumanPhasesRanged } from "../timing/IAutoMovieMoti
  * angle.
  *
  * The miss is drawn once for each occurrence and key and never leaves its bound.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export interface IAutoMovieMotionHumanQuantityScattered {
   /** The variant's tag. */

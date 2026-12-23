@@ -2,6 +2,9 @@
  * One single-handed or bilateral push and recovery performed by a rider already
  * seated on a moving manual wheelchair with one seat. The prop supplies the rim
  * material-point reader and owns its trajectory throughout the stroke.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanHandrimStroke {
   /** Subject id of the manual wheelchair. */

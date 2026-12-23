@@ -9,6 +9,9 @@ import type { AutoMovieBuiltPlacementBasis } from "./AutoMovieBuiltPlacementBasi
  * point; low-level folds do not independently refuse every transformed NaN or
  * infinity, so finite source values alone do not establish those result
  * invariants.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export interface IAutoMovieBuiltPlacementBounds {
   /** Inclusive world-space minimum corner, in metres. */

@@ -3,6 +3,9 @@ import type { IAutoMovieMotionFrameTargetProportional } from "./IAutoMovieMotion
 /**
  * The spread of a place by the endpoint error of an aimed hand or foot at the
  * performer's skill.
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
  */
 export interface IAutoMovieMotionFrameTargetScatteredAimed {
   /** The variant's tag. */

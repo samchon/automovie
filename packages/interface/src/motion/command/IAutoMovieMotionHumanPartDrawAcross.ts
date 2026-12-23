@@ -7,6 +7,10 @@ import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotion
  *
  * The edge comes down on the bar, slides over the point without leaving it, and
  * lifts clear. The compiler measures the edge and the bar.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartDrawAcross<
   Instant extends string = string,

@@ -12,6 +12,9 @@ import type { IAutoMovieMotionHumanStuntFallStairs } from "./IAutoMovieMotionHum
  * ballistically turning to lie flat on its back, and lands on the named pad's
  * top, which yields, or on the ground in a collapse; a pad the flight does not
  * reach is refused. A descender slows the descent to its final speed instead.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanStuntFall {
   /**

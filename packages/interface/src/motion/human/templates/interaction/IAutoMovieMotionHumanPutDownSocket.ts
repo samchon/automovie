@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanPutDown } from "./IAutoMovieMotionHumanPutDown";
 
-/** Mount the prop on another prop's named socket from `placed`. */
+/**
+ * Mount the prop on another prop's named socket from `placed`.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanPutDownSocket
   extends IAutoMovieMotionHumanPutDown.IPlacementOptions {
   /** Discriminant of the socket placement. */

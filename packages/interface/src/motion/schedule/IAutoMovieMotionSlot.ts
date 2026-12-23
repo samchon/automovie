@@ -14,6 +14,10 @@ import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMov
  * overlapping it stay within the slot's capacity, and the weight they bear
  * stays within the slot's load; a failed admission becomes an `affordance`
  * refusal.
+ *
+ * @todo Waits for the engine to use any declared site and joint with any
+ *   effector whose shape and load fit. Then a site with its contact shape, or a
+ *   joint, replaces this type.
  */
 export namespace IAutoMovieMotionSlot {
   /** A site that admits occupants, declared on its entity. */

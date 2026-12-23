@@ -6,6 +6,9 @@ import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSi
  *
  * A prop that rests on something the hand held back, such as an arrow on a drawn
  * string, is launched by `launch` along its line instead.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanRelease {
   /** Parameters. */

@@ -6,7 +6,12 @@ import type { IAutoMovieSwivelSeed } from "../../../../pose/IAutoMovieSwivelSeed
 import type { IAutoMovieSeededChainFit } from "../../../chain/IAutoMovieSeededChainFit";
 import type { AutoMovieHumanLimb } from "../../body/AutoMovieHumanLimb";
 
-/** Companion helpers of the human posture resolution. */
+/**
+ * Companion helpers of the human posture resolution.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanResolveHumanPosture {
   /** Each limb's nearby fit to continue (`IAutoMovieSwivelNear`). */
   export type INear = Readonly<

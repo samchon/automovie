@@ -47,6 +47,9 @@ import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionMa
  * The existing implied phrases use a ready position, stroke and return. The
  * court and volleyball variants define support and arm timings for their
  * respective skills.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanBallSport {
   /** Parameters. */

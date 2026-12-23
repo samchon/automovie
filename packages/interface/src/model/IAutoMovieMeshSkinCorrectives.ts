@@ -20,6 +20,10 @@ import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
  *
  * Reference: NVIDIA SOMA-X (01ab5b5, Apache-2.0), `soma/correctives_model.py`,
  * `CorrectivesMLP.forward`.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers, with
+ *   correctives of any coordinate. Then that skin, or a query its generator
+ *   registers, replaces this type.
  */
 export interface IAutoMovieMeshSkinCorrectives {
   /** The network and the template it was trained on. */

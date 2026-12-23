@@ -103,6 +103,10 @@ import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVari
  *
  * A seat that moves, such as a saddle, is a seated base whose support is the
  * moving prop. The seat record is where the seat was when it was sat on.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export type IAutoMovieMotionHumanBase =
   | IAutoMovieMotionHumanBaseSeated

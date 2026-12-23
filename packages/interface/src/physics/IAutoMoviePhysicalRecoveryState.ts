@@ -3,7 +3,12 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 import type { IAutoMoviePhysicalBalance } from "./IAutoMoviePhysicalBalance";
 import type { IAutoMovieStepPlanner } from "./IAutoMovieStepPlanner";
 
-/** Every field needed to continue balance recovery from a checkpoint. */
+/**
+ * Every field needed to continue balance recovery from a checkpoint.
+ *
+ * @todo Waits for the engine to balance a body over all its contacts, whatever
+ *   their number and slope. Then that condition on forces replaces this type.
+ */
 export interface IAutoMoviePhysicalRecoveryState {
   /** Last physical assessment. */
   last: IAutoMoviePhysicalBalance.IResult["state"];

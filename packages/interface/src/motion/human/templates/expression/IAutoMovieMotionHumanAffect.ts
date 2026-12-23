@@ -45,6 +45,9 @@ import type { AutoMovieMotionHumanScheduledInstant } from "../interaction/AutoMo
  *
  * Amplitudes and timings are provisional except where cited; an intensity
  * scales every amplitude.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanAffect {
   /** A display, one of the nine affect patterns the namespace documents. */

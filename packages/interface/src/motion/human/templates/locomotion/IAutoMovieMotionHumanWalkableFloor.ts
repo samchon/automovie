@@ -1,7 +1,12 @@
 import type { IAutoMovieFootprint } from "../../../../geometry/primitive/IAutoMovieFootprint";
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 
-/** A level floor a route keeps to, with the solids that stand on it. */
+/**
+ * A level floor a route keeps to, with the solids that stand on it.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanWalkableFloor {
   /** The floor's outline and its holes, in XZ. */
   area: IAutoMovieFootprint;

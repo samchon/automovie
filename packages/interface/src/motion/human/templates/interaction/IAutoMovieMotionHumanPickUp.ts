@@ -10,6 +10,9 @@ import type { IAutoMovieMotionHumanGraspUse } from "../../hand/IAutoMovieMotionH
  * `lifted` and at the carry at `upright`. The rest of the body helps when the arm
  * alone does not reach. The hand keeps the prop through later actions until one
  * sets it down or hands it over.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanPickUp {
   /** Parameters. */

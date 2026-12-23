@@ -10,6 +10,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * `gripClosed` at `ready`, `shakeEnd` when its pumps end, and `release` at
  * `relax`, the hands held still between the last pump and the release. Only a
  * shake closes a hand on the partner's.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanHandshake {
   /** Parameters. */

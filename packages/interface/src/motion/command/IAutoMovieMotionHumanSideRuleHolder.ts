@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionHumanSideRule } from "./IAutoMovieMotionHumanSideRule";
 
-/** The hand that holds a prop as the action is entered, or the other one. */
+/**
+ * The hand that holds a prop as the action is entered, or the other one.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanSideRuleHolder {
   readonly type: "holder";
 

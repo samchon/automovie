@@ -7,6 +7,9 @@ import type { IAutoMovieMotionHumanFlight } from "./IAutoMovieMotionHumanFlight"
  *
  * Give exactly one of `apex` and `duration`. A push bound to the same course
  * covers its share of the level travel before the feet leave.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanFlightCourse {
   /** The variant's tag. */

@@ -63,7 +63,13 @@ import type { IAutoMovieCompilerFilmStartSample } from "./IAutoMovieCompilerFilm
 import type { IAutoMovieCompilerFilmTerminal } from "./IAutoMovieCompilerFilmTerminal";
 import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUncertain";
 
-/** Each operation requests only its dependencies from the current source. */
+/**
+ * Each operation requests only its dependencies from the current source.
+ *
+ * @todo Waits for the engine's one declaration of a model by a registered
+ *   generator, and its contacts that begin. Then those replace the human fields
+ *   here.
+ */
 export interface IAutoMovieCompilerFilm {
   /**
    * Locate rigid attention poses outside intentional holds on the film clock.

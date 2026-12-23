@@ -5,6 +5,10 @@ import type { IAutoMovieMotionPerformance } from "../IAutoMovieMotionPerformance
  *
  * Use the struck region's own side. For a central region use the side from
  * which the acting limb approaches.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanSideRuleIncoming {
   readonly type: "incoming";

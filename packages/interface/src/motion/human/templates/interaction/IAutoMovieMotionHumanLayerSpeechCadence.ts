@@ -5,6 +5,9 @@
  * It acts only while the performer has a line. A line without words gives no
  * accent, and one without phrases gives no breath and no blink. A finger, a
  * hand and a foot keep their goals.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanLayerSpeechCadence {
   /** The variant's tag. */

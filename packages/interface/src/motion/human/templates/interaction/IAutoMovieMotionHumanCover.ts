@@ -3,7 +3,12 @@ import type { IAutoMovieMotionHumanCoverPeek } from "./IAutoMovieMotionHumanCove
 import type { IAutoMovieMotionHumanCoverSidle } from "./IAutoMovieMotionHumanCoverSidle";
 import type { IAutoMovieMotionHumanCoverWindow } from "./IAutoMovieMotionHumanCoverWindow";
 
-/** Authoring inputs for peeking from, hiding behind and breaching cover. */
+/**
+ * Authoring inputs for peeking from, hiding behind and breaching cover.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanCover {
   /** Which way the body faces the wall it sidles along. */
   export type Against = "back" | "chest";

@@ -4,6 +4,9 @@ import type { IAutoMovieBuiltSupportQuery } from "./IAutoMovieBuiltSupportQuery"
 /**
  * An authored bearing or suspension relation and the building that resolves its
  * subjects.
+ *
+ * @todo Waits for the engine to decide support and overlap of any two placed
+ *   bodies from their shapes and loads. Then that query replaces this type.
  */
 export namespace IAutoMovieBuiltEnvironmentSupportStatus {
   /**

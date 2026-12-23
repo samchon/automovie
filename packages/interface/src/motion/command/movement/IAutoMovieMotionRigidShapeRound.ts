@@ -1,6 +1,12 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 
-/** A ball, or a barrel or wheel about one axle. */
+/**
+ * A ball, or a barrel or wheel about one axle.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionRigidShapeRound {
   /** A round body. */
   readonly type: "round";

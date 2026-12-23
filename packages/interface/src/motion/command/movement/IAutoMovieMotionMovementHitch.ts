@@ -6,6 +6,10 @@ import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFr
  *
  * It states where the rope goes round, over and through. Its shape follows the
  * passes, and the hands that work it reach for the part each pass carries.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
  */
 export interface IAutoMovieMotionMovementHitch {
   /** A rope being tied. */

@@ -3,6 +3,9 @@ import type { IAutoMovieMotionHumanStrike } from "../templates/activity/IAutoMov
 /**
  * Open parameters of the strike lexicon family, keyed by each runtime export
  * name: the named punches, kicks and knees.
+ *
+ * @todo Waits for the engine to play joint values and contacts on the declared
+ *   joints of any limb. Then an identifier of a declaration replaces this word.
  */
 export interface IAutoMovieMotionHumanLexiconStrikeParams {
   /** A jab: the lead straight. */

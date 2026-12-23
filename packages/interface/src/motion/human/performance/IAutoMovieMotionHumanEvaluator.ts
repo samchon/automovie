@@ -5,7 +5,13 @@ import type { IAutoMovieMotionHumanWork } from "../templates/interaction/IAutoMo
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
 
-/** Contracts of reading a prepared motion at a second. */
+/**
+ * Contracts of reading a prepared motion at a second.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
+ */
 export namespace IAutoMovieMotionHumanEvaluator {
   /** One read of a prepared motion. */
   export interface ISample {

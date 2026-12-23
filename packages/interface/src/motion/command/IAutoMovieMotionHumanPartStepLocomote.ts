@@ -1,7 +1,13 @@
 import type { IAutoMovieMotionGroundSource } from "../IAutoMovieMotionGroundSource";
 import type { IAutoMovieMotionHumanStep } from "../human/foot/IAutoMovieMotionHumanStep";
 
-/** Fit steps to an admitted travel window and retain any playable stance on refusal. */
+/**
+ * Fit steps to an admitted travel window and retain any playable stance on refusal.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanPartStepLocomote<
   Instant extends string = string,
 > {

@@ -27,6 +27,9 @@ import type { IAutoMovieProfileBinding } from "../core/IAutoMovieProfileBinding"
  * generated parts while preserving their world placement; imported appearances
  * expose no addressable authored part. Viewer playback writes clip channels and
  * does not project profile-driver output.
+ *
+ * @todo Waits for the engine's one type for every subject of a film. Then that
+ *   type replaces this one.
  */
 export interface IAutoMoviePropArticulation {
   /**

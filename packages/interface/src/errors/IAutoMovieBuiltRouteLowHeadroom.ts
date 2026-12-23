@@ -3,6 +3,9 @@ import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 /**
  * An end stands clear on a floor, but its space's stated volume does not
  * reach the mover's height above the floor there.
+ *
+ * @todo Waits for the engine to plan a route for a body's shape, contacts and
+ *   limits of turning. Then that query replaces this route.
  */
 export interface IAutoMovieBuiltRouteLowHeadroom extends IAutoMovieErrorBase<
   "route",

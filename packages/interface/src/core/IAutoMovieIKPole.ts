@@ -6,6 +6,9 @@
  * root-to-goal length below 1e-8 uses the upper segment's direction. A cross
  * shorter than 1e-8 uses a deterministic perpendicular from world +Y or +X. CCD
  * and FABRIK ignore the pole.
+ *
+ * @todo Waits for the engine's one goal for a chain given by its two ends. Then
+ *   that goal replaces the named solvers here.
  */
 export interface IAutoMovieIKPole {
   /**

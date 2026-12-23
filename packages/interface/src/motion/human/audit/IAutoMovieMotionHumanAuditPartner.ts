@@ -14,6 +14,10 @@ import type { IAutoMovieMotionHumanAuditMeasure } from "./IAutoMovieMotionHumanA
  * pose, and a declared contact between them is a statement that the skins meet,
  * never that one body may enter the other. How much a pressed skin gives is the
  * caller's limit to state.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanAuditPartner {
   /** One of the two people. */

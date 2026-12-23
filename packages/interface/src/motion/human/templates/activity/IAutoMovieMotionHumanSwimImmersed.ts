@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanWater } from "../interaction/IAutoMovieMotionHumanWater";
 
-/** A supine float, passive head-first glide or one immersed breaststroke. */
+/**
+ * A supine float, passive head-first glide or one immersed breaststroke.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanSwimImmersed {
   /** The water's world surface and optional density. */
   water: IAutoMovieMotionHumanWater;

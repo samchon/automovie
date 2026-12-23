@@ -18,7 +18,12 @@ import type {
 
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 
-/** Judge and measure motion that was prepared or displayed. */
+/**
+ * Judge and measure motion that was prepared or displayed.
+ *
+ * @todo Waits for the engine's reads of a frame, a distance over an interval, a
+ *   constraint's force and its error. Then those four reads replace this query.
+ */
 export interface IAutoMovieCompilerMotionAudit extends IAutoMovieCompilerTrackClearance {
   /** Measure independent world observations with the compiler's geometry queries. */
   readonly inspection: IAutoMovieCompilerInspection;

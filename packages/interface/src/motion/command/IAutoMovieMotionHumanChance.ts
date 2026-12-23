@@ -3,6 +3,10 @@ import type { IAutoMovieMotionHumanDefault } from "../human/authoring/IAutoMovie
 /**
  * Whether something happens in one occurrence, such as a percussion cap that
  * fails. The compiler draws it once from the seed.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export type IAutoMovieMotionHumanChance =
   | IAutoMovieMotionHumanChance.IRate

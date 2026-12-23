@@ -13,6 +13,9 @@ import type { IAutoMovieEnvironmentStation } from "./IAutoMovieEnvironmentStatio
  * - `stops/<station>`: the boarding threshold of the station's car held there.
  *
  * The rails are the part `track`, and a platform has its station's name.
+ *
+ * @todo Waits for the engine to drive the joints of any model by a schedule of
+ *   targets. Then a jointed model with its schedule replaces this type.
  */
 export interface IAutoMovieEnvironmentRide {
   /** Discriminator. */

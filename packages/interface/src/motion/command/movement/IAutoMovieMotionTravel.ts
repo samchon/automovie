@@ -16,7 +16,13 @@ import type { IAutoMovieMotionTravelTrail } from "./IAutoMovieMotionTravelTrail"
 import type { IAutoMovieMotionTravelWave } from "./IAutoMovieMotionTravelWave";
 import type { IAutoMovieMotionTravelWings } from "./IAutoMovieMotionTravelWings";
 
-/** What drives one or more joints of a moving entity. */
+/**
+ * What drives one or more joints of a moving entity.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
+ */
 export type IAutoMovieMotionTravel =
   | IAutoMovieMotionTravelBand
   | IAutoMovieMotionTravelChainWave

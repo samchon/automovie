@@ -5,7 +5,13 @@ import type { IAutoMovieMotionSpacingDriven } from "./IAutoMovieMotionSpacingDri
 import type { IAutoMovieMotionSpacingReforming } from "./IAutoMovieMotionSpacingReforming";
 import type { IAutoMovieMotionSpacingSteered } from "./IAutoMovieMotionSpacingSteered";
 
-/** How the members of a group keep their spacing. */
+/**
+ * How the members of a group keep their spacing.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
+ */
 export type IAutoMovieMotionSpacing =
   | IAutoMovieMotionSpacingAdvancing
   | IAutoMovieMotionSpacingAvoiding

@@ -7,6 +7,9 @@ import type { AutoMovieMotionHumanTimingPause } from "../../timing/AutoMovieMoti
  * the nape, a medal or a flower at the chest, a crown on the head. The dresser
  * carries the item in one hand to the partner's region, the item is worn on the
  * bone under that region from the arrival, and the hand lets go and returns.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanDressPartner {
   /** The held wearable's scene subject. */

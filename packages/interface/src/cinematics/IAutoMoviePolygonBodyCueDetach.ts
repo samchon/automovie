@@ -2,7 +2,13 @@ import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuate
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePolygonBodyCue } from "./IAutoMoviePolygonBodyCue";
 
-/** A release of the displayed branch from the pose at the cue. */
+/**
+ * A release of the displayed branch from the pose at the cue.
+ *
+ * @todo Waits for the engine to fit cloth to curves the wearer declares and to
+ *   release a body from any attachment. Then those curves, contact sites and
+ *   attachments replace this type.
+ */
 export interface IAutoMoviePolygonBodyCueDetach
   extends IAutoMoviePolygonBodyCue.IBase {
   /** Release the displayed branch from the pose at the cue. */

@@ -9,6 +9,9 @@ import type { IAutoMovieMotionHumanIdleSway } from "./IAutoMovieMotionHumanIdleS
  * one is refused. The feet, the seat and every hold stay where they are, and
  * the body over them follows. It gives way wherever an action moves the same
  * part. A mood such as waiting or nervous is a choice of these values.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanLayerIdle {
   /** The variant's tag. */

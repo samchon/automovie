@@ -1,6 +1,10 @@
 /**
  * A coin or disc about its local +Y, spinning on its rim. It starts with the
  * rim's contact at the body's `from`.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
  */
 export interface IAutoMovieMotionRigidShapeDisc {
   /** A disc. */

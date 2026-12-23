@@ -35,6 +35,9 @@ import type { IAutoMovieMotionHumanLadder } from "./IAutoMovieMotionHumanLadder"
  *
  * Not yet: the two-beat patterns, and hanging, traversing, mantling and
  * vaulting (not yet staged).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanClimbLadder {
   /** Parameters. */

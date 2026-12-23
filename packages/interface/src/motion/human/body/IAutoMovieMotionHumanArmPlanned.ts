@@ -7,6 +7,9 @@ import type { IAutoMovieMotionHumanArmTrajectory } from "./IAutoMovieMotionHuman
  * reach from rest, its hold on the goal's site and its return, read off the
  * posture so far and solved once, alone or with the other arm of the same
  * span.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanArmPlanned {
   /**

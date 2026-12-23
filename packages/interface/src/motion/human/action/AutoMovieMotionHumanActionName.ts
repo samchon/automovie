@@ -3,6 +3,10 @@
  *
  * Existing names retain their meanings as new laws are added. See
  * `IAutoMovieMotionHumanActionParams` for each action's input contract.
+ *
+ * @todo Waits for the engine to compile a declaration by its contents and never
+ *   by its name. Then an identifier and the declaration's own typed parameters
+ *   replace this type.
  */
 export type AutoMovieMotionHumanActionName =
   | "stand"

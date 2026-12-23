@@ -4,6 +4,9 @@ import type { IAutoMovieMotionHumanTouch } from "../templates/interaction/IAutoM
 /**
  * Open parameters of the weaponMelee lexicon family, keyed by each runtime
  * export name.
+ *
+ * @todo Waits for the engine to play joint values and contacts on the declared
+ *   joints of any limb. Then an identifier of a declaration replaces this word.
  */
 export interface IAutoMovieMotionHumanLexiconWeaponMeleeParams {
   /** A club or a bat swung level at a person or a thing. */

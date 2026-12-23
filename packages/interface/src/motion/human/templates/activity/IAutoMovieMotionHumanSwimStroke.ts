@@ -31,6 +31,9 @@ import type { IAutoMovieMotionHumanExerciseKey } from "./IAutoMovieMotionHumanEx
  * that falls between kicks (the hips travel at a constant speed), no start,
  * turn or finish, and the mouth's clearance for the breaststroke's breath is
  * the key's head lift, not solved against the plane.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanSwimStroke {
   /**

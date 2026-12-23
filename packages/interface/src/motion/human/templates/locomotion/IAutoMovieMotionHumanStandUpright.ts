@@ -20,6 +20,9 @@ import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumano
  * axis; and the forward lean that brings the centre of mass 4 cm in front of
  * the ankles' midpoint for a 0.93 m hip height, scaled with it (a provisional
  * value inside Winter's few centimetres).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanStandUpright {
   /** The alignment of a body, solved once and kept per body. A body's alignment. */

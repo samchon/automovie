@@ -16,6 +16,9 @@
  * side-by-side civilian pairs lock step frequency, Nessler and Gilliland 2009;
  * drilled troops all do); one who does not keeps its own tempo. After the
  * track's last beat the steps keep the plan's own times.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanWalkCadence {
   /** A walk's cadence: the beat track it keeps step to. */

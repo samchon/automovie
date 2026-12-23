@@ -5,7 +5,13 @@ import type { IAutoMovieMotionPropLaunchAimSpeed } from "../../entity/prop/IAuto
 import type { IAutoMovieMotionDeparture } from "./IAutoMovieMotionDeparture";
 import type { IAutoMovieMotionRigidShape } from "./IAutoMovieMotionRigidShape";
 
-/** One loose or fixed body at the second it is let go. */
+/**
+ * One loose or fixed body at the second it is let go.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionRigidBody {
   /** The displayed prop. Absent for a body without a rig. */
   readonly model?: IAutoMovieCompilerReference<"model" | "supplied-model">;

@@ -13,6 +13,9 @@ import type { IAutoMovieMotionHumanThrowObjectLever } from "./IAutoMovieMotionHu
  *
  * It takes no manner. The time to release is the style's, drawn by the thrower's
  * skill and the take's seed.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanThrowObjectParams {
   /** The target to reach on the ballistic path. */

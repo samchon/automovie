@@ -12,6 +12,9 @@ import type { IAutoMovieMotionHumanClaspSavedPropContact } from "./IAutoMovieMot
  * own support: a passenger on the pillion holding the rider's waist, a rider
  * leading a second horse by its lead rope (ponying), a helper on the ground
  * cupping a rider's lower leg for a leg-up.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export type IAutoMovieMotionHumanClasp =
   | IAutoMovieMotionHumanClaspStanding

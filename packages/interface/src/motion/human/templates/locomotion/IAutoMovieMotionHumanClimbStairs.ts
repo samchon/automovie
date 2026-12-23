@@ -31,6 +31,9 @@ import type { IAutoMovieMotionHumanClimbStairsFlight } from "./IAutoMovieMotionH
  * the climb starts, slides along its axis abreast of the pelvis while it bears,
  * and lets go before the final stance. A bar the displayed grip misses is
  * refused. A following walk on the landing turns there.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanClimbStairs {
   /** Parameters. */

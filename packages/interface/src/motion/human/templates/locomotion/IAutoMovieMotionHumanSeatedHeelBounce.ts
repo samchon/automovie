@@ -3,6 +3,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
 /**
  * One or more rhythmic heel raises from a seated position with both feet
  * planted.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanSeatedHeelBounce {
   /** The moving leg; the opposite foot remains planted. */

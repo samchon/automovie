@@ -8,6 +8,9 @@ import type { IAutoMovieMotionHumanCarriedLift } from "./IAutoMovieMotionHumanCa
  * `borne` is the carried person's action and `bearing` the carrier's, which the
  * carrier performs over their own, such as a walk. Both take the same carry and
  * the same seconds. Whatever the carrier does takes the carried person along.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanCarried {
   /** Parameters of being carried. */

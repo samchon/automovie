@@ -1,4 +1,9 @@
-/** The work a one-handed tool does in cycles over a work point. */
+/**
+ * The work a one-handed tool does in cycles over a work point.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanToolWork {
   /**
    * The kind of work.

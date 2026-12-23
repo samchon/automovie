@@ -13,6 +13,10 @@ import type { IAutoMovieIntentUntilShare } from "./IAutoMovieIntentUntilShare";
  * vocabulary (a verb a subject can perform), so the same schedule machinery
  * serves any film. Timing, outcomes and state come from the production's pure
  * functions handed to `AutoMovieCoreSchedule.resolveResult`.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieIntent {
   /** Stable id of the acting subject. */

@@ -2,7 +2,13 @@ import type { IAutoMovieMotionJointTiming } from "../chain/IAutoMovieMotionJoint
 import type { AutoMovieMotionHumanActionKey } from "../human/action/AutoMovieMotionHumanActionKey";
 import type { IAutoMovieMotionHumanPhases } from "../human/timing/IAutoMovieMotionHumanPhases";
 
-/** One role's own timing of a mutual act, before the roles agree. */
+/**
+ * One role's own timing of a mutual act, before the roles agree.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanAgreedRole<
   Phase extends string = string,
   Alias extends string = never,

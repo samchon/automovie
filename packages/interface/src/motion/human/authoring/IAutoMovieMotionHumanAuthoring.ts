@@ -14,6 +14,10 @@ import type { IAutoMovieMotionHumanAuthoringWear } from "./IAutoMovieMotionHuman
 
 /**
  * Contracts for composing prepared human motion.
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanAuthoring {
   /**

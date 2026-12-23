@@ -3,6 +3,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
 /**
  * A one-finger swipe along the local X axis of a stationary screen at the
  * center of its depth. The motion law admits the fixture, screen and path.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanSwipeTouchscreen {
   /** The stationary fixture's prop subject id. */

@@ -14,6 +14,10 @@ import type { IAutoMovieMotionMovementOccurrence } from "./IAutoMovieMotionMovem
  * Each takes the room of their shoulders' half breadth. Members who go together
  * keep their offsets in world axes and follow the first one's goals. A lasting
  * overlap is refused, with the ways up to it.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
  */
 export interface IAutoMovieMotionSpacingAvoiding {
   /** Goals with avoidance. */

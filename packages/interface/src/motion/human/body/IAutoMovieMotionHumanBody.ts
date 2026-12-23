@@ -29,6 +29,9 @@ import type { IAutoMovieMotionHumanLimbReads } from "./IAutoMovieMotionHumanLimb
  * character with a profile, or any other rig in the canonical T-pose frame (+Y
  * up, facing +Z, the left toward +X). Laws scale every distance from the
  * measure, so the same law fits any stature and proportion.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export interface IAutoMovieMotionHumanBody {
   /** The canonical rig at its T-pose rest. */

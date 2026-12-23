@@ -17,6 +17,9 @@ import type { IAutoMovieDriver } from "./IAutoMovieDriver";
  * entries or blank mapped node ids. Pointer channels pass through unchanged.
  * Bound-limit findings carry the profile id; traits declare capability metadata
  * without performing an action.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts. Then that
+ *   schedule replaces the gaits of a profile here.
  */
 export interface IAutoMovieProfile {
   /**

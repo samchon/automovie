@@ -2,6 +2,9 @@ import type { IAutoMovieMotionHumanRangeExplicit } from "./IAutoMovieMotionHuman
 
 /**
  * {@link IAutoMovieMotionHumanRangeExplicit} as saved before its `type` tag.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanRangeSavedExplicit extends Omit<
   IAutoMovieMotionHumanRangeExplicit,

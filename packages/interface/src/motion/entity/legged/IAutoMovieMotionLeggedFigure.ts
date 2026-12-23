@@ -7,6 +7,9 @@ import type { IAutoMovieMotionLegged } from "./IAutoMovieMotionLegged";
  *
  * The gait and its trajectory stay the movement's own. Lengths are metres,
  * angles degrees and times film seconds.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export type IAutoMovieMotionLeggedFigure =
   | IAutoMovieMotionLeggedFigure.IFacing

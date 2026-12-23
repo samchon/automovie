@@ -4,6 +4,9 @@ import type { IAutoMovieQuaternion } from "../../../../geometry/primitive/IAutoM
  * An airborne somersault and twist target in turns, with an optional launch
  * frame and angular-momentum bound. Performance flight planning solves the
  * momentum required by the requested turns.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanFlightTurns {
   /** The discriminator. */

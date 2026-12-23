@@ -24,6 +24,9 @@ import type { IAutoMovieGarmentSite } from "./IAutoMovieGarmentSite";
  *
  * Draw each piece in its own chart, with local `+Y` up and the cloth to the
  * left of its stitch loop.
+ *
+ * @todo Waits for the engine to place cloth around a closed curve that any
+ *   wearer declares. Then that curve replaces the named parts here.
  */
 export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
   readonly type: "garment";

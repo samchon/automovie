@@ -7,6 +7,9 @@ import type { IAutoMovieMotionHumanSwordParry } from "../templates/activity/IAut
 /**
  * Open parameters of the blade lexicon family, keyed by each runtime export
  * name.
+ *
+ * @todo Waits for the engine to play joint values and contacts on the declared
+ *   joints of any limb. Then an identifier of a declaration replaces this word.
  */
 export interface IAutoMovieMotionHumanLexiconBladeParams {
   /** Move to a stage mark in the chosen blade sport's stance. */

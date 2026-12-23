@@ -12,6 +12,9 @@ import type { IAutoMovieKeyframe } from "../frame/IAutoMovieKeyframe";
  *
  * The clip is frame-rate independent: `duration` and keyframe `time`s are in
  * seconds, sampled at whatever fps the consumer renders.
+ *
+ * @todo Waits for the engine's goal with a start instant, a frame, bounds and a
+ *   tolerance. Then that goal replaces the human defaults here.
  */
 export interface IAutoMovieMotion {
   /** Stable id so scenes and exports can cite this clip. */

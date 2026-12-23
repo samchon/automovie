@@ -2,6 +2,9 @@
  * Controls for one grounded stage mark shift with a padded blade silhouette.
  * The motion law owns parameter admission and supplies independent editing cues
  * for the footfalls and the optional prop beat.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanStageBladeFootwork {
   /**

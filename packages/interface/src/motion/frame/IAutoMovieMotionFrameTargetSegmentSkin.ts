@@ -1,7 +1,12 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
-/** Surface frame along the segment from a bone to a direct child. */
+/**
+ * Surface frame along the segment from a bone to a direct child.
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
+ */
 export interface IAutoMovieMotionFrameTargetSegmentSkin {
   type: "place";
   name: "segmentSkin";

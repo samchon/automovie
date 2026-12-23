@@ -1,6 +1,11 @@
 import type { IAutoMovieEnvironmentModelSource } from "./IAutoMovieEnvironmentModelSource";
 
-/** One car on a track. */
+/**
+ * One car on a track.
+ *
+ * @todo Waits for the engine to drive the joints of any model by a schedule of
+ *   targets. Then a jointed model with its schedule replaces this type.
+ */
 export interface IAutoMovieEnvironmentRideCar {
   /** Id, unique among the ride's cars, and neither `track` nor `stops`. */
   id: string;

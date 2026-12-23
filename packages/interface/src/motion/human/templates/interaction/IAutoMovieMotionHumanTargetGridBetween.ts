@@ -1,7 +1,12 @@
 import type { AutoMovieMotionHumanTargetGridBase } from "./AutoMovieMotionHumanTargetGridBase";
 import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTargetGrid";
 
-/** A place a share of the way from one named place to another. */
+/**
+ * A place a share of the way from one named place to another.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanTargetGridBetween
   extends
     IAutoMovieMotionHumanTargetGrid.IWithoutGrid,

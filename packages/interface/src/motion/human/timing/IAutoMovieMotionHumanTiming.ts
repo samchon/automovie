@@ -26,6 +26,10 @@ import type { IAutoMovieMotionHumanTimingSpanSource } from "./IAutoMovieMotionHu
  *
  * the timing's rule chooses: a place that is solid and has a width is
  * aimed at, any other is travelled to.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export namespace IAutoMovieMotionHumanTiming {
   /**

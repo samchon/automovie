@@ -12,6 +12,10 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * into a detected opening stance. ROM-constrained or unreachable IK can leave
  * residual, and interpolation between samples does not establish exact
  * continuous contact.
+ *
+ * @todo Waits for the engine to report the begin, end and impact of any
+ *   constraint. Then a declaration with its arguments, or a schedule over
+ *   resources, replaces this type.
  */
 export interface IAutoMovieBeatEndFootPlant {
   /** The planted foot bone. */

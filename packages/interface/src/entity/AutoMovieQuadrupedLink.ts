@@ -9,6 +9,10 @@
  * pastern. Neck and head hang from the trunk. The tail hangs from the
  * hindquarters as three caudal links, each carrying the next: `tail` at the
  * dock, `tailMiddle` and `tailTip`.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
  */
 export type AutoMovieQuadrupedLink =
   | "trunk"

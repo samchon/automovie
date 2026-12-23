@@ -7,6 +7,9 @@ import type { IAutoMovieSurfaceNetworkBindings } from "./IAutoMovieSurfaceNetwor
 /**
  * Compile-time network, sampling tier and optional motion/inspection choices
  * for a reusable cage rig.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers. Then that skin
+ *   replaces the bones here.
  */
 export namespace IAutoMovieRigSurfaceNetwork {
   /**

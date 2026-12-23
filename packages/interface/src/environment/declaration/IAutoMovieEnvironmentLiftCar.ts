@@ -1,6 +1,11 @@
 import type { IAutoMovieEnvironmentModelSource } from "./IAutoMovieEnvironmentModelSource";
 
-/** A lift's car with its own doors. */
+/**
+ * A lift's car with its own doors.
+ *
+ * @todo Waits for the engine to drive the joints of any model by a schedule of
+ *   targets. Then a jointed model with its schedule replaces this type.
+ */
 export interface IAutoMovieEnvironmentLiftCar {
   /** The car in one model. */
   model: IAutoMovieEnvironmentModelSource;

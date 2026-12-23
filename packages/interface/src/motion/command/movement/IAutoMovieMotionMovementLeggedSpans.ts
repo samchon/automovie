@@ -2,7 +2,13 @@ import type { IAutoMovieMotionLeggedDuration } from "./IAutoMovieMotionLeggedDur
 import type { IAutoMovieMotionLeggedTrajectoryEnd } from "./IAutoMovieMotionLeggedTrajectoryEnd";
 import type { IAutoMovieMotionMovementLeggedAct } from "./IAutoMovieMotionMovementLeggedAct";
 
-/** Ordered poses whose timing can depend on the compiled trajectory. */
+/**
+ * Ordered poses whose timing can depend on the compiled trajectory.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionMovementLeggedSpans
   extends IAutoMovieMotionMovementLeggedAct.ISubject {
   readonly type: "leggedSpans";

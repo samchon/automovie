@@ -1,6 +1,11 @@
 import type { IAutoMovieFootfallPattern } from "./IAutoMovieFootfallPattern";
 
-/** Same support pattern used by the authored step planner. */
+/**
+ * Same support pattern used by the authored step planner.
+ *
+ * @todo Waits for the engine to balance a body over all its contacts, whatever
+ *   their number and slope. Then that condition on forces replaces this type.
+ */
 export interface IAutoMoviePhysicalRecoveryPolicy {
   /** Arbitrary endpoint bones and their timing. */
   pattern: IAutoMovieFootfallPattern;

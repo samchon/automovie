@@ -5,6 +5,9 @@
  * forward to make up for part of it. The place of the centre of mass follows
  * from the moments of the body's weight, the pull at its height and the load
  * the fore feet bear. The gait keeps its footfalls.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieMotionLeggedPull {
   /** The site the load bears on, such as the collar's point of draught. */

@@ -4,6 +4,10 @@ import type { IAutoMovieMotionFixture } from "../../entity/prop/IAutoMovieMotion
 /**
  * A closed loop of treads running at one speed with its handrails coupled to
  * it. It publishes the `tread` cycle, one turn per pitch.
+ *
+ * @todo Waits for the engine to drive a joint by a track, a law of time,
+ *   another coordinate or its own dynamics. Then that source of a joint
+ *   replaces this type.
  */
 export interface IAutoMovieMotionTravelBand {
   /** The running loop. */

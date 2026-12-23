@@ -1,7 +1,12 @@
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieBuiltConnector } from "./IAutoMovieBuiltConnector";
 
-/** A stretch through one connector. */
+/**
+ * A stretch through one connector.
+ *
+ * @todo Waits for the engine to read steps and slopes from any walkable
+ *   surface. Then that surface replaces the kind of connector here.
+ */
 export interface IAutoMovieBuiltRouteConnectorLeg {
   /** Selects a connector stretch. */
   type: "connector";

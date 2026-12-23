@@ -9,6 +9,9 @@ import type { IAutoMoviePoseKeypoint } from "../../cinematics/IAutoMoviePoseKeyp
  * pose-conditioned generator reads `keypoints` as the actor's skeleton on
  * screen and `atmosphere`, when present, as how visible the actor is through
  * the scene's fog.
+ *
+ * @todo Waits for the engine to read every joint and named frame of any rig.
+ *   Then their projected positions replace the human keypoints here.
  */
 export interface IAutoMoviePoseKeypointActor {
   /** Id of the performing actor's scene node. */

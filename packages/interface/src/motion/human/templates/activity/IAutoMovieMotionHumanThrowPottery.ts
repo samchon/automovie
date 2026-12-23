@@ -5,6 +5,9 @@
  * one height stays on the same surface in the turning head's frame: the head is
  * a moving support the hands follow by staying put on it while the wall rises
  * under them.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanThrowPottery {
   /** The parameters of `throwPottery`. */

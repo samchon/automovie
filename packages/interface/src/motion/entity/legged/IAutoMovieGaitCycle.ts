@@ -10,6 +10,9 @@
  * consumers compute positive modulo `phase(t) = (phaseAt + t) mod period`.
  * Without this record, a looping clip uses its duration as the cycle and a
  * non-looping clip has no stride phase to resume.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieGaitCycle {
   /**

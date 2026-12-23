@@ -19,7 +19,12 @@ import type {
 
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 
-/** Turn a declaration, a supplied clip or a pose into motion. */
+/**
+ * Turn a declaration, a supplied clip or a pose into motion.
+ *
+ * @todo Waits for the engine's reads of a frame, a distance over an interval, a
+ *   constraint's force and its error. Then those four reads replace this query.
+ */
 export interface IAutoMovieCompilerMotionAuthor {
   /**
    * Prepare a full performance or selected tracks with their dependencies.

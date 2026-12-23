@@ -3,7 +3,12 @@ import type { IAutoMovieMotionFrameTargetSite } from "../../../frame/IAutoMovieM
 import type { IAutoMovieMotionHumanPhasesDefault } from "../../timing/IAutoMovieMotionHumanPhasesDefault";
 import type { IAutoMovieMotionHumanTrace } from "./IAutoMovieMotionHumanTrace";
 
-/** A circle in the frame's XZ plane, about its origin. */
+/**
+ * A circle in the frame's XZ plane, about its origin.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanTraceCircle {
   /** The variant's tag: `circle`. */
   type: "circle";

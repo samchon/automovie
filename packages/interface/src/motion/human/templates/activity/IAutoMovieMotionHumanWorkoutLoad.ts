@@ -40,6 +40,9 @@ import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotio
  * the key, so a one-sided or turned carry is not written; the holding hand's
  * turn about the bar is the straight wrist's, whatever the lift (no hook or
  * mixed grip).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanWorkoutLoad {
   /** The load's parameters. */

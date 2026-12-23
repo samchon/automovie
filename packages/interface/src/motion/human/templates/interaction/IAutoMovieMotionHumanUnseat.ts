@@ -8,6 +8,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * stirrup until a breakaway stirrup lets go; stepping clear on the high side as
  * the horse goes down; or slumped over the neck, wounded or unconscious,
  * staying on or sliding off.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanUnseat {
   /** The carrier's subject id. */

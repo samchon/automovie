@@ -2,7 +2,12 @@ import type { IAutoMovieBoneBuffer } from "../primitive/IAutoMovieBoneBuffer";
 import type { IAutoMovieSurfaceNetwork } from "../surface/IAutoMovieSurfaceNetwork";
 import type { IAutoMovieSurfacePoint } from "../surface/IAutoMovieSurfacePoint";
 
-/** Nodes and optional bone motion used to rebuild a network curve per pose. */
+/**
+ * Nodes and optional bone motion used to rebuild a network curve per pose.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers. Then that skin
+ *   replaces the bones here.
+ */
 export namespace IAutoMovieRigSurfaceCurve {
   /**
    * Compile a network curve for per-pose evaluation.

@@ -3,7 +3,12 @@ import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotio
 import type { IAutoMovieMotionHumanLongTool } from "./IAutoMovieMotionHumanLongTool";
 import type { IAutoMovieMotionHumanUseTool } from "./IAutoMovieMotionHumanUseTool";
 
-/** Contracts of repeated work with a held tool (`AutoMovieMotionHumanTool`). */
+/**
+ * Contracts of repeated work with a held tool (`AutoMovieMotionHumanTool`).
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export namespace IAutoMovieMotionHumanTool {
   /** Cycles of a one-handed tool over a work point. */
   export interface ICycles

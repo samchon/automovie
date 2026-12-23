@@ -1,6 +1,11 @@
 import type { IAutoMovieSoftBodyDomain } from "../../soft/IAutoMovieSoftBodyDomain";
 
-/** One cloth panel drawn from a soft-body domain. */
+/**
+ * One cloth panel drawn from a soft-body domain.
+ *
+ * @todo Waits for the engine's new formations, garments and effects. Then a
+ *   list of drawables with their owner and cost replaces the kinds here.
+ */
 export interface IAutoMovieRenderSoftPanel {
   /** The domain whose lattice is drawn as one panel. */
   domain: IAutoMovieSoftBodyDomain;

@@ -38,6 +38,9 @@ import type { IAutoMovieMotionHumanHandVoiceStrings } from "./IAutoMovieMotionHu
 
 /**
  * Hand shapes, contact goals and surface frames.
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanHand {
   /**

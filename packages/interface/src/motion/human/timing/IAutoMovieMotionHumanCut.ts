@@ -1,7 +1,13 @@
 import type { AutoMovieMotionHumanActionKey } from "../action/AutoMovieMotionHumanActionKey";
 import type { IAutoMovieMotionHumanInterruptRow } from "../templates/interaction/IAutoMovieMotionHumanInterruptRow";
 
-/** Contracts of a law's declared cuts (`AutoMovieMotionHumanCut`). */
+/**
+ * Contracts of a law's declared cuts (`AutoMovieMotionHumanCut`).
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
+ */
 export namespace IAutoMovieMotionHumanCut {
   /**
    * One declared cut: the action it leads into (or `any`), and the interrupt

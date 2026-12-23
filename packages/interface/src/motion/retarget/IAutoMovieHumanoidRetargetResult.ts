@@ -10,6 +10,9 @@ import type { IAutoMovieRetargetSiteContact } from "./IAutoMovieRetargetSiteCont
  * retain the admitted clip. If pinning makes that clip invalid, its diagnostics
  * accompany the target-valid clip with the authored joint angles. The output
  * borrows unchanged pose and expression data from the source.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export type IAutoMovieHumanoidRetargetResult = IAutoMovieResult<
   IAutoMovieHumanoidRetargetResult.IValue,

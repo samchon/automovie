@@ -14,6 +14,9 @@ import type { IAutoMovieMotionHumanTargetGridSavedNudged } from "./IAutoMovieMot
  * share record each resolves to on a body (an
  * `IAutoMovieMotionHumanTarget.IDefault`), and the names a world point falls
  * in.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanTargetGrid {
   /**

@@ -3,6 +3,10 @@ import type { IAutoMovieMotionRootPolicy } from "./IAutoMovieMotionRootPolicy";
 /**
  * Repeat a whole action, as an idle, a groove or a pacing loop does. To repeat
  * only a range of its phases, use the binding's `cycle`.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanLoop {
   /**

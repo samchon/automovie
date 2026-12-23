@@ -11,6 +11,9 @@ import type { IAutoMovieMotionHumanEffort } from "../human/templates/interaction
  * `consistency` alone and takes its timing from the performer's skill. Every
  * member is neutral when absent, and the action then performs its own natural
  * timing and size, stated on the action's type.
+ *
+ * @todo Waits for the engine to play any declaration with changed parameter
+ *   values. Then a named set of those values replaces this type.
  */
 export interface IAutoMovieMotionManner {
   /**

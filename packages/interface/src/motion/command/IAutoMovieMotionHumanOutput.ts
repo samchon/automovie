@@ -4,7 +4,13 @@ import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieMotionHumanPrepared } from "../human/performance/IAutoMovieMotionHumanPrepared";
 import type { IAutoMovieMotionOccurrence } from "./IAutoMovieMotionOccurrence";
 
-/** The requested human result of one command. */
+/**
+ * The requested human result of one command.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
+ */
 export interface IAutoMovieMotionHumanOutput {
   /** The result category. */
   readonly type: "human";

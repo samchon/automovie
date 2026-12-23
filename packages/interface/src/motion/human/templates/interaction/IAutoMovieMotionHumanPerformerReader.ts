@@ -9,6 +9,9 @@ import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotio
  * A capability for reading another performer's body, resolved bones, root and
  * optional posture at film instants. Action planning uses this resolved view
  * separately from authored performer configuration.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanPerformerReader {
   /** Their body. */

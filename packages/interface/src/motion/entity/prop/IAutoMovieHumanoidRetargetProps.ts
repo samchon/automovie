@@ -11,6 +11,9 @@ import type { IAutoMovieRetargetContactProps } from "./IAutoMovieRetargetContact
  * degrees. Root translation and contacts scale between the rigs' model units;
  * their authored quaternion facing is retained. Inputs are borrowed and must
  * remain unchanged while the operation runs.
+ *
+ * @todo Waits for the engine to map one joint tree to another by data. Then any
+ *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieHumanoidRetargetProps {
   /** Clip authored on `source`. */

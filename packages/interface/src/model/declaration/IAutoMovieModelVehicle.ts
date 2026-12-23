@@ -14,6 +14,8 @@ import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
  *
  * @template Id The model's joint and site ids.
  * @template Dimension The family's dimensions.
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
  */
 export type IAutoMovieModelVehicle<
   Id extends string = string,

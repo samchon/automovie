@@ -1,6 +1,11 @@
 import type { IAutoMovieVehicle } from "./IAutoMovieVehicle";
 
-/** A four-wheeled vehicle steered by Ackermann geometry. */
+/**
+ * A four-wheeled vehicle steered by Ackermann geometry.
+ *
+ * @todo Waits for the engine to roll bodies on contacts and to couple their
+ *   joints. Then bodies, joints, contacts and couplings replace this type.
+ */
 export interface IAutoMovieVehicleAckermann<Link extends string = string> {
   /** Selects a four-wheeled vehicle steered by Ackermann geometry. */
   type: "ackermann";

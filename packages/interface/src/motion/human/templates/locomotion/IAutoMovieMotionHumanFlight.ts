@@ -28,6 +28,9 @@ import type { IAutoMovieMotionHumanFlightVelocity } from "./IAutoMovieMotionHuma
  * A performer's airborne interval expressed as shares of the action's duration,
  * with its angular-momentum or requested-turn specification. Performance flight
  * planning resolves the declared rotation independently of evaluation order.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanFlight {
   /** Take-off, a share of the action's duration. */

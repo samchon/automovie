@@ -1,7 +1,12 @@
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanRope } from "./IAutoMovieMotionHumanRope";
 
-/** Descend an upright rope, with a landing or a held position on the line. */
+/**
+ * Descend an upright rope, with a landing or a held position on the line.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanRopeDescend {
   /** Discriminant: a rope descent. */
   kind: "descend";

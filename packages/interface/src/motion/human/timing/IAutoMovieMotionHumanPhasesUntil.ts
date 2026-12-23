@@ -4,6 +4,10 @@ import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases"
 /**
  * A phase that lasts until another placed action reaches an event. It takes no
  * time when that event has already passed.
+ *
+ * @todo Waits for the engine's schedule of instants with order and distance
+ *   constraints and a law of time between them. Then that schedule, and a
+ *   seeded distribution of any parameter, replace this type.
  */
 export interface IAutoMovieMotionHumanPhasesUntil {
   /** The variant's tag. */

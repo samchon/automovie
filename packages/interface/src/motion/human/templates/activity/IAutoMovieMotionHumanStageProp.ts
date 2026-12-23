@@ -6,6 +6,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * A kinematic beat for a performer carrying a digital stage prop. The law reads
  * the held prop's local marks and places a visible pose on a cue. Performer
  * reactions are independent authored actions.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanStageProp {
   /** Look of the stage beat. */

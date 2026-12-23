@@ -30,6 +30,9 @@ import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget
  * scales them as it scales the kick's. The extension aims through the target so
  * the foot meets it at 0.82 of the unit, after its peak speed, as the side
  * kick's peak foot speed comes at 82 % of its extension (Wąsik 2011).
+ *
+ * @todo Waits for the engine's attachment between two frames, with the freedoms
+ *   that remain, a start and an end. Then that attachment replaces this type.
  */
 export namespace IAutoMovieMotionHumanFootStrike {
   /** The foot strikes. */

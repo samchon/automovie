@@ -1,6 +1,12 @@
 import type { IAutoMovieMotionMovementClothClosure } from "./IAutoMovieMotionMovementClothClosure";
 
-/** One button closed or opened. */
+/**
+ * One button closed or opened.
+ *
+ * @todo Waits for the engine to draw an opening's rim along a chain of any rig,
+ *   and to attach cloth points at declared times. Then those goals and
+ *   attachments replace this type.
+ */
 export interface IAutoMovieMotionMovementClothClosureButton extends IAutoMovieMotionMovementClothClosure.IHands {
   readonly type: "button";
 

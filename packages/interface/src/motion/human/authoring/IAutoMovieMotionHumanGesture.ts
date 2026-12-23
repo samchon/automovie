@@ -22,6 +22,10 @@ import type { IAutoMovieMotionHumanGestureStroke } from "./IAutoMovieMotionHuman
  * The hands it moves must be free.
  *
  * The phases follow Kendon (1980) and McNeill's Hand and Mind (1992).
+ *
+ * @todo Waits for the engine to play a declaration of joint tracks, contacts
+ *   and constraints over any rig. Then that declaration replaces this type, and
+ *   the name of an act is only its title.
  */
 export namespace IAutoMovieMotionHumanGesture {
   /** The named boundaries of a gesture's phases. */

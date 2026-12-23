@@ -10,7 +10,13 @@ import type { IAutoMoviePerformanceReader } from "../../IAutoMoviePerformanceRea
 import type { IAutoMovieMotionEntityPlan } from "../../entity/prop/IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionHumanSheath } from "../../human/templates/interaction/IAutoMovieMotionHumanSheath";
 
-/** Everything a declared movement shows, read on the film clock. */
+/**
+ * Everything a declared movement shows, read on the film clock.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
+ */
 export interface IAutoMovieMotionMoved {
   /**
    * The moving bodies in declared order, those of a named source movement

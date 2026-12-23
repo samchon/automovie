@@ -5,6 +5,9 @@ import type { IAutoMovieMotionHumanPickUp } from "./IAutoMovieMotionHumanPickUp"
  * directly driven support translates uniformly and horizontally at a positive
  * speed up to 0.25 m/s with constant rotation. The moving pickup law checks
  * this path and refuses an unsupported interception.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanPickUpMoving
   extends IAutoMovieMotionHumanPickUp.IParams {

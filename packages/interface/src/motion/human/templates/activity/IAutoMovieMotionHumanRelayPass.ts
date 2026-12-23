@@ -12,6 +12,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  *
  * The free distance is the composition's (where the two runs put the runners at
  * `time`). The runners do not adjust their speed to meet.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanRelayPass {
   /** Parameters. */

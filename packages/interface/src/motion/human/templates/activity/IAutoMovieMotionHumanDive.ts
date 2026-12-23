@@ -30,6 +30,9 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * First pass: the take-off is not driven by the legs' push, the landing does
  * not absorb the fall through the arm, and a slide from a run starts from the
  * run's posture at rest, not its speed.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export namespace IAutoMovieMotionHumanDive {
   /** The push, world launch and final ground slide. */

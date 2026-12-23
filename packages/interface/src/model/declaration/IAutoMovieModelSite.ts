@@ -10,6 +10,9 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * that the part's shape already has.
  *
  * @template Id The model's joint and site ids.
+ * @todo Waits for the engine to use any declared site and joint with any
+ *   effector whose shape and load fit. Then a site with its contact shape, or a
+ *   joint, replaces this type.
  */
 export interface IAutoMovieModelSite<
   Id extends string = string,

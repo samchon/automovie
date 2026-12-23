@@ -1,6 +1,11 @@
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
 
-/** Rest and posed transforms used to construct rigid bone-motion queries. */
+/**
+ * Rest and posed transforms used to construct rigid bone-motion queries.
+ *
+ * @todo Waits for the engine's one skin over joint identifiers. Then that skin
+ *   replaces the bones here.
+ */
 export namespace IAutoMovieCreateBoneMotion {
   /**
    * Build each bone's rigid motion from rest to pose, the transform a point or

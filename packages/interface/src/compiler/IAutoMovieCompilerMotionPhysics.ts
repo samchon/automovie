@@ -25,7 +25,12 @@ import type {
 
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 
-/** Simulate bodies, cloth, water and effects, and solve flights in closed form. */
+/**
+ * Simulate bodies, cloth, water and effects, and solve flights in closed form.
+ *
+ * @todo Waits for the engine's one simulation of bodies, soft bodies, contacts
+ *   and attachments. Then that request replaces this query.
+ */
 export interface IAutoMovieCompilerMotionPhysics
   extends
     IAutoMovieCompilerHarmonicRelease,

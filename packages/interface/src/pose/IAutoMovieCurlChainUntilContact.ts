@@ -14,6 +14,10 @@ import type { IAutoMovieSkeletonTopology } from "./IAutoMovieSkeletonTopology";
  * AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact checks positive
  * steps, one positive radius per bone and collider dimensions; callers supply
  * nonempty ordered chains, finite frames and matching topology.
+ *
+ * @todo Waits for the engine to solve a chain of any length between two ends to
+ *   a required accuracy. Then that request and its remaining error replace this
+ *   type.
  */
 export namespace IAutoMovieCurlChainUntilContact {
   /** The curl request. */

@@ -9,6 +9,10 @@ import type { AutoMovieHumanoidBone } from "./AutoMovieHumanoidBone";
  * parent's skeleton model frame. `compileAttach` samples a follow clip; parent
  * scale is not inherited, and interpolation between baked samples is
  * approximate. This is not a dynamic fixed-joint simulation.
+ *
+ * @todo Waits for the engine to resolve joints by the identifiers a rig
+ *   declares. Then a joint identifier, resolved to an index once, replaces the
+ *   bone names here.
  */
 export interface IAutoMovieAttachment {
   /**

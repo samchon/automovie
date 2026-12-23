@@ -7,6 +7,9 @@
  * action already closes the eyes. The gaze itself belongs to the actions: this
  * layer moves the eyes around the point they already rest on, within their
  * anatomical range.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
  */
 export interface IAutoMovieMotionHumanLayerEyes {
   /** The variant's tag. */

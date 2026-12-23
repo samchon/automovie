@@ -1,6 +1,12 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 
-/** A fixed face or ball that a flying shaft can strike and stay in. */
+/**
+ * A fixed face or ball that a flying shaft can strike and stay in.
+ *
+ * @todo Waits for the engine to relate measured distances, angles, contacts and
+ *   forces to bounds. Then that relation, a compiled shape or a pair of frames
+ *   replaces this type.
+ */
 export type IAutoMovieMotionRigidTarget =
   | IAutoMovieMotionRigidTarget.IPlane
   | IAutoMovieMotionRigidTarget.ISphere;

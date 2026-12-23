@@ -5,6 +5,10 @@ import type { IAutoMovieMotionObstacleAperture } from "../schedule/IAutoMovieMot
 /**
  * Keep parts of the body off an obstacle while the body passes it: the head
  * under a lintel, the knees past a car's sill, the shoulders through a doorway.
+ *
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanPartKeepClear<
   Instant extends string = string,

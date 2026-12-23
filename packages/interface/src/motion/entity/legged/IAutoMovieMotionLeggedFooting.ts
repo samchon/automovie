@@ -10,6 +10,9 @@ import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMoti
  * way sinks a loaded foot by its stated depth and the swing rises by the same
  * depth, so the foot clears the displaced footing. A swinging foot lifts over a
  * pole where it crosses it. The gait keeps its footfalls.
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export interface IAutoMovieMotionLeggedFooting {
   /**

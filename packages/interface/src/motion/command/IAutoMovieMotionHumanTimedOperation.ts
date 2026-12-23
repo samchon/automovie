@@ -8,6 +8,9 @@ import type { IAutoMovieMotionHumanPhases } from "../human/timing/IAutoMovieMoti
  *
  * @template Name The clock's phases.
  * @template Operation The operation whose instants the clock names.
+ * @todo Waits for the engine's program that sets goals, begins and ends
+ *   constraints, follows paths and applies forces. Then those operations over
+ *   declared sites replace this operand.
  */
 export interface IAutoMovieMotionHumanTimedOperation<
   Name extends string,

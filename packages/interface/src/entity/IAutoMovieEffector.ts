@@ -10,6 +10,10 @@ import type { AutoMovieEffectorKind } from "./AutoMovieEffectorKind";
  * person's foot, a horse's hoof and a road wheel. `contact` is the contact
  * frame in the link's frame, with `+Y` out of the contact surface. `chain`
  * lists the links an inverse-kinematic solve may move to place it.
+ *
+ * @todo Waits for the engine to derive a contact from two shapes and their
+ *   materials. Then the contact's shape and its free directions replace this
+ *   type.
  */
 export interface IAutoMovieEffector<Link extends string = string> {
   /** The effector's id, unique within the entity. */

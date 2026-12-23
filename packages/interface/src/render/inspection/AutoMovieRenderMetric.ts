@@ -33,6 +33,9 @@
  *   encoded/CPU bytes. `geometryBytes` estimates declared prototype and surface
  *   buffers, excluding native chunk clones and instance streams; it is not a
  *   bound on all GPU geometry memory.
+ *
+ * @todo Waits for the engine's new formations, garments and effects. Then a
+ *   list of drawables with their owner and cost replaces the kinds here.
  */
 export type AutoMovieRenderMetric =
   | "triangles"

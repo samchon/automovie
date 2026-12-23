@@ -17,6 +17,9 @@ import type { IAutoMoviePropPlacement } from "./IAutoMoviePropPlacement";
  * dangling reference or cycle. `validatePropPlacements` forges every prop of a
  * shot, requires exactly one staged set piece drawing the prop's model, and
  * then judges its placement.
+ *
+ * @todo Waits for the engine's one type for every subject of a film. Then that
+ *   type replaces this one.
  */
 export interface IAutoMoviePropSpec {
   /** Scene node this prop occupies; non-blank and equal to `model.id`. */

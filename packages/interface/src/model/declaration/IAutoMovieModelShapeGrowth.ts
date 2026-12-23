@@ -7,6 +7,10 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
  * The levels follow ez-tree, whose presets fit them. Their lengths and radii have
  * the preset's own unit, and `height`, `radius` and `width` then give the plant
  * its metres.
+ *
+ * @todo Waits for the engine's coupling of one joint coordinate to others by a
+ *   ratio, a table or a closed loop. Then that coupling, or an element with a
+ *   rule of repetition, replaces this type.
  */
 export interface IAutoMovieModelShapeGrowth {
   /** Discriminator. */

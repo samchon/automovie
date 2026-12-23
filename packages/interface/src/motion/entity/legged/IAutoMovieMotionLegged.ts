@@ -28,6 +28,9 @@ import type { IAutoMovieMotionLeggedMoved } from "./IAutoMovieMotionLeggedMoved"
  * lead takes effect there, and a flying change swaps all four limbs within one
  * suspension, as a correct change does (no fore-first "late behind" change, no
  * cross-canter).
+ *
+ * @todo Waits for the engine to play a periodic schedule of contacts for any
+ *   number of ends. Then that schedule replaces this gait.
  */
 export namespace IAutoMovieMotionLegged {
   /** What to plan. */

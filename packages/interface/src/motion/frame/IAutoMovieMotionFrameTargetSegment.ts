@@ -2,6 +2,9 @@
  * A point along a link of an entity's rig: on its axis, or on its collider's
  * surface on one face. A hand laid on a thigh half a hand above the knee, or
  * on the front of the other upper arm, names its place this way.
+ *
+ * @todo Waits for the engine to aim at a site on any link or at a point of any
+ *   surface. Then that frame replaces this target.
  */
 export interface IAutoMovieMotionFrameTargetSegment<
   Face = IAutoMovieMotionFrameTargetSegment.Face | "down",

@@ -1,6 +1,11 @@
 import type { IAutoMovieMotionHumanCover } from "./IAutoMovieMotionHumanCover";
 
-/** Step sideways along a wall's face, the back or chest against it. */
+/**
+ * Step sideways along a wall's face, the back or chest against it.
+ *
+ * @todo Waits for the engine to play constraints between frames of any bodies.
+ *   Then a declaration written with those general types replaces this template.
+ */
 export interface IAutoMovieMotionHumanCoverSidle {
   /** Discriminant: a wall sidle. */
   kind: "sidle";
