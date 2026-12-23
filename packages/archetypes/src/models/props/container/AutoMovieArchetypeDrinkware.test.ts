@@ -178,7 +178,7 @@ test("declares stemmed wine glasses, stock and specimen beer bottles, and mug ha
   close(handle.aperture!, MUG_INPUTS.handleDiameter, "mug handle aperture");
 });
 
-test("refuses cross-kind and missing drinkware inputs", (): void => {
+test("refuses cross-kind, missing, and geometrically impossible drinkware inputs", (): void => {
   const mugStem = archetypeFamilyCompiler.model.compile(
     AutoMovieArchetypeDrinkware.create({
       location,
@@ -233,5 +233,39 @@ test("refuses cross-kind and missing drinkware inputs", (): void => {
   assert.ok(
     missingMass.errors.some(({ segments }) => segments.includes("mass")),
     "glass refusal names mass",
+  );
+
+  assert.ok(
+    !archetypeFamilyCompiler.model.compile(
+      AutoMovieArchetypeDrinkware.create({
+        location,
+        ...MUG_INPUTS,
+        handleLoop: 0.09,
+      }),
+    ).success,
+    "mug handle loop exceeding height",
+  );
+
+  assert.ok(
+    !archetypeFamilyCompiler.model.compile(
+      AutoMovieArchetypeDrinkware.create(
+        { location, kind: "wineGlass", wall: 0.06, mass: 0.19 },
+        1,
+      ),
+    ).success,
+    "wineGlass wall thicker than stemLength",
+  );
+
+  assert.ok(
+    !archetypeFamilyCompiler.model.compile(
+      AutoMovieArchetypeDrinkware.create({
+        location,
+        kind: "beerBottle",
+        model: "oi30416",
+        wall: 0.005,
+        neckHeight: 0.22,
+      }),
+    ).success,
+    "beerBottle neck and walls exceeding height",
   );
 });

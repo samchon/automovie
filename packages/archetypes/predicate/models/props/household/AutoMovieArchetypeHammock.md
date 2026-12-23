@@ -10,4 +10,4 @@ The cloth is a loft through five authored sections, whose depths are stated shar
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The hammock cases find both anchors on the hinge's line and the cloth hanging its sag below the bars, swing it and see the anchors stay.
+The hammock cases find both anchors on the hinge's line and the cloth hanging its sag below the bars, swing it and see the anchors stay, and refuse a cloth that touches the ground.

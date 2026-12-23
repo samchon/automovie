@@ -78,4 +78,18 @@ describe("AutoMovieArchetypeSwing", (): void => {
         name,
       );
   });
+
+  it("refuses a seat that cannot hang below its chain grips", (): void => {
+    for (const grip of [1.2, 1, 0.05]) {
+      const inputs = { ...SWING_INPUTS, pivot: 1.5, clearance: 0.45, grip };
+      for (const declaration of [
+        AutoMovieArchetypeSwing.create({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeSwing.test.ts", line: 86, column: 9 },  ...inputs }),
+        AutoMovieArchetypeSwing.seat({ location: { file: "src/models/architecture/structure/AutoMovieArchetypeSwing.test.ts", line: 87, column: 9 },  ...inputs }),
+      ]) {
+        const result = compiler.model.compile(declaration);
+        assert.ok(!result.success);
+        assert.match(JSON.stringify(result.errors), /grip/i);
+      }
+    }
+  });
 });

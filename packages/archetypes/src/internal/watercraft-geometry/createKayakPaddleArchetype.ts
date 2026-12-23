@@ -32,6 +32,13 @@ export function createKayakPaddleArchetype(
         source: "Measure between the middles of the paddler's two hands.",
       },
     },
+    constraints: [
+      {
+        terms: { length: 1, bladeLength: -2, gripSpacing: -1 },
+        minimum: HOLD,
+        reason: "Both hands hold the shaft between the blades.",
+      },
+    ],
   };
   const length = { dimension: "length" } as const;
   const bladeLength = { dimension: "bladeLength" } as const;

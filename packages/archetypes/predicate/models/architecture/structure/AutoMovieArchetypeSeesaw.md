@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This declares the post that a seesaw rocks on and the ground under it. Its limits ask only for a pivot above the ground and a beam with a length.
+This declares the post that a seesaw rocks on and the ground under it. Limits keep the pivot above half the beam and the beam longer than the post is wide.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -16,7 +16,7 @@ The test `AutoMovieArchetypeSeesaw.test.ts` rocks the beam about its pivot over 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The beam is centred on its pivot with a seat and a handle bar at each end. Rocking it is a motion's business.
+The beam is centred on its pivot with a seat and a handle bar at each end. Rocking it is a motion's business; a limit keeps the two handles from meeting at the pivot.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

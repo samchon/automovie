@@ -6,7 +6,7 @@ Two blades in one plane end a straight shaft that both hands hold. It has no fer
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Length runs through the range one touring paddle is sold in, with its blade fixed. Hand spacing is the author's, at most the paddle's length; nothing here checks that both hands stay off the blades.
+Length runs through the range one touring paddle is sold in, with its blade fixed. Hand spacing is the author's, limited by arithmetic to the bare shaft between the blades.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

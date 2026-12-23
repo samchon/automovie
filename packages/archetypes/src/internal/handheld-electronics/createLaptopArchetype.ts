@@ -1,10 +1,25 @@
 import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
 import { declareLaptop } from "./declareLaptop";
 import { drawKeyboardHardware } from "./drawKeyboardHardware";
+import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
+
+/** Depth of the five key rows, metres. */
+const KEY_FIELD = 5 * KEYBOARD_HARDWARE_PITCH;
+
+/** Dimensions that author the palm rest strip and its trackpad, metres. */
+type PalmRestDimension = "palmRestDepth" | "trackpadWidth" | "trackpadDepth";
+
+/** The laptop draw with the palm rest strip's authored dimensions. */
+type PalmRestDrawDimension =
+  | AutoMovieArchetypeLaptop.Dimension
+  | PalmRestDimension;
 
 /**
  * A laptop standing open, whose lid turns on the deck's rear edge until it lies
@@ -18,12 +33,17 @@ export function createLaptopArchetype(
   AutoMovieArchetypeLaptop.Affordance,
   AutoMovieArchetypeLaptop.Dimension
 > {
+  const baseDraw = drawKeyboardHardware("laptop", params, seed);
   const palmRest = params.palmRest;
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeLaptop.Dimension> =
+    palmRest === undefined
+      ? baseDraw
+      : withPalmRestDraw(baseDraw, palmRest);
   const header = {
     type: "model",
     id: params.id ?? "keyboard",
     location: params.location,
-    draw: drawKeyboardHardware("laptop", params, seed),
+    draw,
   } as const;
   const laptop = declareLaptop(header, palmRest?.depth);
   return {
@@ -47,6 +67,50 @@ export function createLaptopArchetype(
       ...(palmRest === undefined ? [] : declarePalmRestSites(palmRest)),
     ],
   };
+}
+
+/** The draws with the palm rest strip's own dimensions and fit constraints. */
+function withPalmRestDraw(
+  base: IAutoMovieModelDraw<AutoMovieArchetypeLaptop.Dimension>,
+  palmRest: AutoMovieArchetypeLaptop.IPalmRest,
+): IAutoMovieModelDraw<AutoMovieArchetypeLaptop.Dimension> {
+  const units: Readonly<Record<PalmRestDrawDimension, AutoMovieModelUnit>> = {
+    ...base.units,
+    palmRestDepth: "m",
+    trackpadWidth: "m",
+    trackpadDepth: "m",
+  };
+  const fixed: Readonly<Partial<Record<PalmRestDrawDimension, number | undefined>>> = {
+    ...base.fixed,
+    palmRestDepth: palmRest.depth,
+    trackpadWidth: palmRest.trackpadWidth,
+    trackpadDepth: palmRest.trackpadDepth,
+  };
+  const constraints: readonly IAutoMovieModelConstraint<PalmRestDrawDimension>[] = [
+    ...(base.constraints ?? []),
+    {
+      terms: { depth: 1, margin: -2 },
+      minimum: KEY_FIELD + palmRest.depth,
+      reason: "The palm rest, the five key rows and the rear margin fit the deck's depth.",
+    },
+    {
+      terms: { width: 1, margin: -2 },
+      minimum: palmRest.trackpadWidth,
+      reason: "The trackpad and the palm strips fit between the deck's side margins.",
+    },
+    {
+      terms: { palmRestDepth: 1, trackpadDepth: -1 },
+      minimum: 0,
+      reason: "The trackpad's depth fits within the palm rest strip.",
+    },
+  ];
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeLaptop.Dimension> = {
+    ...base,
+    units,
+    fixed,
+    constraints,
+  };
+  return draw;
 }
 
 /** The left palm rest and the centred trackpad on the strip in front of the keys. */

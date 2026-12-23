@@ -51,7 +51,7 @@ export function declareSeesawBeam(
       units: { length: "m", mass: "kg" },
       fixed: { length, mass },
       limits: {
-        length: { unit: "m", required: true, minimum: 0, open: "minimum", maximum: null, source: "Positive beam length" },
+        length: { unit: "m", required: true, minimum: 2 * (seatDepth + handleInset + handleDiameter / 2), open: "minimum", maximum: null, source: "Opposing handle posts clear the pivot" },
       },
     },
     connections: [
@@ -121,7 +121,7 @@ export function declareSeesawBeam(
         {
           id: seat,
           kind: "seat",
-          // At the seat's inboard edge, where the rider's legs come over it.
+          // The seat lies inboard of the beam's end.
           at: {
             part: "beam",
             align: { z: tip },

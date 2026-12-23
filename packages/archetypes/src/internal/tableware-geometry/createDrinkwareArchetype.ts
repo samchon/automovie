@@ -300,7 +300,7 @@ function declareNeck(color: string, outer: Length, wall: Length): IFittings {
   };
 }
 
-/** Resolve kind-scoped bands, limits and stock bottle models. */
+/** Resolve kind-scoped bands, limits, stock bottle models and fit constraints. */
 function drawDrinkware(
   params: AutoMovieArchetypeDrinkware.IParams,
   seed: number | undefined,
@@ -425,5 +425,37 @@ function drawDrinkware(
         options,
       },
     },
+    constraints: [
+      {
+        terms: { wall: 2, diameter: -1 },
+        maximum: 0,
+        reason: "Vessel walls must fit inside the body diameter.",
+      },
+      {
+        terms: { wall: 2, neckDiameter: -1 },
+        maximum: 0,
+        reason: "Bottle neck walls must fit inside the neck diameter.",
+      },
+      {
+        terms: { neckHeight: 1, wall: 2, height: -1 },
+        maximum: 0,
+        reason: "Bottle neck and wall thickness must fit inside the total height.",
+      },
+      {
+        terms: { wall: 1, stemLength: -1 },
+        maximum: 0,
+        reason: "Wine glass foot thickness must fit inside the stem length.",
+      },
+      {
+        terms: { stemLength: 1, wall: 1, height: -1 },
+        maximum: 0,
+        reason: "Wine glass stem and bowl floor must fit inside the total height.",
+      },
+      {
+        terms: { handleLoop: 1, handleDiameter: 2, height: -1 },
+        maximum: 0,
+        reason: "Both handle mounts must fit on the body.",
+      },
+    ],
   };
 }

@@ -206,4 +206,22 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
   "packing-tools-dispenser-foreign-dimension": refuse(() =>
     dispenser({ bladeLength: boxCutter.bladeLength }),
   ),
+  "packing-tools-dispenser-empty-roll": refuse(() =>
+    dispenser({ rollDiameter: 0.07 }),
+  ),
+  "packing-tools-dispenser-cutter-in-roller": refuse(() =>
+    dispenser({ leadLength: 0.008 }),
+  ),
+  "packing-tools-dispenser-long-lead": refuse(() =>
+    dispenser({ leadLength: 0.04 }),
+  ),
+  "packing-tools-dispenser-deep-cutter": refuse(() =>
+    dispenser({ cutterDepth: 0.03 }),
+  ),
+  "packing-tools-dispenser-low-roller": refuse(() =>
+    dispenser({ rollerDrop: 0.07 }),
+  ),
+  "packing-tools-dispenser-wide-handle": refuse(() =>
+    dispenser({ handleWidth: 0.06 }),
+  ),
 };

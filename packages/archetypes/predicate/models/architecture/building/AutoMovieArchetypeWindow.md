@@ -6,7 +6,7 @@ The kind decides whether the sash turns out, rises or slides aside, and pane and
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Rails and pane are the opening less the sash's rails. The size, swing, travel and mass that no source gives are required from the author. The handle stands at its authored height, and nothing here checks that this lies on the sash.
+Rails and pane are the opening less the sash's rails. The size, swing, travel and mass that no source gives are required from the author, and two constraints keep the handle between the sill and the sash's top.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Two posts, a beam and the ground beneath are declared as the frame. The seat is a model of its own that hangs from the pivot.
+Two posts, a beam and the ground beneath are declared as the frame. Constraints keep the seat between the posts and the hand's grip between seat and pivot.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -10,7 +10,7 @@ The span is the seat's width with an allowance each side, and the marked ground 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeSwing.test.ts` hangs the seat below the pivot by the pivot less the clearance. It checks the fixed grip above the seat.
+The test `AutoMovieArchetypeSwing.test.ts` refuses a seat that could not hang below its chain grips. It checks the fixed grip above the seat that this frame hangs.
 
 # src/models/architecture/structure/AutoMovieArchetypeSwing.ts#AutoMovieArchetypeSwing.seat
 

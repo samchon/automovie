@@ -274,6 +274,24 @@ export const tabletopSocialPropsCases: Readonly<
   "tabletop-social-props-matchbox-foreign-dimension": refuse(() =>
     box({ cardWidth: cardDeck.cardWidth }),
   ),
+  "tabletop-social-props-matchbox-long-match": refuse(() =>
+    box({ stickLength: 0.052 }),
+  ),
+  "tabletop-social-props-matchbox-low-box": refuse(() =>
+    box({ height: 0.006 }),
+  ),
+  "tabletop-social-props-matchbox-narrow-box": refuse(() =>
+    box({ width: 0.03 }),
+  ),
+  "tabletop-social-props-matchbox-long-head": refuse(() =>
+    box({ headLength: 0.03 }),
+  ),
+  "tabletop-social-props-matchbox-thick-stick": refuse(() =>
+    box({ stickWidth: 0.004 }),
+  ),
+  "tabletop-social-props-matchbox-tray-falls-out": refuse(() =>
+    box({ trayTravel: 0.06 }),
+  ),
   "tabletop-social-props-match-stick-rest": {
     create: () => match(),
     promises: [
