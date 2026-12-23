@@ -21,6 +21,12 @@ Separate validation views or corners from training before the first fit. Freeze 
 
 Reproject an accepted result without refitting it. A passing validation covers only the region and capture mode it measured.
 
+### Learned corrections
+
+Split the validation faces before training. Use one half to choose which corrections to enable and report error on the other half and on the boundary faces separately. Enable a correction only when it beats both the uncorrected projection and the training-mean correction.
+
+Return no correction outside the loss range seen in training. Charge the uncorrected error for each such case, so that abstaining cannot improve the score. Synthetic error says nothing about the accuracy on a photographed person.
+
 ## Qualify a field from two-sided rows
 
 A field change is detectable when no admitted nuisance change can hide it. Use only the robust weighted two-sided measurement rows. Exclude priors, damping and every one-sided constraint, active or not. A garment envelope supplies an upper bound only, reported separately and never as two-sided support.

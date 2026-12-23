@@ -53,7 +53,7 @@ test("face and hair edits survive Human admission and JSON reload with and witho
       pose: null,
       lipGap: null,
       scale: { type: "measured", mmPerPixel: 0.5 },
-      estimates: [{ field: "face.intercanthalWidth", value: 32 }],
+      estimates: [{ field: "face.intercanthalWidth", value: 32, learned: true }],
       omissions: [{ field: "face.mouth.upperVermilionHeight", reason: "depth" }],
     });
     assert.ok(portrait);

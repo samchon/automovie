@@ -45,7 +45,7 @@ Each silhouette edge bounds the section along that view's own direction. Never m
 
 ## Portraits
 
-A frontal chord measures a dimension only when its endpoints share a depth. Never estimate a foreshortened dimension from its chord.
+A frontal chord measures a dimension only when its endpoints share a depth. Never estimate a foreshortened dimension from its chord without a [qualified correction](../qualification/SKILL.md#learned-corrections).
 
 When a field fails a check, keep its baseline value and record the first failed check. Never clip a value into range. The detector cannot reveal a closed-lip smile or a mirrored photo, so require the end user's confirmation of a neutral, unmirrored portrait.
 

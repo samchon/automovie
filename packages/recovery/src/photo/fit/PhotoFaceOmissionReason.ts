@@ -6,6 +6,7 @@
  * - `lips`: the lips are parted or their landmarks are missing.
  * - `scale`: no usable scale exists.
  * - `landmarks`: a site is missing or not finite.
- * - `domain`: the value lies outside the Human field's range.
+ * - `domain`: the value lies outside the Human field's range or the learned
+ *   model's training range.
  */
 export type PhotoFaceOmissionReason = "depth" | "view" | "lips" | "scale" | "landmarks" | "domain";

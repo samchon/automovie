@@ -1,3 +1,4 @@
+import { SITE_BASE } from "../../SITE_BASE";
 import type {
   IAutoMovieHumanScalpHair,
   IAutoMovieRecoveryHumanPhotoFieldEstimate,
@@ -9,7 +10,9 @@ import type { ChangeEvent, ReactElement } from "react";
 import { LABELS } from "./photoMarks";
 import type { IPhotoSheet } from "./photoMarks";
 import { fitPhotoFace } from "@automovie/recovery/photo";
+import type { IFaceModel } from "@automovie/recovery/photo";
 import { AutoMovieRecoveryHumanPhoto } from "@automovie/recovery";
+import { loadFaceFit } from "@automovie/recovery/photo";
 import { photoFaceScale } from "@automovie/recovery/photo";
 import { PhotoHair } from "./PhotoHair";
 import { PhotoComparison } from "./PhotoComparison";
@@ -79,11 +82,30 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
   const [photoId, setPhotoId] = useState((fronts.find((p) => p.face) ?? fronts[0])?.id);
   const photo = fronts.find((p) => p.id === photoId);
   const [useFace, setUseFace] = useState(true);
+  const [model, setModel] = useState<IFaceModel>();
+  const [modelError, setModelError] = useState(false);
   const [hair, setHair] = useState<IAutoMovieHumanScalpHair>();
   const scale = photo && photoFaceScale(photo.marks, measurement?.anatomy.stature);
   const fit = useMemo(() => photo?.face && useFace
-    ? fitPhotoFace(head.head, photo.face, scale)
-    : undefined, [head.head, photo?.face, useFace, scale]);
+    ? fitPhotoFace(head.head, photo.face, scale, model)
+    : undefined, [head.head, photo?.face, useFace, scale, model]);
+
+  async function toggleModel(): Promise<void> {
+    edit("");
+    setModelError(false);
+    if (model) {
+      setModel(undefined);
+      return;
+    }
+    setWorking(true);
+    try {
+      setModel(await loadFaceFit(SITE_BASE + "/models/photo"));
+    } catch {
+      setModelError(true);
+    } finally {
+      setWorking(false);
+    }
+  }
 
   function edit(next: string, keepSource = false): void {
     ++revision.current;
@@ -179,7 +201,13 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
         {fit && (fit.estimates.length ? <>
           <p>Estimates in mm using {scale === undefined ? "the gallery face width" : "this photo’s scale"}.
             Check the values before saving. Perspective and expression can change them.</p>
-          <ul>{fit.estimates.map((item) => <li key={item.field}>{item.field} · {item.value.toFixed(1)} mm</li>)}</ul>
+          <button type="button" onClick={toggleModel}>
+            {model ? "Use projected spans only" : "Apply learned face corrections"}
+          </button>
+          {modelError && <p role="alert">Could not load face corrections. Projected spans remain available.</p>}
+          {model && <p>Corrections estimate foreshortening from synthetic MPFB2 faces.
+            A front view cannot establish depth. Switch back to projected spans if the estimates conflict.</p>}
+          <ul>{fit.estimates.map((item) => <li key={item.field}>{item.field} · {item.value.toFixed(1)} mm · {item.learned ? "learned" : "projected"}</li>)}</ul>
         </> : <p role="status">No usable face measurements. Check the scale and landmarks or keep the gallery head.</p>)}
         {head.appearance && <>
           <label><input type="checkbox" checked={!!hair} onChange={(event): void => {

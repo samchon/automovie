@@ -16,16 +16,24 @@ import type {
   IAutoMovieRecoveryHumanPhotoMeasurement,
   IAutoMovieRecoveryMapPose,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { assemblePhotoParameters } from "../internal/human-photo/assemblePhotoParameters";
 import { comparePhotoSurface } from "../internal/human-photo/comparePhotoSurface";
+import { composeRecoveryHumanRootPose } from "../internal/human-photo/composeRecoveryHumanRootPose";
+import type { ILandmarkWeightNormalizationInput } from "../internal/human-photo/ILandmarkWeightNormalizationInput";
+import type { ILandmarkWeightNormalizationResult } from "../internal/human-photo/ILandmarkWeightNormalizationResult";
+import type { IRecoveryPhotoSharingSpec } from "../internal/human-photo/IRecoveryPhotoSharingSpec";
 import type { IRecoveryShapeMetric } from "../internal/human-photo/IRecoveryShapeMetric";
 import { measureRecoveryHumanPhoto } from "../internal/human-photo/measureRecoveryHumanPhoto";
+import { normalizeRecoveryLandmarkWeights } from "../internal/human-photo/normalizeRecoveryLandmarkWeights";
 import { photoPortraitEvidence } from "../internal/human-photo/photoPortraitEvidence";
 import { prepareRecoveryShapeMetric } from "../internal/human-photo/prepareRecoveryShapeMetric";
 import { projectHumanPhoto } from "../internal/human-photo/projectHumanPhoto";
 import { resolvePhotoParameters } from "../internal/human-photo/resolvePhotoParameters";
+import { validateRecoveryPhotoSharing } from "../internal/human-photo/validateRecoveryPhotoSharing";
 import type { IPhotoComparison } from "./IPhotoComparison";
 import type { IPhotoMarks } from "./IPhotoMarks";
 import type { IPhotoFaceFit, PhotoFaceOmissionReason } from "./fit";
@@ -36,8 +44,8 @@ export namespace AutoMovieRecoveryHumanPhoto {
   export interface IPortraitEvidence {
     /** Measured scale, assumed baseline width or no usable scale. */
     scale: "measured" | "assumed" | null;
-    /** Head-relative fields and their projection or omission. */
-    fields: { field: string; source: "projection" | PhotoFaceOmissionReason }[];
+    /** Head-relative fields and their projection, correction or omission. */
+    fields: { field: string; source: "projection" | "corrected" | PhotoFaceOmissionReason }[];
     /** Save separately from the Human document. Contains no images or marks. */
     document: string;
   }
@@ -127,6 +135,36 @@ export namespace AutoMovieRecoveryHumanPhoto {
   }
 
   /**
+   * Normalize positive 2D landmark fitting weights in log space by tempered
+   * median and squared bounding-box diagonal for detector-scale and
+   * image-resolution invariance. Keep unweighted reprojection reporting in
+   * `project` separate from these fitting weights.
+   */
+  export function normalizeLandmarkWeights(
+    input: ILandmarkWeightNormalizationInput,
+  ): IAutoMovieResult<
+    ILandmarkWeightNormalizationResult,
+    IAutoMovieRecoveryError.IUndecided,
+    ILandmarkWeightNormalizationResult
+  > {
+    return normalizeRecoveryLandmarkWeights(input);
+  }
+
+  /**
+   * Validate canonical `(P, F, U)` sharing invariants across persons, frames
+   * and camera views before assembling multi-view photo recovery residuals.
+   */
+  export function validateSharing(
+    spec: IRecoveryPhotoSharingSpec,
+  ): IAutoMovieResult<
+    IRecoveryPhotoSharingSpec,
+    IAutoMovieRecoveryError.IAdmission,
+    null
+  > {
+    return validateRecoveryPhotoSharing(spec);
+  }
+
+  /**
    * Prepare an `O(D^2)` float64 thin-QR Gram factor (`R^T R = B^T B`) for
    * exact vertex-equivalent parameter-space L2 distance and regularization.
    */
@@ -136,6 +174,19 @@ export namespace AutoMovieRecoveryHumanPhoto {
     cols: number,
   ): IRecoveryShapeMetric {
     return prepareRecoveryShapeMetric(basis, rows, cols);
+  }
+
+  /**
+   * Compose an external world transform on the left of an articulated root
+   * pose about its parameter-dependent bind-pose pelvis origin `bindPivot`,
+   * preserving exact vertex coordinates without pivot-offset drift.
+   */
+  export function composeRootPose(
+    root: IAutoMovieRigidTransform,
+    external: IAutoMovieRigidTransform,
+    bindPivot: IAutoMovieVector3,
+  ): IAutoMovieRigidTransform {
+    return composeRecoveryHumanRootPose(root, external, bindPivot);
   }
 
   /**

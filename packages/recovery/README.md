@@ -23,6 +23,10 @@ The installer puts model files and browser modules in `public/models/photo/`. Se
 
 Allow same-origin module workers in your content security policy (`worker-src 'self'`). Body and face detection run in `PhotoWorker.js` on demand. Closing a session terminates its worker. Each `PhotoDetector.hair` call owns a `PhotoHairWorker-v1.js` worker until completion or cancellation. The installer verifies the original MediaPipe model and converts it to `hair/hair-v1.bin` for TensorFlow.js CPU. The worker checks the converted file before inference. Deploy a fresh output directory to omit obsolete LiteRT files. The MediaPipe reference kernel and TensorFlow.js CPU pick the first maximum in row order. LiteRT with XNNPACK can break ties in column order. Check the overlay before accepting a color.
 
+The installer includes the synthetic face projection model with its decoder. Custom `PhotoModelLoader` implementations must handle `face-v2.json.gz`. Its training target spans the full lower vermilion, so a renamed `face-v1.json.gz` cannot replace it. Serve both `face-v2.json.gz` and `body-v1.json.gz` as the exact gzip bytes from the installer. Each SDK version pins its own body preview, independent of subsequent training runs.
+
+The facial correction estimates projection loss on synthetic meshes. It cannot establish the depth of a feature from a single photograph. The lower lip correction applied to 358 of 512 held-out synthetic faces. Outside the learned range the fit keeps the projected span if it passes the other checks.
+
 ### Confirm the observations
 
 Photograph the same upright subject from the front and side with a level camera. Return the marks you confirm on each view. Coordinates are pixel centres after image orientation, with the origin at the top left. The callback can open an editor or use previously reviewed marks.
@@ -57,7 +61,7 @@ For an existing detector or a non-browser host, pass an `IPhotoReader` in `reade
 
 To validate a plain or versioned document and inspect resolved defaults, install `@automovie/human` and call `AutoMovieRecoveryHumanPhoto.resolve(json, await import("@automovie/human"))` from the photo entry. The saved parameters include accepted portrait values but omit the list of estimated fields. Review `face` before saving.
 
-For a single portrait fitted with `fitPhotoFace`, call `await AutoMovieRecoveryHumanPhoto.portraitEvidence(value.author, fit)`. Save its `document` separately on the device. It records measured or assumed scale, projected fields and reasons for omissions. It excludes images, marks, pose and pixel scale. Pass the saved string in place of `fit` after reopening the Human record. A mismatched document returns `null`. To carry evidence through an edit, call `portraitEvidence(edited.author, document, value.author)`. Only unchanged fields retain their sources. Editing the width used as an assumed scale invalidates all dependent estimates.
+For a single portrait fitted with `fitPhotoFace`, call `await AutoMovieRecoveryHumanPhoto.portraitEvidence(value.author, fit)`. Save its `document` separately on the device. It records measured or assumed scale, projected and corrected fields and reasons for omissions. It excludes images, marks, pose and pixel scale. Pass the saved string in place of `fit` after reopening the Human record. A mismatched document returns `null`. To carry evidence through an edit, call `portraitEvidence(edited.author, document, value.author)`. Only unchanged fields retain their sources. Editing the width used as an assumed scale invalidates all dependent estimates.
 
 To estimate missing fields from survey data, pass a proposal with `baseline`, `measurement` and `prior` to `resolve`. Use the recovered `parameters.head` in that baseline to retain the portrait fit. Passing the original head discards the fit.
 
@@ -78,6 +82,10 @@ If you have board observations, call `AutoMovieRecoveryPhotoCalibration.prepare`
 Use `correct(capture, pixel)` for the camera anchors. Pass the remaining original points, optional labelled mask and pose to `AutoMovieRecoveryPhotoCalibration.observe`. Reuse its corrected view with `project` for every candidate. The mask sampler pulls from the nearest original cell and excludes pixels outside the verified region. A failed point correction rejects the observation set so a candidate cannot benefit from a missing point.
 
 With an independently known camera orientation, `AutoMovieRecoveryPhotoCalibration.locate` estimates translation from two corresponding 3D sites and corrected pixels. Supply a third site away from their common line to check orientation. Use `suppliedDistance: null` when scale is unknown. For a measured distance, supply its provenance, value in metres, uncertainty if known and local measurement revision. Refit after changing a measurement. The result is conditional on the supplied orientation and scale. Reserve other sites for evaluating the regenerated subject.
+
+### Export an MPFB preview
+
+For a separate synthetic mesh preview, call `estimatePhotoControls` from `@automovie/recovery/photo` with the silhouette profile. Pass the returned controls and errors to `mpfbControls`, edit the slider values and save `mpfbDocument(rows)` as a local `.mhm` file. Skip the export if either estimate or conversion returns `null`. The errors describe held-out synthetic meshes. Keep these sliders separate from the person's measurements. Human regeneration uses the editable parameter record.
 
 ## Example
 

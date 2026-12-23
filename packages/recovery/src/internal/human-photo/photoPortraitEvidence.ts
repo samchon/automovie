@@ -1,5 +1,6 @@
 import type { AutoMovieRecoveryHumanPhoto as Photo } from "../../photo/AutoMovieRecoveryHumanPhoto";
 import type { IPhotoFaceFit } from "../../photo/fit";
+import { FACE_AXES } from "../photo-runtime/face-fit/FACE_AXES";
 
 /** Keep field provenance without recording coordinates, pose or image scale. */
 export async function photoPortraitEvidence(
@@ -21,20 +22,19 @@ export async function photoPortraitEvidence(
     return current;
   }
   const allowed = new Set<string>([
+    ...FACE_AXES,
     "faceWidth",
     "mandibularWidth",
     "face.intercanthalWidth",
-    "face.eyePair.left.palpebralFissureLength",
     "face.eyePair.left.palpebralFissureHeight",
-    "face.eyePair.right.palpebralFissureLength",
     "face.eyePair.right.palpebralFissureHeight",
     "face.nose.width",
     "face.mouth.width",
     "face.mouth.upperVermilionHeight",
-    "face.mouth.lowerVermilionHeight",
   ]);
   const sources = new Set([
     "projection",
+    "corrected",
     "depth",
     "view",
     "lips",
@@ -71,14 +71,14 @@ export async function photoPortraitEvidence(
     }
   } else {
     scale = input.scale?.type ?? null;
-    for (const { field, value } of input.estimates) {
+    for (const { field, value, learned } of input.estimates) {
       if (!allowed.delete(field) || scale === null) return null;
       if (
         read(author.parameters.head, field) !== value ||
         read(input.head, field) !== value
       )
         return null;
-      fields.push({ field, source: "projection" });
+      fields.push({ field, source: learned ? "corrected" : "projection" });
     }
     for (const { field, reason } of input.omissions) {
       if (!allowed.delete(field) || !sources.has(reason)) return null;

@@ -3,7 +3,6 @@ export type { IPhotoModelSource } from "./IPhotoModelSource";
 import type { IPhotoModelNotice } from "./IPhotoModelNotice";
 export type { IPhotoModelNotice } from "./IPhotoModelNotice";
 import type { IPhotoModelProvision } from "./IPhotoModelProvision";
-import type { IPhotoModelFile } from "../photo-runtime/photo-model/IPhotoModelFile";
 export type { IPhotoModelProvision } from "./IPhotoModelProvision";
 
 import fs from "node:fs";
@@ -18,7 +17,7 @@ import path from "node:path";
  * run.
  *
  * @param root The models folder; it is created when missing.
- * @param sources Pinned files and their addresses.
+ * @param sources Model files and their validation policies.
  * @param notice The text file written beside them.
  * @param download Fetch the bytes at an address.
  * @param verifyPhotoModelFile Check a pinned file against its length and digest.
@@ -32,7 +31,7 @@ export async function provisionPhotoModels(
   notice: IPhotoModelNotice,
   download: (url: string) => Promise<ArrayBuffer>,
   verifyPhotoModelFile: (
-    file: IPhotoModelFile,
+    file: Extract<IPhotoModelSource["file"], { sha256: string }>,
     bytes: ArrayBuffer,
   ) => Promise<boolean>,
   exclusive: boolean = true,
@@ -48,16 +47,20 @@ export async function provisionPhotoModels(
   for (const source of sources) {
     const relative: string = pathOf(source);
     const target: string = path.join(root, ...relative.split("/"));
-    if (fs.existsSync(target)) {
+    if ("sha256" in source.file && fs.existsSync(target)) {
       const present: ArrayBuffer = new Uint8Array(fs.readFileSync(target)).buffer;
-      if (await verifyPhotoModelFile(source.file, present)) continue;
+      if (await verifyPhotoModelFile(source.file, present)) {
+        await source.file.validate?.(present);
+        continue;
+      }
       fs.rmSync(target);
     }
-    const bytes: ArrayBuffer = await download(source.url);
-    if (!(await verifyPhotoModelFile(source.file, bytes)))
+    const bytes: ArrayBuffer = source.read ? source.read() : await download(source.url);
+    if ("sha256" in source.file && !(await verifyPhotoModelFile(source.file, bytes)))
       throw new Error(
         `${relative} from ${source.url} differs from its pin of ${source.file.bytes} bytes and SHA-256 ${source.file.sha256}`,
       );
+    await source.file.validate?.(bytes);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, new Uint8Array(bytes));
     fetched.push(relative);
