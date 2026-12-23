@@ -83,45 +83,67 @@ export namespace AutoMovieMotionHumanBend {
     return { type: "forearmLevel" };
   }
 
+  /** The inputs of {@link crossed}. */
+  export interface ICrossed<Instant extends string> extends IAutoMovieMotionHumanBend.ICrossed<Instant> {
+    /** The arm whose forearm lies on the other one. */
+    over: AutoMovieHumanSide;
+
+    /**
+     * How far above the other elbow each palm lies on the front of that upper arm,
+     * in lengths of the performer's hand.
+     *
+     * @minimum 0
+     */
+    above: Readonly<Record<AutoMovieHumanSide, number>>;
+
+    /** Where each elbow points, as {@link arm} takes it. */
+    elbows: Readonly<Record<AutoMovieHumanSide, {
+      readonly height: "hips" | "shoulder";
+      readonly outward: number;
+      readonly forward: number;
+    }>>;
+  }
+
   /**
-   * Fold both arms across the chest, the right forearm over the left.
+   * Fold both arms across the chest, one forearm over the other.
    *
-   * @param props When the arms are folded, when they part and when they are
-   *   back at rest.
+   * Each palm lies on the front of the other upper arm.
+   *
+   * @param props The upper arm, the palms' places, the elbows, and when the arms
+   *   are folded, part and are back at rest.
    * @returns The reach of both arms.
+   * @todo Waits for a closed loop: two arms of one body whose goals lie on each
+   *   other, and a contact of one forearm on the other (`rests`). The engine
+   *   refuses both today. Two contacts between surfaces then replace the `rests`
+   *   and the elbows.
    */
   export function crossed<Instant extends string>(
-    props: IAutoMovieMotionHumanBend.ICrossed<Instant> & {
-      /** Each palm's contact along the opposing upper arm, shoulder to elbow. */
-      shares: Readonly<Record<AutoMovieHumanSide, number>>;
-    },
+    props: ICrossed<Instant>,
   ): IAutoMovieMotionHumanPartReachBoth<Instant> {
-    return {
-      type: "reachBoth",
-      props: {
-        left: arm("left", "rightUpperArm", props.shares.left),
-        right: {
-          ...arm("right", "leftUpperArm", props.shares.right),
-          rests: [{ part: "lowerArm", on: "leftLowerArm" }],
-        },
-      },
-    };
-  
-    function arm(
-      side: AutoMovieHumanSide,
-      link: string,
-      share: number,
-    ): IAutoMovieMotionHumanPartReachArm<Instant>["props"] {
+    return { type: "reachBoth", props: { left: arm("left"), right: arm("right") } };
+
+    function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<Instant>["props"] {
+      const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+      const { height, outward, forward } = props.elbows[side];
       return {
         side,
-        elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
+        elbow: AutoMovieMotionHumanBend.arm(side, height, outward, forward),
+        ...(props.over === side ? { rests: [{ part: "lowerArm", on: `${other}LowerArm` }] } : {}),
         stages: [
           {
             type: "goal",
             goal: {
               effector: { type: "hand", side, surface: "palm" },
-              target: { type: "segment", link, share, face: "front" },
+              target: {
+                type: "place",
+                name: "segmentSkin",
+                bone: `${other}UpperArm`,
+                child: `${other}LowerArm`,
+                outward: { x: 0, y: 0, z: 1 },
+                inset: props.above[side],
+              },
               align: "contact",
+              track: "live",
             },
             start: props.folded,
             ...(props.part === undefined ? {} : { end: props.part }),
