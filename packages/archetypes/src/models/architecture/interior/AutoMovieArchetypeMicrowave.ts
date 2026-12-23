@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import { MICROWAVE_BUILD } from "../../../internal/cabinet-and-appliance/MICROWAVE_BUILD";
 import { createMicrowaveArchetype } from "../../../internal/cabinet-and-appliance/createMicrowaveArchetype";
 
 /** Public operations for Auto Movie Archetype Microwave. */
@@ -9,7 +10,7 @@ export namespace AutoMovieArchetypeMicrowave {
    * door.
    *
    * The cavity floor and cabinet top retain their stack contacts. The door
-   * carries no travel because the measured source gives no opening angle. The
+   * opens by its build's `swing`, clear of the control panel. The
    * fixture is centred on X, with its back at Z = 0 and its front towards +Z.
    *
    * @param params The scene identifier and any dimensions to fix inside their
@@ -32,8 +33,8 @@ export namespace AutoMovieArchetypeMicrowave {
    * cavity on the `-X` side and the control panel on the `+X` side:
    *
    * - `door`: the door's hinge on the front's `-X` edge, halfway up, its `+Y` the
-   *   vertical axis and its `+X` along the leaf toward `+X`. It states no
-   *   travel, since the maker gives no opening angle, so the door stays shut.
+   *   vertical axis and its `+X` along the leaf toward `+X`. It opens toward
+   *   `+Z` by the build's `swing`, 90 degrees where none is stated.
    * - `floor`: the cavity's floor at its centre, a stack-top where a dish is set
    *   inside, unrotated with `+Y` up, its footprint the cavity's width
    *   (`cavityWidth`) by depth (`cavityDepth`).
@@ -57,5 +58,39 @@ export namespace AutoMovieArchetypeMicrowave {
     readonly location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
+
+    /**
+     * Whether the sizes are the published ones or a specimen's of the author's
+     * own, who then states every one; published when absent.
+     */
+    sizes?: "published" | "specimen";
+
+    /** What it is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** What a microwave is made to, metres unless stated. */
+  export interface IBuild {
+    /** The thickness of the cavity's floor; the roof takes the rest. */
+    floor: number;
+
+    /** The thickness of the wall on the `-X` side. */
+    side: number;
+
+    /** The thickness of the door; the back takes the rest of the depth. */
+    door: number;
+
+    /**
+     * What stays free between the door's far edge and the control panel. The
+     * edge swings out past the panel by the door's thickness squared over twice
+     * its width, so a smaller gap lets the two meet.
+     */
+    gap: number;
+
+    /** Degrees the door opens. */
+    swing: number;
+  }
+
+  /** The build a microwave takes where the author states none. */
+  export const BUILD: Readonly<IBuild> = MICROWAVE_BUILD;
 }

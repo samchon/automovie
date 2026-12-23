@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A cooker is a solid body with a fascia, a plinth and a front that looks like an oven door, and its ceramic top takes pans on four marked zones. The oven does not open and the knobs do not turn, and no joint claims that they do.
+A hob stands on a hollow oven with a rack, and the oven's door drops on a hinge at its lower edge with its bar. A knob on the fascia turns for each cooking zone, and each zone is a place for a pan. The slit over the door is a width the author gives in `cabinet-and-appliance/RANGE_BUILD.ts`; no compiler check reads the clearance over the door's whole travel, and that check replaces the authored gap.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The oven front is what the fascia and plinth leave of the height. Zones sit at quarters of the top and knobs at stated shares of the fascia, both authored placements with a hob maker's zone diameters.
+Plinth, fascia, walls, door, handle, knobs, rack and the list of zones are inputs with a default. The oven's room and door are what they leave of the author's height, width and depth, and zones and knobs stand at stated shares.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The cooker case keeps the zones inside the top, starts the oven front where the plinth ends and holds the cooking surface at the read height. A unit test sets every zone at that same height.
+Cases keep the zones inside the hob, drop the oven door level before a free oven, hold it off the fascia where its inner edge stands highest and refuse it past its stop. One knob is turned while its neighbour stays, and a narrow range of two zones is built at an author's own sizes. A unit test sets every zone at the hob's height. These tests have not run since the source changed.
 
-- satisfied: true
+- satisfied: false
