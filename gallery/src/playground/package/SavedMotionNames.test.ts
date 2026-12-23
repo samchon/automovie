@@ -83,6 +83,22 @@ describe("SavedMotionNames", () => {
     ]);
   });
 
+  test("an input a present name did not ask for has the value it was fixed at, and a stated one stays", () => {
+    const timing = { approach: 0.4, hold: 0.8, withdraw: 0.4 };
+    assert.deepEqual(SavedMotionNames.action({ name: "handOnHeart", params: timing }).params, { ...timing, side: "right" });
+    const left = { name: "handOnHeart", params: { ...timing, side: "left" } };
+    assert.deepEqual(SavedMotionNames.action(left), left);
+    const clasp = { name: "shoulderClasp", cast: { one: "a", other: "b" }, params: timing };
+    assert.deepEqual(SavedMotionNames.mutual(clasp).params, { ...timing, side: "right" });
+
+    // Two halves of an 85 cm leg are 12 cm shorter with the knee at 61.6 degrees.
+    const help = SavedMotionNames.mutual({
+      name: "helpUp", cast: { helper: "a", helped: "b" }, params: { ...timing, counter: { crouchMetres: 0.12, leanDegrees: 10 } },
+    }).params.counter as Record<string, number>;
+    assert.deepEqual(Object.keys(help).sort(), ["kneeDegrees", "leanDegrees"]);
+    assert.ok(Math.abs(help.kneeDegrees! - 61.6) < 0.1, String(help.kneeDegrees));
+  });
+
   test("an earlier round of rock, paper, scissors is a tie of two rocks at the saved seconds", () => {
     const cast = { one: "a", other: "b" };
     const saved = {

@@ -8,14 +8,16 @@ import { AutoMovieMotionHumanSocial } from "@automovie/motions";
 import type { MotionInventory } from "../../motions/package/MotionInventory";
 import { SCENE_GESTURES } from "../../scenes/data/SCENE_GESTURES";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+import { SavedWorkMotions } from "./SavedWorkMotions";
 
 /**
  * Motions of saved compositions under names, instants or inputs the inventory no
  * longer has.
  *
  * An address outlives a renamed motion. Each earlier name leads to the one public
- * template that plays the same gesture, with the hand, count, hold and depth the
- * address carries, and each earlier instant to the one that means the same in it.
+ * template that plays the same motion, with what the address carries for it, and each
+ * earlier instant to the one that means the same in it. An input that a present name
+ * asks for and did not ask for earlier has the value it was fixed at then.
  * The earlier names are no inventory names: nothing new is authored, listed or
  * profiled under them.
  */
@@ -31,7 +33,8 @@ export namespace SavedMotionNames {
     const instants: Map<string, Instants> = new Map();
     function index(actions: readonly IPlaygroundComposition.IAction[]): void {
       for (const { name, anchor, params, over } of actions) {
-        if (anchor !== undefined && GESTURES.has(name)) instants.set(anchor, instantsOf(name, params as ISavedGesture));
+        const own: Instants | undefined = anchor === undefined ? undefined : present(name, params)?.instants;
+        if (anchor !== undefined && own !== undefined) instants.set(anchor, own);
         if (over !== undefined) index(over);
       }
     }
@@ -54,15 +57,15 @@ export namespace SavedMotionNames {
    */
   export function action(saved: IPlaygroundComposition.IAction): IPlaygroundComposition.IAction {
     const over = saved.over === undefined ? {} : { over: saved.over.map(action) };
-    const present = GESTURES.get(saved.name)?.(saved.params as ISavedGesture);
-    if (present === undefined) return { ...saved, ...over };
-    const own: Instants = instantsOf(saved.name, saved.params as ISavedGesture);
+    const resolved = present(saved.name, saved.params);
+    if (resolved === null) return { ...saved, ...over, params: owed(OWED_ACTIONS, saved) };
+    const { action: { name, params }, instants: own = {} } = resolved;
     const { until, sync } = saved;
     return {
       ...saved,
       ...over,
-      name: present.name,
-      params: { ...present.params },
+      name,
+      params: { ...params },
       ...(until?.type === "event" ? { until: { ...until, event: own[until.event] ?? until.event } } : {}),
       ...(sync?.align === undefined ? {} : { sync: { ...sync, align: own[sync.align] ?? sync.align } }),
     };
@@ -74,13 +77,17 @@ export namespace SavedMotionNames {
    * An earlier round of rock, paper, scissors named no signs: both players shook the
    * right fist three times and never opened it. That is a tie of two rocks, and it
    * is played as one. The places of the fists are those of the present open round.
+   * A clasp or a wrestle that named no hand was one of right hands.
    *
    * @param mutual The mutual action as the address carries it.
    * @returns The same action with the inputs its template reads now, or the action
    *   itself when it already has them.
    */
   export function mutual(mutual: IPlaygroundComposition.IMutual): IPlaygroundComposition.IMutual {
-    if (mutual.name !== "rockPaperScissors" || !("strokes" in mutual.params)) return mutual;
+    if (mutual.name !== "rockPaperScissors" || !("strokes" in mutual.params)) {
+      const params: Record<string, unknown> = owed(OWED_MUTUALS, mutual);
+      return params === mutual.params ? mutual : { ...mutual, params };
+    }
     const { approach, hold, withdraw } = mutual.params as ISavedRound;
     const { pumps, raised, lowered, seconds } = AutoMovieMotionHumanSocial.ROUNDS.open;
     const fist = { side: "right", sign: "rock" } as const;
@@ -134,6 +141,57 @@ export namespace SavedMotionNames {
   /** The earlier gestures whose instants kept their names. */
   const UNCHANGED: ReadonlySet<string> = new Set([
     "gestureNod", "gestureChinLift", "countOne", "countTwo", "countThree", "countFour", "countFive",
+  ]);
+
+  /** An earlier gesture, work or game in its present form, or null for a name that is no earlier one. */
+  function present(name: string, params: object): SavedWorkMotions.IResolved | null {
+    const gesture: Resolve | undefined = GESTURES.get(name);
+    if (gesture === undefined) return SavedWorkMotions.resolve(name, params);
+    return { action: gesture(params as ISavedGesture), instants: instantsOf(name, params as ISavedGesture) };
+  }
+
+  /** Give a record under a present name what its template did not ask for as it was saved. */
+  function owed(
+    table: ReadonlyMap<string, Complete>, { name, params }: { readonly name: string; readonly params: Record<string, unknown> },
+  ): Record<string, unknown> {
+    return table.get(name)?.(params) ?? params;
+  }
+
+  type Complete = (saved: Record<string, unknown>) => Record<string, unknown>;
+
+  /** The value an input had before the author could state it. A stated one stays. */
+  const stated = (input: string, value: unknown): Complete => (saved) =>
+    saved[input] === undefined ? { ...saved, [input]: value } : saved;
+
+  /** The bend of the knees where the depth of a crouch was saved in metres. */
+  const bent = (input: string, metres: string): Complete => (saved) => {
+    const crouch = saved[input] as Record<string, unknown> | undefined;
+    const depth: unknown = crouch?.[metres];
+    if (typeof depth !== "number") return saved;
+    const { [metres]: _depth, ...rest } = crouch!;
+    return { ...saved, [input]: { ...rest, kneeDegrees: kneeDegrees(depth) } };
+  };
+
+  /** Metres of a thigh and a shank of a grown person, half of them each. */
+  const LEG = 0.85;
+
+  /** The bend at which two equal segments of a leg are a depth shorter than straight. */
+  function kneeDegrees(depth: number): number {
+    return 2 * Math.acos(Math.max(0, 1 - depth / LEG)) * 180 / Math.PI;
+  }
+
+  const RIGHT_HAND: Complete = stated("side", "right");
+
+  const OWED_ACTIONS: ReadonlyMap<string, Complete> = new Map([
+    ["handOnHeart", RIGHT_HAND], ["blownKiss", RIGHT_HAND], ["blownKissSend", RIGHT_HAND], ["armWrestleRole", RIGHT_HAND],
+    // The lids shut within the lead of the eyes.
+    ["turnToSpeaker", (saved) => stated("shutSeconds", Math.min(0.1, Number(saved.leadSeconds) / 2))(saved)],
+    ["twoPersonFurnitureMove", bent("squat", "metres")],
+  ]);
+
+  const OWED_MUTUALS: ReadonlyMap<string, Complete> = new Map([
+    ["shoulderClasp", RIGHT_HAND], ["armWrestle", RIGHT_HAND], ["thumbWrestle", RIGHT_HAND],
+    ["helpUp", bent("counter", "crouchMetres")],
   ]);
 
   /** The present names of an earlier gesture's instants, by the inputs saved with it. */
