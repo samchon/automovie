@@ -46,7 +46,7 @@ Factor the undamped design once per accepted state, in column-scaled coordinates
 
 ### Relative pair, resection and map
 
-Request the feasible fit when every accepted step must keep the pixel limit. Claim a stationary point only from a certified direction.
+Pass `withinPixelLimit` when every observation must keep the pixel limit. Read `pixelLimit` of the report: `gapPx2` says how much a better map could still gain.
 
 ### Metaball
 

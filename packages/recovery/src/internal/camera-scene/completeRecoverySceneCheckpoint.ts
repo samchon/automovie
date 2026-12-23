@@ -4,7 +4,6 @@ import type {
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryCameraSceneBudget,
   IAutoMovieRecoveryError,
-  IAutoMovieRecoveryFeasibleJointOptions,
   IAutoMovieRecoveryMapJointFit,
   IAutoMovieRecoveryMapJointResult,
   IAutoMovieRecoveryMapLandmark,
@@ -47,7 +46,7 @@ export function completeRecoverySceneCheckpoint(
   onTrace?:
     | ((trace: IAutoMovieRecoverySceneCheckpointTrace) => void)
     | undefined,
-  feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
+  withinPixelLimit?: boolean | undefined,
   anchors?: readonly [number, number] | undefined,
 ): IAutoMovieResult<
   IAutoMovieRecoverySceneCheckpoint,
@@ -176,7 +175,7 @@ export function completeRecoverySceneCheckpoint(
       policy,
       budget,
       checkpoint,
-      feasible,
+      withinPixelLimit,
     );
     if (!fit.success) return refuse(fit.errors, count);
     const refined: IAutoMovieRecoveryMapJointResult = fit.value;

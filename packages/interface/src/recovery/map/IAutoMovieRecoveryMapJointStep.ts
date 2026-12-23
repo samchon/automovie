@@ -17,6 +17,6 @@ export interface IAutoMovieRecoveryMapJointStep {
   /** Maximum scaled original least-squares gradient component. */
   gradient: number;
 
-  /** Present only when explicitly retained for the feasible consumer. */
+  /** Present only when it was asked for. */
   metric?: IAutoMovieRecoveryMapMetric;
 }

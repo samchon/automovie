@@ -24,12 +24,6 @@ describe("refuseRecoveryMapStorage", (): void => {
     }
   });
 
-  test("adds what the method holds beside the damped fit", (): void => {
-    assert.equal(refuseRecoveryMapStorage(size, { ...budget, maxResidentLinearEntries: 1007 }, 7), undefined);
-    assert.equal(refuseRecoveryMapStorage(size, { ...budget, maxResidentLinearEntries: 1006 }, 7)!.errors[0]!.value.required, 1007);
-    assert.equal(refuseRecoveryMapStorage(size, { ...budget, maxLinearEntries: 540 }, 541)!.errors[0]!.value.required, 541);
-  });
-
   test("counts the unknowns of cameras that are partly known", (): void => {
     // Two fixed cameras leave 0 unknowns: 40 * 4 + 30 * 4 + 40 = 320 numbers.
     assert.equal(refuseRecoveryMapStorage({ ...size, unknowns: 0 }, { ...budget, maxResidentLinearEntries: 320 }), undefined);

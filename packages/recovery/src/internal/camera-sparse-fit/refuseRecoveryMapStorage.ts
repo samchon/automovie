@@ -12,18 +12,16 @@ import type { IRecoveryMapStorage } from "./IRecoveryMapStorage";
  * Compare the matrices of one joint fit with the caller's memory limits before
  * any of them exists.
  *
- * @param further Numbers that the method holds beside those of a damped fit.
  * @returns Nothing when the fit is within the limits or none was given.
  */
 export function refuseRecoveryMapStorage(
   size: IRecoveryMapSize,
   budget: IAutoMovieRecoveryCameraMapBudget,
-  further: number = 0,
 ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.ICameraBudget> | undefined {
   const { design, elimination, factor, total }: IRecoveryMapStorage = estimateRecoveryMapStorage(size);
   for (const [field, required] of [
-    ["maxLinearEntries", Math.max(Math.max(design, elimination, factor) / Float64Array.BYTES_PER_ELEMENT, further)],
-    ["maxResidentLinearEntries", total / Float64Array.BYTES_PER_ELEMENT + further],
+    ["maxLinearEntries", Math.max(design, elimination, factor) / Float64Array.BYTES_PER_ELEMENT],
+    ["maxResidentLinearEntries", total / Float64Array.BYTES_PER_ELEMENT],
   ] as const) {
     const limit: number | undefined = budget[field];
     if (limit === undefined || required <= limit) continue;

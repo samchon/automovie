@@ -5,7 +5,6 @@ import type {
   IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoveryCameraSceneInput,
   IAutoMovieRecoveryError,
-  IAutoMovieRecoveryFeasibleJointOptions,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryResectionConsensus,
@@ -57,7 +56,7 @@ export function createRecoveryCameraScene(
   pairs: readonly IAutoMovieRecoveryTrackPair[],
   descriptorComparisons: number,
   checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
-  feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
+  withinPixelLimit?: boolean | undefined,
 ): IAutoMovieResult<
   IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoveryError,
@@ -75,7 +74,7 @@ export function createRecoveryCameraScene(
       arranged.pairs,
       descriptorComparisons,
       checkpoint,
-      feasible,
+      withinPixelLimit,
     );
     if (result.success) return { ...result, value: restoreRecoveryCameraScene(result.value, order) };
     return { ...result, value: result.value && restoreRecoveryCameraScene(result.value, order) };
@@ -269,7 +268,7 @@ export function createRecoveryCameraScene(
             result.refusedTracks = [...refusedTracks];
           },
           undefined,
-          feasible,
+          withinPixelLimit,
           seedViews,
         );
       if (!initial.success) {
@@ -426,7 +425,7 @@ export function createRecoveryCameraScene(
                 return undefined;
               },
               undefined,
-              feasible,
+              withinPixelLimit,
               seedViews,
             );
           const proposal: IAutoMovieRecoverySceneCheckpoint | null = checkpointResult.value;

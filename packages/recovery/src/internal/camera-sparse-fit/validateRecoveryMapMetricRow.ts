@@ -6,10 +6,10 @@ export function validateRecoveryMapMetricRow(
   width: number,
 ): void {
   if (width < 1 || row.indices.length !== row.values.length)
-    throw new Error("camera-feasible: matching metric row ownership required");
+    throw new Error("camera-map: matching metric row ownership required");
   for (let at: number = 0; at < row.indices.length; at++) {
     const axis: number = row.indices[at]!;
     if (axis < 0 || axis >= width || (at > 0 && axis <= row.indices[at - 1]!))
-      throw new Error("camera-feasible: ordered physical metric row required");
+      throw new Error("camera-map: ordered physical metric row required");
   }
 }

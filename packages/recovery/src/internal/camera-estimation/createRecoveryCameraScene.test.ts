@@ -5,7 +5,6 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraSceneEstimate,
-  IAutoMovieRecoveryFeasibleJointOptions,
   IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
 
@@ -327,14 +326,6 @@ describe("createRecoveryCameraScene", (): void => {
     const fixture = createRecoverySceneNumericalFixture();
     fixture.input.seedViews = [0, 1];
     const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraScene(fixture.input));
-    function request(): IAutoMovieRecoveryFeasibleJointOptions {
-      return {
-        maxDirectionIterations: 10000,
-        sqpAcceleration: true,
-        adaptiveRegularization: true,
-        laggedLagrangianMetric: true,
-      };
-    }
     const routed = requireRecoveryValue(createRecoveryCameraScene(
       fixture.input,
       fixture.features,
@@ -342,7 +333,7 @@ describe("createRecoveryCameraScene", (): void => {
       fixture.pairs,
       fixture.comparisons,
       (): undefined => undefined,
-      request(),
+      true,
     ));
     assert.deepEqual(
       [routed.stopReason, routed.registeredViews, routed.landmarks.length, routed.attempts.map(({ outcome }): string => outcome)],
@@ -351,10 +342,9 @@ describe("createRecoveryCameraScene", (): void => {
     for (const joint of [routed.joint, ...routed.attempts.map(({ joint }) => joint)])
       assert.ok(
         joint?.converged === true &&
-          joint.curvature !== undefined &&
-          joint.regularization !== undefined &&
-          joint.feasible?.normalKktQualified === true &&
-          joint.feasible.lastDirection?.certified === true,
+          joint.pixelLimit !== undefined &&
+          joint.pixelLimit.minimumSlackPx > 0 &&
+          joint.pixelLimit.gapPx2 <= 1.001e-8 * Math.max(joint.finalCost, fixture.input.policy.maximumReprojectionErrorPx ** 2),
       );
     assert.ok(routed.maximumReprojectionErrorPx! <= fixture.input.policy.maximumReprojectionErrorPx);
     routed.poses.forEach((pose, at: number): void =>
