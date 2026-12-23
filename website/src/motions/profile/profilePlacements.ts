@@ -3,19 +3,6 @@ import type { IAutoMoviePreparationHost } from "@automovie/interface";
 
 import type { IProfileBoundary, IProfileCheckpoint, IProfilePlacement, IProfilePlacements } from "./profileTypes.mjs";
 
-const PHASES: ReadonlySet<string> = new Set<IAutoMoviePreparationHost.Phase>([
-  "state",
-  "proximity",
-  "alignment",
-  "alignmentTrial",
-  "settlement",
-  "replanning",
-  "subjectBinding",
-  "humanTracks",
-  "catchBinding",
-  "performanceBinding",
-]);
-
 /** A synchronous observer and its running totals for one take. */
 export interface IProfileObserver {
   observe(event: IAutoMoviePreparationHost.IEvent): void;
@@ -111,9 +98,7 @@ export function profilePlacements(
       return;
     }
     if (!event.name.startsWith("motion.")) return;
-    const suffix: string = event.name.slice("motion.".length);
-    if (!PHASES.has(suffix)) return;
-    const close: () => void = phase(suffix as IAutoMoviePreparationHost.Phase, "", "");
+    const close: () => void = phase(event.name.slice("motion.".length), "", "");
     onComplete?.(close);
   };
   return { observe, phase, compilerObserve, completed };

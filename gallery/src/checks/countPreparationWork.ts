@@ -1,19 +1,6 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/compiler";
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
 
-const PHASES: ReadonlySet<string> = new Set<IAutoMoviePreparationHost.Phase>([
-  "state",
-  "proximity",
-  "alignment",
-  "alignmentTrial",
-  "settlement",
-  "replanning",
-  "subjectBinding",
-  "humanTracks",
-  "catchBinding",
-  "performanceBinding",
-]);
-
 /**
  * Count the preparation work a run starts through a request-scoped
  * `AutoMovieCompiler({ observe })` execution observer, instead of timing it.
@@ -103,11 +90,9 @@ export namespace countPreparationWork {
       }
       if (!event.name.startsWith("motion.")) return;
       const suffix: string = event.name.slice("motion.".length);
-      if (!PHASES.has(suffix)) return;
-      const phase = suffix as IAutoMoviePreparationHost.Phase;
-      const count: number = (counts.phases[phase] ?? 0) + 1;
-      counts.phases[phase] = count;
-      limit(phase, count);
+      const count: number = (counts.phases[suffix] ?? 0) + 1;
+      counts.phases[suffix] = count;
+      limit(suffix, count);
     };
     return {
       observe,

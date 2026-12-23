@@ -19,9 +19,11 @@ export interface IAutoMoviePreparationHost {
 
 /** Progress messages shared by the Node and browser preparation hosts. */
 export namespace IAutoMoviePreparationHost {
-  /** Work outside an ordinary placement, including nested partner requests. */
-  export type Phase = "state" | "proximity" | "alignment" | "alignmentTrial" | "settlement" | "replanning"
-    | "subjectBinding" | "humanTracks" | "catchBinding" | "performanceBinding";
+  /**
+   * Name of a preparation step, supplied by the step itself, such as
+   * `alignment`. A host counts and times whatever steps a take reports.
+   */
+  export type Phase = string;
 
   /** A preparation stage, a timed placement or the performance's findings. */
   export type IEvent = IAction | IStage | IFindings;
