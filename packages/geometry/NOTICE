@@ -8,6 +8,10 @@ textures, measured data or learned weights.
   welded by position, and the result goes back through each vertex's blend into
   its rest displacement.
 
+  File: internal/spatial-path/arcParameters
+  From: src/clothing/pattern.js, arcSamples
+  Changes: the number of steps follows from the curve's second derivative.
+
 MIT License
 
 Copyright (c) 2026 Avetis Zakharyan and Humanoit contributors

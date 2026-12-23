@@ -44,3 +44,28 @@ test("a closed smooth path has no jump at its seam or dependence on read order",
   assert.ok(nclose(Math.abs(Q.dot(start.rotation, near.rotation)), 1));
   assert.ok(nclose(V.distance(start.position, near.position), 0));
 });
+
+test("the chords of a span follow its curve within a millimetre, and a straight span has one", () => {
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  function span(quadratic: IAutoMovieVector3, cubic: IAutoMovieVector3) {
+    const linear: IAutoMovieVector3 = { x: 40, y: 0, z: 0 };
+    return { a: zero, b: V.add(V.add(linear, quadratic), cubic), linear, quadratic, cubic, tilt: 0, endTilt: 0 };
+  }
+  assert.deepEqual(Path.arcParameters(span(zero, zero)), [0, 1]);
+  for (const [quadratic, cubic] of [
+    [{ x: 0, y: 0, z: 30 }, zero], [zero, { x: 0, y: 20, z: 0 }], [{ x: 0, y: 0, z: 30 }, { x: 0, y: 0, z: -20 }],
+  ] as const) {
+    const course = span(quadratic, cubic);
+    const at = (t: number): IAutoMovieVector3 =>
+      V.scale(V.add(course.linear, V.scale(V.add(quadratic, V.scale(cubic, t)), t)), t);
+    const knots: readonly number[] = Path.arcParameters(course)!;
+    assert.deepEqual([knots[0], knots.at(-1)], [0, 1]);
+    for (let i: number = 1; i < knots.length; ++i) {
+      const low: number = knots[i - 1]!;
+      const high: number = knots[i]!;
+      assert.ok(high > low);
+      const chord: IAutoMovieVector3 = V.scale(V.add(at(low), at(high)), 0.5);
+      assert.ok(V.distance(at((low + high) / 2), chord) <= 1e-3 * (1 + 1e-9));
+    }
+  }
+});
