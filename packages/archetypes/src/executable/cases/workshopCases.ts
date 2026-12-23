@@ -37,6 +37,30 @@ function ownRazor(change: Partial<AutoMovieArchetypeShavingRazor.IParams>) {
   });
 }
 
+/** A long surf rod of an author's own build, with no bound on its length. */
+function ownRod(change: Partial<AutoMovieArchetypeSpinningRod.IParams>) {
+  return AutoMovieArchetypeSpinningRod.create({
+    location: { file: "src/executable/cases/workshopCases.ts", line: 39, column: 10 },
+    length: 3.6,
+    mass: 0.62,
+    gripDiameter: 0.03,
+    retrieve: 0.95,
+    crank: 0.075,
+    gripLength: 0.45,
+    blankDiameter: 0.018,
+    tipDiameter: 0.003,
+    reelDrop: 0.09,
+    spool: 0.06,
+    spoolLength: 0.03,
+    handleReach: 0.08,
+    knobDiameter: 0.024,
+    knobLength: 0.035,
+    guide: 0.016,
+    line: 0.0004,
+    ...change,
+  });
+}
+
 /** A larger infant whose head falls back past its nape. */
 function ownInfant(change: Partial<AutoMovieArchetypeInfant.IParams>) {
   return AutoMovieArchetypeInfant.create({
@@ -561,8 +585,66 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "extent", parts: ["butt-grip"], along: "y" } },
         within: 1e-9,
       },
+      {
+        name: "the blank is as thick as stated where it leaves the grip",
+        read: { type: "extent", parts: ["rod"], along: "x" },
+        equals: { read: { type: "dimension", id: "blankDiameter" } },
+        within: 1e-9,
+      },
     ],
   },
+  "workshop-surf-rod-reeling": {
+    create: () => ownRod({}),
+    state: { crank: 90 },
+    promises: [
+      RESTING,
+      spans("y", "length"),
+      spans("y", "gripLength", ["butt-grip"]),
+      spans("y", "spoolLength", ["spool"]),
+      {
+        name: "the knob has turned level with its hub",
+        read: { type: "distance", from: { site: "crank" }, to: { site: "handle" }, along: "y" },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the knob stands the crank's radius ahead of its hub",
+        read: { type: "distance", from: { site: "crank" }, to: { site: "handle" }, along: "z" },
+        equals: { read: { type: "dimension", id: "crank" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownRod, {
+    "workshop-rod-longer-than-its-place": [
+      { maximumLength: 3 },
+      "The rod must reach above the reel and fit the specified installation.",
+    ],
+    "workshop-rod-ending-below-its-reel": [
+      { length: 0.5 },
+      "The rod must reach above the reel and fit the specified installation.",
+    ],
+    "workshop-rod-thicker-at-its-tip": [
+      { tipDiameter: 0.02 },
+      "The blank narrows toward its tip.",
+    ],
+    "workshop-rod-with-a-grip-inside-its-blank": [
+      { gripDiameter: 0.016 },
+      "The grip surrounds the blank.",
+    ],
+    "workshop-rod-with-a-crank-below-the-butt": [
+      { crank: 0.49 },
+      "The knob must clear the butt plane.",
+    ],
+    "workshop-rod-with-its-knob-inside-the-reel": [
+      { handleReach: 0.03 },
+      "The arm stands beside the reel and the knob beyond it.",
+    ],
+    "workshop-rod-with-a-line-too-thick-for-its-guides": [
+      { line: 0.02 },
+      "The line runs through its guides.",
+    ],
+  }),
   "workshop-stage-hammer-prop": {
     create: () => AutoMovieArchetypeStageHammerProp.create({
       location: { file: "src/executable/cases/workshopCases.ts", line: 317, column: 19 },
