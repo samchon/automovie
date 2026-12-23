@@ -7,6 +7,7 @@ import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieA
 import { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
 import { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
 import { refusalCases } from "./internal/refusalCases";
+import { travelEndState } from "./internal/travelEndState";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -69,6 +70,20 @@ function wideComb(change: Partial<AutoMovieArchetypeComb.IParams>) {
   });
 }
 
+/** A large bottle half full of this much milk, kilograms. */
+function fullBottle(milk: number) {
+  return AutoMovieArchetypeFeedingBottle.create({
+    location: { file: "src/executable/cases/smallGoodsCases.ts", line: 74, column: 10 },
+    height: 0.24,
+    diameter: 0.07,
+    teatLength: 0.04,
+    teatDiameter: 0.03,
+    mass: 0.2,
+    teatMass: 0.015,
+    milk: { mass: milk, level: 0.5 },
+  });
+}
+
 /** The facts that make each small good right. */
 export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
   "goods-feeding-bottle": {
@@ -93,6 +108,35 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
     ],
+  },
+  "goods-feeding-bottle-half-full": {
+    create: () => fullBottle(0.12),
+    promises: [
+      RESTING,
+      {
+        name: "the hollow is open over the milk up through the teat's hole",
+        read: {
+          type: "crossings",
+          from: { at: { y: 0.16 } },
+          to: { at: { y: 0.3 } },
+        },
+        equals: 0,
+      },
+      {
+        name: "the milk fills half of the hollow",
+        read: { type: "extent", parts: ["milk"], along: "y" },
+        equals: 0.0964,
+      },
+      {
+        name: "the milk weighs what its author gave it",
+        read: { type: "mass", parts: ["milk"] },
+        equals: 0.12,
+      },
+    ],
+  },
+  "goods-feeding-bottle-of-milk-alone": {
+    create: () => fullBottle(0.3),
+    refused: "The milk leaves positive barrel mass.",
   },
   "goods-comb": {
     create: () => AutoMovieArchetypeComb.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 64, column: 19 }, ...CARE_INPUTS.comb }, 1),
@@ -151,6 +195,45 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "z",
         },
         equals: 0.02,
+        within: 1e-9,
+      },
+    ],
+  },
+  "goods-paper-sheet-pinched-far-in": {
+    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 158, column: 19 }, format: "sheet", ...STATIONERY_INPUTS.paper, pinch: 0.05 }),
+    promises: [
+      {
+        name: "the near pinch is where the author states it",
+        read: {
+          type: "distance",
+          from: { site: "grip" },
+          to: { parts: null, align: { z: "max" } },
+          along: "z",
+        },
+        equals: 0.05,
+        within: 1e-9,
+      },
+    ],
+  },
+  "goods-paper-sheet-pinched-past-its-head-refused": {
+    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 174, column: 19 }, format: "sheet", ...STATIONERY_INPUTS.paper, pinch: 0.3 }),
+    refused: "The pinch lies inside the near edge.",
+  },
+  "goods-map-of-five-panels-unfolded": {
+    create: () => AutoMovieArchetypePaper.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 178, column: 19 }, format: "foldedMap", panels: 5, ...STATIONERY_INPUTS.map, width: 0.12, length: 0.22 }, 1),
+    state: travelEndState({ fold: "travel", "fold-2": "travel", "fold-3": "travel", "fold-4": "travel" }),
+    promises: [
+      RESTING,
+      {
+        name: "the unfolded map is five panels wide",
+        read: { type: "extent", along: "x" },
+        equals: { read: { type: "dimension", id: "width" }, times: 5 },
+        within: 1e-9,
+      },
+      {
+        name: "it lies one layer thick",
+        read: { type: "extent", along: "y" },
+        equals: { read: { type: "dimension", id: "thickness" }, times: 0.2 },
         within: 1e-9,
       },
     ],

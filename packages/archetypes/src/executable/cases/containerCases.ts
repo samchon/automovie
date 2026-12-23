@@ -415,6 +415,57 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "container-pitcher-specimen": {
+    create: () =>
+      AutoMovieArchetypePourVessel.create({
+        location: { file: "src/executable/cases/containerCases.ts", line: 408, column: 7 },
+        kind: "pitcher",
+        sizes: "specimen",
+        height: 0.3,
+        diameter: 0.18,
+        mass: 2.1,
+        build: { base: 0.7, loop: 0.1, spout: { reach: 0.5, shoulder: 0.4 } },
+      }),
+    promises: [
+      {
+        name: "the jug stands as high as given",
+        read: { type: "extent", along: "y" },
+        equals: 0.3,
+      },
+      {
+        name: "the jug is as wide as given",
+        read: { type: "extent", parts: ["wall"], along: "x" },
+        equals: 0.18,
+      },
+      {
+        name: "the base is the author's share of the rim",
+        read: { type: "extent", parts: ["floor"], along: "x" },
+        equals: 0.126,
+      },
+      {
+        name: "the spout reaches as far as its author drew it",
+        read: { type: "distance", from: { at: {} }, to: { site: "lip" }, along: "z" },
+        equals: 0.135,
+      },
+      {
+        name: "a hand hooks the longer loop",
+        read: { type: "size", site: "handle", of: "length" },
+        equals: 0.1,
+      },
+    ],
+  },
+  "container-cup-loop-on-the-table": {
+    create: () =>
+      AutoMovieArchetypePourVessel.create({
+        location: { file: "src/executable/cases/containerCases.ts", line: 448, column: 7 },
+        kind: "cup",
+        sizes: "specimen",
+        height: 0.04,
+        diameter: 0.09,
+        mass: 0.12,
+      }),
+    refused: true,
+  },
   "container-bowl": {
     create: () =>
       AutoMovieArchetypeBowl.create(

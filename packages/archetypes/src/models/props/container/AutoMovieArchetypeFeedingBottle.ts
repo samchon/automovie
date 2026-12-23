@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { FEEDING_BOTTLE_BUILD } from "../../../internal/container-geometry/FEEDING_BOTTLE_BUILD";
 import { FEEDING_BOTTLE_UNITS } from "../../../internal/container-geometry/FEEDING_BOTTLE_UNITS";
 import { createFeedingBottleArchetype } from "../../../internal/container-geometry/createFeedingBottleArchetype";
 
@@ -12,9 +13,11 @@ export namespace AutoMovieArchetypeFeedingBottle {
   /**
    * A feeding bottle with a teat. Its origin is the base's centre, `+Y` up the
    * bottle to the teat. `grip` is the barrel a hand holds; `teat` the teat's
-   * tip, facing `+Y`, which goes to an infant's mouth.
+   * tip, facing `+Y`, which goes to an infant's mouth. The barrel is hollow and
+   * open into the teat.
    *
-   * @param params Source, identity, filled mass and barrel and teat measurements.
+   * @param params Source, identity, filled mass, barrel and teat measurements,
+   *   and the milk where it is seen or weighed apart.
    * @param seed Optional draw identity. All measurements are supplied.
    * @returns A model declaration with grip and feeding sites.
    */
@@ -41,14 +44,72 @@ export namespace AutoMovieArchetypeFeedingBottle {
    */
   export type Affordance = "grip" | "teat";
 
-  /** Overall spans and exposed teat spans in metres, loaded and teat masses in kilograms. */
-  export type Dimension = "height" | "diameter" | "teatLength" | "teatDiameter" | "mass" | "teatMass";
+  /**
+   * Overall spans and exposed teat spans in metres; loaded mass, and in it the
+   * teat's and the milk's, in kilograms.
+   */
+  export type Dimension =
+    | "height"
+    | "diameter"
+    | "teatLength"
+    | "teatDiameter"
+    | "mass"
+    | "teatMass"
+    | "milkMass";
 
-  /** Scene identity and fixed dimensions. */
-  export interface IParams extends Record<Dimension, number> {
+  /** How a bottle is made. */
+  export interface IBuild {
+    /** Thickness of the barrel's wall, bottom and shoulder, metres. */
+    wall: number;
+
+    /** The barrel's opening as a share of the teat's width. */
+    neck: number;
+
+    /** The teat, by shares of its own length and width. */
+    teat: ITeat;
+  }
+
+  /** The hollow teat. */
+  export interface ITeat {
+    /** Height of its straight foot, of its length. */
+    flange: number;
+
+    /** Width at its tip. */
+    tip: number;
+
+    /** Width of its bore. */
+    bore: number;
+
+    /** Width of the hole at its tip. */
+    hole: number;
+  }
+
+  /** What stands in the bottle. */
+  export interface IMilk {
+    /** Its mass, kilograms, which is part of the bottle's. */
+    mass: number;
+
+    /** How much of the hollow's height it fills, from zero to one. */
+    level: number;
+  }
+
+  /** The build of a bottle whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = FEEDING_BOTTLE_BUILD;
+
+  /** Scene identity, fixed dimensions, milk and build. */
+  export interface IParams extends Record<
+    Exclude<Dimension, "milkMass">,
+    number
+  > {
     location: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;
+
+    /** The milk in it. Absent, the bottle looks empty and the barrel weighs it. */
+    milk?: IMilk;
+
+    /** What the bottle is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
 
   /** Units of each dimension. */

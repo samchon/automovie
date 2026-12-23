@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { POUR_VESSEL_BUILDS } from "../../../internal/container-geometry/POUR_VESSEL_BUILDS";
 import { createPourVesselArchetype } from "../../../internal/container-geometry/createPourVesselArchetype";
 
 /** A ceramic serving cup or pouring pitcher. */
@@ -15,9 +16,8 @@ export namespace AutoMovieArchetypePourVessel {
    *
    * The pitcher has a tapered open body with a spout opposite its handle, a
    * layout documented on Chesapeake Pottery's tankard pitcher at The Met
-   * (https://www.metmuseum.org/art/collection/search/768777). The wall, floor
-   * and loop thicknesses are modelled, and the motion author supplies liquid
-   * separately.
+   * (https://www.metmuseum.org/art/collection/search/768777). The motion author
+   * supplies liquid separately.
    *
    * @param params Vessel kind, scene id and any fixed dimensions.
    * @param seed Draws the remaining dimensions. Without a seed a free dimension
@@ -49,7 +49,46 @@ export namespace AutoMovieArchetypePourVessel {
   /** Rim height and diameter in metres, and empty mass in kilograms. */
   export type Dimension = "height" | "diameter" | "mass";
 
-  /** Select a serving vessel and optionally fix its size and empty mass. */
+  /** How a vessel is made, metres unless stated. */
+  export interface IBuild {
+    /** Thickness of the wall. */
+    wall: number;
+
+    /** Thickness of the floor. */
+    floor: number;
+
+    /** The base's diameter as a share of the rim's. */
+    base: number;
+
+    /** Radius of the handle's bar. */
+    bar: number;
+
+    /** Clear height of the loop, level with the middle of the vessel. */
+    loop: number;
+
+    /** Clear depth of the loop behind the rim. */
+    opening: number;
+
+    /** The spout at `+Z`; a cup has none. */
+    spout: ISpout;
+  }
+
+  /** How the rim is drawn out into a spout. */
+  export interface ISpout {
+    /** How far the tip stands out, as a share of the rim's radius. */
+    reach: number;
+
+    /** How far the rim beside the tip stands out, as a share of the reach. */
+    shoulder: number;
+  }
+
+  /** The build of each kind. */
+  export type IBuilds = Record<Kind, IBuild>;
+
+  /** The builds of vessels whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<IBuilds> = POUR_VESSEL_BUILDS;
+
+  /** Select a serving vessel and optionally fix its size, mass and build. */
   export interface IParams {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
@@ -57,8 +96,19 @@ export namespace AutoMovieArchetypePourVessel {
     /** Which silhouette to construct. */
     kind: Kind;
 
-    /** Unique scene id; `pourVessel` when absent. */
+    /** Unique scene id; the vessel's name when absent. */
     id?: string;
+
+    /**
+     * Whose sizes these are. `published` takes the makers' bands. A `specimen`
+     * states its own height, diameter and mass.
+     *
+     * @default "published"
+     */
+    sizes?: "published" | "specimen";
+
+    /** What the vessel is made to, over {@link BUILDS}. */
+    build?: Partial<IBuild>;
 
     /** Vertical distance in metres from the base to the rim. */
     height?: number;
