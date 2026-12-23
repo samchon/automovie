@@ -2,7 +2,7 @@
 
 <!-- @reference Production starter src/examples and its test in the CLI package. AutoMoviePerformanceBuilder, AutoMovieMotionHumanChain.modify and AutoMovieMotionHumanChain.duet. -->
 
-`src/examples/` holds beats that the installed compiler accepts. Copy the file nearest to yours into its scene under the [source layout](../development/source-layout.md#scenes-and-films) and replace the people, props and actions.
+`src/examples/` holds complete beats to start from. Copy the file nearest to yours into its scene under the [source layout](../development/source-layout.md#scenes-and-films) and replace the people, props and actions.
 
 | File | Shows |
 | --- | --- |
@@ -21,6 +21,6 @@ Every beat states what happens and leaves the rest to the compiler.
 - Write an act of two people as one `AutoMovieMotionHumanChain.duet`, so both start it together.
 - Give breath, blinks and idle unrest to the performer as layers.
 
-When the compiler refuses a beat, read `findingReport` and change the declaration. Choose a value inside the reported range for the scene.
+When the compiler refuses a beat, read `findingReport` and change the declaration. Choose a value inside the reported range for the scene. If the compiler refuses that value too, [report the failure](custom-actions.md#missing-capability).
 
 Delete `src/examples/` before delivery if nothing in the production imports it.

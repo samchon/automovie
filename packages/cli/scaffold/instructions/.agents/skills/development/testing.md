@@ -9,7 +9,7 @@ Test the production logic the change adds or affects using small typed inputs. D
 
 ## Motion checks
 
-Test refusals, timing, custody, contact continuity, reach, clearance and camera coverage. For a custom action or row, assert timing, contacts and outcome on a stored or synthetic prepared body. For an installed action, test how the production uses it.
+Test refusals, timing, custody, contact continuity, reach, clearance and camera coverage. For a custom action, assert timing, contacts and outcome on stored or synthetic prepared bodies. For an installed action, test how the production uses it.
 
 Inspect silhouette, framing, skilled technique and natural timing in the scene or catalog case. Inspect under [capture timing](../visual-debugging/capture.md#times) and keep unobserved judgments pending.
 
