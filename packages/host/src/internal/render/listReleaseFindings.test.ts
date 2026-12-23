@@ -172,9 +172,30 @@ describe("listReleaseFindings", () => {
     ];
     assert.deepEqual(listReleaseFindings(GATE, null, findings), [
       "audio: no audio stream",
-      "unexpected black at frame 48 (2 s)",
-      "unexpected frozen (1.5 s)",
+      "unexpected black at frame 48 (2 s) to 2.042 s: the encoding added it, the drawn film does not have it; delivery.allowances cannot cover it",
+      "unexpected frozen (1.5 s) to 2 s: the encoding added it, the drawn film does not have it; delivery.allowances cannot cover it",
     ]);
+  });
+
+  test("gives the allowance of a drawn stretch and the reason a stretch was not compared", () => {
+    assert.deepEqual(
+      listReleaseFindings(
+        GATE,
+        null,
+        [
+          content("silence", 1, [1, 2], undefined, true, "drawn"),
+          content("black", 0, [1, 24], 0, true, "unclassified"),
+          content("silence", 3, [1, 1], undefined, true, "unclassified"),
+        ],
+        undefined,
+        { video: { success: false, type: "uncovered", reason: "no frames" } },
+      ),
+      [
+        'drawn silence (0.5 s) to 1 s: the soundtrack given to the encoder has it; when it is meant, add { detector: "silence", start: { ticks: 1, timeBase: [1, 2] }, end: { ticks: 2, timeBase: [1, 2] } } to delivery.allowances',
+        "unclassified black at frame 0 (0 s) to 0.042 s: the drawn film could not be compared (no frames), so the encoding may have added it; delivery.allowances cannot cover it",
+        "unclassified silence (3 s) to 4 s: the soundtrack given to the encoder could not be compared (its measurement does not cover the film), so the encoding may have added it; delivery.allowances cannot cover it",
+      ],
+    );
   });
 
   test("drops only content detectors the delivery does not check", () => {
@@ -184,7 +205,7 @@ describe("listReleaseFindings", () => {
       stream(true, "uncovered tail"),
     ];
     assert.deepEqual(listReleaseFindings(GATE, null, findings, ["frozen"]), [
-      "unexpected frozen at frame 24 (1 s)",
+      "unexpected frozen at frame 24 (1 s) to 1.042 s: the encoding added it, the drawn film does not have it; delivery.allowances cannot cover it",
       "audio: uncovered tail",
     ]);
   });
@@ -273,10 +294,11 @@ function content(
   timeBase: IAutoMovieDeliveryContentAudit.Ratio,
   firstOutputFrame?: number,
   blocking: boolean = true,
+  outcome: IAutoMovieDeliveryContentAudit.Outcome = "unexpected",
 ): IAutoMovieDeliveryContentAudit.IFinding {
   return {
     kind: "content",
-    outcome: "unexpected",
+    outcome,
     blocking,
     media: detector === "silence" ? "audio" : "video",
     streamIndex: 0,

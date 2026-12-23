@@ -134,12 +134,19 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
       return log;
     }
     // One 72,000-sample codec frame, of which the container presents 48,000:
-    // a quarter second of sound, then silence.
-    const pcm: Buffer = Buffer.alloc(72_000 * 4);
+    // a quarter second of sound, then silence. The soundtrack itself is cut at
+    // the length its filter asks for, as FFmpeg does.
+    const cut: RegExpExecArray | null =
+      /atrim=end(_sample)?=([\d.]+)/u.exec(args.join(" "));
+    const samples: number =
+      cut === null
+        ? 72_000
+        : Number(cut[2]) * (cut[1] === undefined ? 48_000 : 1);
+    const pcm: Buffer = Buffer.alloc(samples * 4);
     for (let sample: number = 0; sample < 12_000; sample++)
       pcm.writeFloatLE(0.5, sample * 4);
     output?.stderr?.(
-      "[Parsed_ashowinfo_1 @ abc] n:0 pts:0 pts_time:0 fmt:flt channels:1 chlayout:mono rate:48000 nb_samples:72000 checksum:00\n",
+      `[Parsed_ashowinfo_1 @ abc] n:0 pts:0 pts_time:0 fmt:flt channels:1 chlayout:mono rate:48000 nb_samples:${samples} checksum:00\n`,
     );
     output?.stdout?.(pcm);
     return "";

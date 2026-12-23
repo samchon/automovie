@@ -44,7 +44,8 @@ export namespace IAutoMovieDeliveryContentAudit {
 
   /**
    * An explicitly authored half-open film interval that allows a detector
-   * condition.
+   * condition of the film's own content. It does not cover the same condition
+   * where the encoding added it.
    */
   export interface IAllowance {
     /** The condition the author allows. */
@@ -264,8 +265,9 @@ export namespace IAutoMovieDeliveryContentAudit {
     /**
      * The encoder's own inputs measured by the same detectors and thresholds:
      * the drawn frame sequence and the padded soundtrack. An interval they also
-     * show was drawn rather than introduced by encoding. A medium without
-     * complete reference evidence leaves its unallowed intervals unclassified.
+     * show was drawn rather than introduced by encoding. A medium whose
+     * reference is incomplete leaves all its intervals unclassified, allowed or
+     * not. A medium without a reference leaves its unallowed ones unclassified.
      */
     reference?: Readonly<Partial<Record<Media, IStream>>>;
   }
@@ -303,9 +305,9 @@ export namespace IAutoMovieDeliveryContentAudit {
   }
 
   /**
-   * How a measured interval relates to authorship: inside an authored
-   * allowance, also present in the drawn source, introduced by encoding, or
-   * without reference evidence to tell.
+   * How a measured interval relates to authorship: drawn and inside an
+   * authored allowance, drawn without one, introduced by encoding, or without
+   * reference evidence to tell.
    */
   export type Outcome = "intentional" | "drawn" | "unexpected" | "unclassified";
 

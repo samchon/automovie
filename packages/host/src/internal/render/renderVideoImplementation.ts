@@ -720,6 +720,7 @@ export async function renderVideoImplementation(
           attempt.diagnostics,
           attempt.delivery.findings,
           delivery.checks,
+          reference,
         ),
         ...attempt.profile.map(
           (finding: IDeliveryProfileFinding): string =>

@@ -15,11 +15,13 @@ import { validDeliveryTimestamp } from "./validDeliveryTimestamp";
 /**
  * Checks the decoded presentation's black, frozen and silent intervals.
  *
- * Each interval is classified: inside an authored allowance it is intentional;
- * where the encoder's own input (the drawn frames or the padded soundtrack,
- * measured the same way) shows the same condition it was drawn; elsewhere
- * encoding introduced it, or, without complete reference evidence, it stays
- * unclassified. Unexpected and unclassified intervals always block; drawn ones
+ * Each interval is compared with the encoder's own input (the drawn frames or
+ * the padded soundtrack, measured the same way). Where the input does not show
+ * the condition, encoding introduced it, and an authored allowance does not
+ * cover it. Where the input shows it, it is intentional inside an allowance and
+ * drawn outside one. An input that could not be measured leaves its medium's
+ * intervals unclassified; without any input to compare, an allowance alone
+ * decides. Unexpected and unclassified intervals always block; drawn ones
  * block unless the production waives authored approval. When the commission
  * carries loudness targets, the decoded audio's measured integrated loudness
  * must lie within the tolerance of the target and its true peak at or under
@@ -77,11 +79,10 @@ export function auditDeliveryContent(
   const findings: IAutoMovieDeliveryContentAudit.IFinding[] = [];
   for (const media of DELIVERY_MEDIA) {
     const stream = streams[media];
-    const drawn = deliveryReferenceWindows(
-      media,
-      props.reference?.[media],
-      filmEnd,
-    );
+    const drawn =
+      props.reference?.[media] === undefined
+        ? undefined
+        : deliveryReferenceWindows(media, props.reference[media], filmEnd);
     const required = media === "video" || expected.audioRequired;
     if (!stream.success && stream.type === "missing") {
       if (required)
@@ -146,7 +147,7 @@ export function auditDeliveryContent(
       for (const piece of classifyDeliveryInterval(
         { start, end: usableEnd },
         allowances[detector],
-        drawn?.[detector] ?? null,
+        drawn === undefined || drawn === null ? drawn : drawn[detector],
       )) {
         if (
           piece.outcome !== "intentional" &&

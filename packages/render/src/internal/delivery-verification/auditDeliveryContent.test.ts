@@ -187,11 +187,12 @@ describe("auditDeliveryContent", (): void => {
       assert.deepEqual([waived.findings.map((finding) => finding.blocking), waived.passed], [[true, false], false]);
     });
 
-    test("lets an allowance outrank the reference", (): void => {
+    test("lets an allowance cover drawn black and none that the encoding added", (): void => {
       const result = auditDeliveryContent({
         ...encodedBlack,
-        expected: { ...encodedBlack.expected, allowances: [{ detector: "black", start: frame(2), end: frame(3) }] },
+        expected: { ...encodedBlack.expected, allowances: [{ detector: "black", start: frame(0), end: frame(3) }] },
       });
+      assert.equal(result.passed, false);
       assert.deepEqual(
         content(result).map(({ outcome, start, end }) => [outcome, start, end]),
         [
@@ -200,6 +201,15 @@ describe("auditDeliveryContent", (): void => {
           ["drawn", frame(3), video(2048)],
         ],
       );
+    });
+
+    test("does not take an allowance for proof when the drawn film could not be measured", (): void => {
+      const result = auditDeliveryContent({
+        ...encodedBlack,
+        expected: { ...encodedBlack.expected, allowances: [{ detector: "black", start: frame(0), end: frame(4) }] },
+        reference: { video: { success: false, type: "uncovered", reason: "lost" } },
+      });
+      assert.deepEqual(content(result).map(({ outcome, blocking }) => [outcome, blocking]), [["unclassified", true]]);
     });
 
     test("drops a non-intentional piece shorter than the detector minimum", (): void => {

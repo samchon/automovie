@@ -708,7 +708,7 @@ describe("render delivery", () => {
       host.state.intent = {};
       assert.match(
         await host.rejected(),
-        /drawn black at frame 1 \(0\.25 s\) to 1 s; declare the interval in delivery\.allowances/u,
+        /drawn black at frame 1 \(0\.25 s\) to 1 s: the drawn film has it; when it is meant, add \{ detector: "black", .* to delivery\.allowances/u,
       );
       assert.equal((await host.readReport()).status, "blocked");
       host.state.intent = {
@@ -726,29 +726,33 @@ describe("render delivery", () => {
     });
   });
 
+  test("refuses black that the encoding added, also where an allowance covers it", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      host.state.intent = {
+        allowances: [
+          {
+            detector: "black",
+            start: { ticks: 0, timeBase: [1, 1] },
+            end: { ticks: 1, timeBase: [1, 1] },
+          },
+        ],
+      };
+      const refused = await renderVideoImplementation(
+        host.input,
+        addBlackByEncoding(host),
+      );
+      assert.equal(refused.success, false);
+      assert.match(
+        JSON.stringify(refused),
+        /unexpected black at frame 1 \(0\.25 s\) to 1 s: the encoding added it, the drawn film does not have it/u,
+      );
+      assert.equal((await host.readReport()).status, "blocked");
+    });
+  });
+
   test("encodes, names and audits a declared delivery by its own profile", async () => {
     await withHost(async (host: Host): Promise<void> => {
-      // Only the encoded film shows black, so the encode added it.
-      const run: AutoMovieHostFfmpeg.IRun = (binary, args, accept, output) =>
-        host.run(
-          binary,
-          args,
-          accept,
-          args.includes("pipe:0")
-            ? {
-                ...output,
-                stderr: (text: string): void =>
-                  output?.stderr?.(
-                    text
-                      .split("\n")
-                      .filter(
-                        (line: string): boolean => !line.includes("lavfi.black_"),
-                      )
-                      .join("\n"),
-                  ),
-              }
-            : output,
-        );
+      const run: AutoMovieHostFfmpeg.IRun = addBlackByEncoding(host);
       const web: AutoMovieHostRender.IDeliveryProfile = {
         name: "web",
         suffix: ".web.mp4",
@@ -1664,6 +1668,30 @@ async function readFrames(
   if (output?.stdin !== undefined)
     for await (const chunk of output.stdin) frames.push(Buffer.from(chunk));
   return frames;
+}
+
+/** A runner whose encoded film alone shows black, so the encoding added it. */
+function addBlackByEncoding(host: Host): AutoMovieHostFfmpeg.IRun {
+  return (binary, args, accept, output) =>
+    host.run(
+      binary,
+      args,
+      accept,
+      args.includes("pipe:0")
+        ? {
+            ...output,
+            stderr: (text: string): void =>
+              output?.stderr?.(
+                text
+                  .split("\n")
+                  .filter(
+                    (line: string): boolean => !line.includes("lavfi.black_"),
+                  )
+                  .join("\n"),
+              ),
+          }
+        : output,
+    );
 }
 
 async function withHost(run: (host: Host) => Promise<void>): Promise<void> {

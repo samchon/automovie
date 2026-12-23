@@ -1,5 +1,6 @@
 import type {
   IAutoMovieDeliveryContentAudit,
+  IAutoMovieDeliveryContentAuditContentFinding,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
@@ -11,14 +12,19 @@ import type { IBlockingGroup } from "./IBlockingGroup";
  * Rank every blocking inspection code by episode count. Each cursor
  * identifies the earliest recorded blocking observation for that code.
  *
- * A content finding whose detector `checks` leaves out does not block. One
- * that the drawn film itself has names its end and where to declare it.
+ * A content finding whose detector `checks` leaves out does not block. Each
+ * other one says whether the drawn film has the stretch or the encoding added
+ * it. A drawn one gives the entry that declares it.
+ *
+ * @param reference The measurement of the encoder's own input, which says why a
+ *   stretch could not be compared.
  */
 export function listReleaseFindings(
   gate: AutoMovieHostRender.IRenderVideoReleasePolicy,
   diagnostics: IAutoMovieDrawnVideoResult["diagnostics"] | null,
   delivery: readonly IAutoMovieDeliveryContentAudit.IFinding[],
   checks?: readonly string[],
+  reference?: IAutoMovieDeliveryContentAudit.IProps["reference"],
 ): string[] {
   const details: string[] = [];
   if (diagnostics?.hasBlockingFinding) {
@@ -78,19 +84,51 @@ export function listReleaseFindings(
         " " +
         finding.detector +
         cursor(toSeconds(finding.start), finding.firstOutputFrame) +
-        (finding.outcome === "drawn"
-          ? ` to ${toSeconds(finding.end)} s; declare the interval in delivery.allowances when it is meant`
-          : ""),
+        ` to ${toSeconds(finding.end)} s: ` +
+        tellOrigin(finding, reference?.[finding.media]),
     );
   }
   return details;
 }
 
+/** Say where a refused stretch comes from, and how to declare a drawn one. */
+function tellOrigin(
+  {
+    outcome,
+    detector,
+    media,
+    start,
+    end,
+  }: IAutoMovieDeliveryContentAuditContentFinding,
+  reference: IAutoMovieDeliveryContentAudit.IStream | undefined,
+): string {
+  const input: string =
+    media === "video" ? "the drawn film" : "the soundtrack given to the encoder";
+  if (outcome === "drawn")
+    return `${input} has it; when it is meant, add { detector: "${detector}", start: ${writeTime(start)}, end: ${writeTime(end)} } to delivery.allowances`;
+  if (outcome === "unexpected")
+    return `the encoding added it, ${input} does not have it; delivery.allowances cannot cover it`;
+  const reason: string =
+    reference?.success === false && reference.type === "uncovered"
+      ? reference.reason
+      : "its measurement does not cover the film";
+  return `${input} could not be compared (${reason}), so the encoding may have added it; delivery.allowances cannot cover it`;
+}
+
+/** The exact time as an allowance states it. */
+function writeTime({
+  ticks,
+  timeBase,
+}: IAutoMovieDeliveryContentAudit.ITimestamp): string {
+  return `{ ticks: ${ticks}, timeBase: [${timeBase.join(", ")}] }`;
+}
+
+/** Seconds for reading, to the millisecond. */
 function toSeconds({
   ticks,
   timeBase,
 }: IAutoMovieDeliveryContentAudit.ITimestamp): number {
-  return (ticks * timeBase[0]) / timeBase[1];
+  return Number(((ticks * timeBase[0]) / timeBase[1]).toFixed(3));
 }
 
 /**
