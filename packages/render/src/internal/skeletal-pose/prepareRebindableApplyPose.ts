@@ -28,6 +28,9 @@ import type { IContactMesh } from "./IContactMesh";
 import type { IContactPoser } from "./IContactPoser";
 import type { IPreparedPoseMorph } from "./IPreparedPoseMorph";
 import type { IRebindableApplyPose } from "./IRebindableApplyPose";
+import type { ISkinKeyRequest } from "./ISkinKeyRequest";
+import type { ISkinKeySolver } from "./ISkinKeySolver";
+import type { ISkinKeySource } from "./ISkinKeySource";
 import type { ISkinSurface } from "./ISkinSurface";
 import { POSE_IDENTITY_ROOT } from "./POSE_IDENTITY_ROOT";
 import { POSE_UNIT_SCALE } from "./POSE_UNIT_SCALE";
@@ -36,6 +39,8 @@ import { applySceneObjectTransform } from "./applySceneObjectTransform";
 import { listMotionPoses } from "./listMotionPoses";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
 import { prepareRenderRig } from "./prepareRenderRig";
+import { prepareSkinKeyMiss } from "./prepareSkinKeyMiss";
+import { prepareSkinKeySolver } from "./prepareSkinKeySolver";
 import { readRenderRig } from "./readRenderRig";
 import { writeExpressionWeights } from "./writeExpressionWeights";
 import { readHelperSkinBone } from "./readHelperSkinBone";
@@ -130,6 +135,8 @@ export function prepareRebindableApplyPose(
   const expressionMeshes: THREE.Mesh[] = [];
   const morphs: IPreparedPoseMorph[] = [];
   const contacts: IContactPoser[] = [];
+  /** Each contact's key solver, with the shape it was prepared from. */
+  const keySolvers: (readonly [ISkinKeySource, ISkinKeySolver] | undefined)[] = [];
   const posedMeshes: PosedSkinnedMesh[] = [];
   const foreignSkinnedMeshes: THREE.SkinnedMesh[] = [];
   const rootTransform: {
@@ -200,19 +207,24 @@ export function prepareRebindableApplyPose(
     const tracks: readonly {
       readonly second: number;
       readonly value: ISkinSurface;
-    }[][] = contacts.map((contact: IContactPoser) =>
-      AutoMovieGeometryMotionKeys.select(
+    }[][] = contacts.map((contact: IContactPoser, index: number) => {
+      const source: ISkinKeySource = contact.source();
+      const solver: ISkinKeySolver = keySolverOf(source, index);
+      const requestOf = (pose: number): ISkinKeyRequest => {
+        const sample: IAutoMovieCompilerMotion.IRigSample = samples[pose] ?? sampleOf(pose);
+        writeExpressionWeights(target, expressionMeshes, sample.weights);
+        return contact.request(sample.pose, sample.bones);
+      };
+      return AutoMovieGeometryMotionKeys.select(
         poses,
-        (pose: number): ISkinSurface => {
-          const sample: IAutoMovieCompilerMotion.IRigSample = samples[pose] ?? sampleOf(pose);
-          writeExpressionWeights(target, expressionMeshes, sample.weights);
-          contact(sample.pose, sample.bones);
-          return contact.surface();
-        },
-        contact.miss,
+        (pose: number): ISkinSurface => solver.solve(requestOf(pose)),
+        prepareSkinKeyMiss(source.reach, source.mesh.positions.length / 3),
         SURFACE_TOLERANCE,
-      ).map(({ pose, value }) => ({ second: secondOf(pose), value })),
-    );
+      ).map(({ pose, value }) => ({
+        second: secondOf(pose),
+        value: solver.shade(requestOf(pose), value),
+      }));
+    });
 
     return (input: IAutoMovieCompilerMotion.IRigPose, second: number): void => {
       if (second < start || second > end) {
@@ -234,6 +246,14 @@ export function prepareRebindableApplyPose(
         );
       });
     };
+  }
+
+  function keySolverOf(source: ISkinKeySource, index: number): ISkinKeySolver {
+    const known: (typeof keySolvers)[number] = keySolvers[index];
+    if (known !== undefined && known[0] === source) return known[1];
+    const solver: ISkinKeySolver = prepareSkinKeySolver(source);
+    keySolvers[index] = [source, solver];
+    return solver;
   }
 
   function write(

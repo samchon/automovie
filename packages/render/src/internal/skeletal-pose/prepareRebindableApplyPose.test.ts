@@ -121,6 +121,8 @@ describe("a motion prepared before it plays", (): void => {
         const rest: Float32Array[][] = drawn(solved);
         const play: ReturnType<typeof instance.prepareMotion> =
           instance.prepareMotion(motion);
+        // The preparation solves its poses without drawing them.
+        assert.deepEqual(drawn(instance), rest);
         let reach: number = 0;
         for (const second of SECONDS) {
           const sample: IAutoMovieMotionSample = motion.read(second);
@@ -153,6 +155,14 @@ describe("a motion prepared before it plays", (): void => {
         play(motion.read(0.9), 0.9);
         solved.applySample(motion.read(0.9));
         assert.deepEqual(drawn(instance), drawn(solved));
+        // Its keys are solved on that shape too, before and after it is drawn.
+        const again: ReturnType<typeof instance.prepareMotion> =
+          instance.prepareMotion(motion);
+        for (const second of [1, 0]) {
+          again(motion.read(second), second);
+          solved.applySample(motion.read(second));
+          assert.ok(apart(drawn(instance), drawn(solved)) < 1e-6, `${second} s`);
+        }
       } finally {
         prepared.dispose(true);
       }

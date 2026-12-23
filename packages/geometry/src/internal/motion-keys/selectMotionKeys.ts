@@ -43,6 +43,10 @@ export function selectMotionKeys<T>(
   /** How fast the value turns at a solved pose, with the neighbours it was read from. */
   const turns: Map<number, readonly [before: number, after: number, rate: number]> =
     new Map();
+  /** The judged span, with how far each solved pose lies from its line. */
+  let line: { from: number; to: number; misses: Map<number, number> } | undefined;
+  /** How far apart the values at a gap's ends are, with the gap's end. */
+  const leaps: Map<number, readonly [to: number, distance: number]> = new Map();
   /** The starts of the gaps whose poses never change. */
   const held: Set<number> = new Set();
   look(0);
@@ -91,20 +95,24 @@ export function selectMotionKeys<T>(
   function judge(from: number, to: number): number | null {
     const low: number = solved.indexOf(from);
     const high: number = solved.indexOf(to);
+    if (line === undefined || line.from !== from || line.to !== to)
+      line = { from, to, misses: new Map([[from, 0], [to, 0]]) };
+    const known: Map<number, number> = line.misses;
     const misses: number[] = [];
     let worst: number = tolerance;
     let found: number | null = null;
     for (let i: number = low; i <= high; ++i) {
       const pose: number = solved[i]!;
-      const off: number =
-        i === low || i === high
-          ? 0
-          : miss(
-              values.get(from)!,
-              values.get(to)!,
-              (pose - from) / (to - from),
-              values.get(pose)!,
-            );
+      let off: number | undefined = known.get(pose);
+      if (off === undefined) {
+        off = miss(
+          values.get(from)!,
+          values.get(to)!,
+          (pose - from) / (to - from),
+          values.get(pose)!,
+        );
+        known.set(pose, off);
+      }
       misses.push(off);
       if (off <= worst) continue;
       worst = off;
@@ -120,7 +128,7 @@ export function selectMotionKeys<T>(
       if (off + bent <= worst) continue;
       const inner: number = Math.max(
         bent / 2,
-        Math.min(bent, miss(values.get(a)!, values.get(a)!, 0, values.get(b)!)),
+        Math.min(bent, leap(a, b)),
       );
       if (off + inner <= worst) continue;
       if (b - a <= 1 && inner <= tolerance)
@@ -129,6 +137,16 @@ export function selectMotionKeys<T>(
       found = (a + b) / 2;
     }
     return found;
+  }
+
+  /** How far apart the values at two neighbouring solved poses are. */
+  function leap(from: number, to: number): number {
+    const known = leaps.get(from);
+    if (known !== undefined && known[0] === to) return known[1];
+    const value: T = values.get(from)!;
+    const distance: number = miss(value, value, 0, values.get(to)!);
+    leaps.set(from, [to, distance]);
+    return distance;
   }
 
   /** How far a value turns from its direction at a solved pose, over a width. */

@@ -87,9 +87,10 @@ export interface IAutoMovieRenderModelInstance {
    * of the solved one, also where a contact closes or opens. The bones and the
    * face are the sample's own.
    *
-   * The preparation leaves the instance in one of the motion's poses. A second
-   * outside the interval and an instance whose shape has changed since are
-   * solved as `applySample` solves them.
+   * The preparation draws nothing. It leaves the skin in the pose it had and
+   * the face's morph weights at one of the motion's poses, so play a sample
+   * before the next draw. A second outside the interval and an instance whose
+   * shape has changed since are solved as `applySample` solves them.
    *
    * @returns The player of a sample and the second of the motion it was read at.
    */

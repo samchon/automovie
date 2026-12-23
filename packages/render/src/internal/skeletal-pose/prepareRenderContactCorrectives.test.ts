@@ -9,6 +9,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshSkinCorrectives,
   IAutoMovieModel,
+  IAutoMovieMotionSample,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -338,6 +339,47 @@ describe("a drawn skin with a corrective network", (): void => {
       }
     },
   );
+
+  test("the keys of a motion hold the solved positions and normals", (): void => {
+    const model: IAutoMovieModel = createModel("dual-quaternion");
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    const solved: IAutoMovieRenderModelInstance = prepared.instantiate();
+    const read = (second: number): IAutoMovieMotionSample => ({
+      pose: poseOf(model, 70 * second),
+      expression: null,
+    });
+    const drawn = (one: IAutoMovieRenderModelInstance): number[] => {
+      const values: number[] = [];
+      one.model.object.traverse((piece: THREE.Object3D): void => {
+        if (isAutoMovieSkinnedMesh(piece))
+          for (const name of ["position", "normal"])
+            values.push(...piece.geometry.getAttribute(name).array);
+      });
+      return values;
+    };
+    try {
+      const rest: number[] = drawn(solved);
+      const play: ReturnType<typeof instance.prepareMotion> =
+        instance.prepareMotion({ interval: { start: 0, end: 1 }, read });
+      for (const second of [1, 0]) {
+        play(read(second), second);
+        solved.applySample(read(second));
+        const expected: number[] = drawn(solved);
+        assert.equal(
+          expected.some((x: number, i: number): boolean => Math.abs(x - rest[i]!) > 0.01),
+          second === 1,
+        );
+        // A key rounds to 32,767ths of its largest displacement and of a normal.
+        const most: number = Math.max(
+          ...drawn(instance).map((x: number, i: number): number => Math.abs(x - expected[i]!)),
+        );
+        assert.ok(most <= 1 / 32_767, `${second} s is ${most} off`);
+      }
+    } finally {
+      prepared.dispose(true);
+    }
+  });
 
   test("evens the folds a bend works and leaves a twist alone", (): void => {
     const model: IAutoMovieModel = createModel();
