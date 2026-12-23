@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,7 +24,7 @@ export function stretchedArm(side: AutoMovieHumanSide, props: stretchedArm.IProp
     side,
     elbow: props.elbow === "out"
       ? AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0)
-      : AutoMovieMotionHumanBend.arm(side, "hips", 1, 0),
+      : AutoMovieMotionHumanBend.arm(side, "hips", props.elbow === "back" ? 0.5 : 1, props.elbow === "back" ? -1.5 : 0),
     ...(props.shape === undefined ? {} : { shape: props.shape }),
     recourse: [],
     back: "end",
@@ -35,11 +36,11 @@ export function stretchedArm(side: AutoMovieHumanSide, props: stretchedArm.IProp
 
 export namespace stretchedArm {
   export interface IProps {
-    /** Whether the elbow is held out at shoulder height or hangs by the side. */
-    elbow: "out" | "down";
+    /** Whether the elbow is held out at shoulder height, hangs by the side or is drawn back behind it. */
+    elbow: "out" | "down" | "back";
 
     /** The hand; what the performance gives it when absent. */
-    shape?: "flat" | "fist";
+    shape?: IAutoMovieMotionHumanHand.Shape;
 
     /** The places in order, each with the events between which the hand is there. */
     places: readonly (IPlace & { start: string; end?: string })[];
@@ -96,12 +97,13 @@ export namespace stretchedArm {
       yaw: out * place.out,
       pitch: -place.up,
     };
+    const point: IAutoMovieMotionFrameTarget = { type: "extended", of: line, limb: "arm", side, share: place.stretch };
     return {
       effector: { type: "hand", side, surface: "palm" },
       target: {
         type: "proportional",
-        of: { type: "extended", of: line, limb: "arm", side, share: place.stretch },
-        axes: "world",
+        // The point with the performer's own heading, whichever way that is in the film.
+        of: { type: "between", a: point, b: point, axes: "root" },
         facing: {
           y: { ...place.palm, x: out * place.palm.x },
           z: { ...place.fingers, x: out * place.fingers.x },
