@@ -13,7 +13,9 @@ import { NECKLACE_RIBBON_SOURCE } from "../wearable-geometry/NECKLACE_RIBBON_SOU
 export const NECKLACE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeNecklace.Kind,
-    Readonly<Record<AutoMovieArchetypeNecklace.Dimension, IAutoMovieModelBand>>
+    Readonly<
+      Record<AutoMovieArchetypeNecklace.MeasuredDimension, IAutoMovieModelBand>
+    >
   >
 > = {
   chain: {

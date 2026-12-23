@@ -13,7 +13,7 @@ import { createNecklaceArchetype } from "../../../internal/handheld-accessories/
 
 /**
  * Constructs a closed chain or ribbon loop with an inside aperture and paired
- * grips.
+ * grips. A chain has a clasp at its back.
  */
 export namespace AutoMovieArchetypeNecklace {
   /**
@@ -22,10 +22,11 @@ export namespace AutoMovieArchetypeNecklace {
    *
    * The drawn length and breadth set the nominal ellipse. Twenty-four straight
    * pieces approximate that centreline. A short, wide chain uses a shallower
-   * front-to-back axis to retain both measurements.
+   * front-to-back axis to retain both measurements. A measurement the author
+   * states takes the place of the published range.
    *
    * @param params Source location, chain or ribbon, optional scene ID and
-   *   measurements admitted by that kind.
+   *   measurements of that kind.
    * @param seed Numeric seed for omitted measurements.
    * @returns The necklace declaration. The default ID is `necklace` for chain
    *   and `neckMedal` for ribbon.
@@ -50,20 +51,35 @@ export namespace AutoMovieArchetypeNecklace {
 
   /**
    * Rear `wear` and pendant `front` sockets, inner `opening`, and opposed
-   * `holdLeft` and `holdRight` along the loop.
+   * `holdLeft` and `holdRight` along the loop. `clasp` is a chain's gate at the
+   * back, a hinge about `+Z` that swings its free end up to open.
    */
   export type Affordance =
     | "wear"
     | "front"
     | "opening"
     | "holdLeft"
-    | "holdRight";
+    | "holdRight"
+    | "clasp";
 
   /**
    * Nominal loop perimeter, centreline breadth and disc diameter in metres.
    * Mass is in kilograms.
    */
-  export type Dimension = "length" | "breadth" | "disc" | "mass";
+  export type MeasuredDimension = "length" | "breadth" | "disc" | "mass";
+
+  /**
+   * The measured dimensions, the radius of the `thread`, the degrees from the
+   * back centre to each `hold`, and a chain's `claspLength`. The compiler finds
+   * the loop's half-axes `semiBreadth` and `semiDepth`.
+   */
+  export type Dimension =
+    | MeasuredDimension
+    | "thread"
+    | "hold"
+    | "claspLength"
+    | "semiBreadth"
+    | "semiDepth";
 
   /** Degrees from the back centre to each grip beside a chain's clasp. */
   export const CLASP: number = NECKLACE_CLASP;
@@ -80,7 +96,10 @@ export namespace AutoMovieArchetypeNecklace {
    * Source location, chain or ribbon kind, scene ID and applicable
    * finite band measurements.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams
+    extends Partial<
+      Record<Exclude<Dimension, "semiBreadth" | "semiDepth">, number>
+    > {
     /** Authoring source location. */
     location: IAutoMovieCompilerLocation;
 
@@ -96,6 +115,6 @@ export namespace AutoMovieArchetypeNecklace {
 
   /** Per-kind bands for the nominal perimeter, breadth, disc diameter and mass. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Record<MeasuredDimension, IAutoMovieModelBand>>>
   > = NECKLACE_BANDS;
 }

@@ -8,6 +8,7 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
+import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeNecklace } from "./AutoMovieArchetypeNecklace";
 
@@ -116,6 +117,30 @@ describe("AutoMovieArchetypeNecklace", (): void => {
     assert.ok(
       front.frame.translation.z > 2 * a,
       "the pendant hangs past the loop's front",
+    );
+  });
+
+  test("closes a chain with a clasp at its back whose gate swings up, and a ribbon with none", (): void => {
+    const publication = compileNecklace({ kind: "chain", thread: 0.001, hold: 50 }, 2);
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+    );
+    const clasp = publication.model.affordances.find(({ id }) => id === "clasp");
+    assert.ok(clasp !== undefined && clasp.travel !== undefined);
+    assert.deepEqual(clasp.parts, ["claspGate"]);
+    const body = archetypeExtent(reader, "x", ["claspBody"]);
+    assert.ok(Math.abs(body.low + body.high) <= 1e-12, "centred on the back");
+    assert.ok(
+      archetypeExtent(reader, "y", ["claspGate"], { clasp: [clasp.travel] }).high >
+        archetypeExtent(reader, "y", ["claspGate"]).high + 0.001,
+      "the gate swings up",
+    );
+    const holdLeft = publication.model.affordances.find(({ id }) => id === "holdLeft");
+    assert.equal(holdLeft?.aperture, 0.002);
+    assert.ok(
+      compileNecklace({ kind: "ribbon" }, 1).model.affordances.every(
+        ({ id }) => id !== "clasp",
+      ),
     );
   });
 

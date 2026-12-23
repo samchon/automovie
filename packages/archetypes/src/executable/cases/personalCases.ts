@@ -128,6 +128,22 @@ const THUMB_PASSES: IArchetypePromise = {
   equals: 0,
 };
 
+/** A choker of an author's sizes. */
+function ownNecklace(change: Partial<AutoMovieArchetypeNecklace.IParams>) {
+  return AutoMovieArchetypeNecklace.create({
+    location: { file: "src/executable/cases/personalCases.ts", line: 133, column: 10 },
+    kind: "chain",
+    length: 0.38,
+    breadth: 0.1,
+    disc: 0.02,
+    mass: 0.03,
+    thread: 0.002,
+    hold: 60,
+    claspLength: 0.016,
+    ...change,
+  });
+}
+
 /** A large palette of an author's sizes. */
 function ownPalette(change: Partial<AutoMovieArchetypePalette.IParams>) {
   return AutoMovieArchetypePalette.create({
@@ -405,6 +421,49 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "personal-necklace-of-an-own-size-unclasped": {
+    create: () => ownNecklace({}),
+    state: travelEndState("clasp"),
+    promises: [
+      travelPromise("clasp"),
+      {
+        name: "the clasp is as long as stated",
+        read: { type: "extent", parts: ["claspBody"], along: "x" },
+        equals: { read: { type: "dimension", id: "claspLength" } },
+        within: 1e-9,
+      },
+      {
+        name: "a finger and a thumb close on the thread",
+        read: { type: "size", site: "holdLeft", of: "aperture" },
+        equals: { read: { type: "dimension", id: "thread" }, times: 2 },
+        within: 1e-9,
+      },
+      {
+        name: "the pendant is as wide as stated",
+        read: { type: "extent", parts: ["pendant"], along: "x" },
+        equals: { read: { type: "dimension", id: "disc" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownNecklace, {
+    "personal-necklace-with-a-thread-as-thick-as-its-loop": [
+      { thread: 0.06 },
+      "The thread is thinner than the loop is wide.",
+    ],
+    "personal-necklace-held-at-its-front": [
+      { hold: 180 },
+      "The two holds lie on either side of the back.",
+    ],
+    "personal-necklace-with-an-empty-clasp": [
+      { claspLength: 0 },
+      "A chain has a clasp.",
+    ],
+    "personal-neck-medal-with-a-clasp": [
+      { kind: "ribbon" },
+      OTHER_KIND_REASON,
+    ],
+  }),
   "personal-palette": {
     create: () =>
       AutoMovieArchetypePalette.create({

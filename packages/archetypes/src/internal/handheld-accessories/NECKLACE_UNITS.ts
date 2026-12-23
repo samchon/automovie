@@ -2,7 +2,7 @@ import type { AutoMovieModelUnit } from "@automovie/interface";
 
 import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
 
-/** Units for the saved loop perimeter, breadth, disc diameter and mass. */
+/** Each dimension's unit. */
 export const NECKLACE_UNITS: Readonly<
   Record<AutoMovieArchetypeNecklace.Dimension, AutoMovieModelUnit>
 > = {
@@ -10,4 +10,9 @@ export const NECKLACE_UNITS: Readonly<
   breadth: "m",
   disc: "m",
   mass: "kg",
+  thread: "m",
+  hold: "degrees",
+  claspLength: "m",
+  semiBreadth: "m",
+  semiDepth: "m",
 };
