@@ -132,6 +132,7 @@ export function applyWearShading(
   material.userData.wear = wear;
   addReadableVertexPatch(material, {
     key: `automovie-wear-${wear.edge === undefined ? "" : "e"}${wear.grime === undefined ? "" : "g"}`,
+    uniforms,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader

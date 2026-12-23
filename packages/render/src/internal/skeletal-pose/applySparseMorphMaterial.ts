@@ -39,6 +39,7 @@ export function applySparseMorphMaterial(material: THREE.Material): void {
   );
   addReadableVertexPatch(material, {
     key: SPARSE_MORPH_SHADER_KEY,
+    uniforms: { ...uniforms },
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = applySparseMorphVertex(shader.vertexShader);

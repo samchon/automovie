@@ -9,6 +9,8 @@ import type {
 import { AutoMovieRenderMaterial } from "../../index";
 import type * as ThreeTypes from "three";
 
+import { TEXTURE_PURPOSES } from "./TEXTURE_PURPOSES";
+
 /**
  * Normal slots expose each Texture wrapper's upload-key metadata. The Engine
  * closure adjudicates source sharing, while reobserving a wrapper replaces its
@@ -44,7 +46,7 @@ test("lists a material's texture sources by slot", async (): Promise<void> => {
   ): ThreeTypes.MeshStandardMaterial {
     const material: ThreeTypes.MeshStandardMaterial =
       new THREE.MeshStandardMaterial({ normalMap: texture });
-    material.userData.autoMovieOverlayFlatNormal = texture;
+    TEXTURE_PURPOSES.set(texture, "overlay-flat-normal");
     return material;
   }
   const a: ThreeTypes.MeshStandardMaterial = makeMaterial(original);
@@ -206,4 +208,35 @@ test("lists a material's texture sources by slot", async (): Promise<void> => {
   a.dispose();
   b.dispose();
   c.dispose();
+});
+
+/** An effect the reader has never heard of, with two textures and a target. */
+test("finds the textures of any effect in the uniforms it registers", async (): Promise<void> => {
+  const THREE: typeof ThreeTypes = await import("three");
+  const texel = (): ThreeTypes.DataTexture =>
+    new THREE.DataTexture(new Uint8Array(4), 1, 1);
+  const first: ThreeTypes.DataTexture = texel();
+  const second: ThreeTypes.DataTexture = texel();
+  const target: ThreeTypes.WebGLRenderTarget = new THREE.WebGLRenderTarget(4, 4);
+  const material: ThreeTypes.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  AutoMovieRenderMaterial.addShaderPatch(material, {
+    key: "invented",
+    uniforms: {
+      ramp: { value: first },
+      layers: { value: [{ map: second }, { map: null }, { map: first }] },
+      behind: { value: target.texture },
+      amount: { value: 2 },
+    },
+    apply: (): void => {},
+  });
+  const scene: ThreeTypes.Scene = new THREE.Scene();
+  scene.add(new THREE.Mesh(new THREE.BufferGeometry(), material));
+  const rows: ReturnType<typeof AutoMovieRenderMaterial.readMaterialTextureSources> =
+    AutoMovieRenderMaterial.readMaterialTextureSources({
+      scope: "shot", scene, renderer: { extensions: { has: (): boolean => false } },
+    });
+  assert.deepEqual(rows.map(({ purpose, texture }: typeof rows[number]): unknown[] => [purpose, texture.textureIdentity]),
+    [["ramp", first.uuid], ["layers", second.uuid]]);
+  target.dispose();
+  material.dispose();
 });

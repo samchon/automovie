@@ -19,6 +19,7 @@ export function createPlacedDeformation(
 ): IPlacedDeformation {
   const patch: IAutoMovieRenderMaterialShaderPatch = {
     key: props.key,
+    uniforms: props.uniforms,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, props.uniforms);
       if (!MAIN.test(shader.vertexShader))

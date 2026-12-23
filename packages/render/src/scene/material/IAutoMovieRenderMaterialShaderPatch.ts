@@ -16,6 +16,12 @@ export interface IAutoMovieRenderMaterialShaderPatch {
   revision?: string;
 
   /**
+   * The uniform cells `apply` binds. State them when one holds a texture, so
+   * the texture report finds it before the program is compiled.
+   */
+  uniforms?: IAutoMovieRenderMaterialShaderSource["uniforms"];
+
+  /**
    * Edits the program's source and uniforms in registration order. A thrown
    * error stops subsequent operations without rolling back prior edits.
    */

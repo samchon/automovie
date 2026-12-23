@@ -26,6 +26,7 @@ export function applySubsurfaceShading(
   material.userData.subsurfaceRadius = { ...radius };
   addReadableVertexPatch(material, {
     key: "automovie-subsurface",
+    uniforms: { ...SUBSURFACE_UNIFORMS, subsurfaceRadius: own },
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       if (!shader.fragmentShader.includes(SUBSURFACE_TARGET))
         throw new Error(

@@ -67,6 +67,7 @@ export function applyFilmIndirectPatch(
     );
   addReadableVertexPatch(material, {
     key: "automovie-film-indirect",
+    uniforms,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);
       shader.fragmentShader = shader.fragmentShader

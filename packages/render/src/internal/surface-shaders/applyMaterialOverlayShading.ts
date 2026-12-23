@@ -32,10 +32,8 @@ export function applyMaterialOverlayShading(
     overlays.some(
       (o: IAutoMovieRenderMaterialOverlayShading): boolean => o.normal !== null,
     )
-  ) {
+  )
     material.normalMap = getOverlayFlatNormal();
-    material.userData.autoMovieOverlayFlatNormal = material.normalMap;
-  }
   const uniforms: Record<string, THREE.IUniform> = {};
   overlays.forEach(
     (overlay: IAutoMovieRenderMaterialOverlayShading, i: number): void => {
@@ -81,6 +79,7 @@ export function applyMaterialOverlayShading(
           `${shape.blend[0]}${shape.roughness ? "r" : ""}${shape.normal ? "n" : ""}`,
       )
       .join(".")}`,
+    uniforms,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = materialOverlayVertex(shader.vertexShader, shapes);
