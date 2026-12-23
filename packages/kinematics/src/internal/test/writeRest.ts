@@ -15,9 +15,9 @@ import { readStaged } from "./readStaged";
 
 /**
  * Write a staging whose bodies stay in their first pose up to a second, so that
- * a test has a motion without a solve.
+ * a test has a motion without a solve. `until` writes it up to an earlier second.
  */
-export function writeRest(declared: IAutoMovieStaging, end: number, shift = 0): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
+export function writeRest(declared: IAutoMovieStaging, end: number, shift = 0, until: number = end): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
     ...declared, end: { type: "instant", id: "last" },
     statements: [
@@ -40,5 +40,5 @@ export function writeRest(declared: IAutoMovieStaging, end: number, shift = 0): 
       coordinates: body.rig.coordinates.map(() => null), still: Float64Array.from(body.rig.coordinates, (one) => one.rest),
     };
   });
-  return AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, masses: [], loose: [], events: [] });
+  return AutoMovieKinematicsMotionWriting.write({ staging, schedule, pieces, masses: [], loose: [], events: [], ...(until === end ? {} : { end: until }) });
 }

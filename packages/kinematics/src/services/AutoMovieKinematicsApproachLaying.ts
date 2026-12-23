@@ -167,7 +167,8 @@ export namespace AutoMovieKinematicsApproachLaying {
    * It solves no pose and looks at no relation, so what the way passes through is for
    * others to find. Every speed at a target is met, also one against its way. Only one
    * along its way of three times the mean speed and more is refused, with the
-   * coordinate, the target and the longest time that it admits. A changed target, second or share costs no pose.
+   * coordinate, the target and the longest time that it admits. A changed target, second
+   * or share costs no pose.
    */
   export function lay(props: IProps): IAutoMovieStagingResult<ILaid> {
     // @todo Shape the step of each movement, solve the sizes of the steps so that all

@@ -49,9 +49,9 @@ export namespace AutoMovieKinematicsPoseSolve {
 
     /**
      * A guess to begin from, such as the answer at a neighbouring moment, or
-     * `null` to begin at `near`. It saves rounds. It is read only for bodies in
-     * `habits`. Any other body always begins at `near`, so that a small change of what
-     * is stated keeps its pose near the stated one.
+     * `null` to begin at `near`. It saves rounds. It is read only for the freedoms in
+     * `habits`. Any other one always begins at `near`, so that a small change of what is
+     * stated keeps the pose near the stated one.
      */
     readonly guess: IAutoMovieResolvedPose | null;
 
@@ -62,15 +62,29 @@ export namespace AutoMovieKinematicsPoseSolve {
     readonly ways: readonly AutoMovieKinematicsStatementMeasuring.IWay[];
 
     /**
+     * Places at which additions want frames, at this second. They count after every wish
+     * and before the smallness of the departure.
+     */
+    readonly moved: readonly AutoMovieKinematicsStatementMeasuring.IMoved[];
+
+    /**
+     * The solids that keep a distance, or `null` when none does. Their distances are
+     * read again in every round. A pair counts by its own rank.
+     */
+    readonly solids: AutoMovieKinematicsStatementMeasuring.ISolids | null;
+
+    /**
      * The bodies where only their bases place them, or `null` when no frame asks for
      * it.
      */
     readonly bases: IAutoMovieResolvedPose | null;
 
     /**
-     * Numbers of the bodies whose pose in `near` nobody has stated. The comfort of
-     * their rig and its rule for the free turn of a chain then decide what the
-     * statements leave open. For any other body `near` decides it.
+     * Numbers of the freedoms of the part, in the order of `costs`, whose value in
+     * `near` nobody has stated. For these the comfort of the rig decides what the
+     * statements leave open, and for any other one `near` does. The rule of a chain for
+     * its free turn counts only when every freedom that moves the joint it names is
+     * listed. A second begin is tried only when all freedoms of the part are listed.
      */
     readonly habits: Int32Array;
 
@@ -89,9 +103,6 @@ export namespace AutoMovieKinematicsPoseSolve {
      * of a statement is given up for them.
      */
     readonly rates: IRates | null;
-
-    /** Speeds that frames must be able to have in the pose. Empty when none is asked. */
-    readonly speeds: readonly ISpeed[];
 
     /** Greatest number of rounds. */
     readonly rounds: number;
@@ -154,53 +165,6 @@ export namespace AutoMovieKinematicsPoseSolve {
     readonly most: Float64Array;
   }
 
-  /**
-   * A speed that a frame has in this pose while the body is on its way.
-   *
-   * A joint can only be as fast as its way from the pose before admits, with one rise
-   * and one fall of its speed, and only as fast as it can still come to rest within its
-   * range. So a chain that is stretched along the wanted direction has none, however
-   * strong it is.
-   */
-  export interface ISpeed {
-    /** Number of the statement whose free frame has to be fast. */
-    readonly statement: number;
-
-    /** Unit direction in the world. */
-    readonly direction: IAutoMovieVector3;
-
-    /**
-     * Metres per second that the pose must be able to give, or `null` to be told alone
-     * what it can give. As a demand it ranks directly after its statement, so the place
-     * is never given up for it.
-     */
-    readonly wanted: number | null;
-
-    /**
-     * Greatest error of it, metres per second.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly tolerance: number;
-
-    /** The pose from which the movement comes. */
-    readonly from: IAutoMovieResolvedPose;
-
-    /** Seconds from the begin of the movement of each freedom, in their order. */
-    readonly over: Float64Array;
-
-    /** Share at which the movement of each freedom is fastest, in their order. */
-    readonly peaks: Float64Array;
-
-    /**
-     * Share of the time of its movement that each freedom has done here, in their
-     * order. Not a number where nobody has stated one: the least share that the range
-     * of the freedom admits then counts, and never one before its peak. So a stated
-     * share tells what the way will give, and a missing one the most it could.
-     */
-    readonly shares: Float64Array;
-  }
-
   /** The solved pose. */
   export interface ISolved {
     /**
@@ -233,18 +197,18 @@ export namespace AutoMovieKinematicsPoseSolve {
      * still not have come to rest in this.
      */
     readonly eased: boolean;
-
-    /**
-     * Greatest speed that this pose can give for each entry of `speeds` while everything
-     * that is held stays held, metres per second.
-     */
-    readonly speeds: Float64Array;
   }
 
   /** What one statement got. */
   export interface IAnswer {
-    /** Number of the statement, or -1 for the place of a common mass. */
+    /**
+     * Number of the statement, or -1 for the place of a common mass and for a distance
+     * that only the shared margin asks for.
+     */
     readonly statement: number;
+
+    /** Number of the pair in `solids` whose distance it is, or -1. */
+    readonly pair: number;
 
     /** The direction or value, as the report names it, or `null` for the whole. */
     readonly part: string | null;
@@ -267,9 +231,9 @@ export namespace AutoMovieKinematicsPoseSolve {
    * only with a proof, such as a distance longer than the chain, and otherwise
    * `nearest` with the wishes and limits that stand against it.
    *
-   * A demanded speed is part of what is stated. It bends a pose that would be easier
-   * straight, and what it still lacks is told as the miss of its statement. It makes a
-   * solve several times dearer, so it is asked only where the first pose lacks it.
+   * A stated speed asks for rates and never for another pose. When `near` has rates, those
+   * of the answer serve it as far as the pose allows, after its place, and what it still
+   * lacks is told as the miss of its statement.
    *
    * The answer depends on this moment, on `near` and on what is stated, and not
    * on the order of the statements. A `guess` can lead to another one of several

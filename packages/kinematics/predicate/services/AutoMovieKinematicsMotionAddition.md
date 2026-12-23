@@ -14,6 +14,6 @@ Missing: the source of the noise and of its continuity, and the bound for writin
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieKinematicsMotionAddition.test.ts` lays waves, noise and a decay over a body with a divided turn and compares with their formulas. It exchanges the order of two additions and reads the same noise from two different intervals. The tests cannot pass before the body exists.
+`AutoMovieKinematicsMotionAddition.test.ts` lays waves, noise and a decay over a body with a divided turn and compares with their formulas. It exchanges the order of two additions and reads the same noise from two different intervals. It draws the spread of a manner twice from one seed and once from another. The tests cannot pass before the body exists.
 
 - satisfied: false

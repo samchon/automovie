@@ -30,7 +30,7 @@ export namespace AutoMovieKinematicsSpanWidening {
 
   /** The next try. */
   export interface IWidened {
-    /** The wider or finer span, or \`null\` when nothing is left to open. */
+    /** The wider or finer span, or `null` when nothing is left to open. */
     readonly span: IAutoMovieResolvedSpan | null;
   }
 

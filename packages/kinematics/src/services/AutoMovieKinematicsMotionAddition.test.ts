@@ -4,6 +4,7 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingAddition,
   IAutoMovieStagingInterval,
+  IAutoMovieStagingManner,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -29,7 +30,7 @@ const wave = (id: string, amplitude: number, period: number): IAutoMovieStagingA
 
 describe("Additions over a movement", (): void => {
   /** Values of the first turn of the back at a second, over a body at rest for some seconds. */
-  const add = (additions: readonly IAutoMovieStagingAddition[], end: number): ((second: number) => number) => {
+  const add = (additions: readonly (IAutoMovieStagingAddition | IAutoMovieStagingManner)[], end: number): ((second: number) => number) => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
       ...HORSE_TROTS_STAGING, end: { type: "instant", id: "stop" },
       statements: [
@@ -40,7 +41,7 @@ describe("Additions over a movement", (): void => {
     }));
     const seconds = Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? end));
     const schedule: IAutoMovieResolvedSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds, missed: [] }));
-    const numbers = Int32Array.from(staging.statements.flatMap((one, index) => (one.statement.type === "addition" ? [index] : [])));
+    const numbers = Int32Array.from(staging.statements.flatMap((one, index) => (one.statement.type === "addition" || one.statement.type === "manner" ? [index] : [])));
     const { pieces } = acceptStaged(AutoMovieKinematicsMotionAddition.add({
       staging, schedule, additions: numbers, follows: [], tolerance: { distance: 1e-4, angle: 1e-3, time: 1e-3 },
       pieces: staging.bodies.map((body, index) => ({
@@ -78,6 +79,15 @@ describe("Additions over a movement", (): void => {
     assert.ok(Math.abs(value(0)) < 1e-9);
     assert.ok(Math.abs(value(4)) < 1e-6);
     assert.ok(Math.abs(value(2.125) - 2) < 2e-3);
+  });
+
+  test("a spread follows its seed and is nothing at a spread of 0", (): void => {
+    const drawn = (seed: number, free: number): IAutoMovieStagingManner => ({ type: "manner", id: "loose", location, body: "horse", during: always, shift: { free }, seed });
+    const [one, same, other, none] = [add([drawn(4, 1)], 3), add([drawn(4, 1)], 3), add([drawn(5, 1)], 3), add([drawn(4, 0)], 3)];
+    const seconds: readonly number[] = [0.2, 1.1, 2.7];
+    for (const at of seconds) assert.equal(one(at), same(at));
+    assert.ok(seconds.some((at) => Math.abs(one(at) - other(at)) > 1e-6));
+    for (const at of seconds) assert.ok(Number.isNaN(none(at)) || none(at) === 0);
   });
 
   test("a decay follows its formula", (): void => {

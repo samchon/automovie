@@ -13,6 +13,7 @@ import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING"
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { readStaged } from "../internal/test/readStaged";
+import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsBaseLaying } from "./AutoMovieKinematicsBaseLaying";
 import { AutoMovieKinematicsEasedStep } from "./AutoMovieKinematicsEasedStep";
 import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
@@ -52,6 +53,28 @@ describe("Curves of a base", (): void => {
     assert.ok(Math.abs(evaluate(boom, 2) + 35) < 1e-9);
     assert.ok(Math.abs(evaluate(boom, 4) + 50) < 1e-9);
     assert.equal(stick, null);
+    assert.equal(pieces.find((one) => one.body === 1)?.still[2], 70);
+  });
+
+  test("a base that begins away from the start is refused, and with a ramp it takes over", (): void => {
+    const apart = (ramp?: number): IAutoMovieStaging => ({
+      ...lift,
+      statements: lift.statements.map((statement): IAutoMovieStagingStatement =>
+        statement.type === "base"
+          ? {
+              ...statement, ...(ramp === undefined ? {} : { ramp }),
+              keys: statement.keys.map((key, index) => (index === 0 ? { ...key, values: [{ of: "boom", value: -30, rate: 0 }] } : key)),
+            }
+          : statement),
+    });
+    const seconds = (staging: IAutoMovieResolvedStaging): Float64Array => Float64Array.from(staging.moments, (moment, index) => (index === 0 ? 0 : moment.second ?? 6));
+    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(apart()));
+    const schedule: IAutoMovieResolvedSchedule = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds: seconds(staging), missed: [] }));
+    refuseStaged(AutoMovieKinematicsBaseLaying.lay({ staging, schedule, carried: [] }));
+    const boom = lay(apart(1), seconds).find((one) => one.body === 1)?.coordinates[1];
+    assert.ok(boom);
+    assert.ok(Math.abs(evaluate(boom, 0) + 20) < 1e-9);
+    assert.ok(Math.abs(evaluate(boom, 2) + 40) < 1e-9);
   });
 
   test("a movement that passes its last key runs on until it is over", (): void => {

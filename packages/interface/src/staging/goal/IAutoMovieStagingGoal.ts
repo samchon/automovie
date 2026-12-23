@@ -16,6 +16,11 @@ import type { IAutoMovieStagingApproach } from "./IAutoMovieStagingApproach";
  * touches something, is a goal of a weaker rank whose place is open. It stands beside
  * the touch at the same moment and gives way to it.
  *
+ * On a body that nothing leads, a wish for a place, a height or a direction belongs to
+ * the last moment that set the body free. The speed with which it leaves there is found
+ * from it, and with it the speed of what strikes it. A speed that is stated beside it
+ * for the same moment, of either of them, is a conflict.
+ *
  * What is missing is part of the report, at the moment where it is greatest. A
  * goal that is missed is never reported as met.
  */

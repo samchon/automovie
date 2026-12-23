@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStaging,
   IAutoMovieStaging,
+  IAutoMovieStagingAddition,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -32,13 +33,14 @@ describe("The pose of one moment", (): void => {
     assert.equal(parts.length, 1);
     return parts[0] ?? { statements: active, unknowns: [], after: new Int32Array() };
   };
+  const freedomsOf = (part: IAutoMovieResolvedPart): number => part.unknowns.reduce((sum, one) => sum + (one.root ? 6 : 0) + one.coordinates.length, 0);
   const solve = (
-    staging: IAutoMovieResolvedStaging, part: IAutoMovieResolvedPart, near: IAutoMovieResolvedPose, speeds: readonly AutoMovieKinematicsPoseSolve.ISpeed[] = [],
+    staging: IAutoMovieResolvedStaging, part: IAutoMovieResolvedPart, near: IAutoMovieResolvedPose, more: Partial<AutoMovieKinematicsPoseSolve.IProps> = {},
   ): AutoMovieKinematicsPoseSolve.ISolved =>
     acceptStaged(AutoMovieKinematicsPoseSolve.solve({
       staging, part, near, second: 0, side: "right", seconds: new Float64Array(staging.moments.length),
-      costs: new Float64Array(part.unknowns.reduce((sum, one) => sum + (one.root ? 6 : 0) + one.coordinates.length, 0)).fill(1),
-      guess: null, kept: [], ways: [], bases: null, habits: new Int32Array(), masses: [], reach: null, rates: null, speeds, rounds: 60,
+      costs: new Float64Array(freedomsOf(part)).fill(1), guess: null, kept: [], ways: [], moved: [], solids: null, bases: null,
+      habits: new Int32Array(), masses: [], reach: null, rates: null, rounds: 60, ...more,
     }));
 
   test("contacts of unlike bodies are met within the tolerance", (): void => {
@@ -99,22 +101,35 @@ describe("The pose of one moment", (): void => {
     assert.ok("remains" in missed.outcome && Math.abs(Math.abs(missed.outcome.remains.value) - 1) < 0.02);
   });
 
-  test("a pose that no joint has come to gives no speed, and one after a way gives some", (): void => {
+  test("a guess is read for freedoms that nobody has stated and for no other", (): void => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(PERSON_LIFTS_STAGING));
-    const part = partOf(staging, ["holds"]);
+    const part = partOf(staging, ["left-stands", "right-stands"]);
     const near = rest(staging);
-    const first = solve(staging, part, near).pose;
-    const there: IAutoMovieResolvedPose = { bodies: near.bodies.map((body) => first.bodies.find((one) => one.body === body.body) ?? body) };
-    const freedoms: number = part.unknowns.reduce((sum, one) => sum + (one.root ? 6 : 0) + one.coordinates.length, 0);
-    const ask = (from: IAutoMovieResolvedPose, share: number = Number.NaN): AutoMovieKinematicsPoseSolve.ISpeed => ({
-      statement: part.statements[0] ?? -1, direction: { x: 0, y: 1, z: 0 }, wanted: null, tolerance: 0.1, from,
-      over: new Float64Array(freedoms).fill(0.5), peaks: new Float64Array(freedoms).fill(0.5), shares: new Float64Array(freedoms).fill(share),
-    });
-    const away: IAutoMovieResolvedPose = { bodies: there.bodies.map((body) => ({ ...body, values: body.values.map((value) => value - 5) })) };
-    const { speeds } = solve(staging, part, there, [ask(there), ask(away), ask(away, 0.9)]);
-    assert.ok(Math.abs(speeds[0] ?? 1) < 1e-6 && (speeds[1] ?? 0) > 0.01);
-    // A movement that is nearly over is slower than one that may be at its fastest.
-    assert.ok((speeds[2] ?? 1) < (speeds[1] ?? 0));
+    const guess: IAutoMovieResolvedPose = { bodies: near.bodies.map((body) => ({ ...body, values: body.values.map((value) => value + 3) })) };
+    // All values are stated here, so the guess changes nothing.
+    assert.deepEqual(solve(staging, part, near, { guess }).pose, solve(staging, part, near).pose);
+    const open = Int32Array.from({ length: freedomsOf(part) }, (_, index) => index);
+    const { answers } = solve(staging, part, near, { guess, habits: open });
+    assert.ok(answers.length > 0 && answers.every((answer) => answer.outcome.type === "met"));
+  });
+
+  test("an addition that moves a frame gives way to a contact", (): void => {
+    const sway: IAutoMovieStagingAddition = {
+      type: "addition", id: "sways", location: PERSON_LIFTS_STAGING.location, ramp: 0, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0.25 }] },
+      during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+      on: [{ type: "frame", frame: { type: "body", body: "person" }, in: { type: "world" }, move: { x: 0, y: 1, z: 0 } }],
+    };
+    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({ ...PERSON_LIFTS_STAGING, statements: [...PERSON_LIFTS_STAGING.statements, sway] }));
+    const near = rest(staging);
+    const root = near.bodies[1]?.root;
+    assert.ok(root);
+    const statement: number = staging.statements.findIndex((one) => one.address.path.at(-1) === "sways");
+    // A metre is more than the legs can give, and the soles stay where they are.
+    const at = { ...root, position: { ...root.position, y: root.position.y + 1 } };
+    const { answers } = solve(staging, partOf(staging, ["left-stands", "right-stands"]), near, { moved: [{ statement, target: 0, at, velocity: null, shift: true, turn: false }] });
+    const [added, held] = [answers.filter((one) => one.statement === statement), answers.filter((one) => one.statement !== statement)];
+    assert.ok(held.length > 0 && held.every((answer) => answer.outcome.type === "met"));
+    assert.ok(added.some((answer) => answer.outcome.type !== "met"));
   });
 
   test("the order of the statements changes nothing", (): void => {

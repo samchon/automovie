@@ -13,11 +13,11 @@ export interface IAutoMovieStagingBaseCorrection {
   readonly root?: boolean;
 
   /**
-   * How dearly a coordinate leaves the base. One that is not listed costs what
-   * the `comfort` of the rig says of its change. When no coordinate of the body
-   * states a comfort, all turns cost the same, and a slide or a shift of the root
-   * costs that over the squared reach of the body. The report names what was so
-   * assumed.
+   * How dearly a coordinate leaves the base. All that are not listed cost the same: a
+   * turn by its angle, and a slide or a shift of the root by its length over the reach
+   * of the body. A turn that several joints share counts as one, however many share it.
+   * The report names what was so assumed. The `comfort` of the rig counts only for
+   * coordinates that no base states.
    */
   readonly costs?: readonly IAutoMovieStagingBaseCorrection.ICost[];
 
@@ -37,8 +37,8 @@ export namespace IAutoMovieStagingBaseCorrection {
     readonly coordinate: IAutoMovieCoordinateReference;
 
     /**
-     * Weight of its squared change, for each squared radian or squared metre, on
-     * the scale of the comfort of the rig.
+     * Weight of its squared change, for each squared radian, or for each squared share
+     * of the reach of the body. One that is not listed has 1.
      *
      * @exclusiveMinimum 0
      */

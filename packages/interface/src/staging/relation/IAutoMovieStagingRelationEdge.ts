@@ -1,4 +1,5 @@
 import type { IAutoMovieStagingApproach } from "../goal/IAutoMovieStagingApproach";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieCoordinateReference } from "../term/IAutoMovieCoordinateReference";
 
 /** How a relation begins or ends. */
@@ -23,11 +24,9 @@ export interface IAutoMovieStagingRelationEdge {
   /**
    * Speed with which the frames meet or part along the normal of `a`, metres
    * per second. Absent, 0. Any other speed is an impact with a momentum that
-   * both bodies answer.
-   *
-   * @minimum 0
+   * both bodies answer. A negative one is refused.
    */
-  readonly speed?: number;
+  readonly speed?: IAutoMovieStagingNumber;
 
   /**
    * Greatest error of that speed, metres per second. Required with `speed`.

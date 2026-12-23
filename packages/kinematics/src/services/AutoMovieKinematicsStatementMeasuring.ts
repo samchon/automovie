@@ -1,6 +1,7 @@
 import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
+  AutoMovieStagingRank,
   AutoMovieStagingUnit,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedPose,
@@ -9,6 +10,10 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieStagingVelocity,
 } from "@automovie/interface";
+import type {
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceProof,
+} from "@automovie/physics";
 
 /** Tell how far a pose is from what a statement asks. */
 export namespace AutoMovieKinematicsStatementMeasuring {
@@ -37,6 +42,15 @@ export namespace AutoMovieKinematicsStatementMeasuring {
 
     /** Places of the ways that the statement follows, at this second. */
     readonly ways: readonly IWay[];
+
+    /** Places at which additions want frames, at this second. */
+    readonly moved: readonly IMoved[];
+
+    /**
+     * The solids whose distance counts, or `null` when none does. A clearance is then
+     * answered as unsupported. Only the pairs that name the statement are read.
+     */
+    readonly solids: ISolids | null;
 
     /**
      * The bodies where only their bases place them, or `null` when no frame asks for
@@ -72,6 +86,66 @@ export namespace AutoMovieKinematicsStatementMeasuring {
     readonly velocity: Required<IAutoMovieStagingVelocity>;
   }
 
+  /** Where a frame has to be so that it has what additions give it. */
+  export interface IMoved {
+    /**
+     * Number of the addition. Additions that move one frame at one second share one
+     * entry, under the first of them, and the others are answered by it.
+     */
+    readonly statement: number;
+
+    /** Number of the frame in the list of that addition. */
+    readonly target: number;
+
+    /**
+     * Place and attitude in the world: those that the frame has in the movement below,
+     * with the sum of all additions on it.
+     */
+    readonly at: IAutoMovieRigidTransform;
+
+    /** Its velocity there, or `null` when no rates are asked. */
+    readonly velocity: Required<IAutoMovieStagingVelocity> | null;
+
+    /** Whether its place is asked. */
+    readonly shift: boolean;
+
+    /** Whether its attitude is asked. */
+    readonly turn: boolean;
+  }
+
+  /** Solids of the bodies and the distances that they keep. */
+  export interface ISolids {
+    /** Every solid of every body that a pair names. */
+    readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
+
+    /** Number of the first link of each body, by the body's number, or -1. */
+    readonly first: Int32Array;
+
+    /** The pairs. One pair of links gives one row, at its nearest points. */
+    readonly pairs: readonly ISolidPair[];
+
+    /**
+     * Metres by which a distance is asked to be greater than its gap. A later proof
+     * accepts one that is smaller by the same amount, so that a pose which has just
+     * reached it is not found again.
+     *
+     * @minimum 0
+     */
+    readonly slack: number;
+  }
+
+  /** Two links that keep a distance. */
+  export interface ISolidPair {
+    /** The links and the gap. */
+    readonly pair: AutoMoviePhysicsClearanceProof.IPair;
+
+    /** Number of the statement that asks for it, or `null` for the shared margin. */
+    readonly statement: number | null;
+
+    /** Its rank. */
+    readonly rank: AutoMovieStagingRank;
+  }
+
   /** How far the pose is off. */
   export interface IMeasured {
     /** One row for each direction or value that the statement asks for. */
@@ -95,6 +169,9 @@ export namespace AutoMovieKinematicsStatementMeasuring {
   export interface IRow {
     /** The direction or value as the report names it, or `null` for the whole. */
     readonly part: string | null;
+
+    /** Number of the pair in `solids` whose distance it is, or -1. */
+    readonly pair: number;
 
     /** The value that the pose has. */
     readonly value: number;
@@ -125,6 +202,10 @@ export namespace AutoMovieKinematicsStatementMeasuring {
    * a pose. The search for what does not hold, the solve and the judge all ask
    * it, so they cannot disagree. Turns are components of one rotation vector, and
    * a row about half a turn is continued from its bound and does not jump.
+   *
+   * The number of an addition asks how far its frames are from `moved`. A pair of
+   * solids is read at its two nearest points, and its row changes with their distance
+   * along the line between them. Solids whose distance is only bounded give no row.
    *
    * A frame that has no place, such as a line that meets no surface, is refused
    * with its name. It changes nothing and keeps nothing. The cost is one pass

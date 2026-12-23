@@ -22,7 +22,12 @@ export interface IAutoMovieStagingAimFrame {
   /**
    * Its speed relative to `in` and in the axes of `in`, in all directions together.
    * Absent, any. A speed along one line alone leaves the joints far more freedom. It
-   * is a wish on the measure `rate` of the distance along that line.
+   * is a wish on the measure `rate` of the distance along that line, whose bounds are
+   * numbers like any other.
+   *
+   * On a body that nothing leads behind that moment it is the speed with which the body
+   * leaves, after a release or a touch. What strikes it then gets the speed that this
+   * needs.
    */
   readonly velocity?: IAutoMovieStagingVelocity;
 

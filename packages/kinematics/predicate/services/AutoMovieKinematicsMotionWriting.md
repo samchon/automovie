@@ -14,6 +14,6 @@ Missing: the statement of which bytes the digest covers and in which order.
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieKinematicsMotionWriting.test.ts` writes resting bodies of three unlike stagings, one of them held by another one, and checks the order, the cover of time and the digest. The tests cannot pass before the body exists.
+`AutoMovieKinematicsMotionWriting.test.ts` writes resting bodies of three unlike stagings, one of them held by another one, and checks the order, the cover of time, a motion that ends earlier and the digest. The tests cannot pass before the body exists.
 
 - satisfied: false

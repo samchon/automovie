@@ -62,6 +62,9 @@ export interface IAutoMovieResolvedStatement {
   /** Every coordinate that it names, in the order of its fields. */
   readonly coordinates: readonly IAutoMovieResolvedCoordinateUse[];
 
-  /** Its rank after the defaults, or `null` when it is no wish. */
+  /**
+   * Its rank after the defaults, or `null` when it is no wish. A base and an addition
+   * have none, and every wish counts before them.
+   */
   readonly rank: AutoMovieStagingRank | null;
 }

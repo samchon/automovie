@@ -41,11 +41,14 @@ export interface IAutoMovieStagingRelation
    * What meets.
    *
    * - `frames`: the two frames themselves, axis by axis. Two sites whose
-   *   outward normals face each other are half a turn apart.
+   *   outward normals face each other are half a turn apart, so one of them is named
+   *   through an offset frame with that turn. About `+X` both `+X` run the same way and
+   *   both `+Z` against each other, about `+Z` the reverse.
    * - `surfaces`: the nearest points of the two sites' surfaces. `b` is read after
    *   half a turn about its `+X`, so at 0 both surfaces lie on each other and
-   *   face each other. The point of touch may wander over both. A held `x` or `z` then means that the surfaces
-   *   do not slip, so a round one rolls. An open one lets them slide.
+   *   face each other. The point of touch may wander over both. A held `x` or `z` then
+   *   means that the surfaces do not slip, so a round one rolls. An open one lets them
+   *   slide.
    */
   readonly meet: "frames" | "surfaces";
 

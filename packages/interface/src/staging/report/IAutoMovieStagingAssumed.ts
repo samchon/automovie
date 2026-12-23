@@ -1,5 +1,7 @@
-import type { IAutoMovieStagingAssumedBent } from "./IAutoMovieStagingAssumedBent";
+import type { IAutoMovieStagingAssumedBearing } from "./IAutoMovieStagingAssumedBearing";
+import type { IAutoMovieStagingAssumedBeyond } from "./IAutoMovieStagingAssumedBeyond";
 import type { IAutoMovieStagingAssumedOpen } from "./IAutoMovieStagingAssumedOpen";
+import type { IAutoMovieStagingAssumedPlace } from "./IAutoMovieStagingAssumedPlace";
 import type { IAutoMovieStagingAssumedShare } from "./IAutoMovieStagingAssumedShare";
 import type { IAutoMovieStagingAssumedStart } from "./IAutoMovieStagingAssumedStart";
 
@@ -13,4 +15,6 @@ export type IAutoMovieStagingAssumed =
   | IAutoMovieStagingAssumedOpen
   | IAutoMovieStagingAssumedStart
   | IAutoMovieStagingAssumedShare
-  | IAutoMovieStagingAssumedBent;
+  | IAutoMovieStagingAssumedBeyond
+  | IAutoMovieStagingAssumedPlace
+  | IAutoMovieStagingAssumedBearing;

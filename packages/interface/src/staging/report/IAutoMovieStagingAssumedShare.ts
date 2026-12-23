@@ -1,12 +1,12 @@
 import type { IAutoMovieCoordinateReference } from "../term/IAutoMovieCoordinateReference";
 
 /**
- * How much of their movement some coordinates had done in time when a stated speed was
- * asked of them, which nobody stated.
+ * How much of their movement some coordinates had done in time when they met a target
+ * with a stated speed, which nobody stated.
  *
- * The least share that each range admits is taken, which is the most lenient one: the
- * coordinate may then be at its fastest there. Where a base moves a coordinate, its
- * curve states the share and nothing is assumed.
+ * It is the share of the way that is played. It follows from the speed, the distance and
+ * the time of the movement. Where a base moves a coordinate, its curve states the share
+ * and nothing is assumed.
  */
 export interface IAutoMovieStagingAssumedShare {
   /** The variant. */

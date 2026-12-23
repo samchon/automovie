@@ -37,6 +37,12 @@ export namespace AutoMovieKinematicsMotionWriting {
      * bodies follow from the schedule and are written here without being stated.
      */
     readonly events: readonly IAutoMovieStagedEvent[];
+
+    /**
+     * Second at which the written motion ends, for one that is judged before what follows
+     * is known. Absent, the end of the staging.
+     */
+    readonly end?: number;
   }
 
   /** The loose parts of one body. */
@@ -56,6 +62,9 @@ export namespace AutoMovieKinematicsMotionWriting {
    * interval in which one relation gives it its place, and in the world otherwise.
    * Curves that are equal are stored once. Instants and events are in order of
    * time, and those of one second in order of their ids.
+   *
+   * A motion that ends earlier has the same values as the whole one up to there, and an
+   * instant behind its end has no second.
    *
    * It refuses a gap in the time of a body, two placements at one time, and a
    * holder that would have to be placed after what it holds. The digest covers

@@ -2,6 +2,7 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieResolvedStaging,
   IAutoMovieStaging,
+  IAutoMovieStagingAddition,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -15,7 +16,9 @@ import { AutoMovieKinematicsStatementMeasuring } from "./AutoMovieKinematicsStat
 import { AutoMovieKinematicsStatementReads } from "./AutoMovieKinematicsStatementReads";
 
 describe("A statement on a pose", (): void => {
-  const measure = (declared: IAutoMovieStaging, id: string, lift: number): AutoMovieKinematicsStatementMeasuring.IMeasured => {
+  const measure = (
+    declared: IAutoMovieStaging, id: string, lift: number, moved: readonly Omit<AutoMovieKinematicsStatementMeasuring.IMoved, "statement">[] = [],
+  ): AutoMovieKinematicsStatementMeasuring.IMeasured => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(declared));
     const statement: number = staging.statements.findIndex((one) => one.address.path.at(-1) === id);
     const unknowns = acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })).statements[statement]?.unknowns ?? [];
@@ -28,6 +31,7 @@ describe("A statement on a pose", (): void => {
     };
     return acceptStaged(AutoMovieKinematicsStatementMeasuring.measure({
       staging, statement, pose, second: 0, side: "right", seconds: new Float64Array(staging.moments.length), kept: [], ways: [], bases: null, unknowns,
+      moved: moved.map((one) => ({ ...one, statement })), solids: null,
     }));
   };
 
@@ -41,6 +45,23 @@ describe("A statement on a pose", (): void => {
       assert.equal(high.unit, "m");
       assert.ok(Math.abs(high.value - low.value - 0.25) < 1e-9);
     }
+  });
+
+  test("a frame that an addition moves is off by what it adds", (): void => {
+    const sway: IAutoMovieStagingAddition = {
+      type: "addition", id: "sways", location: HORSE_TROTS_STAGING.location, ramp: 0, law: { type: "wave", period: 1, sines: [{ amplitude: 1, phase: 0.25 }] },
+      during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+      on: [{ type: "frame", frame: { type: "body", body: "horse" }, in: { type: "world" }, move: { x: 0, y: 0.1, z: 0 } }],
+    };
+    const place = HORSE_TROTS_STAGING.bodies[1]?.start?.place;
+    assert.ok(place);
+    const at = { ...place, position: { ...place.position, y: place.position.y + 0.1 } };
+    const { rows } = measure(
+      { ...HORSE_TROTS_STAGING, statements: [...HORSE_TROTS_STAGING.statements, sway] }, "sways", 0, [{ target: 0, at, velocity: null, shift: true, turn: false }],
+    );
+    assert.equal(rows.length, 3);
+    const upward = rows.find((row) => row.part === "y");
+    assert.ok(upward && Math.abs(upward.least - upward.value - 0.1) < 1e-9);
   });
 
   test("the derivative agrees with the difference", (): void => {

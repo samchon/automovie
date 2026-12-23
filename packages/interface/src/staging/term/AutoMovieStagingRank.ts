@@ -13,7 +13,8 @@
  * - 1000 for the first other goal, path or keys, then 1001, 1002 and so on in
  *   the author's order.
  *
- * A base has no rank and stands below all of them.
+ * An addition has no rank and stands below all of them. A base has none either and
+ * stands below the additions.
  *
  * So a body misses a goal before it loses its balance. An author who states a
  * rank below 300 for the goal gets the reverse. The report names what was

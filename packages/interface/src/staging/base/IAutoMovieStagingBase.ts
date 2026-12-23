@@ -15,8 +15,9 @@ import type { IAutoMovieStagingBaseRoot } from "./IAutoMovieStagingBaseRoot";
  * corrections, and the report states how far each of them goes.
  *
  * A base has no rank. Every wish is stronger, and the base decides all freedom
- * that they leave. A coordinate that no base names keeps its rest value there.
- * Without any base a staging is solved from its wishes alone, by the same rules.
+ * that they leave. A coordinate that no base names there keeps the value that it had:
+ * that of the start of its body, or that with which the base before it ended. Without
+ * any base a staging is solved from its wishes alone, by the same rules.
  *
  * Keys stand at declared moments, so a base inside a cycle repeats with it and
  * stretches with its period. Two bases may follow each other or name different
@@ -57,10 +58,14 @@ export interface IAutoMovieStagingBase extends IAutoMovieCompilerNode {
   readonly symmetry?: string;
 
   /**
-   * Seconds from its begin over which it takes over from the base before it. A stated
-   * state at the begin of the staging counts as the base before the first one, and so
-   * does the state from which a staging goes on. Absent, 0, and a jump between the two
-   * is reported.
+   * Seconds from its begin over which it takes over from the base before it. Values
+   * that the `start` of the body states count as the base before the first one, and so
+   * does the whole state from which a staging goes on. A coordinate that `start` does not
+   * name begins at the first value of the base.
+   *
+   * Absent, 0. A value that then differs by more than the tolerance is refused, with the
+   * coordinate, the second and both values, because a played motion has no jump. A
+   * smaller difference runs out until the next key.
    *
    * @minimum 0
    */

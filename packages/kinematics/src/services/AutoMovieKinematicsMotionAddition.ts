@@ -21,7 +21,10 @@ export namespace AutoMovieKinematicsMotionAddition {
     /** The movement below them. */
     readonly pieces: readonly IAutoMovieResolvedPieces[];
 
-    /** Numbers of the additions that are laid over it. */
+    /**
+     * Numbers of the additions that are laid over it, and of the manners whose
+     * `shift.free` is drawn.
+     */
     readonly additions: Int32Array;
 
     /**
@@ -50,7 +53,9 @@ export namespace AutoMovieKinematicsMotionAddition {
 
     /**
      * Frames that additions move in space. The coordinates that follow them are
-     * found by the solve, so they are handed on as places over time.
+     * found by the solve, so they are handed on over time. At a solved second the
+     * caller adds them to the place that the frame has in the movement below, which is
+     * `AutoMovieKinematicsStatementMeasuring.IMoved`.
      */
     readonly frames: readonly IFrame[];
   }
@@ -78,6 +83,10 @@ export namespace AutoMovieKinematicsMotionAddition {
    * a function of time alone: noise at a second is the same whatever else is
    * read, and a wave whose period changes keeps its phase. A coordinate that
    * trails another one reads that one's sum at the earlier second.
+   *
+   * The spread of a manner is drawn here too, one number for each coordinate at each
+   * wish and a smooth way between them. It lies in the movement to which a solve stays
+   * near, so the solve takes out what would move a contact or a wish and keeps the rest.
    *
    * Nothing is brought back into a range or onto a contact here. What an addition
    * breaks is found by the check that follows and corrected as anything else is,

@@ -11,9 +11,10 @@ import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber"
  *
  * What is to be met with speed is met before the movement is over, and the rest of
  * it lies behind. So it never swings back, and nothing brakes to a stop where it
- * meets something. A time that is so long that it would have to go back first is
- * refused with the longest one, which is less than three times the way over the
- * speed.
+ * meets something. In a time that is so long that it would have to go back first it
+ * cannot have the stated speed. The greatest one that it can have is then played, and
+ * what is missing is reported with the longest time that would give it, which is less
+ * than three times the way over the speed.
  *
  * A speed that is there at the begin runs out beside it over the same time.
  *

@@ -10,6 +10,7 @@ import type {
   IAutoMovieResolvedSpan,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedViolation,
+  IAutoMovieStagedCurve,
   IAutoMovieStagingOpponent,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -42,6 +43,12 @@ export namespace AutoMovieKinematicsBaseChecking {
      */
     readonly clearances: readonly IAutoMovieResolvedClearance[];
 
+    /**
+     * Where frames have to be over time: those that a way leads and those that additions
+     * move. One that is missing leaves its statement untested.
+     */
+    readonly wanted: readonly IWanted[];
+
     /** Seconds that are looked at. What does not touch them is left out. */
     readonly interval: IAutoMovieMotionInterval;
 
@@ -50,6 +57,21 @@ export namespace AutoMovieKinematicsBaseChecking {
      * reads it is tested again.
      */
     readonly changed: readonly IChange[] | null;
+  }
+
+  /** Where one frame has to be. */
+  export interface IWanted {
+    /** Number of the path, or of the first addition that moves the frame. */
+    readonly statement: number;
+
+    /** Number of the frame in the list of the addition, 0 for a path. */
+    readonly target: number;
+
+    /** Its place in the world, or `null` when it is open. */
+    readonly place: IAutoMovieStagedCurve | null;
+
+    /** Its attitude in the world, or `null` when it is open. */
+    readonly attitude: IAutoMovieStagedCurve | null;
   }
 
   /** Something that moved otherwise than before. */

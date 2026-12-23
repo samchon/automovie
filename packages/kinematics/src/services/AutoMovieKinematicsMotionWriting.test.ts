@@ -34,6 +34,16 @@ describe("The written motion", (): void => {
     }
   });
 
+  test("a motion that ends earlier covers its time and does not know what comes behind", (): void => {
+    const [whole, part] = [acceptStaged(writeRest(PERSON_LIFTS_STAGING, 4)), acceptStaged(writeRest(PERSON_LIFTS_STAGING, 4, 0, 2))];
+    assert.deepEqual(part.interval, { start: 0, end: 2 });
+    part.bodies.forEach((body) => assert.equal(body.placements.at(-1)?.interval.end, 2));
+    const secondOf = (motion: IAutoMovieStagedMotion): number | null | undefined =>
+      motion.instants.find((one) => one.statement.path.at(-1) === "last")?.second;
+    assert.equal(secondOf(whole), 4);
+    assert.equal(secondOf(part), null);
+  });
+
   test("equal motions have equal digests, and a millimetre changes one", (): void => {
     const digest = (shift: number): string => acceptStaged(writeRest(EXCAVATOR_DIGS_STAGING, 4, shift)).digest;
     assert.equal(digest(0), digest(0));

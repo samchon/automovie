@@ -8,7 +8,7 @@ export interface IAutoMovieStagingOpponentLimit {
   /** The body. */
   readonly body: string;
 
-  /** Coordinate, coupling, carrier, end or site whose limit is met. */
+  /** Coordinate, coupling, carrier, end, link or site whose limit is met. */
   readonly part: string;
 
   /** Name of the field that states the limit. */

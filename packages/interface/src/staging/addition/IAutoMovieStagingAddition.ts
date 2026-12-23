@@ -9,9 +9,10 @@ import type { IAutoMovieStagingAdditionTarget } from "./IAutoMovieStagingAdditio
 /**
  * A function of time that lies over the coordinates or over a frame of a body.
  *
- * Additions sum up. None switches another one off. Relations are solved after them,
- * so an addition never breaks a contact, and the report states how much of each
- * addition was taken away.
+ * Additions sum up. None switches another one off. It is no wish: every relation and
+ * every goal counts before it, so it never breaks a contact, and the report states how
+ * much of each addition was taken away. One that moves a frame lets the coordinates
+ * follow as far as the wishes leave them free.
  */
 export interface IAutoMovieStagingAddition extends IAutoMovieCompilerNode {
   /** The variant. */

@@ -14,6 +14,6 @@ Missing: the source of the derivative of a rotation vector, and of the nearest p
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieKinematicsStatementMeasuring.test.ts` reads contacts and a way on three unlike rigs, compares the rows with places that were counted by hand and the derivative with differences. The tests cannot pass before the body exists.
+`AutoMovieKinematicsStatementMeasuring.test.ts` reads contacts on three unlike rigs and a frame that an addition moves, compares the rows with places that were counted by hand and the derivative with differences. No test reads a distance of solids yet. The tests cannot pass before the body exists.
 
 - satisfied: false

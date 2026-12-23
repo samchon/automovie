@@ -32,14 +32,17 @@ export namespace AutoMovieKinematicsBaseLaying {
    * movement is over, while the base lasts, and it rests there. At an earlier key
    * that rate runs out beside the next movement.
    * Where one base takes over from another, both are blended over its ramp with
-   * continuous value and rate, turns by the shortest way. Outside every base a
-   * coordinate has no curve and keeps its rest value, and a root without a base
-   * and without a way has none.
+   * continuous value and rate, turns by the shortest way. Before every base a
+   * coordinate keeps the value with which its body starts, and behind one the value
+   * with which that one ended. One that no base names has no curve, and neither has a
+   * root without a base and without a way.
    *
    * It solves nothing: no relation and no range is looked at. So the result is
    * exact, needs no rounds and changes only where a key, a moment or a way
-   * changes. A jump that a base makes at its begin is a warning with its size.
-   * Two bases that claim one coordinate at one time without a ramp are refused.
+   * changes. A base without a ramp whose first value differs from a stated one before
+   * it by more than the tolerance is refused, with the coordinate, the second and both
+   * values. A smaller difference runs out until the next key. Two bases that claim one
+   * coordinate at one time without a ramp are refused.
    *
    * The cost grows with the keys and the passes.
    */

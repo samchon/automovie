@@ -180,7 +180,10 @@ export namespace AutoMoviePhysicsImpact {
     readonly moment: IAutoMovieVector3 | null;
   }
 
-  /** What a struck body shall do afterwards. */
+  /**
+   * What a struck body shall do afterwards. The speeds of the side `a` of its touch are
+   * then not read.
+   */
   export interface IWanted {
     /** Number of the touch by which it is struck. */
     readonly touch: number;
@@ -211,7 +214,9 @@ export namespace AutoMoviePhysicsImpact {
 
     /**
      * Speed that the point of `a` must have before the impact so that `wanted`
-     * follows, metres per second. `null` when nothing was wanted.
+     * follows, metres per second. It follows from the masses and the pose of `a`, and
+     * what `bodies` tells of `a` counts for nothing then. `null` when nothing was
+     * wanted.
      */
     readonly needed: IAutoMovieVector3 | null;
   }
@@ -261,8 +266,9 @@ export namespace AutoMoviePhysicsImpact {
    * touch follows from the pose and from which joints are firm, and is no number
    * that somebody sets.
    *
-   * With `wanted` it also answers the reverse: which arrival gives the wanted
-   * departure. It then resolves that arrival.
+   * With `wanted` it answers the reverse: which arrival of the striking point gives the
+   * wanted departure. Which joints give that arrival is not decided here, so a second
+   * call with their speeds tells what the striking body does afterwards.
    *
    * It refuses an unknown mass that has to answer, and a wish that no push inside
    * the friction gives, with what is missing. Touches are resolved together, so
