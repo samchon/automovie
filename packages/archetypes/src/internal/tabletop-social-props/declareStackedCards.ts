@@ -13,10 +13,6 @@ type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 type Corner = Readonly<{ x: Value; y: Value }>;
 type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
 
-/** A card's cut corners and its back's white margin, as shares of its width. */
-const CORNER: number = 0.05;
-const MARGIN: number = 0.05;
-
 /**
  * Cards lying flat one on another from the floor up, their long edges along
  * `+Z` and their backs up: `card0` is the lowest and `back0` its back.
@@ -30,17 +26,15 @@ export function declareStackedCards(cards: number): {
   const cardWidth = { dimension: "cardWidth" } as const;
   const cardLength = { dimension: "cardLength" } as const;
   const card = { dimension: "cardThickness" } as const;
+  const corner = { dimension: "corner" } as const;
   const order: readonly number[] = Array.from({ length: cards }, (_, i) => i);
 
-  /** The card's outline, inset from every edge by a share of its width. */
-  const outline = (inset: number): readonly Corner[] => {
-    const halfWidth = scaled(0.5 - inset, cardWidth);
-    const halfLength = difference(
-      scaled(0.5, cardLength),
-      scaled(inset, cardWidth),
-    );
-    const across = scaled(0.5 - inset - CORNER, cardWidth);
-    const along = difference(halfLength, scaled(CORNER, cardWidth));
+  /** The card's outline, inset from every edge, its corners cut off. */
+  const outline = (inset: Value): readonly Corner[] => {
+    const halfWidth = difference(scaled(0.5, cardWidth), inset);
+    const halfLength = difference(scaled(0.5, cardLength), inset);
+    const across = difference(halfWidth, corner);
+    const along = difference(halfLength, corner);
     return [
       { x: scaled(-1, across), y: scaled(-1, halfLength) },
       { x: across, y: scaled(-1, halfLength) },
@@ -61,7 +55,7 @@ export function declareStackedCards(cards: number): {
       },
       {
         id: `back${i}`,
-        shape: { type: "sheet", outline: outline(MARGIN) },
+        shape: { type: "sheet", outline: outline({ dimension: "margin" }) },
         color: "#7a1f2b",
       },
     ]),

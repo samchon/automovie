@@ -236,6 +236,8 @@ export const hobbyTopicCaptures: Readonly<
     createStillArchetypeCaptureSubject(compiler, {
       cardHandFanned:
         tabletopSocialPropsCases["tabletop-social-props-card-hand-fanned"]!.create(),
+      singleCard:
+        tabletopSocialPropsCases["tabletop-social-props-single-card"]!.create(),
       cardDeck: cardDeck(),
       cardDeckCut: {
         declaration: cardDeck(),

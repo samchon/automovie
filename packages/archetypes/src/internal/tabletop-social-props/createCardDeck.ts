@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { TABLETOP_SOCIAL_PROPS_BANDS } from "./TABLETOP_SOCIAL_PROPS_BANDS";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
+import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
 import { declareStackedCards } from "./declareStackedCards";
 
@@ -28,6 +29,7 @@ export function createCardDeck(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, cards, ...fixed } = params;
+  const { corner, margin } = TABLETOP_SOCIAL_PROPS_REFERENCE.cardDeck;
   const cardWidth = { dimension: "cardWidth" } as const;
   const cardLength = { dimension: "cardLength" } as const;
   const card = { dimension: "cardThickness" } as const;
@@ -90,7 +92,7 @@ export function createCardDeck(
       family: "tabletopSocialProps",
       units: TABLETOP_SOCIAL_PROPS_UNITS,
       seed,
-      fixed,
+      fixed: { corner, margin, ...fixed },
       bands: TABLETOP_SOCIAL_PROPS_BANDS.cardDeck,
       choices: {
         kind: { value: "cardDeck", options: TABLETOP_SOCIAL_PROPS_OPTIONS },
@@ -105,6 +107,11 @@ export function createCardDeck(
           terms: { cardLength: 1, cardWidth: -1 },
           minimum: 0,
           reason: "A card is longer than it is wide.",
+        },
+        {
+          terms: { cardWidth: 0.5, margin: -1, corner: -1 },
+          minimum: 0,
+          reason: "The printed back lies inside the card's margin.",
         },
       ],
     },
