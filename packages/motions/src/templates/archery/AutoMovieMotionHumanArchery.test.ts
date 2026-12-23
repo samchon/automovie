@@ -300,7 +300,7 @@ describe("AutoMovieMotionHumanArchery", () => {
       "archery-draw",
       [
         Archery.nock({ bow: "bow", arrow: "arrow", ...NOCK_TIMING }),
-        Archery.drawBow({ bow: "bow", line: LINE, raise: 0.5, draw: 0.8, hold: 0.4, drawTravel: 0.35 }),
+        Archery.drawBow({ bow: "bow", line: LINE, raise: 0.5, draw: 0.8, hold: 0.4 }),
       ],
       [bowProp(), arrowProp(true)],
       [{ type: "site", performer: "a", path: ["gripRight"] }],
@@ -312,6 +312,10 @@ describe("AutoMovieMotionHumanArchery", () => {
     const string = reader.prop("bow", { filmSecond: drawn }, "string");
     if (!string.success) assert.fail(JSON.stringify(string.errors));
     assert.ok(AutoMovieGeometryVector3.distance(grip, string.value.position) <= SITE_TOL);
+    // The length of the draw follows from the arms and the face, not from a number of the caller.
+    const bow = reader.prop("bow", { filmSecond: drawn }, "grip");
+    if (!bow.success) assert.fail(JSON.stringify(bow.errors));
+    assert.ok(AutoMovieGeometryVector3.distance(bow.value.position, string.value.position) >= 0.5);
   });
 
   test("loose releases the arrow while the bow hand keeps the bow", () => {
@@ -319,7 +323,7 @@ describe("AutoMovieMotionHumanArchery", () => {
       "archery-loose",
       [
         Archery.nock({ bow: "bow", arrow: "arrow", ...NOCK_TIMING }),
-        Archery.drawBow({ bow: "bow", line: LINE, raise: 0.5, draw: 0.8, hold: 0.4, drawTravel: 0.35 }),
+        Archery.drawBow({ bow: "bow", line: LINE, raise: 0.5, draw: 0.8, hold: 0.4 }),
         Archery.loose({
           bow: "bow",
           arrow: "arrow",

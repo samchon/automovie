@@ -16,6 +16,8 @@ import { AutoMovieMotionHumanArchery } from "../../../templates/archery/AutoMovi
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 interface IArcheryStage {
   arrow?: IAutoMovieModelDeclaration;
@@ -30,7 +32,7 @@ interface IArcheryStage {
  * An archer takes an arrow between the fingertips while the other hand keeps
  * the bow, lays it on the string of the bow in the other hand,
  * draws and looses: the arrow's nock meets the string's nock, the drawing hand
- * meets the string at full draw, and the arrow leaves the hand at the release.
+ * meets the string at full draw beside the face, and the arrow leaves the hand at the release.
  */
 export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeatureCase[] {
   const equipment = (): readonly IAutoMovieMotionPerformance.IProp[] => [
@@ -120,7 +122,33 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
           type: "order",
           instants: [at("drawBow", "draw"), at("drawBow", "drawn")],
         },
+        ...fullDraw("jawRight", 0.5),
       ],
+    },
+    {
+      // Drawn past the cheek, the same bow opens farther.
+      name: "archery-draw-ear",
+      location: here(),
+      performers: [{ subject: "a", body: "m-average" }],
+      get props() { return equipment(); },
+      get composition() {
+        return setup()
+          .play({
+            id: "nock",
+            location: here(),
+            ...AutoMovieMotionHumanArchery.nock({ bow: "bow", arrow: "arrow", ...nockTiming }),
+          })
+          .play({
+            id: "drawBow",
+            location: here(),
+            ...AutoMovieMotionHumanArchery.drawBow({
+              ...(stage.drawBow ?? DEFAULT_DRAW_BOW),
+              anchor: AutoMovieMotionHumanArchery.ANCHORS.ear,
+              bow: "bow",
+            }),
+          });
+      },
+      promises: fullDraw("earRight", 0.56),
     },
     {
       name: "archery-loose",
@@ -174,10 +202,47 @@ export function archeryFeatures(stage: IArcheryStage = {}): readonly IMotionFeat
           open: true,
           during: { type: "at", instants: [at("loose", "followThrough")] },
         },
+        {
+          // At 40 m/s the arrow is 6 m on after 0.15 s.
+          type: "travel",
+          point: { type: "root", subject: "arrow" },
+          from: at("loose", "release"),
+          to: at("loose", "followThrough"),
+          along: AHEAD,
+          minimum: 5.5,
+        },
+        {
+          // The open hand goes back along the line as the string leaves it.
+          type: "travel",
+          point: { type: "socket", socket: "gripRight" },
+          from: at("loose", "release"),
+          to: { type: "event", subject: "a", action: "loose", event: "end" },
+          along: AHEAD,
+          maximum: -0.04,
+        },
       ],
     },
   ];
 }
+
+/**
+ * The hand is at its place on the face, the string at least so many metres behind the grip
+ * of the bow, and the grip and the string at one height.
+ */
+function fullDraw(anchor: "jawRight" | "earRight", metres: number): readonly IMotionFeaturePromise[] {
+  const during: IMotionFeatureCase.IAt = { type: "at", instants: [at("drawBow", "drawn")] };
+  const grip: IMotionFeaturePoint = { type: "site", prop: "bow", site: "grip" };
+  const string: IMotionFeaturePoint = { type: "site", prop: "bow", site: "string" };
+  return [
+    { type: "apart", a: { type: "socket", socket: "gripRight" }, b: { type: "region", region: anchor }, during, maximum: 0.09 },
+    { type: "past", point: grip, of: string, along: AHEAD, during, minimum: metres },
+    { type: "past", point: grip, of: string, along: { x: 0, y: 1, z: 0 }, during, minimum: -0.03, maximum: 0.03 },
+    { type: "past", point: grip, of: string, along: { x: 1, y: 0, z: 0 }, during, minimum: -0.03, maximum: 0.03 },
+  ];
+}
+
+/** Toward the mark. */
+const AHEAD = { x: 0, y: 0, z: 1 } as const;
 
 /** The archer stands, takes the bow in the left hand and the arrow in the right. */
 function ready(stage: IArcheryStage): AutoMovieMotionHumanChainCore {
