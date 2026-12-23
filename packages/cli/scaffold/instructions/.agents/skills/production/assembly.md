@@ -25,7 +25,16 @@ Before rendering, return the applicable checks from the film's `inspectionChecks
 | `custody` | Each prop that changes hands |
 | `continuity` | Tracks that span a cut |
 
-Bind each grip and support to a socket with a rigid, right-handed world frame. A socket of the Human representation is mirrored: apply `AutoMovieHumanCanonicalBody.REFLECTION` to it to cancel the mirror. For other rigs verify the actual socket transforms. Custody reads the holder from the scene graph, so parent a held prop under its holder's socket for each hold.
+<!-- @reference `IAutoMoviePerformanceReader.contacts` and `custody` in `@automovie/interface`; `IAutoMovieRenderSelectPlacedChecksGripWindow` and `IAutoMovieRenderSelectPlacedChecksSupportPhase` in `@automovie/render`. -->
+
+Build the windows from the compiled performance instead of listing them again.
+
+- For a grip, read `custody`. Its `interval` gives the window, `carrier` and `site` name the socket, and `frame` is the expected prop frame. When `moving` is true, sample the expected frame instead of holding `frame`.
+- For a performer's support, read the entries of `contacts` that bear on a surface. `start` and `end` give the window, and `part` and `support` name the two sides.
+- Convert these times to the displayed film clock when the film trims or retimes the performance.
+- State a window by hand only for a contact the performance does not list, such as a wheel on its road. Take its times from the declaration that moves the object.
+
+Bind each grip and support to a socket with a rigid, right-handed world frame. A socket whose world matrix has a negative determinant is mirrored. Cancel the mirror with the reflection its representation applies, which for the Human representation is `AutoMovieHumanCanonicalBody.REFLECTION`. Custody reads the holder from the scene graph, so parent a held prop under its holder's socket for each hold.
 
 Mark each check `required: true`. A required check that fails, or that the render cannot observe, blocks the render.
 

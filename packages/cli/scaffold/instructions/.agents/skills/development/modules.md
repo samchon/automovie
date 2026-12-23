@@ -22,7 +22,7 @@ Actors who use overlapping floors or cross between supports cite the walkable su
 
 <!-- @reference Production subject registration and the installed film, motion and render declarations. -->
 
-Return the compiled performance as `humanPerformance` and each performer's scene path in `inspectionPerformance` from the film's `create`. When a film returns `humanPerformance`, pass `AutoMovieRenderFilm.subjects` in `src/subjects.ts` the reader that turns it into verdicts. Check prepared findings in the inspector and verdicts in capture.
+Return each performer's scene path in `inspectionPerformance` from the film's `create`. When the film has a Human performer, also return the compiled performance as `humanPerformance`. Check a film without one through [`motion.audit.continuity`](../production/checks.md#acting-rhythm-checks). When a film returns `humanPerformance`, pass `AutoMovieRenderFilm.subjects` in `src/subjects.ts` the reader that turns it into verdicts. Check prepared findings in the inspector and verdicts in capture.
 
 Declare each shot with its stage, camera intent, frame rate, width and height. Compile the film through the [compiler](sdk.md#compiler)'s `film` facade and use the published camera and timeline for playback.
 

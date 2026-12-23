@@ -24,9 +24,9 @@ Give the check an ID such as `camera` and run `pnpm run check --subject <name> -
 
 ## Acting rhythm checks
 
-<!-- @reference `IAutoMovieCompilerMotionAudit.humanVerdicts` and `IAutoMovieCompilerFilm.attention` in `@automovie/interface`. -->
+<!-- @reference `IAutoMovieCompilerMotionAudit.humanVerdicts`, `continuity` and `IAutoMovieCompilerFilm.attention` in `@automovie/interface`. -->
 
-Use a `kind: "validate"` check to request the compiler's `motion.audit.humanVerdicts` on the prepared performance. Request `film.attention` with `holds` for the stationary beats the scene calls for. Inspect each warning's performer and film span in a draft preview.
+Use a `kind: "validate"` check to request the compiler's motion audit on the prepared performance. `motion.audit.humanVerdicts` judges the Human performers and refuses a performance without one. For any other performer, request `motion.audit.continuity` with its ID, which finds joint jumps and abrupt turns. Request `film.attention` with `holds` for the stationary beats the scene calls for. Inspect each warning's performer and film span in a draft preview.
 
 ## Handoff
 
