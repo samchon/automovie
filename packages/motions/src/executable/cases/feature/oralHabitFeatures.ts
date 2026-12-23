@@ -91,7 +91,7 @@ function habitCase(
   };
 }
 
-/** A lip bite drops the jaw, tucks the lip and releases it. */
+/** A lip bite drops the jaw, tucks the lip, presses the lips on one side and releases them. */
 function lipBiteCase(): IMotionFeatureCase {
   const times = ["bite0", "bite1", "bite2", "bite3", "bite4", "bite5"] as const;
   const parts = AutoMovieMotionHumanFaceAct.oralHabit({
@@ -99,6 +99,8 @@ function lipBiteCase(): IMotionFeatureCase {
   });
   return habitCase("oral-habit-lip-bite", times, parts, [
     show("lipBiteLower", share(3 / 6), { minimum: 0.5 }),
+    show("mouthPressLeft", share(3 / 6), { minimum: 0.2 }),
+    show("mouthPressRight", share(3 / 6), { maximum: 0 }),
     show("lipBiteLower", START, { maximum: 0 }),
     show("lipBiteLower", END, { maximum: 0 }),
   ]);

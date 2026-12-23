@@ -5,7 +5,8 @@ import type { IFacialSided } from "../facial-expression/IFacialSided";
  *
  * Every weight is an authored choice: the upper face, a lip corner or the upper
  * lid carries only the trace of the affect. A leak is seldom even, so the
- * leading side is about fifteen percent stronger than the other.
+ * strongest weight of the leading side is about fifteen percent above the
+ * other side's. Contempt shows on the leading side alone.
  */
 export const MICRO_AFFECT_RECIPES: Readonly<
   Record<
@@ -49,8 +50,8 @@ export const MICRO_AFFECT_RECIPES: Readonly<
     central: { browInnerUp: 0.3 },
   },
   doubt: {
-    leading: { mouthPress: 0.3 },
-    following: { browInnerUp: 0.35 },
+    leading: { browInnerUp: 0.35 },
+    following: { mouthPress: 0.3 },
     central: {},
   },
 };

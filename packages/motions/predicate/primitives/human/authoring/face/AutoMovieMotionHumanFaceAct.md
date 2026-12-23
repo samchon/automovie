@@ -4,13 +4,19 @@
 
 The expression is declared once with a departure for the opposite side, and a counter movement once more for that side alone. Weights on each side at a second are the compiler's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The figures `0` and `-1` say `whole` and `silent`. The opposite side's departure is the author's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A reading at the hold finds 0.4 on the leading side and 0.08 on the other, and a counter frown on one brow only.
+A reading at the hold finds 0.4 on the leading side and 0.08 on the other, and a counter frown on one brow only. Each side leads once. Two bodies of unlike proportions play it.
+
+- satisfied: true
 
 # src/primitives/human/authoring/face/AutoMovieMotionHumanFaceAct.ts#AutoMovieMotionHumanFaceAct.express
 
@@ -18,13 +24,19 @@ A reading at the hold finds 0.4 on the leading side and 0.08 on the other, and a
 
 Four instants and a recipe make an envelope. Its rise and fall between them is evaluated by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The share is written as the weight of the recipe, and the channels are multiplied when they are read.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The channel is read before, halfway into, during, halfway out of and after the expression, and has to be 0, half, whole, half and 0.
+The channel is read before, halfway into, during, halfway out of and after the expression, and has to be 0, half, whole, half and 0. Two bodies of unlike proportions play it.
+
+- satisfied: true
 
 # src/primitives/human/authoring/face/AutoMovieMotionHumanFaceAct.ts#AutoMovieMotionHumanFaceAct.microExpress
 
@@ -32,13 +44,19 @@ The channel is read before, halfway into, during, halfway out of and after the e
 
 A brief trace goes to the `micro` tier and an optional mask to the `beat` tier. How the tiers add up is the mix policy of the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It never sums weights with the mood below.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Two tests read it, one over a smile that must return to its old weight, the other followed by a mask on instants of its own. The brevity depends on the author's seconds.
+Two tests read it, one over a smile that must return to its old weight, the other followed by a mask on instants of its own. The brevity depends on the author's seconds. Two bodies of unlike proportions play it.
+
+- satisfied: true
 
 # src/primitives/human/authoring/face/AutoMovieMotionHumanFaceAct.ts#AutoMovieMotionHumanFaceAct.microTrace
 
@@ -46,27 +64,39 @@ Two tests read it, one over a smile that must return to its old weight, the othe
 
 It hands out one affect's recipe for the side that leads. When and how strongly it leaks is said by `microExpress`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The table of affects is mirrored by name for the side.
+It writes the leading side's weights on the named side and the others on the opposite. The weights are the author's; without them those of the public table `MICRO_AFFECTS` hold, whose strongest leading weight lies above the other side's for every affect.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A test goes over the preset recipes and wants every named channel to move. Whether a viewer reads the affect is not something it can tell.
+Every preset affect is played on both sides and each named channel has to move. The leading side has to be the stronger one, and authored weights must arrive as given. Whether a viewer reads the affect is not something a test can tell. Two bodies of unlike proportions play it.
+
+- satisfied: true
 
 # src/primitives/human/authoring/face/AutoMovieMotionHumanFaceAct.ts#AutoMovieMotionHumanFaceAct.oralHabit
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Each habit is a row of face keys at the author's instants, and a gulp adds a dip of the head. The blend between keys is the compiler's.
+Each habit is a row of face keys at the author's instants, and a gulp adds a dip of the head. The blend between keys is the compiler's. `side` names where the lips press in a bite. The bite itself tucks the whole lower lip, because the face has no channel for one side: the `@todo` at `IOralHabitLipBite.side` waits for it, and then the side tucks the lip there.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-A lick from the right swaps the sides of the table's recipes. The table holds the shares of every stage.
+Stages, dip and share are the author's. Without them the public tables `ORAL_HABITS` and `ORAL_HABIT_GULP_HEAD_DIP` hold. A lick from the right exchanges the third and the fourth stage.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The case `oralHabit` plays it in the feature suite. No unit test names it.
+A test reads every channel of every stage of all six kinds at its own second, at half share. Further ones read authored stages, both sides of a bite, both directions of a lick, and the nod of a gulp at two dips and two shares with its return. Two bodies of unlike proportions play it.
+
+- satisfied: true
 
 # src/primitives/human/authoring/face/AutoMovieMotionHumanFaceAct.ts#AutoMovieMotionHumanFaceAct.stagger
 
@@ -74,13 +104,19 @@ The case `oralHabit` plays it in the feature suite. No unit test names it.
 
 The same expression is stated twice with a mask, once for the brows and eyes and once for the rest. The masks are applied by the compiler.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It splits by region, which is a fixed list, and keeps both sets of instants apart.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-At a second when the brows are up the mouth must still rest, and later the mouth has to follow.
+At a second when the brows are up the mouth must still rest, and later the mouth has to follow. Two bodies of unlike proportions play it.
+
+- satisfied: true
 
 # src/primitives/human/authoring/face/AutoMovieMotionHumanFaceAct.ts#AutoMovieMotionHumanFaceAct.syncBeat
 
@@ -88,10 +124,16 @@ At a second when the brows are up the mouth must still rest, and later the mouth
 
 A body operation and an expression stand next to each other on common instants. Neither knows the other's frames.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 It returns the two in a list.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The body's pose with the face must equal the one without it, and the smile must be at its share during the hold.
+The body's pose with the face must equal the one without it, and the smile must be at its share during the hold. Two bodies of unlike proportions play it.
+
+- satisfied: true

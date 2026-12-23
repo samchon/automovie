@@ -99,6 +99,9 @@ export namespace AutoMovieMotionHumanFaceAct {
     | "surprise"
     | "doubt";
 
+  /** The weights of a concealed affect on its leading side, the other side and the middle. */
+  export interface IMicroTrace extends IFacialSided {}
+
   /** A named masking beat that hides a micro-expression. */
   export type MicroMask = "blink" | "lipPress" | "politeSmile";
 
@@ -106,7 +109,7 @@ export namespace AutoMovieMotionHumanFaceAct {
    * The diagnostic channels of each concealed affect on its leading side, the
    * other side and the middle of the face. The numbers are authored choices.
    */
-  export const MICRO_AFFECTS: Readonly<Record<MicroAffect, IFacialSided>> =
+  export const MICRO_AFFECTS: Readonly<Record<MicroAffect, IMicroTrace>> =
     MICRO_AFFECT_RECIPES;
 
   /**
@@ -114,13 +117,15 @@ export namespace AutoMovieMotionHumanFaceAct {
    *
    * @param affect The affect that leaks.
    * @param side The side that leads, the person's own.
+   * @param trace The weights it leaks with; those of {@link MICRO_AFFECTS} when absent.
    * @returns The recipe, to give {@link microExpress} as its target.
    */
   export function microTrace(
     affect: MicroAffect,
     side: AutoMovieHumanSide,
+    trace: IMicroTrace = MICRO_AFFECTS[affect],
   ): IAutoMovieExpressionRecipe {
-    return sidedRecipe(`micro-${affect}`, side, MICRO_AFFECT_RECIPES[affect]);
+    return sidedRecipe(`micro-${affect}`, side, trace);
   }
 
   /**
@@ -328,7 +333,9 @@ export namespace AutoMovieMotionHumanFaceAct {
    * Each habit is a sequence of recipe stages in order, including a leading and
    * a trailing key of weight 0; the weights and channels are authored choices.
    */
-  export const ORAL_HABITS = ORAL_HABIT_RECIPES;
+  export const ORAL_HABITS: Readonly<
+    Record<OralHabitKind, readonly IOralHabitStage[]>
+  > = ORAL_HABIT_RECIPES;
 
   /**
    * Forward bend of the head during a gulp, in clinical degrees.
@@ -337,8 +344,28 @@ export namespace AutoMovieMotionHumanFaceAct {
    */
   export const ORAL_HABIT_GULP_HEAD_DIP: number = GULP_HEAD_DIP;
 
+  /** The face of one key of a habit and how much of it shows there. */
+  export interface IOralHabitStage {
+    /** The whole face at the key. */
+    readonly recipe: IAutoMovieExpressionRecipe;
+
+    /**
+     * The share of the face that shows at the key, from 0 to 1.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly weight: number;
+  }
+
   /** Fields every oral habit shares. */
-  export interface IOralHabitCommon {
+  export interface IOralHabitCommon<Stages extends readonly IOralHabitStage[]> {
+    /**
+     * The face at each key instant, in order. {@link ORAL_HABITS} of the same
+     * kind when absent.
+     */
+    readonly stages?: Stages;
+
     /**
      * The share of the habit that shows, from 0 to 1. An authored choice.
      *
@@ -354,66 +381,92 @@ export namespace AutoMovieMotionHumanFaceAct {
     readonly mask?: readonly AutoMovieFacialRegion[];
   }
 
-  /** An asymmetric lip bite. */
-  export interface IOralHabitLipBite<Instant extends string> extends IOralHabitCommon {
+  type Four<T> = readonly [T, T, T, T];
+  type Five<T> = readonly [T, T, T, T, T];
+  type Six<T> = readonly [T, T, T, T, T, T];
+  type Seven<T> = readonly [T, T, T, T, T, T, T];
+
+  /** A bite on the lower lip. */
+  export interface IOralHabitLipBite<Instant extends string>
+    extends IOralHabitCommon<Six<IOralHabitStage>> {
     /** The habit. */
     readonly kind: "lipBite";
 
     /** The six key instants of the drop, two tucks, the release and the rest. */
-    readonly times: readonly [Instant, Instant, Instant, Instant, Instant, Instant];
+    readonly times: Six<Instant>;
 
-    /** The side that bites; absent, both sides act alike. */
+    /**
+     * The side on which the lips press together; absent, both sides press.
+     *
+     * @todo Waits for a channel that tucks the lower lip on one side. The face
+     *   has one tuck of the whole lip, `lipBiteLower`. Then this names the side
+     *   that bites.
+     */
     readonly side?: AutoMovieHumanSide;
   }
 
   /** A pursed mouth. */
-  export interface IOralHabitLipPurse<Instant extends string> extends IOralHabitCommon {
+  export interface IOralHabitLipPurse<Instant extends string>
+    extends IOralHabitCommon<Four<IOralHabitStage>> {
     /** The habit. */
     readonly kind: "lipPurse";
 
     /** The four key instants of the rise, two holds and the rest. */
-    readonly times: readonly [Instant, Instant, Instant, Instant];
+    readonly times: Four<Instant>;
   }
 
   /** A tongue passed across the lips. */
-  export interface IOralHabitLipLick<Instant extends string> extends IOralHabitCommon {
+  export interface IOralHabitLipLick<Instant extends string>
+    extends IOralHabitCommon<Seven<IOralHabitStage>> {
     /** The habit. */
     readonly kind: "lipLick";
 
     /** The seven key instants of the open, two sides, retract, press and rest. */
-    readonly times: readonly [
-      Instant, Instant, Instant, Instant, Instant, Instant, Instant,
-    ];
+    readonly times: Seven<Instant>;
 
-    /** The direction of the sweep, by the person's own sides. */
+    /**
+     * The direction of the sweep, by the person's own sides. `rightToLeft`
+     * exchanges the third and the fourth stage.
+     */
     readonly direction: "leftToRight" | "rightToLeft";
   }
 
   /** A clenched jaw with two pulses. */
-  export interface IOralHabitJawClench<Instant extends string> extends IOralHabitCommon {
+  export interface IOralHabitJawClench<Instant extends string>
+    extends IOralHabitCommon<Five<IOralHabitStage>> {
     /** The habit. */
     readonly kind: "jawClench";
 
     /** The five key instants of the two peaks, the between and the rest. */
-    readonly times: readonly [Instant, Instant, Instant, Instant, Instant];
+    readonly times: Five<Instant>;
   }
 
   /** A swallow with a micro-dip of the head. */
-  export interface IOralHabitGulp<Instant extends string> extends IOralHabitCommon {
+  export interface IOralHabitGulp<Instant extends string>
+    extends IOralHabitCommon<Five<IOralHabitStage>> {
     /** The habit. */
     readonly kind: "gulp";
 
     /** The five key instants of the press, the throat wave, the settle and the rest. */
-    readonly times: readonly [Instant, Instant, Instant, Instant, Instant];
+    readonly times: Five<Instant>;
+
+    /**
+     * How far the head nods with the swallow at full intensity, in degrees from
+     * 0. {@link ORAL_HABIT_GULP_HEAD_DIP} when absent.
+     *
+     * @minimum 0
+     */
+    readonly dip?: number;
   }
 
   /** Puffed cheeks with an optional release. */
-  export interface IOralHabitCheekPuff<Instant extends string> extends IOralHabitCommon {
+  export interface IOralHabitCheekPuff<Instant extends string>
+    extends IOralHabitCommon<Five<IOralHabitStage>> {
     /** The habit. */
     readonly kind: "cheekPuff";
 
     /** The five key instants of the inflation, the release and the rest. */
-    readonly times: readonly [Instant, Instant, Instant, Instant, Instant];
+    readonly times: Five<Instant>;
   }
 
   /** An oral or throat micro-habit, its share and the instants of its keys. */
@@ -434,16 +487,18 @@ export namespace AutoMovieMotionHumanFaceAct {
    * shows the bulge of the jaw muscle or the back of the tongue, so those parts
    * of a clench and a gulp are left out.
    *
-   * @param props The habit, its key instants, its share, the side of a bite or
-   *   the direction of a lick.
+   * @param props The habit, its key instants, its stages, its share, the
+   *   pressed side of a bite, the direction of a lick or the dip of a gulp.
    * @returns The expression part, followed by the head dip for a gulp.
    */
   export function oralHabit<Instant extends string>(
     props: IOralHabit<Instant>,
   ): readonly IAutoMovieMotionHumanOperand<Instant>[] {
-    const stages = props.kind === "lipLick" && props.direction === "rightToLeft"
-      ? swapLickSides(ORAL_HABIT_RECIPES.lipLick)
-      : ORAL_HABIT_RECIPES[props.kind];
+    const authored: readonly IOralHabitStage[] = props.stages ?? ORAL_HABITS[props.kind];
+    const stages: readonly IOralHabitStage[] =
+      props.kind === "lipLick" && props.direction === "rightToLeft"
+        ? swapLickSides(authored)
+        : authored;
     const asymmetry: IAutoMovieFacialAsymmetry | undefined =
       props.kind === "lipBite" && props.side !== undefined
         ? props.side === "left" ? { left: 0, right: -1 } : { left: -1, right: 0 }
@@ -466,7 +521,7 @@ export namespace AutoMovieMotionHumanFaceAct {
     if (props.kind === "gulp") {
       const [first, second, peak, beforeLast, last] = props.times;
       parts.push(AutoMovieMotionHumanPose.add<Instant>({
-        angles: { head: [GULP_HEAD_DIP, 0, 0] },
+        angles: { head: [props.dip ?? ORAL_HABIT_GULP_HEAD_DIP, 0, 0] },
         peak: props.intensity,
         start: first,
         end: last,
@@ -479,15 +534,9 @@ export namespace AutoMovieMotionHumanFaceAct {
 
   /** Exchange the left and right stages of a lip lick. */
   function swapLickSides(
-    stages: readonly {
-      readonly recipe: IAutoMovieExpressionRecipe;
-      readonly weight: number;
-    }[],
-  ): readonly {
-    readonly recipe: IAutoMovieExpressionRecipe;
-    readonly weight: number;
-  }[] {
-    const result = [...stages];
+    stages: readonly IOralHabitStage[],
+  ): readonly IOralHabitStage[] {
+    const result: IOralHabitStage[] = [...stages];
     const left = result[2];
     const right = result[3];
     result[2] = right;
