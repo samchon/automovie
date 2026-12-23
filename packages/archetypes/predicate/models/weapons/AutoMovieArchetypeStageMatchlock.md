@@ -10,4 +10,4 @@ A single museum record fixes overall length, barrel and mass. The breech's place
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests hold the match's burning end over the pan and run the barrel its whole length to the muzzle above the fore-stock. The named case faces butt and muzzle in opposite directions.
+Tests hold the match's burning end over the pan and run the barrel its whole length to the muzzle above the fore-stock. The named case faces butt and muzzle in opposite directions. The trigger's face looks ahead on the lever's front.

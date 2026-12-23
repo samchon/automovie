@@ -446,6 +446,23 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     promises: [
       {
+        name: "the trigger's face looks ahead, for a finger that pulls back",
+        read: { type: "angle", from: { site: "trigger", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the finger lies on the trigger's front",
+        read: {
+          type: "distance",
+          from: { parts: ["trigger"], align: { z: "max" } },
+          to: { site: "trigger" },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
         name: "the matchlock runs from its butt at the origin to its muzzle at its length",
         read: {
           type: "distance",
@@ -480,6 +497,23 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         },
       }),
     promises: [
+      {
+        name: "the trigger's face looks ahead, for a finger that pulls back",
+        read: { type: "angle", from: { site: "trigger", axis: "y" }, to: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the finger lies on the trigger's front",
+        read: {
+          type: "distance",
+          from: { parts: ["trigger"], align: { z: "max" } },
+          to: { site: "trigger" },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
       {
         name: "the rifle runs from its butt at the origin to its muzzle at its length",
         read: {

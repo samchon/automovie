@@ -10,4 +10,4 @@ Every size belongs to one recorded rifle, and stock, wrist and trigger sections 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A test seats the cap on the nipple's top a centimetre ahead of the breech, and another follows the barrel from the fore-stock to the muzzle. The named case measures butt to muzzle.
+A test seats the cap on the nipple's top a centimetre ahead of the breech, and another follows the barrel from the fore-stock to the muzzle. The named case measures butt to muzzle. The trigger's face looks ahead on the lever's front.

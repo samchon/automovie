@@ -44,8 +44,8 @@ export namespace AutoMovieArchetypeStageMatchlock {
    * - `grip`: the stock's wrist behind the breech, a 9 cm handle the trigger hand
    *   holds in a power grip round its 36 mm, with `+X` up and `+Y` toward `-Z`;
    *   the grasp exists at one turn only.
-   * - `trigger`: the trigger's face under the stock, its `+Y` back along `-Z`,
-   *   which the trigger finger pulls.
+   * - `trigger`: the trigger's front face under the stock, its `+Y` ahead along
+   *   `+Z`, where the finger lies and pulls back.
    * - `foreEnd`: the fore-stock under the barrel, a 0.12 m handle the other hand
    *   holds from below in a power grip round its 40 mm, with `+X` along `+Z`;
    *   any turn about it is the same grasp.

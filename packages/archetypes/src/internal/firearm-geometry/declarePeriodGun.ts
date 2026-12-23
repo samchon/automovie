@@ -99,7 +99,7 @@ export function declarePeriodGun<Id extends string>(
       },
       {
         parent: { part: null, offset: { y: -0.045, z: pull } },
-        child: { part: "trigger" },
+        child: { part: "trigger", align: { z: "max" } },
       },
       ...lock.connections,
     ],
@@ -110,8 +110,8 @@ export function declarePeriodGun<Id extends string>(
         kind: "trigger",
         at: {
           part: "trigger",
-          align: { z: "min" },
-          facing: { out: { x: 0, y: 0, z: -1 } },
+          align: { z: "max" },
+          facing: { out: { x: 0, y: 0, z: 1 } },
         },
         carries: ["trigger"],
         rides: null,
