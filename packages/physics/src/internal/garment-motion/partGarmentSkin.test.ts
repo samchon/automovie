@@ -60,7 +60,7 @@ describe("partGarmentSkin", () => {
   it("leaves the room between two parts that lie in each other, and moves both alike", () => {
     for (const now of [-0.01, -0.002, 0.003]) {
       const { ways, room } = part(0.1, now, [...LEFT!, ...RIGHT!]);
-      assert.ok(room > 7 / 8 * ROOM && room < 2 * ROOM, `${now}: ${room}`);
+      assert.ok(room > 0.0075 && room < 2 * ROOM, `${now}: ${room}`);
       const half: number = ways.length / 2;
       const [left, right] = [ways.subarray(0, half), ways.subarray(half)];
       assert.ok(Math.abs(Math.min(...left) + Math.max(...right)) < 1e-3, `${now}`);
@@ -69,7 +69,7 @@ describe("partGarmentSkin", () => {
 
   it("leaves the clothed part where it is drawn and moves the bare one", () => {
     const { ways, room } = part(0.1, -0.01);
-    assert.ok(room > 7 / 8 * ROOM && room < 2 * ROOM, `${room}`);
+    assert.ok(room > 0.0075 && room < 2 * ROOM, `${room}`);
     assert.ok(ways.subarray(0, ways.length / 2).every((way) => way === 0));
   });
 

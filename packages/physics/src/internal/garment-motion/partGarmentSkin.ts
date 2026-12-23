@@ -7,11 +7,13 @@ import { AutoMovieGeometryTriangleGeometryOperations as Triangles } from "@autom
  */
 const DEPTH: number = 0.02;
 /**
- * Share of the room that may stay missing. An estimate: of the 4 mm that two layers of
- * trousers ask for, 3 mm are the range in which contacts begin to push, so an eighth less
- * still holds them.
+ * Share of the room that may stay missing, and the most metres of it. Both are estimates
+ * that trade room for time: the last tenths of a millimetre took a standing pose all
+ * repetitions. What is missing comes out of the three contact ranges that the room holds
+ * besides clearances and thickness, 3 mm in all, so a pose that ends by this rule keeps at
+ * least 2.5 mm of them. One that ends after `ROUNDS` can miss more.
  */
-const MISSING: number = 1 / 8;
+const [MISSING, MOST]: [number, number] = [1 / 8, 0.0005];
 /**
  * Most repetitions of one pose. An estimate from six poses of a walk: 4.3 mm of 8 mm
  * were missing at most after 36.
@@ -178,7 +180,7 @@ export function partGarmentSkin(
           at = one;
         }
         if (lack <= 0) continue;
-        if (lack > MISSING * wide) missing = true;
+        if (lack > Math.min(MISSING * wide, MOST)) missing = true;
         gap(xyz, vertex, at);
         let square: number = 0;
         for (let i: number = 0; i < 3; ++i) square += weights[i]! ** 2;
