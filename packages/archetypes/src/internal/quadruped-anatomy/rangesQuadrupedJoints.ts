@@ -30,7 +30,7 @@ import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
  * set torque (doi 10.1186/s13018-023-03896-1), which is no end of its travel.
  *
  * The trunk is the root. A limb's or a head's axis that nobody measured is locked
- * at rest:
+ * at rest, since the bones hold it near there:
  *
  * - The elbow, the carpus, the tarsus, both fetlocks, the head and the jaw are
  *   hinges in that dog. In a horse a ridge and groove and the collateral
@@ -45,12 +45,20 @@ import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
  * 10.2460/ajvr.22.10.0171), which finds the dog's and the sheep's alike. Each
  * bound is two standard deviations past the mean, as the goniometric tables'.
  *
- * The soft parts of the face are left free where nobody measured them, since they
- * do move there: an ear is pinned back and pricked forward, and a lip curls. An
- * act that turns them says how far. About its own length an ear turns by half of
- * the 180 degrees that a horse's can (https://en.wikipedia.org/wiki/Horse), to
- * either side of rest. No range was found for the ears of another species, which
- * take the horse's.
+ * About its own length an ear turns by half of the 180 degrees that a horse's can
+ * (https://en.wikipedia.org/wiki/Horse), to either side of rest. No range was
+ * found for the ears of another species, which take the horse's.
+ *
+ * The other ranges of the soft parts are estimates, for want of a published one,
+ * from what the animal is seen to do. They are wide enough for that and end where
+ * the part would enter the head:
+ *
+ * - An ear lies flat back along the neck and points flat ahead, each a quarter
+ *   turn from an ear that stands square to both, and a third of that more for one
+ *   that leans. It swings as far inward and outward.
+ * - The upper lip curls back until it stands square to its rest, as in flehmen,
+ *   and hangs down by 20 degrees. It sweeps 20 degrees to either side and does not
+ *   twist.
  */
 export function rangesQuadrupedJoints(
   angles: Readonly<IQuadrupedJointAngles>,
@@ -70,7 +78,11 @@ export function rangesQuadrupedJoints(
     abduction: range(-50, 50),
     twist: locked,
   };
-  const ear: IQuadrupedJointRanges = { twist: range(-90, 90) };
+  const ear: IQuadrupedJointRanges = {
+    flexion: range(-120, 120),
+    abduction: range(-120, 120),
+    twist: range(-90, 90),
+  };
   const blade: IAutoMovieModelJointLimit = {
     type: "rig",
     range: range(-30, 30),
@@ -128,7 +140,11 @@ export function rangesQuadrupedJoints(
     },
     head: hinge(range(-30, 15)),
     jaw: hinge(range(-15, 20)),
-    lip: {},
+    lip: {
+      flexion: range(-90, 20),
+      abduction: range(-20, 20),
+      twist: locked,
+    },
     leftEar: ear,
     rightEar: ear,
     tail: caudal,

@@ -10,8 +10,18 @@ import { QUADRUPED_SKELETON_BONES } from "./QUADRUPED_SKELETON_BONES";
 const LOCKED = { min: 0, max: 0 } as const;
 const FILE = "src/internal/quadruped-anatomy/declareQuadrupedJoints.test.ts";
 
-/** The soft parts of a face, which move further than anybody measured. */
-const SOFT: ReadonlySet<string> = new Set(["leftEar", "rightEar", "lip"]);
+/**
+ * The flexions that the acts of the face ask for, degrees: ears pinned flat back
+ * and pricked flat ahead, a curled lip, a yawn and a chewing jaw, and a head
+ * lowered in a threat. No act turns these joints about another axis.
+ */
+const FACE: Readonly<Record<string, readonly number[]>> = {
+  leftEar: [-90, 90],
+  rightEar: [-90, 90],
+  lip: [-45],
+  jaw: [3, 18],
+  head: [-5],
+};
 
 const balls = (declaration: IAutoMovieModelDeclaration) =>
   new Map(
@@ -31,23 +41,23 @@ const animals = {
 };
 
 describe.each(Object.entries(animals))("the joints of a %s", (_, joints) => {
-  test("leave no axis of a bone without a range", (): void => {
+  test("leave no axis without a range", (): void => {
     assert.ok(joints.size > 20);
     for (const [id, { flexion, abduction, twist }] of joints) {
       assert.ok(QUADRUPED_SKELETON_BONES.some((bone) => bone === id), id);
-      if (SOFT.has(id)) continue;
       assert.ok(flexion !== undefined, `${id} flexes within a range`);
       assert.ok(abduction !== undefined, `${id} swings aside within a range`);
       assert.ok(twist !== undefined, `${id} twists within a range`);
     }
   });
 
-  test("let the ears be pinned and the lip be curled", (): void => {
-    const soft = [...joints].filter(([id]) => SOFT.has(id));
-    assert.ok(soft.length >= 2);
-    for (const [id, { flexion, abduction }] of soft) {
-      assert.equal(flexion, undefined, id);
-      assert.equal(abduction, undefined, id);
+  test("let the face do what its acts ask", (): void => {
+    const face = Object.entries(FACE).filter(([id]) => joints.has(id));
+    assert.ok(face.length >= 3);
+    for (const [id, angles] of face) {
+      const range = joints.get(id)?.flexion as { min: number; max: number };
+      for (const angle of angles)
+        assert.ok(range.min <= angle && angle <= range.max, `${id} at ${angle}`);
     }
   });
 
