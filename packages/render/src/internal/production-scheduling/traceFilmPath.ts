@@ -1,10 +1,12 @@
-import type { IAutoMoviePathFrame } from "@automovie/interface";
+import type {
+  IAutoMoviePathFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { prepareMotionTrailRoute } from "../draw-session/prepareMotionTrailRoute";
 import type { IRoutedFilmWalk } from "./IRoutedFilmWalk";
-import { filmRoutePoints } from "./filmRoutePoints";
 import { interpolatePathFrame } from "./interpolatePathFrame";
 
 /**
@@ -16,8 +18,7 @@ import { interpolatePathFrame } from "./interpolatePathFrame";
  * keyframes and its gait phase. It reads only what the bake produced and places
  * no pose. A sample outside every walk reads nothing.
  *
- * A route longer than the trail sampler's 1,201 points keeps both ends and an
- * even subset between them.
+ * A route holds the position of every baked keyframe.
  *
  * @param walks The production's baked path walks.
  * @returns The source `IAutoMovieRenderDrawScene.inspectMotionTrail` reads.
@@ -31,7 +32,9 @@ export function traceFilmPath(
       walk,
       evidence: prepareMotionTrailRoute({
         id: walk.id,
-        points: filmRoutePoints(walk.locomotion.frames),
+        points: walk.locomotion.frames.map(
+          ({ position: { x, y, z } }: IAutoMoviePathFrame): IAutoMovieVector3 => ({ x, y, z }),
+        ),
         requestedSpeed: walk.requestedSpeed,
         effectiveSpeed: walk.locomotion.speed,
       }),

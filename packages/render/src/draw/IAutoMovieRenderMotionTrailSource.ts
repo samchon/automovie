@@ -43,7 +43,7 @@ export namespace IAutoMovieRenderMotionTrailSource {
     /**
      * Source-owned route and pace. Keep the same immutable descriptor for a
      * route identity within one played occurrence. A new route starts a new
-     * observed segment. A route may contain from two to 1,201 finite points.
+     * observed segment. A route has at least two points.
      */
     readonly route?: IAutoMovieInspectionTrail.IAuthoredRoute;
 

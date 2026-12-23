@@ -112,15 +112,6 @@ test("separates a hard cut, restores the present frame and shares one placement 
     ),
     /not positive/u,
   );
-  await assert.rejects(
-    AutoMovieRenderDraw.samplePlayedTrails(
-      "two shots",
-      subject,
-      { ...request, trail: new Array<string>(17).fill("hero") },
-      2,
-    ),
-    /16 path patterns/u,
-  );
   assert.deepEqual(calls, []);
   await draw.inspect(empty, 2);
   expectSeeks(calls, [2]);

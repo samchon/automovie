@@ -5,7 +5,6 @@ import { readRenderInspectionPath } from "../inspection-identity/readRenderInspe
 import type { IInspectionTrailRead } from "./IInspectionTrailRead";
 import type { ISampleInspectionTrailsProps } from "./ISampleInspectionTrailsProps";
 import type { ITrack } from "./ITrack";
-import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "./MAXIMUM_INSPECTION_TRAIL_SAMPLES";
 import { TRAIL_STILL_DISTANCE } from "./TRAIL_STILL_DISTANCE";
 import { ancestors } from "./ancestors";
 import { compatibleRemount } from "./compatibleRemount";
@@ -25,12 +24,6 @@ export async function sampleInspectionTrails(
   if (props.patterns.length === 0) return [];
   if (props.times.length === 0 || props.times.some((time) => time < 0))
     throw new Error("Trail times must be one or more nonnegative seconds");
-  if (props.times.length > MAXIMUM_INSPECTION_TRAIL_SAMPLES)
-    throw new Error(
-      "A trail can request at most " +
-        MAXIMUM_INSPECTION_TRAIL_SAMPLES +
-        " samples",
-    );
   const times: number[] = [...props.times].sort((a, b) => a - b);
   const tracks: ITrack[] = selectTracks(props.scene, props.patterns);
   const at: THREE.Vector3 = new THREE.Vector3();

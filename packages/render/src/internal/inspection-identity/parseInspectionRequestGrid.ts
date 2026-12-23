@@ -1,7 +1,6 @@
 import type { IAutoMovieInspectionGrid } from "@automovie/interface";
 
 import type { IFloorText } from "./IFloorText";
-import { MAXIMUM_GRID_STEPS } from "./MAXIMUM_GRID_STEPS";
 import { parseInspectionRequestFloor } from "./parseInspectionRequestFloor";
 
 /**
@@ -20,12 +19,10 @@ export function parseInspectionRequestGrid(
     read === null ||
     read.min.x >= read.max.x ||
     read.min.z >= read.max.z ||
-    step <= 0 ||
-    (read.max.x - read.min.x) / step > MAXIMUM_GRID_STEPS ||
-    (read.max.z - read.min.z) / step > MAXIMUM_GRID_STEPS
+    step <= 0
   )
     throw new Error(
-      `Inspection grid "${text}" is not x0,z0,x1,z1 in metres with x0 < x1 and z0 < z1, optional @step= a positive spacing of at most ${MAXIMUM_GRID_STEPS} steps along each axis and @y= the floor height`,
+      `Inspection grid "${text}" is not x0,z0,x1,z1 in metres with x0 < x1 and z0 < z1, optional @step= a positive spacing and @y= the floor height`,
     );
   return {
     min: read.min,

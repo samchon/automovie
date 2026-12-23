@@ -166,7 +166,6 @@ describe("motion trails", (): void => {
       );
       assert(AutoMovieGeometryCaptureRecord.comparison(motionless.record));
 
-      const excessiveTimes = Array.from({ length: 1_202 }, (_, at) => at / 60);
       for (const value of [
         [],
         [{ ...trail, motion: undefined }],
@@ -196,8 +195,6 @@ describe("motion trails", (): void => {
             },
           },
         ],
-        [{ ...trail, times: excessiveTimes }],
-        Array.from({ length: 65 }, (_, at) => ({ ...trail, path: String(at) })),
       ]) {
         const corrupt = {
           ...selected.record,

@@ -1,12 +1,10 @@
 import type { IAutoMoviePlanInspectionTrailTimesProps } from "@automovie/interface";
 
-import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "../diagnostic-overlays/MAXIMUM_INSPECTION_TRAIL_SAMPLES";
-
 /**
  * Plan the drawn second and surrounding trail sample seconds in time order.
  * The request's positive finite reach and ticks per second are clipped to the
- * subject's finite running interval. A clipped request above 1,201 samples
- * rejects before any scene placement.
+ * subject's finite running interval. A request for more samples than one array
+ * holds rejects before any scene placement.
  */
 export function planInspectionTrailTimes(
   props: IAutoMoviePlanInspectionTrailTimesProps,
@@ -33,9 +31,9 @@ export function planInspectionTrailTimes(
   const after: number = Math.floor(
     Math.min(reach, props.durationSeconds - props.seconds) * ticks + 1e-9,
   );
-  if (before + after + 1 > MAXIMUM_INSPECTION_TRAIL_SAMPLES)
-    throw new Error(
-      `A trail can request at most ${MAXIMUM_INSPECTION_TRAIL_SAMPLES} samples`,
+  if (before + after + 1 > 2 ** 32 - 1)
+    throw new RangeError(
+      `Trail reach ${reach} at ${ticks} ticks per second asks for ${before + after + 1} samples; an array holds ${2 ** 32 - 1}`,
     );
   const times: number[] = [];
   for (let k: number = -before; k <= after; k++) {

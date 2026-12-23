@@ -473,7 +473,7 @@ export namespace AutoMovieRenderInspection {
   /**
    * Plan ascending trail sample times on the subject interval.
    *
-   * Require positive reach and rate. Refuse more than 1,201 samples before placement.
+   * Require positive reach and rate.
    */
   export function planTrailTimes(
     props: IAutoMoviePlanInspectionTrailTimesProps,
@@ -498,7 +498,7 @@ export namespace AutoMovieRenderInspection {
    *
    * Seek in order and leave the scene at the last sample. Split on missing,
    * replaced or unmeasurable objects or changed ancestry. Refuse an invalid time
-   * set, over 1,201 samples, over 64 paths, an unmatched path or a failed seek.
+   * set, an unmatched path or a failed seek.
    */
   export function sampleTrails(
     props: ISampleTrailsProps,

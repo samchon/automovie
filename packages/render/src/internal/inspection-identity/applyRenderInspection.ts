@@ -27,6 +27,9 @@ import { chooseInspectionMarks } from "../diagnostic-overlays/chooseInspectionMa
 import { colorInspectionObjects } from "../diagnostic-overlays/colorInspectionObjects";
 import { createInspectionUnderlay } from "../diagnostic-overlays/createInspectionUnderlay";
 import { legendInspectionMarks } from "../diagnostic-overlays/legendInspectionMarks";
+import type { IInspectionGridPlane } from "../diagnostic-overlays/IInspectionGridPlane";
+import { createInspectionGrid } from "../diagnostic-overlays/createInspectionGrid";
+import { legendInspectionGrid } from "../diagnostic-overlays/legendInspectionGrid";
 import { measureInspectionGrid } from "../diagnostic-overlays/measureInspectionGrid";
 import { mergeInspectionLegends } from "../diagnostic-overlays/mergeInspectionLegends";
 import { placeInspectionUnderlay } from "../diagnostic-overlays/placeInspectionUnderlay";
@@ -77,8 +80,9 @@ import { underlayLegend } from "./underlayLegend";
  *    not measured. Edges drawn over a surface show how its triangles follow
  *    the form, and with `surface` off they are drawn alone; no material is
  *    switched to wireframe. With `grid`, the asked `grid`, `grid/axis` and
- *    `grid/origin` kinds are measured on the floor rectangle: one mark per
- *    line, `grid/x<v>` or `grid/z<v>`, so a label reads its coordinate.
+ *    `grid/origin` kinds are measured on the floor rectangle: a mark per named
+ *    line, `grid/x<v>` or `grid/z<v>`, so a label reads its coordinate. One
+ *    plane draws every line when `parts` and `hide` leave the whole grid in.
  * 3. **Selection.** Every drawn object and every mark of an asked kind has a
  *    path, and a mark's path extends the path of the object it belongs to, so
  *    one pattern selects, hides, labels and colours objects and marks alike:
@@ -222,17 +226,23 @@ export function applyRenderInspection(
   const meshes: AutoMovieRenderInspectionGeometry.IMeasureMeshesResult["meshes"] =
     measuredMeshes.meshes;
   // The grid is fixed in the scene root's frame, so its marks never move.
-  const measured: IAutoMovieRenderInspectionMeasured[] =
+  const floor: IAutoMovieRenderInspectionMeasured | null =
     request.grid === null
+      ? null
+      : {
+          anchor: scene,
+          marks: measureInspectionGrid(request.grid, asks, [
+            ...request.parts,
+            ...request.hide,
+            ...request.label,
+            ...request.color.map(({ pattern }): string => pattern),
+          ]),
+          refresh: (): void => {},
+        };
+  const measured: IAutoMovieRenderInspectionMeasured[] =
+    floor === null
       ? measuredMeshes.measured
-      : [
-          ...measuredMeshes.measured,
-          {
-            anchor: scene,
-            marks: measureInspectionGrid(request.grid, asks),
-            refresh: (): void => {},
-          },
-        ];
+      : [...measuredMeshes.measured, floor];
 
   admitPaths(drawn, measured, asks, identityOf, identify);
   function selectsAt(path: string, identity: string): boolean {
@@ -276,6 +286,11 @@ export function applyRenderInspection(
     (set: IAutoMovieRenderInspectionMeasured): IAutoMovieMark[] =>
       set.marks.filter((mark: IAutoMovieMark): boolean => selects(mark.path)),
   );
+  // The plane draws the lines, so their marks only name them.
+  const wholeGrid: boolean =
+    floor !== null &&
+    floor.marks.some(({ kind }: IAutoMovieMark): boolean => kind !== "grid/origin") &&
+    selects("grid");
   const reserved: IApplyInspectionReservedItem[] = [
     { use: "the flag", color: INSPECTION_PALETTE.flagged },
     ...(request.shade === "clay"
@@ -413,8 +428,10 @@ export function applyRenderInspection(
             set: IAutoMovieRenderInspectionMeasured,
           ): [THREE.Object3D, IAutoMovieMark[]] => [
             set.anchor,
-            set.marks.filter((mark: IAutoMovieMark): boolean =>
-              selects(mark.path),
+            set.marks.filter(
+              (mark: IAutoMovieMark): boolean =>
+                selects(mark.path) &&
+                !(wholeGrid && set === floor && mark.kind !== "grid/origin"),
             ),
           ],
         ),
@@ -430,6 +447,20 @@ export function applyRenderInspection(
     );
     undo.push((): void => overlay.dispose());
     group.add(overlay.object);
+
+    // Grid: one plane for every line of it.
+    if (request.grid !== null && wholeGrid) {
+      const plane: IInspectionGridPlane = createInspectionGrid(
+        request.grid,
+        {
+          line: kinds.get("grid")?.color ?? null,
+          axis: kinds.get("grid/axis")?.color ?? null,
+        },
+        style,
+      );
+      undo.push(plane.dispose);
+      group.add(plane.object);
+    }
 
     // Underlay: the reference image on the floor, in the inspection's own group.
     if (
@@ -450,6 +481,7 @@ export function applyRenderInspection(
       if (
         own.object.children.length ||
         overlay.object.children.length ||
+        wholeGrid ||
         underlayPlacement !== null
       ) {
         if (group.parent === null) scene.add(group);
@@ -480,6 +512,9 @@ export function applyRenderInspection(
         legend.length,
         ...mergeInspectionLegends([
           legendInspectionMarks(marks, kinds),
+          request.grid !== null && floor !== null && wholeGrid
+            ? legendInspectionGrid(request.grid, floor.marks, kinds.get("grid"))
+            : [],
           surfaces,
           underlayLegend(request, underlayPlacement),
         ]),

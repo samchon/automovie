@@ -116,7 +116,7 @@ describe("traceFilmPath", (): void => {
     assert.equal(traceFilmPath([walk([frame(0, { x: 2, y: 0, z: 3 })])]).read(sample({ filmTime: 1.01 })), undefined);
   });
 
-  test("keeps both ends and an even subset of a route longer than 1,201 points", (): void => {
+  test("keeps every keyframe of a long route", (): void => {
     const frames: IAutoMoviePathFrame[] = Array.from(
       { length: 2_401 },
       (_: unknown, index: number): IAutoMoviePathFrame => frame(index / 100, { x: index, y: 0, z: 0 }),
@@ -124,10 +124,10 @@ describe("traceFilmPath", (): void => {
     const points: readonly IAutoMovieVector3[] | undefined = traceFilmPath([walk(frames)]).read(sample({ filmTime: 1 }))?.route
       ?.points;
     assert.ok(points !== undefined);
-    assert.equal(points.length, 1_201);
+    assert.equal(points.length, 2_401);
     assert.deepEqual(
       points.map((point: IAutoMovieVector3): number => point.x),
-      Array.from({ length: 1_201 }, (_: unknown, k: number): number => 2 * k),
+      Array.from({ length: 2_401 }, (_: unknown, k: number): number => k),
     );
   });
 });

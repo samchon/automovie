@@ -27,8 +27,8 @@ test("reads a grid with a one-metre step and a ground floor by default", () => {
   assert.equal(parseInspectionRequestGrid(null), null);
 });
 
-test("refuses an inverted grid, a non-positive step and more than 1000 steps per axis", () => {
-  for (const text of ["1,0,0,1", "0,1,1,0", "0,0,1,1@step=0", "0,0,1001,1", "0,0,10,10@step=0.001", "0,0,1,1@tilt=2"])
-    assert.throws(() => parseInspectionRequestGrid(text), { message: `Inspection grid "${text}" is not x0,z0,x1,z1 in metres with x0 < x1 and z0 < z1, optional @step= a positive spacing of at most 1000 steps along each axis and @y= the floor height` });
-  assert.deepEqual(parseInspectionRequestGrid("0,0,1000,1")?.max, { x: 1000, z: 1 });
+test("refuses an inverted grid and a non-positive step, and takes any number of steps", () => {
+  for (const text of ["1,0,0,1", "0,1,1,0", "0,0,1,1@step=0", "0,0,1,1@tilt=2"])
+    assert.throws(() => parseInspectionRequestGrid(text), { message: `Inspection grid "${text}" is not x0,z0,x1,z1 in metres with x0 < x1 and z0 < z1, optional @step= a positive spacing and @y= the floor height` });
+  assert.deepEqual(parseInspectionRequestGrid("0,0,10000,1@step=0.01")?.max, { x: 10000, z: 1 });
 });
