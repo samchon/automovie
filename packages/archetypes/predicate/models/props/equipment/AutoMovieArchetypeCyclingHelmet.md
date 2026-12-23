@@ -4,7 +4,7 @@
 
 An open oval wall and a cap over it form the shell, at the author's width, height, depth and mass. Each hand's place is declared as a ray onto the side wall, and the compiler finds where it lands. There are no vents, straps or padding, and the shell is not matched to a head.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

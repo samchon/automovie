@@ -4,13 +4,19 @@
 
 The car is five boxes joined face to face, a `seat` site and a `boarding` surface of 0.2 m by 0.8 m on +X, all stated in the model's own frame at track height. The model id is the only option and changes no layout.
 
+- satisfied: false
+
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
 Every size and offset is an authored literal of a scenic proxy. The declaration states no mass, so no physics is claimed for it.
 
+- satisfied: false
+
 ## @evidence .agents/skills/contracts/environments.md#feature-promise-test
 
 The ride test asks for a box above the track-height origin, a level threshold on +X and a seat that faces +Z. Riding through a track is asked with this same car.
+
+- satisfied: true
 
 # src/environments/AutoMovieArchetypeEnvironmentRide.ts#AutoMovieArchetypeEnvironmentRide.trackedRide
 

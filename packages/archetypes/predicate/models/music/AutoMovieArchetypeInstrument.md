@@ -46,13 +46,19 @@ The unit test finds 16 inches from butt to bead, 50 g, and the bead's tangent po
 
 The bow is declared rigid: stick, frog, head and a flat ribbon of hair, held at the frog and touching the string at both ends of the ribbon. Bending of stick and hair is not declared.
 
+- satisfied: false
+
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The catalogue's overall and hair lengths and head height are used as read, and the frog's place is their difference. The remaining thicknesses are the author's.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The unit test reads 745 mm overall, 649 mm of hair and 61 g, and finds both hair contacts facing down from the ribbon's ends.
+
+- satisfied: false
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.uprightPiano
 
@@ -74,13 +80,19 @@ The instrument test compares the piano family with the selector, and the piano's
 
 An author reaches the guitar's declaration by this key: boxes for the body and neck, six strings and a bar for every fret.
 
+- satisfied: false
+
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 Fret distances are a law in the guitar's repeat. No table of them passes through this entry.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The guitar built here and by the selector are held equal in the instrument test, which also refuses an octave law supplied as a dimension.
+
+- satisfied: false
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.violin
 
@@ -88,13 +100,19 @@ The guitar built here and by the selector are held equal in the instrument test,
 
 The violin alone stands under this key. Its bow is a separate declaration that the author makes with `createViolinBow`.
 
+- satisfied: false
+
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The function is given out as it is, with the violin's bands left for the compiler to draw from.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The instrument cases measure the string length, and the unit test finds the direct violin equal to the selected one.
+
+- satisfied: false
 
 # src/models/music/AutoMovieArchetypeInstrument.ts#AutoMovieArchetypeInstrument.IProducers.sideDrum
 

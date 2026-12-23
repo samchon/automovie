@@ -4,13 +4,13 @@
 
 A motorcycle seats its rider astride with pegs and flanks to grip, and a scooter puts both feet on a floorboard behind a shield. Each wheel spins on a joint. The handlebar, the fork and the front wheel turn together about an axis laid back by the rake through the head tube, and the running gear names that joint, the rake, both wheels and the greatest lean for the compiler to steer by. Body, seat and head tube are solid. The suspension does not move, and there is no engine, lever or stand.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 Each named machine carries its maker's seat height, wheelbase, width, tyres, rake, trail, ground clearance and mass whole, so no draw mixes two, and a specimen's author states every one of them. The body hangs at that ground clearance and ends a stated gap off either tyre. Lines cast along the raked axis onto planes of the handlebar and the shield place fork, stem and head tube; the source solves no intersection. Lock, lean, body width, seat place, pegs, board and shield have authored values an author may change. The thickness of seat and board and the bars of the frame are fixed design sizes.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

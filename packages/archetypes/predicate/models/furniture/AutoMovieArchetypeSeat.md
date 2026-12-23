@@ -4,7 +4,7 @@
 
 Eight kinds of seat share one slab, to which a kind adds legs, arms, a plinth, a footrest or a five-star base. The office chair turns and reclines on two joints, and a stated fracture energy lets a breakaway chair fall into declared fragments that the compiler breaks off. A stool's legs stand on the four bearings under its round seat, a leg's radius inside the rim.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

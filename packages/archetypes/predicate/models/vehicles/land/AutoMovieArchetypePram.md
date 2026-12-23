@@ -4,13 +4,13 @@
 
 An open bassinet of a floor and four walls stands on four legs over two axles, with a push bar behind it. The bed lies on the floor between the walls, and the rear axle offers a step for the foot that tips the pram. Each wheel spins about its axle; none swivels. A pram given brake figures hinges a pedal on the rear axle, and pressing it holds no wheel. There is no hood.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 Length, width, handle height, both wheel sizes and mass lie in the bands of one Bugaboo pram, or the author states a specimen's own. The overall length and width run over the wheels and the push bar, and the bassinet, the axles and the legs take what those leave, each by a stated sum of dimensions. The author states clearance, depth, floor, reach and grip, and the size and stroke of a brake pedal. The thickness of walls and pedal are fixed design sizes. Three linear rows leave the bassinet its inside and keep the rear wheels under the bar's reach.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

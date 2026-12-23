@@ -4,7 +4,7 @@
 
 The hand scanner has a leaning grip, a trigger that slides into it and a window that looks ahead. The counter has a belt, a scanner glass, a ledge and a bag hook. The belt is a still body here, with no drive declared.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

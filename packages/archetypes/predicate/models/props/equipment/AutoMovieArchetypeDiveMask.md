@@ -4,13 +4,13 @@
 
 A lens carries a hollow skirt of four walls, and a strap runs from the skirt's sides round behind the head. The face seats inside the skirt. Skirt and strap are stiff; no seal against water and no stretch are claimed.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
 The author gives the lens and the mass, and may give the skirt, the strap and how far back the strap reaches, which are authored figures otherwise. The strap is the band between two half ellipses, one its thickness outside the other, whose ends lie on the skirt's sides. How deep the face sits behind the lens is a fixed 5 mm.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

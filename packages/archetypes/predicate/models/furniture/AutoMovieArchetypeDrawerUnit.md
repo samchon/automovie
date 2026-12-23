@@ -4,7 +4,7 @@
 
 One drawer with its slider is repeated three times for a chest or four for a filing cabinet. The case is five panels and each drawer an open box held on both sides by a slide of three members. The middle member follows the drawer over half its way, and the compiler moves both. The filing cabinet has no handle since the source shows none in figures.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -12,7 +12,7 @@ Fronts and boxes are the bay's height and the case's width less authored gaps. T
 
 The panels, walls and gaps are authored constants. The chest's width and depth and all the cabinet's sizes have one admitted value, so the longest slide, 0.4064 m, ends 3.6 mm before the chest's back and the cabinet's ends with its box.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

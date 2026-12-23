@@ -4,7 +4,7 @@
 
 The sanding block, the measuring tape and the chisel are declared part by part under one entry. The tape's leaves follow one drawn blade by stated ratios and the compiler moves them together. Each part takes its material's density from one opened table, and the stated mass is divided by them.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

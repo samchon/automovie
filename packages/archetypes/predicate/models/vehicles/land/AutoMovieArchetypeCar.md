@@ -4,7 +4,7 @@
 
 Sedan, hatchback, van and pickup share a cabin whose doors, windows, seat backs, pedals, steering and lids move, over four wheels that steer, spin and bounce inside their wheelhouses. Floors are notched there, side panels carry arches, and a rear door's lower corner gives way to the arch. A cockpit adds mirrors, brake and gear controls, a key or a start button, a brake lever or button, and what holds a belt: reel, guide, anchor and an open buckle. The belt itself is a tongue of its own model and a movement line. No engine and no windscreen glass are drawn, and the bonnet between the front wheelhouses is a solid block.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

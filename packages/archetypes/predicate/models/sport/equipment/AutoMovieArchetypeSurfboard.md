@@ -4,7 +4,7 @@
 
 One flat rectangular board stands for a surfboard, with no rounded outline, rocker or fins. It has a deck, a carry grip and both lower rails, the left one on the left of a surfer who faces the nose. A rider's places are declared on the deck only when the author gives their distances, so the board needs no rider.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
