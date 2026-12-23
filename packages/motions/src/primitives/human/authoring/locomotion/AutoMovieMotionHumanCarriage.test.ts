@@ -58,14 +58,14 @@ describe("AutoMovieMotionHumanCarriage", () => {
     }
   });
 
-  test("a hand sent past the arm is refused on its target", () => {
+  test("a hand sent past the arm is refused on its arm", () => {
     const { clock, operations } = Carriage.over({
       length: 3, settle: 0.5, release: 0.5,
       hands: [{ side: "right", at: { ahead: 6, fingers: { x: 0, y: 0, z: 1 }, palm: { x: 0, y: 1, z: 0 } } }],
     });
     assert.deepEqual(playHumanOperand({
       name: "carriage-past-the-arm", location, phases: clock, declare: () => operations,
-      promises: [{ type: "refuse", axis: "target" }],
+      promises: [{ type: "refuse", axis: "right" }],
     }, session), []);
   });
 });

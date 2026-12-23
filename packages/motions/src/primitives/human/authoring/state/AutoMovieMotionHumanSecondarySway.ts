@@ -122,7 +122,12 @@ export namespace AutoMovieMotionHumanSecondarySway {
    * palm before the eyes, a hand on the hat or a fist at the collar.
    */
   export interface IGust extends Omit<ICarriage.IMoment, "lean"> {
-    /** Degrees the trunk leans against the wind and the azimuth the wind comes from. */
+    /**
+     * Degrees the trunk leans against the wind and the azimuth the wind comes from.
+     *
+     * @todo Waits for a trunk that leans by an angle toward any side. The engine
+     *   leans it ahead (0) and back (180) today and refuses every other azimuth.
+     */
     readonly lean: { readonly degrees: number; readonly azimuth: number };
   }
 

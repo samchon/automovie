@@ -75,7 +75,12 @@ export namespace AutoMovieMotionHumanDialogueState {
       swings: [{ angles: { head: [6, 0, 0] }, repeat: { count: 2 } }],
     },
 
-    /** Looking away and up, a finger at the chin. */
+    /**
+     * Looking away and up, a finger at the chin.
+     *
+     * @todo Waits for an arm whose elbow is chosen so that the arm clears the body.
+     *   The forearm passes 43 mm into the chest of an average man today.
+     */
     thinking: {
       face: GESTURE_FACES.thoughtful, angles: { neck: [-3, 0, 8], head: [-5, 0, 10] },
       hands: [{ side: "right", surface: "indexPad", fingers: "eased", at: { type: "site", site: "chin" }, touch: true }],

@@ -117,7 +117,7 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
         name: `instrument-bow-${name}-${direction}`,
         location,
         performers: [{ subject: "a", body: name }],
-        props: [violin(), bow()],
+        props: [violin(name), bow()],
         phases: BOWED,
         declare: () => [
           AutoMovieMotionHumanCustody.prepareCarry({ prop: "bow", sides: ["right"], start: "start", end: "end" }),
@@ -175,7 +175,11 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
                 location,
                 subject: drumModel,
                 frame: {
-                  position: { x: hand === "right" ? -0.15 : 0.15, y: 0.9 - headPoint.y, z: 0.45 },
+                  position: {
+                    x: (hand === "right" ? -1 : 1) * STAGE[name].drum.x,
+                    y: STAGE[name].drum.y - headPoint.y,
+                    z: STAGE[name].drum.z,
+                  },
                   rotation: AutoMovieGeometryQuaternion.identity(),
                 },
                 fixed: true,
@@ -215,17 +219,17 @@ const ICTUSES: IAutoMovieMotionHumanInstrumentStroke.IBeatFigure["ictuses"] = [
   { inward: -0.5, up: 0 },
 ];
 
-/** Conducting frames in front of the left and right shoulders. */
+/** Conducting frames for the baton's tip, a forearm and a baton ahead of the shoulders. */
 const CONDUCT_FRAME: AutoMovieMotionHumanInstrumentStroke.IBeatFigure["frame"] = {
   left: {
     type: "offset",
     of: { type: "link", link: "chest" },
-    transform: { position: { x: 0.22, y: 0, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    transform: { position: { x: 0.22, y: 0, z: 0.55 }, rotation: AutoMovieGeometryQuaternion.identity() },
   },
   right: {
     type: "offset",
     of: { type: "link", link: "chest" },
-    transform: { position: { x: -0.22, y: 0, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    transform: { position: { x: -0.22, y: 0, z: 0.55 }, rotation: AutoMovieGeometryQuaternion.identity() },
   },
 };
 
@@ -329,13 +333,19 @@ function held(
   };
 }
 
-/** A violin fixed at the chin. */
-function violin(): IAutoMovieMotionPerformance.IProp {
+/** Where the instruments stand for each body: under the chin, and a hand below the elbow clear of the hip. */
+const STAGE = {
+  "m-average": { violin: { x: 0.15, y: 1.42, z: 0.2 }, drum: { x: 0.15, y: 0.9, z: 0.45 } },
+  "f-small": { violin: { x: 0.13, y: 1.23, z: 0.18 }, drum: { x: 0.18, y: 0.8, z: 0.46 } },
+} as const;
+
+/** A violin fixed under the chin of a body. */
+function violin(body: keyof typeof STAGE): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "violin",
     location,
     subject: AutoMovieArchetypeViolin.create({ location, id: "violin", scroll: 0.09, mass: 0.45 }),
-    frame: { position: { x: 0.15, y: 1.42, z: 0.2 }, rotation: AutoMovieGeometryQuaternion.identity() },
+    frame: { position: STAGE[body].violin, rotation: AutoMovieGeometryQuaternion.identity() },
     fixed: true,
   });
 }

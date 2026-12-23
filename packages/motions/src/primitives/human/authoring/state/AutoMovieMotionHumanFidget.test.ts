@@ -40,7 +40,7 @@ describe("AutoMovieMotionHumanFidget", () => {
     }
   });
 
-  test("a habit whose hand goes several arm lengths ahead is refused at its target", () => {
+  test("a habit whose hand goes several arm lengths ahead is refused on its arm", () => {
     const { clock, operations } = Fidget.over({
       length: 6, settle: 0.5, release: 0.5,
       habits: [{
@@ -53,7 +53,7 @@ describe("AutoMovieMotionHumanFidget", () => {
     });
     assert.deepEqual(playHumanOperand({
       name: "fidget-past-the-arm", location, phases: clock, declare: () => operations,
-      promises: [{ type: "refuse", axis: "target" }],
+      promises: [{ type: "refuse", axis: "right" }],
     }, session), []);
   });
 });

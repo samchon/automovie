@@ -227,7 +227,7 @@ describe.each(unlikeHumans.BODIES)("AutoMovieMotionHumanFaceAct on %s", (_name, 
 
     test("shows authored stages in place of its own", () => {
       const puff = (cheekPuff: number): AutoMovieMotionHumanFaceAct.IOralHabitStage => ({
-        recipe: { name: "puff", bases: [], channels: { cheekPuff } }, weight: 1,
+        recipe: { name: "puff", bases: [], channels: { cheekPuff } }, weight: cheekPuff === 0 ? 0 : 1,
       });
       const read = keyed({
         kind: "cheekPuff", times: five, intensity: 1, stages: [puff(0), puff(0.2), puff(0.6), puff(0.1), puff(0)],

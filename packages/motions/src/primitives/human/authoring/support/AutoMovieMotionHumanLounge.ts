@@ -54,6 +54,10 @@ export namespace AutoMovieMotionHumanLounge {
    * The clock names `lounging`, where every support bears, and `leaving`, where the
    * body sets out for its entered posture, which it reaches at `end`.
    *
+   * @todo A standing body against a wall waits for a balance over a contact that is
+   *   no floor. The engine judges a horizontal polygon below the mass alone, so a
+   *   back on a wall is refused as unjudged.
+   *
    * @param props The posture and its supports.
    * @returns The support from `start` to `end`.
    */

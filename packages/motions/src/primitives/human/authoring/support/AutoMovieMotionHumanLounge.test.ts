@@ -20,6 +20,12 @@ const location = here();
 /** A site of the armchair. */
 const site = (name: string): IAutoMovieMotionFrameTarget => ({ type: "site", entity: "chair", site: name });
 
+/** The sitting surface below the crease of the knee, and how far behind the ankles the chair stands, metres. */
+const SEATS = {
+  "m-average": { seatHeight: 0.45, behind: 0.36 },
+  "f-small": { seatHeight: 0.4, behind: 0.33 },
+} as const;
+
 /** Play a lounging in an armchair the performer sat down in before. */
 function findings(
   name: string,
@@ -28,12 +34,13 @@ function findings(
   promises: readonly IMotionFeaturePromise[],
 ): string[] {
   const { clock, operation } = Lounge.prepareLounge(props);
+  const { seatHeight, behind } = SEATS[body];
   return playHumanOperand({
     name, location, performers: [{ subject: "a", body }], phases: clock,
     props: [AutoMovieMotionHumanObject.prop({
       id: "chair", location,
-      subject: AutoMovieArchetypeSeat.create({ location, kind: "armchair", mass: 22, seatWidth: 0.48 }, 1),
-      frame: { position: { x: 0, y: 0, z: -0.3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      subject: AutoMovieArchetypeSeat.create({ location, kind: "armchair", mass: 22, seatWidth: 0.48, seatHeight }, 1),
+      frame: { position: { x: 0, y: 0, z: -behind }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       fixed: true,
     })],
     before: (chain) => chain.play({
@@ -131,13 +138,13 @@ describe("AutoMovieMotionHumanLounge", () => {
       }, session), [], body);
   });
 
-  test("a hand laid on a place past the arm is refused on its target", () => {
+  test("a hand laid on a place past the arm is refused on its arm", () => {
     assert.deepEqual(findings("lounge-past-the-arm", "m-average", {
       base: "seated", posture: { pitch: -10, joints: {} }, settle: 0.9, hold: 1,
       wraps: [{
         side: "right",
         on: { type: "world", transform: { position: { x: 0, y: 1, z: 6 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
       }],
-    }, [{ type: "refuse", axis: "target" }]), []);
+    }, [{ type: "refuse", axis: "right" }]), []);
   });
 });

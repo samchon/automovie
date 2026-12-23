@@ -350,7 +350,9 @@ export namespace AutoMovieMotionHumanFaceAct {
     readonly recipe: IAutoMovieExpressionRecipe;
 
     /**
-     * The share of the face that shows at the key, from 0 to 1.
+     * The share of the face that shows at the key, from 0 to 1. It is 0 at the first
+     * and the last key, unless the key is at an edge of the performance: a face that
+     * is still there steps off, and the compiler refuses the step.
      *
      * @minimum 0
      * @maximum 1

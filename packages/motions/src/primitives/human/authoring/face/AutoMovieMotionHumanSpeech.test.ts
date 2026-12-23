@@ -24,8 +24,8 @@ const LINE: IAutoMovieMotionSpeechLine = {
   phrases: [],
 };
 
-/** One second of silence, then a phase that starts the line. */
-const TOLD: IAutoMovieMotionHumanPlay = {
+/** A second and then a second and a half, with the line begun at one of them. */
+const told = (start: "start" | "say"): IAutoMovieMotionHumanPlay => ({
   name: "told",
   law: {
     type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
@@ -36,23 +36,30 @@ const TOLD: IAutoMovieMotionHumanPlay = {
       { name: "wait", length: 1, fixed: true },
       { name: "say", length: 1.5, fixed: true },
     ] },
-    groups: { operations: [AutoMovieMotionHumanSpeech.speak({ start: "say", speech: LINE })] },
+    groups: { operations: [AutoMovieMotionHumanSpeech.speak({ start, speech: LINE })] },
   },
-};
+});
+
+/** The open vowel the performer shows at a second. */
+function reads(start: "start" | "say"): (second: number) => number {
+  const prepared = motionSession().motion.author.prepare({
+    type: "performance", id: "speech", location, performers: [humanPerformer(location, "a", [told(start)])],
+  });
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  return (second) => readPerformance(prepared.value, second).performers[0]!.motion!.visemes?.aa ?? 0;
+}
 
 describe("AutoMovieMotionHumanSpeech", () => {
   test("speak opens the mouth on the line's vowel, counted from the instant it starts on", () => {
-    const [operation] = TOLD.binding!.groups!.operations!;
-    assert.deepEqual(operation, { type: "speak", props: { start: "say", speech: LINE } });
-    const prepared = motionSession().motion.author.prepare({
-      type: "performance", id: "speech", location, performers: [humanPerformer(location, "a", [TOLD])],
-    });
-    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
-    const jaw = (second: number): number =>
-      readPerformance(prepared.value, second).performers[0]!.motion!.expression?.blendshapes
-        ?.find(({ channel }) => channel === "jawOpen")?.weight ?? 0;
-    assert.equal(jaw(0.5), 0);
-    assert.ok(jaw(1.5) > jaw(0.5));
-    assert.ok(jaw(1.5) > jaw(2.4));
+    // The vowel lies from 0.25 to 0.75 s of the line.
+    for (const [start, begins] of [["start", 0], ["say", 1]] as const) {
+      const vowel = reads(start);
+      assert.ok(vowel(begins + 0.5) > 0.5, `${start}: ${vowel(begins + 0.5)}`);
+      for (const silent of [begins, begins + 1, 2.4])
+        assert.ok(vowel(silent) < 0.05, `${start} at ${silent} s: ${vowel(silent)}`);
+      const again = reads(start);
+      for (const second of [begins, begins + 0.3, begins + 0.5, 2.4])
+        assert.equal(again(second), vowel(second), `${start} at ${second} s`);
+    }
   });
 });

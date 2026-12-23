@@ -75,23 +75,23 @@ describe("AutoMovieMotionHumanCoSpeech", () => {
   });
 
   test("a place lies on the side of the hand that acts, and turns the palm as stated", () => {
-    for (const [side, palm, back, way] of [
-      ["left", "palmLeft", "handBackLeft", "left"], ["right", "palmRight", "handBackRight", "right"],
-    ] as const)
-      assert.deepEqual(findings(`place-${side}`, CoSpeech.phrase({
+    for (const [body, side, palm, back, way] of BODIES.flatMap((name) => [
+      [name, "left", "palmLeft", "handBackLeft", "left"], [name, "right", "palmRight", "handBackRight", "right"],
+    ] as const))
+      assert.deepEqual(findings(`place-${side}-${body}`, CoSpeech.phrase({
         beats: [{ name: "shown", hands: [{ side, at: CoSpeech.place(side, OFFERED) }], approach: 0.5, hold: 0.3 }],
         retract: 0.5,
       }), [
         actingPast(palm, way, "sternum", actingDuring("shown", "shownLeave"), 0.05),
         actingPast(palm, "ahead", "sternum", actingDuring("shown", "shownLeave"), 0.05),
         actingPast(palm, "above", back, actingDuring("shown", "shownLeave"), 0.01),
-      ]), [], side);
+      ], body), [], `${body} ${side}`);
   });
 
-  test("a place past the arm is refused on its target", () => {
+  test("a place past the arm is refused on its arm", () => {
     assert.deepEqual(findings("place-past-the-arm", CoSpeech.phrase({
       beats: [{ name: "shown", hands: [{ side: "right", at: { ...OFFERED, ahead: 6 } }], approach: 0.5, hold: 0.3 }],
       retract: 0.5,
-    }), [{ type: "refuse", axis: "target" }]), []);
+    }), [{ type: "refuse", axis: "right" }]), []);
   });
 });

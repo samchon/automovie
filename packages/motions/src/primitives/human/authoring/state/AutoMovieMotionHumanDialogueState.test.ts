@@ -48,7 +48,7 @@ describe("AutoMovieMotionHumanDialogueState", () => {
     }
   });
 
-  test("a hand sent past the arm in a turn is refused on its target", () => {
+  test("a hand sent past the arm in a turn is refused on its arm", () => {
     const { clock, operations } = DialogueState.over({
       turns: [{
         name: "offer", approach: 0.5, hold: 1,
@@ -58,7 +58,7 @@ describe("AutoMovieMotionHumanDialogueState", () => {
     });
     assert.deepEqual(playHumanOperand({
       name: "dialogue-past-the-arm", location, phases: clock, declare: () => operations,
-      promises: [{ type: "refuse", axis: "target" }],
+      promises: [{ type: "refuse", axis: "right" }],
     }, session), []);
   });
 });
