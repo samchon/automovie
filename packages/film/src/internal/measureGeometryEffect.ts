@@ -30,6 +30,10 @@ const PICTURE_ROWS: number = 18;
  * Sample one compiled effect cue at shot-local seconds and report its
  * particles and how much light they let through to the camera.
  *
+ * `particleCount` counts the drawn particles, which the recipe's budget thins
+ * with distance and caps. `liveParticleCount` counts all that live at the time,
+ * and `density` is their number per cubic metre.
+ *
  * `pictureTransmittance` is the mean share of light that passes the particles
  * over the whole picture. For each subject in the picture,
  * `transmittance:<id>` is the mean share over sight lines to its body, and
@@ -173,7 +177,14 @@ export function measureGeometryEffect(
       pointInsideBounds(position, effect.bounds),
   ).length;
 
-  const density: number = sample.particles.length / volume;
+  // The cloud is as dense wherever the camera stands and however few particles
+  // are drawn, so neither limit of the recipe's budget may enter this count.
+  const { recipe } = effect;
+  const live: number = AutoMovieKinematicsSequence.prepareEffectSample({
+    ...effect,
+    recipe: { ...recipe, budget: { maxParticles: Infinity, lodDistance: Infinity } },
+  })(request.time).particles.length;
+  const density: number = live / volume;
 
   const maximumOpacity: number =
     effect.recipe.particle.opacity.max * sample.intensity;
@@ -271,6 +282,7 @@ export function measureGeometryEffect(
         active: sample.active,
         sampledTime: sample.time,
         particleCount: sample.particles.length,
+        liveParticleCount: live,
         particleCap: effect.recipe.budget.maxParticles,
         intensity: sample.intensity,
         density,

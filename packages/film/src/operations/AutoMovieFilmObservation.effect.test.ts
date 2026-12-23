@@ -174,6 +174,25 @@ describe("AutoMovieFilmObservation effect queries", (): void => {
     return result.value.values;
   }
 
+  test("the density of a cloud does not depend on the camera or on how many particles are drawn", (): void => {
+    const thinned = (budget: IAutoMovieEffectRecipe["budget"]): ReturnType<typeof measure> =>
+      measure({}, storm({ effects: [{ ...effect("gust", 1, 3), recipe: { ...RECIPE, budget } }] }));
+    const whole: ReturnType<typeof measure> = measure({});
+    const count: number = whole.liveParticleCount as number;
+    assert.equal(whole.particleCount, count);
+    assert.equal(whole.density, count / 1_000);
+    // The camera stands ten metres away, beyond the thinning distance of one.
+    for (const [budget, most] of [
+      [{ maxParticles: 100, lodDistance: 1 }, count - 1],
+      [{ maxParticles: 2, lodDistance: 1_000 }, 2],
+    ] as const) {
+      const few: ReturnType<typeof measure> = thinned(budget);
+      assert.ok((few.particleCount as number) <= most);
+      assert.equal(few.liveParticleCount, count);
+      assert.equal(few.density, whole.density);
+    }
+  });
+
   /**
    * An effect query samples its zone's compiled stream at the asked time and
    * reports density, subject-root inclusion, the length of the central camera ray
