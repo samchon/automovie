@@ -10,4 +10,4 @@ Road wheels follow the steering wheel by an Ackermann relation that names ratio 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases keep reclined backs off the partition and carry a manual cockpit to both ends of its travels without contact between levers, stalk, belt holders and doors, and look into every buckle. The press of either button is a case not yet run. Unit tests draw whole catalogue rows over 100 seeds, set the pedals on their 60° plane, fit cushions inside the door openings and refuse a tyre on a car with one.
+Cases keep reclined backs off the partition and carry a manual cockpit to both ends of its travels without contact between levers, stalk, belt holders and doors, and look into every buckle. One case presses the start and parking-brake buttons to the end of their travels. Unit tests draw whole catalogue rows over 100 seeds, set the pedals on their 60° plane, fit cushions inside the door openings and refuse a tyre on a car with one.

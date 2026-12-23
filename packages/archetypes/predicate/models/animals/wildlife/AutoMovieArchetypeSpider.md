@@ -10,4 +10,4 @@ Knees, hips and feet stand at authored shares of the stated body length, mirrore
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The spider cases stand it on the floor with a front and a hind foot down on each side, raise its knees over its back and refuse a spider without mass. They have been written but not run.
+The spider cases stand it on the floor with a front and a hind foot down on each side, raise its knees over its back and refuse a spider without mass.

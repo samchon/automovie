@@ -10,4 +10,4 @@ Sizes are the author's, span and drop of the strap among them, since the declara
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The instrument-accessory cases hang the strap's two ends a span apart at one height below the shoulder, find the saxophone's hook on the line below the neck, and pinch the plectrum across its thickness with the tip ahead. They have been written but not run.
+The instrument-accessory cases hang the strap's two ends a span apart at one height below the shoulder, find the saxophone's hook on the line below the neck, and pinch the plectrum across its thickness with the tip ahead.

@@ -10,4 +10,4 @@ One segment is a twelfth of the stated length, written as a quotient. A leg stan
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The myriapod cases stand it on the floor from its front at the origin to its tail a length behind, bend its last hinge and find the segments ahead unmoved, and refuse one without mass. They have been written but not run.
+The myriapod cases stand it on the floor from its front at the origin to its tail a length behind, bend its last hinge and find the segments ahead unmoved, and refuse one without mass.

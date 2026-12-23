@@ -10,4 +10,4 @@ The mantle's outline is four stations at authored shares of its two stated sizes
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The squid cases find the mantle's tip its length ahead and the tentacles reaching farther back than the arms, span the fins and refuse fins narrower than the mantle. They have been written but not run.
+The squid cases find the mantle's tip its length ahead and the tentacles reaching farther back than the arms, span the fins and refuse fins narrower than the mantle.

@@ -10,4 +10,4 @@ Every axis stands at a sum of the author's own lengths, the forearm's thickness 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The robot-arm cases find the grip ahead of the waist by the forearm and below the elbow by hand and finger, close the fingers upon each other and raise the hand by the elbow, and refuse an arm that starts inside the floor. They have been written but not run.
+The robot-arm cases find the grip ahead of the waist by the forearm and below the elbow by hand and finger, close the fingers upon each other and raise the hand by the elbow, and refuse an arm that starts inside the floor.

@@ -10,4 +10,4 @@ Each of the seven sizes comes from the author, for no stand was measured. The co
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The sculpting-stand cases find the work place at the stated height, turn the disc a quarter and see its rim move from +Z to +X, and refuse a disc no wider than its column. They have been written but not run.
+The sculpting-stand cases find the work place at the stated height, turn the disc a quarter and see its rim move from +Z to +X, and refuse a disc no wider than its column.

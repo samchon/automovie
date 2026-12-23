@@ -10,4 +10,4 @@ Every place is an authored share of one stated width and right legs mirror the l
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The crab cases stand it on the floor with a front and a hind foot down on each side, hold the shell clear of the ground and refuse a crab without mass. They have been written but not run.
+The crab cases stand it on the floor with a front and a hind foot down on each side, hold the shell clear of the ground and refuse a crab without mass.

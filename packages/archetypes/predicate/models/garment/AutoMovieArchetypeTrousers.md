@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Four quarters are declared with inseams, outseams and two centre seams, the waist being the cloth's own top edge. A separate waistband, a fly and pocket bags are not cut; pockets are places at their mouths, present unless switched off.
+Four quarters are declared with inseams, outseams and two centre seams, the waist being the cloth's own top edge. A separate waistband, a fly and pocket bags are not cut; pockets are places at their mouths, and the author states whether the front and the back pair are there.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

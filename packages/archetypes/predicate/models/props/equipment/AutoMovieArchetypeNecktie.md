@@ -10,4 +10,4 @@ The two blades lie one cloth behind the other by the stated thickness. The knot 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The tail lies against the back of the blade, the blade comes down with its loosened knot, and only the two blades, or a bow tie's two wings, yield when a cloth is given. Loosening past the stop and a tail wider than its blade are refused. The bow tie's check has been written but not run.
+The tail lies against the back of the blade, the blade comes down with its loosened knot, and only the two blades, or a bow tie's two wings, yield when a cloth is given. Loosening past the stop and a tail wider than its blade are refused.

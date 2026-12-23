@@ -10,4 +10,4 @@ Marks stand at whole multiples of thirty degrees about the axle, and the compile
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The wall-clock cases turn the second hand by an hour's worth and find the minute hand one full turn on and the hour hand at one, and refuse a hand longer than the dial. They have been written but not run.
+The wall-clock cases turn the second hand by an hour's worth and find the minute hand one full turn on and the hour hand at one, and refuse a hand longer than the dial.

@@ -10,4 +10,4 @@ Each joint's place is an authored share of the stated snout-to-vent length, and 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The frog cases stand its four feet on the floor, measure trunk and head at the stated length, find the hind knee ahead of the ankle, and refuse a frog without mass. They have been written but not run.
+The frog cases stand its four feet on the floor, measure trunk and head at the stated length, find the hind knee ahead of the ankle, and refuse a frog without mass.

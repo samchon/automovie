@@ -10,4 +10,4 @@ A string's pitch is a list of the white keys' MIDI numbers. Its place is its eve
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The harp cases find a string upright, the lowest longer than the highest and the highest nearer the player, and refuse a shoulder above the pillar. They have been written but not run.
+The harp cases find a string upright, the lowest longer than the highest and the highest nearer the player, and refuse a shoulder above the pillar.

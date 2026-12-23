@@ -10,4 +10,4 @@ A link is a twelfth of the length and takes an authored share of the stated diam
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The nematode cases measure it from its head at the origin to its stated length, bend the hinge at its middle 30 degrees and find the front unmoved, and refuse a worm thicker than a link is long. They have been written but not run.
+The nematode cases measure it from its head at the origin to its stated length, bend the hinge at its middle 30 degrees and find the front unmoved, and refuse a worm thicker than a link is long.

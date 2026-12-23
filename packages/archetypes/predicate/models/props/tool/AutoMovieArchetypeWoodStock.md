@@ -10,4 +10,4 @@ Every size is the author's, and so are the distances of the cut and of the holdi
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The wood-stock cases find the cut line its distance in from the measured end and square across the plank, lay the sawhorse's top at its height with all feet down, and refuse a cut beyond the plank and feet closer than the beam is wide. They have been written but not run.
+The wood-stock cases find the cut line its distance in from the measured end and square across the plank, lay the sawhorse's top at its height with all feet down, and refuse a cut beyond the plank and feet closer than the beam is wide.

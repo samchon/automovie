@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Opened, the square is one flat `panel` for the textile law. Folded, which is what an author gets who states no `state`, it is eight stacked layers joined by seven half-round folds, a rigid body without joints that cannot unfold.
+The author states the `state`. Draped, the square is one flat `panel` for the textile law. Folded, it is eight stacked layers joined by seven half-round folds, a rigid body without joints that cannot unfold.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
