@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMark,
-  IAutoMovieMesh,
+  IAutoMoviePreparationHost,
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
@@ -17,7 +17,6 @@ import {
 } from "@automovie/render";
 
 import type { IHumanTexturedSkin } from "../internal/skin-appearance/IHumanTexturedSkin";
-import { readPreparedMeshBuffers } from "../internal/skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanMatrixStage } from "./IHumanMatrixStage";
 import { HUMAN_CAPTURE_CARTOON } from "./capture/HUMAN_CAPTURE_CARTOON";
 import { HUMAN_CAPTURE_CLOSEUPS } from "./capture/HUMAN_CAPTURE_CLOSEUPS";
@@ -25,7 +24,6 @@ import { HUMAN_CAPTURE_POSE_MATRIX } from "./capture/HUMAN_CAPTURE_POSE_MATRIX";
 import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 import type { IHumanCaptureCloseupEntry } from "./capture/IHumanCaptureCloseupEntry";
 import type { IHumanCaptureFinish } from "./capture/IHumanCaptureFinish";
-import type { IHumanCapturePieceReport } from "./capture/IHumanCapturePieceReport";
 import { buildHumanCaptureActionMatrix } from "./capture/buildHumanCaptureActionMatrix";
 import { buildHumanCaptureBodyMatrix } from "./capture/buildHumanCaptureBodyMatrix";
 import { buildHumanCaptureContactMatrix } from "./capture/buildHumanCaptureContactMatrix";
@@ -51,7 +49,7 @@ export function buildPreparedPoseMatrix(
   person: string,
   pose: string,
   prepared: IAutoMovieHumanPreparedSkin,
-  phase: (name: string) => void,
+  phase: (name: string, count?: IAutoMoviePreparationHost.IStageCount) => void,
   construction?: {
     readonly bitragionMm?: AutoMovieVector3Tuple;
   },
@@ -63,7 +61,7 @@ export function buildPreparedPoseMatrix(
 ): IAutoMovieRenderDrawScene {
   // The skin carries the construction's provenance, so a cache hit reports
   // the same geometry diagnostics a cold preparation would.
-  reportSkinGeometry(prepared);
+  tellSkinGeometry(prepared, phase);
   const mouth: IAutoMovieHumanOralAnatomy = prepared.mouth;
   phase("render");
   const template: IAutoMovieRenderPreparedModel =
@@ -284,39 +282,25 @@ const UNFINISHED_POSES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Report the construction the resolved skin came from: the realization's
- * geometry diagnostics and each declared piece's admission. A failed source
- * can leave a drawable host without the missing anatomy, and a cache hit
+ * Tell the construction the resolved skin came from: every finding of the
+ * realization and of a declared piece, and how many pieces have none. A failed
+ * source can leave a drawable host without the missing anatomy, and a cache hit
  * must report the same omissions as a cold preparation.
  */
-function reportSkinGeometry(prepared: IAutoMovieHumanPreparedSkin): void {
-  console.info("human.skin.stage " + JSON.stringify({
-    phase: "geometry",
-    diagnostics: prepared.constructionDiagnostics,
-    pieces: [
-      ...prepared.eyeMeshes.map(
-        (eye): IHumanCapturePieceReport => pieceReport(prepared, eye.name, eye.mesh),
-      ),
-      ...prepared.mouthMeshes.map(
-        (part): IHumanCapturePieceReport => pieceReport(prepared, part.name, part.mesh),
-      ),
-    ],
-  }));
-}
-
-/** One piece's report line: name, triangle count and admission diagnostics. */
-function pieceReport(
+function tellSkinGeometry(
   prepared: IAutoMovieHumanPreparedSkin,
-  name: string,
-  mesh: IAutoMovieMesh,
-): IHumanCapturePieceReport {
-  // Preparation always indexes the declared pieces; read private typed
-  // buffers first so warm cache loads never box triangle indices here.
-  const indices: ArrayLike<number> | null =
-    readPreparedMeshBuffers(mesh)?.indices ?? mesh.indices;
-  return {
-    name,
-    triangles: indices!.length / 3,
-    diagnostics: prepared.pieceDiagnostics[name] ?? [],
-  };
+  phase: Parameters<typeof buildPreparedPoseMatrix>[3],
+): void {
+  for (const { node, contract, detail } of prepared.constructionDiagnostics)
+    phase(`geometry ${node} (${contract}): ${detail}`);
+  const pieces: readonly string[] = [...prepared.eyeMeshes, ...prepared.mouthMeshes]
+    .map(({ name }: { readonly name: string }): string => name);
+  let sound: number = 0;
+  for (const name of pieces) {
+    const findings: readonly string[] = prepared.pieceDiagnostics[name] ?? [];
+    if (findings.length === 0) ++sound;
+    for (const finding of findings) phase(`geometry ${name}: ${finding}`);
+  }
+  if (pieces.length !== 0)
+    phase("geometry", { done: sound, total: pieces.length });
 }

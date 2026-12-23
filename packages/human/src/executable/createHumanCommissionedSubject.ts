@@ -9,6 +9,7 @@ import type { HUMAN_CAPTURE_POSES } from "./capture/HUMAN_CAPTURE_POSES";
 import type { IHumanCapturePerson } from "./capture/IHumanCapturePerson";
 import { bareHumanParameters } from "./capture/bareHumanParameters";
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
+import { tellHumanSkinStage } from "./capture/tellHumanSkinStage";
 
 /**
  * Delay a commissioned skin until the draw host selects it. Every pose shares
@@ -23,7 +24,6 @@ export function createHumanCommissionedSubject(
 ): IAutoMovieRenderDrawSubject {
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
-      const start: number = performance.now();
       const prepared = await loadHumanCaptureSkin({
         revision: shape,
         parameters: bareHumanParameters(parameters),
@@ -34,9 +34,7 @@ export function createHumanCommissionedSubject(
         name,
         pose,
         prepared,
-        (phase: string): void => console.info("human.skin.stage " + JSON.stringify({
-          phase, subjectElapsedMs: performance.now() - start,
-        })),
+        (stage, count): void => tellHumanSkinStage(name, stage, count),
         parameters,
       );
     },

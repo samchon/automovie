@@ -49,7 +49,7 @@ Compare matched views at nominal inputs and at perturbations near each boundary 
 
 Set the environment variable `AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE` to `1` before a capture or inspection to profile construction, realization and skin preparation. To profile one part, set `AUTOMOVIE_HUMAN_REALIZATION_PROFILE` or `AUTOMOVIE_HUMAN_SKIN_PROFILE` instead.
 
-Read the `construction.profile`, `realization.profile` and `skin.profile` phases of `human.skin.stage` on standard error. Only the host's preparation child reports them. Check that the `human.skin.cache` line reads `prepared: host`. A reused archive gives no measurement of preparation cost.
+Read the `construction.profile`, `realization.profile` and `skin.profile` phases of `human.skin.stage` on standard error. Only the host's preparation child reports them. Check that the page's last stage of `human.skin` for the shape reads `prepared: host`. A reused archive gives no measurement of preparation cost.
 
 Measure construction, realization, binding, posing, archive size and cold-versus-restored load costs separately under [measurement](../../../../../.agents/skills/optimization/measurement.md) with detail and accuracy held fixed, and pair structural optimizations with [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards).
 

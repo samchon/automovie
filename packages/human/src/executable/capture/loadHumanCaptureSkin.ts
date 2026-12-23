@@ -3,6 +3,7 @@ import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanCaptureSkinHost } from "./IHumanCaptureSkinHost";
+import { tellHumanSkinStage } from "./tellHumanSkinStage";
 
 /**
  * Load a prepared human skin archive from the local CLI host for capture and
@@ -13,6 +14,9 @@ import type { IHumanCaptureSkinHost } from "./IHumanCaptureSkinHost";
  * invalid stored payload the host's preparation child rebuilds and publishes
  * the archive outside Chromium. Missing or failed preparation reports an error
  * without building a fallback skin in the page.
+ *
+ * The host hears each stage, and at last whether the archive was a `hit` or
+ * `prepared: host`.
  */
 export async function loadHumanCaptureSkin(
   spec: AutoMovieHumanPreparedSkin.IPrepareSpec,
@@ -22,7 +26,6 @@ export async function loadHumanCaptureSkin(
   },
   host: IHumanCaptureSkinHost = globalThis,
 ): Promise<IAutoMovieHumanPreparedSkin> {
-  const start: number = performance.now();
   // Capture the host's JSON representation before any await so the archive key
   // and preparation request carry identical values.
   const wire: AutoMovieHumanPreparedSkin.IPrepareSpec = JSON.parse(
@@ -34,34 +37,12 @@ export async function loadHumanCaptureSkin(
   const maximumBytes: number = AutoMovieGeometryMath.pow(1024, 3);
   // The last phase remains visible if a page times out before the final report.
   function phase(name: string): void {
-    host.console.info("human.skin.stage " + JSON.stringify({
-      phase: name,
-      elapsedMs: performance.now() - start,
-    }));
+    tellHumanSkinStage(wire.revision, name, undefined, host);
   }
   phase("hash");
-  const hashStart: number = performance.now();
   const identity: string = AutoMovieHumanPreparedSkin.specIdentity(wire);
-  const hashMs: number = performance.now() - hashStart;
   const url: string = `/__automovie/human-skin/v${AutoMovieHumanPreparedSkin.version}/${identity.slice(7)}`;
-  let bytes: number = 0;
   let status: string = "unavailable";
-  // Both the encoder and the verified decoder already hash the whole
-  // payload. Record its trailer without hashing the archive again.
-  function payloadHash(archive: Uint8Array): string {
-    return "sha256:" + Array.from(
-      archive.subarray(-32),
-      (byte: number): string => byte.toString(16).padStart(2, "0"),
-    ).join("");
-  }
-  let payloadDigest: string | undefined;
-  function logReport(): void {
-    host.console.info("human.skin.cache " + JSON.stringify({
-      identity, status, hashMs, realizeCalls: 0, prepareCalls: 0, prepareMs: 0, bytes,
-      version: AutoMovieHumanPreparedSkin.version, payloadDigest,
-      totalMs: performance.now() - start,
-    }));
-  }
   /** Read the archive when the store holds it; "absent" when it never can. */
   async function download(): Promise<Uint8Array | "absent" | null> {
     const response: Response = await host.fetch(url, { cache: "no-store" });
@@ -82,18 +63,15 @@ export async function loadHumanCaptureSkin(
     }
     return new Uint8Array(await response.arrayBuffer());
   }
-  /** Decode a downloaded archive into the reported hit. */
+  /** Decode a downloaded archive, and tell where it came from. */
   function restore(
     archive: Uint8Array,
     hit: string,
   ): IAutoMovieHumanPreparedSkin {
-    bytes = archive.byteLength;
     phase("decode");
     const restored: IAutoMovieHumanPreparedSkin =
       AutoMovieHumanPreparedSkin.decode(archive, identity, maximumBytes);
-    status = hit;
-    payloadDigest = payloadHash(archive);
-    logReport();
+    phase(hit);
     return restored;
   }
   let replaceCorrupt: boolean = false;
@@ -134,6 +112,5 @@ export async function loadHumanCaptureSkin(
   } catch (error) {
     status = `host prepare failed: ${String(error)}`;
   }
-  logReport();
   throw new Error(`Prepared human skin unavailable (${identity}): ${status}`);
 }
