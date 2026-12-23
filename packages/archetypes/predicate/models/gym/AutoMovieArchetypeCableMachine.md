@@ -16,6 +16,6 @@ Every length, weight and angle of the frame, the stack, the seat and the handle 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests build a single column, a crossover, a pulldown and a row. They read the height, the weight and the chosen plates, raise the stack by the draw over the ratio, and pull the handle level, up and down from two heights. They work one column of the crossover while the other stays, seat a sitter under the pulldown's roller and stand a rower's feet beside the cable. They see an overloaded pin, a stack too tall, a handle on the floor and a pulley in its post refused. The tests are written and not run.
+Tests build a single column, a crossover, a pulldown and a row. They read the height, the weight and the chosen plates, raise the stack by the draw over the ratio, and pull the handle level, up and down from two heights. They work one column of the crossover while the other stays, seat a sitter under the pulldown's roller and stand a rower's feet beside the cable. They see an overloaded pin, a stack too tall, a handle on the floor and a pulley in its post refused.
 
-- satisfied: false
+- satisfied: true

@@ -14,6 +14,6 @@ The radius is half the diameter. A diameter left out is drawn from the norm's ba
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests rest balls of the norm's sizes and a smaller one on the floor, weigh the skin by its inertia, and read a measured squeeze and rebound back. A mechanism test accepts 400 and 430 g and refuses 399 by the name of the mass. The gym case stands the ball on the floor with the palm at its lower pole. Until continuous integration runs them on this source, the section stays open.
+The unit tests rest balls of the norm's sizes and a smaller one on the floor, weigh the skin by its inertia, and read a measured squeeze and rebound back. A mechanism test accepts 400 and 430 g and refuses 399 by the name of the mass. The gym case stands the ball on the floor with the palm at its lower pole.
 
-- satisfied: false
+- satisfied: true

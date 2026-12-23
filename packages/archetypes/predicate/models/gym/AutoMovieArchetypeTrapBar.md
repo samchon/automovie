@@ -14,6 +14,6 @@ Every length, thickness and weight is the author's own. The whole length follows
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests read the length, the width and the weight, bare and loaded. They read all four grips, their distance, their raised height and their length, and find each handle joined to the frame. They leave the raised handles out and see handles in the wrong place refused. The tests are written and not run.
+Tests read the length, the width and the weight, bare and loaded. They read all four grips, their distance, their raised height and their length, and find each handle joined to the frame. They leave the raised handles out and see handles in the wrong place refused.
 
-- satisfied: false
+- satisfied: true

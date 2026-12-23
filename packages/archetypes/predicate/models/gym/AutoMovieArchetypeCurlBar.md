@@ -14,6 +14,6 @@ Every length, both diameters, the camber and the weights are the author's own, a
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests read the maker's length and weight, bare and with discs, the place and the slope of all four grips, and the seat of the next plate against the collar and against the discs. They see grips too wide and a stack too long refused. The tests are written and not run.
+Tests read the maker's length and weight, bare and with discs, the place and the slope of all four grips, and the seat of the next plate against the collar and against the discs. They see grips too wide and a stack too long refused.
 
-- satisfied: false
+- satisfied: true

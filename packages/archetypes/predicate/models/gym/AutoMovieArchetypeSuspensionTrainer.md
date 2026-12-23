@@ -16,6 +16,6 @@ Height, lengths, spread, webbing, handles, foot loops and weight are the author'
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests hang the trainer at two lengths and read both handles, both foot loops and the weight. They turn one strap three ways and find its handle at the strap's length while the other stays. They bring a hand nearer than the strap is long, and see the four refusals. The tests are written and not run.
+Tests hang the trainer at two lengths and read both handles, both foot loops and the weight. They turn one strap three ways and find its handle at the strap's length while the other stays. They bring a hand nearer than the strap is long, and see the four refusals.
 
-- satisfied: false
+- satisfied: true
