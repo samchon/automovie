@@ -22,7 +22,7 @@ export interface IHandPlace {
     | { readonly reach: IHandPlace.IReach }
     | { readonly frame: IAutoMovieMotionFrameTarget }
     | { readonly region: AutoMovieHumanoidRegion }
-    | { readonly side: "cheek" | "temple" | "ear" | "shoulder" | "chest" | "hip" | "pocketFront" };
+    | { readonly side: "cheek" | "temple" | "ear" | "neck" | "shoulder" | "chest" | "hip" | "pocketFront" };
 
   /** Shoulder half-widths out to the acting hand's side; negative across the body. */
   readonly out?: number;

@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanReachTiming,
@@ -8,7 +9,7 @@ import type { IHandPhrase } from "./IHandPhrase";
 import { besides } from "./besides";
 import { gesturePlay } from "./gesturePlay";
 import type { handGesture } from "./handGesture";
-import { handPhrase } from "./handPhrase";
+import { ledPhrase } from "./ledPhrase";
 
 /**
  * Perform a gesture that comes to one place and goes on to another: the hands
@@ -29,7 +30,7 @@ export function twoStepGesture(
   more: readonly IAutoMovieMotionHumanOperand<string>[] = [],
 ): IAutoMovieMotionHumanPlay {
   const { approach, rest, move, hold, retract, manner, body } = props;
-  return gesturePlay(name, handPhrase({
+  return gesturePlay(name, ledPhrase({
     beats: [
       {
         name: "open",
@@ -41,7 +42,7 @@ export function twoStepGesture(
     ],
     ...(retract === undefined ? {} : { retract }),
     ...(manner === undefined ? {} : { manner }),
-  }), "stroke", [
+  }, (props.leads ?? []).map((lead) => ({ ...lead, from: "open", to: "stroke" }))), "stroke", [
     ...besides({ ...body, reached: "stroke", leave: hold === undefined ? "stroke" : "strokeLeave" }),
     ...more,
   ]);
@@ -60,5 +61,8 @@ export namespace twoStepGesture {
 
     /** Seconds or steady pace from the first place, `open`, to the last, `stroke`. */
     readonly move: IAutoMovieMotionHumanReachTiming;
+
+    /** The place of a soft thing that a hand holds from `open` until it leaves `stroke`; no hand holds one when absent. */
+    readonly leads?: readonly (ledPhrase.ISoftHold & { readonly side: AutoMovieHumanSide })[];
   }
 }

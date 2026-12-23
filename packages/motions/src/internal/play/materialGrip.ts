@@ -8,9 +8,9 @@ import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custo
 
 /** Take one particle of a cloth or a cord in a hand and bring it to each place in turn. */
 export function materialGrip(props: materialGrip.IProps): IAutoMovieMotionHumanOperand<string> {
-  const { side, prop, particle, anchored, stages, release, back } = props;
+  const { side, prop, particle, anchored, stages, start, release, back } = props;
   return AutoMovieMotionHumanGrip.on<string>({
-    side, time: stages[0].time, release, back,
+    side, ...(start === undefined ? {} : { start }), time: stages[0].time, release, ...(back === undefined ? {} : { back }),
     target: {
       type: "material", entity: prop, particle,
       ...(anchored === undefined ? {} : { anchored }),
@@ -40,9 +40,11 @@ export namespace materialGrip {
     anchored?: true;
     /** The grasp, then every later place in order. */
     stages: readonly [IStage, ...IStage[]];
+    /** The instant the hand sets out; the start of the act when absent. */
+    start?: string;
     /** The instant the fingers open. */
     release: string;
-    /** The instant the arm is back in the entered posture. */
-    back: string;
+    /** The instant the arm is back in the entered posture; another operation takes it from `release` when absent. */
+    back?: string;
   }
 }

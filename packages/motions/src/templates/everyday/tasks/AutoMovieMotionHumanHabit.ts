@@ -20,10 +20,12 @@ import { gesturePlay } from "../../../internal/gesture/gesturePlay";
 import { handGesture } from "../../../internal/gesture/handGesture";
 import { handPhrase } from "../../../internal/gesture/handPhrase";
 import { handPlace } from "../../../internal/gesture/handPlace";
+import { ledPhrase } from "../../../internal/gesture/ledPhrase";
 import { twoStepGesture } from "../../../internal/gesture/twoStepGesture";
 import { wornBeat } from "../../../internal/habit/wornBeat";
 import { PINCHING } from "../../../internal/hand/PINCHING";
 import { handDigits } from "../../../internal/hand/handDigits";
+import { materialGrip } from "../../../internal/play/materialGrip";
 import { sided } from "../../../internal/social-act/sided";
 import { drivenBeat } from "../../../internal/work/drivenBeat";
 import { handledBeat } from "../../../internal/work/handledBeat";
@@ -48,9 +50,10 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 /**
  * What people do with their own hair, clothes and skin without thinking about it.
  *
- * Each act plays over whatever stand, seat or walk the performer entered on. Hair and
- * cloth are not moved: an act on them moves the hands along them. Glasses, hats, ties and
- * other worn props move with the hand. Named manners are exported values spread into the
+ * Each act plays over whatever stand, seat or walk the performer entered on. Glasses, hats,
+ * ties and other worn props move with the hand, and so does a lock of hair, a scarf or
+ * another soft thing whose place the act is given. Hair and cloth that no parameter names
+ * stay, and the hands go along them. Named manners are exported values spread into the
  * parameters.
  *
  * @example
@@ -69,33 +72,56 @@ export namespace AutoMovieMotionHumanHabit {
    *   `stroke` and behind it on the neck at `tucked`.
    */
   export function tuckHair(props: ITuckHair): IAutoMovieMotionHumanPlay {
-    const { hand, tiltDegrees, sweep, finish, approach, hold, retract, manner, body } = props;
+    const { hand, locks = {}, over = PLACES.overEar, fingers = FINGERS.sweeping, tiltDegrees, sweep, finish, approach, hold, retract, manner, body } = props;
     const sides: readonly AutoMovieHumanSide[] = hand === "both" ? SIDES : [hand];
     const each = (at: (side: AutoMovieHumanSide) => Omit<Hand, "side">): readonly Hand[] =>
       sides.map((side) => ({ side, surface: "indexPad", ...at(side) }));
-    return gesturePlay("tuckHair", handPhrase({
+    return gesturePlay("tuckHair", ledPhrase({
       beats: [
         {
-          name: "gathered", hands: each((side) => ({ at: site(sided("temple", side)), touch: true, fingers: SWEEPING })),
+          name: "gathered", hands: each((side) => ({ at: site(sided("temple", side)), touch: true, fingers })),
           ...(approach === undefined ? {} : { approach }),
         },
-        { name: "stroke", approach: sweep, hands: each(() => ({ at: OVER_EAR })) },
+        { name: "stroke", approach: sweep, hands: each(() => ({ at: over })) },
         {
           name: "tucked", approach: finish, hands: each((side) => ({ at: site(sided("neck", side)), touch: true })),
           ...(hold === undefined ? {} : { hold }),
         },
       ],
       ...(retract === undefined ? {} : { retract }), ...(manner === undefined ? {} : { manner }),
-    }), "stroke", besides({
+    }, ledFrom(sides, locks, "gathered", "tucked")), "stroke", besides({
       ...body, reached: "gathered", leave: hold === undefined ? "tucked" : "tuckedLeave",
       ...(hand === "both" ? {} : { angles: { ...body?.angles, head: [0, toward(hand, tiltDegrees), 0] } }),
     }));
+  }
+
+  /** The place of a lock of hair, a soft cord or cloth, that each hand holds. */
+  export type Locks = Readonly<Partial<Record<AutoMovieHumanSide, ledPhrase.ISoftHold>>>;
+
+  /** The hands that have a lock keep it from one beat to another. */
+  function ledFrom(sides: readonly AutoMovieHumanSide[], locks: Locks, from: string, to: string): readonly ledPhrase.ILead[] {
+    return sides.flatMap((side) => {
+      const lock = locks[side];
+      return lock === undefined ? [] : [{ ...lock, side, from, to }];
+    });
   }
 
   /** The parameters of {@link tuckHair}. */
   export interface ITuckHair extends Gesture {
     /** The hand, and the ear on its side; `both` sweeps behind both ears. */
     readonly hand: AutoMovieHumanSide | "both";
+
+    /**
+     * The lock each hand takes at the temple and lets go behind the ear, such as a cord
+     * whose root is anchored to the head. The hair stays when absent.
+     */
+    readonly locks?: Locks;
+
+    /** Where each hand passes the ear; `PLACES.overEar` when absent. */
+    readonly over?: IHandPlace;
+
+    /** How the fingers are bent; `FINGERS.sweeping` when absent. */
+    readonly fingers?: handDigits.Fingers;
 
     /** Degrees the head bends toward that hand; it stays upright for both. */
     readonly tiltDegrees: number;
@@ -124,6 +150,8 @@ export namespace AutoMovieMotionHumanHabit {
 
   /**
    * Toss the hair back: the head dips and whips round and up.
+   *
+   * Hair staged as soft cords anchored to the head swings after it by its own weight.
    *
    * @param props The side, the angles and the times.
    * @returns The play. The head is lowest at `dipped`, thrown at `stroke` and settles from
@@ -209,27 +237,27 @@ export namespace AutoMovieMotionHumanHabit {
    *   and at the back of the neck at `swept`.
    */
   export function brushHairBack(props: IBrushHair): IAutoMovieMotionHumanPlay {
-    const { sides, comb, rest, finish, approach, hold, retract, manner, body } = props;
+    const { sides, locks = {}, beside = PLACES.besideCrown, fingers = FINGERS.combing, comb, rest, finish, approach, hold, retract, manner, body } = props;
     /** One hand goes over the middle of the head, two go beside each other. */
     const each = (middle: AutoMovieHumanoidRegion, aside: (side: AutoMovieHumanSide) => Hand["at"], touch: true | undefined): readonly Hand[] =>
       sides.map((side) => ({
-        side, surface: "middlePad", fingers: COMBING,
+        side, surface: "middlePad", fingers,
         ...(sides.length === 1 ? { at: site(middle), touch: true } : { at: aside(side), ...(touch === undefined ? {} : { touch }) }),
       }));
-    return gesturePlay("brushHairBack", handPhrase({
+    return gesturePlay("brushHairBack", ledPhrase({
       beats: [
         {
           name: "open", hands: each("forehead", (side) => site(sided("temple", side)), true),
           ...(approach === undefined ? {} : { approach }),
         },
-        { name: "stroke", approach: comb, hands: each("crown", () => BESIDE_CROWN, undefined), ...(rest === undefined ? {} : { hold: rest }) },
+        { name: "stroke", approach: comb, hands: each("crown", () => beside, undefined), ...(rest === undefined ? {} : { hold: rest }) },
         {
           name: "swept", approach: finish, hands: each("nape", (side) => site(sided("neck", side)), true),
           ...(hold === undefined ? {} : { hold }),
         },
       ],
       ...(retract === undefined ? {} : { retract }), ...(manner === undefined ? {} : { manner }),
-    }), "stroke", besides({ ...body, reached: "open", leave: hold === undefined ? "swept" : "sweptLeave" }));
+    }, ledFrom(sides, locks, "open", "swept")), "stroke", besides({ ...body, reached: "open", leave: hold === undefined ? "swept" : "sweptLeave" }));
   }
 
   /** The parameters of {@link brushHairBack}. */
@@ -241,6 +269,15 @@ export namespace AutoMovieMotionHumanHabit {
      * @maxItems 2
      */
     readonly sides: readonly AutoMovieHumanSide[];
+
+    /** The lock each hand takes at the hairline and lets go at the neck; the hair stays when absent. */
+    readonly locks?: Locks;
+
+    /** Where each of two hands is at the crown; `PLACES.besideCrown` when absent. */
+    readonly beside?: IHandPlace;
+
+    /** How the fingers are bent; `FINGERS.combing` when absent. */
+    readonly fingers?: handDigits.Fingers;
 
     /**
      * Seconds from the hairline to the crown.
@@ -282,7 +319,7 @@ export namespace AutoMovieMotionHumanHabit {
    *   and sits at `tied`. Both hands draw the tail apart at `tugged`.
    */
   export function tieHairUp(props: ITieHairUp): IAutoMovieMotionHumanPlay {
-    const { hand, tie, tail, wraps, pace, body, manner } = props;
+    const { hand, tie, tail, lock, fingers = FINGERS.gathering, wraps, pace, body, manner } = props;
     const helper: AutoMovieHumanSide = other(hand);
     const root: IAutoMovieMotionFrameTarget = {
       type: "offset", of: site(tail.region),
@@ -331,14 +368,25 @@ export namespace AutoMovieMotionHumanHabit {
       clock: { phases, ...(manner === undefined ? {} : { manner }) },
       operations: [
         ...winding,
-        AutoMovieMotionHumanReach.arm<string>({
-          side: helper, back: "end",
-          stages: [temple(helper), free(helper, tail.gather, "held", "tied"), free(helper, tail.apart, "tugged", "tuggedLeave")],
-        }),
-        AutoMovieMotionHumanHand.sequence<string>({
-          side: helper, start: "gathered", back: "end",
-          keys: ["held", "tuggedLeave"].map((time) => ({ time, digits: handDigits(helper, GATHERING), stop: true })),
-        }),
+        ...(lock === undefined ? [
+          AutoMovieMotionHumanReach.arm<string>({
+            side: helper, back: "end",
+            stages: [temple(helper), free(helper, tail.gather, "held", "tied"), free(helper, tail.apart, "tugged", "tuggedLeave")],
+          }),
+          AutoMovieMotionHumanHand.sequence<string>({
+            side: helper, start: "gathered", back: "end",
+            keys: ["held", "tuggedLeave"].map((time) => ({ time, digits: handDigits(helper, fingers), stop: true })),
+          }),
+        ] : [
+          AutoMovieMotionHumanReach.arm<string>({ side: helper, stages: [temple(helper)] }),
+          materialGrip({
+            ...lock, side: helper, start: "gathered", release: "tuggedLeave", back: "end",
+            stages: [
+              { time: "held", to: handPlace(helper, tail.gather, "grip") }, { time: "tied", to: handPlace(helper, tail.gather, "grip") },
+              { time: "tugged", to: handPlace(helper, tail.apart, "grip") }, { time: "tuggedLeave", to: handPlace(helper, tail.apart, "grip") },
+            ],
+          }),
+        ]),
       ],
     }, "tied", besides({ ...body, reached: "gathered", leave: "tuggedLeave" }));
   }
@@ -356,6 +404,18 @@ export namespace AutoMovieMotionHumanHabit {
 
     /** Where the tail is, such as one of {@link TAILS}. */
     readonly tail: ITail;
+
+    /**
+     * The hair that the other hand holds from `held` to `tuggedLeave`, such as a cord
+     * anchored to the back of the head; it stays when absent.
+     *
+     * @todo Waits for a soft thing that is bound by another one from an instant on. Then the
+     *   tie keeps the tail once the hand lets go.
+     */
+    readonly lock?: ledPhrase.ISoftHold;
+
+    /** How the fingers of that hand are bent where it holds no lock; `FINGERS.gathering` when absent. */
+    readonly fingers?: handDigits.Fingers;
 
     /**
      * How often the tie goes around.
@@ -549,6 +609,9 @@ export namespace AutoMovieMotionHumanHabit {
     /** Degrees each hinge turns. */
     readonly foldDegrees: number;
 
+    /** The temple that lies inside once both are in, which folds first; the left one when absent. */
+    readonly first?: AutoMovieHumanSide;
+
     /** Seconds to the rim, off the face, down, to a temple, of each fold and back. Each is longer than 0. */
     readonly pace: Readonly<Record<"reach" | "clear" | "lower" | "grasp" | "fold" | "withdraw", number>>;
 
@@ -601,10 +664,9 @@ export namespace AutoMovieMotionHumanHabit {
   }
 
   function folded(props: IFoldGlasses): IAutoMovieMotionHumanPlay {
-    const { glasses, hand, cleared, lowered, foldDegrees, pace, body, manner } = props;
+    const { glasses, hand, cleared, lowered, foldDegrees, first = "left", pace, body, manner } = props;
     const folder: AutoMovieHumanSide = other(hand);
     const at = (target: IAutoMovieMotionFrameTarget): handledBeat.IAt => ({ type: "at", site: "hold", target });
-    /** The left temple lies in front of the right one, so it goes first. */
     const fold = (side: AutoMovieHumanSide, n: number, from: string, after: string): readonly IAutoMovieMotionHumanOperand<string>[] => [
       AutoMovieMotionHumanMechanism.drive<string>({
         prop: glasses, articulation: `${side}Hinge`,
@@ -631,7 +693,7 @@ export namespace AutoMovieMotionHumanHabit {
             },
           ],
         }, "start", "end"),
-        { phases: [], operations: [...fold("left", 1, "lowered", "folded1"), ...fold("right", 2, "folded1", "end")] },
+        { phases: [], operations: [...fold(first, 1, "lowered", "folded1"), ...fold(other(first), 2, "folded1", "end")] },
         beside({ ...body, reached: "glassesTaken", leave: "folded2" }),
       ],
     });
@@ -737,11 +799,11 @@ export namespace AutoMovieMotionHumanHabit {
    *   `tug2` and so on.
    */
   export function tugCollar(props: ITugCollar): IAutoMovieMotionHumanPlay {
-    const { side, collar = site("throat"), pullMetres, tiltDegrees, repeat, body } = props;
+    const { side, collar = site("throat"), fingers = FINGERS.hooked, pullMetres, tiltDegrees, repeat, body } = props;
     return handGesture("tugCollar", {
       ...props, body: { ...body, angles: { ...body?.angles, head: [0, toward(other(side), tiltDegrees), 0] } },
     }, [{
-      side, surface: "indexPad", fingers: HOOKED, at: off(collar, 0), to: off(collar, pullMetres), events: "tug",
+      side, surface: "indexPad", fingers, at: off(collar, 0), to: off(collar, pullMetres), events: "tug",
     }], repeat);
   }
 
@@ -751,6 +813,9 @@ export namespace AutoMovieMotionHumanHabit {
 
     /** The place in the collar, +Y off the neck; the front of the throat when absent. */
     readonly collar?: IAutoMovieMotionFrameTarget;
+
+    /** How the fingers are bent; `FINGERS.hooked` when absent. */
+    readonly fingers?: handDigits.Fingers;
 
     /**
      * Metres the collar is drawn off the neck.
@@ -806,6 +871,8 @@ export namespace AutoMovieMotionHumanHabit {
 
   /**
    * Throw the end of a scarf over the other shoulder, or draw its loop down off the neck.
+   *
+   * A soft scarf named in `leads` is held by its places there and goes with the hands.
    *
    * @param props What is done, where the scarf is taken and the times.
    * @returns The play. The hands have the scarf at `open` and end the move at `stroke`.
@@ -1057,7 +1124,7 @@ export namespace AutoMovieMotionHumanHabit {
    *   folds end at `leftFold1`, `leftFold2` and so on.
    */
   export function rollUpSleeves(props: IRollSleeves): IAutoMovieMotionHumanPlay {
-    const { sides, folds, approach, fold, regrip, retract, glance, manner, body } = props;
+    const { sides, folds, shown = PLACES.forearmShown, approach, fold, regrip, retract, glance, manner, body } = props;
     const last: string = `${sides[sides.length - 1]!}Fold${folds.length}`;
     const cuff = (arm: AutoMovieHumanSide, share: number): IAutoMovieMotionFrameTarget =>
       ({ type: "segment", link: `${arm}LowerArm`, share, face: "front" });
@@ -1066,7 +1133,7 @@ export namespace AutoMovieMotionHumanHabit {
         {
           name: `${arm}Held`, approach: i === 0 ? approach : regrip,
           hands: [
-            { side: arm, at: FOREARM_SHOWN, fingers: "eased" },
+            { side: arm, at: shown, fingers: "eased" },
             { side: other(arm), surface: "indexPad", fingers: PINCHING, touch: true, at: cuff(arm, folds[0]!.from) },
           ],
         },
@@ -1105,6 +1172,9 @@ export namespace AutoMovieMotionHumanHabit {
      * @minItems 1
      */
     readonly folds: readonly { readonly from: number; readonly to: number }[];
+
+    /** Where the arm that is worked on is held out; `PLACES.forearmShown` when absent. */
+    readonly shown?: IHandPlace;
 
     /**
      * Seconds to the first cuff.
@@ -1155,7 +1225,9 @@ export namespace AutoMovieMotionHumanHabit {
    *   the edges at `open` and overlap them at `stroke`.
    */
   export function pullCoatClosed(props: ICoat): IAutoMovieMotionHumanPlay {
-    const { edges, collar, approach, move, hold, retract, stays, manner, body } = props;
+    const {
+      edges, collar, over = "right", outer = PLACES.coatOver, inner = PLACES.coatUnder, approach, move, hold, retract, stays, manner, body,
+    } = props;
     const taken = (side: AutoMovieHumanSide): Hand => ({
       side, surface: "grip", fingers: "fist",
       at: { from: edges === undefined ? { side: "chest" } : { frame: edges[side] }, up: -0.2, ahead: 0.2, ...GRASPING },
@@ -1165,21 +1237,17 @@ export namespace AutoMovieMotionHumanHabit {
         ...(collar === undefined ? [] : [
           {
             name: "collarHeld", approach,
-            hands: SIDES.map((side): Hand => ({ side, surface: "grip", fingers: PINCHING, at: { from: { region: sided("neck", side) }, out: 0.3, up: -0.15, ...GRASPING } })),
+            hands: SIDES.map((side): Hand => ({ side, surface: "grip", fingers: PINCHING, at: collar.down ?? PLACES.collarDown })),
           },
           {
             name: "popped", approach: collar.lift,
-            hands: SIDES.map((side): Hand => ({ side, surface: "grip", at: { from: { region: sided("neck", side) }, out: 0.3, up: 0.1, ...GRASPING } })),
+            hands: SIDES.map((side): Hand => ({ side, surface: "grip", at: collar.up ?? PLACES.collarUp })),
           },
         ]),
         { name: "open", approach: collar === undefined ? approach : collar.leave, hands: SIDES.map(taken) },
         {
           name: "stroke", approach: move, hold,
-          // The right hand crosses over the left one.
-          hands: SIDES.map((side): Hand => ({
-            side, surface: "grip",
-            at: { from: { region: "sternum" }, out: -0.25, up: side === "right" ? 0.05 : -0.25, ahead: side === "right" ? 0.4 : 0.25, ...GRASPING },
-          })),
+          hands: SIDES.map((side): Hand => ({ side, surface: "grip", at: side === over ? outer : inner })),
         },
       ],
       ...(stays === undefined ? { retract } : { stays }), ...(manner === undefined ? {} : { manner }),
@@ -1193,8 +1261,18 @@ export namespace AutoMovieMotionHumanHabit {
     /** The front edges, where the coat names them; before each side of the chest when absent. */
     readonly edges?: Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget>>;
 
-    /** Turn the collar up first: seconds up, and from there to the edges; it stays when absent. */
-    readonly collar?: { readonly lift: number; readonly leave: number };
+    /**
+     * Turn the collar up first: seconds up, and from there to the edges; it stays when absent.
+     * Each hand has it at `down` and then at `up`, `PLACES.collarDown` and `PLACES.collarUp` when absent.
+     */
+    readonly collar?: { readonly lift: number; readonly leave: number; readonly down?: IHandPlace; readonly up?: IHandPlace };
+
+    /** The hand whose edge comes to lie outside, `right` when absent. */
+    readonly over?: AutoMovieHumanSide;
+
+    /** Where that hand and the other one end, each past the breastbone; `PLACES.coatOver` and `PLACES.coatUnder` when absent. */
+    readonly outer?: IHandPlace;
+    readonly inner?: IHandPlace;
 
     /**
      * Seconds to the coat.
@@ -1336,7 +1414,7 @@ export namespace AutoMovieMotionHumanHabit {
       case "thighs":
         return both("hip", "thighFront");
       case "seat":
-        return SIDES.map((hand) => ({ side: hand, fingers: "eased", at: BEHIND, to: { ...BEHIND, up: -0.35 } }));
+        return SIDES.map((hand) => ({ side: hand, fingers: "eased", at: PLACES.behindSeat, to: PLACES.belowSeat }));
     }
   }
 
@@ -1517,11 +1595,11 @@ export namespace AutoMovieMotionHumanHabit {
    *   at the near temple at `stroke` and has shaken itself off at `flicked`.
    */
   export function wipeSweat(props: IWipeSweat): IAutoMovieMotionHumanPlay {
-    const { hand, wipe, flick } = props;
+    const { hand, wipe, flick, flicked = PLACES.flicked } = props;
     return wiped("wipeSweat", props, "handBack", [
       { name: "open", at: site(sided("temple", other(hand))) }, { name: "across", at: site("forehead"), seconds: wipe },
       { name: "stroke", at: site(sided("temple", hand)), seconds: wipe },
-    ], flick === undefined ? undefined : { name: "flicked", at: FLICKED, seconds: flick });
+    ], flick === undefined ? undefined : { name: "flicked", at: flicked, seconds: flick });
   }
 
   /** The parameters of {@link wipeSweat}. */
@@ -1532,6 +1610,9 @@ export namespace AutoMovieMotionHumanHabit {
      * @exclusiveMinimum 0
      */
     readonly flick?: number;
+
+    /** Where the flick ends; `PLACES.flicked` when absent. */
+    readonly flicked?: IHandPlace;
   }
 
   /** Hot work. The numbers are authored choices. */
@@ -1547,11 +1628,11 @@ export namespace AutoMovieMotionHumanHabit {
    *   cheek at `leftWiped` or `rightWiped`.
    */
   export function wipeTears(props: IWipeTears): IAutoMovieMotionHumanPlay {
-    const { eyes, between, innerMetres, wipe } = props;
+    const { eyes, between, innerShare, wipe } = props;
     return wiped("wipeTears", props, "indexPad", eyes.flatMap((eye, i): readonly IDab[] => [
       {
         name: `${eye}Tear`, ...(i === 0 ? {} : { seconds: between }),
-        at: faceFrame("noseBridge", AHEAD, UP, eye === "left" ? innerMetres : -innerMetres),
+        at: faceFrame("noseBridge", AHEAD, UP, { toward: sided("cheek", eye), share: innerShare }),
       },
       { name: `${eye}Wiped`, at: site(sided("cheek", eye)), seconds: wipe },
     ]));
@@ -1567,8 +1648,13 @@ export namespace AutoMovieMotionHumanHabit {
      */
     readonly eyes: readonly AutoMovieHumanSide[];
 
-    /** Metres from the middle of the bridge of the nose to where a wipe begins. */
-    readonly innerMetres: number;
+    /**
+     * Where a wipe begins, as a share of the breadth from the middle of the nose to the cheek.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly innerShare: number;
 
     /**
      * Seconds from one eye to the other.
@@ -1580,7 +1666,7 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** Crying. The numbers are authored choices. */
   export const TEARS = {
-    innerMetres: 0.018, wipe: 0.35, between: 0.25, retract: 0.5, body: { angles: { head: [10, 0, 0] }, face: GESTURE_FACES.tearful },
+    innerShare: 0.45, wipe: 0.35, between: 0.25, retract: 0.5, body: { angles: { head: [10, 0, 0] }, face: GESTURE_FACES.tearful },
   } as const satisfies Omit<IWipeTears, "hand" | "eyes" | "approach">;
 
   /**
@@ -1593,9 +1679,11 @@ export namespace AutoMovieMotionHumanHabit {
   export function wipeMouth(props: IWipeMouth): IAutoMovieMotionHumanPlay {
     const { hand, wipe } = props;
     if (props.type === "stroke") {
-      const aside: number = hand === "left" ? props.halfMetres : -props.halfMetres;
+      /** A corner of the lips on one side. */
+      const corner = (side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget =>
+        faceFrame("mouth", AHEAD, UP, { toward: sided("cheek", side), share: props.halfShare });
       return wiped("wipeMouth", props, "handBack", [
-        { name: "open", at: faceFrame("mouth", AHEAD, UP, -aside) }, { name: "stroke", at: faceFrame("mouth", AHEAD, UP, aside), seconds: wipe },
+        { name: "open", at: corner(other(hand)) }, { name: "stroke", at: corner(hand), seconds: wipe },
       ]);
     }
     const lips: IAutoMovieMotionFrameTarget = faceFrame("mouth", AHEAD, UP);
@@ -1610,8 +1698,14 @@ export namespace AutoMovieMotionHumanHabit {
     | (IWiped & {
         readonly type: "stroke";
 
-        /** Metres from the middle of the lips to each end of the stroke. */
-        readonly halfMetres: number;
+        /**
+         * How far from the middle of the lips the stroke begins and ends, as a share of the
+         * breadth from there to the cheek.
+         *
+         * @minimum 0
+         * @maximum 1
+         */
+        readonly halfShare: number;
       })
     | (IWiped & {
         readonly type: "dab";
@@ -1637,7 +1731,7 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** At a trough, or at a table. The numbers are authored choices. */
   export const MOUTHS = {
-    rough: { type: "stroke", halfMetres: 0.03, wipe: 0.25, retract: 0.4 },
+    rough: { type: "stroke", halfShare: 0.75, wipe: 0.25, retract: 0.4 },
     polite: { type: "dab", dabs: 2, press: 0.12, liftMetres: 0.015, wipe: 0.15, retract: 0.5 },
   } as const;
 
@@ -1701,12 +1795,12 @@ export namespace AutoMovieMotionHumanHabit {
    * @returns The play. The hand is up from `stroke` to `strokeLeave`.
    */
   export function shieldEyes(props: IShieldEyes): IAutoMovieMotionHumanPlay {
-    const { side, body } = props;
+    const { side, place, body } = props;
     if (props.type === "horizonVisor") {
       const { scanDegrees } = props;
       return handGesture("shieldEyes", props, [{
         side, fingers: "saluteFlat",
-        at: { from: { region: "forehead" }, out: 0.35, up: 0.03, ahead: 0.25, fingers: { x: -1, y: 0.05, z: 0.1 }, palm: { x: 0, y: -1, z: -0.15 } },
+        at: place ?? PLACES.overBrow,
       }], undefined, scanDegrees === undefined ? [] : [AutoMovieMotionHumanPose.add<string>({
         angles: { neck: [0, 0, scanDegrees] }, start: "stroke", end: "strokeLeave", repeat: { count: 1, opposite: true },
       })]);
@@ -1717,12 +1811,18 @@ export namespace AutoMovieMotionHumanHabit {
       ...props, body: { ...body, angles: { ...body?.angles, neck: [0, 0, side === "right" ? turnDegrees : -turnDegrees] } },
     }, [{
       side, fingers: "count5",
-      at: { from: { region: "forehead" }, out: 0.3, ahead: 1, fingers: { x: -0.4, y: 1, z: 0 }, palm: { x: 0, y: 0.1, z: 1 } },
+      at: place ?? PLACES.beforeEyes,
     }]);
   }
 
   /** The parameters of {@link shieldEyes}. */
-  export type IShieldEyes = Gesture & { readonly side: AutoMovieHumanSide; readonly hold: number } & (
+  export type IShieldEyes = Gesture & {
+    readonly side: AutoMovieHumanSide;
+    readonly hold: number;
+
+    /** Where the palm is; `PLACES.overBrow` for a far look and `PLACES.beforeEyes` for a glare when absent. */
+    readonly place?: IHandPlace;
+  } & (
     | {
         /** The flat hand over the brow. */
         readonly type: "horizonVisor";
@@ -1780,23 +1880,22 @@ export namespace AutoMovieMotionHumanHabit {
    *   at `waft1`, `waft2` and so on.
    */
   export function pinchNose(props: IPinchNose): IAutoMovieMotionHumanPlay {
-    const { side, sideMetres, waft } = props;
-    const own: number = side === "left" ? 1 : -1;
-    /** One wing of the nose under one pad. */
-    const wing = (digit: "thumbPad" | "indexPad", way: number) => ({
+    const { side, sideShare, waft, wafts = { from: PLACES.waftedIn, to: PLACES.waftedOut } } = props;
+    /** The wing of the nose on one side under one pad. */
+    const wing = (digit: "thumbPad" | "indexPad", on: AutoMovieHumanSide) => ({
       type: "contact" as const, digit,
-      target: faceFrame("nose", { x: way, y: 0, z: 0 }, { x: 0, y: 0.5, z: -0.85 }, way * sideMetres),
+      target: faceFrame("nose", { x: on === "left" ? 1 : -1, y: 0, z: 0 }, { x: 0, y: 0.5, z: -0.85 }, { toward: sided("cheek", on), share: sideShare }),
     });
     return handGesture("pinchNose", props, [
       {
         side, surface: "grip",
         at: { from: { region: "nose" }, ahead: 0.06, up: -0.04, fingers: { x: -0.35, y: 0.75, z: -0.55 }, palm: { x: 0, y: -0.55, z: -0.85 } },
         fingers: [
-          wing("thumbPad", own), wing("indexPad", -own),
+          wing("thumbPad", side), wing("indexPad", other(side)),
           ...(["middle", "ring", "little"] as const).map((digit) => ({ type: "pose" as const, digit, flexion: [55, 65, 35] as const })),
         ],
       },
-      ...(waft === undefined ? [] : [{ side: other(side), fingers: "eased" as const, at: WAFTING, to: WAFTED, events: "waft" }]),
+      ...(waft === undefined ? [] : [{ side: other(side), fingers: "eased" as const, at: wafts.from, to: wafts.to, events: "waft" }]),
     ], waft);
   }
 
@@ -1804,16 +1903,25 @@ export namespace AutoMovieMotionHumanHabit {
   export interface IPinchNose extends Gesture {
     readonly side: AutoMovieHumanSide;
 
-    /** Metres from the middle of the nose to each pad. */
-    readonly sideMetres: number;
+    /**
+     * How far from the middle of the nose each pad is, as a share of the breadth from there to
+     * the cheek.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly sideShare: number;
 
     /** The other hand waves the smell away; it is free when absent. */
     readonly waft?: IHandPhrase.IRepeat;
+
+    /** The two ends of that way; `PLACES.waftedIn` and `PLACES.waftedOut` when absent. */
+    readonly wafts?: Readonly<Record<"from" | "to", IHandPlace>>;
   }
 
   /** A bad smell. The numbers are authored choices. */
   export const STENCH = {
-    sideMetres: 0.012, waft: { count: 3, cycle: 0.45 }, hold: 0.4,
+    sideShare: 0.3, waft: { count: 3, cycle: 0.45 }, hold: 0.4,
     body: { angles: { head: [-8, 0, 0] }, lean: { degrees: 4, azimuth: 180 }, face: GESTURE_FACES.disgusted },
   } as const satisfies Omit<IPinchNose, "side">;
 
@@ -1874,9 +1982,9 @@ export namespace AutoMovieMotionHumanHabit {
    *   `admired`.
    */
   export function inspectNails(props: IInspectNails): IAutoMovieMotionHumanPlay {
-    const { side, approach, hold, retract, manner, body } = props;
+    const { side, place = PLACES.nailsShown, fingers = FINGERS.nailsShown, approach, hold, retract, manner, body } = props;
     const buff = props.type === "blowAndBuff" ? props.buff : undefined;
-    const shown: Hand = { side, surface: "fist", fingers: NAILS_SHOWN, at: NAILS_AT };
+    const shown: Hand = { side, surface: "fist", fingers, at: place };
     const last: string = buff === undefined ? "strokeLeave" : "admiredLeave";
     /** The nails lie on the other side of the chest. */
     const chest = site(sided("chest", other(side)));
@@ -1903,7 +2011,16 @@ export namespace AutoMovieMotionHumanHabit {
   }
 
   /** The parameters of {@link inspectNails}. */
-  export type IInspectNails = Gesture & { readonly side: AutoMovieHumanSide; readonly hold: number } & (
+  export type IInspectNails = Gesture & {
+    readonly side: AutoMovieHumanSide;
+    readonly hold: number;
+
+    /** Where the nails are looked at; `PLACES.nailsShown` when absent. */
+    readonly place?: IHandPlace;
+
+    /** How the fingers are bent; `FINGERS.nailsShown` when absent. */
+    readonly fingers?: handDigits.Fingers;
+  } & (
     | { readonly type: "bored" }
     | {
         readonly type: "blowAndBuff";
@@ -1983,46 +2100,46 @@ export namespace AutoMovieMotionHumanHabit {
     });
   }
 
-  /** The fingers over the ear, pointing back. */
-  const OVER_EAR: IHandPlace = {
-    from: { side: "ear" }, out: 0.1, up: 0.12, ahead: -0.02, fingers: { x: -0.1, y: 0.4, z: -1 }, palm: { x: -1, y: -0.1, z: 0 },
-  };
-
-  /** One of two hands beside the middle of the crown. */
-  const BESIDE_CROWN: IHandPlace = {
-    from: { region: "crown" }, out: 0.3, up: 0.04, fingers: { x: -0.3, y: 0.2, z: -1 }, palm: { x: -0.4, y: -1, z: 0 },
-  };
-
-  /** The forearm across before the body with its inside up. */
-  const FOREARM_SHOWN: IHandPlace = {
-    out: 0.35, up: -0.3, ahead: 1.05, fingers: { x: -0.5, y: 0.2, z: 1 }, palm: { x: -0.3, y: 1, z: 0 },
-  };
-
   /** The knuckles up and in, the palm to the body. */
   const GRASPING = { fingers: { x: -0.8, y: 0.5, z: 0 }, palm: { x: 0, y: 0, z: -1 } } as const;
 
-  /** A palm behind the seat. */
-  const BEHIND = {
-    from: { region: "seat" }, out: 0.5, up: 0.1, ahead: -0.06, fingers: { x: -0.1, y: -1, z: 0.1 }, palm: { x: 0, y: 0, z: 1 },
-  } as const satisfies IHandPlace;
+  /** Where the hands of these acts are in the air about the body. The numbers are authored choices. */
+  export const PLACES = {
+    /** The fingers over the ear, pointing back. */
+    overEar: { from: { side: "ear" }, out: 0.1, up: 0.12, ahead: -0.02, fingers: { x: -0.1, y: 0.4, z: -1 }, palm: { x: -1, y: -0.1, z: 0 } },
 
-  /** The back of the hand out to its own side, away from the face. */
-  const FLICKED: IHandPlace = {
-    from: { side: "temple" }, out: 1.4, up: -0.3, ahead: 0.5, fingers: { x: 0.8, y: -0.4, z: 0.4 }, palm: { x: -0.3, y: -1, z: 0 },
-  };
+    /** One of two hands beside the middle of the crown. */
+    besideCrown: { from: { region: "crown" }, out: 0.3, up: 0.04, fingers: { x: -0.3, y: 0.2, z: -1 }, palm: { x: -0.4, y: -1, z: 0 } },
 
-  /** A hand that waves a smell off before the face. */
-  const WAFTING: IHandPlace = {
-    out: 0.3, up: 0.6, ahead: 1, fingers: { x: -0.4, y: 1, z: 0.1 }, palm: { x: 1, y: 0.3, z: 0 },
-  };
-  const WAFTED: IHandPlace = {
-    out: 1.5, up: 0.5, ahead: 1, fingers: { x: 0.5, y: 0.9, z: 0.1 }, palm: { x: 1, y: -0.2, z: 0 },
-  };
+    /** The forearm across before the body with its inside up. */
+    forearmShown: { out: 0.35, up: -0.3, ahead: 1.05, fingers: { x: -0.5, y: 0.2, z: 1 }, palm: { x: -0.3, y: 1, z: 0 } },
 
-  /** Bent fingers before the chest with the nails to the eyes. */
-  const NAILS_AT: IHandPlace = {
-    out: 0.35, up: 0.35, ahead: 1.15, fingers: { x: -0.4, y: 0.9, z: 0.2 }, palm: { x: 0, y: 0.2, z: -1 },
-  };
+    /** A palm behind the seat, and the end of its stroke down. */
+    behindSeat: { from: { region: "seat" }, out: 0.5, up: 0.1, ahead: -0.06, fingers: { x: -0.1, y: -1, z: 0.1 }, palm: { x: 0, y: 0, z: 1 } },
+    belowSeat: { from: { region: "seat" }, out: 0.5, up: -0.35, ahead: -0.06, fingers: { x: -0.1, y: -1, z: 0.1 }, palm: { x: 0, y: 0, z: 1 } },
+
+    /** The back of the hand out to its own side, away from the face. */
+    flicked: { from: { side: "temple" }, out: 1.4, up: -0.3, ahead: 0.5, fingers: { x: 0.8, y: -0.4, z: 0.4 }, palm: { x: -0.3, y: -1, z: 0 } },
+
+    /** A flat hand over the brow, and a palm out before the eyes. */
+    overBrow: { from: { region: "forehead" }, out: 0.35, up: 0.03, ahead: 0.25, fingers: { x: -1, y: 0.05, z: 0.1 }, palm: { x: 0, y: -1, z: -0.15 } },
+    beforeEyes: { from: { region: "forehead" }, out: 0.3, ahead: 1, fingers: { x: -0.4, y: 1, z: 0 }, palm: { x: 0, y: 0.1, z: 1 } },
+
+    /** The two ends of the way of a hand that waves a smell off before the face. */
+    waftedIn: { out: 0.3, up: 0.6, ahead: 1, fingers: { x: -0.4, y: 1, z: 0.1 }, palm: { x: 1, y: 0.3, z: 0 } },
+    waftedOut: { out: 1.5, up: 0.5, ahead: 1, fingers: { x: 0.5, y: 0.9, z: 0.1 }, palm: { x: 1, y: -0.2, z: 0 } },
+
+    /** Bent fingers before the chest with the nails to the eyes. */
+    nailsShown: { out: 0.35, up: 0.35, ahead: 1.15, fingers: { x: -0.4, y: 0.9, z: 0.2 }, palm: { x: 0, y: 0.2, z: -1 } },
+
+    /** Two edges of a coat drawn past each other, the hand on the outer edge and the hand below it. */
+    coatOver: { from: { region: "sternum" }, out: -0.25, up: 0.05, ahead: 0.4, ...GRASPING },
+    coatUnder: { from: { region: "sternum" }, out: -0.25, up: -0.25, ahead: 0.25, ...GRASPING },
+
+    /** A collar held at the sides of the neck, and turned up. */
+    collarDown: { from: { side: "neck" }, out: 0.3, up: -0.15, ...GRASPING },
+    collarUp: { from: { side: "neck" }, out: 0.3, up: 0.1, ...GRASPING },
+  } as const satisfies Record<string, IHandPlace>;
 
   function shape(...flexions: readonly [thumb: Flexion, index: Flexion, middle: Flexion, ring: Flexion, little: Flexion]): handDigits.Fingers {
     return (["thumb", "index", "middle", "ring", "little"] as const).map((digit, i) => ({ type: "pose", digit, flexion: flexions[i]! }));
@@ -2030,18 +2147,21 @@ export namespace AutoMovieMotionHumanHabit {
 
   type Flexion = readonly [number, number, number];
 
-  /** The first two fingers out to draw a lock along. */
-  const SWEEPING: handDigits.Fingers = shape([10, 15, 10], [15, 20, 10], [20, 25, 10], [45, 50, 25], [50, 55, 30]);
+  /** How the fingers are bent in these acts. The degrees are authored choices. */
+  export const FINGERS = {
+    /** The first two fingers out to draw a lock along. */
+    sweeping: shape([10, 15, 10], [15, 20, 10], [20, 25, 10], [45, 50, 25], [50, 55, 30]),
 
-  /** Bent like the teeth of a comb. */
-  const COMBING: handDigits.Fingers = shape([5, 10, 10], [25, 30, 15], [25, 30, 15], [25, 30, 15], [25, 30, 15]);
+    /** Bent like the teeth of a comb. */
+    combing: shape([5, 10, 10], [25, 30, 15], [25, 30, 15], [25, 30, 15], [25, 30, 15]),
 
-  /** Around a tail of hair. */
-  const GATHERING: handDigits.Fingers = shape([25, 25, 20], [55, 60, 35], [60, 65, 40], [60, 65, 40], [60, 65, 40]);
+    /** Around a tail of hair. */
+    gathering: shape([25, 25, 20], [55, 60, 35], [60, 65, 40], [60, 65, 40], [60, 65, 40]),
 
-  /** The index hooked, the others in. */
-  const HOOKED: handDigits.Fingers = shape([15, 25, 20], [20, 75, 35], [80, 85, 50], [80, 90, 55], [80, 90, 55]);
+    /** The index hooked, the others in. */
+    hooked: shape([15, 25, 20], [20, 75, 35], [80, 85, 50], [80, 90, 55], [80, 90, 55]),
 
-  /** Half a fist that shows its nails. */
-  const NAILS_SHOWN: handDigits.Fingers = shape([10, 20, 15], [40, 85, 45], [40, 85, 45], [42, 85, 45], [45, 85, 45]);
+    /** Half a fist that shows its nails. */
+    nailsShown: shape([10, 20, 15], [40, 85, 45], [40, 85, 45], [42, 85, 45], [45, 85, 45]),
+  } as const satisfies Record<string, handDigits.Fingers>;
 }

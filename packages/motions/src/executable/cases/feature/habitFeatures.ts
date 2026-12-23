@@ -12,6 +12,8 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 import { AutoMovieMotionHumanHabit as Habit } from "../../../templates/everyday/tasks/AutoMovieMotionHumanHabit";
 import { donned } from "../internal/donned";
 import { socialActCase } from "../internal/socialActCase";
+import { softHeld } from "../internal/softHeld";
+import { softStrand } from "../internal/softStrand";
 import {
   actingApart, actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder, actingPast,
   actingRises, actingShows,
@@ -26,7 +28,7 @@ const { other } = AutoMovieMotionHumanSide;
 /** Hair, glasses, clothes and skin are touched where and in the order that each habit names. */
 export function habitFeatures(): readonly IMotionFeatureCase[] {
   return [
-    ...tucking(), ...flipping(), ...brushing(), ...tying(), ...glasses(), ...hats(), ...ties(), ...collars(), ...scarves(), ...fiddling(),
+    ...tucking(), ...flipping(), ...brushing(), ...tying(), ...leading(), ...glasses(), ...hats(), ...ties(), ...collars(), ...scarves(), ...fiddling(),
     ...sleeves(), ...coats(), ...dusting(), ...pockets(), ...wiping(), ...shading(), ...covering(), ...nails(),
   ];
 }
@@ -118,6 +120,63 @@ function tying(): readonly IMotionFeatureCase[] {
         actingOrder("gathered", "held", "tieTaken", "wrapping", "wrapped", "tied", "tugged"), ...gathered("mid"),
         gripsOn("right", "tie", "stretchGripRight", "tieTaken", "tied"), touches("right", "tie", false, actingAt("tugged")),
         { type: "apart", a: siteAt("tie", "hairWear"), b: region("headBack"), during: actingAt("tied", "end"), maximum: 0.02 },
+      ],
+    }),
+  ];
+}
+
+/** A lock of hair that hangs at a temple, a tail at the back of the head, and an end of a scarf before the chest. */
+const lock = (side: AutoMovieHumanSide) => {
+  const out: number = side === "left" ? 0.08 : -0.08;
+  return softStrand({
+    id: `lock-${side}`, bone: "head", offset: { x: out, y: 0.12, z: 0.05 }, root: { x: out, y: 1.65, z: 0.06 },
+    length: 0.25, diameter: 0.006, linearMass: 0.01, particles: 11,
+  });
+};
+const tail = () => softStrand({
+  id: "tail", bone: "head", offset: { x: 0, y: 0.1, z: -0.1 }, root: { x: 0, y: 1.63, z: -0.09 }, length: 0.3, diameter: 0.02, linearMass: 0.08, particles: 13,
+});
+const scarf = () => softStrand({
+  id: "scarf", bone: "chest", offset: { x: -0.08, y: 0.2, z: 0.12 }, root: { x: -0.08, y: 1.42, z: 0.12 }, length: 0.5, diameter: 0.02, linearMass: 0.12, particles: 21,
+});
+
+/** The hand holds what it leads, and opens on it at the end. */
+function leading(): readonly IMotionFeatureCase[] {
+  const { shy } = Habit.TUCKS;
+  const { casual } = Habit.BRUSHES;
+  return [
+    workCase({
+      name: "habit-tuck-lock", props: [lock("right")],
+      play: Habit.tuckHair({ ...shy, hand: "right", approach: 0.4, locks: { right: { prop: "lock-right", particle: 2 } } }),
+      promises: [
+        actingOrder("gathered", "stroke", "tucked"), ...softHeld("right", "lock-right", "gathered", "tucked"),
+        actingPast("palmRight", "behind", "templeRight", actingAt("tucked")),
+      ],
+    }),
+    workCase({
+      name: "habit-brush-lock", props: [lock("right")],
+      play: Habit.brushHairBack({ ...casual, sides: ["right"], approach: 0.45, locks: { right: { prop: "lock-right", particle: 2 } } }),
+      promises: [
+        actingOrder("open", "stroke", "swept"), ...softHeld("right", "lock-right", "open", "swept"),
+        actingPast("palmRight", "behind", "templeRight", actingAt("swept")),
+      ],
+    }),
+    workCase({
+      name: "habit-tie-tail", props: [tail()],
+      play: Habit.tieHairUp({ hand: "right", tail: Habit.TAILS.mid, wraps: 2, pace: Habit.TIE_PACE, lock: { prop: "tail", particle: 3 } }),
+      promises: [
+        actingOrder("gathered", "held", "wrapping", "wrapped", "tied", "tugged"), ...softHeld("left", "tail", "held", "tuggedLeave"),
+        { type: "travel", point: region("palmLeft"), from: actingEvent("tied"), to: actingEvent("tugged"), along: X, minimum: 0.03 },
+      ],
+    }),
+    workCase({
+      name: "habit-wrap-soft-scarf", props: [scarf()],
+      play: Habit.adjustScarf({
+        ...Habit.SCARVES.wrapTighter, side: "right", approach: 0.4, leads: [{ side: "right", prop: "scarf", particle: 8 }],
+      }),
+      promises: [
+        actingOrder("open", "stroke"), ...softHeld("right", "scarf", "open", "stroke"),
+        actingPast("palmRight", "left", "sternum", actingAt("stroke"), 0.08),
       ],
     }),
   ];
