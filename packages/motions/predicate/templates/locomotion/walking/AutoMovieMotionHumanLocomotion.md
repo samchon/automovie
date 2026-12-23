@@ -12,6 +12,20 @@ The aid, its hand, each station with its place, turn, seconds, pause and load, t
 
 The case `locomotion-aid-walk` asks for `aidReady` before the first plant, for the right hand on the cane's grip at `aidReady` and for a standing end. It refuses until a cane and its timing are supplied. The tests beside the file ask for the order of tip and feet with a walker and with a cane.
 
+# src/templates/locomotion/walking/AutoMovieMotionHumanLocomotion.ts#AutoMovieMotionHumanLocomotion.crutchAndWalkerNuances
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+Two crutches and the feet that walk are the contacts of one `Base.support`, under a `Grip.on` for each hand; in a swing its keys lift the spared leg. The rollator is a `Base.travel` under one `Custody.push` with both handles and a `Mechanism.drive` for each brake lever.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The aids, the spared leg, the stations or the route and the seconds are parameters. The lifts, the lean, the angles of the spared leg, the weight on the aids and the squeeze of the brakes are authored choices in the exported presets `CRUTCHES` and `ROLLATOR`, which an author can replace. Every contact stands to its station as it stood to the walker at the entry, and the walk with the rollator lasts as long as the compiler's travel does. Between them the two crutches bear the whole weight in a swing, half on each.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The cases `locomotion-crutches-swingTo` and `locomotion-crutches-swingThrough` ask for the order of tips and foot, for tips that stay where they stand under the swing and for a spared foot above the floor by 4 centimetres as the body passes. `locomotion-crutches-fourPoint` asks for the order of the four. `locomotion-rollator` asks for both hands on the handles, for wheels that stay at the height of the floor and for a lever that is squeezed, and `locomotion-rollator-seat` for a walker who sits on it afterwards. None has been played. The compiler now refuses posture keys, a second crutch and a foot that never lands beside a bearing in the hand, so the swings are declarations it cannot carry out yet. That the spared foot stays clear for the whole walk is not a bound that the declaration states.
+
 # src/templates/locomotion/walking/AutoMovieMotionHumanLocomotion.ts#AutoMovieMotionHumanLocomotion.travel
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition

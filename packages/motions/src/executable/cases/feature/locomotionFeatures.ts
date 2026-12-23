@@ -1,6 +1,9 @@
+import { AutoMovieArchetypeCrutch, AutoMovieArchetypeWalker } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations as Tolerance, AutoMovieGeometrySpace, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanWalkableFloor,
@@ -12,6 +15,10 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanLocomotion } from "../../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
+import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { socialActCase } from "../internal/socialActCase";
+import { actingAt, actingDuring, actingOrder } from "./actingCase";
+import { AHEAD as FORWARD, UP, goesTo, gripsOn, siteAt, still, workCase } from "./workCase";
 import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -179,7 +186,89 @@ export function locomotionFeatures(cane?: {
         { type: "end", base: "standing" },
       ],
     },
+    crutches("swingTo"),
+    crutches("swingThrough"),
+    crutches("fourPoint"),
+    rollator(),
+    rested(),
   ];
+}
+
+const LOCATION: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/executable/cases/feature/locomotionFeatures.ts", line: 1, column: 1,
+};
+
+/** Two rounds between forearm crutches, with the left leg spared. */
+function crutches(mode: AutoMovieMotionHumanLocomotion.ICrutchWalk["mode"]): IMotionFeatureCase {
+  const swings: boolean = mode !== "fourPoint";
+  const step: number = { swingTo: 0.35, swingThrough: 0.75, fourPoint: 0.3 }[mode];
+  const crutch = (side: AutoMovieHumanSide) => socialActCase.fixture(`${side}Crutch`, AutoMovieArchetypeCrutch.create({
+    location: LOCATION, id: `${side}Crutch`, height: 0.8, shaft: 0.011, baseRadius: 0.023, baseHeight: 0.037, cuffSection: 0.007, topSetback: 0.06,
+  }, 1), socialActCase.at(side === "left" ? 0.28 : -0.28, 0, 0.12));
+  return workCase({
+    name: `locomotion-crutches-${mode}`, props: [crutch("left"), crutch("right")],
+    play: AutoMovieMotionHumanLocomotion.crutchAndWalkerNuances({
+      mode, props: ["leftCrutch", "rightCrutch"], injuredLeg: "left", stations: [step, 2 * step].map((z) => socialActCase.world(0, 0, z)),
+      seconds: { reach: 0.7, tip: 0.5, foot: 0.6, shift: 0.25, settle: 0.5 },
+    }),
+    promises: [
+      ...(swings ? [
+        actingOrder("held", "tipsUp1", "tipsDown1", "footUp1", "footPass1", "footDown1", "tipsUp2", "tipsDown2", "footUp2", "footDown2"),
+        still("leftCrutch", "tip", "tipsDown1", "tipsUp2"), still("rightCrutch", "tip", "tipsDown1", "tipsUp2"),
+        {
+          type: "past" as const, point: { type: "socket" as const, socket: "soleLeft" as const }, of: { type: "world" as const, point: HERE }, along: UP,
+          during: actingAt("footPass1", "footPass2"), minimum: 0.04,
+        },
+      ] : [
+        actingOrder("held", "rightTipDown1", "leftFootDown1", "leftTipDown1", "rightFootDown1", "rightTipDown2", "leftFootDown2", "leftTipDown2", "rightFootDown2"),
+        still("rightCrutch", "tip", "rightTipDown1", "rightTipUp2"),
+      ]),
+      gripsOn("left", "leftCrutch", "grip", "held", "end"), gripsOn("right", "rightCrutch", "grip", "held", "end"),
+      { type: "end", base: "standing" },
+    ],
+  });
+}
+
+const ROLLATOR = () => socialActCase.fixture("rollator", AutoMovieArchetypeWalker.create({
+  location: LOCATION, id: "rollator", variant: "rollator", ...AutoMovieArchetypeWalker.ROLLATOR_REFERENCE,
+}, 1), socialActCase.at(0, 0, 0.5));
+
+const ROLLED = AutoMovieMotionHumanLocomotion.crutchAndWalkerNuances({
+  mode: "wheeledRollator", props: ["rollator"], route: { target: world({ x: 0, y: 0, z: 2 }), arrivalFacing: "path", pace: AutoMovieMotionHumanPace.SLOW },
+  seconds: { reach: 0.8, brake: 0.5, settle: 0.4 },
+});
+
+/** Two metres behind a rollator, which rolls all the way and stops under its brakes. */
+function rollator(): IMotionFeatureCase {
+  return workCase({
+    name: "locomotion-rollator", props: [ROLLATOR()], play: ROLLED,
+    promises: [
+      actingOrder("roll", "brake", "stop"),
+      gripsOn("left", "rollator", "leftGrip", "roll", "stop"), gripsOn("right", "rollator", "rightGrip", "roll", "stop"),
+      goesTo("rollator", "tip", "roll", "stop", FORWARD, 1.9),
+      // The point between its wheels neither rises nor sinks.
+      {
+        type: "past", point: siteAt("rollator", "tip"), of: { type: "world", point: HERE }, along: UP,
+        during: actingDuring("start", "end"), minimum: -Tolerance.FILM_SITE, maximum: Tolerance.FILM_SITE,
+      },
+      still("rollator", "tip", "stop", "end"),
+      { type: "end", base: "standing" },
+    ],
+  });
+}
+
+/** The walker turns round before the rollator and sits down on it. */
+function rested(): IMotionFeatureCase {
+  return workCase({
+    name: "locomotion-rollator-seat", props: [ROLLATOR()],
+    before: [ROLLED, AutoMovieMotionHumanLocomotion.turnInPlace({ facing: { type: "yaw", yaw: 180 }, seconds: 3 })],
+    play: AutoMovieMotionHumanEveryday.sit({ descent: 0.8, forward: 0.3, settle: 0.4, hold: 0.3, seat: { carrier: "rollator", point: "seat" } }),
+    promises: [
+      { type: "contact", part: "seat", with: "rollator", open: true, during: actingAt("end") },
+      still("rollator", "tip", "start", "end"),
+      { type: "end", base: "seated" },
+    ],
+  });
 }
 
 /** An action that ends with the hips over `at`, its events in the given order. */

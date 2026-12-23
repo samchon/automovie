@@ -72,3 +72,67 @@ test("an unloaded walker takes the lead foot off after the tip has planted", () 
   assert.ok(plants?.type === "support");
   assert.equal((plants.props.contacts ?? []).some((contact) => contact.load !== undefined), false);
 });
+
+const CRUTCHES = {
+  props: ["leftCrutch", "rightCrutch"], injuredLeg: "left", seconds: { reach: 0.6, tip: 0.5, foot: 0.6, shift: 0.2, settle: 0.4 },
+  stations: [0.5, 1].map((z) => ({ type: "world" as const, transform: { position: { x: 0, y: 0, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } } })),
+} as const;
+
+const crutched = (props: AutoMovieMotionHumanLocomotion.IAidedWalk) => {
+  const play = AutoMovieMotionHumanLocomotion.crutchAndWalkerNuances(props);
+  const { support, ...none } = play.binding?.operands ?? {};
+  assert.deepEqual(none, {});
+  assert.ok(support?.type === "support");
+  return { names: play.binding?.timing?.phases.map(({ name }) => name), support: support.props, work: play.binding?.groups?.work ?? [] };
+};
+
+test("a swing puts the whole weight on two crutches and never lands the spared foot", () => {
+  const { names, support, work } = crutched({ mode: "swingThrough", ...CRUTCHES });
+  assert.deepEqual(names, [
+    "reach", "held", "tipsUp1", "tipsDown1", "footUp1", "footPass1", "footDown1", "tipsUp2", "tipsDown2", "footUp2", "footPass2", "footDown2",
+  ]);
+  const contacts = support.contacts ?? [];
+  const spared = contacts.filter(({ effector }) => effector.type === "foot" && effector.side === "left");
+  assert.deepEqual(spared, [{ effector: { type: "foot", side: "left" }, end: "held" }]);
+  for (const prop of CRUTCHES.props) {
+    const tips = contacts.filter(({ effector }) => effector.type === "held" && effector.prop === prop);
+    assert.deepEqual(tips.map(({ start, end }) => [start, end]), [[undefined, "tipsUp1"], ["tipsDown1", "tipsUp2"], ["tipsDown2", undefined]]);
+    assert.deepEqual(tips[1]?.load, { share: 0.5, start: "footUp1", end: "footDown1" });
+  }
+  assert.ok((support.keys ?? []).every(({ posture }) => typeof posture === "object" && "left" in posture && posture.left?.knee === 50));
+  assert.deepEqual(work.map((part) => part.type), ["gripOn", "gripOn"]);
+});
+
+test("the tips stop short of the place a foot swings through to and not of the one it swings up to", () => {
+  const places = (["swingTo", "swingThrough"] as const).map((mode) => {
+    const tip = (crutched({ mode, ...CRUTCHES }).support.contacts ?? []).find(({ effector, start }) => effector.type === "held" && start === "tipsDown1");
+    assert.ok(tip?.target && "type" in tip.target && tip.target.type === "kept");
+    return tip.target.to;
+  });
+  assert.deepEqual(places[0], CRUTCHES.stations[0]);
+  assert.deepEqual(places[1], { type: "proportional", of: CRUTCHES.stations[0], axes: "of", z: { shares: { thigh: -1 } } });
+});
+
+test("a four-point walk sends each crutch ahead of the foot on the other side", () => {
+  const style = { ...AutoMovieMotionHumanLocomotion.CRUTCHES, partial: 0.2 };
+  const { names, support } = crutched({ mode: "fourPoint", ...CRUTCHES, stations: CRUTCHES.stations.slice(0, 1), style });
+  assert.deepEqual(names, [
+    "reach", "held", "rightTipUp1", "rightTipDown1", "leftFootUp1", "leftFootDown1", "leftTipUp1", "leftTipDown1", "rightFootUp1", "rightFootDown1",
+  ]);
+  assert.equal(support.keys, undefined);
+  assert.deepEqual((support.contacts ?? []).flatMap(({ load }) => load === undefined ? [] : [load.share]), [0.2, 0.2]);
+});
+
+test("a rollator is pushed for as long as the walk lasts and braked at its end", () => {
+  const play = AutoMovieMotionHumanLocomotion.crutchAndWalkerNuances({
+    mode: "wheeledRollator", props: ["rollator"], route: { target: CRUTCHES.stations[1]! }, seconds: { reach: 0.5, brake: 0.4, settle: 0.3 },
+  });
+  assert.deepEqual(play.binding?.timing?.phases.map(({ name, length }) => [name, length]), [
+    ["reach", 0.5], ["roll", rest({ type: "operation", operation: { type: "input", name: "support" } }, 0.4)], ["brake", 0.4], ["stop", 0.3],
+  ]);
+  const work = play.binding?.groups?.work ?? [];
+  const push = work.find((part) => part.type === "custodyPush");
+  assert.ok(push?.type === "custodyPush");
+  assert.deepEqual([push.props.start, push.props.end, push.props.release], ["roll", "stop", "end"]);
+  assert.deepEqual(work.flatMap((part) => part.type === "drive" ? [part.props.articulation] : []), ["leftBrakeLever", "rightBrakeLever"]);
+});
