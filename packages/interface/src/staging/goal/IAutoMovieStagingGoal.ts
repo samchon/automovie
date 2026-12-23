@@ -18,8 +18,9 @@ import type { IAutoMovieStagingApproach } from "./IAutoMovieStagingApproach";
  *
  * On a body that nothing leads, a wish for a place, a height or a direction belongs to
  * the last moment that set the body free. The speed with which it leaves there is found
- * from it, and with it the speed of what strikes it. A speed that is stated beside it
- * for the same moment, of either of them, is a conflict.
+ * from it, and with it the speed of what strikes it. A `velocity` that is stated beside
+ * it for the same moment, of either of them, is a conflict. The size of a speed alone is
+ * none, since it decides how long the way through the air lasts.
  *
  * What is missing is part of the report, at the moment where it is greatest. A
  * goal that is missed is never reported as met.
