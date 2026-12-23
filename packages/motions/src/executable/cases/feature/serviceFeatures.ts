@@ -32,16 +32,16 @@ function bottle(id: string, frame: IAutoMovieRigidTransform): IAutoMovieMotionPe
 function checkout(): readonly IMotionFeatureCase[] {
   const { REFERENCE, create } = AutoMovieArchetypeRetailCheckout;
   // Its glass lies ahead of the cashier, the belt on the right and the packing end on the left.
-  const counter = fixture("counter", create({ location: LOCATION, id: "counter", kind: "checkoutCounter", ...REFERENCE.checkoutCounter }), at(-0.3, 0, 0.65));
+  const counter = fixture("counter", create({ location: LOCATION, id: "counter", kind: "checkoutCounter", ...REFERENCE.checkoutCounter }), at(-0.3, 0, 0.6));
   const height: number = REFERENCE.checkoutCounter.height;
   const tote = fixture("tote", AutoMovieArchetypeBag.create({
     location: LOCATION, id: "tote", kind: "tote", width: 0.34, height: 0.32, depth: 0.16, handleDrop: 0.18, strapDrop: 0.58, handleDiameter: 0.025, mass: 0.6,
-  }), at(0.42, height, 0.5));
+  }), at(0.42, height, 0.45));
   const item = (name: string, slot: number): Service.IScannedItem => ({
     name, prop: name, grip: "body", pass: "neck", code: "body",
     // The side of the bottle toward the glass, turned a little on the way.
-    sweep: { from: world(-0.08, height + 0.06, 0.55, 180, AHEAD), to: world(0.12, height + 0.06, 0.55, 165, AHEAD) },
-    meet: world(0.1, height + 0.25, 0.4, 90, AHEAD),
+    sweep: { from: world(-0.08, height + 0.06, 0.45, 180, AHEAD), to: world(0.12, height + 0.06, 0.45, 165, AHEAD) },
+    meet: world(0.1, height + 0.25, 0.35, 90, AHEAD),
     bag: { type: "rest", on: { type: "offset", of: siteOf("tote", "inside"), transform: at(slot, 0, 0) } },
     drop: 0.3, seconds: { reach: 0.7, way: 0.6, sweep: 0.5, pass: 0.4, withdraw: 0.4 },
   });
@@ -55,7 +55,7 @@ function checkout(): readonly IMotionFeatureCase[] {
   return [
     workCase({
       name: "service-flatbed-scan",
-      props: [counter, tote, bottle("water", at(-0.35, height, 0.5)), bottle("juice", at(-0.5, height, 0.5))],
+      props: [counter, tote, bottle("water", at(-0.3, height, 0.42)), bottle("juice", at(-0.42, height, 0.42))],
       play: Service.scanAndBagCheckout({ type: "flatbed", hand: "right", items: [item("water", 0.09), item("juice", -0.09)] }),
       promises: [
         actingOrder("waterTaken", "waterScanned", "waterSwept", "waterOffered", "waterPassed", "waterPlaced", "juiceTaken", "juiceSwept", "juicePlaced"),
@@ -164,7 +164,7 @@ function payment(): readonly IMotionFeatureCase[] {
 /** A tray on the palm, brought to a table where a glass is served or cleared. */
 function table(): readonly IMotionFeatureCase[] {
   const height: number = 0.74;
-  const board = fixture("table", AutoMovieArchetypeTable.create({ kind: "desk", id: "table", location: LOCATION, height, depth: 0.635, mass: 40 }, 1), at(0, 0, 2.75));
+  const board = fixture("table", AutoMovieArchetypeTable.create({ kind: "desk", id: "table", location: LOCATION, height, length: 1.2, depth: 0.635, mass: 40 }, 1), at(0, 0, 2.75));
   const tray = inHand("tray", AutoMovieArchetypeServingTray.create({ location: LOCATION, id: "tray", model: "grilltider", mass: 0.6, wall: 0.004 }), "left", "palm");
   const glass = AutoMovieArchetypeDrinkware.create({ location: LOCATION, id: "glass", kind: "glass", wall: 0.003, height: 0.12, diameter: 0.075, mass: 0.23 }, 1);
   const spot = at(-0.2, height, 2.55);

@@ -20,11 +20,11 @@ Each game has its own means. The hop is one `Base.support` with a flight for eac
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-A hop states its seconds in the air and its landing places, and the compiler finds the height. A twirl states degrees for each foot about the middle of the entered soles as a `turn` frame, which the compiler places. No key of a hop asks for a balanced body, since the body travels over the foot. A hop on the left foot uses the author's posture through `mirrored`.
+A hop states its seconds in the air, its landing places and the bent leg before and after each flight, and the compiler finds the height. A twirl states degrees for each foot about the middle of the entered soles as a `turn` frame, which the compiler places. No key of a hop asks for a balanced body, since the body travels over the foot. A hop on the left foot uses the author's posture through `mirrored`.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `age-hop-left` and `age-hop-right` ask for both feet off the floor halfway through each of three hops, for the other foot off the floor at each landing and for its bent knee. `age-twirl` asks for a chest that faces back at the third step and ahead at the end, with the palms a metre apart. `age-tug-sleeve` asks a small performer's fingertip to stay on the wrist of a taller one through the pulls and the head to face them at the end of the pulls.
+The cases `age-hop-left` and `age-hop-right` ask for both feet off the floor halfway through each of three hops, for the other foot off the floor at each landing and for its bent knee, and the test beside the file for the bent leg before and after each flight. `age-twirl` asks for a chest that faces back at the third step and ahead at the end, with the palms a metre apart. `age-tug-sleeve` asks a small performer's fingertip to stay on the wrist of a taller one through the pulls and the head to face them at the end of the pulls.
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanAgeState.ts#AutoMovieMotionHumanAgeState.sleeveTugged
 

@@ -90,6 +90,9 @@ function dishes(): IMotionFeatureCase {
 /** The height of the mattress. */
 const BED = 0.6;
 
+/** Bent over the bed from the hips, which go back over the feet. */
+const BENT = { lean: { degrees: 60, azimuth: 0, back: 0.15 } } as const;
+
 function single(): IAutoMovieMotionPerformance.IProp {
   return fixture(
     "bed", AutoMovieArchetypeBed.create({ location: LOCATION, id: "bed", kind: "single", height: BED, thickness: 0.2, mass: 45 }, 1), at(0, 0, 0.82, 90),
@@ -101,7 +104,7 @@ function bed(): IMotionFeatureCase {
   /** A pillow whose corners are to the performer. */
   const lying = (z: number) => at(0, 0.02, z, 180);
   /** It hangs from those corners, its broad face to the performer. */
-  const hanging = (y: number) => at(0, y, 0.42, 180, { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2 });
+  const hanging = (y: number) => at(0, y, 0.5, 180, { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2 });
   const pillow = siteAt("pillow", "leftCornerGrip");
   return workCase({
     name: "housework-bed",
@@ -110,18 +113,18 @@ function bed(): IMotionFeatureCase {
       loose("cover", AutoMovieArchetypeBlanket.create({
         location: LOCATION, id: "cover", kind: "throw", width: 0.7, length: 0.7, thickness: 0.02, arealMass: 0.4,
       }), at(0, BED, 0.9)),
-      loose("pillow", AutoMovieArchetypePillow.create({ location: LOCATION, id: "pillow", kind: "bed", ...AutoMovieArchetypePillow.REFERENCE.bed }), at(0, BED + 0.02, 1, 180)),
+      loose("pillow", AutoMovieArchetypePillow.create({ location: LOCATION, id: "pillow", kind: "bed", ...AutoMovieArchetypePillow.REFERENCE.bed }), at(0, BED + 0.02, 0.8, 180)),
     ],
     play: Household.makeBed({
       stages: [
         {
           kind: "smoothSheet", name: "cover", cover: "cover", grips: { left: "topEdgeLeft", right: "topEdgeRight" }, on: world(0, BED, 0),
-          lying: at(0, 0, 0.9), drawn: at(0, 0, 0.78), sweeps: { left: sweep(1), right: sweep(-1) }, count: 2, body: { lean: 30 },
+          lying: at(0, 0, 0.9), drawn: at(0, 0, 0.78), sweeps: { left: sweep(1), right: sweep(-1) }, count: 2, body: BENT,
           pace: { reach: 0.9, draw: 0.7, lay: 0.5, sweep: 1.4, withdraw: 0.5 },
         },
         {
           kind: "fluffPillow", name: "pillow", pillow: "pillow", grips: { left: "rightCornerGrip", right: "leftCornerGrip" }, on: world(0, BED, 0),
-          poses: { lying: lying(1), up: hanging(0.42), down: hanging(0.26), laid: lying(0.8) }, shakes: 2, body: { lean: 25 },
+          poses: { lying: lying(0.8), up: hanging(0.42), down: hanging(0.26), laid: lying(0.6) }, shakes: 2, body: BENT,
           pace: { reach: 0.8, raise: 0.7, shake: 0.25, lay: 0.8, withdraw: 0.7 },
         },
       ],
@@ -156,7 +159,7 @@ function corner(): IMotionFeatureCase {
     play: Household.makeBed({
       stages: [{
         kind: "tuckCorner", name: "corner", hand: "right", corner: { taken: below(0.2, 0.62, 0.44), lifted: below(0.2, 0.72, 0.44) },
-        push: { from: below(-0.12, 0.66, 0.36), to: below(-0.12, 0.66, 0.52) }, count: 2, body: { lean: 25 },
+        push: { from: below(-0.12, 0.66, 0.36), to: below(-0.12, 0.66, 0.52) }, count: 2, body: BENT,
         pace: { reach: 0.9, lift: 0.5, push: 1.6, withdraw: 0.8 },
       }],
     }),

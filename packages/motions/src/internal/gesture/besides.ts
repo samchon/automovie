@@ -34,7 +34,10 @@ export function besides(props: besides.IProps): readonly IAutoMovieMotionHumanOp
       ...window,
       ...(typeof lean === "number"
         ? { toward: { type: "heading", azimuth: 0 }, angle: lean }
-        : { toward: { type: "heading", azimuth: lean.azimuth }, angle: lean.degrees }),
+        : {
+          toward: { type: "heading", azimuth: lean.azimuth }, angle: lean.degrees,
+          ...(lean.back === undefined ? {} : { shift: -lean.back }),
+        }),
       share: "hips",
     })]),
     ...(shift === undefined ? [] : [AutoMovieMotionHumanTrunk.lean<string>({
@@ -60,9 +63,10 @@ export namespace besides {
     /**
      * Degrees the trunk leans from the hips, above 0: ahead when a number, else along an
      * azimuth in degrees from the facing, positive to the performer's left. A lean back has
-     * the azimuth 180.
+     * the azimuth 180. `back` is how many metres the hips go the other way over the feet;
+     * they stay when it is absent.
      */
-    readonly lean?: number | { readonly degrees: number; readonly azimuth: number };
+    readonly lean?: number | { readonly degrees: number; readonly azimuth: number; readonly back?: number };
 
     /**
      * Metres the hips travel over the planted feet with the trunk upright, along an

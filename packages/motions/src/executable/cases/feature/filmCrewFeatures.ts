@@ -68,7 +68,7 @@ function boom(on: "stand" | "walk"): IMotionFeatureCase {
   };
   return workCase({
     name: `film-crew-boom-${on}`,
-    props: [BENCH, loose("boom", Gear.create({ location: LOCATION, id: "boom", kind: "boomPole", ...boomPole }), at(0.15, TOP, 0.5))],
+    props: [BENCH, loose("boom", Gear.create({ location: LOCATION, id: "boom", kind: "boomPole", ...boomPole }), at(0.15, TOP, 0.425))],
     ...(on === "walk" ? { before: [Production.operateFilmGear(taken)] } : {}),
     play: Production.operateFilmGear(on === "walk" ? walking : taken),
     promises: [

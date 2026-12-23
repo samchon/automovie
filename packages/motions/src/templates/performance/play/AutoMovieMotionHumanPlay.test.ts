@@ -71,7 +71,8 @@ test("a capture clears the square before the move and the same hand goes on to t
 test("every die leaves the hand at one instant after the shakes", () => {
   const velocity = { x: 0, y: 0.2, z: 0.8 };
   const play = Play.boardGameMove({ type: "dice", hand: "right", dice: [{ prop: "one", velocity }, { prop: "two", velocity }], ...Play.DICE });
-  assert.deepEqual(names(play), ["start", "shake", "shaken", "rolled", "followed"]);
+  // The clock keeps the name `start` for itself, so the raise of the hand is the opening.
+  assert.deepEqual(names(play), ["opening", "shake", "shaken", "rolled", "followed"]);
   const launches = work(play).flatMap((part) => part.type === "custodyLaunch" ? [[part.props.prop, part.props.time]] : []);
   assert.deepEqual(launches, [["one", "rolled"], ["two", "rolled"]]);
 });

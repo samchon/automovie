@@ -83,8 +83,8 @@ function knead(): MotionFixture {
   return work({
       props: [bench()],
       play: act("kneadAndRollDough", {
-      mode: "knead", steps: { pushed: both(0.03, 0.55, 0.05), folded: both(0.06, 0.43, 0.05), turned: both(0.06, 0.46, 0.09) },
-      rounds: 2, leanDegrees: 15, pace: { push: 0.5, fold: 0.4, turn: 0.4, withdraw: 0.6 },
+      mode: "knead", steps: { pushed: both(0.03, 0.55, 0.05), folded: both(0.06, 0.41, 0.05), turned: both(0.06, 0.42, 0.09) },
+      rounds: 2, leanDegrees: 25, pace: { push: 0.5, fold: 0.4, turn: 0.4, withdraw: 0.6 },
     }),
   });
 }

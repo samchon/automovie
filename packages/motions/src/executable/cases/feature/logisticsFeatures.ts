@@ -27,7 +27,7 @@ const HEIGHT = 0.2;
 const LID = TABLE + HEIGHT;
 const Z = 0.52;
 
-const table = () => fixture("table", AutoMovieArchetypeTable.create({ kind: "desk", id: "table", location: LOCATION, height: TABLE, depth: 0.635, mass: 40 }, 1), at(0, 0, 0.6));
+const table = () => fixture("table", AutoMovieArchetypeTable.create({ kind: "desk", id: "table", location: LOCATION, height: TABLE, length: 1.2, depth: 0.635, mass: 40 }, 1), at(0, 0, 0.6));
 
 /** A carton of 36 by 26 cm, its flaps shut or turned open by these degrees. */
 function carton(open: number) {

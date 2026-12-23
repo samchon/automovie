@@ -16,7 +16,7 @@ The three `play-rock-paper-scissors-*` cases ask for `reveal` before `relax`, fo
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A piece is one `Grip.on` whose stages bring its base over the squares and whose end is a rest on the second one. The captured piece goes the same way before it, and the clock is a row of one key for `Hand.pressSites`. Dice are shaken by a stroke of `Reach.arm` and leave the hand by `Custody.prepareLaunch`, one for each die. The eyes go to the target square through `Look.at`.
+A piece is one `Grip.on` whose stages bring its base over the squares and whose end is a rest on the second one. The captured piece goes the same way before it, and the clock is a row of one key for `Hand.pressSites`. Dice leave the hand by `Custody.prepareLaunch`, one for each die, and the first one's swing begins with the stroke that shakes them. The eyes go to the target square through `Look.at`.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

@@ -19,7 +19,7 @@ export function filmCrewFixtures(): readonly MotionFixture[] {
     type: "boomMic", boom: "boom", hand: "right", reach: 0.8, on: { type: "stand", seconds: 7 },
     aims: [aimed("first", 0.5, 0.3, 0.25), aimed("second", -0.5, 0.15, 0.3)],
   });
-  const boom = loose("boom", create({ location: LOCATION, id: "boom", kind: "boomPole", ...REFERENCE.boomPole }), at(0.15, TOP, 0.5));
+  const boom = loose("boom", create({ location: LOCATION, id: "boom", kind: "boomPole", ...REFERENCE.boomPole }), at(0.15, TOP, 0.425));
   return [
     work({
       // The slate faces the lens ahead, so its hinge is at the performer's right.

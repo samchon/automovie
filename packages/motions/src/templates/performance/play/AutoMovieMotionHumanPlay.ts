@@ -344,20 +344,20 @@ export namespace AutoMovieMotionHumanPlay {
           { name: "followed", length: seconds.withdraw },
         ],
         operations: [
-          Reach.arm<string>({
-            side: hand, start: "start",
-            stages: [
-              { type: "goal", start: "shake", goal: goal(at) },
-              {
-                type: "stroke", start: "shake", end: "shaken", count, events: "rattle",
-                stroke: { type: "between", from: goal(at), to: goal(to) },
-              },
-            ],
-          }),
           Custody.prepareLaunch<string>({
             ...launch(lead!),
             swing: {
-              start: "shaken", point: handPlace(hand, over.at), landmark: "prop",
+              start: "start",
+              stages: [
+                { type: "goal", start: "shake", goal: goal(at) },
+                {
+                  type: "stroke", start: "shake", end: "shaken", count, events: "rattle",
+                  stroke: { type: "between", from: goal(at), to: goal(to) },
+                },
+                // The throw leaves from where the shaking began.
+                { type: "goal", start: "shaken", goal: goal(at) },
+              ],
+              point: handPlace(hand, over.at), landmark: "prop",
               follow: { shares: { forearm: over.follow } }, end: "followed",
             },
           }),

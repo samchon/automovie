@@ -53,7 +53,7 @@ export namespace AutoMovieMotionHumanEmote {
    */
   export function victoryCelebrate(props: IVictory): IAutoMovieMotionHumanPlay {
     const { shakes, spin, approach, hold, retract, manner, body } = props;
-    const leap = spin === undefined ? undefined : leapt("strokeEnd", spin);
+    const leap = spin === undefined ? undefined : leapt("strokeEnd", spin, "landedLeave");
     const { clock, operations } = handPhrase({
       beats: [
         {
@@ -150,18 +150,18 @@ export namespace AutoMovieMotionHumanEmote {
    *
    * @param props The leap, the times and the rest of the body.
    * @returns The play. The arms are back at `crouched`, the feet leave at `airborne`
-   *   with the arms up and land at `landed`. The arms come down from `landedLeave`.
+   *   with the arms up and land at `landed`. The arms come down while the legs recover.
    */
   export function jumpForJoy(props: IJumpForJoy): IAutoMovieMotionHumanPlay {
-    const { leap, retract, manner, body } = props;
-    const { beats, base, work } = leapt("start", leap);
-    const { clock, operations } = handPhrase({ beats: beats(UP, SWUNG_BACK), retract });
+    const { leap, manner, body } = props;
+    const { beats, base, work } = leapt("start", leap, "end");
+    const { clock, operations } = handPhrase({ beats: beats(UP, SWUNG_BACK), retract: leap.recover });
     return supportedPlay({
       name: "jumpForJoy",
       ...(manner === undefined ? {} : { manner }),
       phases: clock.phases,
       base,
-      work: [...work, ...operations, ...besides({ ...body, reached: "airborne", leave: "landedLeave" })],
+      work: [...work, ...operations, ...besides({ ...body, reached: "airborne", leave: "landed" })],
       decisive: "airborne",
     });
   }
@@ -170,23 +170,16 @@ export namespace AutoMovieMotionHumanEmote {
   export interface IJumpForJoy extends Pick<Gesture, "manner" | "body"> {
     /** The crouch, the leap and the landing. */
     readonly leap: ILeap;
-
-    /**
-     * Seconds the arms take to come down.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly retract: number;
   }
 
   /** Jumps for joy. The numbers are authored choices. */
   export const JUMPS_FOR_JOY = {
     glad: {
-      leap: { crouch: 0.35, push: 0.22, apex: 0.18, recover: 0.4 }, retract: 0.5,
+      leap: { crouch: 0.35, push: 0.22, apex: 0.18, recover: 0.6 },
       body: { face: GESTURE_FACES.smile, angles: { chest: [-6, 0, 0], head: [-8, 0, 0] } },
     },
     ecstatic: {
-      leap: { crouch: 0.4, push: 0.24, apex: 0.35, recover: 0.5 }, retract: 0.5,
+      leap: { crouch: 0.4, push: 0.24, apex: 0.35, recover: 0.7 },
       body: { face: GESTURE_FACES.grin, angles: { chest: [-10, 0, 0], head: [-14, 0, 0] } },
     },
   } as const satisfies Record<string, IJumpForJoy>;
@@ -633,8 +626,12 @@ export namespace AutoMovieMotionHumanEmote {
     posedDigit("little", [5, 10, 5], -14),
   ];
 
-  /** A crouch, a leap off both feet and a soft landing, on beats of a hand phrase. */
-  function leapt(start: string, { crouch, push, apex, recover, twists }: ILeap & { readonly twists?: number }) {
+  /** A crouch, a leap off both feet and a soft landing, on beats of a hand phrase. The recovery is a beat's hold, or the way back to `end`. */
+  function leapt(
+    start: string,
+    { crouch, push, apex, recover, twists }: ILeap & { readonly twists?: number },
+    recovered: "landedLeave" | "end",
+  ) {
     const launch = { type: "course", apex } as const;
     const course = { start: "airborne", end: "landed", launch, landing: "feet" } as const;
     const flight: IAutoMovieMotionHumanOperand<string> = twists === undefined
@@ -646,12 +643,12 @@ export namespace AutoMovieMotionHumanEmote {
         { name: "crouched", hands: crouched, approach: crouch },
         { name: "airborne", hands: airborne, approach: push },
         {
-          name: "landed", hands: [], hold: recover,
+          name: "landed", hands: [], ...(recovered === "end" ? {} : { hold: recover }),
           approach: { type: "operation", operation: flight } satisfies IAutoMovieMotionHumanPhases.Length,
         },
       ],
       base: AutoMovieMotionHumanFlight.takeoff<string>({ start, time: "airborne", feet: "both", launch, arms: false }),
-      work: [flight, AutoMovieMotionHumanFlight.land<string>({ time: "landed", end: "landedLeave", feet: "both" })],
+      work: [flight, AutoMovieMotionHumanFlight.land<string>({ time: "landed", end: recovered, feet: "both" })],
     };
   }
 }

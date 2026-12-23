@@ -283,18 +283,25 @@ export namespace AutoMovieMotionHumanAgeState {
     readonly gather: number;
 
     /**
-     * Seconds from the lift of the other foot to the first hop.
+     * Seconds from the lift of the other foot until the leg is bent for the first hop.
      *
      * @exclusiveMinimum 0
      */
     readonly tuck: number;
 
     /**
-     * Seconds on the foot between one hop and the next.
+     * Seconds of each push, from the bent leg to the air.
      *
      * @exclusiveMinimum 0
      */
-    readonly spring: number;
+    readonly push: number;
+
+    /**
+     * Seconds from each landing until the leg is bent under the body again.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly absorb: number;
 
     /**
      * Seconds in the air of each hop, which decide how high it goes.
@@ -304,14 +311,17 @@ export namespace AutoMovieMotionHumanAgeState {
     readonly flight: number;
 
     /**
-     * Seconds from the last landing until both feet stand.
+     * Seconds from the bent leg after the last landing until both feet stand.
      *
      * @exclusiveMinimum 0
      */
     readonly recover: number;
 
-    /** The posture of a hop on the right foot; one on the left is its reflection. */
+    /** The posture in the air of a hop on the right foot; one on the left is its reflection. */
     readonly posture: Posture;
+
+    /** The posture on the bent leg before and after a hop on the right foot, lower than `posture`. */
+    readonly bent: Posture;
 
     /**
      * Metres the tucked foot clears the floor on its way back down.
@@ -427,16 +437,18 @@ export namespace AutoMovieMotionHumanAgeState {
   }
 
   function hop(props: IHop): IAutoMovieMotionHumanPlay {
-    const { foot, marks, gather, tuck, spring, flight, recover, posture, lift, manner } = props;
+    const { foot, marks, gather, tuck, push, absorb, flight, recover, posture, bent, lift, manner } = props;
     const effector = { type: "foot", side: foot } as const;
     const other = { type: "foot", side: foot === "left" ? "right" : "left" } as const;
     const mirrored: Pick<Key, "mirrored"> = foot === "left" ? { mirrored: true } : {};
     const phases: Phase[] = [
       { name: "gather", length: gather, event: false },
       { name: "tuck", length: tuck },
+      { name: "bent0", length: push, fixed: true, event: false },
     ];
     const contacts: Contact[] = [{ effector: other, end: "tuck" }, { effector, end: "leave1" }];
-    const keys: Key[] = [{ time: "start", posture: "entered", stop: true }];
+    const low = (index: number): Key => ({ time: `bent${index}`, posture: bent, ...mirrored });
+    const keys: Key[] = [{ time: "start", posture: "entered", stop: true }, low(0)];
     const flights: IAutoMovieMotionHumanBase.ISupportFlight<string>[] = [];
     for (const [i, target] of marks.entries()) {
       const leave: string = `leave${i + 1}`;
@@ -444,11 +456,12 @@ export namespace AutoMovieMotionHumanAgeState {
       const last: boolean = i === marks.length - 1;
       phases.push(
         { name: leave, length: flight, fixed: true },
-        { name: land, length: last ? recover : spring },
+        { name: land, length: absorb, fixed: true },
+        { name: `bent${i + 1}`, length: last ? recover : push, fixed: !last, event: false },
       );
       flights.push({ start: leave, end: land });
       contacts.push({ effector, target, start: land, ...(last ? {} : { end: `leave${i + 2}` }) });
-      keys.push({ time: leave, posture, ...mirrored }, { time: land, posture, ...mirrored });
+      keys.push({ time: leave, posture, ...mirrored }, { time: land, posture, ...mirrored }, low(i + 1));
     }
     contacts.push({ effector: other, start: "end", lift });
     keys.push({ time: "end", posture: { pitch: 0, joints: {} }, stop: true });
@@ -554,11 +567,18 @@ export namespace AutoMovieMotionHumanAgeState {
   export const PLAYFUL = {
     /** One leg folded behind, both arms out for balance. */
     hop: {
-      mode: "hop", gather: 0.3, tuck: 0.35, spring: 0.24, flight: 0.24, recover: 0.5, lift: 0.04,
+      mode: "hop", gather: 0.3, tuck: 0.25, push: 0.14, absorb: 0.12, flight: 0.24, recover: 0.4, lift: 0.04,
       posture: {
         pitch: 6,
         joints: {
           leftUpperLeg: [5, 0, 0], leftLowerLeg: [80, 0, 0], leftUpperArm: [0, 70, 0], rightUpperArm: [0, 70, 0],
+        },
+      },
+      bent: {
+        pitch: 6,
+        joints: {
+          leftUpperLeg: [5, 0, 0], leftLowerLeg: [80, 0, 0], leftUpperArm: [0, 60, 0], rightUpperArm: [0, 60, 0],
+          rightUpperLeg: [32, 0, 0], rightLowerLeg: [52, 0, 0], rightFoot: [26, 0, 0],
         },
       },
     },
