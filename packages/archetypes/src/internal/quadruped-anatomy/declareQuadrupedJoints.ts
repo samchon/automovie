@@ -33,11 +33,7 @@ export function declareQuadrupedJoints({
     ): IAutoMovieModelJoint<AutoMovieArchetypeQuadrupedBody.Bone>[] => {
       const parent: AutoMovieArchetypeQuadrupedBody.Bone | null =
         QUADRUPED_SKELETON_PARENTS[bone];
-      if (
-        parent === null ||
-        face[bone] === false
-      )
-        return [];
+      if (bone === "trunk" || face[bone] === false) return [];
       return [
         {
           ...ranges[bone],

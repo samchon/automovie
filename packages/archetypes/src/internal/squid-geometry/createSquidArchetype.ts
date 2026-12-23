@@ -27,7 +27,13 @@ const HEAD = { radius: 0.36, back: 0.3 } as const;
 const PINK: string = "#c98f86";
 const DARK: string = "#1d1a1c";
 
-/** A pointed mantle with fins, a head and ten limbs. */
+/**
+ * A pointed mantle with fins, a head and ten limbs.
+ *
+ * An arm and a tentacle swing and twist without a limit: they are muscle without
+ * a bone, so no joint stops them, and no study that states how wide a squid
+ * spreads its arms was found.
+ */
 export function createSquidArchetype(
   params: AutoMovieArchetypeSquid.IParams,
   seed?: number,

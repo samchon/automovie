@@ -41,6 +41,9 @@ export namespace AutoMovieArchetypeSquid {
    *   `Z`.
    * - `leftTentacle` and `rightTentacle`: a tentacle's ball joint at the
    *   head; `+X` is left.
+   *
+   * All ten swing and twist without a limit: a squid's limb has no bone and no
+   * joint that would stop it.
    */
   export type Affordance = `arm${number}` | "leftTentacle" | "rightTentacle";
 

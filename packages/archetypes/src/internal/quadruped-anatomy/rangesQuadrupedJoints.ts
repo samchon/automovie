@@ -29,18 +29,49 @@ import { QUADRUPED_CAUDAL_LIMIT } from "./QUADRUPED_CAUDAL_LIMIT";
  * goat's neck has been turned only between its second and fifth vertebrae at a
  * set torque (doi 10.1186/s13018-023-03896-1), which is no end of its travel.
  *
- * The trunk is the root. The lip and the ears have no measured joint and turn
- * freely.
+ * The trunk is the root. An axis that nobody measured is locked at rest:
+ *
+ * - The elbow, the carpus, the tarsus, both fetlocks, the head and the jaw are
+ *   hinges in that dog. In a horse a ridge and groove and the collateral
+ *   ligaments hold elbow and fetlock near one plane (Kaashoek et al. 2019, doi
+ *   10.1002/jmor.20978). No range of what is left was found in an open text.
+ * - Neither the upper arm nor a caudal bar twists in that dog. The head turns
+ *   aside by its neck.
+ * - The lip has no measured joint and stays with the head.
+ *
+ * The stifle is the exception. From full extension a horse's tibia turned 13
+ * (3.7) degrees inward and 6 (2.7) degrees out to the side as it flexed, as mean
+ * (standard deviation) of five specimens (He et al. 2023, doi
+ * 10.2460/ajvr.22.10.0171), which finds the dog's and the sheep's alike. Each
+ * bound is two standard deviations past the mean, as the goniometric tables'.
+ *
+ * An ear turns about its own length by half of the 180 degrees that a horse's
+ * can (https://en.wikipedia.org/wiki/Horse), to either side of rest. No range was
+ * found for its other two axes, nor any for the ears of another species, which
+ * take the horse's.
  */
 export function rangesQuadrupedJoints(
   angles: Readonly<IQuadrupedJointAngles>,
 ): Readonly<
-  Partial<Record<AutoMovieArchetypeQuadrupedBody.Bone, IQuadrupedJointRanges>>
+  Record<
+    Exclude<AutoMovieArchetypeQuadrupedBody.Bone, "trunk">,
+    IQuadrupedJointRanges
+  >
 > {
   const { scapula, fore, hind } = DOG_LIMB_SEGMENTS;
+  const locked: IAutoMovieAngleRange = range(0, 0);
+  const hinge = (
+    flexion: IQuadrupedJointRanges["flexion"],
+  ): IQuadrupedJointRanges => ({ flexion, abduction: locked, twist: locked });
   const caudal: IQuadrupedJointRanges = {
     flexion: range(-QUADRUPED_CAUDAL_LIMIT, QUADRUPED_CAUDAL_LIMIT),
     abduction: range(-50, 50),
+    twist: locked,
+  };
+  const ear: IQuadrupedJointRanges = {
+    flexion: locked,
+    abduction: locked,
+    twist: range(-90, 90),
   };
   const blade: IAutoMovieModelJointLimit = {
     type: "rig",
@@ -56,45 +87,36 @@ export function rangesQuadrupedJoints(
           parent: scapula,
         }
       : included(angles.shoulder);
-  const elbow: IQuadrupedJointRanges = {
-    flexion: included(angles.elbow),
-  };
-  const carpus: IQuadrupedJointRanges = {
-    flexion: included(angles.carpus),
-  };
-  const foreFetlock: IQuadrupedJointRanges = {
-    flexion:
-      angles.foreFetlock === undefined
-        ? {
-            type: "rig",
-            range: range(-15, 100),
-            bone: fore.offsets[3],
-            parent: fore.offsets[2],
-          }
-        : included(angles.foreFetlock),
-  };
+  const elbow: IQuadrupedJointRanges = hinge(included(angles.elbow));
+  const carpus: IQuadrupedJointRanges = hinge(included(angles.carpus));
+  const foreFetlock: IQuadrupedJointRanges = hinge(
+    angles.foreFetlock === undefined
+      ? {
+          type: "rig",
+          range: range(-15, 100),
+          bone: fore.offsets[3],
+          parent: fore.offsets[2],
+        }
+      : included(angles.foreFetlock),
+  );
   const hip: IAutoMovieModelJointLimit = {
     type: "rig",
     range: range(-130, 60),
     bone: hind.offsets[0],
   };
-  const stifle: IQuadrupedJointRanges = {
-    flexion: included(angles.stifle),
-  };
-  const tarsus: IQuadrupedJointRanges = {
-    flexion: included(angles.tarsus),
-  };
-  const hindFetlock: IQuadrupedJointRanges = {
-    flexion:
-      angles.hindFetlock === undefined
-        ? {
-            type: "rig",
-            range: range(-15, 70),
-            bone: hind.offsets[3],
-            parent: hind.offsets[2],
-          }
-        : included(angles.hindFetlock),
-  };
+  const inward: number = 13 + 2 * 3.7;
+  const outward: number = 6 + 2 * 2.7;
+  const tarsus: IQuadrupedJointRanges = hinge(included(angles.tarsus));
+  const hindFetlock: IQuadrupedJointRanges = hinge(
+    angles.hindFetlock === undefined
+      ? {
+          type: "rig",
+          range: range(-15, 70),
+          bone: hind.offsets[3],
+          parent: hind.offsets[2],
+        }
+      : included(angles.hindFetlock),
+  );
   return {
     hindquarters: {
       flexion: range(-98, 98),
@@ -106,8 +128,11 @@ export function rangesQuadrupedJoints(
       abduction: range(-140, 140),
       twist: range(-70, 70),
     },
-    head: { flexion: range(-30, 15) },
-    jaw: { flexion: range(-15, 20) },
+    head: hinge(range(-30, 15)),
+    jaw: hinge(range(-15, 20)),
+    lip: hinge(locked),
+    leftEar: ear,
+    rightEar: ear,
     tail: caudal,
     tailMiddle: caudal,
     tailTip: caudal,
@@ -121,8 +146,16 @@ export function rangesQuadrupedJoints(
       abduction: range(-15, 20),
       twist: range(-15, 35),
     },
-    leftForeHumerus: { flexion: shoulder, abduction: range(-30, 15) },
-    rightForeHumerus: { flexion: shoulder, abduction: range(-15, 30) },
+    leftForeHumerus: {
+      flexion: shoulder,
+      abduction: range(-30, 15),
+      twist: locked,
+    },
+    rightForeHumerus: {
+      flexion: shoulder,
+      abduction: range(-15, 30),
+      twist: locked,
+    },
     leftForeRadius: elbow,
     rightForeRadius: elbow,
     leftForeCannon: carpus,
@@ -139,8 +172,16 @@ export function rangesQuadrupedJoints(
       abduction: range(-30, 90),
       twist: range(-20, 20),
     },
-    leftHindTibia: stifle,
-    rightHindTibia: stifle,
+    leftHindTibia: {
+      flexion: included(angles.stifle),
+      abduction: range(-outward, 0),
+      twist: range(0, inward),
+    },
+    rightHindTibia: {
+      flexion: included(angles.stifle),
+      abduction: range(0, outward),
+      twist: range(-inward, 0),
+    },
     leftHindCannon: tarsus,
     rightHindCannon: tarsus,
     leftHindPastern: hindFetlock,
