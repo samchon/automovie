@@ -161,6 +161,13 @@ export namespace AutoMovieKinematicsMassMovement {
     /** Its velocity, metres per second. */
     readonly velocity: IAutoMovieVector3;
 
+    /**
+     * Its acceleration without this mass at that second, metres per second squared:
+     * 0 for one that rests on something, that of free fall for one in flight. Its
+     * weight passes over from what bore it, and not in one instant.
+     */
+    readonly acceleration: IAutoMovieVector3;
+
     /** Its angular momentum about its own centre, kg m squared per second. */
     readonly turning: IAutoMovieVector3;
   }

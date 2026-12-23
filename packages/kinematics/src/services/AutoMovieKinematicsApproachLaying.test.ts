@@ -22,7 +22,7 @@ describe("The way to a target", (): void => {
   ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =>
     AutoMovieKinematicsApproachLaying.lay({
       from: pose(-20, null), start: 1, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
-      targets: targets.map((target) => ({ half: null, own: [], time: { begin: 1, peak: 0.5, share: 1 }, ...target })),
+      targets: targets.map((target) => ({ half: null, own: [], beside: [], time: { begin: 1, peak: 0.5, share: 1 }, ...target })),
     });
   const read = (pieces: readonly IAutoMovieResolvedPieces[], second: number, order: 0 | 1 | 2): number =>
     evaluateStagedCurve(pieces[0]?.coordinates[0], second, order)[0] ?? Number.NaN;
@@ -67,6 +67,14 @@ describe("The way to a target", (): void => {
     const pieces = acceptStaged(lay([{ second: 3, pose: pose(30, null), half: pose(8, null) }]));
     assert.ok(Math.abs(read(pieces, 2, 0) - 8) < 1e-6);
     assert.ok(Math.abs(read(pieces, 1, 1)) < 1e-6 && Math.abs(read(pieces, 3, 1)) < 1e-6);
+  });
+
+  test("a stated movement goes out and comes back, and the target is met all the same", (): void => {
+    const beside = [[1, 2, 40], [2, 3, -40]].map(([begin = 0, end = 0, change = 0]) => ({ body: 0, coordinate: 0, begin, end, peak: 0.5, change }));
+    const pieces = acceptStaged(lay([{ second: 3, pose: pose(-20, null), beside }]));
+    assert.ok(Math.abs(read(pieces, 2, 0) - 20) < 1e-6 && Math.abs(read(pieces, 3, 0) + 20) < 1e-6);
+    const further = acceptStaged(lay([{ second: 3, pose: pose(30, null), beside: beside.slice(0, 1) }]));
+    assert.ok(Math.abs(read(further, 3, 0) - 30) < 1e-6);
   });
 
   test("a coordinate with its own time waits for it", (): void => {

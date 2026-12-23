@@ -5,6 +5,7 @@ import type { IAutoMovieStaging } from "../staging/IAutoMovieStaging";
 import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
 import type { IAutoMovieStagingContinuation } from "../staging/compiled/IAutoMovieStagingContinuation";
 import type { IAutoMovieCompilerSelection } from "./IAutoMovieCompilerSelection";
+import type { IAutoMovieCompilerStorage } from "./IAutoMovieCompilerStorage";
 
 /** Compile stagings of one entry. What is played needs no compiler afterwards. */
 export interface IAutoMovieCompilerStaging {
@@ -27,6 +28,25 @@ export interface IAutoMovieCompilerStaging {
     IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale">,
     null
   >;
+
+  /**
+   * Take the compilation that an earlier process stored, or compile and store it.
+   *
+   * What was stored is used only when everything that it read in the declarations
+   * is equal today. The same answer comes from both ways, and `type` tells which
+   * one was gone. The places in the source are those of today. Damaged or missing
+   * bytes cause a compile. When the storage fails, the answer still comes, with a
+   * warning. An edit during the work gives a `stale` finding. The session needs an
+   * identity. A staging that is used only here is compiled and stored too.
+   */
+  keep(
+    request: IAutoMovieCompilerStaging.IRequest,
+    storage: IAutoMovieCompilerStorage,
+  ): Promise<IAutoMovieResult<
+    IAutoMovieCompilerStaging.IKept,
+    IAutoMovieCompilerFinding<AutoMovieStagingFindingKind | "stale" | "storage">,
+    null
+  >>;
 }
 export namespace IAutoMovieCompilerStaging {
   /** What is asked. */
@@ -40,5 +60,25 @@ export namespace IAutoMovieCompilerStaging {
      * and its loose parts. Absent, nothing went before.
      */
     readonly continues?: IAutoMovieStagingContinuation;
+  }
+
+  /** A compilation that now stands in the storage. */
+  export interface IKept {
+    /** Whether it was read from the storage or compiled. */
+    readonly type: "restored" | "rebuilt";
+
+    /** Motion and report. */
+    readonly compilation: IAutoMovieStagingCompilation;
+
+    /** Address of its bytes. */
+    readonly address: string;
+
+    /**
+     * Bytes.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly size: number;
   }
 }

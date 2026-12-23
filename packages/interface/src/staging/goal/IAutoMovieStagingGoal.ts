@@ -12,6 +12,10 @@ import type { IAutoMovieStagingApproach } from "./IAutoMovieStagingApproach";
  * names the target and never the place. When the other body moves otherwise, the
  * place follows.
  *
+ * A wish for the attitude of a part, such as one that leans while another part
+ * touches something, is a goal of a weaker rank whose place is open. It stands beside
+ * the touch at the same moment and gives way to it.
+ *
  * What is missing is part of the report, at the moment where it is greatest. A
  * goal that is missed is never reported as met.
  */

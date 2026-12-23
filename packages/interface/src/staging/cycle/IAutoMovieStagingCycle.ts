@@ -10,7 +10,8 @@ import type { IAutoMovieStagingCyclePeriod } from "./IAutoMovieStagingCyclePerio
  * Statements that repeat.
  *
  * Ids inside a cycle belong to it, and a reference from outside names the pass.
- * Every pass starts from what the pass before it left.
+ * Every pass starts from what the pass before it left. A cycle ends with the
+ * latest end of its members in the last pass.
  */
 export interface IAutoMovieStagingCycle extends IAutoMovieCompilerNode {
   /** The variant. */

@@ -26,8 +26,8 @@ export namespace AutoMovieCompilerRecording {
    * changes how often something is computed and never what is answered.
    */
   export function create(props: IProps): IAutoMovieCompilerRecords {
-    // @todo Replace the old answer of the same `identity` instead of keeping both,
-    // and leave readers of unchanged seconds alone by `differs`. An edit of a long
+    // @todo Hand both to a session that replaces the old answer of the same
+    // `identity` and leaves readers of unchanged seconds alone. An edit of a long
     // staging needs both, so that it computes only what it reaches.
     return {
       record: (definition) => record(props.registry, definition),
@@ -45,6 +45,8 @@ export namespace AutoMovieCompilerRecording {
       name: definition.name,
       keying: "content",
       ...(definition.opaque === undefined ? {} : { opaque: definition.opaque }),
+      ...(definition.identity === undefined ? {} : { identity: definition.identity }),
+      ...(definition.differs === undefined ? {} : { differs: definition.differs }),
       execute: (context, key) => definition.compute(context, key.input),
     });
     return (context, input) => fetch(context, { type: "content", input });

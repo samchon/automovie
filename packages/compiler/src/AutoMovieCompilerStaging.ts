@@ -12,4 +12,8 @@ export class AutoMovieCompilerStaging extends AutoMovieCompilerModule implements
   public get compile(): IAutoMovieCompilerStaging["compile"] {
     return this.services.staging.compile;
   }
+
+  public get keep(): IAutoMovieCompilerStaging["keep"] {
+    return this.services.staging.keep;
+  }
 }

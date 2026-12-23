@@ -7,8 +7,9 @@ import type { IAutoMovieStagingPaceEased } from "../term/IAutoMovieStagingPaceEa
  * How the coordinates come to a wish from where they were.
  *
  * Only the pose at the wish is solved. The way there is a formula for each
- * coordinate, which rises and falls in speed once. So nothing swings back by
- * itself: a turning point is stated, here or as a wish of its own.
+ * coordinate, which rises and falls in speed once unless more movements are stated.
+ * So nothing swings back by itself: a turning point is stated, here or as a wish of
+ * its own.
  *
  * This form is open to change until the plans that are built on it have been
  * compared.
@@ -76,6 +77,29 @@ export namespace IAutoMovieStagingApproach {
      * Its own pace. Absent, that of the approach. Its `passes` states how much of
      * its movement is left when the wish is met, and with it how long it lasts.
      */
+    readonly pace?: IAutoMovieStagingPaceEased;
+
+    /**
+     * Further movements of this coordinate on the same way. They are added to its
+     * main movement, which takes what they leave, so the wish is met all the same.
+     * They may add up to nothing, as for one that goes out and comes back. Absent,
+     * there is only the main movement.
+     */
+    readonly beside?: readonly IMovement[];
+  }
+
+  /** One more rise and fall of the speed of a coordinate. */
+  export interface IMovement {
+    /** When it begins. */
+    readonly from: IAutoMovieInstantReference;
+
+    /** When it is over. */
+    readonly to: IAutoMovieInstantReference;
+
+    /** By how much it changes the coordinate, degrees or metres. */
+    readonly change: IAutoMovieStagingNumber;
+
+    /** How time runs along it. Absent, eased with its greatest speed half way. */
     readonly pace?: IAutoMovieStagingPaceEased;
   }
 }

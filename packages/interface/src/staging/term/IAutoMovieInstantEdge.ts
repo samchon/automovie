@@ -6,7 +6,9 @@ export interface IAutoMovieInstantEdge {
   /**
    * Id of a statement with an interval, or of a choice. A choice begins at its
    * moment and ends with the last moment of the group that was taken, so what
-   * follows every outcome is stated once.
+   * follows every outcome is stated once. What was called off early has ended at
+   * the moment that called it off. A group has no edge of its own, so one of its
+   * statements is named.
    */
   readonly statement: string;
 

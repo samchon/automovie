@@ -42,6 +42,7 @@ const config = {
         "services/AutoMovieKinematicsPoseSolve.ts",
         "services/AutoMovieKinematicsRankedProgram.ts",
         "services/AutoMovieKinematicsReach.ts",
+        "services/AutoMovieKinematicsReportLocating.ts",
         "services/AutoMovieKinematicsRigAdmission.ts",
         "services/AutoMovieKinematicsRigAsking.ts",
         "services/AutoMovieKinematicsSolveOrder.ts",

@@ -17,7 +17,11 @@ export namespace AutoMovieKinematicsSolveOrder {
     /** What reads what. */
     readonly reads: IAutoMovieResolvedReads;
 
-    /** Numbers of the statements that have to hold. No other one is looked at. */
+    /**
+     * Numbers of all statements that hold at the moment, also of those that read
+     * nothing open, because who leads follows from all relations together. No other
+     * one is looked at.
+     */
     readonly active: Int32Array;
 
     /**

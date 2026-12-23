@@ -5,7 +5,10 @@ export type IAutoMovieResolvedDecision =
   | IAutoMovieResolvedDecision.ITaken
   | IAutoMovieResolvedDecision.IRun;
 export namespace IAutoMovieResolvedDecision {
-  /** One group of a choice was taken. */
+  /**
+   * The moment of a choice has come. Which of the groups is taken is decided where
+   * the staging is read, so the rule and the draw stand in one place.
+   */
   export interface ITaken {
     /** The variant. */
     readonly type: "taken";
@@ -13,8 +16,11 @@ export namespace IAutoMovieResolvedDecision {
     /** The choice. */
     readonly address: IAutoMovieStagingAddress;
 
-    /** Number of the group in the order of the choice. */
-    readonly group: number;
+    /**
+     * Numbers of all groups that can be taken, in the order of the choice. Empty
+     * when none can, or when a condition is undecided.
+     */
+    readonly groups: readonly number[];
   }
 
   /** A cycle ran for a number of passes. */

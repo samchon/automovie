@@ -46,6 +46,10 @@ export namespace AutoMovieKinematicsStagingReporting {
    * is measured between the two motions, after all corrections of one coordinate
    * have been summed.
    *
+   * The place in the source of each statement is the one that the staging states.
+   * `AutoMovieKinematicsReportLocating` puts in another one when lines have moved
+   * and nothing else.
+   *
    * It refuses a motion that belongs to another staging. The cost is that of
    * measuring every statement and every limit once.
    */

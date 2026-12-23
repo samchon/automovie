@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
@@ -22,9 +23,7 @@ export function installStaging(
   return (request) => ({
     compile({ staging, continues }) {
       const local = typeof staging === "object" && "type" in staging ? staging : undefined;
-      const selection: IAutoMovieCompilerSelection<"staging"> = typeof staging === "string"
-        ? { target: "staging", id: staging }
-        : "target" in staging ? staging : { target: "staging", id: staging.id };
+      const selection = select(staging);
       return (local ? request.with(local) : request).run({ selection }, (context) => {
         const member = context.member("staging", selection.id, selection.scope);
         if (member) return compile(context, { staging: readStaging(member), ...(continues ? { continues } : {}) });
@@ -42,5 +41,17 @@ export function installStaging(
         };
       });
     },
+    async keep(props) {
+      // @todo Read the address of this staging and of the session's identity, compare
+      // what the stored compilation had read, and otherwise compile and store. A
+      // command in a process of its own needs it, so that it compiles nothing twice.
+      return request.run({ selection: select(props.staging) }, () =>
+        AutoMovieGeometryRefusalOperations.unwritten("AutoMovieCompilerStaging.keep", props));
+    },
   });
+}
+
+function select(staging: IAutoMovieCompilerStaging.IRequest["staging"]): IAutoMovieCompilerSelection<"staging"> {
+  if (typeof staging === "string") return { target: "staging", id: staging };
+  return "target" in staging ? staging : { target: "staging", id: staging.id };
 }

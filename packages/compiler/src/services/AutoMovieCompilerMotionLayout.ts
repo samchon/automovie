@@ -1,12 +1,14 @@
 import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
-
 /** Name the form in which compiled stagings are stored. */
 export namespace AutoMovieCompilerMotionLayout {
   /** What is asked. */
   export interface IProps {
-    /** Identity of the program that stores and reads. */
+    /**
+     * Identity of the program that stores and reads. It has to change with every
+     * change of that program, because it stands for all fields that are written.
+     */
     readonly identity: string;
   }
 

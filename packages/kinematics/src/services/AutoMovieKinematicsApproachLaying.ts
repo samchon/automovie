@@ -51,6 +51,9 @@ export namespace AutoMovieKinematicsApproachLaying {
 
     /** Coordinates that take a time of their own. */
     readonly own: readonly IOwn[];
+
+    /** Movements of stated size that are added to the ones that are found. */
+    readonly beside: readonly IBeside[];
   }
 
   /** When a movement runs. */
@@ -77,14 +80,37 @@ export namespace AutoMovieKinematicsApproachLaying {
     readonly coordinate: number;
   }
 
+  /** A movement whose size is stated. */
+  export interface IBeside {
+    /** Number of the body. */
+    readonly body: number;
+
+    /** Number of the coordinate. */
+    readonly coordinate: number;
+
+    /** The second at which it begins. */
+    readonly begin: number;
+
+    /** The second at which it is over. */
+    readonly end: number;
+
+    /** Share of its time at which it is fastest. */
+    readonly peak: number;
+
+    /** Change of the coordinate, degrees or metres. */
+    readonly change: number;
+  }
+
   /**
    * Write one rise and one fall of the speed for each coordinate and target.
    *
    * Every coordinate has the value of each target at its second. The movements to
    * the targets are added, and their sizes are found together, because one that
    * begins early still acts on the target before it. For each coordinate that is a
-   * small system with a narrow band. Between two targets it never goes back on its
-   * way, except by the little that an overlap leads it beyond a turning point. A
+   * small system with a narrow band. A movement of stated size is added first, and
+   * the found ones make up for it, so each target is met with it. Between two targets
+   * a coordinate without such a movement never goes back on its way, except by the
+   * little that an overlap leads it beyond a turning point. A
    * movement that is not over at the last target goes on in the curve, so a caller
    * that lets it run out has it already. A root turns by the shortest way.
    *

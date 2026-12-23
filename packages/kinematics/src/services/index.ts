@@ -33,6 +33,7 @@ export * from "./AutoMovieKinematicsPosePrice";
 export * from "./AutoMovieKinematicsPoseSolve";
 export * from "./AutoMovieKinematicsRankedProgram";
 export * from "./AutoMovieKinematicsReach";
+export * from "./AutoMovieKinematicsReportLocating";
 export * from "./AutoMovieKinematicsRigAdmission";
 export * from "./AutoMovieKinematicsRigAsking";
 export * from "./AutoMovieKinematicsSolveOrder";
