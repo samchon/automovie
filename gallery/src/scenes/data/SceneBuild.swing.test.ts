@@ -1,5 +1,4 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -28,13 +27,10 @@ describe("SceneBuild.swing", () => {
       const viaShared = SceneBuild.swing(hips, pivot, drop, settle, floorOffset, compiler);
       const viaOwned = SceneBuild.swing(hips, pivot, drop, settle, floorOffset);
 
-      assert.ok(nclose(viaShared.release, direct.value.release));
-      assert.ok(nclose(viaShared.seconds, direct.value.seconds));
-      assert.ok(vclose(viaShared.landing, direct.value.landing));
-
-      assert.ok(nclose(viaOwned.release, viaShared.release));
-      assert.ok(nclose(viaOwned.seconds, viaShared.seconds));
-      assert.ok(vclose(viaOwned.landing, viaShared.landing));
+      // The same calculation on the same numbers, so nothing may differ.
+      const { landing, release, seconds } = direct.value;
+      assert.deepEqual(viaShared, { landing, release, seconds });
+      assert.deepEqual(viaOwned, viaShared);
 
       // Exact nonlinear AGM quarter-period exceeds the small-angle linear approximation.
       const length = Math.hypot(pivot.x - hips.x, pivot.y - hips.y);
