@@ -18,6 +18,12 @@ import { humanHairTint } from "./humanHairTint";
  * colours, which only darken, so the colour here is that of the lightest one.
  * In a mixture it is the white strand's.
  *
+ * The surface reflects 0.288 of that lobe, after `shadeFiber` in the source's
+ * src/hair-studio/strand-detail.js at ab8ca9cf: a gloss of 0.45 times
+ * `0.28 + 0.72 f`, whose share `f` of light from the front averages one half
+ * around a fibre. A fibre has no edge that mirrors in full, so without this the
+ * lamps behind the head turn its outline white.
+ *
  * This metallic-roughness surface does not model scattering through a fibre.
  * One shaft cannot hold a mixture and takes the swatch.
  *
@@ -44,6 +50,7 @@ export function humanHairMaterial(
     metallic: 0,
     roughness: 0.669,
     ior: 1.39,
+    specularIntensity: 0.288,
     // U runs across a strand, the way its round side spreads the light.
     ...(strands ? { anisotropy: { strength: 0.39, rotationDeg: 0, texture: null } } : {}),
     sheen: {
