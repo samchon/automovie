@@ -1,3 +1,5 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
+
 import { SCENES } from "../scenes/SCENES";
 import type { IScene } from "../scenes/structures/IScene";
 import { TakeCompute } from "../takes/package/TakeCompute";
@@ -153,12 +155,14 @@ export namespace sceneChecks {
    *
    * @param job The take.
    * @param result What playing it gave.
+   * @param compiler The compiler that played it, still open.
    * @returns Every failure, one per line, or null when the take played and
    *   every reading held.
    */
   export function judge(
     job: checkSceneTakes.ITakeJob,
     result: checkSceneTakes.IResult,
+    compiler?: AutoMovieCompiler,
   ): string | null {
     if (result.success === false)
       return result.errors.map(({ job, reason }) => `${job.id} "${job.label}": ${reason}`).join("\n");
@@ -174,7 +178,7 @@ export namespace sceneChecks {
             }
             if (performance === undefined)
               throw new Error("This contact check requires a human performance");
-            reader.read({ ...played, performance });
+            reader.read({ ...played, performance, compiler });
           } catch (error: unknown) {
             failures.push(`${name}: ${reason(error)}`);
           }

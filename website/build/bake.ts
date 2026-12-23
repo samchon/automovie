@@ -147,7 +147,7 @@ function child(staged: string, takeTimeout: number): void {
           writeBakeCheck(
             bakeCache.checkPath(staged, check.key),
             check.key,
-            { failure: sceneChecks.judge(check.take, admit(check.take)) },
+            { failure: sceneChecks.judge(check.take, admit(check.take), compiler) },
           );
       }
       operation = "storing the gallery take";

@@ -56,6 +56,9 @@ export namespace checkSceneTakes {
 
     /** The take decoded from its baked format. */
     baked: ITake;
+
+    /** The compiler that played the take, whose finished products a check may read again. */
+    compiler?: AutoMovieCompiler;
   }
 
   /** What playing one take gave. */
