@@ -7,6 +7,7 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanVerdicts,
   IAutoMoviePerformanceReader,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -112,6 +113,30 @@ export namespace checkParkourCourse {
    * The largest error a stored key may show: half a millimetre on each axis.
    */
   export const KEY_ROUNDING: number = Math.sqrt(3) / (2 * SceneTrack.POSITION_SCALE);
+
+  /**
+   * The deepest pass of a runner's own parts into each other that an audit found.
+   *
+   * @param report The audit.
+   * @param subject The runner.
+   * @returns The deepest one, or null when the audit judged them and found none.
+   * @throws AssertionError When the audit could not judge the runner's own parts.
+   */
+  export function deepestTangle(
+    { findings, errors = [] }: Pick<IAutoMovieMotionHumanVerdicts.IReport, "findings" | "errors">,
+    subject: string,
+  ): IWitness | null {
+    // An error names the performer and the bound it leaves open; without one it leaves all open.
+    const open: string[] = errors
+      .filter(({ path, axis }): boolean => (!path || path === subject) && (!axis || axis === "tangle"))
+      .map(({ reason }): string => reason);
+    assert.equal(open.length, 0, `${subject}'s own parts are not judged: ${open.join(", ")}`);
+    let worst: IWitness | null = null;
+    for (const { check, subject: of, time, where, value } of findings)
+      if (of === subject && check === "tangle" && (worst === null || value > worst.value))
+        worst = { time, bone: where, other: "the own body", value };
+    return worst;
+  }
 
   /** One bone's least distance to a prop, performed and decoded at one time. */
   export interface ISideBySide {
@@ -270,7 +295,7 @@ function measureRunner(
   return { subject, performed, tangle, key, between, decoded };
 }
 
-/** Query the compiler's `humanVerdicts` for self-collision on one runner with on-demand shapes/mass. */
+/** Ask the compiler's audit of the human for one runner's passes into the own body, with shapes and mass on demand. */
 function searchTangle(
   composition: IPlaygroundComposition,
   subject: string,
@@ -284,13 +309,7 @@ function searchTangle(
   assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
   const audited = readPerformance.humanVerdicts(prepared.value.performance, checkParkourCourse.RATE);
   assert.ok(audited.success, audited.success ? undefined : JSON.stringify(audited.errors));
-  let worst: checkParkourCourse.IWitness | null = null;
-  for (const finding of audited.value.findings) {
-    if (finding.subject !== subject || finding.check !== "self") continue;
-    if (worst === null || finding.value > worst.value)
-      worst = { time: finding.time, bone: finding.where, other: "self", value: finding.value };
-  }
-  return worst;
+  return checkParkourCourse.deepestTangle(audited.value, subject);
 }
 
 /** A 120 Hz grid over the performance with every action event added. */
