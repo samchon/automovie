@@ -6,9 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IOtioClip } from "./IOtioClip";
-
-/** Share of a frame below which a boundary counts as binary64 roundoff. */
-const FRAME_ROUNDOFF: number = 1e-6;
+import { frameAt } from "./frameAt";
+import { roundoff } from "./roundoff";
 
 /**
  * Lay the cut's rows on whole frames and report every loss of doing so.
@@ -58,14 +57,23 @@ export function planOtioClips(props: IAutoMovieExportTimeline): {
     return { clips, losses };
   }
 
+  // A time of the cut sums the lengths and handles of up to all rows before it.
+  const operations: number = 2 * (cut.length + 2);
+  const longest: number = cut.at(-1)!.activeEnd;
+
   function snap(
     seconds: number,
     rate: IAutoMovieProductionFrameRate,
     path: string,
+    magnitude: number = longest,
   ): number {
-    const exact: number = (seconds * rate.numerator) / rate.denominator;
-    const frame: number = Math.round(exact);
-    if (Math.abs(exact - frame) > FRAME_ROUNDOFF)
+    const { frame, exact, onFrame }: ReturnType<typeof frameAt> = frameAt(
+      seconds,
+      rate,
+      operations,
+      magnitude,
+    );
+    if (!onFrame)
       losses.push({
         kind: "frame",
         path,
@@ -163,6 +171,8 @@ export function planOtioClips(props: IAutoMovieExportTimeline): {
             (row.play.central.start - (take?.start ?? 0)) / baked,
             rate,
             `${path}.play.central.start`,
+            // The difference carries the rounding of its larger side.
+            Math.max(row.play.central.start, take?.start ?? 0) / baked,
           ),
           startRate: rate,
           duration: end - first,
@@ -176,10 +186,7 @@ export function planOtioClips(props: IAutoMovieExportTimeline): {
             : {
                 start: 0,
                 startRate: rate,
-                duration: Math.floor(
-                  (take.duration * rate.numerator) / rate.denominator +
-                    FRAME_ROUNDOFF,
-                ),
+                duration: wholeFrames(take.duration, rate),
                 durationRate: rate,
               },
         transition,
@@ -202,9 +209,11 @@ export function planOtioClips(props: IAutoMovieExportTimeline): {
       range.start +
       (range.duration + (clips[index + 1]?.transition?.outFrames ?? 0)) *
         rateRatio;
+    // Both rates are rounded numbers. With the seven operations above and the sum, ten
+    // roundings part a whole frame from the number read here.
     if (
-      readStart < -FRAME_ROUNDOFF ||
-      readEnd > available.duration + FRAME_ROUNDOFF
+      readStart < -roundoff(10, range.start) ||
+      readEnd > available.duration + roundoff(10, readEnd)
     )
       losses.push({
         kind: "handle",
@@ -213,4 +222,17 @@ export function planOtioClips(props: IAutoMovieExportTimeline): {
       });
   }
   return { clips, losses };
+}
+
+/** Frames that a take of the given length holds whole. */
+function wholeFrames(
+  seconds: number,
+  rate: IAutoMovieProductionFrameRate,
+): number {
+  const { frame, exact, onFrame }: ReturnType<typeof frameAt> = frameAt(
+    seconds,
+    rate,
+    1,
+  );
+  return onFrame ? frame : Math.floor(exact);
 }
