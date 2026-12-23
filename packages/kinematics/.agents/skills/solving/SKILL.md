@@ -19,4 +19,4 @@ Request a simulated response from the physics [simulation service](../../../../p
 
 ## Retarget a clip
 
-Refit a clip to the target proportions and joint limits. To infer a planted interval, check both height and speed relative to the support over the entire interval. A sliding foot can stay at ground height.
+Refit a clip to the target proportions and joint limits. To infer a planted interval, check both height and speed relative to the support over the entire interval. A sliding contact can stay at the height of its support.
