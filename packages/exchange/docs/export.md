@@ -197,7 +197,7 @@ Call `AutoMovieExport.surfaces({ model, revision, surfaces, second, clip })` to 
 - With `evaluation: { type: "rest" }` the file holds the surfaces at `second`. A surface with more recorded seconds then needs the grant `{ feature: "animation", loss: "unsupported", source: null }`.
 - With `evaluation: { type: "clips", clips: [{ id: clip, start, end }] }` it holds their motion as morph targets. Seconds count from the earliest start of all surfaces. Set a sampled `position-m` budget on `morph` and grant `{ feature: "morph", loss: "approximated", source: null }` to leave out seconds that the drawn motion passes within that distance. The report gives the greatest distance. Nothing is stated about the time between two recorded seconds.
 
-Budget eight bytes per array entry of every recorded second in `limits.captureBytes`. A surface that tears or is meshed anew becomes one mesh for each span with the same vertices, triangles and coordinates. A scale of zero hides the meshes of the other spans, and the switch lies between the two recorded seconds around the change.
+Budget eight bytes per array entry of every recorded second in `limits.captureBytes`. A surface that tears or is meshed anew becomes one mesh for each span with the same vertices, triangles and coordinates. A scale of zero hides the meshes of the other spans, and the switch lies between the two recorded seconds around the change. Permit an approximated `timing` when the recorded seconds, such as those of a 24 Hz clock, have no exact 32-bit form.
 
 ### Snapshot fitted garments
 

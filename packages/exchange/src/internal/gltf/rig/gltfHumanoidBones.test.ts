@@ -8,7 +8,8 @@ describe("gltfHumanoidBones", (): void => {
       [...gltfHumanoidBones(
         [{ name: "Hips" }, { name: "Spine" }, { name: "pelvis" }, { name: "Spine" }, { name: "UnmappedCloth" }, {}],
         [{ joints: [5, 3, 4] }, { joints: [2, 1] }],
-        [],
+        // Below the pelvis "Spine" is a spine. Alone it could be the hips of another convention.
+        [undefined, 2, undefined, 2, undefined, undefined],
       )],
       // Node 0 is no joint. Node 3 repeats the spine slot. Nodes 4 and 5 map to no slot.
       [

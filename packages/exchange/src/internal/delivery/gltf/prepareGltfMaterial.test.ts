@@ -174,8 +174,10 @@ test("reuses admitted material IDs across models, reverse and repeated uses", ()
   other.materials[0]!.id = "0";
   other.materials[0]!.metallic = 1;
   const { bind, asset, errors }: ISurface = surface([model, other]);
+  // Writing a material reads its name and reports its members. No later use reads it again.
+  for (const id of [0, 95, 31]) bind(model, String(id), false);
   reads = 0;
-  for (const id of [0, 95, 31, 95, 31, 0]) {
+  for (const id of [95, 31, 0, 95, 31, 0]) {
     const { index }: IGltfSurface = bind(model, String(id), false)!;
     assert.equal(asset.materials[index]!.pbrMetallicRoughness.metallicFactor, id / 128);
   }

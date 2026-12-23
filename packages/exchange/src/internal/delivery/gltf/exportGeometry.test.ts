@@ -174,8 +174,8 @@ describe("rest geometry delivery", (): void => {
       placement.scale.x = 2 ** -80;
       part.scale.x = 2 ** -80;
     } else {
-      // A non-unit quaternion that maps both X and Y onto the same line.
-      (scope === "placement" ? placement : part).rotation = { x: 0.5, y: 0.5, z: 0, w: 0 };
+      // A quaternion of length zero has no direction. Any other length is divided out.
+      (scope === "placement" ? placement : part).rotation = { x: 0, y: 0, z: 0, w: 0 };
     }
     const result: Awaited<ReturnType<IAutoMovieExportAdmission["prepare"]>> = await admit(input).prepare();
     assert.ok(!result.success);

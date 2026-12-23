@@ -62,6 +62,8 @@ function request(evaluation: IAutoMovieExportModel["evaluation"]): IAutoMovieExp
       { feature: "geometry", loss: "approximated", source: null },
       { feature: "morph", loss: "approximated", source: null },
       { feature: "animation", loss: "approximated", source: null },
+      // Records every 2/59 s have no exact 32-bit second, in which a file keeps its keys.
+      { feature: "timing", loss: "approximated", source: null },
       { feature: "animation", loss: "unsupported", source: null },
     ],
     required: ["geometry"],
