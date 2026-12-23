@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IWarmArchiveWebGL2Report } from "@automovie/config";
+import { AutoMovieHumanPreparedSkin } from "@automovie/human";
 import type {
   IAutoMovieExpression,
   IAutoMovieHumanPreparedSkin,
@@ -25,9 +25,7 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
-import type { IPreparedMeshBuffers } from "../../skin-rig/archive/IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../../skin-rig/archive/readPreparedMeshBuffers";
+import type { IWarmArchiveWebGL2Report } from "./IWarmArchiveWebGL2Report";
 
 const MAX_DECODE_BYTES: number = 1024 * 1024 * 1024;
 const APPLY_SHAPE_STEPS: number = 10;
@@ -60,14 +58,14 @@ export async function checkWarmArchiveWebGL2(
     AutoMovieHumanPreparedSkin.decode(bytes, expectedIdentity, MAX_DECODE_BYTES);
   const decodeMs: number = performance.now() - decodeStart;
 
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
-    preparedSkin.bodyMesh,
-  );
-  if (buffers?.positions === undefined)
-    throw new Error(
-      "Decoded warm skin body mesh is missing unboxed Float32Array positions.",
-    );
-  const baseBodyPositions: Float32Array = buffers.positions;
+  // Reading a mesh's numbers boxes them for good, so they come from a second
+  // copy and the drawn one can prove that it never needed them.
+  const copy: IAutoMovieMesh = AutoMovieHumanPreparedSkin.decode(
+    bytes,
+    expectedIdentity,
+    MAX_DECODE_BYTES,
+  ).bodyMesh;
+  const baseBodyPositions: Float32Array = Float32Array.from(copy.positions);
   const bodyVertices: number = baseBodyPositions.length / 3;
   const morphTargetCount: number = preparedSkin.bodyMesh.targets?.length ?? 0;
 
@@ -282,7 +280,7 @@ export async function checkWarmArchiveWebGL2(
     // via applyPose + updateMatrixWorld + renderer.render, with separate CPU,
     // GPU submission, and out-of-loop readback boundaries.
     const posScratch: Float32Array = new Float32Array(baseBodyPositions.length);
-    const baseBodyNormals: Float32Array | undefined = buffers.normals;
+    const baseBodyNormals: Float32Array | undefined = copy.normals ? Float32Array.from(copy.normals) : undefined;
     const spineBone:
       | IAutoMovieHumanPreparedSkin["skeleton"]["bones"][number]
       | undefined = preparedSkin.skeleton.bones.find(
