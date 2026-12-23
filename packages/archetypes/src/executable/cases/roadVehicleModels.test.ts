@@ -428,8 +428,14 @@ describe("a motorcycle's seating and models", (): void => {
         "body", "fork-left", "fork-right", "swingarm-left", "swingarm-right",
         ...(kind === "scooter" ? ["shield", "floorboard"] : []),
       ]) > 0, kind);
-      for (const support of ["head-tube", "fork-left", "fork-right"])
-        near(gap([support], ["handlebar"]), 0, support);
+      for (const [part, held] of [
+        ["fork-left", "yoke"], ["fork-right", "yoke"], ["riser", "handlebar"],
+        ["riser", "stem"], ["stem", "head-tube"], ["head-tube", "neck"],
+        ...(kind === "scooter"
+          ? [["yoke-stem", "stem-lower"], ["stem-lower", "head-tube"], ["neck", "shield"]]
+          : [["yoke-stem", "stem"], ["neck", "body"]]),
+      ] as const)
+        near(gap([part!], [held!]), 0, `${part} ${held}`);
     }
   });
 
@@ -494,7 +500,7 @@ describe("a car offered on one tyre", (): void => {
 });
 
 describe("a motorcycle's running gear", (): void => {
-  test("centres its root between its axles, with no turning fork to caster", (): void => {
+  test("centres its root between its axles and steers its fork at its rake", (): void => {
     for (const params of Object.values(MOTORCYCLE_INPUTS)) {
       const machine = requireArchetypeFixture(compiler.model.compile(
         AutoMovieArchetypeMotorcycle.create({ location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 432, column: 9 },  ...params }, 42),
@@ -504,10 +510,12 @@ describe("a motorcycle's running gear", (): void => {
       assert.equal(sheet.wheelbase, machine.model.dimensions.wheelbase);
       assert.equal(sheet.rear, machine.model.dimensions.wheelbase! / 2);
       assert.equal(sheet.lean, AutoMovieArchetypeMotorcycle.LEAN);
-      assert.deepEqual(
-        [sheet.fork, sheet.caster, sheet.wheels],
-        [undefined, undefined, []],
-      );
+      assert.equal(sheet.fork, "steering");
+      assert.equal(sheet.caster, machine.model.dimensions.rake);
+      assert.deepEqual(sheet.wheels, [
+        { spin: "frontSpin", radius: machine.model.dimensions.frontWheelDiameter! / 2 },
+        { spin: "rearSpin", radius: machine.model.dimensions.wheelDiameter! / 2 },
+      ]);
     }
   });
 });

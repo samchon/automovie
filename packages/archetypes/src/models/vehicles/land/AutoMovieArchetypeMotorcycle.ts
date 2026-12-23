@@ -17,7 +17,8 @@ export namespace AutoMovieArchetypeMotorcycle {
    * The machine stands upright with the middle of its wheelbase over the origin
    * and its front toward `+Z`. The rider sits on the `seat` and holds the two
    * grips; the feet rest on a motorcycle's two footrests or on a scooter's
-   * floorboard.
+   * floorboard. Both wheels spin, and the fork turns with the handlebar about
+   * an axis leaning back by the rake.
    *
    * @param params The kind, its read model and any dimension the author fixes.
    * @param seed Selects a model unless named.
@@ -55,6 +56,9 @@ export namespace AutoMovieArchetypeMotorcycle {
    *   scooter's board.
    * - `floorboard`: a scooter's floor, where both feet rest, open above between
    *   the front shield and the body under the seat.
+   * - `steering`: the handlebar, fork and front wheel together, `+Y` up along
+   *   the steering axis, a positive travel turning left.
+   * - `frontSpin`, `rearSpin`: the wheels, a positive travel rolling forward.
    */
   export type Affordance =
     | "seat"
@@ -66,7 +70,10 @@ export namespace AutoMovieArchetypeMotorcycle {
     | "rightFootrest"
     | "floorboard"
     | "leftFloorboard"
-    | "rightFloorboard";
+    | "rightFloorboard"
+    | "steering"
+    | "frontSpin"
+    | "rearSpin";
 
   /**
    * The free dimensions, metres unless stated:
@@ -76,9 +83,34 @@ export namespace AutoMovieArchetypeMotorcycle {
    * - `width`: the handlebar, end to end.
    * - `wheelDiameter`, `frontWheelDiameter`: the rear and the front wheel with
    *   its tyre.
+   * - `tyreWidth`, `frontTyreWidth`: across either tyre.
+   * - `rake`: the steering axis from upright, degrees.
+   * - `trail`: from the front tyre's contact ahead to where that axis meets the
+   *   ground.
+   * - `groundClearance`: the body's underside above the ground.
+   * - `mass`: kerb mass, kilograms.
+   *
+   * A maker's figures give all of these; a `specimen`'s author states each.
+   *
    * - `gripDiameter`: the bar where the hands hold it.
    * - `footrestHeight`: the foot rests above the ground.
-   * - `mass`: kerb mass, kilograms.
+   * - `seatWidth`, `seatDepth`: the seat across and along the machine.
+   * - `forkRise`: the handlebar above the seat.
+   * - `forkBack`: the handlebar behind the front axle.
+   * - `pegRadius`: a motorcycle's foot pegs.
+   *
+   * The rest have an authored value when absent:
+   *
+   * - `bodyWidth`: across the body, 0.3.
+   * - `tyreGap`: from either tyre to the body and to the legs beside it, 0.02.
+   * - `seatBack`: the seat's middle behind the machine's, 0.245.
+   * - `steeringLock`: the handlebar's turn to either side, 35 degrees.
+   * - `lean`: the greatest lean into a turn, {@link LEAN} degrees.
+   * - `pegAhead`, `pegLength`: a motorcycle's pegs ahead of the seat's middle,
+   *   0.05, and out of the body, 0.15.
+   * - `boardWidth`, `shieldThickness`: a scooter's floorboard and shield across,
+   *   0.4, and the shield along the machine, 0.04.
+   * - `pedestal`: a scooter's body ahead of the seat's middle, 0.25.
    */
   export type Dimension =
     | "seatHeight"
@@ -86,6 +118,11 @@ export namespace AutoMovieArchetypeMotorcycle {
     | "width"
     | "wheelDiameter"
     | "frontWheelDiameter"
+    | "tyreWidth"
+    | "frontTyreWidth"
+    | "rake"
+    | "trail"
+    | "groundClearance"
     | "gripDiameter"
     | "footrestHeight"
     | "seatWidth"
@@ -93,6 +130,16 @@ export namespace AutoMovieArchetypeMotorcycle {
     | "pegRadius"
     | "forkRise"
     | "forkBack"
+    | "bodyWidth"
+    | "tyreGap"
+    | "seatBack"
+    | "steeringLock"
+    | "lean"
+    | "pegAhead"
+    | "pegLength"
+    | "boardWidth"
+    | "shieldThickness"
+    | "pedestal"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
@@ -105,23 +152,29 @@ export namespace AutoMovieArchetypeMotorcycle {
    */
   export type IParams = IMotorcycleParams | IScooterParams;
 
-  /** A motorcycle with one of its read machines. */
+  /** A motorcycle with one of its read machines' figures or its author's own. */
   export interface IMotorcycleParams extends ISharedParams {
     /** Selects the motorcycle. */
     kind: "motorcycle";
     pegRadius: number;
 
-    /** The CB500 Hornet or MT-07; drawn from the seed when absent. */
-    model?: Exclude<Model, "pcx125">;
+    /**
+     * The CB500 Hornet or MT-07, drawn from the seed when absent, or a
+     * `specimen` whose author states every published dimension.
+     */
+    model?: Exclude<Model, "pcx125"> | "specimen";
   }
 
-  /** A scooter, the PCX125. */
+  /** A scooter with the PCX125's figures or its author's own. */
   export interface IScooterParams extends ISharedParams {
     /** Selects the scooter. */
     kind: "scooter";
 
-    /** The PCX125, the scooter's one read machine. */
-    model?: "pcx125";
+    /**
+     * The PCX125, the scooter's one read machine, or a `specimen` whose author
+     * states every published dimension.
+     */
+    model?: "pcx125" | "specimen";
   }
 
   /**
@@ -135,16 +188,20 @@ export namespace AutoMovieArchetypeMotorcycle {
 
   /**
    * Each kind's read machines, each whole: its seat height, wheelbase, overall
-   * width (taken as the handlebar's), tyres' outer diameters
-   * (nominal size from rim and tyre markings) and kerb or wet mass. The CB500 Hornet at
+   * width (taken as the handlebar's), tyres' outer diameters and widths
+   * (nominal size from rim and tyre markings), rake, trail, ground clearance and
+   * kerb or wet mass. The CB500 Hornet at
    * Honda UK's page (the 2026 E-Clutch version: seat 785 mm, wheelbase 1,410,
-   * 800 mm wide, 120/70 ZR17 and 160/60 ZR17, 191 kg;
+   * 800 mm wide, 120/70 ZR17 and 160/60 ZR17, caster 25.5 degrees, trail 102 mm,
+   * ground clearance 145 mm, 191 kg;
    * https://www.honda.co.uk/motorcycles/range/street/cb500-hornet/specifications-and-price.html);
    * the MT-07 at Yamaha's 2019 factsheet, p. 4 (seat 805 mm, wheel base 1,400,
-   * 745 mm wide, 120/70 ZR17 and 180/55 ZR17, wet weight 182 kg;
+   * 745 mm wide, 120/70 ZR17 and 180/55 ZR17, caster 24 degrees 50 minutes,
+   * trail 90 mm, ground clearance 140 mm, wet weight 182 kg;
    * https://cdn2.yamaha-motor.eu/prod/product-assets/2019/MT07/Factsheets/2019-MT07_en.pdf);
    * the PCX125 at Honda UK's page (the 2025 version: seat 763 mm, wheelbase
-   * 1,315, 740 mm wide, 110/70-14 and 130/70-13, 134 kg;
+   * 1,315, 740 mm wide, 110/70-14 and 130/70-13, caster 26.5 degrees, trail
+   * 80 mm, ground clearance 135 mm, 134 kg;
    * https://www.honda.co.uk/motorcycles/range/scooter/pcx-125/specifications.html).
    */
   export const MODELS: Readonly<
@@ -157,7 +214,7 @@ export namespace AutoMovieArchetypeMotorcycle {
   > = MOTORCYCLE_MODELS;
 
   /**
-   * The greatest lean, degrees: about 50 for a rider on the road (Pirelli,
+   * The greatest lean of a machine whose author states none, degrees: about 50 for a rider on the road (Pirelli,
    * https://www.pirelli.com/global/en-ww/road/motorcycles/tyres/passion-for-the-two-wheels-big-challenge-high-performance-tires-49601/).
    */
   export const LEAN: number = MOTORCYCLE_LEAN;

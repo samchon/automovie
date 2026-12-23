@@ -452,6 +452,13 @@ export function archetypeCaptureCatalog(): Readonly<
           (kind: AutoMovieArchetypeMotorcycle.Kind): IAutoMovieModelDeclaration =>
             AutoMovieArchetypeMotorcycle.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 283, column: 13 },  ...MOTORCYCLE_INPUTS[kind] }, 17),
         ),
+        ...Object.fromEntries(AutoMovieArchetypeMotorcycle.KINDS.map((kind) => [
+          `${kind}-full-lock`,
+          {
+            declaration: AutoMovieArchetypeMotorcycle.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 458, column: 26 }, ...MOTORCYCLE_INPUTS[kind] }, 17),
+            state: openCaptureJoints(["steering"]),
+          },
+        ] as const)),
         ...archetypeCaptureKinds(
           "cart",
           AutoMovieArchetypeCart.KINDS,

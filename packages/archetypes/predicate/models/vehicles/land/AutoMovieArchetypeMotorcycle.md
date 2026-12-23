@@ -2,12 +2,20 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A motorcycle seats its rider astride with pegs and flanks to grip, and a scooter puts both feet on a floorboard. Body and seat are solid, the wheels do not turn and the fork does not steer; the running gear states only how the machine leans.
+A motorcycle seats its rider astride with pegs and flanks to grip, and a scooter puts both feet on a floorboard behind a shield. Each wheel spins on a joint. The handlebar, the fork and the front wheel turn together about an axis laid back by the rake through the head tube, and the running gear names that joint, the rake, both wheels and the greatest lean for the compiler to steer by. Body, seat and head tube are solid. The suspension does not move, and there is no engine, lever or stand.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each named machine carries its maker's figures whole, so no draw mixes two. The body's underside is a declared minimum of its two clearances over the tyres, 20 mm each by the author.
+Each named machine carries its maker's seat height, wheelbase, width, tyres, rake, trail, ground clearance and mass whole, so no draw mixes two, and a specimen's author states every one of them. The body hangs at that ground clearance and ends a stated gap off either tyre. Lines cast along the raked axis onto planes of the handlebar and the shield place fork, stem and head tube; the source solves no intersection. Lock, lean, body width, seat place, pegs, board and shield have authored values an author may change. The thickness of seat and board and the bars of the frame are fixed design sizes.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One case measures the PCX 125 scooter. Unit tests keep a gap over both tyres, place pegs and flanks on the saddle's own sides, join the handlebar to the machine and draw complete catalogue rows over 200 seeds.
+Cases measure both tyres of an MT-07, a PCX125 and a specimen against their widths and diameters, turn each kind to both steering locks and keep the front wheel and fork off the frame while the bar's inner grip comes back. Seven cases are refused, each for the part that would have no room or the figure that is missing. Unit tests keep a gap over both tyres, place pegs and flanks on the saddle's own sides, follow the joined parts from fork to body, read the running gear and draw complete catalogue rows over 200 seeds.
+
+What is unproven: `motorcycleCases.ts` and the changed tests of `roadVehicleModels.test.ts` have not run since the steering came in; a run that passes repairs this section.
+
+- satisfied: false
