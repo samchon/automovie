@@ -28,7 +28,7 @@ function font(composite: { flags: number; component: number } = { flags: 0x000b,
   view.setInt16(43, 10);
   view.setInt16(45, 20);
   view.setInt16(47, 0.5 * 16384);
-  return { reader: openTrueTypeBytes(bytes), glyf: 0, loca: [0, 29, 49, 49], glyph: 0, cache: new Map() };
+  return { reader: openTrueTypeBytes(bytes), glyf: 0, loca: [0, 29, 49, 49], glyph: 0, outlines: new Map(), cache: new Map() };
 }
 
 /**
@@ -65,7 +65,7 @@ function outlines(): Props {
   view.setInt16(113, 0);
   view.setInt16(115, 0.25 * 16384);
   view.setInt16(117, 16384);
-  return { reader: openTrueTypeBytes(bytes), glyf: 0, loca: [0, 29, 85, 119], glyph: 0, cache: new Map() };
+  return { reader: openTrueTypeBytes(bytes), glyf: 0, loca: [0, 29, 85, 119], glyph: 0, outlines: new Map(), cache: new Map() };
 }
 
 describe("readTrueTypeGlyphOutline", (): void => {
@@ -133,10 +133,10 @@ describe("readTrueTypeGlyphOutline", (): void => {
     });
   });
 
-  test("refuses point matching, a composite that contains itself and a glyph past the font", (): void => {
+  test("refuses a joined point that is absent, a composite that contains itself and a glyph past the font", (): void => {
     assert.throws((): ReturnType<typeof readTrueTypeGlyphOutline> => readTrueTypeGlyphOutline({ ...font({ flags: 0x0001, component: 0 }), glyph: 1 }), {
       message:
-        "TrueType composite glyph 1 places component 0 by matching point numbers, which is not supported; use x/y offsets",
+        "TrueType composite glyph 1 joins point 20 of component 0 to point 10, but they have 3 and 0 points",
     });
     assert.throws((): ReturnType<typeof readTrueTypeGlyphOutline> => readTrueTypeGlyphOutline({ ...font({ flags: 0x000b, component: 1 }), glyph: 1 }), {
       message: "TrueType composite glyph 1 contains itself through glyph 1",
@@ -145,4 +145,63 @@ describe("readTrueTypeGlyphOutline", (): void => {
       message: "TrueType glyph 3 is past the font's 3 glyphs",
     });
   });
+
+  test("joins a scaled accent to a point of its base exactly", (): void => {
+    // Glyph 1 places the triangle, then half of it with point 0 on the base's point 2.
+    const accented: Props = composites([[
+      { component: 0, flags: 0x0002, first: 0, second: 0 },
+      { component: 0, flags: 0x0008, first: 2, second: 0, scale: 0.5 },
+    ]]);
+    const [base, accent]: IAutoMovieFontSegment[][] = readTrueTypeGlyphOutline({ ...accented, glyph: 1 });
+    assert.deepEqual(base![2]!.start, [0, 3]);
+    assert.deepEqual(accent!.map(({ start }: IAutoMovieFontSegment): number[] => start), [[0, 3], [2, 3], [0, 4.5]]);
+  });
+
+  test("follows a chain of components to any depth", (): void => {
+    const depth: number = 2000;
+    const chain: Props = composites(Array.from({ length: depth }, (_: unknown, index: number): IPlacement[] => [
+      { component: index, flags: 0x0002, first: 1, second: 0 },
+    ]));
+    const [contour]: IAutoMovieFontSegment[][] = readTrueTypeGlyphOutline({ ...chain, glyph: depth });
+    assert.deepEqual(contour![0]!.start, [depth, 0]);
+  });
+
+  test("refuses components that multiply beyond the points a glyph can number", (): void => {
+    const bomb: Props = composites(Array.from({ length: 16 }, (_: unknown, index: number): IPlacement[] =>
+      Array.from({ length: 16 }, (): IPlacement => ({ component: index, flags: 0x0002, first: 0, second: 0 }))));
+    assert.throws((): ReturnType<typeof readTrueTypeGlyphOutline> => readTrueTypeGlyphOutline({ ...bomb, glyph: 16 }), {
+      message: "TrueType composite glyph 4 has more than 65536 points, the most that the format numbers",
+    });
+  });
 });
+
+interface IPlacement {
+  component: number;
+  flags: number;
+  first: number;
+  second: number;
+  scale?: number;
+}
+
+/** The triangle of {@link font} as glyph 0, followed by composites with byte arguments. */
+function composites(glyphs: readonly (readonly IPlacement[])[]): Props {
+  const triangle: Props = font();
+  const loca: number[] = [0, 29];
+  const bytes: number[] = Array.from(triangle.reader.bytes.subarray(0, 29));
+  const word = (value: number): void => { bytes.push((value >> 8) & 255, value & 255); };
+  for (const placements of glyphs) {
+    word(-1);
+    for (let index: number = 0; index < 4; ++index) word(0);
+    for (const [index, entry] of placements.entries()) {
+      word(entry.flags | (index + 1 < placements.length ? 0x0020 : 0));
+      word(entry.component);
+      bytes.push(entry.first & 255, entry.second & 255);
+      if (entry.scale !== undefined) word(entry.scale * 16384);
+    }
+    loca.push(bytes.length);
+  }
+  return {
+    reader: openTrueTypeBytes(Uint8Array.from(bytes)), glyf: 0, loca, glyph: 0,
+    outlines: new Map(), cache: new Map(),
+  };
+}

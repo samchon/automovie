@@ -1,5 +1,6 @@
 import type { IAutoMovieFontSegment } from "@automovie/interface";
 
+import type { IGlyphOutline } from "./IGlyphOutline";
 import type { ITrueTypeBytes } from "./ITrueTypeBytes";
 
 /** Font tables, glyph index and contour cache for a single outline read. */
@@ -26,7 +27,12 @@ export interface IReadTrueTypeGlyphOutlineProps {
   glyph: number;
 
   /**
-   * Outlines already read, by glyph index.
+   * Numbered points of the glyphs already read, by glyph index.
+   */
+  outlines: Map<number, IGlyphOutline>;
+
+  /**
+   * Contours already made, by glyph index.
    */
   cache: Map<number, IAutoMovieFontSegment[][]>;
 }

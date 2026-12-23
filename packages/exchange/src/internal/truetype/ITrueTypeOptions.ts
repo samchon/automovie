@@ -1,0 +1,11 @@
+/** Choices that a font file leaves to its user. */
+export interface ITrueTypeOptions {
+  /** Wanted languages of names as BCP 47 tags, the best first. */
+  readonly languages?: readonly string[];
+
+  /** OpenType tag of the script whose kerning applies, such as "latn". */
+  readonly script?: string;
+
+  /** OpenType tag of the language system within the script, such as "KOR ". */
+  readonly language?: string;
+}
