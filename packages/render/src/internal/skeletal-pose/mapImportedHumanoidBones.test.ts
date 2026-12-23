@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { GLTFLoader, type GLTF } from "#three-addon/loaders/GLTFLoader";
+import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, test } from "vitest";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import * as THREE from "three";

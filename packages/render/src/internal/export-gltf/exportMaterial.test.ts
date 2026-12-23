@@ -1,6 +1,6 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { GLTFLoader, type GLTF } from "#three-addon/loaders/GLTFLoader";
+import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { AutoMovieExport } from "@automovie/exchange";
 import type {

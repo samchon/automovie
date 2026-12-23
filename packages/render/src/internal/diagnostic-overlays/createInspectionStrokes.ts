@@ -1,6 +1,6 @@
-import { LineMaterial } from "#three-addon/lines/LineMaterial";
-import { LineSegments2 } from "#three-addon/lines/LineSegments2";
-import { LineSegmentsGeometry } from "#three-addon/lines/LineSegmentsGeometry";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";

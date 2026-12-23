@@ -1,4 +1,4 @@
-import { mergeGeometries } from "#three-addon/utils/BufferGeometryUtils";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieResult,
