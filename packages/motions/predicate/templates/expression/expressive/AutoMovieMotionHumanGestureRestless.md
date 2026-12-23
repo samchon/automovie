@@ -58,15 +58,25 @@ The case `gesture-impatient-wait-crossed` asks both palms to lie on the opposite
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The overhead stretch joins the hands in one beat and pushes them over the crown in the next, with an arched back and an alternating sway. The back arch braces both palms on the kidneys. The roll needs no hands: two repeated `Pose.add` operations draw loops of the shoulders.
+The overhead stretch joins the hands in one beat and pushes them over the crown in the next, with an arched back and an alternating sway. The back arch braces both palms on the kidneys. The rolls need no hands: two repeated `Pose.add` operations draw loops of the shoulders, and the same two over a bowed head draw circles of the neck.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The arch of the upper and the lower back are two authored numbers. The loop comes from one swing that returns once per cycle and one that alternates, both at the authored count, and the compiler evaluates the curve.
+The arch of the upper and the lower back are two authored numbers. A roll comes from one swing that returns once per cycle and one that alternates, both at the authored count, and the compiler evaluates the curve. The bow, the way back and the tilt of a neck roll and its first side are parameters, and the neck and the head take half of each angle.
+
+Broken: `clasped`, the shape of the joined hands over the head, is a table of joint angles that stands for hands holding one another. On other hands the fingers miss or cross. Repair: state the joined hands by `fingers` of `handClose` once the compiler plays it.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The two overhead cases ask for joined hands, palms up 15 cm or more above the crown, the stated arch and sway, and a yawn in the waking one. `gesture-stretch-backArch` asks for both palm contacts and both arches. `gesture-stretch-shoulderRoll` reads the shoulder at four instants of a loop.
+The two overhead cases ask for joined hands, palms up 15 cm or more above the crown, the stated arch and sway, and a yawn in the waking one. `gesture-stretch-backArch` asks for both palm contacts and both arches. `gesture-stretch-shoulderRoll` reads the shoulder at four instants of a loop. The three `gesture-stretch-neck*` cases ask for a crown that goes round the breastbone as often as stated, for the bow, the way back and the first side, and for a head that ends as it began.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/expression/expressive/AutoMovieMotionHumanGestureRestless.ts#AutoMovieMotionHumanGestureRestless.crackKnuckles
 

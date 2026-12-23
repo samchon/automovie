@@ -118,7 +118,7 @@ function waiting(): readonly IMotionFeatureCase[] {
 }
 
 function stretching(): readonly IMotionFeatureCase[] {
-  const { overheadInterlaced, waking, backArch, shoulderRoll } = Restless.STRETCHES;
+  const { overheadInterlaced, waking, backArch, shoulderRoll, neckRoll, neckLoosening } = Restless.STRETCHES;
   const STANDS: IMotionFeatureCase.Span = actingDuring("stroke", "strokeLeave");
   const rolled = (share: number, axis: "flexion" | "abduction", degrees: number): IMotionFeaturePromise => ({
     type: "bend", bone: "leftShoulder", axis, since: actingEvent("stroke"), minimum: degrees - ANGLE, maximum: degrees + ANGLE,
@@ -150,6 +150,32 @@ function stretching(): readonly IMotionFeatureCase[] {
       rolled(1 / 8, "flexion", shoulderRoll.rollDegrees), rolled(1 / 4, "abduction", shoulderRoll.liftDegrees),
       rolled(3 / 8, "flexion", -shoulderRoll.rollDegrees), rolled(1 / 2, "abduction", 0),
     ]),
+    ...([["neckRoll", neckRoll, "left"], ["neckRoll-right", { ...neckRoll, way: "right" }, "right"], ["neckLoosening", neckLoosening, "left"]] as const)
+      .map(([name, stretch, way]) => {
+        const { count } = stretch.repeat;
+        const turned = (share: number): IMotionFeatureCase.Span => ({
+          type: "at", instants: [{ type: "share", from: actingEvent("stroke"), to: actingEvent("strokeEnd"), share: share / count }],
+        });
+        // The neck and the head share each angle.
+        const bowed = (during: IMotionFeatureCase.Span, degrees: number): readonly IMotionFeaturePromise[] =>
+          (["neck", "head"] as const).map((bone) => ({
+            type: "bend", bone, axis: "flexion", since: actingEvent("start"), during,
+            minimum: degrees / 2 - ANGLE, maximum: degrees / 2 + ANGLE,
+          }));
+        return actingCase(`gesture-stretch-${name}`, Restless.casualStretch(stretch), [
+          actingOrder("stroke", "strokeEnd"),
+          // Seen from above, the crown goes round the breastbone once for each count.
+          {
+            type: "circles", point: { type: "region", region: "crown" }, about: { type: "region", region: "sternum" },
+            along: { x: 0, y: way === "left" ? 1 : -1, z: 0 }, count, during: actingDuring("stroke", "strokeEnd"),
+          },
+          // Down at the start, over the first side at a quarter and back at the half.
+          ...bowed(actingAt("stroke"), stretch.bowDegrees), ...bowed(turned(1 / 2), -stretch.backDegrees),
+          actingPast("crown", way, "sternum", turned(1 / 4), 0.02),
+          actingPast("sternum", way, "crown", turned(3 / 4), 0.02),
+          actingBends("head", "flexion", "end", 0), actingBends("head", "abduction", "end", 0),
+        ]);
+      }),
   ];
 }
 

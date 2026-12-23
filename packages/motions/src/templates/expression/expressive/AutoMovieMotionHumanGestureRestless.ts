@@ -539,8 +539,8 @@ export namespace AutoMovieMotionHumanGestureRestless {
    *
    * @param props The form, how far the back bends and the times.
    * @returns The play. The stretch is fullest from `stroke` to `strokeLeave`; the
-   *   overhead one joins the hands at `open` first, and the shoulders roll from
-   *   `stroke` to `strokeEnd`.
+   *   overhead one joins the hands at `open` first, and the shoulders or the neck
+   *   roll from `stroke` to `strokeEnd`.
    */
   export function casualStretch(props: IStretch): IAutoMovieMotionHumanPlay {
     if (props.form === "shoulderRoll") {
@@ -567,6 +567,41 @@ export namespace AutoMovieMotionHumanGestureRestless {
           AutoMovieMotionHumanPose.add<string>({
             ...window, repeat: { count: repeat.count, opposite: true },
             angles: { leftShoulder: [rollDegrees, 0, 0], rightShoulder: [rollDegrees, 0, 0] },
+          }),
+        ],
+      }, "stroke", besides({ ...body, reached: "stroke", leave: "strokeEnd" }));
+    }
+    if (props.form === "neckRoll") {
+      const { way, repeat, bowDegrees, backDegrees, tiltDegrees, approach, retract, body, manner } = props;
+      const roll = { start: "stroke", end: "strokeEnd" };
+      // Half of every angle for the neck and half for the head.
+      const bent = (flexion: number, tilt: number): Record<"neck" | "head", [number, number, number]> =>
+        ({ neck: [flexion / 2, tilt / 2, 0], head: [flexion / 2, tilt / 2, 0] });
+      return gesturePlay("casualStretch", {
+        clock: {
+          phases: [
+            { name: "prepare", length: approach },
+            {
+              name: "stroke", fixed: true,
+              length: { type: "paced", amount: repeat.count, pace: { amount: 1, seconds: repeat.cycle } },
+            },
+            { name: "strokeEnd", length: retract },
+          ],
+          ...(manner === undefined ? {} : { manner }),
+        },
+        // The head is bowed throughout. From there it goes back once while it goes over one side
+        // and then the other, which draws a circle.
+        operations: [
+          AutoMovieMotionHumanPose.add<string>({
+            angles: bent(bowDegrees, 0), start: "start", end: "end",
+            rise: { start: "start", end: "stroke" }, fall: { start: "strokeEnd", end: "end" },
+          }),
+          AutoMovieMotionHumanPose.add<string>({
+            ...roll, repeat: { count: repeat.count }, angles: bent(-bowDegrees - backDegrees, 0),
+          }),
+          AutoMovieMotionHumanPose.add<string>({
+            ...roll, repeat: { count: repeat.count, opposite: true },
+            angles: bent(0, way === "left" ? tiltDegrees : -tiltDegrees),
           }),
         ],
       }, "stroke", besides({ ...body, reached: "stroke", leave: "strokeEnd" }));
@@ -620,7 +655,42 @@ export namespace AutoMovieMotionHumanGestureRestless {
         /** Degrees the upper and the lower back arch. */
         readonly archDegrees: Readonly<Record<"chest" | "spine", number>>;
       })
-    | IShoulderRoll;
+    | IShoulderRoll
+    | INeckRoll;
+
+  /** The head rolled round on the neck: down to the chest, over one side, to the back and over the other. */
+  export interface INeckRoll extends Pick<Gesture, "manner" | "body"> {
+    readonly form: "neckRoll";
+
+    /** The side the head goes to first. */
+    readonly way: AutoMovieHumanSide;
+
+    /** The number and the seconds of the circles. */
+    readonly repeat: IHandPhrase.IRepeat;
+
+    /** Degrees the head is bowed at the start and the end of each circle. */
+    readonly bowDegrees: number;
+
+    /** Degrees it lies back halfway. */
+    readonly backDegrees: number;
+
+    /** Degrees it lies over either side between the two. */
+    readonly tiltDegrees: number;
+
+    /**
+     * Seconds to bow the head before the first circle.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly approach: number;
+
+    /**
+     * Seconds to raise it after the last circle.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly retract: number;
+  }
 
   /** The shoulders rolled in loops, the hands as they are. */
   export interface IShoulderRoll extends Pick<Gesture, "manner" | "body"> {
@@ -670,6 +740,18 @@ export namespace AutoMovieMotionHumanGestureRestless {
     },
     shoulderRoll: {
       form: "shoulderRoll", repeat: { count: 2, cycle: 1.2 }, liftDegrees: 14, rollDegrees: 10, approach: 0.2, retract: 0.3,
+    },
+
+    /** One short roll before a task. */
+    neckRoll: {
+      form: "neckRoll", way: "left", repeat: { count: 1, cycle: 1.2 }, bowDegrees: 18, backDegrees: 10, tiltDegrees: 15,
+      approach: 0.35, retract: 0.4,
+    },
+
+    /** Slow, wide rolls of a stiff neck. */
+    neckLoosening: {
+      form: "neckRoll", way: "left", repeat: { count: 2, cycle: 3.2 }, bowDegrees: 32, backDegrees: 16, tiltDegrees: 26,
+      approach: 0.8, retract: 0.9, body: { face: GESTURE_FACES.serene },
     },
   } as const satisfies Record<string, IStretch>;
 
