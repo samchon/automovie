@@ -53,7 +53,7 @@ test("the fastener turn requires both mating sites", () => {
   refuseUnstaged(play, ["wrench", "nut"]);
 });
 
-test("wheel service brackets removal with jack strokes and returns the wrench each time", () => {
+test("wheel service works every fastener before the jack and after it, and takes the nuts off between", () => {
   const chain = AutoMovieMotionHumanChain.subject("a");
   const serviced = Tasks.serviceWheel(chain, {
     id: "service", location,
@@ -62,7 +62,7 @@ test("wheel service brackets removal with jack strokes and returns the wrench ea
       grip: "grip", lift: 0.1, gripClosed: 0.15,
       rest: { to: { x: -0.2, y: 0.9, z: 0.4 }, releaseSeconds: 0.2, setback: 0.05, retreat: 0.05 },
     },
-    fastener: turn.fastener, jack: crank.handle, hand: "right",
+    fasteners: [turn.fastener, { ...turn.fastener, entity: "nut2" }], jack: crank.handle, hand: "right",
     kneel: {
       kind: "one", knee: "right", hold: 0.5, step: 0.5, lower: 0.5, settle: 0.5, hands: 0.5,
       posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
@@ -71,6 +71,10 @@ test("wheel service brackets removal with jack strokes and returns the wrench ea
     loosen: { ...stroke, clearance: 0.01 }, raise: stroke,
     lower: { ...stroke, angle: -stroke.angle },
     tighten: { ...stroke, angle: -stroke.angle, clearance: 0.01 },
+    nuts: [{
+      prop: "nut", grip: "rim", tray: { to: { x: 0.2, y: 0, z: 0.3 }, releaseSeconds: 0.2, setback: 0.02, retreat: 0.03 },
+      stud: { lift: 0.05, seat: { onto: { prop: "hub", point: "stud" }, releaseSeconds: 0.2, setback: 0.02, retreat: 0.03 } },
+    }],
   });
   assert.notEqual(serviced, chain);
   assert.deepEqual(chain.actions, []);
@@ -78,8 +82,8 @@ test("wheel service brackets removal with jack strokes and returns the wrench ea
     assert.equal(program.type, "program");
     return program.id;
   }), [
-    "kneel", "pickUp", "turnFastener", "putDown", "crankJack", "takeFromCarrier",
-    "reseatWheel", "crankJack", "pickUp", "turnFastener", "putDown",
+    "kneel", "pickUp", "turnFastener", "turnFastener", "putDown", "crankJack", "takeFromCarrier", "putDown",
+    "takeFromCarrier", "reseatWheel", "pickUp", "putDown", "crankJack", "pickUp", "turnFastener", "turnFastener", "putDown",
   ]);
   const result = motionSession().motion.author.prepare({
     type: "performance", id: "service", location,
