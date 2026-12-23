@@ -54,8 +54,8 @@ export namespace AutoMovieHostRender {
     /** Milliseconds per readiness, subject or draw operation. */
     timeout: number;
 
-    /** Native beauty samples per side, defaulting to two. */
-    supersample?: 1 | 2;
+    /** Beauty samples per side of a pixel, a whole number; two when absent. */
+    supersample?: number;
 
     /** `scene` for the film, `transparent` for a straight-alpha layer. */
     background: "scene" | "transparent";

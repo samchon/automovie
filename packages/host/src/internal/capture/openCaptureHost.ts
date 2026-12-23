@@ -53,9 +53,11 @@ export async function openCaptureHost(
     launchedChromium?.();
     return {
       render,
-      backend: props.supersample === 1
-        ? `${launched.backend}; supersample 1`
-        : launched.backend,
+      // The renderer's default of two leaves the name as it was.
+      backend:
+        props.supersample === undefined || props.supersample === 2
+          ? launched.backend
+          : `${launched.backend}; supersample ${props.supersample}`,
       ...(props.supersample === undefined ? {} : { supersample: props.supersample }),
       root: props.root,
       timeout,

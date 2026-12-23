@@ -23,8 +23,8 @@ export interface ICaptureCommandOptions {
   /** Milliseconds per readiness, subject or draw operation of a drawn subject. */
   timeout: number;
 
-  /** Native beauty samples per side, defaulting to two. */
-  supersample?: 1 | 2;
+  /** Beauty samples per side of a pixel, a whole number; two when absent. */
+  supersample?: number;
 
   /** The role and root path a drawn capture seals for comparison, or null. */
   worldRoot: AutoMovieHostCapture.IWorldRootQuery | null;

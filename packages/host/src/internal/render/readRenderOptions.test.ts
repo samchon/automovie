@@ -7,8 +7,8 @@ import { AutoMovieRenderInspectionKeys } from "@automovie/render";
 import { readRenderOptions } from "./readRenderOptions";
 
 describe("readRenderOptions", () => {
-  test("accepts only one or two samples per side", () => {
-    for (const value of ["1", "2", "0", "1.5", "3"]) {
+  test("accepts any whole number of samples per side", () => {
+    for (const value of ["1", "2", "4", "0", "1.5", "-1", "two"]) {
       function read(): IRenderCommandOptions {
         return readRenderOptions(
           new Map([
@@ -18,7 +18,7 @@ describe("readRenderOptions", () => {
           AutoMovieRenderInspectionKeys,
         );
       }
-      if (value === "1" || value === "2")
+      if (["1", "2", "4"].includes(value))
         assert.equal(read().supersample, Number(value));
       else assert.throws(read, /supersample/u);
     }

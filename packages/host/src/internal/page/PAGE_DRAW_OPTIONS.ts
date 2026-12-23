@@ -18,7 +18,7 @@ export const PAGE_DRAW_OPTIONS: readonly IHostOption[] = [
   },
   {
     name: "supersample",
-    value: "1|2",
-    text: "Beauty samples per side. One disables beauty supersampling.",
+    value: "<count>",
+    text: "Beauty samples per side of a pixel, a whole number the graphics device can hold; the renderer takes 2 without it. One disables beauty supersampling.",
   },
 ];

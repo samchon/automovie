@@ -51,7 +51,7 @@ export namespace AutoMovieHostCapture {
           props?: string;
           backend?: AutoMovieHostCaptureBackend;
           timeout?: number;
-          supersample?: 1 | 2;
+          supersample?: number;
           worldRoot?: IWorldRootQuery;
           resume?: boolean;
         };

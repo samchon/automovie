@@ -32,7 +32,7 @@ describe("readCaptureHostOptions", () => {
         readCaptureHostOptions(
           new Map([
             ["module", "subjects.ts"],
-            ["supersample", "4"],
+            ["supersample", "1.5"],
           ]),
         ),
       /supersample/u,

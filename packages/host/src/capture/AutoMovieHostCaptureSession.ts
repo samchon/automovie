@@ -175,8 +175,8 @@ export namespace AutoMovieHostCaptureSession {
     /** Read the resolved SDK fingerprint for this capture. */
     sdkIdentity?: () => Promise<string>;
 
-    /** Native beauty samples per side, defaulting to two. */
-    supersample?: 1 | 2;
+    /** Beauty samples per side of a pixel, a whole number; two when absent. */
+    supersample?: number;
 
     /** Receive capture activity. The observer must return normally. */
     observe?: Observer;
